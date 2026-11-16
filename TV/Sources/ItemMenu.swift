@@ -130,7 +130,7 @@ struct ItemMenu: ViewModifier {
                 ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
                 : item.stremioID
             let existing = session.services.library.item(id: key)
-            let row: LibraryItem
+            let row: StremioKit.LibraryItem
             if item.isEpisode,
                let ids = await StremioLibraryBridge.episodeIDs(for: item, session: session) {
                 row = StremioLibraryBridge.markingEpisode(
