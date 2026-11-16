@@ -10,6 +10,7 @@ struct VersionsView: View {
     let play: (PlayRequest) -> Void
 
     @State private var options: [StreamOption] = []
+    @State private var selectedAddonID: String?
     @State private var finished = false
     @State private var error: String?
     @State private var opening: String?
@@ -20,11 +21,37 @@ struct VersionsView: View {
     private var resumeMs: Double? { (choice.startMs ?? 0) > 0 ? choice.startMs : nil }
     private var sources: [MediaSource] { options.map { $0.asMediaSource() } }
 
+    /// Addons stream capables pour ce titre (onglets), ordre d’installation ; complète avec ceux déjà reçus.
+    private var addons: [(id: String, name: String)] {
+        let type = item.isEpisode ? "series" : item.stremioType
+        let id = item.stremioID
+        var seen = Set<String>()
+        var list: [(id: String, name: String)] = []
+        for addon in session.services.installed
+            where addon.manifest.supports(resource: "stream", type: type, id: id) {
+            if seen.insert(addon.id).inserted {
+                list.append((addon.id, addon.manifest.name))
+            }
+        }
+        for option in options {
+            if seen.insert(option.addonID).inserted {
+                list.append((option.addonID, option.addonName))
+            }
+        }
+        return list
+    }
+
+    private var filteredOptions: [StreamOption] {
+        guard let selectedAddonID else { return options }
+        return options.filter { $0.addonID == selectedAddonID }
+    }
+
     var body: some View {
         ZStack {
             Color.black.opacity(0.6).ignoresSafeArea()
             VStack(spacing: 0) {
                 header
+                addonBar
                 list
             }
             .frame(width: Theme.px(896))
@@ -44,6 +71,9 @@ struct VersionsView: View {
         }
         .foregroundStyle(.white)
         .task { await load(refresh: false) }
+        .onChange(of: selectedAddonID) { _, _ in
+            focusedVersion = filteredOptions.first?.id
+        }
         .onExitCommand { dismiss() }
         .washed(by: choice.item)
     }
@@ -76,7 +106,7 @@ struct VersionsView: View {
             }
             HStack(spacing: Theme.px(8)) {
                 Text(finished
-                     ? L("%ld versions", options.count)
+                     ? L("%ld versions", filteredOptions.count)
                      : L("Finding versions"))
                     .font(Theme.font(Theme.sm))
                     .foregroundStyle(Theme.gray400)
@@ -108,15 +138,46 @@ struct VersionsView: View {
         .padding(.bottom, Theme.px(12))
     }
 
+    @ViewBuilder
+    private var addonBar: some View {
+        let tabs = addons
+        if tabs.count > 1 {
+            ScrollView(.horizontal) {
+                HStack(spacing: Theme.px(8)) {
+                    Button(L("All")) {
+                        selectedAddonID = nil
+                    }
+                    .buttonStyle(SoftPillStyle(selected: selectedAddonID == nil))
+                    ForEach(tabs, id: \.id) { addon in
+                        Button(addon.name) {
+                            selectedAddonID = addon.id
+                        }
+                        .buttonStyle(SoftPillStyle(selected: selectedAddonID == addon.id))
+                    }
+                }
+                .padding(.horizontal, Theme.px(20))
+                .padding(.bottom, Theme.px(8))
+            }
+            .scrollClipDisabled()
+            .focusSection()
+        }
+    }
+
     @ViewBuilder private var list: some View {
-        if !options.isEmpty {
+        let shown = filteredOptions
+        let hideAddonName = selectedAddonID != nil
+        if !shown.isEmpty {
             ScrollView {
                 LazyVStack(spacing: Theme.px(8)) {
-                    ForEach(options) { option in
+                    ForEach(shown) { option in
                         Button {
                             Task { await open(option) }
                         } label: {
-                            VersionCard(option: option, opening: opening == option.id)
+                            VersionCard(
+                                option: option,
+                                opening: opening == option.id,
+                                showsAddonName: !hideAddonName
+                            )
                         }
                         .buttonStyle(VersionCardStyle())
                         .disabled(opening != nil || !option.isPlayableOnTV)
@@ -129,7 +190,19 @@ struct VersionsView: View {
             }
             .scrollClipDisabled()
             .focusSection()
-            .onAppear { focusedVersion = options.first?.id }
+            .onAppear { focusedVersion = shown.first?.id }
+        } else if selectedAddonID != nil, !options.isEmpty {
+            VStack(spacing: Theme.px(16)) {
+                Text(finished
+                     ? L("No playable versions found. Only streams with a link play: use debrid or Usenet.")
+                     : L("Searching your addons…"))
+                    .font(Theme.font(Theme.base))
+                    .foregroundStyle(Theme.gray400)
+                    .multilineTextAlignment(.center)
+                if !finished { ProgressView() }
+                Button(L("All")) { selectedAddonID = nil }.buttonStyle(SoftPillStyle())
+            }
+            .padding(Theme.px(40))
         } else if let error {
             VStack(spacing: Theme.px(16)) {
                 ErrorText(text: error)
@@ -158,13 +231,14 @@ struct VersionsView: View {
         error = nil
         if refresh {
             options = []
+            selectedAddonID = nil
             finished = false
         }
         if session.services.installed.isEmpty {
             await session.refreshAddons()
         }
-        let addons = session.services.installed
-        guard !addons.isEmpty else {
+        let installed = session.services.installed
+        guard !installed.isEmpty else {
             finished = true
             error = L("Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez.")
             return
@@ -175,10 +249,13 @@ struct VersionsView: View {
         let service = session.services.streams
 
         var seen = Set<String>()
-        for await option in service.streams(type: type, id: id, addons: addons) {
+        for await option in service.streams(type: type, id: id, addons: installed) {
             if seen.insert(option.dedupeKey).inserted {
                 options.append(option)
             }
+        }
+        if let selectedAddonID, !addons.contains(where: { $0.id == selectedAddonID }) {
+            self.selectedAddonID = nil
         }
         finished = true
 
@@ -217,6 +294,7 @@ private struct VersionCard: View {
     @Environment(\.isFocused) private var focused
     let option: StreamOption
     let opening: Bool
+    var showsAddonName = true
 
     var body: some View {
         HStack(alignment: .top, spacing: Theme.px(12)) {
@@ -232,9 +310,11 @@ private struct VersionCard: View {
             }
             .frame(width: Theme.px(36), height: Theme.px(36))
             VStack(alignment: .leading, spacing: Theme.px(4)) {
-                Text(option.addonName)
-                    .font(Theme.font(Theme.sm, .semibold))
-                    .foregroundStyle(Theme.gray400)
+                if showsAddonName {
+                    Text(option.addonName)
+                        .font(Theme.font(Theme.sm, .semibold))
+                        .foregroundStyle(Theme.gray400)
+                }
                 Text(option.stream.displayLabel)
                     .font(Theme.font(Theme.base, .medium))
                     .multilineTextAlignment(.leading)
