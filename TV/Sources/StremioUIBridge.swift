@@ -3,16 +3,23 @@ import StremioKit
 
 extension StremioMeta {
     /// Adapte une meta Stremio vers le modèle d’UI existant (`Item`).
-    func asItem() -> Item {
-        var item = Item(id: id, name: name, type: jellyfinType)
-        item.overview = description
-        item.genres = genres
+    func asItem(tmdb: TMDBDisplay? = nil) -> Item {
+        var item = Item(id: id, name: tmdb?.title ?? name, type: jellyfinType)
+        item.overview = tmdb?.overview ?? description
+        item.genres = tmdb?.genres ?? genres
         item.communityRating = imdbRating.flatMap(Double.init)
-        item.productionYear = releaseInfo.flatMap { Int($0.prefix(4)) }
-        if let poster, let url = URL(string: poster) {
-            item.imageTags = ["primary": url.absoluteString]
+        item.productionYear = tmdb?.year ?? releaseInfo.flatMap { Int($0.prefix(4)) }
+        if let minutes = tmdb?.runtimeMinutes {
+            item.runTimeTicks = Int64(minutes) * 600_000_000
         }
-        if let background {
+        let posterURL = tmdb?.posterURL?.absoluteString ?? poster
+        if let posterURL {
+            item.imageTags = ["primary": posterURL]
+        }
+        if let logo = tmdb?.logoURL?.absoluteString {
+            item.imageTags = (item.imageTags ?? [:]).merging(["logo": logo]) { _, new in new }
+        }
+        if let background = tmdb?.backdropURL?.absoluteString ?? background {
             item.backdropImageTags = [background]
         }
         item.aiostreams = ItemExtension(sharedId: id)

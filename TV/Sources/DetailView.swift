@@ -330,7 +330,8 @@ struct DetailView: View {
         let type = item.stremioType
         let id = item.stremioID
         guard let meta = try? await session.services.metas.meta(type: type, id: id, addons: addons) else { return }
-        full = meta.asItem()
+        let tmdb = await session.services.tmdb.enrich(stremioID: id, type: type)
+        full = meta.asItem(tmdb: tmdb)
         similar = []
         guard meta.type.caseInsensitiveCompare("series") == .orderedSame else {
             seasons = []

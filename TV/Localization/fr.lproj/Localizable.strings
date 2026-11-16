@@ -472,3 +472,13 @@
 "Connectez-vous à Stremio pour voir vos catalogues." = "Connectez-vous à Stremio pour voir vos catalogues.";
 "Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez." = "Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez.";
 "Torrent : non lisible sur Apple TV" = "Torrent : non lisible sur Apple TV";
+"L’IPTV (Xtream / M3U) arrivera après validation de la lecture Stremio." = "L’IPTV (Xtream / M3U) arrivera après validation de la lecture Stremio.";
+"Jeton TMDB" = "Jeton TMDB";
+"Scannez ce QR avec votre téléphone (même Wi‑Fi), collez le jeton Bearer TMDB, puis validez. Rien n’est tapé à la télécommande." = "Scannez ce QR avec votre téléphone (même Wi‑Fi), collez le jeton Bearer TMDB, puis validez. Rien n’est tapé à la télécommande.";
+"This product uses the TMDB API but is not endorsed or certified by TMDB." = "This product uses the TMDB API but is not endorsed or certified by TMDB.";
+"TMDB" = "TMDB";
+"Configuré" = "Configuré";
+"Non configuré" = "Non configuré";
+"Configurer TMDB (QR)" = "Configurer TMDB (QR)";
+"Effacer le jeton TMDB" = "Effacer le jeton TMDB";
+"Métadonnées d’affichage en français uniquement. Les ids Stremio restent la référence pour lecture et sync." = "Métadonnées d’affichage en français uniquement. Les ids Stremio restent la référence pour lecture et sync.";

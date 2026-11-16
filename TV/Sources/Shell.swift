@@ -1,45 +1,33 @@
+import StremioKit
 import SwiftUI
 
-/// The places the rail leads to, in the web app's order (components/layout.tsx).
+/// The places the rail leads to (EnglobeD : Home, Search, Live placeholder, Settings).
 enum Place: String, CaseIterable, Identifiable {
-    case account, home, discover, live, search, favourites, playlists, together, calendar, activity, settings
+    case account, home, live, search, settings
 
     var id: String { rawValue }
 
-    static let main: [Place] = [.home, .discover, .live, .search, .favourites, .playlists, .together, .calendar, .activity]
+    static let main: [Place] = [.home, .search, .live]
 
-    /// What the start page setting offers, as the web app's (lib/start-page.ts).
-    static let startPages: [Place] = [.home, .discover, .live, .favourites, .calendar, .activity]
+    /// Pages de démarrage proposées dans les réglages.
+    static let startPages: [Place] = [.home, .search, .live]
 
     var name: String {
         switch self {
         case .account: return L("You")
         case .home: return L("Home")
-        case .discover: return L("Discover")
         case .live: return L("Live TV")
         case .search: return L("Search")
-        case .favourites: return L("Favourites")
-        case .playlists: return L("Playlists")
-        case .together: return L("Watch together")
-        case .calendar: return L("Calendar")
-        case .activity: return L("Activity")
         case .settings: return L("Settings")
         }
     }
 
-    /// SF Symbols standing in for the web app's BoxIcons.
     var icon: String {
         switch self {
         case .account: return "person.crop.circle"
         case .home: return "house"
-        case .discover: return "safari"
         case .live: return "play.tv"
         case .search: return "magnifyingglass"
-        case .favourites: return "heart"
-        case .playlists: return "list.bullet.rectangle.portrait"
-        case .together: return "person.2"
-        case .calendar: return "calendar"
-        case .activity: return "clock.arrow.circlepath"
         case .settings: return "gearshape"
         }
     }
@@ -212,27 +200,20 @@ struct MainView: View {
     @ViewBuilder private func page(_ place: Place) -> some View {
         switch place {
         case .home: HomeView()
-        case .discover: LibrariesView()
         case .live:
-            if let liveView { LiveTVView(view: liveView) } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
+            ComingSoonView(
+                title: L("Live TV"),
+                text: L("L’IPTV (Xtream / M3U) arrivera après validation de la lecture Stremio.")
+            )
         case .search: SearchView()
-        case .favourites: FavouritesView()
-        case .playlists: PlaylistsView()
-        case .together: PartyView()
-        case .calendar: CalendarView()
-        case .activity: ActivityView()
         case .account: SettingsView(start: .account)
         case .settings: SettingsView()
         }
     }
 
-    /// Shows Live TV in the rail when the server has it, and leaves it when the start page asked
-    /// for Live TV on a server without.
+    /// Live TV IPTV : pas encore branché (étape 4).
     private func findLiveTV() async {
-        guard let client = session.client, let userId = session.userId else { return }
-        let views: ItemsResult? = try? await client.get("/UserViews", ["userId": userId])
-        liveView = views?.items?.first { $0.collectionType == "livetv" }
-        if liveView == nil && place == .live { place = .home }
+        liveView = nil
     }
 
     /// Screenshot mode only: opens the screen the launch asked for.
@@ -282,10 +263,21 @@ struct MainView: View {
 
     /// Opens or plays the title a link names (Top Shelf), from Home.
     private func followLink() async {
-        guard let client = session.client, let userId = session.userId, let link = DeepLink.take() else { return }
-        let found: ItemsResult? = try? await client.get("/Items", ["userId": userId, "Ids": link.id, "Fields": "Overview,Genres"])
-        guard let item = found?.items?.first else { return }
+        guard let link = DeepLink.take() else { return }
         place = .home
+        // Stremio : l’id Top Shelf est l’id meta / épisode.
+        var item = Item(id: link.id, name: nil, type: link.id.contains(":") ? "Episode" : "Movie")
+        item.aiostreams = ItemExtension(sharedId: link.id)
+        item.locationType = "File"
+        if link.id.split(separator: ":").count >= 3 {
+            item.type = "Episode"
+            item.seriesId = StremioMeta.seriesID(fromEpisodeID: link.id)
+        } else if session.services.installed.contains(where: {
+            ($0.manifest.types ?? []).contains(where: { $0.caseInsensitiveCompare("series") == .orderedSame })
+        }) {
+            // Heuristique : sans épisode, ouvrir comme série si l’id n’est pas clairement un film.
+            item.type = "Series"
+        }
         if link.play {
             choice = await playChoice(for: item, session: session)
         } else {
@@ -357,7 +349,7 @@ struct MainView: View {
 
     private func places(named: Bool) -> some View {
         HStack(spacing: Theme.px(2)) {
-            ForEach(Place.main.filter { $0 != .live || liveView != nil }) { tab($0, named: named || $0 == place) }
+            ForEach(Place.main) { tab($0, named: named || $0 == place) }
         }
         .padding(Theme.px(4))
         .background(Capsule().fill(Color(white: 17 / 255).opacity(0.85)))
@@ -385,7 +377,7 @@ struct MainView: View {
             Rectangle().fill(.white.opacity(0.1)).frame(height: Theme.px(1))
                 .padding(.horizontal, Theme.px(12))
                 .padding(.vertical, Theme.px(4))
-            ForEach(Place.main.filter { $0 != .live || liveView != nil }) { entry($0) }
+            ForEach(Place.main) { entry($0) }
             Spacer(minLength: 0)
             entry(.settings)
         }

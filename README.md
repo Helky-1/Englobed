@@ -48,15 +48,15 @@ Signature ensuite avec **Signulous**. Aucun secret dans le dépôt.
 | Continuer à regarder + sync `libraryItem` | OK |
 | Top Shelf | OK |
 | Anime upscaling (réglages) | OK |
-| TMDB FR (affichage) | à venir |
+| TMDB FR (affichage, jeton via QR) | OK |
 | Live TV IPTV | après validation Stremio E2E |
 
 ## Limites connues
 
 - Pas de lecture torrent native sur Apple TV
 - `externalUrl` / `ytId` ignorés
-- Enrichissement TMDB et Live TV IPTV pas encore branchés
-- Certaines entrées du rail (parties, playlists Jellyfin) sont encore présentes mais non alimentées
+- Live TV IPTV pas encore branché (placeholder dans le rail)
+- TMDB : ids non-IMDb (`kitsu:`, `mal:`, …) restent sur les données addon
 
 ## Licence
 

@@ -13,6 +13,7 @@ final class StremioServicesHost: ObservableObject {
     let streams: LiveStreamService
     let subtitles: LiveSubtitleService
     private(set) var library: LiveLibrarySyncService!
+    private(set) var tmdb: LiveTMDBService!
 
     @Published var installed: [InstalledAddon] = []
     @Published private(set) var addonsLoading = false
@@ -31,6 +32,7 @@ final class StremioServicesHost: ObservableObject {
         self.streams = LiveStreamService()
         self.subtitles = LiveSubtitleService()
         self.library = LiveLibrarySyncService(client: http, authKeyProvider: authKeyProvider)
+        self.tmdb = LiveTMDBService(tokenProvider: { TMDBKeychain.token })
     }
 
     func refreshAddons(authKey: String) async {

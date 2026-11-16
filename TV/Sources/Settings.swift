@@ -408,6 +408,8 @@ struct SettingsView: View {
     /// A newer release than this copy, which a sideloaded copy doesn't update to by itself.
     @State private var newer: String?
     @State private var approving = false
+    @State private var pairingTMDB = false
+    @State private var tmdbConfigured = TMDBKeychain.isConfigured
 
     @State private var page: SettingsPage
     @FocusState private var tab: SettingsPage?
@@ -454,6 +456,21 @@ struct SettingsView: View {
             QuickConnectApproval { approving = false }
                 .environmentObject(session)
                 .presentationBackground(.clear)
+        }
+        .fullScreenCover(isPresented: $pairingTMDB) {
+            ZStack {
+                Color.black.opacity(0.7).ignoresSafeArea()
+                TMDBPairingPanel {
+                    tmdbConfigured = true
+                    pairingTMDB = false
+                }
+                .background(
+                    RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
+                        .fill(Color(white: 17 / 255))
+                )
+            }
+            .onExitCommand { pairingTMDB = false }
+            .presentationBackground(.clear)
         }
         .fullScreenCover(item: $chooser) { chooser in
             ChooserPanel(chooser: chooser) { self.chooser = nil }
@@ -699,6 +716,16 @@ struct SettingsView: View {
                     note(err)
                 }
                 note(L("L’ordre des addons est celui de votre compte Stremio (lecture seule)."))
+                fact(L("TMDB"), tmdbConfigured ? L("Configuré") : L("Non configuré"))
+                row(L("Configurer TMDB (QR)"), value: "") { pairingTMDB = true }
+                if tmdbConfigured {
+                    Button(L("Effacer le jeton TMDB")) {
+                        TMDBKeychain.token = nil
+                        tmdbConfigured = false
+                    }
+                    .buttonStyle(SoftPillStyle())
+                }
+                note(L("Métadonnées d’affichage en français uniquement. Les ids Stremio restent la référence pour lecture et sync."))
                 Button(L("Se déconnecter")) { session.signOut() }
                     .buttonStyle(SoftPillStyle())
                     .padding(.top, Theme.px(4))
@@ -710,9 +737,8 @@ struct SettingsView: View {
                     fact(L("Update"), L("Version %@ is out. Install it the way you installed this copy.", newer))
                 }
                 fact(L("Player"), AppInfo.player)
-                row(L("Report a problem"), value: report ?? "") { Task { await sendReport() } }
-                note(L("Sends this Apple TV's details and the app's recent log to your server, where whoever runs it finds them among its logs. Passwords and tokens are left out."))
                 note(L("EnglobeD — app Apple TV native branchée sur Stremio. Fork AGPL-3.0 d’aiostreams-ios (partie TV). AetherEngine LGPL-3.0, FFmpeg LGPL-2.1+, libdovi et Anime4K (Copyright (c) 2019-2021 bloc97) MIT, police Inter sous SIL Open Font License. Non affilié à Stremio, AIOStreams ou AetherEngine."))
+                note(L("This product uses the TMDB API but is not endorsed or certified by TMDB."))
             }
         }
     }
