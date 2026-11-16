@@ -4,10 +4,13 @@ import Testing
 
 @Test func cannotOpenSecondStreamWithoutClosing() {
     var barrier = IPTVConnectionBarrier(maxConnections: 1)
-    #expect(barrier.open(trigger: .confirmedSelection))
+    // Call mutating open outside #expect — Swift Testing captures $0 as immutable.
+    let first = barrier.open(trigger: .confirmedSelection)
+    #expect(first)
     #expect(barrier.activeStreams == 1)
     // Nouvelle ouverture : ferme d’abord l’ancien, puis ouvre (toujours 1).
-    #expect(barrier.open(trigger: .confirmedSelection))
+    let second = barrier.open(trigger: .confirmedSelection)
+    #expect(second)
     #expect(barrier.activeStreams == 1)
     barrier.close()
     #expect(barrier.activeStreams == 0)
@@ -15,7 +18,8 @@ import Testing
 
 @Test func focusOrHoverNeverOpensStream() {
     var barrier = IPTVConnectionBarrier(maxConnections: 1)
-    #expect(!barrier.open(trigger: .focusOrHover))
+    let opened = barrier.open(trigger: .focusOrHover)
+    #expect(!opened)
     #expect(barrier.activeStreams == 0)
 }
 
