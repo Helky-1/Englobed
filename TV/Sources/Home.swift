@@ -2,12 +2,7 @@ import StremioKit
 import SwiftUI
 import TVServices
 
-// The web app's home (pages/home.tsx, components/hero.tsx) as a TV shows it by default:
-// a rotating hero over the first rows, then Continue watching, Next up and each library.
-
-/// The web app's hero picks: the heads of the Movies and Shows libraries, interleaved.
-private let heroPerLibrary = 8
-private let heroMax = 10
+// The web app's home as a TV shows it: Continue watching, Next up and each library.
 
 /// What's partway through, then the next episodes, one card a show, most recently watched or aired first,
 /// as the web app merges them (lib/jellyfin/queries.ts `mergeRows`).
@@ -38,7 +33,6 @@ func mergeRows(_ resume: [Item], _ nextUp: [Item]) -> [Item] {
 struct HomeView: View {
     @EnvironmentObject private var session: Session
     @EnvironmentObject private var prefs: Preferences
-    @State private var hero: [Item] = []
     @State private var resume: [Item] = []
     @State private var nextUp: [Item] = []
     /// Bibliothèque Stremio (cœur / favoris).
@@ -55,42 +49,18 @@ struct HomeView: View {
     @State private var error: String?
     @State private var choice: VersionChoice?
 
-    /// The focused card's title, which a following hero shows.
-    @State private var followed: Item?
-
-    /// Hero: rotates through featured titles, or follows the focused card, pinned over the rows.
-    private var following: Bool { prefs.heroMode != "rotate" }
-
     var body: some View {
-        Group {
-            if following && !hero.isEmpty {
-                VStack(alignment: .leading, spacing: 0) {
-                    HeroCarousel(items: hero, play: play, followed: followed ?? hero.first,
-                                 height: prefs.heroMode == "corner" ? Theme.px(360) : Theme.px(456))
-                    ScrollView { rows }
-                        .edgeToEdge()
-                }
-            } else {
-                ScrollView { rows }
-                    .edgeToEdge()
-            }
-        }
-        .environment(\.cardFocused, { item in if following { followed = item } })
-        .task { if libraries.isEmpty && hero.isEmpty { await load() } }
-        .refreshOnReturn { await load() }
-        .reloadOnWatchChange { await load() }
-        .playFlow($choice) { Task { await load() } }
+        ScrollView { rows }
+            .edgeToEdge()
+            .task { if libraries.isEmpty && resume.isEmpty && board.isEmpty { await load() } }
+            .refreshOnReturn { await load() }
+            .reloadOnWatchChange { await load() }
+            .playFlow($choice) { Task { await load() } }
     }
 
     private var rows: some View {
             LazyVStack(alignment: .leading, spacing: Theme.px(40)) {
-                if !hero.isEmpty && !following {
-                    HeroCarousel(items: hero, play: play)
-                        // Rows sit just under it.
-                        .padding(.bottom, -Theme.px(32))
-                } else {
-                    Color.clear.frame(height: Theme.px(16))
-                }
+                Color.clear.frame(height: Theme.px(16))
                 // With "Merge continue watching and next up" on, one row holds both, as the web app's.
                 // Stremio : cartes Logo & Artwork comme EngloB Up Next / Continue Watching.
                 let merging = prefs.flag("mergeNextUp", false)
@@ -120,10 +90,10 @@ struct HomeView: View {
                 ForEach(libraries) { row in
                     ItemRow(row: row)
                 }
-                if loading && hero.isEmpty && libraries.isEmpty {
+                if loading && resume.isEmpty && nextUp.isEmpty && board.isEmpty && libraries.isEmpty {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, Theme.px(200))
                 }
-                if !loading && hero.isEmpty && resume.isEmpty && nextUp.isEmpty && libraries.isEmpty {
+                if !loading && resume.isEmpty && nextUp.isEmpty && board.isEmpty && libraries.isEmpty {
                     VStack(spacing: Theme.px(16)) {
                         Text(error ?? L("Nothing here yet. Add catalogs to your configuration."))
                             .font(Theme.font(Theme.base))
@@ -238,7 +208,6 @@ struct HomeView: View {
         guard !addons.isEmpty else {
             error = session.services.addonsError ?? L("Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez.")
             libraries = []
-            hero = []
             loading = false
             return
         }
@@ -270,7 +239,6 @@ struct HomeView: View {
                 }
                 let sorted = pending.sorted { $0.order < $1.order }.map(\.row)
                 if !sameRows(sorted, libraries) { libraries = sorted }
-                refreshHero(resume: resume, board: board, rows: sorted)
                 if loading { loading = false }
             }
             return pending
@@ -308,7 +276,6 @@ struct HomeView: View {
         }
         // Continue watching / Library visibles tout de suite ; le spinner tombe dès qu’il y a du contenu.
         if !resumeQuick.isEmpty || !boardItems.isEmpty {
-            refreshHero(resume: resumeQuick, board: boardItems, rows: libraries)
             loading = false
         }
 
@@ -329,18 +296,8 @@ struct HomeView: View {
         let pending = await catalogsTask.value
         let finalRows = pending.sorted { $0.order < $1.order }.map(\.row)
         if !sameRows(finalRows, libraries) { libraries = finalRows }
-        refreshHero(resume: resumeItems, board: boardItems, rows: finalRows, nextUp: upNext)
         if finalRows.isEmpty && resumeItems.isEmpty && boardItems.isEmpty && upNext.isEmpty {
             error = L("Nothing here yet. Add catalogs to your configuration.")
-        }
-    }
-
-    private func refreshHero(resume: [Item], board: [Item], rows: [HomeRow], nextUp: [Item] = []) {
-        let picks = (resume + nextUp + board + rows.flatMap(\.items)).prefix(heroMax).map { $0 }
-        var seen = Set<String>()
-        let uniquePicks = picks.filter { seen.insert($0.id).inserted }
-        if hero.isEmpty || uniquePicks.map(\.id) != hero.map(\.id) {
-            hero = Array(uniquePicks)
         }
     }
 
@@ -405,253 +362,6 @@ struct HomeView: View {
             x.id == y.id && x.title == y.title && x.items == y.items
         }
     }
-
-    private func heroPicks(views: [Item], heads: [Int: (Item, [Item])], client: JellyfinClient) -> [Item] {
-        let lists = heads.keys.sorted().compactMap { heads[$0] }
-        var sources: [[Item]]
-        // A removed library is skipped, and a list left without any is automatic, as the web app has it.
-        let chosen = prefs.featured?.filter { source in
-            !source.hasPrefix("view:") || views.contains { "view:\($0.id)" == source }
-        }
-        if let chosen, !(chosen.isEmpty && !(prefs.featured ?? []).isEmpty) {
-            sources = chosen.map { source in
-                switch source {
-                case "resume": return prefs.flag("mergeNextUp", false) ? mergeRows(resume, nextUp) : resume
-                case "next-up": return nextUp
-                default: return lists.first { "view:\($0.0.id)" == source }?.1 ?? []
-                }
-            }
-        } else {
-            sources = ["movies", "tvshows"].compactMap { kind in lists.first { $0.0.collectionType == kind }?.1 }
-            if sources.isEmpty, let first = lists.first?.1 { sources = [first] }
-        }
-        let candidates = sources.map { Array($0.prefix(heroPerLibrary)) }
-        var picks: [Item] = []
-        var seen = Set<String>()
-        for index in 0..<(candidates.map(\.count).max() ?? 0) {
-            for list in candidates where index < list.count && picks.count < heroMax {
-                let item = list[index]
-                guard !seen.contains(item.id), client.backdrop(item, height: 100) != nil,
-                      item.backdropImageTags?.isEmpty == false || item.parentBackdropImageTags?.isEmpty == false else { continue }
-                seen.insert(item.id)
-                picks.append(item)
-            }
-        }
-        return picks
-    }
-}
-
-// MARK: - Hero
-
-private enum HeroAction: Hashable { case play, info, next, previous }
-
-/// One title at a time over the top of Home, turning every 9 seconds while nothing in it has focus.
-/// Right past its last button turns to the next title; left past its first, to the one before.
-struct HeroCarousel: View {
-    @EnvironmentObject private var session: Session
-    let items: [Item]
-    let play: (Item) -> Void
-    /// The focused card's title, which the hero shows instead of rotating (Hero: follows the card).
-    var followed: Item? = nil
-    var height: CGFloat = HeroCarousel.height
-
-    @State private var index = 0
-    @FocusState private var focus: HeroAction?
-    /// When the hero last turned, as the new title's details take a moment to take focus.
-    @State private var turnedAt = Date.distantPast
-
-    /// `max(36rem, 53vh)` on a 720-line TV.
-    static let height = Theme.px(576)
-    @EnvironmentObject private var prefs: Preferences
-
-    private var item: Item { followed ?? items[min(index, items.count - 1)] }
-
-    var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            backdrop
-            shade
-            details
-                .id(item.id)
-                .transition(.opacity)
-            if items.count > 1 && followed == nil { dots }
-        }
-        .frame(height: height + Theme.topBarInset)
-        .frame(maxWidth: .infinity)
-        // Under the rail, or up under the top bar, as the web app's hero is: no band of the page's
-        // colour between the bar and the art.
-        .padding(.leading, -Theme.railInset)
-        .clipped()
-        .padding(.top, -Theme.topBarInset)
-        .animation(.easeInOut(duration: 0.6), value: index)
-        .task(id: "\(index)-\(focus == nil)") {
-            guard focus == nil, items.count > 1, followed == nil else { return }
-            try? await Task.sleep(for: .seconds(prefs.heroSeconds))
-            guard !Task.isCancelled, focus == nil else { return }
-            index = (index + 1) % items.count
-        }
-        .onChange(of: items.map(\.id)) { _, _ in index = 0 }
-        // Background from artwork: the hero's title, turning with it.
-        .washed(by: item)
-        // Right past More info, or left past the first button, focus lands on a slip beside them,
-        // which turns the hero and hands focus back; a press can't skip the button it lands on.
-        .onChange(of: focus) { _, now in
-            guard now == .next || now == .previous else { return }
-            // Right after a turn, the new details are still arriving and focus can fall on a slip
-            // by itself, which isn't a press: it goes to the new title's first button instead.
-            if Date().timeIntervalSince(turnedAt) < 0.8 {
-                settle(on: items[index].playable ? .play : .info)
-                return
-            }
-            index = now == .next ? (index + 1) % items.count : (index - 1 + items.count) % items.count
-            turnedAt = Date()
-            settle(on: now == .next ? (items[index].playable ? .play : .info) : .info)
-        }
-    }
-
-    /// Puts focus on a button of the title now showing, once its details are in place.
-    private func settle(on target: HeroAction) {
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(50))
-            focus = target
-        }
-    }
-
-    /// Over the background from artwork, the art fades out rather than under the page's colour.
-    private var overArtwork: Bool { prefs.flag("artBackground", false) }
-
-    /// A narrow, invisible stop beside the buttons that turns the hero when focus reaches it.
-    private func slip(_ action: HeroAction, enabled: Bool) -> some View {
-        Color.clear
-            .frame(width: Theme.px(8), height: Theme.px(40))
-            .focusable(enabled)
-            .focused($focus, equals: action)
-    }
-
-    /// The backdrop sits right, no wider than 2.6 times its height, fading in from the left.
-    private var backdrop: some View {
-        GeometryReader { geometry in
-            let width = min(geometry.size.width, height * 2.6)
-            RemoteImage(url: ArtURL.backdrop(item, client: session.client, height: 1080))
-                .frame(width: width, height: height)
-                .mask(
-                    LinearGradient(
-                        stops: [.init(color: .clear, location: 0), .init(color: .black, location: Theme.px(192) / width)],
-                        startPoint: .start,
-                        endPoint: .end
-                    )
-                )
-                // Over the artwork, it fades out downwards and towards the details too.
-                .mask(
-                    LinearGradient(
-                        stops: overArtwork
-                            ? [.init(color: .clear, location: 0), .init(color: .black, location: 0.5)]
-                            : [.init(color: .black, location: 0), .init(color: .black, location: 1)],
-                        startPoint: .bottom,
-                        endPoint: .top
-                    )
-                )
-                .mask(
-                    LinearGradient(
-                        stops: overArtwork
-                            ? [.init(color: .clear, location: 0), .init(color: .black, location: 0.6)]
-                            : [.init(color: .black, location: 0), .init(color: .black, location: 1)],
-                        startPoint: .start,
-                        endPoint: .end
-                    )
-                )
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .id(item.id)
-                .transition(.opacity)
-        }
-    }
-
-    private var shade: some View {
-        ZStack(alignment: .bottom) {
-            if !overArtwork {
-            LinearGradient(
-                stops: [
-                    .init(color: Theme.background, location: 0),
-                    .init(color: Theme.background.opacity(0.7), location: 0.35),
-                    .init(color: .clear, location: 1),
-                ],
-                startPoint: .start,
-                endPoint: .end
-            )
-            LinearGradient(
-                stops: [
-                    .init(color: Theme.background, location: 0),
-                    .init(color: Theme.background.opacity(0.6), location: 0.5),
-                    .init(color: .clear, location: 1),
-                ],
-                startPoint: .bottom,
-                endPoint: .top
-            )
-            .frame(height: height * 2 / 3)
-            }
-        }
-        .allowsHitTesting(false)
-    }
-
-    private var details: some View {
-        VStack(alignment: .leading, spacing: Theme.px(16)) {
-            TitleLogo(item: item, maxHeight: Theme.px(112), maxWidth: Theme.px(384), titleSize: 48)
-            HeroMeta(item: item)
-            if let overview = item.overview, !overview.isEmpty {
-                Text(overview)
-                    .font(Theme.font(Theme.base))
-                    .foregroundStyle(Theme.gray300)
-                    .lineLimit(3)
-                    .frame(maxWidth: Theme.px(672), alignment: .leading)
-            }
-            HStack(spacing: Theme.px(8)) {
-                // Always there, so the buttons never shift; it takes focus only past the first title.
-                slip(.previous, enabled: items.count > 1 && followed == nil && index > 0)
-                if item.playable {
-                    Button { play(item) } label: {
-                        Label(L("Play"), systemImage: "play.fill")
-                    }
-                    .buttonStyle(PrimaryPillStyle())
-                    .focused($focus, equals: .play)
-                }
-                NavigationLink(value: Route.item(item)) {
-                    Label(L("More info"), systemImage: "info.circle")
-                }
-                .buttonStyle(item.playable ? AnyButtonStyle(SecondaryPillStyle()) : AnyButtonStyle(PrimaryPillStyle()))
-                .focused($focus, equals: .info)
-                slip(.next, enabled: items.count > 1 && followed == nil)
-            }
-            // The left slip and its gap sit out past the edge, keeping the buttons under the title.
-            .padding(.leading, -Theme.px(16))
-            .focusSection()
-        }
-        .frame(maxWidth: Theme.px(768), alignment: .leading)
-        .padding(.leading, Theme.railInset + pageInset)
-        .padding(.bottom, Theme.px(56))
-    }
-
-    private var dots: some View {
-        HStack(spacing: Theme.px(6)) {
-            ForEach(items.indices, id: \.self) { at in
-                Capsule()
-                    .fill(at == index ? Color.white : Color.white.opacity(0.35))
-                    .frame(width: at == index ? Theme.px(24) : Theme.px(6), height: Theme.px(6))
-            }
-        }
-        .padding(.trailing, Theme.px(16))
-        .padding(.bottom, Theme.px(56))
-        .frame(maxWidth: .infinity, alignment: .trailing)
-    }
-}
-
-/// Wraps a button style chosen at run time.
-struct AnyButtonStyle: ButtonStyle {
-    private let make: (Configuration) -> AnyView
-
-    init<S: ButtonStyle>(_ style: S) {
-        make = { AnyView(style.makeBody(configuration: $0)) }
-    }
-
-    func makeBody(configuration: Configuration) -> some View { make(configuration) }
 }
 
 /// A title's logo artwork where it has one; its name in large type otherwise.
@@ -1004,7 +714,7 @@ struct ChannelCard: View {
     }
 }
 
-/// Told which card has focus, for a hero that follows it.
+/// Told which card has focus.
 private struct CardFocusedKey: EnvironmentKey {
     static let defaultValue: (Item) -> Void = { _ in }
 }

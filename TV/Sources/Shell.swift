@@ -1,22 +1,23 @@
 import StremioKit
 import SwiftUI
 
-/// The places the rail leads to (EnglobeD : Home, Discover, Search, Live TV, Settings).
+/// The places the rail leads to (EnglobeD : Home, Discover, Twitch, Search, Live TV, Settings).
 enum Place: String, CaseIterable, Identifiable {
-    case account, home, discover, live, search, settings
+    case account, home, discover, twitch, live, search, settings
 
     var id: String { rawValue }
 
-    static let main: [Place] = [.home, .discover, .search, .live]
+    static let main: [Place] = [.home, .discover, .twitch, .search, .live]
 
     /// Pages de démarrage proposées dans les réglages.
-    static let startPages: [Place] = [.home, .discover, .search, .live]
+    static let startPages: [Place] = [.home, .discover, .twitch, .search, .live]
 
     var name: String {
         switch self {
         case .account: return L("You")
         case .home: return L("Home")
         case .discover: return L("Discover")
+        case .twitch: return L("Twitch")
         case .live: return L("Live TV")
         case .search: return L("Search")
         case .settings: return L("Settings")
@@ -28,6 +29,7 @@ enum Place: String, CaseIterable, Identifiable {
         case .account: return "person.crop.circle"
         case .home: return "house"
         case .discover: return "square.grid.2x2"
+        case .twitch: return "dot.radiowaves.left.and.right"
         case .live: return "play.tv"
         case .search: return "magnifyingglass"
         case .settings: return "gearshape"
@@ -198,8 +200,8 @@ struct MainView: View {
         switch place {
         case .home: HomeView()
         case .discover: DiscoverView()
-        case .live:
-            LiveTVView()
+        case .twitch: TwitchLiveView()
+        case .live: LiveTVView()
         case .search: SearchView()
         case .account: SettingsView(start: .account)
         case .settings: SettingsView()

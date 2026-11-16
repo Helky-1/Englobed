@@ -214,27 +214,12 @@ final class Preferences: ObservableObject {
         )
     }
 
-    var heroSeconds: Double { number("heroSeconds", 9) }
-
     // MARK: Interface, under the web app's keys (lib/settings)
 
     /// Episodes not started show their pictures and names blurred until focused.
     var blurSpoilers: Bool { flag("blurSpoilers", false) }
     /// Search results in one grid, rather than a row each for movies and shows.
     var combineSearch: Bool { flag("combineSearch", false) }
-    /// `rotate` through featured titles, or `follow` the focused card (`corner`: compactly).
-    var heroMode: String { text("heroMode", "rotate") }
-    /// Featured on home: what the hero draws from (`resume`, `next-up`, `view:<library id>`), up to
-    /// four; nil for Automatic, empty for none. Stored as the web app stores it: a list, or `none`.
-    var featured: [String]? {
-        guard let raw = custom["featured"], raw != "auto" else { return nil }
-        if raw == "none" { return [] }
-        return raw.split(separator: ",").map(String.init).filter { !$0.isEmpty }
-    }
-
-    func setFeatured(_ sources: [String]?) {
-        set("featured", sources.map { $0.isEmpty ? "none" : $0.joined(separator: ",") }, fallback: "auto")
-    }
     /// `small`, `medium` or `large` posters.
     var posterSize: String { text("posterSize", "medium") }
     /// What shows under a poster: its title, its year, both or `none`.
@@ -424,7 +409,6 @@ struct SettingsView: View {
     @EnvironmentObject private var services: StremioServicesHost
     @EnvironmentObject private var prefs: Preferences
     @State private var chooser: Chooser?
-    @State private var picker: MultiChooser?
     /// A newer release than this copy, which a sideloaded copy doesn't update to by itself.
     @State private var newer: String?
     @State private var pairingTMDB = false
@@ -470,7 +454,6 @@ struct SettingsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .focusScope(settingsScope)
         .ignoresSafeArea()
-        .task { await loadFeaturedOptions() }
         .task { if !DemoMode.active { newer = await UpdateCheck.newer() } }
         .fullScreenCover(isPresented: $pairingTMDB) {
             ZStack {
@@ -718,10 +701,6 @@ struct SettingsView: View {
                 }
                 toggle(L("Combine movie and show results"), key: "combineSearch", fallback: false)
                 toggle(L("Blur episodes you haven't started"), key: "blurSpoilers", fallback: false)
-                row(L("Featured on home"), value: featuredLabel) { chooseFeatured() }
-                synced(L("Hero"), key: "heroMode", fallback: "rotate",
-                       options: [(L("Rotates through featured titles"), "rotate"), (L("Follows the selected card"), "follow"),
-                                 (L("Follows the selected card, compact"), "corner")])
                 synced(L("Poster size"), key: "posterSize", fallback: "medium",
                        options: [(L("Small"), "small"), (L("Medium"), "medium"), (L("Large"), "large")])
                 synced(L("Poster text"), key: "posterText", fallback: "title,year",
@@ -732,8 +711,6 @@ struct SettingsView: View {
                 note(prefs.preventAccidentalExit
                     ? L("Back on Home shows “Press Back again to leave”, and only a second press leaves the app.")
                     : L("Back on Home leaves the app straight away."))
-                synced(L("Hero turns every"), key: "heroSeconds", fallback: "9",
-                       options: [5, 7, 9, 12, 15, 20, 30].map { (L("%ld seconds", $0), String($0)) })
             }
             // The web app's Language card: its language and clock, synced.
             section(L("Language"), note: L("Titles, synopses and version names stay in the language the server sends.")) {
@@ -804,7 +781,7 @@ struct SettingsView: View {
                     }
                     .buttonStyle(SoftPillStyle())
                 }
-                note(L("Device code login for Following, Trending, Categories, and live playback under Live TV."))
+                note(L("Device code login for Following, Trending, Categories, and live playback from the Twitch page."))
                 Button(L("Se déconnecter")) { session.signOut() }
                     .buttonStyle(SoftPillStyle())
                     .padding(.top, Theme.px(4))
@@ -971,35 +948,6 @@ struct SettingsView: View {
                 prefs.configure([list: next, one: code])
             }
         }
-    }
-
-    // MARK: Featured on home
-
-    /// The libraries the hero can draw from, with Continue watching and Next up.
-    @State private var featuredOptions: [(label: String, value: String)] = []
-
-    private var featuredLabel: String {
-        guard let featured = prefs.featured else { return L("Automatic") }
-        if featured.isEmpty { return L("None") }
-        return featured.map { source in featuredOptions.first { $0.value == source }?.label ?? source }
-            .joined(separator: ", ")
-    }
-
-    private func chooseFeatured() {
-        picker = MultiChooser(
-            title: L("Featured on home"),
-            note: L("Up to %@, mixed together. Left empty, your first movie and show libraries are featured.", "4"),
-            options: featuredOptions,
-            chosen: prefs.featured ?? [],
-            limit: 4
-        ) { chosen in prefs.setFeatured(chosen.isEmpty ? nil : chosen) }
-    }
-
-    private func loadFeaturedOptions() async {
-        guard let client = session.client, let userId = session.userId else { return }
-        let views: ItemsResult? = try? await client.get("/UserViews", ["userId": userId])
-        featuredOptions = [(L("Continue watching"), "resume"), (L("Next up"), "next-up")]
-            + (views?.items ?? []).filter(isBrowsable).map { ($0.name ?? L("Library"), "view:\($0.id)") }
     }
 
     /// Une ligne addon : activer / désactiver + monter / descendre (ordre local).

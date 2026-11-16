@@ -1,20 +1,5 @@
 import IPTVKit
 import SwiftUI
-import TwitchKit
-
-/// Source affichée dans Live TV : IPTV ou Twitch.
-enum LiveTVSource: String {
-    case iptv
-    case twitch
-
-    static var current: LiveTVSource {
-        LiveTVSource(rawValue: UserDefaults.standard.string(forKey: "live.source") ?? "") ?? .iptv
-    }
-
-    static func set(_ source: LiveTVSource) {
-        UserDefaults.standard.set(source.rawValue, forKey: "live.source")
-    }
-}
 
 /// Chaînes récemment jouées sur cet Apple TV.
 enum RecentChannels {
@@ -68,7 +53,6 @@ struct LiveTVView: View {
     @ObservedObject private var iptv = IPTVStore.shared
     @Environment(\.scenePhase) private var scenePhase
 
-    @State private var source: LiveTVSource = .current
     @State private var group = UserDefaults.standard.string(forKey: "live.group") ?? IPTVCatalogService.allCategoryId
     @State private var guide = UserDefaults.standard.string(forKey: "live.view") == "guide"
     @State private var now = Date()
@@ -101,21 +85,14 @@ struct LiveTVView: View {
         ZStack(alignment: .topLeading) {
             VStack(alignment: .leading, spacing: Theme.px(16)) {
                 PageTitle(text: L("Live TV"))
-                sourcePicker
-                if source == .twitch {
-                    TwitchLiveView()
-                } else {
-                    iptvContent
-                }
+                iptvContent
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .edgeToEdge()
         .playFlow($choice)
-        .task { await TwitchService.shared.bootstrap() }
-        .task { if source == .iptv { await iptv.reload() } }
+        .task { await iptv.reload() }
         .task(id: group) {
-            guard source == .iptv else { return }
             UserDefaults.standard.set(group, forKey: "live.group")
             await loadEPGForVisible()
         }
@@ -126,28 +103,12 @@ struct LiveTVView: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            guard phase == .active, source == .iptv else { return }
+            guard phase == .active else { return }
             Task { await iptv.refreshEPG(foregroundResume: true) }
         }
         .onChange(of: guide) { _, value in
             UserDefaults.standard.set(value ? "guide" : "list", forKey: "live.view")
         }
-        .onChange(of: source) { _, value in
-            LiveTVSource.set(value)
-            if value == .iptv { Task { await iptv.reload() } }
-        }
-    }
-
-    private var sourcePicker: some View {
-        HStack(spacing: Theme.px(12)) {
-            Button(L("IPTV")) { source = .iptv }
-                .buttonStyle(SoftPillStyle(selected: source == .iptv))
-            Button("Twitch") { source = .twitch }
-                .buttonStyle(SoftPillStyle(selected: source == .twitch))
-            Spacer()
-        }
-        .pagePadding()
-        .focusSection()
     }
 
     @ViewBuilder

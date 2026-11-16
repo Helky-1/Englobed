@@ -1,7 +1,7 @@
 import SwiftUI
 import TwitchKit
 
-/// Browse Twitch sous Live TV : Following · Recommended · Trending · Categories.
+/// Page Twitch du menu : Following · Recommended · Trending · Categories.
 struct TwitchLiveView: View {
     @Environment(\.playItem) private var playItem
 
@@ -19,38 +19,13 @@ struct TwitchLiveView: View {
     @State private var linked = false
 
     var body: some View {
-        Group {
-            if !TwitchConfig.resolved().isConfigured {
-                emptyState(
-                    title: L("Twitch Client ID missing"),
-                    message: L("Add TwitchClientID to the app configuration to enable Twitch."),
-                    actionTitle: nil
-                )
-            } else if !linked {
-                emptyState(
-                    title: L("Link Twitch"),
-                    message: L("Connect Twitch to browse Following, Trending, and Categories."),
-                    actionTitle: L("Connect Twitch")
-                ) { showLink = true }
-            } else if needsReauth {
-                emptyState(
-                    title: L("Reconnect Twitch"),
-                    message: L("Your Twitch session expired. Reconnect to keep browsing and watching live."),
-                    actionTitle: L("Reconnect Twitch")
-                ) { showLink = true }
-            } else if loading && following.isEmpty && trending.isEmpty && categories.isEmpty {
-                ProgressView(L("Loading Twitch…"))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if let error, following.isEmpty && trending.isEmpty {
-                emptyState(
-                    title: L("Couldn't load Twitch"),
-                    message: error,
-                    actionTitle: L("Try again")
-                ) { reloadToken &+= 1 }
-            } else {
-                browseScroll
-            }
+        VStack(alignment: .leading, spacing: Theme.px(16)) {
+            PageTitle(text: L("Twitch"))
+            content
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .edgeToEdge()
+        .task { await TwitchService.shared.bootstrap() }
         .task(id: reloadToken) { await reload() }
         .onReceive(NotificationCenter.default.publisher(for: .twitchNeedsReauthentication)) { _ in
             needsReauth = true
@@ -78,6 +53,40 @@ struct TwitchLiveView: View {
                 )
             }
             .presentationBackground(.clear)
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if !TwitchConfig.resolved().isConfigured {
+            emptyState(
+                title: L("Twitch Client ID missing"),
+                message: L("Add TwitchClientID to the app configuration to enable Twitch."),
+                actionTitle: nil
+            )
+        } else if !linked {
+            emptyState(
+                title: L("Link Twitch"),
+                message: L("Connect Twitch to browse Following, Trending, and Categories."),
+                actionTitle: L("Connect Twitch")
+            ) { showLink = true }
+        } else if needsReauth {
+            emptyState(
+                title: L("Reconnect Twitch"),
+                message: L("Your Twitch session expired. Reconnect to keep browsing and watching live."),
+                actionTitle: L("Reconnect Twitch")
+            ) { showLink = true }
+        } else if loading && following.isEmpty && trending.isEmpty && categories.isEmpty {
+            ProgressView(L("Loading Twitch…"))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if let error, following.isEmpty && trending.isEmpty {
+            emptyState(
+                title: L("Couldn't load Twitch"),
+                message: error,
+                actionTitle: L("Try again")
+            ) { reloadToken &+= 1 }
+        } else {
+            browseScroll
         }
     }
 

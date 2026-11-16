@@ -521,4 +521,5 @@
 "Couldn't load Twitch" = "Impossible de charger Twitch";
 "Connect Twitch to browse Following, Trending, and Categories." = "Connectez Twitch pour parcourir Abonnements, Tendances et Categories.";
 "Your Twitch session expired. Reconnect to keep browsing and watching live." = "Votre session Twitch a expire. Reconnectez-vous pour continuer.";
-"Device code login for Following, Trending, Categories, and live playback under Live TV." = "Connexion par code pour Abonnements, Tendances, Categories et lecture live.";
+"Device code login for Following, Trending, Categories, and live playback from the Twitch page." = "Connexion par code pour Abonnements, Tendances, Categories et lecture live depuis la page Twitch.";
+"Twitch" = "Twitch";
