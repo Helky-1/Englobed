@@ -28,8 +28,9 @@ public enum XMLTVParser {
             return (epg.lowercased(), ch.id)
         })
         let byName: [String: String] = Dictionary(
-            uniqueKeysWithValues: channels.map { ($0.name.foldingForMatch(), $0.id) }
-        ) { first, _ in first }
+            channels.map { ($0.name.foldingForMatch(), $0.id) },
+            uniquingKeysWith: { first, _ in first }
+        )
 
         for entry in entries {
             let key = entry.channelId.lowercased()
