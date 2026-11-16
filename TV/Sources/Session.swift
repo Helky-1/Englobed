@@ -21,7 +21,8 @@ final class Session: ObservableObject {
     private(set) var authKey: String?
     private(set) var client: JellyfinClient?
     private(set) var userId: String?
-    private(set) var auth: any StremioAuthService = LiveStremioAuthService()
+    private(set) var auth: any StremioAuthService
+    let services: StremioServicesHost
 
     private let defaults = UserDefaults.standard
     private var leftAt: Date?
@@ -32,6 +33,9 @@ final class Session: ObservableObject {
     }
 
     init() {
+        let host = StremioServicesHost()
+        services = host
+        auth = host.auth
         if let key = Keychain.read(Keys.authKey), !key.isEmpty {
             authKey = key
             userEmail = defaults.string(forKey: Keys.email)
@@ -52,6 +56,7 @@ final class Session: ObservableObject {
         stage = .signedIn
         asking = false
         AppLog.info("session", "signed in to Stremio")
+        Task { await services.refreshAddons(authKey: authKey) }
     }
 
     func signOut() {
@@ -60,11 +65,18 @@ final class Session: ObservableObject {
         userName = nil
         userId = nil
         client = nil
+        services.installed = []
         Keychain.delete(Keys.authKey)
         defaults.removeObject(forKey: Keys.email)
         defaults.removeObject(forKey: Keys.userId)
         stage = .needsSignIn
         AppLog.info("session", "signed out")
+    }
+
+    /// Rafraîchit les addons au lancement et sur action manuelle.
+    func refreshAddons() async {
+        guard let authKey else { return }
+        await services.refreshAddons(authKey: authKey)
     }
 
     func carryOn() { asking = false }

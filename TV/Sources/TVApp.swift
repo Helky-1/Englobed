@@ -21,6 +21,8 @@ struct EnglobeDTVApp: App {
                     StremioSignInView()
                 case .signedIn:
                     MainView()
+                        .environmentObject(session.services)
+                        .task { await session.refreshAddons() }
                 }
             }
             // The web app's theme colours and language, once they've loaded.

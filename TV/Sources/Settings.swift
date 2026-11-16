@@ -689,23 +689,19 @@ struct SettingsView: View {
             }
         case .account:
             section(nil, note: nil) {
-                fact(L("Server"), session.serverName ?? session.client?.base.host ?? "")
-                fact(L("Signed in as"), session.userName ?? "")
-                if quickConnect {
-                    row(L("Approve a Quick Connect code"), value: "") { approving = true }
+                fact(L("Compte"), "Stremio")
+                fact(L("Signed in as"), session.userEmail ?? session.userName ?? "")
+                fact(L("Addons"), "\(session.services.installed.count)")
+                row(L("Rafraîchir les addons"), value: session.services.addonsLoading ? L("…") : "") {
+                    Task { await session.refreshAddons() }
                 }
-                row(L("Ask when the app opens"), value: askWho ? L("On") : L("Off")) {
-                    askWho.toggle()
-                    Session.askWho = askWho
+                if let err = session.services.addonsError {
+                    note(err)
                 }
-                note(L("Also when you come back to it after half an hour. Whoever was watching carries on without their PIN."))
-                HStack(spacing: Theme.px(8)) {
-                    if let email = session.userEmail {
-                        Text(email).font(Theme.font(Theme.sm)).foregroundStyle(Theme.gray400)
-                    }
-                    Button(L("Se déconnecter")) { session.signOut() }.buttonStyle(SoftPillStyle())
-                }
-                .padding(.top, Theme.px(4))
+                note(L("L’ordre des addons est celui de votre compte Stremio (lecture seule)."))
+                Button(L("Se déconnecter")) { session.signOut() }
+                    .buttonStyle(SoftPillStyle())
+                    .padding(.top, Theme.px(4))
             }
         case .about:
             section(nil, note: nil) {
