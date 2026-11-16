@@ -486,6 +486,7 @@ struct SettingsView: View {
                 Color.black.opacity(0.7).ignoresSafeArea()
                 IPTVPairingPanel {
                     iptvConfigured = true
+                    IPTVStore.shared.credentialsChanged()
                     pairingIPTV = false
                 }
                 .background(
@@ -762,10 +763,11 @@ struct SettingsView: View {
                     Button(L("Effacer le compte IPTV")) {
                         IPTVKeychain.credentials = nil
                         iptvConfigured = false
+                        IPTVStore.shared.credentialsChanged()
                     }
                     .buttonStyle(SoftPillStyle())
                 }
-                note(L("Identifiants seulement pour l’instant. La grille Live TV s’activera après validation E2E Stremio."))
+                note(L("Xtream ou M3U : chaînes, guide et lecture live depuis l’onglet Live TV."))
                 Button(L("Se déconnecter")) { session.signOut() }
                     .buttonStyle(SoftPillStyle())
                     .padding(.top, Theme.px(4))

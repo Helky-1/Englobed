@@ -2,6 +2,21 @@ import Foundation
 
 /// Parseur M3U / M3U Plus minimal (EXTINF + URL).
 public enum M3UParser {
+    /// URL guide XMLTV depuis l’en-tête (`url-tvg` ou ancien `x-tvg-url`).
+    public static func tvgURL(from text: String) -> URL? {
+        for line in text.split(whereSeparator: \.isNewline).prefix(20) {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            guard trimmed.hasPrefix("#EXTM3U") || trimmed.lowercased().contains("url-tvg")
+                    || trimmed.lowercased().contains("x-tvg-url") else { continue }
+            if let value = attribute("url-tvg", in: String(trimmed))
+                ?? attribute("x-tvg-url", in: String(trimmed)),
+               let url = URL(string: value) {
+                return url
+            }
+        }
+        return nil
+    }
+
     public static func parse(_ text: String) -> [IPTVChannel] {
         let lines = text
             .replacingOccurrences(of: "\r\n", with: "\n")

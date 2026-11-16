@@ -67,6 +67,110 @@ enum StremioLibraryBridge {
         return item
     }
 
+    /// Up Next Stremio (EngloB `StremioNextUp`) : prochain épisode non vu par série
+    /// déjà regardée, en excluant les séries déjà dans Reprendre la lecture.
+    @MainActor
+    static func buildNextUp(
+        library: LiveLibrarySyncService,
+        session: Session,
+        limit: Int = 24
+    ) async -> [Item] {
+        guard limit > 0 else { return [] }
+        let resumableIDs = Set(
+            library.continueWatching()
+                .filter { $0.type == "series" }
+                .map(\._id)
+        )
+        let candidates = library.libraryBoard()
+            .filter { !$0.removed && $0.type == "series" }
+            .filter { hasPlayEvidence($0) }
+            .filter { !resumableIDs.contains($0._id) }
+            .sorted {
+                ($0.state.lastWatched?.date ?? $0._mtime.date) > ($1.state.lastWatched?.date ?? $1._mtime.date)
+            }
+        guard !candidates.isEmpty else { return [] }
+
+        let addons = session.services.installed
+        var results: [Item] = []
+        results.reserveCapacity(min(limit, candidates.count))
+        var seenEpisodeIDs = Set<String>()
+
+        for candidate in candidates {
+            guard results.count < limit else { break }
+            let meta = addons.isEmpty
+                ? nil
+                : try? await session.services.metas.meta(
+                    type: candidate.type, id: candidate._id, addons: addons
+                )
+            guard let meta,
+                  let next = nextUpEpisode(from: meta, library: candidate),
+                  next.userData?.played != true
+            else { continue }
+            guard seenEpisodeIDs.insert(next.id).inserted else { continue }
+
+            let tmdb = await session.services.tmdb.enrich(
+                stremioID: candidate._id, type: candidate.type
+            )
+            var item = next
+            applySeriesArtwork(meta: meta, tmdb: tmdb, library: candidate, to: &item)
+            if item.userData?.lastPlayedDate == nil {
+                let when = candidate.state.lastWatched?.date ?? candidate._mtime.date
+                var data = item.userData ?? UserData()
+                data.lastPlayedDate = StremioISO8601.string(from: when)
+                item.userData = data
+            }
+            results.append(item)
+        }
+        return results
+    }
+
+    /// Enrichit Reprendre la lecture : backdrop / logo série (cartes Logo & Artwork).
+    @MainActor
+    static func enrichContinueItems(
+        _ libraries: [LibraryItem],
+        session: Session
+    ) async -> [Item] {
+        let addons = session.services.installed
+        var items: [Item] = []
+        items.reserveCapacity(libraries.count)
+        for library in libraries {
+            var item = asContinueItem(library)
+            if library.type == "series" {
+                let meta = addons.isEmpty
+                    ? nil
+                    : try? await session.services.metas.meta(
+                        type: library.type, id: library._id, addons: addons
+                    )
+                let tmdb = await session.services.tmdb.enrich(
+                    stremioID: library._id, type: library.type
+                )
+                if let meta {
+                    applySeriesArtwork(meta: meta, tmdb: tmdb, library: library, to: &item)
+                    // Prefer the episode still title from meta when we only had the series name.
+                    if let videoID = library.state.video_id,
+                       let video = meta.sortedVideos.first(where: { $0.id == videoID }),
+                       let title = video.title, !title.isEmpty {
+                        item.name = title
+                    }
+                } else if let tmdb {
+                    applySeriesArtwork(meta: nil, tmdb: tmdb, library: library, to: &item)
+                }
+            } else {
+                let tmdb = await session.services.tmdb.enrich(
+                    stremioID: library._id, type: library.type
+                )
+                if let logo = tmdb?.logoURL?.absoluteString {
+                    item.imageTags = (item.imageTags ?? [:]).merging(["logo": logo]) { _, new in new }
+                }
+                if let backdrop = tmdb?.backdropURL?.absoluteString {
+                    item.backdropImageTags = [backdrop]
+                }
+            }
+            items.append(item)
+        }
+        return items
+    }
+
     /// Affiche film / série (pas l’épisode en cours) pour la bibliothèque / favoris.
     static func asBoardItem(
         _ library: LibraryItem,
@@ -232,6 +336,38 @@ enum StremioLibraryBridge {
     }
 
     // MARK: - Private
+
+    /// Preuve de visionnage (EngloB : historique « played », pas seulement le cœur bibliothèque).
+    private static func hasPlayEvidence(_ library: LibraryItem) -> Bool {
+        if library.state.lastWatched != nil { return true }
+        if library.state.video_id != nil { return true }
+        if library.state.timesWatched > 0 || library.state.flaggedWatched > 0 { return true }
+        if let watched = library.state.watched, !watched.isEmpty { return true }
+        return false
+    }
+
+    private static func applySeriesArtwork(
+        meta: StremioMeta?,
+        tmdb: TMDBDisplay?,
+        library: LibraryItem,
+        to item: inout Item
+    ) {
+        if let name = tmdb?.title ?? meta?.name, !isWeakName(name, id: library._id) {
+            item.seriesName = name
+        }
+        if let logo = tmdb?.logoURL?.absoluteString {
+            item.imageTags = (item.imageTags ?? [:]).merging(["logo": logo]) { _, new in new }
+        }
+        if let backdrop = tmdb?.backdropURL?.absoluteString ?? meta?.background {
+            item.backdropImageTags = [backdrop]
+            item.parentBackdropImageTags = [backdrop]
+        }
+        if item.tag("Primary") == nil {
+            if let poster = tmdb?.posterURL?.absoluteString ?? meta?.poster ?? library.poster {
+                item.imageTags = (item.imageTags ?? [:]).merging(["primary": poster]) { _, new in new }
+            }
+        }
+    }
 
     private static func episodeItem(
         _ video: StremioVideo,

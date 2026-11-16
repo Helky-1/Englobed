@@ -34,7 +34,19 @@ public protocol CatalogService: Sendable {
     func homeRowsStream(addons: [InstalledAddon]) -> AsyncStream<(order: Int, row: CatalogRow)>
     func search(query: String, addons: [InstalledAddon]) async -> [StremioMeta]
     /// Page suivante d’un catalogue (`skip` = nombre déjà chargés).
-    func catalogPage(baseURL: String, type: String, catalogID: String, skip: Int) async -> [StremioMeta]
+    func catalogPage(
+        baseURL: String,
+        type: String,
+        catalogID: String,
+        skip: Int,
+        extras: [String: String]
+    ) async -> [StremioMeta]
+}
+
+public extension CatalogService {
+    func catalogPage(baseURL: String, type: String, catalogID: String, skip: Int) async -> [StremioMeta] {
+        await catalogPage(baseURL: baseURL, type: type, catalogID: catalogID, skip: skip, extras: [:])
+    }
 }
 
 public struct CatalogRow: Hashable, Sendable, Identifiable {

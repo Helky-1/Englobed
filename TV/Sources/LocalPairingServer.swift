@@ -155,10 +155,12 @@ final class LocalPairingServer: ObservableObject {
     private nonisolated static func iptvPayload(from form: [String: String]) -> String? {
         let mode = (form["mode"] ?? "xtream").lowercased()
         let encoder = JSONEncoder()
+        let epg = form["epg"]?.trimmingCharacters(in: .whitespacesAndNewlines)
         if mode == "m3u" {
             let url = form["playlist"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             guard !url.isEmpty, URL(string: url) != nil else { return nil }
-            let creds = ["kind": "m3u", "playlistURL": url]
+            var creds: [String: String] = ["kind": "m3u", "playlistURL": url]
+            if let epg, !epg.isEmpty, URL(string: epg) != nil { creds["epgURL"] = epg }
             guard let data = try? encoder.encode(creds), let raw = String(data: data, encoding: .utf8) else { return nil }
             return raw
         }
@@ -166,12 +168,13 @@ final class LocalPairingServer: ObservableObject {
         let user = form["username"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let pass = form["password"] ?? ""
         guard !base.isEmpty, !user.isEmpty, !pass.isEmpty, URL(string: base) != nil else { return nil }
-        let creds: [String: String] = [
+        var creds: [String: String] = [
             "kind": "xtream",
             "baseURL": base,
             "username": user,
             "password": pass,
         ]
+        if let epg, !epg.isEmpty, URL(string: epg) != nil { creds["epgURL"] = epg }
         guard let data = try? encoder.encode(creds), let raw = String(data: data, encoding: .utf8) else { return nil }
         return raw
     }
@@ -221,7 +224,7 @@ final class LocalPairingServer: ObservableObject {
         <title>EnglobeD — IPTV</title>
         <body style="font-family:system-ui;background:#111;color:#eee;padding:24px;max-width:480px;margin:auto">
         <h1>EnglobeD IPTV</h1>
-        <p>Identifiants stockés uniquement dans le trousseau de l’Apple TV. La grille Live TV s’activera après validation Stremio.</p>
+        <p>Identifiants stockés uniquement dans le trousseau de l’Apple TV.</p>
         \(err)
         <form method="POST" action="/save" style="display:grid;gap:10px">
           <label>Mode
@@ -234,6 +237,7 @@ final class LocalPairingServer: ObservableObject {
           <input name="username" placeholder="Utilisateur Xtream" style="width:100%;padding:12px;font-size:16px" autocomplete="off" />
           <input name="password" type="password" placeholder="Mot de passe Xtream" style="width:100%;padding:12px;font-size:16px" autocomplete="off" />
           <input name="playlist" placeholder="URL playlist M3U (si mode M3U)" style="width:100%;padding:12px;font-size:16px" />
+          <input name="epg" placeholder="URL guide XMLTV (optionnel, sinon url-tvg de la playlist)" style="width:100%;padding:12px;font-size:16px" />
           <button type="submit" style="margin-top:8px;padding:12px 20px;font-size:16px">Enregistrer</button>
         </form>
         </body></html>

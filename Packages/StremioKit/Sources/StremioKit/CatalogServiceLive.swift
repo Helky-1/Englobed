@@ -58,13 +58,20 @@ public struct LiveCatalogService: CatalogService, Sendable {
         }
     }
 
-    public func catalogPage(baseURL: String, type: String, catalogID: String, skip: Int) async -> [StremioMeta] {
+    public func catalogPage(
+        baseURL: String,
+        type: String,
+        catalogID: String,
+        skip: Int,
+        extras: [String: String] = [:]
+    ) async -> [StremioMeta] {
         guard let url = AddonURLBuilder.catalog(
             base: baseURL,
             type: type,
             catalogID: catalogID,
             search: nil,
-            skip: skip > 0 ? skip : nil
+            skip: skip > 0 ? skip : nil,
+            extras: extras
         ) else { return [] }
         return await fetch(url: url)
     }

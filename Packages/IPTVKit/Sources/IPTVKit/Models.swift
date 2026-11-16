@@ -14,19 +14,23 @@ public struct IPTVCredentials: Codable, Sendable, Equatable {
     public var password: String?
     /// URL playlist M3U (ou contenu déjà résolu côté client).
     public var playlistURL: String?
+    /// Guide XMLTV (saisie manuelle ou détecté via `url-tvg` / `x-tvg-url`).
+    public var epgURL: String?
 
     public init(
         kind: IPTVSourceKind,
         baseURL: String? = nil,
         username: String? = nil,
         password: String? = nil,
-        playlistURL: String? = nil
+        playlistURL: String? = nil,
+        epgURL: String? = nil
     ) {
         self.kind = kind
         self.baseURL = baseURL
         self.username = username
         self.password = password
         self.playlistURL = playlistURL
+        self.epgURL = epgURL
     }
 
     public var isComplete: Bool {

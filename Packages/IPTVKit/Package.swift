@@ -2,7 +2,7 @@
 
 import PackageDescription
 
-/// Couche IPTV (Xtream / M3U) — anti-ban, parser M3U, client Xtream. Grille TV après E2E Stremio.
+/// Couche IPTV (Xtream / M3U) — anti-ban, parsers M3U/XMLTV, client Xtream, catalogue.
 let package = Package(
     name: "IPTVKit",
     platforms: [

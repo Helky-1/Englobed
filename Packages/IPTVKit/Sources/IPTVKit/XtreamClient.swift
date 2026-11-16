@@ -27,9 +27,12 @@ public actor XtreamClient {
         if !force, sessionCache.isFresh, let base = sessionCache.serverBaseURL {
             // Réutilise la session fraîche : un ping léger n’est pas requis pour lister.
             _ = base
+            return XtreamAuthPayload(user_info: nil, server_info: nil)
         }
         let payload: XtreamAuthPayload = try await get(action: nil)
-        if let base = try? baseURL() {
+        if let rewritten = Self.resolvedBase(from: payload.server_info, fallback: try? baseURL()) {
+            sessionCache.markAuthenticated(base: rewritten)
+        } else if let base = try? baseURL() {
             sessionCache.markAuthenticated(base: base)
         }
         return payload
@@ -80,14 +83,18 @@ public actor XtreamClient {
         }
     }
 
-    /// HLS par défaut (`.m3u8`) ; `.ts` si demandé.
+    /// HLS par défaut (`.m3u8`) ; `.ts` si demandé. User / pass = segments de chemin encodés.
     public func livePlaybackURL(streamId: String, hls: Bool = true) throws -> URL {
-        let base = try baseURL()
+        let base = try effectiveBaseURL()
         guard let user = credentials.username, let pass = credentials.password else {
             throw IPTVError.incompleteCredentials
         }
         let ext = hls ? "m3u8" : "ts"
-        return base.appending(path: "live/\(user)/\(pass)/\(streamId).\(ext)")
+        return base
+            .appending(path: "live")
+            .appending(path: user)
+            .appending(path: pass)
+            .appending(path: "\(streamId).\(ext)")
     }
 
     // MARK: - HTTP
@@ -125,6 +132,11 @@ public actor XtreamClient {
         }
     }
 
+    private func effectiveBaseURL() throws -> URL {
+        if let cached = sessionCache.serverBaseURL { return cached }
+        return try baseURL()
+    }
+
     private func baseURL() throws -> URL {
         guard let raw = credentials.baseURL?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty,
               var components = URLComponents(string: raw) else {
@@ -139,7 +151,7 @@ public actor XtreamClient {
     }
 
     private func playerAPIURL(action: String?, extra: [String: String]) throws -> URL {
-        let base = try baseURL()
+        let base = try effectiveBaseURL()
         guard let user = credentials.username, let pass = credentials.password else {
             throw IPTVError.incompleteCredentials
         }
@@ -155,6 +167,31 @@ public actor XtreamClient {
         components.queryItems = items
         guard let url = components.url else { throw IPTVError.invalidBaseURL }
         return url
+    }
+
+    /// `server_info` annonce hôte / port / protocole réels (B.1).
+    static func resolvedBase(from info: XtreamAuthPayload.ServerInfo?, fallback: URL?) -> URL? {
+        guard let info else { return fallback }
+        let host = (info.url ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !host.isEmpty else { return fallback }
+        let scheme = (info.server_protocol ?? fallback?.scheme ?? "http")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+        let https = scheme == "https"
+        let portRaw = (https ? info.https_port : info.port)
+            ?? info.port
+            ?? (https ? "443" : "80")
+        var components = URLComponents()
+        components.scheme = https ? "https" : "http"
+        components.host = host
+            .replacingOccurrences(of: "https://", with: "")
+            .replacingOccurrences(of: "http://", with: "")
+            .split(separator: "/").first
+            .map(String.init)
+        if let port = Int(portRaw), !(https && port == 443), !(!https && port == 80) {
+            components.port = port
+        }
+        return components.url ?? fallback
     }
 
     private static func decodeBase64IfNeeded(_ value: String) -> String {
@@ -185,6 +222,11 @@ public struct XtreamAuthPayload: Decodable, Sendable {
 
     public var user_info: UserInfo?
     public var server_info: ServerInfo?
+
+    public init(user_info: UserInfo? = nil, server_info: ServerInfo? = nil) {
+        self.user_info = user_info
+        self.server_info = server_info
+    }
 }
 
 struct XtreamCategoryDTO: Decodable {

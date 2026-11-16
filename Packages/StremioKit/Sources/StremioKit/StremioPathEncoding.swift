@@ -18,13 +18,27 @@ public enum StremioPathEncoding {
 
     /// Extra segment `search=…&skip=…` — after assembly, keep `=` and `&`.
     public static func extrasSegment(search: String?, skip: Int?) -> String? {
-        var parts: [String] = []
-        if let search, !search.isEmpty {
-            parts.append("search=\(searchValue(search))")
-        }
-        if let skip, skip > 0 {
-            parts.append("skip=\(skip)")
-        }
+        var extras: [String: String] = [:]
+        if let search, !search.isEmpty { extras["search"] = search }
+        if let skip, skip > 0 { extras["skip"] = String(skip) }
+        return extrasSegment(extras)
+    }
+
+    /// Extra segment from arbitrary catalog extras (`genre=Action&skip=40`).
+    /// Values for `search` use search encoding; other keys use path-segment encoding.
+    public static func extrasSegment(_ extras: [String: String]) -> String? {
+        let parts = extras
+            .filter { !$0.key.isEmpty && !$0.value.isEmpty }
+            .sorted { $0.key.localizedCaseInsensitiveCompare($1.key) == .orderedAscending }
+            .map { key, value -> String in
+                let encoded: String
+                if key.caseInsensitiveCompare("search") == .orderedSame {
+                    encoded = searchValue(value)
+                } else {
+                    encoded = pathSegment(value)
+                }
+                return "\(key)=\(encoded)"
+            }
         guard !parts.isEmpty else { return nil }
         return parts.joined(separator: "&")
     }

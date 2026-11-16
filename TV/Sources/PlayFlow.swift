@@ -176,6 +176,15 @@ struct PlayFlow: ViewModifier {
         finding = choice.item
         defer { finding = nil }
 
+        if choice.item.isChannel {
+            if let request = await IPTVStore.shared.makePlayRequest(for: choice.item) {
+                present(request)
+            } else {
+                self.choice = nil
+            }
+            return
+        }
+
         if session.authKey != nil {
             if session.services.installed.isEmpty {
                 await session.refreshAddons()

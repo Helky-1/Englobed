@@ -92,14 +92,15 @@ struct HomeView: View {
                     Color.clear.frame(height: Theme.px(16))
                 }
                 // With "Merge continue watching and next up" on, one row holds both, as the web app's.
+                // Stremio : cartes Logo & Artwork comme EngloB Up Next / Continue Watching.
                 let merging = prefs.flag("mergeNextUp", false)
                 let continuing = merging ? mergeRows(resume, nextUp) : resume
                 if !continuing.isEmpty {
                     // Activity is in the rail, so the row needs no button of its own.
-                    WideRow(title: L("Continue watching"), items: continuing, play: play) { EmptyView() }
+                    WideRow(title: L("Continue watching"), items: continuing, seriesArtwork: true, play: play) { EmptyView() }
                 }
                 if !merging && !nextUp.isEmpty {
-                    WideRow(title: L("Next up"), items: nextUp, play: play) { EmptyView() }
+                    WideRow(title: L("Next up"), items: nextUp, seriesArtwork: true, play: play) { EmptyView() }
                 }
                 if !board.isEmpty {
                     ItemRow(row: HomeRow(id: "stremio-library", title: L("Library"), items: board))
@@ -122,7 +123,7 @@ struct HomeView: View {
                 if loading && hero.isEmpty && libraries.isEmpty {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, Theme.px(200))
                 }
-                if !loading && hero.isEmpty && resume.isEmpty && libraries.isEmpty {
+                if !loading && hero.isEmpty && resume.isEmpty && nextUp.isEmpty && libraries.isEmpty {
                     VStack(spacing: Theme.px(16)) {
                         Text(error ?? L("Nothing here yet. Add catalogs to your configuration."))
                             .font(Theme.font(Theme.base))
@@ -137,28 +138,59 @@ struct HomeView: View {
             .padding(.bottom, Theme.px(64))
     }
 
-    /// The Live TV row's channels, as the web app's: favourites, then those played here lately.
-    private func loadChannels(client: JellyfinClient, userId: String) async {
+    /// Rangée Accueil Live TV : chaînes récentes IPTV (ou premières du catalogue).
+    private func loadIPTVHomeRow() async {
         let limit = 20
-        let favourites: ItemsResult? = try? await client.get("/LiveTv/Channels", [
-            "userId": userId, "IsFavorite": "true", "Limit": String(limit), "AddCurrentProgram": "true",
-        ])
-        let recentIds = RecentChannels.ids
-        var recents: [Item] = []
-        if !recentIds.isEmpty {
-            let found: ItemsResult? = try? await client.get("/Items", ["userId": userId, "Ids": recentIds.joined(separator: ",")])
-            let byId = Dictionary((found?.items ?? []).map { ($0.id, $0) }) { first, _ in first }
-            recents = recentIds.compactMap { byId[$0] }.filter(\.isChannel)
+        guard IPTVKeychain.isConfigured else {
+            channels = []
+            airing = [:]
+            return
         }
-        var seen = Set<String>()
-        let row = (favourites?.items ?? []) + recents
-        channels = Array(row.filter { seen.insert($0.id).inserted }.prefix(limit))
-        // What's on each now, in one ask, as recent channels come without it.
-        guard !channels.isEmpty else { return }
-        let now: ItemsResult? = try? await client.post("/LiveTv/Programs", body: [
-            "UserId": userId, "ChannelIds": channels.map(\.id), "IsAiring": true, "Fields": ["Overview"],
-        ])
-        airing = Dictionary((now?.items ?? []).compactMap { programme in programme.channelId.map { ($0, programme) } }) { first, _ in first }
+        let store = IPTVStore.shared
+        if store.snapshot == nil {
+            await store.reload()
+        }
+        guard let snapshot = store.snapshot else {
+            channels = []
+            airing = [:]
+            return
+        }
+        let recentIds = RecentChannels.ids
+        let byId = Dictionary(uniqueKeysWithValues: snapshot.channels.map { ($0.id, $0) })
+        var row = recentIds.compactMap { byId[$0] }
+        if row.count < limit {
+            for channel in snapshot.channels where row.count < limit && !row.contains(where: { $0.id == channel.id }) {
+                row.append(channel)
+            }
+        }
+        let slice = Array(row.prefix(limit))
+        channels = slice.map { channel in
+            channel.asItem(now: snapshot.nowAndNext(for: channel.id).now)
+        }
+        airing = Dictionary(uniqueKeysWithValues: channels.compactMap { channel -> (String, Item)? in
+            guard let programme = channel.currentProgram else { return nil }
+            var item = Item(id: programme.id, name: programme.name, type: "Program")
+            item.channelId = channel.id
+            item.startDate = programme.startDate
+            item.endDate = programme.endDate
+            return (channel.id, item)
+        })
+        if snapshot.kind == .xtream {
+            await store.prefetchEPG(for: slice.map(\.id))
+            if let updated = store.snapshot {
+                channels = slice.map { channel in
+                    channel.asItem(now: updated.nowAndNext(for: channel.id).now)
+                }
+                airing = Dictionary(uniqueKeysWithValues: channels.compactMap { channel -> (String, Item)? in
+                    guard let programme = channel.currentProgram else { return nil }
+                    var item = Item(id: programme.id, name: programme.name, type: "Program")
+                    item.channelId = channel.id
+                    item.startDate = programme.startDate
+                    item.endDate = programme.endDate
+                    return (channel.id, item)
+                })
+            }
+        }
     }
 
     private func playChannel(_ channel: Item) {
@@ -199,6 +231,10 @@ struct HomeView: View {
             await session.refreshAddons()
         }
         let addons = session.services.installed
+        upcoming = []
+        nextUp = []
+        await loadIPTVHomeRow()
+
         guard !addons.isEmpty else {
             error = session.services.addonsError ?? L("Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez.")
             libraries = []
@@ -206,10 +242,6 @@ struct HomeView: View {
             loading = false
             return
         }
-
-        channels = []
-        upcoming = []
-        nextUp = []
 
         // Catalogues en parallèle avec la bibliothèque ; rangées affichées dès qu’elles arrivent.
         let catalogsTask = Task { @MainActor in
@@ -255,9 +287,11 @@ struct HomeView: View {
             session: session
         )
         if boardItems != board { board = boardItems }
-        let resumeItems = session.services.library.continueWatching().map(StremioLibraryBridge.asContinueItem)
-        if resumeItems != resume { resume = resumeItems }
-        saveTopShelfStremio(resumeItems)
+        // Affiche d’abord le resume brut, puis enrichit (meta / TMDB) comme EngloB.
+        let resumeSeed = session.services.library.continueWatching()
+        let resumeQuick = resumeSeed.map(StremioLibraryBridge.asContinueItem)
+        if resumeQuick != resume { resume = resumeQuick }
+        saveTopShelfStremio(resumeQuick)
         // Badges « vu » si des catalogues sont déjà arrivés avant le pull bibliothèque.
         if !libraries.isEmpty {
             let stamped = libraries.map { row in
@@ -273,22 +307,36 @@ struct HomeView: View {
             if !sameRows(stamped, libraries) { libraries = stamped }
         }
         // Continue watching / Library visibles tout de suite ; le spinner tombe dès qu’il y a du contenu.
-        if !resumeItems.isEmpty || !boardItems.isEmpty {
-            refreshHero(resume: resumeItems, board: boardItems, rows: libraries)
+        if !resumeQuick.isEmpty || !boardItems.isEmpty {
+            refreshHero(resume: resumeQuick, board: boardItems, rows: libraries)
             loading = false
         }
+
+        async let enrichedResume = StremioLibraryBridge.enrichContinueItems(resumeSeed, session: session)
+        async let nextUpItems = StremioLibraryBridge.buildNextUp(
+            library: session.services.library,
+            session: session
+        )
+        let resumeItems = await enrichedResume
+        let upNext = await nextUpItems
+        if resumeItems != resume { resume = resumeItems }
+        if upNext != nextUp { nextUp = upNext }
+        saveTopShelfStremio(
+            prefs.flag("mergeNextUp", false) ? mergeRows(resumeItems, upNext) : resumeItems,
+            nextUp: prefs.flag("mergeNextUp", false) ? [] : upNext
+        )
 
         let pending = await catalogsTask.value
         let finalRows = pending.sorted { $0.order < $1.order }.map(\.row)
         if !sameRows(finalRows, libraries) { libraries = finalRows }
-        refreshHero(resume: resumeItems, board: boardItems, rows: finalRows)
-        if finalRows.isEmpty && resumeItems.isEmpty && boardItems.isEmpty {
+        refreshHero(resume: resumeItems, board: boardItems, rows: finalRows, nextUp: upNext)
+        if finalRows.isEmpty && resumeItems.isEmpty && boardItems.isEmpty && upNext.isEmpty {
             error = L("Nothing here yet. Add catalogs to your configuration.")
         }
     }
 
-    private func refreshHero(resume: [Item], board: [Item], rows: [HomeRow]) {
-        let picks = (resume + board + rows.flatMap(\.items)).prefix(heroMax).map { $0 }
+    private func refreshHero(resume: [Item], board: [Item], rows: [HomeRow], nextUp: [Item] = []) {
+        let picks = (resume + nextUp + board + rows.flatMap(\.items)).prefix(heroMax).map { $0 }
         var seen = Set<String>()
         let uniquePicks = picks.filter { seen.insert($0.id).inserted }
         if hero.isEmpty || uniquePicks.map(\.id) != hero.map(\.id) {
@@ -296,22 +344,28 @@ struct HomeView: View {
         }
     }
 
-    private func saveTopShelfStremio(_ items: [Item]) {
-        let entries = items.prefix(12).map { item in
-            let title = item.isEpisode
-                ? [item.seriesName, item.episodeCode].compactMap { $0 }.joined(separator: " · ")
-                : item.name ?? ""
-            let progress = item.userData?.playedPercentage.map { $0 / 100 }
-            return TopShelfStore.Entry(
-                id: item.id,
-                title: title,
-                image: ArtURL.still(item, client: nil, height: 540),
-                progress: progress.flatMap { $0 > 0 ? $0 : nil }
-            )
+    private func saveTopShelfStremio(_ items: [Item], nextUp: [Item] = []) {
+        func entries(_ items: [Item]) -> [TopShelfStore.Entry] {
+            items.prefix(12).map { item in
+                let title = item.isEpisode
+                    ? [item.seriesName, item.episodeCode].compactMap { $0 }.joined(separator: " · ")
+                    : item.name ?? ""
+                let progress = item.userData?.playedPercentage.map { $0 / 100 }
+                return TopShelfStore.Entry(
+                    id: item.id,
+                    title: title,
+                    image: ArtURL.seriesArtwork(item, client: nil, height: 540),
+                    progress: progress.flatMap { $0 > 0 ? $0 : nil }
+                )
+            }
         }
-        TopShelfStore.save(.init(sections: [
-            .init(title: L("Continue watching"), entries: Array(entries)),
-        ]))
+        var sections: [TopShelfStore.Section] = [
+            .init(title: L("Continue watching"), entries: entries(items)),
+        ]
+        if !nextUp.isEmpty {
+            sections.append(.init(title: L("Next up"), entries: entries(nextUp)))
+        }
+        TopShelfStore.save(.init(sections: sections))
         TVTopShelfContentProvider.topShelfContentDidChange()
     }
 
@@ -663,11 +717,14 @@ struct HeroMeta: View {
 // MARK: - Rows
 
 /// What's under way, as stills that play from the row: the web app's EpisodeRow.
+/// `seriesArtwork` = cartes Logo & Artwork EngloB (Up Next / Continue Watching).
 struct WideRow<Action: View>: View {
     let title: String
     let items: [Item]
     /// Cards with the day each airs, and how long until then.
     var upcoming = false
+    /// Backdrop série + logo sur la carte (pas de légende sous la vignette).
+    var seriesArtwork = false
     let play: (Item) -> Void
     @ViewBuilder let action: () -> Action
 
@@ -683,7 +740,7 @@ struct WideRow<Action: View>: View {
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: Theme.px(16)) {
                     ForEach(items) { item in
-                        WideCard(item: item, upcoming: upcoming) { play(item) }
+                        WideCard(item: item, upcoming: upcoming, seriesArtwork: seriesArtwork) { play(item) }
                     }
                 }
                 .pagePadding()
@@ -696,6 +753,7 @@ struct WideRow<Action: View>: View {
 }
 
 /// A 304 × 171 still with how far it got, its name and time left, and the episode or year under it.
+/// Avec `seriesArtwork` : format EngloB Up Next (fond série, logo, chip SxxExx, barre de progression).
 struct WideCard: View {
     @Environment(\.cardFocused) private var cardFocused
     @EnvironmentObject private var session: Session
@@ -704,20 +762,25 @@ struct WideCard: View {
     let item: Item
     /// Not out yet: the air day over the still, and how long until it beside the name.
     var upcoming = false
+    var seriesArtwork = false
     let action: () -> Void
 
     private var airs: Date? { upcoming ? parseDate(item.premiereDate) : nil }
     /// Spoiler blur: an episode not started, until it has focus.
-    private var hidden: Bool { prefs.blurSpoilers && item.unstarted && !focused }
+    private var hidden: Bool { prefs.blurSpoilers && item.unstarted && !focused && !seriesArtwork }
 
     static let size = CGSize(width: Theme.px(304), height: Theme.px(171))
+    /// Un peu plus haut que 16:9 pour laisser la bande logo / chip (EngloB ~0.80 width scale).
+    static let seriesSize = CGSize(width: Theme.px(280), height: Theme.px(196))
+
+    private var cardSize: CGSize { seriesArtwork ? Self.seriesSize : Self.size }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(8)) {
             Button(action: action) {
                 ZStack(alignment: .bottom) {
-                    RemoteImage(url: ArtURL.still(item, client: session.client, height: Int(Self.size.height * 2)))
-                        .frame(width: Self.size.width, height: Self.size.height)
+                    artwork
+                        .frame(width: cardSize.width, height: cardSize.height)
                         .blur(radius: hidden ? Theme.px(12) : 0, opaque: true)
                         .animation(.easeOut(duration: 0.3), value: hidden)
                         .overlay(alignment: .topLeading) {
@@ -730,6 +793,9 @@ struct WideCard: View {
                                     .padding(Theme.px(8))
                             }
                         }
+                    if seriesArtwork {
+                        seriesChrome
+                    }
                     if let progress = item.userData?.playedPercentage, progress > 0, item.userData?.played != true {
                         GeometryReader { geometry in
                             ZStack(alignment: .leading) {
@@ -740,33 +806,101 @@ struct WideCard: View {
                         .frame(height: Theme.px(4))
                     }
                 }
-                .frame(width: Self.size.width, height: Self.size.height)
+                .frame(width: cardSize.width, height: cardSize.height)
                 .clipShape(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous))
             }
             .buttonStyle(CardStyle())
             .focused($focused)
             .onChange(of: focused) { _, on in if on { cardFocused(item) } }
             .itemMenu(item)
-            VStack(alignment: .leading, spacing: Theme.px(2)) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(item.isEpisode ? (item.seriesName ?? "") : (item.name ?? ""))
-                        .font(Theme.font(15, .semibold))
-                        .lineLimit(1)
-                    Spacer(minLength: Theme.px(8))
-                    if let until = airs.map(untilLabel) ?? item.timeLeft {
-                        Text(until).font(Theme.font(Theme.xs)).foregroundStyle(Theme.gray400)
+            if !seriesArtwork {
+                VStack(alignment: .leading, spacing: Theme.px(2)) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(item.isEpisode ? (item.seriesName ?? "") : (item.name ?? ""))
+                            .font(Theme.font(15, .semibold))
+                            .lineLimit(1)
+                        Spacer(minLength: Theme.px(8))
+                        if let until = airs.map(untilLabel) ?? item.timeLeft {
+                            Text(until).font(Theme.font(Theme.xs)).foregroundStyle(Theme.gray400)
+                        }
                     }
+                    Text(item.isEpisode ? item.displayTitle : item.productionYear.map(String.init) ?? "")
+                        .font(Theme.font(13))
+                        .foregroundStyle(Theme.gray400)
+                        .lineLimit(1)
+                        .blur(radius: hidden ? Theme.px(5) : 0)
+                        .animation(.easeOut(duration: 0.3), value: hidden)
                 }
-                Text(item.isEpisode ? item.displayTitle : item.productionYear.map(String.init) ?? "")
-                    .font(Theme.font(13))
-                    .foregroundStyle(Theme.gray400)
-                    .lineLimit(1)
-                    .blur(radius: hidden ? Theme.px(5) : 0)
-                    .animation(.easeOut(duration: 0.3), value: hidden)
+                .padding(.horizontal, Theme.px(2))
+                .frame(width: cardSize.width, alignment: .leading)
             }
-            .padding(.horizontal, Theme.px(2))
-            .frame(width: Self.size.width, alignment: .leading)
         }
+    }
+
+    private var artwork: some View {
+        RemoteImage(
+            url: seriesArtwork
+                ? ArtURL.seriesArtwork(item, client: session.client, height: Int(cardSize.height * 2))
+                : ArtURL.still(item, client: session.client, height: Int(cardSize.height * 2))
+        )
+    }
+
+    /// Logo + chip épisode / temps restant, sur scrim bas (EngloB Continue Watching).
+    private var seriesChrome: some View {
+        ZStack(alignment: .bottom) {
+            LinearGradient(
+                stops: [
+                    .init(color: .clear, location: 0.55),
+                    .init(color: .black.opacity(0.55), location: 0.82),
+                    .init(color: .black.opacity(0.78), location: 1),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            VStack(spacing: Theme.px(8)) {
+                if let logo = ArtURL.logo(item, client: session.client, width: Int(cardSize.width * 1.4)) {
+                    AsyncImage(url: logo) { phase in
+                        switch phase {
+                        case .success(let image):
+                            image.resizable().aspectRatio(contentMode: .fit)
+                                .frame(maxWidth: cardSize.width * 0.72, maxHeight: Theme.px(44))
+                        default:
+                            seriesTitleFallback
+                        }
+                    }
+                } else {
+                    seriesTitleFallback
+                }
+                HStack(spacing: Theme.px(8)) {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: Theme.px(11), weight: .semibold))
+                    if let code = item.episodeCode {
+                        Text(code).font(Theme.font(Theme.xs, .semibold))
+                    } else if let year = item.productionYear {
+                        Text(String(year)).font(Theme.font(Theme.xs, .semibold))
+                    }
+                    if let left = item.timeLeft {
+                        Text("·").font(Theme.font(Theme.xs))
+                        Text(left).font(Theme.font(Theme.xs, .medium))
+                    }
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(.white.opacity(0.92))
+                .padding(.horizontal, Theme.px(10))
+            }
+            .padding(.horizontal, Theme.px(10))
+            .padding(.bottom, Theme.px(14))
+        }
+        .allowsHitTesting(false)
+    }
+
+    private var seriesTitleFallback: some View {
+        Text(item.isEpisode ? (item.seriesName ?? item.name ?? "") : (item.name ?? ""))
+            .font(Theme.font(Theme.base, .bold))
+            .foregroundStyle(.white)
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: cardSize.width * 0.85)
     }
 }
 

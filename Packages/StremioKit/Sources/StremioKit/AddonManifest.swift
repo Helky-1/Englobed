@@ -56,6 +56,20 @@ public struct AddonCatalog: Codable, Hashable, Sendable {
 
     /// Accueil : ignorer les catalogues qui exigent un extra obligatoire.
     public var isHomeEligible: Bool { requiredExtraNames.isEmpty }
+
+    /// Découvrir : pas de `search` obligatoire (réservé à la recherche).
+    public var isDiscoverEligible: Bool {
+        !requiredExtraNames.contains("search")
+    }
+
+    /// Extras filtrables (options déclarées), hors `search` / `skip`.
+    public var discoverFilters: [AddonExtra] {
+        (extra ?? []).filter { entry in
+            let name = entry.name.lowercased()
+            guard name != "search", name != "skip" else { return false }
+            return !(entry.options ?? []).isEmpty
+        }
+    }
 }
 
 public struct AddonResource: Hashable, Sendable {

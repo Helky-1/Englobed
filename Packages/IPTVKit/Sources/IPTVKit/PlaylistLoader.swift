@@ -17,6 +17,10 @@ public actor PlaylistLoader {
     }
 
     public func load(url: URL) async throws -> [IPTVChannel] {
+        try await loadText(url: url).channels
+    }
+
+    public func loadText(url: URL) async throws -> (channels: [IPTVChannel], text: String) {
         guard await breaker.allowRequest() else { throw IPTVError.circuitOpen }
         await rateLimiter.waitIfNeeded(host: url.host ?? url.absoluteString)
         var request = URLRequest(url: url)
@@ -48,14 +52,18 @@ public actor PlaylistLoader {
             throw IPTVError.emptyPlaylist
         }
         await breaker.recordSuccess()
-        return channels
+        return (channels, text)
     }
 
     public func load(credentials: IPTVCredentials) async throws -> [IPTVChannel] {
+        try await loadText(credentials: credentials).channels
+    }
+
+    public func loadText(credentials: IPTVCredentials) async throws -> (channels: [IPTVChannel], text: String) {
         guard credentials.kind == .m3u, let raw = credentials.playlistURL,
               let url = URL(string: raw) else {
             throw IPTVError.incompleteCredentials
         }
-        return try await load(url: url)
+        return try await loadText(url: url)
     }
 }

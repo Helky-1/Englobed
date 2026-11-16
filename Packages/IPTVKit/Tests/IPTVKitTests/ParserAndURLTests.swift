@@ -39,3 +39,49 @@ import Testing
     let ts = try await client.livePlaybackURL(streamId: "42", hls: false)
     #expect(ts.path.hasSuffix("/live/alice/secret/42.ts"))
 }
+
+@Test func livePlaybackURLEncodesPathSegments() async throws {
+    let creds = IPTVCredentials(
+        kind: .xtream,
+        baseURL: "http://portal.example:8080",
+        username: "a/b",
+        password: "p@ss"
+    )
+    let client = XtreamClient(credentials: creds)
+    let url = try await client.livePlaybackURL(streamId: "7", hls: true)
+    #expect(url.pathComponents.contains("a/b") || url.absoluteString.contains("a%2Fb"))
+    #expect(url.lastPathComponent == "7.m3u8")
+}
+
+@Test func m3uReadsTvgURL() {
+    let text = """
+    #EXTM3U url-tvg="http://epg.example/guide.xml"
+    #EXTINF:-1 tvg-id="tf1.fr",TF1
+    http://cdn.example/tf1.m3u8
+    """
+    #expect(M3UParser.tvgURL(from: text)?.absoluteString == "http://epg.example/guide.xml")
+}
+
+@Test func xmltvParsesProgrammesAndMatchesChannels() {
+    let xml = """
+    <?xml version="1.0" encoding="UTF-8"?>
+    <tv>
+      <programme start="20261116180000 +0100" stop="20261116190000 +0100" channel="tf1.fr">
+        <title>Journal</title>
+        <desc>Le 20h</desc>
+      </programme>
+      <programme start="20261116190000 +0100" stop="20261116200000 +0100" channel="tf1.fr">
+        <title>Film</title>
+      </programme>
+    </tv>
+    """
+    let entries = XMLTVParser.parse(string: xml)
+    #expect(entries.count == 2)
+    #expect(entries[0].title == "Journal")
+    let channels = [
+        IPTVChannel(id: "1", name: "TF1", epgChannelId: "tf1.fr"),
+    ]
+    let matched = XMLTVParser.match(entries: entries, to: channels)
+    #expect(matched["1"]?.count == 2)
+    #expect(matched["1"]?.first?.title == "Journal")
+}

@@ -32,7 +32,7 @@ struct IPTVPairingPanel: View {
         VStack(spacing: Theme.px(20)) {
             Text(L("Compte IPTV"))
                 .font(Theme.font(Theme.xl, .semibold))
-            Text(L("Scannez ce QR (même Wi‑Fi), choisissez Xtream ou M3U, saisissez les identifiants. Ils restent dans le trousseau de l’Apple TV. Live TV s’ouvrira après validation Stremio."))
+            Text(L("Scannez ce QR (même Wi‑Fi), choisissez Xtream ou M3U, saisissez les identifiants. Ils restent dans le trousseau de l’Apple TV."))
                 .font(Theme.font(Theme.sm))
                 .foregroundStyle(Theme.gray400)
                 .multilineTextAlignment(.center)

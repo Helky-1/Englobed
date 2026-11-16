@@ -781,6 +781,7 @@ final class PlayerModel: ObservableObject {
 
     /// Saves the position on the server and hands the screen back to the app.
     func stop() {
+        if isLive { IPTVStore.shared.endPlayback() }
         guard !stopped else { return }
         if wroteCriteria { Self.window?.avDisplayManager.preferredDisplayCriteria = nil }
         party?.stop()

@@ -472,7 +472,7 @@
 "Connectez-vous à Stremio pour voir vos catalogues." = "Connectez-vous à Stremio pour voir vos catalogues.";
 "Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez." = "Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez.";
 "Torrent : non lisible sur Apple TV" = "Torrent : non lisible sur Apple TV";
-"L’IPTV (Xtream / M3U) arrivera après validation de la lecture Stremio." = "L’IPTV (Xtream / M3U) arrivera après validation de la lecture Stremio.";
+"L’IPTV (Xtream / M3U) arrivera après validation de la lecture Stremio." = "L’IPTV (Xtream / M3U) : configurez le compte dans Réglages → Compte.";
 "Jeton TMDB" = "Jeton TMDB";
 "Scannez ce QR avec votre téléphone (même Wi‑Fi), collez le jeton Bearer TMDB, puis validez. Rien n’est tapé à la télécommande." = "Scannez ce QR avec votre téléphone (même Wi‑Fi), collez le jeton Bearer TMDB, puis validez. Rien n’est tapé à la télécommande.";
 "This product uses the TMDB API but is not endorsed or certified by TMDB." = "This product uses the TMDB API but is not endorsed or certified by TMDB.";
@@ -482,3 +482,13 @@
 "Configurer TMDB (QR)" = "Configurer TMDB (QR)";
 "Effacer le jeton TMDB" = "Effacer le jeton TMDB";
 "Métadonnées d’affichage en français uniquement. Les ids Stremio restent la référence pour lecture et sync." = "Métadonnées d’affichage en français uniquement. Les ids Stremio restent la référence pour lecture et sync.";
+"IPTV" = "IPTV";
+"Type" = "Type";
+"Configurer IPTV (QR)" = "Configurer IPTV (QR)";
+"Effacer le compte IPTV" = "Effacer le compte IPTV";
+"Compte IPTV" = "Compte IPTV";
+"Scannez ce QR (même Wi‑Fi), choisissez Xtream ou M3U, saisissez les identifiants. Ils restent dans le trousseau de l’Apple TV." = "Scannez ce QR (même Wi‑Fi), choisissez Xtream ou M3U, saisissez les identifiants. Ils restent dans le trousseau de l’Apple TV.";
+"Refresh" = "Actualiser";
+"Configurez un compte IPTV dans Réglages → Compte." = "Configurez un compte IPTV dans Réglages → Compte.";
+"L’IPTV (Xtream / M3U) : configurez le compte dans Réglages → Compte." = "L’IPTV (Xtream / M3U) : configurez le compte dans Réglages → Compte.";
+"Xtream ou M3U : chaînes, guide et lecture live depuis l’onglet Live TV." = "Xtream ou M3U : chaînes, guide et lecture live depuis l’onglet Live TV.";

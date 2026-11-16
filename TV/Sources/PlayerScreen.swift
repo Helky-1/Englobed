@@ -200,28 +200,14 @@ struct PlayerScreen: View {
 
     /// The next or previous channel, from up or down on a channel's video, in the guide's order.
     private func changeChannel(_ step: Int) async {
-        guard let current = model, current.request.item.isChannel, finding == nil,
-              let client = session.client, let userId = session.userId else { return }
-        let list: ItemsResult? = try? await client.get("/LiveTv/Channels", [
-            "userId": userId, "SortBy": "SortName", "AddCurrentProgram": "false", "EnableImages": "false",
-        ])
-        let channels = list?.items ?? []
-        guard let index = channels.firstIndex(where: { $0.id == current.request.item.id }), channels.count > 1 else { return }
-        let next = channels[(index + step + channels.count) % channels.count]
+        guard let current = model, current.request.item.isChannel, finding == nil else { return }
+        guard let next = IPTVStore.shared.zap(from: current.request.item.id, step: step) else { return }
         finding = next
         defer { finding = nil }
-        guard let info = try? await client.playbackInfo(userId: userId, itemId: next.id),
-              var source = info.mediaSources?.first else { return }
-        var playSession = info.playSessionId
-        // Named, as when a channel is chosen from Live TV, for its stream in full.
-        if let named = try? await client.playbackInfo(userId: userId, itemId: next.id, sourceId: source.ownId),
-           let match = named.mediaSources?.first(where: { $0.ownId == source.ownId }) ?? named.mediaSources?.first {
-            source = match
-            playSession = named.playSessionId ?? playSession
-        }
-        RecentChannels.note(next.id)
+        IPTVStore.shared.endPlayback()
+        guard let request = await IPTVStore.shared.makePlayRequest(for: next) else { return }
         current.stop()
-        await start(PlayRequest(item: next, source: source, playSessionId: playSession, startMs: nil))
+        await start(request)
     }
 }
 

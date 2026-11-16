@@ -1,21 +1,22 @@
 import StremioKit
 import SwiftUI
 
-/// The places the rail leads to (EnglobeD : Home, Search, Live placeholder, Settings).
+/// The places the rail leads to (EnglobeD : Home, Discover, Search, Live TV, Settings).
 enum Place: String, CaseIterable, Identifiable {
-    case account, home, live, search, settings
+    case account, home, discover, live, search, settings
 
     var id: String { rawValue }
 
-    static let main: [Place] = [.home, .search, .live]
+    static let main: [Place] = [.home, .discover, .search, .live]
 
     /// Pages de démarrage proposées dans les réglages.
-    static let startPages: [Place] = [.home, .search, .live]
+    static let startPages: [Place] = [.home, .discover, .search, .live]
 
     var name: String {
         switch self {
         case .account: return L("You")
         case .home: return L("Home")
+        case .discover: return L("Discover")
         case .live: return L("Live TV")
         case .search: return L("Search")
         case .settings: return L("Settings")
@@ -26,6 +27,7 @@ enum Place: String, CaseIterable, Identifiable {
         switch self {
         case .account: return "person.crop.circle"
         case .home: return "house"
+        case .discover: return "square.grid.2x2"
         case .live: return "play.tv"
         case .search: return "magnifyingglass"
         case .settings: return "gearshape"
@@ -40,8 +42,6 @@ struct MainView: View {
     @EnvironmentObject private var prefs: Preferences
     /// Opens on the start page; Live TV falls back to Home on a server without it.
     @State private var place: Place = Place(rawValue: UserDefaults.standard.string(forKey: "app.startPage") ?? "") ?? .home
-    /// The server's Live TV library, which only a server with channels lists.
-    @State private var liveView: Item?
     @State private var paths: [Place: NavigationPath] = [:]
     @FocusState private var railFocus: Place?
     /// What a card's menu asked to play, from any page.
@@ -131,11 +131,6 @@ struct MainView: View {
 
             // What others in a watch party do, said briefly.
             PartyToasts()
-
-            // Live TV reminders, asked over whatever page is open.
-            ReminderHost { channel in
-                Task { choice = await playChoice(for: channel, session: session) }
-            }
         }
         .ignoresSafeArea()
         .focusScope(shellScope)
@@ -143,7 +138,7 @@ struct MainView: View {
         .foregroundStyle(.white)
         .animation(.easeOut(duration: 0.2), value: open)
         .playFlow($choice, restoresPictureInPicture: true) { NotificationCenter.default.post(name: .watchStateChanged, object: nil) }
-        .task { await findLiveTV() }
+        .task { await preloadIPTV() }
         .task { await session.readServerKind() }
         // Signed out, or asked who's watching: other devices can't reach this one meanwhile.
         .onDisappear { ServerEvents.shared.stop() }
@@ -153,9 +148,8 @@ struct MainView: View {
         .task {
             await startOnPage()
             await followLink()
-            // Jellyfin-only : Party / remote / Live reminders. Stremio n’utilise pas ce chemin.
+            // Jellyfin-only : Party / remote. Stremio n’utilise pas ce chemin.
             if let client = session.client, let userId = session.userId {
-                LiveReminders.shared.load(userId: userId)
                 PartyFollow.shared.attach(session)
                 ServerEvents.shared.skipStep = Double(prefs.seekStep)
                 ServerEvents.shared.pageHandler = { command in Task { await remote(command) } }
@@ -201,21 +195,18 @@ struct MainView: View {
         switch place {
         case .home: HomeView()
         case .live:
-            ComingSoonView(
-                title: L("Live TV"),
-                text: IPTVKeychain.isConfigured
-                    ? L("Compte IPTV enregistré. La grille chaînes / EPG s’ouvrira après validation E2E Stremio.")
-                    : L("L’IPTV (Xtream / M3U) : configurez le compte dans Réglages → Compte. La grille Live TV s’activera après validation Stremio.")
-            )
+            LiveTVView()
         case .search: SearchView()
         case .account: SettingsView(start: .account)
         case .settings: SettingsView()
         }
     }
 
-    /// Live TV IPTV : pas encore branché (étape 4).
-    private func findLiveTV() async {
-        liveView = nil
+    /// Live TV IPTV : précharge le catalogue si un compte est configuré.
+    private func preloadIPTV() async {
+        if IPTVKeychain.isConfigured {
+            await IPTVStore.shared.reload()
+        }
     }
 
     /// Screenshot mode only: opens the screen the launch asked for.

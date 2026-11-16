@@ -55,13 +55,13 @@ Signature ensuite avec **Signulous**. Aucun secret dans le dépôt.
 | Top Shelf | OK |
 | Anime upscaling (réglages) | OK |
 | TMDB FR (affichage, jeton via QR) | OK |
-| Live TV IPTV | `IPTVKit` (anti-ban, Xtream, M3U) + credentials QR Keychain ; **grille UI après E2E Stremio** |
+| Live TV IPTV | OK — Xtream / M3U, grille, guide EPG, zapping, anti-ban |
 
 ## Limites connues
 
 - Pas de lecture torrent native sur Apple TV
 - `externalUrl` / `ytId` ignorés
-- Live TV : compte IPTV configurable (Réglages → Compte), grille chaînes / EPG pas encore branchée
+- Live TV : pas de replay ni de pause du direct ; un seul fournisseur IPTV
 - TMDB : ids non-IMDb (`kitsu:`, `mal:`, …) restent sur les données addon
 - Push GitHub / IPA : `gh auth login` requis sur cette machine
 
