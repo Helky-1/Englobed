@@ -91,6 +91,8 @@ struct PlayerScreen: View {
             let item = request.item
             let library = session.services.library
             let markUnaired = prefs.markUnaired
+            // Ids d’épisodes pour écrire `state.watched` (coches fiche série).
+            let episodeIDs = await StremioLibraryBridge.episodeIDs(for: item, session: session)
             player.onProgress = { position, duration, immediate in
                 Task { @MainActor in
                     let seriesKey = item.isEpisode
@@ -101,7 +103,8 @@ struct PlayerScreen: View {
                         from: item,
                         positionSeconds: position,
                         durationSeconds: duration,
-                        existing: known
+                        existing: known,
+                        episodeIDs: episodeIDs
                     )
                     await library.recordProgress(item: row, debounce: !immediate)
                 }

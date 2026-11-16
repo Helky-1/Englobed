@@ -120,22 +120,28 @@ private func fixture(_ name: String) throws -> Data {
 }
 
 @Test func watchedBitfieldRoundTrip() throws {
-    let flags = [true, false, true, true, false]
-    let encoded = WatchedBitfield.encode(anchorVideoID: "tt111:1:2", watchedFlags: flags)
-    let parsed = try #require(WatchedBitfield.parse(encoded))
-    #expect(parsed.anchorVideoID == "tt111:1:2")
-    #expect(parsed.anchorLength == 5)
-    #expect(Array(parsed.bits.prefix(5)) == flags)
-
     let ids = ["tt111:1:1", "tt111:1:2", "tt111:1:3", "tt111:1:4", "tt111:1:5"]
+    let flags = [true, false, true, true, false]
+    // Ancre Stremio = dernier épisode vu (index 3), longueur = index + 1.
+    let encoded = WatchedBitfield.encode(watchedFlags: flags, episodeIDs: ids)
+    let parsed = try #require(WatchedBitfield.parse(encoded))
+    #expect(parsed.anchorVideoID == "tt111:1:4")
+    #expect(parsed.anchorLength == 4)
+
     let aligned = WatchedBitfield.realign(parsed: parsed, episodeIDs: ids)
     #expect(aligned == flags)
 
     let missing = WatchedBitfield.realign(parsed: parsed, episodeIDs: ["other:1:1"])
     #expect(missing.allSatisfy { !$0 })
 
+    let marked = try #require(
+        WatchedBitfield.marking(videoID: "tt111:1:5", watched: true, raw: encoded, episodeIDs: ids)
+    )
+    let markedFlags = WatchedBitfield.realign(parsed: WatchedBitfield.parse(marked), episodeIDs: ids)
+    #expect(markedFlags == [true, false, true, true, true])
+
     // Anchor id with colons in the series part.
-    let fancy = WatchedBitfield.encode(anchorVideoID: "kitsu:42:1:1", watchedFlags: [true])
+    let fancy = WatchedBitfield.encode(watchedFlags: [true], episodeIDs: ["kitsu:42:1:1"])
     #expect(WatchedBitfield.parse(fancy)?.anchorVideoID == "kitsu:42:1:1")
 }
 

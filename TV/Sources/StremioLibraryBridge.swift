@@ -69,6 +69,23 @@ enum StremioLibraryBridge {
         )
     }
 
+    /// Ids vidéo ordonnés (meta) pour écrire / lire la bitfield d’une série.
+    @MainActor
+    static func episodeIDs(for playable: Item, session: Session) async -> [String]? {
+        guard playable.isEpisode || playable.isSeries else { return nil }
+        let seriesID = playable.isEpisode
+            ? (playable.seriesId ?? StremioMeta.seriesID(fromEpisodeID: playable.stremioID))
+            : playable.stremioID
+        let addons = session.services.installed
+        guard !addons.isEmpty,
+              let meta = try? await session.services.metas.meta(
+                type: "series", id: seriesID, addons: addons
+              )
+        else { return nil }
+        let ids = meta.sortedVideos.map(\.id)
+        return ids.isEmpty ? nil : ids
+    }
+
     /// Marque un épisode vu / non vu dans la bitfield (menu / fiche), en conservant le reste de l’état.
     static func markingEpisode(
         _ playable: Item,

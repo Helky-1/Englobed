@@ -369,6 +369,8 @@ struct DetailView: View {
     private func loadStremio() async {
         let addons = session.services.installed
         guard !addons.isEmpty else { return }
+        // Rafraîchir la bitfield / progression avant d’afficher les coches d’épisodes.
+        _ = try? await session.services.library.pull(force: false)
         let type = item.stremioType
         let id = item.stremioID
         guard let meta = try? await session.services.metas.meta(type: type, id: id, addons: addons) else { return }
@@ -469,19 +471,32 @@ struct DetailView: View {
                 ? (shown.seriesId ?? StremioMeta.seriesID(fromEpisodeID: shown.stremioID))
                 : shown.stremioID
             let existing = session.services.library.item(id: key)
-            let row = StremioLibraryBridge.item(
-                from: shown,
-                positionSeconds: played
-                    ? (existing?.state.durationSeconds ?? max(1, Double(shown.runTimeTicks ?? 0) / 10_000_000))
-                    : 0,
-                durationSeconds: existing?.state.durationSeconds
-                    ?? max(1, Double(shown.runTimeTicks ?? 0) / 10_000_000),
-                existing: existing
-            )
-            if played {
-                await session.services.library.markWatched(row)
+            if shown.isEpisode,
+               let ids = await StremioLibraryBridge.episodeIDs(for: shown, session: session) {
+                // Bitfield épisode : ne pas passer par markUnwatched (raz timesWatched série).
+                let row = StremioLibraryBridge.markingEpisode(
+                    shown, watched: played, existing: existing, episodeIDs: ids
+                )
+                if played {
+                    await session.services.library.markWatched(row)
+                } else {
+                    await session.services.library.recordProgress(item: row, debounce: false)
+                }
             } else {
-                await session.services.library.markUnwatched(row)
+                let row = StremioLibraryBridge.item(
+                    from: shown,
+                    positionSeconds: played
+                        ? (existing?.state.durationSeconds ?? max(1, Double(shown.runTimeTicks ?? 0) / 10_000_000))
+                        : 0,
+                    durationSeconds: existing?.state.durationSeconds
+                        ?? max(1, Double(shown.runTimeTicks ?? 0) / 10_000_000),
+                    existing: existing
+                )
+                if played {
+                    await session.services.library.markWatched(row)
+                } else {
+                    await session.services.library.markUnwatched(row)
+                }
             }
             NotificationCenter.default.post(name: .watchStateChanged, object: nil)
             await load()

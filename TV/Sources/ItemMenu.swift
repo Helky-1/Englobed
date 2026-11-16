@@ -130,12 +130,22 @@ struct ItemMenu: ViewModifier {
                 ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
                 : item.stremioID
             let existing = session.services.library.item(id: key)
-            let row = StremioLibraryBridge.item(
-                from: item,
-                positionSeconds: existing?.state.durationSeconds ?? 0,
-                durationSeconds: existing?.state.durationSeconds ?? max(1, Double(item.runTimeTicks ?? 0) / 10_000_000),
-                existing: existing
-            )
+            let row: LibraryItem
+            if item.isEpisode,
+               let ids = await StremioLibraryBridge.episodeIDs(for: item, session: session) {
+                row = StremioLibraryBridge.markingEpisode(
+                    item, watched: true, existing: existing, episodeIDs: ids
+                )
+            } else {
+                row = StremioLibraryBridge.item(
+                    from: item,
+                    positionSeconds: existing?.state.durationSeconds
+                        ?? max(1, Double(item.runTimeTicks ?? 0) / 10_000_000),
+                    durationSeconds: existing?.state.durationSeconds
+                        ?? max(1, Double(item.runTimeTicks ?? 0) / 10_000_000),
+                    existing: existing
+                )
+            }
             await session.services.library.markWatched(row)
             NotificationCenter.default.post(name: .watchStateChanged, object: nil)
             return
