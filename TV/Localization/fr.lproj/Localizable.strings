@@ -498,6 +498,7 @@
 "Par défaut, la fin d’un épisode ferme le lecteur et rouvre la fiche de la série. L’auto-play et l’offre « suivant » restent optionnels." = "Par défaut, la fin d’un épisode ferme le lecteur et rouvre la fiche de la série. L’auto-play et l’offre « suivant » restent optionnels.";
 "Link Twitch" = "Lier Twitch";
 "Connect Twitch" = "Connecter Twitch";
+"Connect Twitch (QR)" = "Connecter Twitch (QR)";
 "Reconnect Twitch" = "Reconnecter Twitch";
 "Disconnect Twitch" = "Deconnecter Twitch";
 "Not linked" = "Non lie";
@@ -511,6 +512,7 @@
 "Loading Twitch…" = "Chargement Twitch…";
 "Twitch Client ID missing" = "Twitch Client ID manquant";
 "Open the link on your phone and enter the code." = "Ouvrez le lien sur votre telephone et saisissez le code.";
+"Scan this QR code with your phone to link Twitch, or open the link and enter the code." = "Scannez ce QR code avec votre telephone pour lier Twitch, ou ouvrez le lien et saisissez le code.";
 "Requesting a code…" = "Demande d'un code…";
 "Finishing Twitch sign-in…" = "Finalisation de la connexion Twitch…";
 "IPTV" = "IPTV";
@@ -524,5 +526,5 @@
 "Couldn't load Twitch" = "Impossible de charger Twitch";
 "Connect Twitch to browse Following, Trending, and Categories." = "Connectez Twitch pour parcourir Abonnements, Tendances et Categories.";
 "Your Twitch session expired. Reconnect to keep browsing and watching live." = "Votre session Twitch a expire. Reconnectez-vous pour continuer.";
-"Device code login for Following, Trending, Categories, and live playback from the Twitch page." = "Connexion par code pour Abonnements, Tendances, Categories et lecture live depuis la page Twitch.";
+"Device code login for Following, Trending, Categories, and live playback from the Twitch page." = "Connexion par QR / code pour Abonnements, Tendances, Categories et lecture live depuis la page Twitch.";
 "Twitch" = "Twitch";

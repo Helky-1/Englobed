@@ -2,7 +2,7 @@ import StremioKit
 import SwiftUI
 import TVServices
 
-// The web app's home as a TV shows it: Continue watching, Next up and each library.
+// The web app's home as a TV shows it: Continue watching, Next up and each catalog.
 
 /// What's partway through, then the next episodes, one card a show, most recently watched or aired first,
 /// as the web app merges them (lib/jellyfin/queries.ts `mergeRows`).
@@ -35,8 +35,6 @@ struct HomeView: View {
     @EnvironmentObject private var prefs: Preferences
     @State private var resume: [Item] = []
     @State private var nextUp: [Item] = []
-    /// Bibliothèque Stremio (cœur / favoris).
-    @State private var board: [Item] = []
     /// Episodes of shows you follow airing soon (Jellyfin's Shows/Upcoming), as the web app's row.
     @State private var upcoming: [Item] = []
     @Environment(\.openRoute) private var openRoute
@@ -52,7 +50,7 @@ struct HomeView: View {
     var body: some View {
         ScrollView { rows }
             .edgeToEdge()
-            .task { if libraries.isEmpty && resume.isEmpty && board.isEmpty { await load() } }
+            .task { if libraries.isEmpty && resume.isEmpty { await load() } }
             .refreshOnReturn { await load() }
             .reloadOnWatchChange { await load() }
             .playFlow($choice) { Task { await load() } }
@@ -72,9 +70,6 @@ struct HomeView: View {
                 if !merging && !nextUp.isEmpty {
                     WideRow(title: L("Next up"), items: nextUp, seriesArtwork: true, play: play) { EmptyView() }
                 }
-                if !board.isEmpty {
-                    ItemRow(row: HomeRow(id: "stremio-library", title: L("Library"), items: board))
-                }
                 if !channels.isEmpty {
                     LiveRow(channels: channels, airing: airing, play: playChannel) {
                         Button { openPlace(.live) } label: {
@@ -90,10 +85,10 @@ struct HomeView: View {
                 ForEach(libraries) { row in
                     ItemRow(row: row)
                 }
-                if loading && resume.isEmpty && nextUp.isEmpty && board.isEmpty && libraries.isEmpty {
+                if loading && resume.isEmpty && nextUp.isEmpty && libraries.isEmpty {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, Theme.px(200))
                 }
-                if !loading && resume.isEmpty && nextUp.isEmpty && board.isEmpty && libraries.isEmpty {
+                if !loading && resume.isEmpty && nextUp.isEmpty && libraries.isEmpty {
                     VStack(spacing: Theme.px(16)) {
                         Text(error ?? L("Nothing here yet. Add catalogs to your configuration."))
                             .font(Theme.font(Theme.base))
@@ -249,12 +244,6 @@ struct HomeView: View {
         }
 
         _ = try? await session.services.library.pull(force: false)
-        // Soigne d’abord les titres/posters (évite les cartes `tt…` sans affiche).
-        let boardItems = await StremioLibraryBridge.enrichBoard(
-            session.services.library.libraryBoard(),
-            session: session
-        )
-        if boardItems != board { board = boardItems }
         // Affiche d’abord le resume brut, puis enrichit (meta / TMDB) comme EngloB.
         let resumeSeed = session.services.library.continueWatching()
         let resumeQuick = resumeSeed.map(StremioLibraryBridge.asContinueItem)
@@ -274,8 +263,8 @@ struct HomeView: View {
             }
             if !sameRows(stamped, libraries) { libraries = stamped }
         }
-        // Continue watching / Library visibles tout de suite ; le spinner tombe dès qu’il y a du contenu.
-        if !resumeQuick.isEmpty || !boardItems.isEmpty {
+        // Continue watching visible tout de suite ; le spinner tombe dès qu’il y a du contenu.
+        if !resumeQuick.isEmpty {
             loading = false
         }
 
@@ -296,7 +285,7 @@ struct HomeView: View {
         let pending = await catalogsTask.value
         let finalRows = pending.sorted { $0.order < $1.order }.map(\.row)
         if !sameRows(finalRows, libraries) { libraries = finalRows }
-        if finalRows.isEmpty && resumeItems.isEmpty && boardItems.isEmpty && upNext.isEmpty {
+        if finalRows.isEmpty && resumeItems.isEmpty && upNext.isEmpty {
             error = L("Nothing here yet. Add catalogs to your configuration.")
         }
     }

@@ -768,7 +768,7 @@ struct SettingsView: View {
                 }
                 note(L("Xtream ou M3U : chaînes, guide et lecture live depuis l’onglet Live TV."))
                 fact(L("Twitch"), twitchLinked ? (twitchName ?? L("Linked")) : L("Not linked"))
-                row(L("Connect Twitch"), value: "") { pairingTwitch = true }
+                row(L("Connect Twitch (QR)"), value: "") { pairingTwitch = true }
                 if twitchLinked {
                     Button(L("Disconnect Twitch")) {
                         try? TwitchTokenManager.shared.clear()

@@ -83,12 +83,17 @@ enum TwitchItemBridge {
 
     private static func viewersLabel(_ count: Int?) -> String? {
         guard let count else { return nil }
+        return "\(compactViewersLabel(count)) viewers"
+    }
+
+    /// Compteur compact pour les badges des rangées (ex. `12.3K`).
+    static func compactViewersLabel(_ count: Int) -> String {
         if count >= 1_000_000 {
-            return String(format: "%.1fM viewers", Double(count) / 1_000_000)
+            return String(format: "%.1fM", Double(count) / 1_000_000)
         }
         if count >= 1_000 {
-            return String(format: "%.1fK viewers", Double(count) / 1_000)
+            return String(format: "%.1fK", Double(count) / 1_000)
         }
-        return "\(count) viewers"
+        return "\(count)"
     }
 }

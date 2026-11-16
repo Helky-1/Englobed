@@ -250,6 +250,11 @@ private struct TwitchCard: View {
             : CGSize(width: Theme.px(304), height: Theme.px(171))
     }
 
+    private var viewersLabel: String? {
+        guard !item.isTwitchGame, let raw = item.channelNumber, let count = Int(raw) else { return nil }
+        return TwitchItemBridge.compactViewersLabel(count)
+    }
+
     var body: some View {
         Button(action: action) {
             ZStack(alignment: .bottomLeading) {
@@ -272,6 +277,22 @@ private struct TwitchCard: View {
                     }
                 }
                 .padding(Theme.px(10))
+            }
+            .overlay(alignment: .topTrailing) {
+                if let viewersLabel {
+                    HStack(spacing: Theme.px(4)) {
+                        Image(systemName: "person.2.fill")
+                            .font(.system(size: 11, weight: .semibold))
+                        Text(viewersLabel)
+                            .font(Theme.font(12, .semibold))
+                            .monospacedDigit()
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, Theme.px(8))
+                    .padding(.vertical, Theme.px(4))
+                    .background(Capsule().fill(.black.opacity(0.65)))
+                    .padding(Theme.px(8))
+                }
             }
             .frame(width: size.width, height: size.height)
             .clipShape(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous))

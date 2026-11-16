@@ -262,7 +262,7 @@ private struct PlayerChrome: View {
     @State private var hideTask: Task<Void, Never>?
     @State private var controlsTop: CGFloat?
     @StateObject private var twitchChat = TwitchChatClient()
-    @State private var showTwitchChat = true
+    @State private var showTwitchChat = false
 
     /// The share of the screen under the top of the controls, with a little room above them.
     private var liftShare: Double {
@@ -497,8 +497,8 @@ private struct PlayerChrome: View {
         // Another device's remote: the player takes what plays here, the pages the rest.
         .onAppear { ServerEvents.shared.playerHandler = remote }
         .onAppear {
-            showTwitchChat = prefs.flag("twitchChat", true)
-            if isTwitchPlayback, let login = model.request.item.twitchLogin {
+            showTwitchChat = prefs.flag("twitchChat", false)
+            if isTwitchPlayback, showTwitchChat, let login = model.request.item.twitchLogin {
                 twitchChat.connect(channel: login)
             }
         }
@@ -651,7 +651,12 @@ private struct PlayerChrome: View {
                     if isTwitchPlayback {
                         Button {
                             showTwitchChat.toggle()
-                            prefs.set("twitchChat", showTwitchChat ? "1" : "0", fallback: "1")
+                            prefs.set("twitchChat", showTwitchChat ? "1" : "0", fallback: "0")
+                            if showTwitchChat, let login = model.request.item.twitchLogin {
+                                twitchChat.connect(channel: login)
+                            } else {
+                                twitchChat.disconnect()
+                            }
                         } label: {
                             Image(systemName: showTwitchChat ? "bubble.left.and.bubble.right.fill" : "bubble.left.and.bubble.right")
                         }
