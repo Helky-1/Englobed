@@ -11,7 +11,7 @@ workflows:
       vars:
         BUNDLE_ID: com.englobed.tv
         HEIGHT_CHANNELS: "off"
-      xcode: latest
+      xcode: 27.2
     scripts:
       - name: Install XcodeGen
         script: brew install xcodegen
