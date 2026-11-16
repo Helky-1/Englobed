@@ -50,15 +50,22 @@ import Testing
 @Test func epgGateCapsConcurrency() async {
     let gate = IPTVEPGFetchGate(maxConcurrent: 1)
     await gate.acquire()
-    var secondStarted = false
+
+    // Actor avoids Swift 6 "sending non-Sendable closure" on a shared `var`.
+    actor Started {
+        private(set) var value = false
+        func mark() { value = true }
+    }
+    let started = Started()
+
     let task = Task {
         await gate.acquire()
-        secondStarted = true
+        await started.mark()
         await gate.release()
     }
     try? await Task.sleep(for: .milliseconds(50))
-    #expect(!secondStarted)
+    #expect(await started.value == false)
     await gate.release()
     await task.value
-    #expect(secondStarted)
+    #expect(await started.value)
 }
