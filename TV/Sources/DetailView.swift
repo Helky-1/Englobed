@@ -237,7 +237,7 @@ struct DetailView: View {
                 ScrollView(.horizontal) {
                     LazyHStack(alignment: .top, spacing: Theme.px(16)) {
                         ForEach(episodes) { episode in
-                            EpisodeCard(episode: episode, focusedID: $focusedEpisodeID) {
+                            EpisodeCard(focusedID: $focusedEpisodeID, episode: episode) {
                                 choice = VersionChoice(item: episode, startMs: episode.resumeMs)
                             }
                             .id(episode.id)
