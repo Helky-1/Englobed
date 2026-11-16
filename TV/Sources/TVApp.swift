@@ -17,10 +17,10 @@ struct EnglobeDTVApp: App {
         WindowGroup {
             Group {
                 switch session.stage {
-                case .needsServer: ServerView()
-                case .needsSignIn: SignInView()
+                case .needsSignIn:
+                    StremioSignInView()
                 case .signedIn:
-                    if session.asking { SignInView() } else { MainView() }
+                    MainView()
                 }
             }
             // The web app's theme colours and language, once they've loaded.

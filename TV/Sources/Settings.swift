@@ -700,8 +700,10 @@ struct SettingsView: View {
                 }
                 note(L("Also when you come back to it after half an hour. Whoever was watching carries on without their PIN."))
                 HStack(spacing: Theme.px(8)) {
-                    Button(L("Switch user")) { session.signOut() }.buttonStyle(SoftPillStyle())
-                    Button(L("Change server")) { session.forgetServer() }.buttonStyle(SoftPillStyle())
+                    if let email = session.userEmail {
+                        Text(email).font(Theme.font(Theme.sm)).foregroundStyle(Theme.gray400)
+                    }
+                    Button(L("Se déconnecter")) { session.signOut() }.buttonStyle(SoftPillStyle())
                 }
                 .padding(.top, Theme.px(4))
             }

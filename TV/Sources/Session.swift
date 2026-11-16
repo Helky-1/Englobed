@@ -1,110 +1,74 @@
 import Foundation
-import Security
+import StremioKit
 import SwiftUI
 
-/// The server this Apple TV signed in to, kept across launches; the token stays in the Keychain.
+/// Session Stremio : `authKey` uniquement dans le Keychain.
 @MainActor
 final class Session: ObservableObject {
     enum Stage: Equatable {
-        case needsServer
         case needsSignIn
         case signedIn
     }
 
-    @Published private(set) var stage: Stage = .needsServer
-    @Published private(set) var serverName: String?
-    /// A plain Jellyfin server rather than AIOStreams, as the web app tells: its libraries sort and
-    /// filter as asked, where an AIOStreams catalog keeps its own order.
-    @Published private(set) var isStock = false
+    @Published private(set) var stage: Stage = .needsSignIn
+    @Published private(set) var userEmail: String?
     @Published private(set) var userName: String?
-    /// Who's watching is asked before the pages show (Ask when the app opens).
+    /// Conservé pour compatibilité temporaire avec l’UI Jellyfin (retiré aux étapes suivantes).
+    @Published private(set) var serverName: String? = "Stremio"
+    @Published private(set) var isStock = false
     @Published private(set) var asking = false
+
+    private(set) var authKey: String?
+    private(set) var client: JellyfinClient?
+    private(set) var userId: String?
+    private(set) var auth: any StremioAuthService = LiveStremioAuthService()
+
+    private let defaults = UserDefaults.standard
     private var leftAt: Date?
 
-    /// Ask when the app opens, and when it's come back to after half an hour, as the web app's
-    /// Who's watching setting does (kept on this Apple TV).
     static var askWho: Bool {
         get { UserDefaults.standard.bool(forKey: "account.askWho") }
         set { UserDefaults.standard.set(newValue, forKey: "account.askWho") }
     }
-    private(set) var client: JellyfinClient?
-    private(set) var userId: String?
-
-    private let defaults = UserDefaults.standard
 
     init() {
-        guard let saved = defaults.string(forKey: Keys.server), let base = URL(string: saved) else { return }
-        serverName = defaults.string(forKey: Keys.serverName)
-        var client = Self.makeClient(base)
-        if let token = Keychain.read(Keys.token), let user = defaults.string(forKey: Keys.userId) {
-            client.token = token
-            userId = user
-            userName = defaults.string(forKey: Keys.userName)
+        if let key = Keychain.read(Keys.authKey), !key.isEmpty {
+            authKey = key
+            userEmail = defaults.string(forKey: Keys.email)
+            userName = userEmail
+            userId = defaults.string(forKey: Keys.userId)
             stage = .signedIn
-            asking = Self.askWho
-        } else {
-            stage = .needsSignIn
-        }
-        self.client = client
-    }
-
-    private static func makeClient(_ base: URL) -> JellyfinClient {
-        JellyfinClient(base: base, token: nil, deviceId: AppInfo.deviceId, deviceName: AppInfo.deviceName)
-    }
-
-    /// Reads whether the server is AIOStreams or plain Jellyfin.
-    func readServerKind() async {
-        guard let client else { return }
-        if let info: PublicSystemInfo = try? await client.get("/System/Info/Public") {
-            isStock = info.aiostreams == nil
         }
     }
 
-    /// Checks the address answers as this kind of server before keeping it.
-    func connect(to address: String) async throws {
-        guard let base = JellyfinClient.normalize(address) else {
-            throw JellyfinError(status: 0, message: L("That is not a valid address."))
+    func signIn(authKey: String, email: String?) {
+        self.authKey = authKey
+        Keychain.write(Keys.authKey, authKey)
+        if let email, !email.isEmpty {
+            userEmail = email
+            userName = email
+            defaults.set(email, forKey: Keys.email)
         }
-        let client = Self.makeClient(base)
-        let info: PublicSystemInfo = try await client.get("/System/Info/Public")
-        self.client = client
-        serverName = info.serverName
-        defaults.set(base.absoluteString, forKey: Keys.server)
-        defaults.set(info.serverName, forKey: Keys.serverName)
-        stage = .needsSignIn
-        AppLog.info("session", "connected to \(base.host ?? "?") (\(info.serverName ?? "unnamed"))")
-    }
-
-    func signIn(_ result: AuthResult) {
-        guard var client else { return }
-        client.token = result.accessToken
-        self.client = client
-        userId = result.user.id
-        userName = result.user.name
-        Keychain.write(Keys.token, result.accessToken)
-        defaults.set(result.user.id, forKey: Keys.userId)
-        defaults.set(result.user.name, forKey: Keys.userName)
         stage = .signedIn
         asking = false
+        AppLog.info("session", "signed in to Stremio")
     }
 
     func signOut() {
-        if let client, client.token != nil {
-            Task { await client.fire("/Sessions/Logout", body: [:]) }
-        }
-        client?.token = nil
-        userId = nil
+        authKey = nil
+        userEmail = nil
         userName = nil
-        Keychain.delete(Keys.token)
+        userId = nil
+        client = nil
+        Keychain.delete(Keys.authKey)
+        defaults.removeObject(forKey: Keys.email)
         defaults.removeObject(forKey: Keys.userId)
-        defaults.removeObject(forKey: Keys.userName)
-        stage = client == nil ? .needsServer : .needsSignIn
+        stage = .needsSignIn
+        AppLog.info("session", "signed out")
     }
 
-    /// Whoever was watching carries on, without signing in again.
     func carryOn() { asking = false }
 
-    /// The app went to the background, or came back: after half an hour away, who's watching is asked.
     func left() { leftAt = Date() }
 
     func returned() {
@@ -113,27 +77,19 @@ final class Session: ObservableObject {
         asking = true
     }
 
-    func forgetServer() {
+    func forgetServer() { signOut() }
+
+    func expired() {
+        AppLog.warn("session", "Stremio session no longer valid")
         signOut()
-        client = nil
-        serverName = nil
-        defaults.removeObject(forKey: Keys.server)
-        defaults.removeObject(forKey: Keys.serverName)
-        stage = .needsServer
     }
 
-    /// The token expired or was revoked on the configure page.
-    func expired() {
-        AppLog.warn("session", "the server no longer accepts this sign-in")
-        signOut()
-    }
+    func readServerKind() async {}
 
     private enum Keys {
-        static let server = "server.base"
-        static let serverName = "server.name"
-        static let userId = "user.id"
-        static let userName = "user.name"
-        static let token = "user.token"
+        static let authKey = "stremio.authKey"
+        static let email = "stremio.email"
+        static let userId = "stremio.userId"
     }
 }
 

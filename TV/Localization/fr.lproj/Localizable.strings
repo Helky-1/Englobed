@@ -458,3 +458,9 @@
 "today" = "aujourd'hui";
 "tomorrow" = "demain";
 "−%@ ms" = "−%@ ms";
+"Connexion Stremio" = "Connexion Stremio";
+"Scannez ce QR code avec votre téléphone pour lier votre compte Stremio." = "Scannez ce QR code avec votre téléphone pour lier votre compte Stremio.";
+"Ce code a expiré." = "Ce code a expiré.";
+"Réessayer" = "Réessayer";
+"En attente de validation sur le téléphone…" = "En attente de validation sur le téléphone…";
+"Se déconnecter" = "Se déconnecter";
