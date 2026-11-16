@@ -38,6 +38,12 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
             .sorted { ($0.state.lastWatched?.date ?? $0._mtime.date) > ($1.state.lastWatched?.date ?? $1._mtime.date) }
     }
 
+    public func item(id: String) -> LibraryItem? {
+        lock.lock()
+        defer { lock.unlock() }
+        return local[id]
+    }
+
     public func pull(force: Bool) async throws -> [LibraryItem] {
         if !force, let last = lastFullPull, Date().timeIntervalSince(last) < minPullInterval {
             return continueWatching()

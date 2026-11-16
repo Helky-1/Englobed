@@ -93,14 +93,10 @@ struct PlayerScreen: View {
             let library = session.services.library
             player.onProgress = { position, duration, immediate in
                 Task { @MainActor in
-                    let existing = library.continueWatching().first {
-                        $0._id == (item.seriesId ?? item.stremioID) || $0.state.video_id == item.stremioID
-                    }
-                    // Also look up by series id for episodes.
                     let seriesKey = item.isEpisode
                         ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
                         : item.stremioID
-                    let known = existing ?? library.continueWatching().first { $0._id == seriesKey }
+                    let known = library.item(id: seriesKey)
                     let row = StremioLibraryBridge.item(
                         from: item,
                         positionSeconds: position,
