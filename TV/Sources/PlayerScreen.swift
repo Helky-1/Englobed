@@ -1387,7 +1387,7 @@ private struct ChapterRow: View {
                 ZStack {
                     Color(white: 0.12)
                     if let url = chapter.image {
-                        AsyncImage(url: url) { phase in
+                        CachedImage(url: url) { phase in
                             if case .success(let image) = phase { image.resizable().aspectRatio(contentMode: .fill) }
                         }
                     } else if let picture {

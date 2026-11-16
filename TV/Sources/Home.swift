@@ -30,30 +30,36 @@ func mergeRows(_ resume: [Item], _ nextUp: [Item]) -> [Item] {
         .map(\.element)
 }
 
+/// Full catalog pull vs library-only (Continue / Next up / badges) after a return or watch.
+private enum HomeLoadMode {
+    case full
+    case libraryOnly
+}
+
 struct HomeView: View {
     @EnvironmentObject private var session: Session
     @EnvironmentObject private var prefs: Preferences
-    @State private var resume: [Item] = []
-    @State private var nextUp: [Item] = []
-    /// Episodes of shows you follow airing soon (Jellyfin's Shows/Upcoming), as the web app's row.
-    @State private var upcoming: [Item] = []
+    @EnvironmentObject private var home: HomeStore
     @Environment(\.openRoute) private var openRoute
     @Environment(\.openPlace) private var openPlace
-    /// Favourite channels, then ones played here lately, with what's on: on a server with Live TV.
-    @State private var channels: [Item] = []
-    @State private var airing: [String: Item] = [:]
-    @State private var libraries: [HomeRow] = []
-    @State private var loading = true
-    @State private var error: String?
     @State private var choice: VersionChoice?
 
     var body: some View {
         ScrollView { rows }
             .edgeToEdge()
-            .task { if libraries.isEmpty && resume.isEmpty { await load() } }
-            .refreshOnReturn { await load() }
-            .reloadOnWatchChange { await load() }
-            .playFlow($choice) { Task { await load() } }
+            .task { if !home.hasContent { await load(.full) } }
+            // Pop from detail / player: refresh watch rows only — catalogs stay until TTL.
+            .refreshOnReturn { await load(catalogsNeedRefresh ? .full : .libraryOnly) }
+            .reloadOnWatchChange { await load(.libraryOnly) }
+            .playFlow($choice) {
+                NotificationCenter.default.post(name: .watchStateChanged, object: nil)
+            }
+    }
+
+    /// Re-fetch addon catalogs after 15 minutes; sooner returns keep the cached rows on screen.
+    private var catalogsNeedRefresh: Bool {
+        guard let at = home.catalogsLoadedAt else { return home.libraries.isEmpty }
+        return Date().timeIntervalSince(at) > 15 * 60
     }
 
     private var rows: some View {
@@ -62,38 +68,38 @@ struct HomeView: View {
                 // With "Merge continue watching and next up" on, one row holds both, as the web app's.
                 // Stremio : cartes Logo & Artwork comme EngloB Up Next / Continue Watching.
                 let merging = prefs.flag("mergeNextUp", false)
-                let continuing = merging ? mergeRows(resume, nextUp) : resume
+                let continuing = merging ? mergeRows(home.resume, home.nextUp) : home.resume
                 if !continuing.isEmpty {
                     // Activity is in the rail, so the row needs no button of its own.
                     WideRow(title: L("Continue watching"), items: continuing, seriesArtwork: true, play: play) { EmptyView() }
                 }
-                if !merging && !nextUp.isEmpty {
-                    WideRow(title: L("Next up"), items: nextUp, seriesArtwork: true, play: play) { EmptyView() }
+                if !merging && !home.nextUp.isEmpty {
+                    WideRow(title: L("Next up"), items: home.nextUp, seriesArtwork: true, play: play) { EmptyView() }
                 }
-                if !channels.isEmpty {
-                    LiveRow(channels: channels, airing: airing, play: playChannel) {
+                if !home.channels.isEmpty {
+                    LiveRow(channels: home.channels, airing: home.airing, play: playChannel) {
                         Button { openPlace(.live) } label: {
                             Label(L("All channels"), systemImage: "play.tv")
                         }
                         .buttonStyle(SoftPillStyle())
                     }
                 }
-                if !upcoming.isEmpty {
+                if !home.upcoming.isEmpty {
                     // Nothing to play yet, so a card opens its show.
-                    WideRow(title: L("Upcoming"), items: upcoming, upcoming: true, play: openShow) { EmptyView() }
+                    WideRow(title: L("Upcoming"), items: home.upcoming, upcoming: true, play: openShow) { EmptyView() }
                 }
-                ForEach(libraries) { row in
+                ForEach(home.libraries) { row in
                     ItemRow(row: row)
                 }
-                if loading && resume.isEmpty && nextUp.isEmpty && libraries.isEmpty {
+                if home.loading && !home.hasContent {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, Theme.px(200))
                 }
-                if !loading && resume.isEmpty && nextUp.isEmpty && libraries.isEmpty {
+                if !home.loading && !home.hasContent {
                     VStack(spacing: Theme.px(16)) {
-                        Text(error ?? L("Nothing here yet. Add catalogs to your configuration."))
+                        Text(home.error ?? L("Nothing here yet. Add catalogs to your configuration."))
                             .font(Theme.font(Theme.base))
                             .foregroundStyle(Theme.gray400)
-                        Button(L("Try again")) { Task { await load() } }
+                        Button(L("Try again")) { Task { await load(.full) } }
                             .buttonStyle(SoftPillStyle())
                     }
                     .frame(maxWidth: .infinity)
@@ -107,8 +113,8 @@ struct HomeView: View {
     private func loadIPTVHomeRow() async {
         let limit = 20
         guard IPTVKeychain.isConfigured else {
-            channels = []
-            airing = [:]
+            home.channels = []
+            home.airing = [:]
             return
         }
         let store = IPTVStore.shared
@@ -116,8 +122,8 @@ struct HomeView: View {
             await store.reload()
         }
         guard let snapshot = store.snapshot else {
-            channels = []
-            airing = [:]
+            home.channels = []
+            home.airing = [:]
             return
         }
         let recentIds = RecentChannels.ids
@@ -129,10 +135,10 @@ struct HomeView: View {
             }
         }
         let slice = Array(row.prefix(limit))
-        channels = slice.map { channel in
+        home.channels = slice.map { channel in
             channel.asItem(now: snapshot.nowAndNext(for: channel.id).now)
         }
-        airing = Dictionary(uniqueKeysWithValues: channels.compactMap { channel -> (String, Item)? in
+        home.airing = Dictionary(uniqueKeysWithValues: home.channels.compactMap { channel -> (String, Item)? in
             guard let programme = channel.currentProgram else { return nil }
             var item = Item(id: programme.id, name: programme.name, type: "Program")
             item.channelId = channel.id
@@ -143,10 +149,10 @@ struct HomeView: View {
         if snapshot.kind == .xtream {
             await store.prefetchEPG(for: slice.map(\.id))
             if let updated = store.snapshot {
-                channels = slice.map { channel in
+                home.channels = slice.map { channel in
                     channel.asItem(now: updated.nowAndNext(for: channel.id).now)
                 }
-                airing = Dictionary(uniqueKeysWithValues: channels.compactMap { channel -> (String, Item)? in
+                home.airing = Dictionary(uniqueKeysWithValues: home.channels.compactMap { channel -> (String, Item)? in
                     guard let programme = channel.currentProgram else { return nil }
                     var item = Item(id: programme.id, name: programme.name, type: "Program")
                     item.channelId = channel.id
@@ -176,34 +182,42 @@ struct HomeView: View {
         Task { choice = await playChoice(for: item, session: session) }
     }
 
-    private func load() async {
+    private func load(_ mode: HomeLoadMode) async {
         // Stremio : une rangée par catalogue (hors extras obligatoires et type tv).
         if session.authKey != nil {
-            await loadStremio()
+            await loadStremio(mode)
             return
         }
-        guard let client = session.client, let userId = session.userId else { return }
-        loading = true
-        error = nil
-        defer { loading = false }
-        error = L("Connectez-vous à Stremio pour voir vos catalogues.")
+        guard session.client != nil, session.userId != nil else { return }
+        home.loading = true
+        home.error = nil
+        defer { home.loading = false }
+        home.error = L("Connectez-vous à Stremio pour voir vos catalogues.")
     }
 
-    private func loadStremio() async {
-        loading = true
-        error = nil
+    private func loadStremio(_ mode: HomeLoadMode) async {
+        home.loadGeneration += 1
+        let generation = home.loadGeneration
+        home.error = nil
+        let hasContent = home.hasContent
+        // Keep the previous screen while refreshing; spinner only on a cold empty Home.
+        if !hasContent { home.loading = true }
+
         if session.services.installed.isEmpty {
             await session.refreshAddons()
         }
+        guard generation == home.loadGeneration else { return }
         let addons = session.services.installed
-        upcoming = []
-        nextUp = []
-        await loadIPTVHomeRow()
+
+        if mode == .libraryOnly, hasContent {
+            await refreshLibraryDerived(generation: generation)
+            return
+        }
 
         guard !addons.isEmpty else {
-            error = session.services.addonsError ?? L("Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez.")
-            libraries = []
-            loading = false
+            home.error = session.services.addonsError ?? L("Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez.")
+            if !hasContent { home.libraries = [] }
+            home.loading = false
             return
         }
 
@@ -211,6 +225,7 @@ struct HomeView: View {
         let catalogsTask = Task { @MainActor in
             var pending: [(order: Int, row: HomeRow)] = []
             for await (order, row) in session.services.catalogs.homeRowsStream(addons: addons) {
+                guard generation == home.loadGeneration else { return pending }
                 let homeRow = HomeRow(
                     id: row.id,
                     title: "\(row.title) · \(row.addonName)",
@@ -233,40 +248,43 @@ struct HomeView: View {
                     pending.append((order, homeRow))
                 }
                 let sorted = pending.sorted { $0.order < $1.order }.map(\.row)
-                if !sameRows(sorted, libraries) { libraries = sorted }
-                if loading { loading = false }
+                if !sameRows(sorted, home.libraries) { home.libraries = sorted }
+                if home.loading { home.loading = false }
             }
             return pending
         }
         defer {
             catalogsTask.cancel()
-            loading = false
+            if generation == home.loadGeneration { home.loading = false }
         }
 
+        await refreshLibraryDerived(generation: generation)
+        guard generation == home.loadGeneration else { return }
+
+        let pending = await catalogsTask.value
+        guard generation == home.loadGeneration else { return }
+        let finalRows = pending.sorted { $0.order < $1.order }.map(\.row)
+        if !sameRows(finalRows, home.libraries) { home.libraries = finalRows }
+        home.catalogsLoadedAt = Date()
+        if finalRows.isEmpty && home.resume.isEmpty && home.nextUp.isEmpty {
+            home.error = L("Nothing here yet. Add catalogs to your configuration.")
+        }
+    }
+
+    /// Continue watching, Next up, IPTV row and “watched” badges — no catalog re-stream.
+    private func refreshLibraryDerived(generation: Int, stampCatalogs: Bool = true) async {
+        await loadIPTVHomeRow()
+        guard generation == home.loadGeneration else { return }
+
         _ = try? await session.services.library.pull(force: false)
-        // Affiche d’abord le resume brut, puis enrichit (meta / TMDB) comme EngloB.
+        guard generation == home.loadGeneration else { return }
+
         let resumeSeed = session.services.library.continueWatching()
         let resumeQuick = resumeSeed.map(StremioLibraryBridge.asContinueItem)
-        if resumeQuick != resume { resume = resumeQuick }
+        if resumeQuick != home.resume { home.resume = resumeQuick }
         saveTopShelfStremio(resumeQuick)
-        // Badges « vu » si des catalogues sont déjà arrivés avant le pull bibliothèque.
-        if !libraries.isEmpty {
-            let stamped = libraries.map { row in
-                HomeRow(
-                    id: row.id,
-                    title: row.title,
-                    items: StremioLibraryBridge.decorate(row.items, using: session.services.library),
-                    library: row.library,
-                    catalog: row.catalog,
-                    wide: row.wide
-                )
-            }
-            if !sameRows(stamped, libraries) { libraries = stamped }
-        }
-        // Continue watching visible tout de suite ; le spinner tombe dès qu’il y a du contenu.
-        if !resumeQuick.isEmpty {
-            loading = false
-        }
+        if stampCatalogs { stampLibraryBadges() }
+        if !resumeQuick.isEmpty { home.loading = false }
 
         async let enrichedResume = StremioLibraryBridge.enrichContinueItems(resumeSeed, session: session)
         async let nextUpItems = StremioLibraryBridge.buildNextUp(
@@ -275,19 +293,30 @@ struct HomeView: View {
         )
         let resumeItems = await enrichedResume
         let upNext = await nextUpItems
-        if resumeItems != resume { resume = resumeItems }
-        if upNext != nextUp { nextUp = upNext }
+        guard generation == home.loadGeneration else { return }
+        if resumeItems != home.resume { home.resume = resumeItems }
+        if upNext != home.nextUp { home.nextUp = upNext }
+        if stampCatalogs { stampLibraryBadges() }
         saveTopShelfStremio(
             prefs.flag("mergeNextUp", false) ? mergeRows(resumeItems, upNext) : resumeItems,
             nextUp: prefs.flag("mergeNextUp", false) ? [] : upNext
         )
+        home.loading = false
+    }
 
-        let pending = await catalogsTask.value
-        let finalRows = pending.sorted { $0.order < $1.order }.map(\.row)
-        if !sameRows(finalRows, libraries) { libraries = finalRows }
-        if finalRows.isEmpty && resumeItems.isEmpty && upNext.isEmpty {
-            error = L("Nothing here yet. Add catalogs to your configuration.")
+    private func stampLibraryBadges() {
+        guard !home.libraries.isEmpty else { return }
+        let stamped = home.libraries.map { row in
+            HomeRow(
+                id: row.id,
+                title: row.title,
+                items: StremioLibraryBridge.decorate(row.items, using: session.services.library),
+                library: row.library,
+                catalog: row.catalog,
+                wide: row.wide
+            )
         }
+        if !sameRows(stamped, home.libraries) { home.libraries = stamped }
     }
 
     private func saveTopShelfStremio(_ items: [Item], nextUp: [Item] = []) {
@@ -328,8 +357,8 @@ struct HomeView: View {
             }
         }
         let sections: [TopShelfStore.Section] = prefs.flag("mergeNextUp", false)
-            ? [.init(title: L("Continue watching"), entries: entries(mergeRows(resume, nextUp)))]
-            : [.init(title: L("Continue watching"), entries: entries(resume)), .init(title: L("Next up"), entries: entries(nextUp))]
+            ? [.init(title: L("Continue watching"), entries: entries(mergeRows(home.resume, home.nextUp)))]
+            : [.init(title: L("Continue watching"), entries: entries(home.resume)), .init(title: L("Next up"), entries: entries(home.nextUp))]
         TopShelfStore.save(.init(sections: sections))
         TVTopShelfContentProvider.topShelfContentDidChange()
     }
@@ -363,14 +392,14 @@ struct TitleLogo: View {
 
     var body: some View {
         if let url = session.client?.logo(item, width: Int(maxWidth * 2)) {
-            AsyncImage(url: url) { phase in
+            CachedImage(url: url) { phase in
                 switch phase {
                 case .success(let image):
                     image.resizable().aspectRatio(contentMode: .fit)
                         .frame(maxWidth: maxWidth, maxHeight: maxHeight, alignment: .leading)
                 case .failure:
                     title
-                default:
+                case .empty:
                     Color.clear.frame(width: maxWidth, height: maxHeight)
                 }
             }
@@ -558,7 +587,7 @@ struct WideCard: View {
             )
             VStack(spacing: Theme.px(8)) {
                 if let logo = ArtURL.logo(item, client: session.client, width: Int(cardSize.width * 1.4)) {
-                    AsyncImage(url: logo) { phase in
+                    CachedImage(url: logo) { phase in
                         switch phase {
                         case .success(let image):
                             image.resizable().aspectRatio(contentMode: .fit)

@@ -338,16 +338,18 @@ struct RemoteImage: View {
         // otherwise spill past its frame over whatever is around it.
         Color.clear
             .overlay {
-                AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.2))) { phase in
+                CachedImage(url: url) { phase in
                     switch phase {
                     case .success(let image):
                         image.resizable().aspectRatio(contentMode: .fill)
+                            .transition(.opacity)
                     default:
                         Rectangle().fill(Theme.gray900)
                     }
                 }
             }
             .clipped()
+            .animation(.easeOut(duration: 0.2), value: url?.absoluteString)
     }
 }
 

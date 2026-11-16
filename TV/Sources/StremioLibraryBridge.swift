@@ -93,7 +93,7 @@ enum StremioLibraryBridge {
         results.reserveCapacity(min(limit, candidates.count))
         var seenEpisodeIDs = Set<String>()
         var index = 0
-        let concurrency = 3
+        let concurrency = 4
 
         while results.count < limit, index < candidates.count {
             let batch = Array(candidates[index..<min(index + concurrency, candidates.count)])
@@ -128,47 +128,74 @@ enum StremioLibraryBridge {
     @MainActor
     static func enrichContinueItems(
         _ libraries: [LibraryItem],
-        session: Session
+        session: Session,
+        concurrency: Int = 4
     ) async -> [Item] {
+        guard !libraries.isEmpty else { return [] }
         let addons = session.services.installed
-        var items: [Item] = []
-        items.reserveCapacity(libraries.count)
-        for library in libraries {
-            var item = asContinueItem(library)
-            if library.type == "series" {
-                let meta = addons.isEmpty
-                    ? nil
-                    : try? await session.services.metas.meta(
-                        type: library.type, id: library._id, addons: addons
-                    )
-                let tmdb = await session.services.tmdb.enrich(
-                    stremioID: library._id, type: library.type
-                )
-                if let meta {
-                    applySeriesArtwork(meta: meta, tmdb: tmdb, library: library, to: &item)
-                    // Prefer the episode still title from meta when we only had the series name.
-                    if let videoID = library.state.video_id,
-                       let video = meta.sortedVideos.first(where: { $0.id == videoID }),
-                       let title = video.title, !title.isEmpty {
-                        item.name = title
+        let limit = max(1, concurrency)
+        var items = Array(repeating: Item?.none, count: libraries.count)
+
+        var index = 0
+        while index < libraries.count {
+            let end = min(index + limit, libraries.count)
+            let batch = Array(libraries[index..<end])
+            let base = index
+            await withTaskGroup(of: (Int, Item).self) { group in
+                for (offset, library) in batch.enumerated() {
+                    group.addTask { @MainActor in
+                        let item = await enrichContinueItem(library, session: session, addons: addons)
+                        return (base + offset, item)
                     }
-                } else if let tmdb {
-                    applySeriesArtwork(meta: nil, tmdb: tmdb, library: library, to: &item)
                 }
-            } else {
-                let tmdb = await session.services.tmdb.enrich(
-                    stremioID: library._id, type: library.type
-                )
-                if let logo = tmdb?.logoURL?.absoluteString {
-                    item.imageTags = (item.imageTags ?? [:]).merging(["logo": logo]) { _, new in new }
-                }
-                if let backdrop = tmdb?.backdropURL?.absoluteString {
-                    item.backdropImageTags = [backdrop]
+                for await (at, item) in group {
+                    items[at] = item
                 }
             }
-            items.append(item)
+            index = end
         }
-        return items
+        return items.compactMap { $0 }
+    }
+
+    @MainActor
+    private static func enrichContinueItem(
+        _ library: LibraryItem,
+        session: Session,
+        addons: [InstalledAddon]
+    ) async -> Item {
+        var item = asContinueItem(library)
+        if library.type == "series" {
+            let meta = addons.isEmpty
+                ? nil
+                : try? await session.services.metas.meta(
+                    type: library.type, id: library._id, addons: addons
+                )
+            let tmdb = await session.services.tmdb.enrich(
+                stremioID: library._id, type: library.type
+            )
+            if let meta {
+                applySeriesArtwork(meta: meta, tmdb: tmdb, library: library, to: &item)
+                // Prefer the episode still title from meta when we only had the series name.
+                if let videoID = library.state.video_id,
+                   let video = meta.sortedVideos.first(where: { $0.id == videoID }),
+                   let title = video.title, !title.isEmpty {
+                    item.name = title
+                }
+            } else if let tmdb {
+                applySeriesArtwork(meta: nil, tmdb: tmdb, library: library, to: &item)
+            }
+        } else {
+            let tmdb = await session.services.tmdb.enrich(
+                stremioID: library._id, type: library.type
+            )
+            if let logo = tmdb?.logoURL?.absoluteString {
+                item.imageTags = (item.imageTags ?? [:]).merging(["logo": logo]) { _, new in new }
+            }
+            if let backdrop = tmdb?.backdropURL?.absoluteString {
+                item.backdropImageTags = [backdrop]
+            }
+        }
+        return item
     }
 
     /// Affiche film / série (pas l’épisode en cours) pour la bibliothèque / favoris.

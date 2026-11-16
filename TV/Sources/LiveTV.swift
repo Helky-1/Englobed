@@ -22,11 +22,14 @@ struct ChannelLogo: View {
         ZStack {
             RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous).fill(Theme.gray800)
             if let url = logoURL {
-                AsyncImage(url: url) { phase in
-                    if case .success(let image) = phase {
+                CachedImage(url: url) { phase in
+                    switch phase {
+                    case .success(let image):
                         image.resizable().scaledToFit().padding(Theme.px(6))
-                    } else if case .failure = phase {
+                    case .failure:
                         fallback
+                    case .empty:
+                        EmptyView()
                     }
                 }
             } else {

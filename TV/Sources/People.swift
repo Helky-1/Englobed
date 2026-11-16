@@ -39,7 +39,7 @@ struct PersonView: View {
             ZStack {
                 Circle().fill(Theme.gray900)
                 if let client = session.client, let tag = person.primaryImageTag {
-                    AsyncImage(url: client.image(person.id, .primary, tag: tag, height: 360)) { phase in
+                    CachedImage(url: client.image(person.id, .primary, tag: tag, height: 360)) { phase in
                         if case .success(let image) = phase { image.resizable().aspectRatio(contentMode: .fill) }
                     }
                 }

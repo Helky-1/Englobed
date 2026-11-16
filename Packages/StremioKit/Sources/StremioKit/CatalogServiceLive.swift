@@ -1,5 +1,28 @@
 import Foundation
 
+/// Memory cache for catalog JSON pages (Home / Discover). Avoids re-hitting every addon on each Home load.
+private final class CatalogPageCache: @unchecked Sendable {
+    static let shared = CatalogPageCache()
+    private let lock = NSLock()
+    private var memory: [String: (metas: [StremioMeta], at: Date)] = [:]
+    private let ttl: TimeInterval = 10 * 60
+
+    func get(_ url: URL) -> [StremioMeta]? {
+        lock.withLock {
+            guard let hit = memory[url.absoluteString], Date().timeIntervalSince(hit.at) < ttl else { return nil }
+            return hit.metas
+        }
+    }
+
+    func set(_ url: URL, metas: [StremioMeta]) {
+        lock.withLock { memory[url.absoluteString] = (metas, Date()) }
+    }
+
+    func clear() {
+        lock.withLock { memory.removeAll() }
+    }
+}
+
 public struct LiveCatalogService: CatalogService, Sendable {
     private let session: URLSession
     private let timeout: TimeInterval
@@ -7,6 +30,10 @@ public struct LiveCatalogService: CatalogService, Sendable {
     public init(session: URLSession = .shared, timeout: TimeInterval = 20) {
         self.session = session
         self.timeout = timeout
+    }
+
+    public func clearCache() {
+        CatalogPageCache.shared.clear()
     }
 
     public func homeRows(addons: [InstalledAddon]) async -> [CatalogRow] {
@@ -120,13 +147,16 @@ public struct LiveCatalogService: CatalogService, Sendable {
     }
 
     private func fetch(url: URL) async -> [StremioMeta] {
+        if let cached = CatalogPageCache.shared.get(url) { return cached }
         var request = URLRequest(url: url)
         request.timeoutInterval = timeout
         do {
             let (data, response) = try await session.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard (200..<300).contains(status) else { return [] }
-            return try JSONDecoder().decode(CatalogResponse.self, from: data).metas
+            let metas = try JSONDecoder().decode(CatalogResponse.self, from: data).metas
+            CatalogPageCache.shared.set(url, metas: metas)
+            return metas
         } catch {
             return []
         }

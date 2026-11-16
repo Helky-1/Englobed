@@ -46,6 +46,11 @@ struct MainView: View {
     @EnvironmentObject private var prefs: Preferences
     /// Opens on the start page; Live TV falls back to Home on a server without it.
     @State private var place: Place = Place(rawValue: UserDefaults.standard.string(forKey: "app.startPage") ?? "") ?? .home
+    /// Places already opened once: kept alive so returning does not remount (no full Home reload).
+    @State private var mountedPlaces: Set<Place> = {
+        let start = Place(rawValue: UserDefaults.standard.string(forKey: "app.startPage") ?? "") ?? .home
+        return [start]
+    }()
     @State private var paths: [Place: NavigationPath] = [:]
     @FocusState private var railFocus: Place?
     /// What a card's menu asked to play, from any page.
@@ -75,12 +80,24 @@ struct MainView: View {
             // The page colour, or the art of the title you're on (Background from artwork).
             WashBackground()
 
-            NavigationStack(path: path(place)) {
-                page(place)
-                    .routes()
-                    .toolbar(.hidden, for: .navigationBar)
+            // One stack per visited place (opacity hide), instead of `.id(place)` which destroyed
+            // Home and forced a blank spinner + full network reload on every rail return.
+            ZStack {
+                ForEach(Place.allCases) { item in
+                    // Include `place` so the first visit mounts in the same frame (not after onChange).
+                    if mountedPlaces.contains(item) || item == place {
+                        NavigationStack(path: path(item)) {
+                            page(item)
+                                .routes()
+                                .toolbar(.hidden, for: .navigationBar)
+                        }
+                        .opacity(place == item ? 1 : 0)
+                        .allowsHitTesting(place == item)
+                        .accessibilityHidden(place != item)
+                        .zIndex(place == item ? 1 : 0)
+                    }
+                }
             }
-            .id(place)
             // One area the focus can move into from the rail, wherever on the page it lands.
             .focusSection()
             // The page is where focus goes when the shell picks it again, rather than the rail.
@@ -100,6 +117,9 @@ struct MainView: View {
             .padding(.leading, Theme.railInset)
             .padding(.top, Theme.topBarInset)
             .mask { pageEdge }
+            .onChange(of: place) { _, new in
+                mountedPlaces.insert(new)
+            }
 
             if top {
                 topTabs
@@ -459,7 +479,7 @@ private struct RailEntry: View {
         HStack(spacing: 0) {
             Group {
                 if item == .account {
-                    AsyncImage(url: avatar) { phase in
+                    CachedImage(url: avatar) { phase in
                         if case .success(let image) = phase {
                             image.resizable().aspectRatio(contentMode: .fill)
                         } else {
@@ -517,7 +537,7 @@ private struct TopTab: View {
     var body: some View {
         HStack(spacing: Theme.px(8)) {
             if item == .account {
-                AsyncImage(url: avatar) { phase in
+                CachedImage(url: avatar) { phase in
                     if case .success(let image) = phase {
                         image.resizable().aspectRatio(contentMode: .fill)
                     } else {

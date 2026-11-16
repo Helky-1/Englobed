@@ -6,6 +6,7 @@ struct EnglobeDTVApp: App {
     @StateObject private var session = Session()
     @StateObject private var prefs = Preferences()
     @StateObject private var wash = ArtWash()
+    @StateObject private var homeStore = HomeStore()
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -31,12 +32,21 @@ struct EnglobeDTVApp: App {
             .environmentObject(session)
             .environmentObject(prefs)
             .environmentObject(wash)
+            .environmentObject(homeStore)
             .preferredColorScheme(.dark)
             .task { prefs.loadLocal() }
             .task { await DemoMode.start(session) }
             .onOpenURL { DeepLink.open($0) }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background { session.left() } else if phase == .active { session.returned() }
+            }
+            .onChange(of: session.stage) { _, stage in
+                if stage == .needsSignIn {
+                    homeStore.clear()
+                    ImageMemoryCache.clear()
+                    session.services.catalogs.clearCache()
+                    session.services.metas.clearCache()
+                }
             }
             .tint(Theme.ring)
         }
