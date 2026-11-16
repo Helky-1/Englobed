@@ -92,9 +92,9 @@ public actor XtreamClient {
         let ext = hls ? "m3u8" : "ts"
         return base
             .appending(path: "live")
-            .appending(path: user)
-            .appending(path: pass)
-            .appending(path: "\(streamId).\(ext)")
+            .appending(component: user)
+            .appending(component: pass)
+            .appending(component: "\(streamId).\(ext)")
     }
 
     // MARK: - HTTP
