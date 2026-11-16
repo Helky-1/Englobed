@@ -2,11 +2,12 @@ import Darwin
 import Foundation
 import Network
 
-/// Mini serveur HTTP local pour saisir un secret (jeton TMDB, plus tard IPTV) depuis le téléphone via QR.
+/// Mini serveur HTTP local pour saisir un secret (jeton TMDB, credentials IPTV) depuis le téléphone via QR.
 @MainActor
 final class LocalPairingServer: ObservableObject {
     enum Kind: String {
-        case tmdb = "tmdb"
+        case tmdb
+        case iptv
     }
 
     @Published private(set) var isRunning = false
@@ -14,12 +15,13 @@ final class LocalPairingServer: ObservableObject {
     @Published private(set) var lastError: String?
 
     private var listener: NWListener?
-    private var kind: Kind = .tmdb
+    /// Lu depuis le thread réseau des connexions ; écrit uniquement dans `start`/`stop`.
+    private nonisolated(unsafe) var activeKind: Kind = .tmdb
     private var onToken: ((String) -> Void)?
 
     func start(kind: Kind, onToken: @escaping (String) -> Void) {
         stop()
-        self.kind = kind
+        activeKind = kind
         self.onToken = onToken
         lastError = nil
         do {
@@ -61,7 +63,6 @@ final class LocalPairingServer: ObservableObject {
     }
 
     private func makePairURL() -> URL? {
-        // Prefers the Apple TV's LAN address when available.
         let host = firstLANAddress() ?? "apple-tv.local"
         return URL(string: "http://\(host):8787/")
     }
@@ -120,19 +121,58 @@ final class LocalPairingServer: ObservableObject {
 
         if method == "POST", path.hasPrefix("/save") {
             let body = request.components(separatedBy: "\r\n\r\n").last ?? ""
-            let token = Self.parseForm(body)["token"]?
-                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            if !token.isEmpty {
-                Task { @MainActor in
-                    self.onToken?(token)
-                    self.stop()
+            let form = Self.parseForm(body)
+            switch activeKind {
+            case .tmdb:
+                let token = form["token"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                if !token.isEmpty {
+                    Task { @MainActor in
+                        self.onToken?(token)
+                        self.stop()
+                    }
+                    return Self.http(200, html: Self.donePage)
                 }
-                return Self.http(200, html: Self.donePage)
+                return Self.http(400, html: Self.tmdbForm(error: "Jeton vide"))
+            case .iptv:
+                if let payload = Self.iptvPayload(from: form) {
+                    Task { @MainActor in
+                        self.onToken?(payload)
+                        self.stop()
+                    }
+                    return Self.http(200, html: Self.donePage)
+                }
+                return Self.http(400, html: Self.iptvForm(error: "Champs incomplets ou URL invalide"))
             }
-            return Self.http(400, html: Self.formPage(error: "Jeton vide"))
         }
 
-        return Self.http(200, html: Self.formPage(error: nil))
+        switch activeKind {
+        case .tmdb: return Self.http(200, html: Self.tmdbForm(error: nil))
+        case .iptv: return Self.http(200, html: Self.iptvForm(error: nil))
+        }
+    }
+
+    private static func iptvPayload(from form: [String: String]) -> String? {
+        let mode = (form["mode"] ?? "xtream").lowercased()
+        let encoder = JSONEncoder()
+        if mode == "m3u" {
+            let url = form["playlist"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            guard !url.isEmpty, URL(string: url) != nil else { return nil }
+            let creds = ["kind": "m3u", "playlistURL": url]
+            guard let data = try? encoder.encode(creds), let raw = String(data: data, encoding: .utf8) else { return nil }
+            return raw
+        }
+        let base = form["base"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let user = form["username"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let pass = form["password"] ?? ""
+        guard !base.isEmpty, !user.isEmpty, !pass.isEmpty, URL(string: base) != nil else { return nil }
+        let creds: [String: String] = [
+            "kind": "xtream",
+            "baseURL": base,
+            "username": user,
+            "password": pass,
+        ]
+        guard let data = try? encoder.encode(creds), let raw = String(data: data, encoding: .utf8) else { return nil }
+        return raw
     }
 
     private static func parseForm(_ body: String) -> [String: String] {
@@ -155,7 +195,7 @@ final class LocalPairingServer: ObservableObject {
         return data
     }
 
-    private static func formPage(error: String?) -> String {
+    private static func tmdbForm(error: String?) -> String {
         let err = error.map { "<p style=\"color:#c44\">\($0)</p>" } ?? ""
         return """
         <!doctype html><html lang="fr"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -169,6 +209,32 @@ final class LocalPairingServer: ObservableObject {
           <button type="submit" style="margin-top:12px;padding:12px 20px;font-size:16px">Enregistrer</button>
         </form>
         <p style="opacity:.6;font-size:13px;margin-top:24px">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+        </body></html>
+        """
+    }
+
+    private static func iptvForm(error: String?) -> String {
+        let err = error.map { "<p style=\"color:#c44\">\($0)</p>" } ?? ""
+        return """
+        <!doctype html><html lang="fr"><meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>EnglobeD — IPTV</title>
+        <body style="font-family:system-ui;background:#111;color:#eee;padding:24px;max-width:480px;margin:auto">
+        <h1>EnglobeD IPTV</h1>
+        <p>Identifiants stockés uniquement dans le trousseau de l’Apple TV. La grille Live TV s’activera après validation Stremio.</p>
+        \(err)
+        <form method="POST" action="/save" style="display:grid;gap:10px">
+          <label>Mode
+            <select name="mode" style="width:100%;padding:10px;font-size:16px">
+              <option value="xtream">Xtream Codes</option>
+              <option value="m3u">M3U / M3U Plus</option>
+            </select>
+          </label>
+          <input name="base" placeholder="URL serveur Xtream (http://host:port)" style="width:100%;padding:12px;font-size:16px" />
+          <input name="username" placeholder="Utilisateur Xtream" style="width:100%;padding:12px;font-size:16px" autocomplete="off" />
+          <input name="password" type="password" placeholder="Mot de passe Xtream" style="width:100%;padding:12px;font-size:16px" autocomplete="off" />
+          <input name="playlist" placeholder="URL playlist M3U (si mode M3U)" style="width:100%;padding:12px;font-size:16px" />
+          <button type="submit" style="margin-top:8px;padding:12px 20px;font-size:16px">Enregistrer</button>
+        </form>
         </body></html>
         """
     }

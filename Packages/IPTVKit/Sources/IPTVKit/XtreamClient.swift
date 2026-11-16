@@ -1,0 +1,261 @@
+import Foundation
+
+/// Client Xtream Codes (`player_api.php`) avec rate-limit + coupe-circuit.
+public actor XtreamClient {
+    public let credentials: IPTVCredentials
+    private let session: URLSession
+    private let rateLimiter: IPTVHostRateLimiter
+    private let breaker: IPTVCircuitBreaker
+    private var sessionCache: XtreamSessionCache
+
+    public init(
+        credentials: IPTVCredentials,
+        session: URLSession = .shared,
+        rateLimiter: IPTVHostRateLimiter = IPTVHostRateLimiter(),
+        breaker: IPTVCircuitBreaker = IPTVCircuitBreaker(),
+        sessionCache: XtreamSessionCache = XtreamSessionCache()
+    ) {
+        self.credentials = credentials
+        self.session = session
+        self.rateLimiter = rateLimiter
+        self.breaker = breaker
+        self.sessionCache = sessionCache
+    }
+
+    public func authenticate(force: Bool = false) async throws -> XtreamAuthPayload {
+        guard credentials.isComplete, credentials.kind == .xtream else { throw IPTVError.incompleteCredentials }
+        if !force, sessionCache.isFresh, let base = sessionCache.serverBaseURL {
+            // Réutilise la session fraîche : un ping léger n’est pas requis pour lister.
+            _ = base
+        }
+        let payload: XtreamAuthPayload = try await get(action: nil)
+        if let base = try? baseURL() {
+            sessionCache.markAuthenticated(base: base)
+        }
+        return payload
+    }
+
+    public func liveCategories() async throws -> [IPTVCategory] {
+        let rows: [XtreamCategoryDTO] = try await get(action: "get_live_categories")
+        return rows.map { IPTVCategory(id: $0.category_id.value, name: $0.category_name) }
+    }
+
+    public func liveStreams(categoryId: String? = nil) async throws -> [IPTVChannel] {
+        var query: [String: String] = [:]
+        if let categoryId { query["category_id"] = categoryId }
+        let rows: [XtreamLiveDTO] = try await get(action: "get_live_streams", extra: query)
+        return rows.map { row in
+            IPTVChannel(
+                id: String(row.stream_id.value),
+                name: row.name,
+                logoURL: row.stream_icon.flatMap(URL.init(string:)),
+                categoryId: row.category_id?.value,
+                groupTitle: nil,
+                streamURL: nil,
+                epgChannelId: row.epg_channel_id
+            )
+        }
+    }
+
+    public func shortEPG(streamId: String, limit: Int = 4) async throws -> [IPTVEPGEntry] {
+        struct Envelope: Decodable {
+            let epg_listings: [XtreamEPGDTO]?
+        }
+        let envelope: Envelope = try await get(
+            action: "get_short_epg",
+            extra: ["stream_id": streamId, "limit": String(limit)]
+        )
+        return (envelope.epg_listings ?? []).compactMap { dto in
+            guard let start = dto.startDate, let end = dto.endDate else { return nil }
+            let title = dto.title.flatMap(Self.decodeBase64IfNeeded) ?? "Programme"
+            let summary = dto.description.flatMap(Self.decodeBase64IfNeeded)
+            return IPTVEPGEntry(
+                id: "\(streamId)-\(Int(start.timeIntervalSince1970))",
+                channelId: streamId,
+                title: title,
+                start: start,
+                end: end,
+                summary: summary
+            )
+        }
+    }
+
+    /// HLS par défaut (`.m3u8`) ; `.ts` si demandé.
+    public func livePlaybackURL(streamId: String, hls: Bool = true) throws -> URL {
+        let base = try baseURL()
+        guard let user = credentials.username, let pass = credentials.password else {
+            throw IPTVError.incompleteCredentials
+        }
+        let ext = hls ? "m3u8" : "ts"
+        return base.appending(path: "live/\(user)/\(pass)/\(streamId).\(ext)")
+    }
+
+    // MARK: - HTTP
+
+    private func get<T: Decodable>(action: String?, extra: [String: String] = [:]) async throws -> T {
+        guard await breaker.allowRequest() else { throw IPTVError.circuitOpen }
+        let url = try playerAPIURL(action: action, extra: extra)
+        await rateLimiter.waitIfNeeded(host: url.host ?? url.absoluteString)
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 20
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch {
+            await breaker.recordFailure(statusCode: nil, retryAfter: nil)
+            throw error
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 429 {
+            await breaker.recordFailure(statusCode: 429, retryAfter: 60)
+            throw IPTVError.httpStatus(429)
+        }
+        guard (200..<300).contains(status) else {
+            await breaker.recordFailure(statusCode: status, retryAfter: nil)
+            throw IPTVError.httpStatus(status)
+        }
+        do {
+            let decoded = try JSONDecoder().decode(T.self, from: data)
+            await breaker.recordSuccess()
+            return decoded
+        } catch {
+            await breaker.recordFailure(statusCode: status, retryAfter: nil)
+            throw IPTVError.decoding
+        }
+    }
+
+    private func baseURL() throws -> URL {
+        guard let raw = credentials.baseURL?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty,
+              var components = URLComponents(string: raw) else {
+            throw IPTVError.invalidBaseURL
+        }
+        if components.scheme == nil {
+            components.scheme = "http"
+        }
+        // Strip trailing slash via deleting path remnants beyond host.
+        guard let url = components.url else { throw IPTVError.invalidBaseURL }
+        return url
+    }
+
+    private func playerAPIURL(action: String?, extra: [String: String]) throws -> URL {
+        let base = try baseURL()
+        guard let user = credentials.username, let pass = credentials.password else {
+            throw IPTVError.incompleteCredentials
+        }
+        var components = URLComponents(url: base.appending(path: "player_api.php"), resolvingAgainstBaseURL: false)!
+        var items: [URLQueryItem] = [
+            URLQueryItem(name: "username", value: user),
+            URLQueryItem(name: "password", value: pass),
+        ]
+        if let action { items.append(URLQueryItem(name: "action", value: action)) }
+        for (key, value) in extra.sorted(by: { $0.key < $1.key }) {
+            items.append(URLQueryItem(name: key, value: value))
+        }
+        components.queryItems = items
+        guard let url = components.url else { throw IPTVError.invalidBaseURL }
+        return url
+    }
+
+    private static func decodeBase64IfNeeded(_ value: String) -> String {
+        if let data = Data(base64Encoded: value), let text = String(data: data, encoding: .utf8), !text.isEmpty {
+            return text
+        }
+        return value
+    }
+}
+
+// MARK: - DTOs
+
+public struct XtreamAuthPayload: Decodable, Sendable {
+    public struct UserInfo: Decodable, Sendable {
+        public var username: String?
+        public var status: String?
+        public var exp_date: String?
+        public var max_connections: String?
+        public var active_cons: String?
+    }
+
+    public struct ServerInfo: Decodable, Sendable {
+        public var url: String?
+        public var port: String?
+        public var https_port: String?
+        public var server_protocol: String?
+    }
+
+    public var user_info: UserInfo?
+    public var server_info: ServerInfo?
+}
+
+struct XtreamCategoryDTO: Decodable {
+    var category_id: FlexString
+    var category_name: String
+
+    enum CodingKeys: String, CodingKey {
+        case category_id, category_name
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        category_id = try c.decode(FlexString.self, forKey: .category_id)
+        category_name = try c.decode(String.self, forKey: .category_name)
+    }
+}
+
+struct XtreamLiveDTO: Decodable {
+    var num: Int?
+    var name: String
+    var stream_type: String?
+    var stream_id: FlexInt
+    var stream_icon: String?
+    var epg_channel_id: String?
+    var category_id: FlexString?
+}
+
+/// Panels Xtream envoient parfois ids en Int, parfois en String.
+struct FlexString: Decodable {
+    let value: String
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if let s = try? c.decode(String.self) { value = s; return }
+        if let i = try? c.decode(Int.self) { value = String(i); return }
+        value = ""
+    }
+}
+
+struct FlexInt: Decodable {
+    let value: Int
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if let i = try? c.decode(Int.self) { value = i; return }
+        if let s = try? c.decode(String.self), let i = Int(s) { value = i; return }
+        value = 0
+    }
+}
+
+struct XtreamEPGDTO: Decodable {
+    var title: String?
+    var description: String?
+    var start: String?
+    var end: String?
+    var start_timestamp: String?
+    var stop_timestamp: String?
+
+    var startDate: Date? {
+        if let start_timestamp, let t = TimeInterval(start_timestamp) { return Date(timeIntervalSince1970: t) }
+        return parseXtreamDate(start)
+    }
+
+    var endDate: Date? {
+        if let stop_timestamp, let t = TimeInterval(stop_timestamp) { return Date(timeIntervalSince1970: t) }
+        return parseXtreamDate(end)
+    }
+}
+
+private func parseXtreamDate(_ text: String?) -> Date? {
+    guard let text, !text.isEmpty else { return nil }
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+    return formatter.date(from: text)
+}

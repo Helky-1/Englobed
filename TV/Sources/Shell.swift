@@ -203,7 +203,9 @@ struct MainView: View {
         case .live:
             ComingSoonView(
                 title: L("Live TV"),
-                text: L("L’IPTV (Xtream / M3U) arrivera après validation de la lecture Stremio.")
+                text: IPTVKeychain.isConfigured
+                    ? L("Compte IPTV enregistré. La grille chaînes / EPG s’ouvrira après validation E2E Stremio.")
+                    : L("L’IPTV (Xtream / M3U) : configurez le compte dans Réglages → Compte. La grille Live TV s’activera après validation Stremio.")
             )
         case .search: SearchView()
         case .account: SettingsView(start: .account)

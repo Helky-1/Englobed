@@ -1,0 +1,61 @@
+import Foundation
+
+/// Charge une playlist M3U distante avec rate-limit + coupe-circuit.
+public actor PlaylistLoader {
+    private let session: URLSession
+    private let rateLimiter: IPTVHostRateLimiter
+    private let breaker: IPTVCircuitBreaker
+
+    public init(
+        session: URLSession = .shared,
+        rateLimiter: IPTVHostRateLimiter = IPTVHostRateLimiter(),
+        breaker: IPTVCircuitBreaker = IPTVCircuitBreaker()
+    ) {
+        self.session = session
+        self.rateLimiter = rateLimiter
+        self.breaker = breaker
+    }
+
+    public func load(url: URL) async throws -> [IPTVChannel] {
+        guard await breaker.allowRequest() else { throw IPTVError.circuitOpen }
+        await rateLimiter.waitIfNeeded(host: url.host ?? url.absoluteString)
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 30
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch {
+            await breaker.recordFailure(statusCode: nil, retryAfter: nil)
+            throw error
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 429 {
+            await breaker.recordFailure(statusCode: 429, retryAfter: 60)
+            throw IPTVError.httpStatus(429)
+        }
+        guard (200..<300).contains(status) else {
+            await breaker.recordFailure(statusCode: status, retryAfter: nil)
+            throw IPTVError.httpStatus(status)
+        }
+        guard let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
+            await breaker.recordFailure(statusCode: status, retryAfter: nil)
+            throw IPTVError.decoding
+        }
+        let channels = M3UParser.parse(text)
+        guard !channels.isEmpty else {
+            await breaker.recordFailure(statusCode: status, retryAfter: nil)
+            throw IPTVError.emptyPlaylist
+        }
+        await breaker.recordSuccess()
+        return channels
+    }
+
+    public func load(credentials: IPTVCredentials) async throws -> [IPTVChannel] {
+        guard credentials.kind == .m3u, let raw = credentials.playlistURL,
+              let url = URL(string: raw) else {
+            throw IPTVError.incompleteCredentials
+        }
+        return try await load(url: url)
+    }
+}

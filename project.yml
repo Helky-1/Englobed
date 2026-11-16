@@ -19,6 +19,8 @@ packages:
     path: Packages/AetherEngineFeatures
   StremioKit:
     path: Packages/StremioKit
+  IPTVKit:
+    path: Packages/IPTVKit
 targets:
   EnglobeD:
     type: application
@@ -35,6 +37,8 @@ targets:
         product: AetherEngineFeatures
       - package: StremioKit
         product: StremioKit
+      - package: IPTVKit
+        product: IPTVKit
       - target: EnglobeDTopShelf
         embed: true
     entitlements:

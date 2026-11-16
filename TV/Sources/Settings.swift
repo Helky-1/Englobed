@@ -1,4 +1,5 @@
 import AetherEngineFeatures
+import IPTVKit
 import SwiftUI
 
 // Settings that follow the user, kept where the web app keeps them: its synced settings in
@@ -430,6 +431,8 @@ struct SettingsView: View {
     @State private var approving = false
     @State private var pairingTMDB = false
     @State private var tmdbConfigured = TMDBKeychain.isConfigured
+    @State private var pairingIPTV = false
+    @State private var iptvConfigured = IPTVKeychain.isConfigured
 
     @State private var page: SettingsPage
     @FocusState private var tab: SettingsPage?
@@ -490,6 +493,21 @@ struct SettingsView: View {
                 )
             }
             .onExitCommand { pairingTMDB = false }
+            .presentationBackground(.clear)
+        }
+        .fullScreenCover(isPresented: $pairingIPTV) {
+            ZStack {
+                Color.black.opacity(0.7).ignoresSafeArea()
+                IPTVPairingPanel {
+                    iptvConfigured = true
+                    pairingIPTV = false
+                }
+                .background(
+                    RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
+                        .fill(Color(white: 17 / 255))
+                )
+            }
+            .onExitCommand { pairingIPTV = false }
             .presentationBackground(.clear)
         }
         .fullScreenCover(item: $chooser) { chooser in
@@ -746,6 +764,19 @@ struct SettingsView: View {
                     .buttonStyle(SoftPillStyle())
                 }
                 note(L("Métadonnées d’affichage en français uniquement. Les ids Stremio restent la référence pour lecture et sync."))
+                fact(L("IPTV"), iptvConfigured ? L("Configuré") : L("Non configuré"))
+                row(L("Configurer IPTV (QR)"), value: "") { pairingIPTV = true }
+                if iptvConfigured {
+                    if let kind = IPTVKeychain.credentials?.kind {
+                        fact(L("Type"), kind == .xtream ? "Xtream" : "M3U")
+                    }
+                    Button(L("Effacer le compte IPTV")) {
+                        IPTVKeychain.credentials = nil
+                        iptvConfigured = false
+                    }
+                    .buttonStyle(SoftPillStyle())
+                }
+                note(L("Identifiants seulement pour l’instant. La grille Live TV s’activera après validation E2E Stremio."))
                 Button(L("Se déconnecter")) { session.signOut() }
                     .buttonStyle(SoftPillStyle())
                     .padding(.top, Theme.px(4))
