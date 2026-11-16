@@ -20,6 +20,22 @@ final class Preferences: ObservableObject {
     private var client: JellyfinClient?
     private var userId: String?
     private var pushTask: Task<Void, Never>?
+    private static let localCustomKey = "englobed.prefs.custom"
+    private static let localConfigKey = "englobed.prefs.configuration"
+
+    /// Charge depuis le disque local (Stremio) et, si un client Jellyfin existe encore, depuis le serveur.
+    func loadLocal() {
+        if let saved = UserDefaults.standard.dictionary(forKey: Self.localCustomKey) as? [String: String] {
+            custom = saved
+        }
+        if let data = UserDefaults.standard.data(forKey: Self.localConfigKey),
+           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            configuration = json
+        }
+        Theme.apply(accent: accentColor, background: backgroundColor)
+        AppLanguage.apply(text("language", "fr"))
+        loaded = true
+    }
 
     func load(client: JellyfinClient, userId: String) async {
         self.client = client
@@ -57,6 +73,7 @@ final class Preferences: ObservableObject {
     }
 
     private func push() async {
+        UserDefaults.standard.set(custom, forKey: Self.localCustomKey)
         guard let client, let userId else { return }
         var prefs = custom
         prefs[Self.savedMark] = "1"
@@ -74,6 +91,9 @@ final class Preferences: ObservableObject {
 
     func configure(_ changes: [String: Any]) {
         configuration.merge(changes) { _, new in new }
+        if let data = try? JSONSerialization.data(withJSONObject: configuration) {
+            UserDefaults.standard.set(data, forKey: Self.localConfigKey)
+        }
         guard let client, let userId else { return }
         let body = configuration
         Task {

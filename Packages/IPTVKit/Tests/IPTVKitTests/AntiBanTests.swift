@@ -1,0 +1,60 @@
+import Foundation
+import Testing
+@testable import IPTVKit
+
+@Test func cannotOpenSecondStreamWithoutClosing() {
+    var barrier = IPTVConnectionBarrier(maxConnections: 1)
+    #expect(barrier.open(trigger: .confirmedSelection))
+    #expect(barrier.activeStreams == 1)
+    // Nouvelle ouverture : ferme d’abord l’ancien, puis ouvre (toujours 1).
+    #expect(barrier.open(trigger: .confirmedSelection))
+    #expect(barrier.activeStreams == 1)
+    barrier.close()
+    #expect(barrier.activeStreams == 0)
+}
+
+@Test func focusOrHoverNeverOpensStream() {
+    var barrier = IPTVConnectionBarrier(maxConnections: 1)
+    #expect(!barrier.open(trigger: .focusOrHover))
+    #expect(barrier.activeStreams == 0)
+}
+
+@Test func xtreamSessionCacheAvoidsReauth() {
+    var cache = XtreamSessionCache(ttl: 60)
+    #expect(!cache.isFresh)
+    cache.markAuthenticated(base: URL(string: "http://example.com:8080")!)
+    #expect(cache.isFresh)
+    cache.invalidate()
+    #expect(!cache.isFresh)
+}
+
+@Test func epgCacheSkipsFreshForegroundRefresh() {
+    var policy = IPTVEPGCachePolicy(ttl: 30 * 60)
+    policy.markedFetched(at: Date())
+    #expect(!policy.shouldRefresh(force: false, foregroundResume: true))
+    #expect(policy.shouldRefresh(force: true, foregroundResume: true))
+}
+
+@Test func circuitBreakerRespectsRetryAfter() async {
+    let breaker = IPTVCircuitBreaker(failureThreshold: 1, defaultCooldown: 0.2)
+    await breaker.recordFailure(statusCode: 429, retryAfter: 0.2)
+    #expect(await breaker.allowRequest() == false)
+    try? await Task.sleep(for: .milliseconds(250))
+    #expect(await breaker.allowRequest() == true)
+}
+
+@Test func epgGateCapsConcurrency() async {
+    let gate = IPTVEPGFetchGate(maxConcurrent: 1)
+    await gate.acquire()
+    var secondStarted = false
+    let task = Task {
+        await gate.acquire()
+        secondStarted = true
+        await gate.release()
+    }
+    try? await Task.sleep(for: .milliseconds(50))
+    #expect(!secondStarted)
+    await gate.release()
+    await task.value
+    #expect(secondStarted)
+}

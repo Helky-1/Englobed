@@ -66,9 +66,7 @@ struct PlayerScreen: View {
         // A title in Picture in Picture gives way to this one.
         TVPictureInPicture.shared.stop()
         let client = session.client
-        if let client, let userId = session.userId {
-            await ShowPicks.shared.load(client: client, userId: userId)
-        }
+        await ShowPicks.shared.load(client: client, userId: session.userId)
         let base = prefs.trackRules(audioLanguages: request.audioLanguages)
         let tracks = request.isTrailer ? base
             : ShowPicks.shared.rules(base, for: request.item, rememberAudio: prefs.rememberAudio, rememberSubtitles: prefs.rememberSubtitles)

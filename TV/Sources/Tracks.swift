@@ -169,8 +169,11 @@ final class ShowPicks {
         }
     }
 
-    func load(client: JellyfinClient, userId: String) async {
-        guard loadedFor != userId else { return }
+    func load(client: JellyfinClient?, userId: String?) async {
+        if let local = UserDefaults.standard.dictionary(forKey: "englobed.showPicks") as? [String: String] {
+            picks.merge(local) { _, new in new }
+        }
+        guard let client, let userId, loadedFor != userId else { return }
         let prefs = try? await client.json("GET", "/DisplayPreferences/\(Self.prefsId)", ["client": Self.prefsId, "userId": userId])
         picks = ((prefs?["CustomPrefs"] as? [String: Any]) ?? [:]).compactMapValues { value in
             (value as? String).flatMap { $0.contains("|") ? $0 : nil }
@@ -187,7 +190,7 @@ final class ShowPicks {
     }
 
     /// Saves a pick for the item's show; nil for one side forgets that side.
-    func save(for item: Item, audio: String??, subtitle: String??, client: JellyfinClient, userId: String) {
+    func save(for item: Item, audio: String??, subtitle: String??, client: JellyfinClient?, userId: String?) {
         guard let show = Self.show(of: item) else { return }
         let current = pick(for: item)
         let nextAudio = audio ?? current.audio
@@ -195,7 +198,8 @@ final class ShowPicks {
         let entry = nextAudio != nil || nextSubtitle != nil ? "\(nextAudio ?? "")|\(nextSubtitle ?? "")" : ""
         guard entry != (picks[show] ?? "") else { return }
         if entry.isEmpty { picks.removeValue(forKey: show) } else { picks[show] = entry }
-        // A server may keep a key it isn't sent, so a forgotten pick is sent empty.
+        UserDefaults.standard.set(picks, forKey: "englobed.showPicks")
+        guard let client, let userId else { return }
         var custom: [String: Any] = picks
         if entry.isEmpty { custom[show] = "" }
         let body: [String: Any] = ["Id": Self.prefsId, "Client": Self.prefsId, "CustomPrefs": custom]

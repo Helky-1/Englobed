@@ -13,6 +13,11 @@ workflows:
     scripts:
       - name: Install XcodeGen
         script: brew install xcodegen
+      - name: Unit tests
+        script: |
+          set -euo pipefail
+          swift test --package-path Packages/StremioKit
+          swift test --package-path Packages/IPTVKit
       - name: Build unsigned IPA
         script: |
           set -euo pipefail

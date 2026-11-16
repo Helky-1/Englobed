@@ -33,6 +33,7 @@ struct EnglobeDTVApp: App {
             .environmentObject(prefs)
             .environmentObject(wash)
             .preferredColorScheme(.dark)
+            .task { prefs.loadLocal() }
             // Screenshot mode only: the demo server's sign-in.
             .task { await DemoMode.start(session) }
             // From Top Shelf: a title's page, or playing it.

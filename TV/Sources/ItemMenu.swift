@@ -1,12 +1,9 @@
+import StremioKit
 import SwiftUI
-
-// The web app's item menu (components/item-menu.tsx), which a TV opens by holding select
-// on a card: play, go to the show or open the title, watched, watched up to here, remove
-// from Continue watching, and favourite.
 
 extension Notification.Name {
     /// Watched or favourite state changed, so pages showing it load again.
-    static let watchStateChanged = Notification.Name("aiostreams.watchStateChanged")
+    static let watchStateChanged = Notification.Name("englobed.watchStateChanged")
 }
 
 private struct PlayItemKey: EnvironmentKey {
@@ -18,13 +15,11 @@ private struct OpenRouteKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// Plays a title from anywhere: its versions, or one straight away, then the player.
     var playItem: (Item, PlayMode) -> Void {
         get { self[PlayItemKey.self] }
         set { self[PlayItemKey.self] = newValue }
     }
 
-    /// Opens a page on the current place's stack.
     var openRoute: (Route) -> Void {
         get { self[OpenRouteKey.self] }
         set { self[OpenRouteKey.self] = newValue }
@@ -39,16 +34,15 @@ struct ItemMenu: ViewModifier {
     @Environment(\.removeFromPlaylist) private var removeFromPlaylist
     let item: Item
     @State private var adding = false
-    /// On the title's own page, where Open would lead nowhere.
     var onPage = false
 
     private var played: Bool { item.userData?.played == true }
 
-    /// Whether Play would start a version without listing them.
     private var playsStraight: Bool {
         prefs.autoPlayFirst || (item.resumeMs != nil && LastVersions.get(item.id) != nil)
     }
     private var favourite: Bool { item.userData?.isFavorite == true }
+    private var stremioMode: Bool { session.authKey != nil }
 
     func body(content: Content) -> some View {
         content.contextMenu {
@@ -56,7 +50,6 @@ struct ItemMenu: ViewModifier {
                 Button { play(item, .usual) } label: {
                     Label(item.resumeMs != nil ? L("Resume") : L("Play"), systemImage: "play.fill")
                 }
-                // The other way to start, as holding Play does in the web app.
                 if playsStraight {
                     Button { play(item, .list) } label: {
                         Label(L("Choose a version"), systemImage: "list.bullet")
@@ -81,56 +74,27 @@ struct ItemMenu: ViewModifier {
                 }
             }
             if item.type != "BoxSet" {
-                // Watched before but started again: marking it watched finishes this time through.
                 if !played || item.resumeMs != nil {
-                    Button {
-                        act { client, userId in
-                            try await client.call("POST", "/UserPlayedItems/\(item.id)", ["userId": userId])
-                        }
-                    } label: {
+                    Button { Task { await markWatched() } } label: {
                         Label(L("Mark watched"), systemImage: "checkmark")
                     }
                 }
-                if played {
-                    Button {
-                        act { client, userId in
-                            try await client.call("DELETE", "/UserPlayedItems/\(item.id)", ["userId": userId])
-                        }
-                    } label: {
-                        Label(L("Mark unwatched"), systemImage: "arrow.uturn.backward")
-                    }
-                }
-                if item.isEpisode, item.seriesId != nil {
-                    Button {
-                        act { client, userId in try await markUpTo(client: client, userId: userId) }
-                    } label: {
-                        Label(L("Mark watched up to here"), systemImage: "checkmark.circle")
-                    }
-                }
                 if item.resumeMs != nil {
-                    Button {
-                        act { client, userId in
-                            let _: UserData? = try await client.post(
-                                "/UserItems/\(item.id)/UserData",
-                                ["userId": userId],
-                                body: ["PlaybackPositionTicks": 0]
-                            )
-                        }
-                    } label: {
+                    Button { Task { await removeContinue() } } label: {
                         Label(L("Remove from continue watching"), systemImage: "arrow.counterclockwise")
                     }
                 }
             }
-            if favourite || item.type == "Movie" || item.isSeries {
+            if !stremioMode, favourite || item.type == "Movie" || item.isSeries {
                 Button {
-                    act { client, userId in
+                    jellyAct { client, userId in
                         try await client.call(favourite ? "DELETE" : "POST", "/UserFavoriteItems/\(item.id)", ["userId": userId])
                     }
                 } label: {
                     Label(favourite ? L("Remove favourite") : L("Add favourite"), systemImage: favourite ? "heart.slash" : "heart")
                 }
             }
-            if item.playable || item.isSeries {
+            if !stremioMode, item.playable || item.isSeries {
                 Button { adding = true } label: { Label(L("Add to playlist"), systemImage: "text.badge.plus") }
             }
             if let removeFromPlaylist {
@@ -146,7 +110,48 @@ struct ItemMenu: ViewModifier {
         }
     }
 
-    private func act(_ change: @escaping (JellyfinClient, String) async throws -> Void) {
+    private func markWatched() async {
+        if stremioMode {
+            let key = item.isEpisode
+                ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
+                : item.stremioID
+            let existing = session.services.library.item(id: key)
+            let row = StremioLibraryBridge.item(
+                from: item,
+                positionSeconds: existing?.state.durationSeconds ?? 0,
+                durationSeconds: existing?.state.durationSeconds ?? max(1, Double(item.runTimeTicks ?? 0) / 10_000_000),
+                existing: existing
+            )
+            await session.services.library.markWatched(row)
+            NotificationCenter.default.post(name: .watchStateChanged, object: nil)
+            return
+        }
+        jellyAct { client, userId in
+            try await client.call("POST", "/UserPlayedItems/\(item.id)", ["userId": userId])
+        }
+    }
+
+    private func removeContinue() async {
+        if stremioMode {
+            let key = item.isEpisode
+                ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
+                : item.stremioID
+            if let existing = session.services.library.item(id: key) {
+                await session.services.library.removeFromContinueWatching(existing)
+            }
+            NotificationCenter.default.post(name: .watchStateChanged, object: nil)
+            return
+        }
+        jellyAct { client, userId in
+            let _: UserData? = try await client.post(
+                "/UserItems/\(item.id)/UserData",
+                ["userId": userId],
+                body: ["PlaybackPositionTicks": 0]
+            )
+        }
+    }
+
+    private func jellyAct(_ change: @escaping (JellyfinClient, String) async throws -> Void) {
         guard let client = session.client, let userId = session.userId else { return }
         Task {
             do {
@@ -157,33 +162,6 @@ struct ItemMenu: ViewModifier {
             NotificationCenter.default.post(name: .watchStateChanged, object: nil)
         }
     }
-
-    /// The server's own endpoint where it has one; otherwise each aired episode up to this one.
-    private func markUpTo(client: JellyfinClient, userId: String) async throws {
-        do {
-            try await client.call("POST", "/AIOStreams/PlayedUpTo/\(item.id)")
-            return
-        } catch let failure as JellyfinError where failure.status == 404 || failure.status == 405 {
-            // An older server: mark them one by one.
-        }
-        guard let seriesId = item.seriesId else { return }
-        let all: ItemsResult = try await client.get("/Shows/\(seriesId)/Episodes", ["userId": userId])
-        let season = item.parentIndexNumber ?? 0
-        let episode = item.indexNumber ?? 0
-        let now = Date()
-        let iso = ISO8601DateFormatter()
-        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let wanted = (all.items ?? []).filter { candidate in
-            guard candidate.userData?.played != true,
-                  let s = candidate.parentIndexNumber, let e = candidate.indexNumber else { return false }
-            let upTo = s == season ? e <= episode : (season > 0 && s > 0 && s < season)
-            let aired = candidate.premiereDate.flatMap { iso.date(from: $0) }.map { $0 <= now } ?? true
-            return upTo && aired
-        }
-        for candidate in wanted {
-            try await client.call("POST", "/UserPlayedItems/\(candidate.id)", ["userId": userId])
-        }
-    }
 }
 
 extension View {
@@ -191,7 +169,6 @@ extension View {
         modifier(ItemMenu(item: item, onPage: onPage))
     }
 
-    /// Loads again when a menu changes what's watched or favourite.
     func reloadOnWatchChange(_ action: @escaping () async -> Void) -> some View {
         onReceive(NotificationCenter.default.publisher(for: .watchStateChanged)) { _ in
             Task { await action() }

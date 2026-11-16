@@ -49,7 +49,7 @@ Signature ensuite avec **Signulous**. Aucun secret dans le dépôt.
 | Top Shelf | OK |
 | Anime upscaling (réglages) | OK |
 | TMDB FR (affichage, jeton via QR) | OK |
-| Live TV IPTV | après validation Stremio E2E |
+| Live TV IPTV | scaffold anti-ban (`Packages/IPTVKit`) ; UI après validation E2E |
 
 ## Limites connues
 
