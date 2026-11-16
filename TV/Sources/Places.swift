@@ -1,3 +1,4 @@
+import StremioKit
 import SwiftUI
 
 // Calendar and Activity, from the web app's pages/calendar.tsx and pages/history.tsx: what
@@ -205,7 +206,31 @@ struct ActivityView: View {
 
     private func more() async {
         if session.authKey != nil {
-            // Historique AIOStreams retiré : Continuer à regarder suffit côté Stremio.
+            _ = try? await session.services.library.pull(force: false)
+            let rows = session.services.library.libraryBoard()
+                .filter {
+                    $0.state.lastWatched != nil || $0.state.timeOffset > 0 || $0.state.isWatched
+                }
+                .sorted {
+                    ($0.state.lastWatched?.date ?? $0._mtime.date)
+                        > ($1.state.lastWatched?.date ?? $1._mtime.date)
+                }
+            let listed = await StremioLibraryBridge.enrichBoard(rows, session: session)
+            let byId = Dictionary(uniqueKeysWithValues: rows.map { ($0._id, $0) })
+            entries = listed.compactMap { item in
+                guard let lib = byId[item.id] else { return nil }
+                let when = lib.state.lastWatched?.date ?? lib._mtime.date
+                let ms = when.timeIntervalSince1970 * 1000
+                return HistoryEntry(
+                    kind: "play",
+                    played: lib.state.isWatched,
+                    positionMs: Double(lib.state.timeOffset),
+                    durationMs: Double(lib.state.duration),
+                    lastPlayedAt: ms,
+                    sortAt: ms,
+                    item: item
+                )
+            }
             loaded = true
             return
         }

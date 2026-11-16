@@ -56,7 +56,10 @@ final class Session: ObservableObject {
         stage = .signedIn
         asking = false
         AppLog.info("session", "signed in to Stremio")
-        Task { await services.refreshAddons(authKey: authKey) }
+        Task {
+            await services.refreshAddons(authKey: authKey)
+            _ = try? await services.library.pull(force: true)
+        }
     }
 
     func signOut() {

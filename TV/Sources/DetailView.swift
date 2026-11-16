@@ -312,16 +312,21 @@ struct DetailView: View {
         similar = similarResult?.items ?? []
         guard shown.isSeries else { return }
         let next: ItemsResult? = try? await client.get("/Shows/NextUp", ["userId": userId, "SeriesId": item.id, "Limit": "1"])
-        nextUp = next?.items?.first
+        // Ignore season 0 / specials for the default Play target.
+        nextUp = next?.items?.first { ($0.parentIndexNumber ?? 0) > 0 }
         let list: ItemsResult? = try? await client.get("/Shows/\(item.id)/Seasons", ["userId": userId])
         seasons = list?.items ?? []
         if season == nil || !seasons.contains(where: { $0.id == season?.id }) {
             season = seasons.first { $0.id == nextUp?.seasonId }
                 ?? seasons.first { $0.userData?.played != true && ($0.indexNumber ?? 0) > 0 }
+                ?? seasons.first { ($0.indexNumber ?? 0) > 0 }
                 ?? seasons.first
         }
         await loadEpisodes()
-        if nextUp == nil { nextUp = episodes.first { $0.playable } }
+        if nextUp == nil {
+            nextUp = episodes.first { $0.playable && $0.userData?.played != true }
+                ?? episodes.first { $0.playable }
+        }
     }
 
     private func loadStremio() async {
@@ -352,6 +357,7 @@ struct DetailView: View {
             nextUp = nil
             return
         }
+        let lib = session.services.library.item(id: meta.id)
         let videos = meta.sortedVideos
         let seasonNumbers = Array(Set(videos.compactMap(\.season))).sorted()
         seasons = seasonNumbers.map { number in
@@ -360,11 +366,14 @@ struct DetailView: View {
             seasonItem.seriesId = meta.id
             return seasonItem
         }
+        let upNext = StremioLibraryBridge.nextUpEpisode(from: meta, library: lib)
+        nextUp = upNext
         if season == nil || !seasons.contains(where: { $0.id == season?.id }) {
-            season = seasons.first
+            season = seasons.first { $0.indexNumber == upNext?.parentIndexNumber }
+                ?? seasons.first { ($0.indexNumber ?? 0) > 0 }
+                ?? seasons.first
         }
         await loadEpisodesStremio(meta: meta)
-        nextUp = episodes.first { $0.playable }
     }
 
     private func loadEpisodesStremio(meta: StremioMeta) async {
@@ -372,9 +381,11 @@ struct DetailView: View {
             episodes = []
             return
         }
-        episodes = meta.sortedVideos
-            .filter { $0.season == seasonNumber }
-            .map { $0.asEpisode(series: meta) }
+        episodes = StremioLibraryBridge.episodes(
+            from: meta,
+            season: seasonNumber,
+            library: session.services.library.item(id: meta.id)
+        )
     }
 
     private func loadEpisodes() async {

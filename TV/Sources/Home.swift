@@ -195,7 +195,6 @@ struct HomeView: View {
     private func loadStremio() async {
         loading = true
         error = nil
-        defer { loading = false }
         if session.services.installed.isEmpty {
             await session.refreshAddons()
         }
@@ -204,7 +203,49 @@ struct HomeView: View {
             error = session.services.addonsError ?? L("Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez.")
             libraries = []
             hero = []
+            loading = false
             return
+        }
+
+        channels = []
+        upcoming = []
+        nextUp = []
+
+        // Catalogues en parallèle avec la bibliothèque ; rangées affichées dès qu’elles arrivent.
+        let catalogsTask = Task { @MainActor in
+            var pending: [(order: Int, row: HomeRow)] = []
+            for await (order, row) in session.services.catalogs.homeRowsStream(addons: addons) {
+                let homeRow = HomeRow(
+                    id: row.id,
+                    title: "\(row.title) · \(row.addonName)",
+                    items: StremioLibraryBridge.decorate(
+                        row.metas.map { $0.asItem() },
+                        using: session.services.library
+                    ),
+                    library: nil,
+                    catalog: StremioCatalogRef(
+                        id: row.id,
+                        title: "\(row.title) · \(row.addonName)",
+                        baseURL: row.baseURL,
+                        catalogType: row.catalogType,
+                        catalogID: row.catalogID
+                    )
+                )
+                if let existing = pending.firstIndex(where: { $0.order == order }) {
+                    pending[existing] = (order, homeRow)
+                } else {
+                    pending.append((order, homeRow))
+                }
+                let sorted = pending.sorted { $0.order < $1.order }.map(\.row)
+                if !sameRows(sorted, libraries) { libraries = sorted }
+                refreshHero(resume: resume, board: board, rows: sorted)
+                if loading { loading = false }
+            }
+            return pending
+        }
+        defer {
+            catalogsTask.cancel()
+            loading = false
         }
 
         _ = try? await session.services.library.pull(force: false)
@@ -217,42 +258,27 @@ struct HomeView: View {
         let resumeItems = session.services.library.continueWatching().map(StremioLibraryBridge.asContinueItem)
         if resumeItems != resume { resume = resumeItems }
         saveTopShelfStremio(resumeItems)
+        // Badges « vu » si des catalogues sont déjà arrivés avant le pull bibliothèque.
+        if !libraries.isEmpty {
+            let stamped = libraries.map { row in
+                HomeRow(
+                    id: row.id,
+                    title: row.title,
+                    items: StremioLibraryBridge.decorate(row.items, using: session.services.library),
+                    library: row.library,
+                    catalog: row.catalog,
+                    wide: row.wide
+                )
+            }
+            if !sameRows(stamped, libraries) { libraries = stamped }
+        }
         // Continue watching / Library visibles tout de suite ; le spinner tombe dès qu’il y a du contenu.
         if !resumeItems.isEmpty || !boardItems.isEmpty {
             refreshHero(resume: resumeItems, board: boardItems, rows: libraries)
             loading = false
         }
 
-        channels = []
-        upcoming = []
-        nextUp = []
-
-        var pending: [(order: Int, row: HomeRow)] = []
-        for await (order, row) in session.services.catalogs.homeRowsStream(addons: addons) {
-            let homeRow = HomeRow(
-                id: row.id,
-                title: "\(row.title) · \(row.addonName)",
-                items: row.metas.map { $0.asItem() },
-                library: nil,
-                catalog: StremioCatalogRef(
-                    id: row.id,
-                    title: "\(row.title) · \(row.addonName)",
-                    baseURL: row.baseURL,
-                    catalogType: row.catalogType,
-                    catalogID: row.catalogID
-                )
-            )
-            if let existing = pending.firstIndex(where: { $0.order == order }) {
-                pending[existing] = (order, homeRow)
-            } else {
-                pending.append((order, homeRow))
-            }
-            let sorted = pending.sorted { $0.order < $1.order }.map(\.row)
-            if !sameRows(sorted, libraries) { libraries = sorted }
-            refreshHero(resume: resumeItems, board: boardItems, rows: sorted)
-            if loading { loading = false }
-        }
-
+        let pending = await catalogsTask.value
         let finalRows = pending.sorted { $0.order < $1.order }.map(\.row)
         if !sameRows(finalRows, libraries) { libraries = finalRows }
         refreshHero(resume: resumeItems, board: boardItems, rows: finalRows)

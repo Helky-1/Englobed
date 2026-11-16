@@ -159,7 +159,104 @@ enum StremioLibraryBridge {
         return items
     }
 
+    /// Applique vu / progression / cœur depuis le cache bibliothèque Stremio.
+    static func decorate(_ item: Item, using library: LiveLibrarySyncService) -> Item {
+        var item = item
+        let key = item.isEpisode
+            ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
+            : item.stremioID
+        guard let row = library.item(id: key) ?? library.item(id: item.stremioID) else { return item }
+        applyLibraryState(row, to: &item, sharedId: item.stremioID)
+        return item
+    }
+
+    static func decorate(_ items: [Item], using library: LiveLibrarySyncService) -> [Item] {
+        items.map { decorate($0, using: library) }
+    }
+
+    /// Épisodes d’une saison avec `state.watched` (bitfield) + progression de l’épisode en cours.
+    static func episodes(
+        from meta: StremioMeta,
+        season: Int,
+        library: LibraryItem?
+    ) -> [Item] {
+        let videos = meta.sortedVideos
+        let flags = WatchedBitfield.realign(
+            parsed: WatchedBitfield.parse(library?.state.watched),
+            episodeIDs: videos.map(\.id)
+        )
+        return videos.enumerated().compactMap { index, video in
+            guard video.season == season else { return nil }
+            return episodeItem(video, series: meta, index: index, flags: flags, library: library)
+        }
+    }
+
+    /// Prochain épisode à lire en ignorant la saison 0 / les spéciaux :
+    /// reprend `video_id` s’il n’est pas terminé, sinon premier non vu (bitfield), sinon S1E1.
+    static func nextUpEpisode(from meta: StremioMeta, library: LibraryItem?) -> Item? {
+        let videos = meta.sortedVideos
+        let regular = videos.enumerated().filter { ($0.element.season ?? 0) > 0 }
+        guard !regular.isEmpty else { return nil }
+
+        let ids = videos.map(\.id)
+        let parsed = WatchedBitfield.parse(library?.state.watched)
+        let flags = WatchedBitfield.realign(parsed: parsed, episodeIDs: ids)
+
+        if let library, let videoID = library.state.video_id,
+           let hit = regular.first(where: { $0.element.id == videoID }),
+           !library.state.isWatched {
+            return episodeItem(hit.element, series: meta, index: hit.offset, flags: flags, library: library)
+        }
+
+        if parsed != nil {
+            for (index, video) in regular where index >= flags.count || !flags[index] {
+                return episodeItem(video, series: meta, index: index, flags: flags, library: library)
+            }
+            return nil
+        }
+
+        if let library, let videoID = library.state.video_id,
+           let hit = regular.first(where: { $0.element.id == videoID }) {
+            if library.state.isWatched {
+                let after = regular.drop(while: { $0.element.id != videoID }).dropFirst()
+                if let next = after.first {
+                    return episodeItem(next.element, series: meta, index: next.offset, flags: flags, library: nil)
+                }
+                return nil
+            }
+            return episodeItem(hit.element, series: meta, index: hit.offset, flags: flags, library: library)
+        }
+
+        let first = regular[0]
+        return episodeItem(first.element, series: meta, index: first.offset, flags: flags, library: nil)
+    }
+
     // MARK: - Private
+
+    private static func episodeItem(
+        _ video: StremioVideo,
+        series: StremioMeta,
+        index: Int,
+        flags: [Bool],
+        library: LibraryItem?
+    ) -> Item {
+        var episode = video.asEpisode(series: series)
+        var data = UserData()
+        var played = index < flags.count && flags[index]
+        if let library, library.state.video_id == video.id {
+            if library.state.isWatched { played = true }
+            if library.state.timeOffset > 0, !played {
+                data.playbackPositionTicks = Int64(library.state.timeOffset) * 10_000
+                if library.state.duration > 0 {
+                    data.playedPercentage =
+                        Double(library.state.timeOffset) / Double(library.state.duration) * 100
+                }
+            }
+        }
+        data.played = played
+        episode.userData = data
+        return episode
+    }
 
     private static func applyLibraryState(_ library: LibraryItem, to item: inout Item, sharedId: String) {
         if item.tag("Primary") == nil, let poster = library.poster, !poster.isEmpty {

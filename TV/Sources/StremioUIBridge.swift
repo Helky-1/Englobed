@@ -84,6 +84,8 @@ func stremioNextEpisode(after item: Item, session: Session, markUnaired: Bool) a
     let currentID = item.stremioID
     guard let at = videos.firstIndex(where: { $0.id == currentID || $0.id == item.id }) else { return nil }
     for video in videos.suffix(from: at + 1) {
+        // Skip season 0 / specials when advancing.
+        guard (video.season ?? 0) > 0 else { continue }
         if markUnaired, let airs = parseDate(video.released), airs > Date() { return nil }
         return video.asEpisode(series: meta)
     }

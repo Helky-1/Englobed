@@ -544,7 +544,10 @@ struct CatalogBrowseView: View {
             exhausted = true
             return
         }
-        let mapped = page.map { $0.asItem() }
+        let mapped = StremioLibraryBridge.decorate(
+            page.map { $0.asItem() },
+            using: session.services.library
+        )
         items.append(contentsOf: mapped.filter { new in !items.contains { $0.id == new.id } })
         if page.count < 20 { exhausted = true }
     }
@@ -710,7 +713,12 @@ struct SearchView: View {
                 await session.refreshAddons()
             }
             let metas = await LiveCatalogService().search(query: term, addons: session.services.installed)
-            if !Task.isCancelled { results = metas.map { $0.asItem() } }
+            if !Task.isCancelled {
+                results = StremioLibraryBridge.decorate(
+                    metas.map { $0.asItem() },
+                    using: session.services.library
+                )
+            }
             return
         }
         guard let client = session.client, let userId = session.userId else { return }

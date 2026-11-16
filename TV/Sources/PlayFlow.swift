@@ -237,24 +237,21 @@ func playChoice(for item: Item, session: Session, mode: PlayMode = .usual) async
         guard let meta = try? await session.services.metas.meta(
             type: "series", id: item.stremioID, addons: addons
         ) else { return VersionChoice(item: item, startMs: nil, mode: mode) }
-        // Reprendre l’épisode en cours (library), sinon le premier.
-        if let lib = session.services.library.item(id: item.stremioID),
-           let videoID = lib.state.video_id,
-           let video = meta.sortedVideos.first(where: { $0.id == videoID }) {
-            let episode = video.asEpisode(series: meta)
-            let startMs = lib.state.isWatched ? nil : (lib.state.timeOffset > 0 ? Double(lib.state.timeOffset) : nil)
-            return VersionChoice(item: episode, startMs: startMs, mode: mode)
-        }
-        if let first = meta.sortedVideos.first {
-            return VersionChoice(item: first.asEpisode(series: meta), startMs: nil, mode: mode)
-        }
-        return nil
+        let lib = session.services.library.item(id: item.stremioID)
+        guard let episode = StremioLibraryBridge.nextUpEpisode(from: meta, library: lib) else { return nil }
+        return VersionChoice(item: episode, startMs: episode.resumeMs, mode: mode)
     }
     guard let client = session.client, let userId = session.userId else { return nil }
     let next: ItemsResult? = try? await client.get("/Shows/NextUp", ["userId": userId, "SeriesId": item.id, "Limit": "1"])
-    if let episode = next?.items?.first { return VersionChoice(item: episode, startMs: episode.resumeMs, mode: mode) }
-    let first: ItemsResult? = try? await client.get("/Shows/\(item.id)/Episodes", ["userId": userId, "Limit": "1"])
-    return first?.items?.first.map { VersionChoice(item: $0, startMs: nil, mode: mode) }
+    if let episode = next?.items?.first(where: { ($0.parentIndexNumber ?? 0) > 0 }) {
+        return VersionChoice(item: episode, startMs: episode.resumeMs, mode: mode)
+    }
+    let first: ItemsResult? = try? await client.get("/Shows/\(item.id)/Episodes", [
+        "userId": userId, "Limit": "50", "Fields": "Overview",
+    ])
+    let episode = first?.items?.first { ($0.parentIndexNumber ?? 0) > 0 && $0.userData?.played != true }
+        ?? first?.items?.first { ($0.parentIndexNumber ?? 0) > 0 }
+    return episode.map { VersionChoice(item: $0, startMs: $0.resumeMs, mode: mode) }
 }
 
 /// Lets a page switch the rail's place.
