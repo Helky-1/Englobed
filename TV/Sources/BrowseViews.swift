@@ -10,6 +10,12 @@ enum Route: Hashable {
     case playlist(Item)
 }
 
+/// After an episode ends, the series page focuses the next episode card once.
+@MainActor
+enum DetailArrival {
+    static var focusNextEpisode = false
+}
+
 /// Référence catalogue addon pour « Voir tout » + pagination `skip`.
 struct StremioCatalogRef: Hashable, Identifiable {
     var id: String

@@ -924,6 +924,7 @@ private struct PlayerChrome: View {
         let seriesId = item.seriesId
             ?? (session.authKey != nil ? StremioMeta.seriesID(fromEpisodeID: item.stremioID) : nil)
         guard let seriesId, !seriesId.isEmpty else { return }
+        DetailArrival.focusNextEpisode = true
         openRootRoute(.item(Item(id: seriesId, name: item.seriesName, type: "Series")))
     }
 

@@ -22,6 +22,9 @@ struct DetailView: View {
     @State private var similar: [Item] = []
     @State private var choice: VersionChoice?
     @FocusState private var playFocused: Bool
+    /// Episode card to focus after returning from playback (thumbnail, title, overview).
+    @FocusState private var focusedEpisodeID: String?
+    @State private var pendingEpisodeFocus: String?
 
     private var shown: Item { full ?? item }
 
@@ -31,20 +34,35 @@ struct DetailView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             ItemBackdrop(item: shown, overArtwork: prefs.flag("artBackground", false))
-            ScrollView {
-                VStack(alignment: .leading, spacing: Theme.px(48)) {
-                    header
-                    if shown.isSeries { seasonsSection }
-                    castSection
-                    if !similar.isEmpty {
-                        ItemRow(row: HomeRow(id: "similar", title: L("More like this"), items: similar))
+            ScrollViewReader { page in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Theme.px(48)) {
+                        header
+                        if shown.isSeries {
+                            seasonsSection
+                                .id("seasons")
+                        }
+                        castSection
+                        if !similar.isEmpty {
+                            ItemRow(row: HomeRow(id: "similar", title: L("More like this"), items: similar))
+                        }
+                    }
+                    // 26% down a 720-line screen.
+                    .padding(.top, Theme.px(187))
+                    .padding(.bottom, Theme.px(64))
+                }
+                .edgeToEdge()
+                .onChange(of: pendingEpisodeFocus) { _, id in
+                    guard let id else { return }
+                    page.scrollTo("seasons", anchor: .top)
+                    // Layout first, then focus so the episode card exists under LazyHStack.
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(80))
+                        focusedEpisodeID = id
+                        pendingEpisodeFocus = nil
                     }
                 }
-                // 26% down a 720-line screen.
-                .padding(.top, Theme.px(187))
-                .padding(.bottom, Theme.px(64))
             }
-            .edgeToEdge()
         }
         .task { await load() }
         // Find versions when a title opens: what Play would play, looked for straight away.
@@ -63,7 +81,9 @@ struct DetailView: View {
         .alert(L("This trailer didn't load."), isPresented: $trailerFailed) {
             Button(L("OK"), role: .cancel) {}
         }
-        .onAppear { playFocused = true }
+        .onAppear {
+            if !DetailArrival.focusNextEpisode { playFocused = true }
+        }
         // Background from artwork: this title's.
         .washed(by: shown)
     }
@@ -213,19 +233,32 @@ struct DetailView: View {
             } else if let only = seasons.first {
                 Text(only.name ?? L("Episodes")).font(Theme.font(Theme.xl, .semibold))
             }
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: Theme.px(16)) {
-                    ForEach(episodes) { episode in
-                        EpisodeCard(episode: episode) {
-                            choice = VersionChoice(item: episode, startMs: episode.resumeMs)
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: Theme.px(16)) {
+                        ForEach(episodes) { episode in
+                            EpisodeCard(episode: episode, focusedID: $focusedEpisodeID) {
+                                choice = VersionChoice(item: episode, startMs: episode.resumeMs)
+                            }
+                            .id(episode.id)
                         }
                     }
+                    .pagePadding()
+                    .padding(.vertical, Theme.px(8))
                 }
-                .pagePadding()
-                .padding(.vertical, Theme.px(8))
+                .edgeToEdge()
+                .focusSection()
+                .onChange(of: pendingEpisodeFocus) { _, id in
+                    guard let id else { return }
+                    proxy.scrollTo(id, anchor: .leading)
+                }
+                .onChange(of: focusedEpisodeID) { _, id in
+                    guard let id else { return }
+                    withAnimation(.easeOut(duration: 0.25)) {
+                        proxy.scrollTo(id, anchor: .leading)
+                    }
+                }
             }
-            .edgeToEdge()
-            .focusSection()
         }
     }
 
@@ -310,7 +343,10 @@ struct DetailView: View {
         if let first = found?.items?.first { full = first }
         let similarResult: ItemsResult? = try? await client.get("/Items/\(item.id)/Similar", ["userId": userId, "Limit": "12"])
         similar = similarResult?.items ?? []
-        guard shown.isSeries else { return }
+        guard shown.isSeries else {
+            clearEpisodeFocusRequest()
+            return
+        }
         let next: ItemsResult? = try? await client.get("/Shows/NextUp", ["userId": userId, "SeriesId": item.id, "Limit": "1"])
         // Ignore season 0 / specials for the default Play target.
         nextUp = next?.items?.first { ($0.parentIndexNumber ?? 0) > 0 }
@@ -327,6 +363,7 @@ struct DetailView: View {
             nextUp = episodes.first { $0.playable && $0.userData?.played != true }
                 ?? episodes.first { $0.playable }
         }
+        focusNextEpisodeIfNeeded()
     }
 
     private func loadStremio() async {
@@ -355,6 +392,7 @@ struct DetailView: View {
             seasons = []
             episodes = []
             nextUp = nil
+            clearEpisodeFocusRequest()
             return
         }
         let lib = session.services.library.item(id: meta.id)
@@ -374,6 +412,25 @@ struct DetailView: View {
                 ?? seasons.first
         }
         await loadEpisodesStremio(meta: meta)
+        focusNextEpisodeIfNeeded()
+    }
+
+    /// After finishing an episode: focus the next one's card (still, title, overview).
+    private func focusNextEpisodeIfNeeded() {
+        guard DetailArrival.focusNextEpisode else { return }
+        DetailArrival.focusNextEpisode = false
+        guard shown.isSeries, let id = nextUp?.id, episodes.contains(where: { $0.id == id }) else {
+            playFocused = true
+            return
+        }
+        // Defer so the episode row is in the hierarchy before focus moves.
+        pendingEpisodeFocus = id
+    }
+
+    private func clearEpisodeFocusRequest() {
+        guard DetailArrival.focusNextEpisode else { return }
+        DetailArrival.focusNextEpisode = false
+        playFocused = true
     }
 
     private func loadEpisodesStremio(meta: StremioMeta) async {
@@ -574,9 +631,11 @@ struct SeasonPillStyle: ButtonStyle {
 struct EpisodeCard: View {
     @EnvironmentObject private var session: Session
     @EnvironmentObject private var prefs: Preferences
-    @FocusState private var focused: Bool
+    var focusedID: FocusState<String?>.Binding
     let episode: Item
     let action: () -> Void
+
+    private var focused: Bool { focusedID.wrappedValue == episode.id }
 
     /// Spoiler blur: an episode not started, until it has focus.
     private var hidden: Bool { prefs.blurSpoilers && episode.unstarted && !focused }
@@ -611,7 +670,7 @@ struct EpisodeCard: View {
                 .clipShape(RoundedRectangle(cornerRadius: Theme.px(12), style: .continuous))
             }
             .buttonStyle(CardStyle(radius: Theme.px(12)))
-            .focused($focused)
+            .focused(focusedID, equals: episode.id)
             .itemMenu(episode, onPage: true)
             VStack(alignment: .leading, spacing: Theme.px(3)) {
                 Text([episode.indexNumber.map { "\($0)." }, episode.name].compactMap { $0 }.joined(separator: " "))
