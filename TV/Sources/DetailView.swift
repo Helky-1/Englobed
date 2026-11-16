@@ -1,3 +1,4 @@
+import StremioKit
 import SwiftUI
 
 // The web app's title page (pages/item.tsx) as a TV shows it: the backdrop over the top,
@@ -71,7 +72,7 @@ struct DetailView: View {
 
     private var header: some View {
         HStack(alignment: .bottom, spacing: Theme.px(32)) {
-            RemoteImage(url: session.client?.poster(shown, height: 672))
+            RemoteImage(url: ArtURL.poster(shown, client: session.client, height: 672))
                 .frame(width: Theme.px(224), height: Theme.px(336))
                 .clipShape(RoundedRectangle(cornerRadius: Theme.px(12), style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: Theme.px(12), style: .continuous).stroke(.white.opacity(0.1), lineWidth: Theme.px(1)))
@@ -296,6 +297,10 @@ struct DetailView: View {
     // MARK: Loading
 
     private func load() async {
+        if session.authKey != nil {
+            await loadStremio()
+            return
+        }
         guard let client = session.client, let userId = session.userId else { return }
         let found: ItemsResult? = try? await client.get("/Items", [
             "userId": userId,
@@ -310,7 +315,6 @@ struct DetailView: View {
         nextUp = next?.items?.first
         let list: ItemsResult? = try? await client.get("/Shows/\(item.id)/Seasons", ["userId": userId])
         seasons = list?.items ?? []
-        // Opens on the next episode's season, else the first with something left, as the web app does.
         if season == nil || !seasons.contains(where: { $0.id == season?.id }) {
             season = seasons.first { $0.id == nextUp?.seasonId }
                 ?? seasons.first { $0.userData?.played != true && ($0.indexNumber ?? 0) > 0 }
@@ -320,7 +324,54 @@ struct DetailView: View {
         if nextUp == nil { nextUp = episodes.first { $0.playable } }
     }
 
+    private func loadStremio() async {
+        let addons = session.services.installed
+        guard !addons.isEmpty else { return }
+        let type = item.stremioType
+        let id = item.stremioID
+        guard let meta = try? await session.services.metas.meta(type: type, id: id, addons: addons) else { return }
+        full = meta.asItem()
+        similar = []
+        guard meta.type.caseInsensitiveCompare("series") == .orderedSame else {
+            seasons = []
+            episodes = []
+            nextUp = nil
+            return
+        }
+        let videos = meta.sortedVideos
+        let seasonNumbers = Array(Set(videos.compactMap(\.season))).sorted()
+        seasons = seasonNumbers.map { number in
+            var seasonItem = Item(id: "\(meta.id):season:\(number)", name: L("Season %ld", number), type: "Season")
+            seasonItem.indexNumber = number
+            seasonItem.seriesId = meta.id
+            return seasonItem
+        }
+        if season == nil || !seasons.contains(where: { $0.id == season?.id }) {
+            season = seasons.first
+        }
+        await loadEpisodesStremio(meta: meta)
+        nextUp = episodes.first { $0.playable }
+    }
+
+    private func loadEpisodesStremio(meta: StremioMeta) async {
+        guard let seasonNumber = season?.indexNumber else {
+            episodes = []
+            return
+        }
+        episodes = meta.sortedVideos
+            .filter { $0.season == seasonNumber }
+            .map { $0.asEpisode(series: meta) }
+    }
+
     private func loadEpisodes() async {
+        if session.authKey != nil {
+            if let full, let meta = try? await session.services.metas.meta(
+                type: full.stremioType, id: full.stremioID, addons: session.services.installed
+            ) {
+                await loadEpisodesStremio(meta: meta)
+            }
+            return
+        }
         guard let client = session.client, let userId = session.userId, let season else { return }
         let list: ItemsResult? = try? await client.get("/Shows/\(item.id)/Episodes", [
             "userId": userId,
@@ -364,7 +415,7 @@ struct ItemBackdrop: View {
         GeometryReader { geometry in
             let width = min(geometry.size.width + Theme.railInset, Self.height * 2.6)
             ZStack(alignment: .bottom) {
-                RemoteImage(url: session.client?.backdrop(item, height: 1080))
+                RemoteImage(url: ArtURL.backdrop(item, client: session.client, height: 1080))
                     .frame(width: width, height: Self.height)
                     .mask(
                         LinearGradient(
@@ -469,7 +520,7 @@ struct EpisodeCard: View {
         VStack(alignment: .leading, spacing: Theme.px(8)) {
             Button(action: action) {
                 ZStack(alignment: .bottom) {
-                    RemoteImage(url: session.client?.poster(episode, height: Int(WideCard.size.height * 2)))
+                    RemoteImage(url: ArtURL.poster(episode, client: session.client, height: Int(WideCard.size.height * 2)))
                         .frame(width: WideCard.size.width, height: WideCard.size.height)
                         .blur(radius: hidden ? Theme.px(12) : 0, opaque: true)
                         .animation(.easeOut(duration: 0.3), value: hidden)

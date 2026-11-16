@@ -23,8 +23,8 @@ struct CardPreview: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            RemoteImage(url: session.client?.backdrop(item, height: Int(size.height * 2))
-                        ?? session.client?.still(item, height: Int(size.height * 2)))
+            RemoteImage(url: ArtURL.backdrop(item, client: session.client, height: Int(size.height * 2))
+                        ?? ArtURL.still(item, client: session.client, height: Int(size.height * 2)))
                 .frame(width: size.width, height: size.height)
             LinearGradient(colors: [.black.opacity(0.85), .clear], startPoint: .bottom, endPoint: .center)
             VStack(alignment: .leading, spacing: Theme.px(4)) {

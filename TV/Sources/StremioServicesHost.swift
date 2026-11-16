@@ -8,6 +8,8 @@ final class StremioServicesHost: ObservableObject {
     let auth: any StremioAuthService
     let addons: LiveAddonRepository
     let http: StremioHTTPClient
+    let catalogs: LiveCatalogService
+    let metas: LiveMetaService
 
     @Published var installed: [InstalledAddon] = []
     @Published private(set) var addonsLoading = false
@@ -20,6 +22,8 @@ final class StremioServicesHost: ObservableObject {
         self.auth = auth
         self.http = http
         self.addons = LiveAddonRepository(client: http)
+        self.catalogs = LiveCatalogService()
+        self.metas = LiveMetaService()
     }
 
     func refreshAddons(authKey: String) async {

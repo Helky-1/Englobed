@@ -53,7 +53,7 @@ struct VersionsView: View {
     /// The title's art, faded into the panel behind its header.
     private var banner: some View {
         ZStack {
-            RemoteImage(url: session.client?.backdrop(item, height: 540))
+            RemoteImage(url: ArtURL.backdrop(item, client: session.client, height: 540))
                 .opacity(0.25)
             LinearGradient(
                 colors: [Color(white: 17 / 255).opacity(0.3), Color(white: 17 / 255).opacity(0.7), Color(white: 17 / 255)],

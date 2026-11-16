@@ -1,0 +1,131 @@
+import Foundation
+
+public struct LiveCatalogService: CatalogService, Sendable {
+    private let session: URLSession
+    private let timeout: TimeInterval
+
+    public init(session: URLSession = .shared, timeout: TimeInterval = 20) {
+        self.session = session
+        self.timeout = timeout
+    }
+
+    public func homeRows(addons: [InstalledAddon]) async -> [CatalogRow] {
+        var rows: [CatalogRow] = []
+        for addon in addons {
+            let catalogs = (addon.manifest.catalogs ?? []).filter { catalog in
+                catalog.isHomeEligible && catalog.type.caseInsensitiveCompare("tv") != .orderedSame
+            }
+            for catalog in catalogs {
+                let metas = await fetchCatalog(addon: addon, catalog: catalog, search: nil)
+                guard !metas.isEmpty else { continue }
+                let title = catalog.name ?? catalog.id
+                rows.append(CatalogRow(
+                    id: "\(addon.id):\(catalog.catalogKey)",
+                    title: title,
+                    addonName: addon.manifest.name,
+                    metas: metas
+                ))
+            }
+        }
+        return rows
+    }
+
+    public func search(query: String, addons: [InstalledAddon]) async -> [StremioMeta] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return [] }
+
+        var results: [(order: Int, metas: [StremioMeta])] = []
+        await withTaskGroup(of: (Int, [StremioMeta]).self) { group in
+            var order = 0
+            for addon in addons {
+                for catalog in addon.manifest.catalogs ?? [] where catalog.supportsSearch {
+                    let captured = order
+                    order += 1
+                    group.addTask {
+                        let metas = await self.fetchCatalog(addon: addon, catalog: catalog, search: trimmed)
+                        return (captured, metas)
+                    }
+                }
+            }
+            for await item in group {
+                results.append((item.0, item.1))
+            }
+        }
+
+        var seen = Set<String>()
+        var merged: [StremioMeta] = []
+        for (_, metas) in results.sorted(by: { $0.order < $1.order }) {
+            for meta in metas where seen.insert(meta.id).inserted {
+                merged.append(meta)
+            }
+        }
+        return merged
+    }
+
+    private func fetchCatalog(addon: InstalledAddon, catalog: AddonCatalog, search: String?) async -> [StremioMeta] {
+        guard let url = AddonURLBuilder.catalog(
+            base: addon.baseURL,
+            type: catalog.type,
+            catalogID: catalog.id,
+            search: search,
+            skip: nil
+        ) else { return [] }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = timeout
+        do {
+            let (data, response) = try await session.data(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            guard (200..<300).contains(status) else { return [] }
+            return try JSONDecoder().decode(CatalogResponse.self, from: data).metas
+        } catch {
+            return []
+        }
+    }
+}
+
+public final class LiveMetaService: MetaService, @unchecked Sendable {
+    private let session: URLSession
+    private let lock = NSLock()
+    private var memory: [String: (meta: StremioMeta, at: Date)] = [:]
+    private let ttl: TimeInterval = 3 * 60
+
+    public init(session: URLSession = .shared) {
+        self.session = session
+    }
+
+    public func clearCache() {
+        lock.lock()
+        memory.removeAll()
+        lock.unlock()
+    }
+
+    public func meta(type: String, id: String, addons: [InstalledAddon]) async throws -> StremioMeta {
+        let key = "\(type):\(id)"
+        lock.lock()
+        if let hit = memory[key], Date().timeIntervalSince(hit.at) < ttl {
+            let meta = hit.meta
+            lock.unlock()
+            return meta
+        }
+        lock.unlock()
+
+        for addon in addons where addon.manifest.supports(resource: "meta", type: type, id: id) {
+            guard let url = AddonURLBuilder.meta(base: addon.baseURL, type: type, id: id) else { continue }
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 20
+            do {
+                let (data, response) = try await session.data(for: request)
+                let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                guard (200..<300).contains(status) else { continue }
+                let meta = try JSONDecoder().decode(MetaResponse.self, from: data).meta
+                lock.lock()
+                memory[key] = (meta, Date())
+                lock.unlock()
+                return meta
+            } catch {
+                continue
+            }
+        }
+        throw StremioAPIError(message: "Fiche introuvable")
+    }
+}

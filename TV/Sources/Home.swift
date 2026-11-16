@@ -1,3 +1,4 @@
+import StremioKit
 import SwiftUI
 import TVServices
 
@@ -174,65 +175,50 @@ struct HomeView: View {
     }
 
     private func load() async {
+        // Stremio : une rangée par catalogue (hors extras obligatoires et type tv).
+        if session.authKey != nil {
+            await loadStremio()
+            return
+        }
         guard let client = session.client, let userId = session.userId else { return }
         loading = true
         error = nil
         defer { loading = false }
-        do {
-            async let resumeResult: ItemsResult = client.get("/UserItems/Resume", ["userId": userId, "Limit": "24", "MediaTypes": "Video"])
-            async let nextResult: ItemsResult = client.get("/Shows/NextUp", ["userId": userId, "Limit": "24", "EnableResumable": "false"])
-            async let upcomingResult: ItemsResult = client.get("/Shows/Upcoming", ["userId": userId, "Limit": "24"])
-            async let viewsResult: ItemsResult = client.get("/UserViews", ["userId": userId])
-            // Assigning only on change keeps SwiftUI's views (and the focused card) in place on a refresh.
-            let newResume = (try? await resumeResult.items) ?? []
-            if newResume != resume { resume = newResume }
-            let newNextUp = (try? await nextResult.items) ?? []
-            if newNextUp != nextUp { nextUp = newNextUp }
-            saveTopShelf(client: client)
-            let newUpcoming = (try? await upcomingResult.items) ?? []
-            if newUpcoming != upcoming { upcoming = newUpcoming }
-            let allViews = try await viewsResult.items ?? []
-            let views = allViews.filter(isBrowsable)
-            if allViews.contains(where: { $0.collectionType == "livetv" }) {
-                Task { await loadChannels(client: client, userId: userId) }
-            }
+        error = L("Connectez-vous à Stremio pour voir vos catalogues.")
+    }
 
-            // Each library's head, in the configuration's order, as each arrives.
-            var heads: [Int: (Item, [Item])] = [:]
-            await withTaskGroup(of: (Int, Item, [Item]).self) { group in
-                for (index, view) in views.enumerated() {
-                    group.addTask {
-                        let genre = await openingGenre(client, userId: userId, view: view)
-                        let result: ItemsResult? = try? await client.get("/Items", [
-                            "userId": userId,
-                            "ParentId": view.id,
-                            "IncludeItemTypes": libraryTypes(view),
-                            "GenreIds": genre,
-                            "Recursive": "true",
-                            "Limit": "24",
-                            "Fields": "Overview,Genres",
-                        ])
-                        return (index, view, result?.items ?? [])
-                    }
-                }
-                // First load: rows appear as each arrives. A refresh (e.g. back from playback) waits for
-                // all of them and swaps once, only if something changed, so the focused row isn't rebuilt
-                // and focus doesn't fall back to the top of Home.
-                let refreshing = !libraries.isEmpty
-                for await (index, view, items) in group {
-                    heads[index] = (view, items)
-                    if !refreshing { libraries = homeRows(heads) }
-                }
-            }
-            let rows = homeRows(heads)
-            if !sameRows(rows, libraries) { libraries = rows }
-            let picks = heroPicks(views: views, heads: heads, client: client)
-            if hero.isEmpty || picks.map(\.id) != hero.map(\.id) { hero = picks }
-        } catch let failure as JellyfinError where failure.status == 401 {
-            session.expired()
-        } catch {
-            self.error = error.localizedDescription
+    private func loadStremio() async {
+        loading = true
+        error = nil
+        defer { loading = false }
+        if session.services.installed.isEmpty {
+            await session.refreshAddons()
         }
+        let addons = session.services.installed
+        guard !addons.isEmpty else {
+            error = session.services.addonsError ?? L("Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez.")
+            libraries = []
+            hero = []
+            return
+        }
+        let catalog = LiveCatalogService()
+        let rows = await catalog.homeRows(addons: addons)
+        let homeRows = rows.map { row in
+            HomeRow(
+                id: row.id,
+                title: "\(row.title) · \(row.addonName)",
+                items: row.metas.map { $0.asItem() },
+                library: nil
+            )
+        }
+        if !sameRows(homeRows, libraries) { libraries = homeRows }
+        let picks = homeRows.flatMap(\.items).prefix(heroMax).map { $0 }
+        if hero.isEmpty || picks.map(\.id) != hero.map(\.id) { hero = Array(picks) }
+        // Continuer à regarder / Top Shelf : étape 1g (library sync).
+        channels = []
+        upcoming = []
+        resume = []
+        nextUp = []
     }
 
     /// Continue watching and Next up, for the Apple TV's home screen (Top Shelf).
@@ -397,7 +383,7 @@ struct HeroCarousel: View {
     private var backdrop: some View {
         GeometryReader { geometry in
             let width = min(geometry.size.width, height * 2.6)
-            RemoteImage(url: session.client?.backdrop(item, height: 1080))
+            RemoteImage(url: ArtURL.backdrop(item, client: session.client, height: 1080))
                 .frame(width: width, height: height)
                 .mask(
                     LinearGradient(
@@ -636,7 +622,7 @@ struct WideCard: View {
         VStack(alignment: .leading, spacing: Theme.px(8)) {
             Button(action: action) {
                 ZStack(alignment: .bottom) {
-                    RemoteImage(url: session.client?.still(item, height: Int(Self.size.height * 2)))
+                    RemoteImage(url: ArtURL.still(item, client: session.client, height: Int(Self.size.height * 2)))
                         .frame(width: Self.size.width, height: Self.size.height)
                         .blur(radius: hidden ? Theme.px(12) : 0, opaque: true)
                         .animation(.easeOut(duration: 0.3), value: hidden)

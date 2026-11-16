@@ -1,3 +1,4 @@
+import StremioKit
 import SwiftUI
 
 /// Where a tapped item leads: a title's page, a library's grid, or a person's titles.
@@ -597,9 +598,18 @@ struct SearchView: View {
         }
         // Waits for typing to pause.
         try? await Task.sleep(for: .milliseconds(500))
-        guard !Task.isCancelled, let client = session.client, let userId = session.userId else { return }
+        guard !Task.isCancelled else { return }
         searching = true
         defer { searching = false }
+        if session.authKey != nil {
+            if session.services.installed.isEmpty {
+                await session.refreshAddons()
+            }
+            let metas = await LiveCatalogService().search(query: term, addons: session.services.installed)
+            if !Task.isCancelled { results = metas.map { $0.asItem() } }
+            return
+        }
+        guard let client = session.client, let userId = session.userId else { return }
         let result: ItemsResult? = try? await client.get("/Items", [
             "userId": userId,
             "SearchTerm": term,

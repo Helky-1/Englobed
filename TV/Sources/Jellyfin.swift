@@ -551,6 +551,7 @@ struct JellyfinClient: Sendable {
 
     /// A portrait poster for titles, a still for episodes.
     func poster(_ item: Item, height: Int) -> URL? {
+        if let absolute = absoluteImage(item.tag("Primary")) { return absolute }
         if item.isEpisode {
             if let tag = item.tag("Primary") { return image(item.id, .primary, tag: tag, height: height) }
             if let id = item.parentThumbItemId { return image(id, .thumb, tag: item.parentThumbImageTag, height: height) }
@@ -558,6 +559,13 @@ struct JellyfinClient: Sendable {
             return nil
         }
         return image(item.id, .primary, tag: item.tag("Primary"), height: height)
+    }
+
+    /// Stremio (and other) absolute http(s) image URLs stored in place of Jellyfin tags.
+    private func absoluteImage(_ tag: String?) -> URL? {
+        guard let tag, let url = URL(string: tag), let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https" else { return nil }
+        return url
     }
 
     /// A title's logo artwork, or its show's, where it has one.
@@ -579,6 +587,7 @@ struct JellyfinClient: Sendable {
     }
 
     func backdrop(_ item: Item, height: Int) -> URL? {
+        if let absolute = absoluteImage(item.backdropImageTags?.first) { return absolute }
         if let tag = item.backdropImageTags?.first { return image(item.id, .backdrop, tag: tag, height: height) }
         if let id = item.parentBackdropItemId { return image(id, .backdrop, tag: item.parentBackdropImageTags?.first, height: height) }
         if let id = item.seriesId { return image(id, .backdrop, tag: nil, height: height) }
