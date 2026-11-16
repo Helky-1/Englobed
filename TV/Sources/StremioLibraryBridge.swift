@@ -67,8 +67,9 @@ enum StremioLibraryBridge {
         return item
     }
 
-    /// Up Next Stremio (EngloB `StremioNextUp`) : prochain épisode non vu par série
-    /// déjà regardée, en excluant les séries déjà dans Reprendre la lecture.
+    /// Up Next Stremio — même logique qu’EngloB `StremioProvider.nextUp` /
+    /// `StremioNextUp` : séries avec historique « played », hors Continue Watching,
+    /// puis `pickNext` (On Deck) sur les épisodes stampés.
     @MainActor
     static func buildNextUp(
         library: LiveLibrarySyncService,
@@ -81,45 +82,44 @@ enum StremioLibraryBridge {
                 .filter { $0.type == "series" }
                 .map(\._id)
         )
-        let candidates = library.libraryBoard()
-            .filter { !$0.removed && $0.type == "series" }
-            .filter { hasPlayEvidence($0) }
-            .filter { !resumableIDs.contains($0._id) }
-            .sorted {
-                ($0.state.lastWatched?.date ?? $0._mtime.date) > ($1.state.lastWatched?.date ?? $1._mtime.date)
-            }
+        let candidates = seriesCandidates(
+            from: library.libraryBoard(),
+            resumableSeriesIDs: resumableIDs
+        )
         guard !candidates.isEmpty else { return [] }
 
         let addons = session.services.installed
         var results: [Item] = []
         results.reserveCapacity(min(limit, candidates.count))
         var seenEpisodeIDs = Set<String>()
+        var index = 0
+        let concurrency = 3
 
-        for candidate in candidates {
-            guard results.count < limit else { break }
-            let meta = addons.isEmpty
-                ? nil
-                : try? await session.services.metas.meta(
-                    type: candidate.type, id: candidate._id, addons: addons
-                )
-            guard let meta,
-                  let next = nextUpEpisode(from: meta, library: candidate),
-                  next.userData?.played != true
-            else { continue }
-            guard seenEpisodeIDs.insert(next.id).inserted else { continue }
-
-            let tmdb = await session.services.tmdb.enrich(
-                stremioID: candidate._id, type: candidate.type
-            )
-            var item = next
-            applySeriesArtwork(meta: meta, tmdb: tmdb, library: candidate, to: &item)
-            if item.userData?.lastPlayedDate == nil {
-                let when = candidate.state.lastWatched?.date ?? candidate._mtime.date
-                var data = item.userData ?? UserData()
-                data.lastPlayedDate = StremioISO8601.string(from: when)
-                item.userData = data
+        while results.count < limit, index < candidates.count {
+            let batch = Array(candidates[index..<min(index + concurrency, candidates.count)])
+            index += batch.count
+            let batchItems: [Item] = await withTaskGroup(of: (Int, Item?).self) { group in
+                for (offset, candidate) in batch.enumerated() {
+                    group.addTask { @MainActor in
+                        let item = await resolveNextUp(
+                            candidate: candidate,
+                            session: session,
+                            addons: addons
+                        )
+                        return (offset, item)
+                    }
+                }
+                var ordered = Array(repeating: Item?.none, count: batch.count)
+                for await (offset, item) in group {
+                    ordered[offset] = item
+                }
+                return ordered.compactMap { $0 }
             }
-            results.append(item)
+            for item in batchItems {
+                guard results.count < limit else { break }
+                guard seenEpisodeIDs.insert(item.id).inserted else { continue }
+                results.append(item)
+            }
         }
         return results
     }
@@ -295,55 +295,126 @@ enum StremioLibraryBridge {
         }
     }
 
-    /// Prochain épisode à lire en ignorant la saison 0 / les spéciaux :
-    /// reprend `video_id` s’il n’est pas terminé, sinon premier non vu (bitfield), sinon S1E1.
+    /// Prochain épisode (EngloB `StremioNextUp.pickNext`) : ignore la saison 0,
+    /// préfère un épisode en cours, sinon le suivant après le dernier terminé,
+    /// sinon le premier non vu.
     static func nextUpEpisode(from meta: StremioMeta, library: LibraryItem?) -> Item? {
-        let videos = meta.sortedVideos
-        let regular = videos.enumerated().filter { ($0.element.season ?? 0) > 0 }
-        guard !regular.isEmpty else { return nil }
-
-        let ids = videos.map(\.id)
-        let parsed = WatchedBitfield.parse(library?.state.watched)
-        let flags = WatchedBitfield.realign(parsed: parsed, episodeIDs: ids)
-
-        if let library, let videoID = library.state.video_id,
-           let hit = regular.first(where: { $0.element.id == videoID }),
-           !library.state.isWatched {
-            return episodeItem(hit.element, series: meta, index: hit.offset, flags: flags, library: library)
-        }
-
-        if parsed != nil {
-            for (index, video) in regular where index >= flags.count || !flags[index] {
-                return episodeItem(video, series: meta, index: index, flags: flags, library: library)
-            }
+        let stamped = stampedEpisodes(from: meta, library: library)
+        guard let next = pickNext(from: stamped), next.userData?.played != true else {
             return nil
         }
+        return next
+    }
 
-        if let library, let videoID = library.state.video_id,
-           let hit = regular.first(where: { $0.element.id == videoID }) {
-            if library.state.isWatched {
-                let after = regular.drop(while: { $0.element.id != videoID }).dropFirst()
-                if let next = after.first {
-                    return episodeItem(next.element, series: meta, index: next.offset, flags: flags, library: nil)
-                }
-                return nil
-            }
-            return episodeItem(hit.element, series: meta, index: hit.offset, flags: flags, library: library)
+    /// EngloB `StremioNextUp.pickNext`.
+    static func pickNext(from episodes: [Item]) -> Item? {
+        // Saison 0 jamais en Up Next ; saison absente = saison numérotée (?? 1).
+        let pool = episodes.filter { ($0.parentIndexNumber ?? 1) != 0 }
+        guard !pool.isEmpty else { return nil }
+
+        let inProgress = pool.filter(isInProgress)
+        if let resume = mostRecentlyPlayed(in: inProgress) ?? inProgress.first {
+            return resume
         }
 
-        let first = regular[0]
-        return episodeItem(first.element, series: meta, index: first.offset, flags: flags, library: nil)
+        let played = pool.filter { $0.userData?.played == true }
+        if let latest = mostRecentlyPlayed(in: played),
+           let index = pool.firstIndex(where: { $0.id == latest.id }),
+           let following = pool[pool.index(after: index)...].first(where: { $0.userData?.played != true }) {
+            return following
+        }
+
+        return pool.first(where: { $0.userData?.played != true })
     }
 
     // MARK: - Private
 
-    /// Preuve de visionnage (EngloB : historique « played », pas seulement le cœur bibliothèque).
-    private static func hasPlayEvidence(_ library: LibraryItem) -> Bool {
-        if library.state.lastWatched != nil { return true }
-        if library.state.video_id != nil { return true }
+    /// EngloB `StremioNextUp.seriesCandidates` adapté à `libraryItem` :
+    /// séries avec au moins un épisode terminé (historique played), hors resumable.
+    private static func seriesCandidates(
+        from items: [LibraryItem],
+        resumableSeriesIDs: Set<String>
+    ) -> [LibraryItem] {
+        items
+            .filter { !$0.removed && $0.type == "series" }
+            .filter { hasPlayedHistory($0) }
+            .filter { !resumableSeriesIDs.contains($0._id) }
+            .sorted {
+                ($0.state.lastWatched?.date ?? $0._mtime.date) > ($1.state.lastWatched?.date ?? $1._mtime.date)
+            }
+    }
+
+    /// Équivalent EngloB `playedHistory` / `played == true` sur une ligne série.
+    private static func hasPlayedHistory(_ library: LibraryItem) -> Bool {
         if library.state.timesWatched > 0 || library.state.flaggedWatched > 0 { return true }
-        if let watched = library.state.watched, !watched.isEmpty { return true }
+        if library.state.video_id != nil, library.state.isWatched { return true }
+        if let parsed = WatchedBitfield.parse(library.state.watched), parsed.bits.contains(true) {
+            return true
+        }
         return false
+    }
+
+    @MainActor
+    private static func resolveNextUp(
+        candidate: LibraryItem,
+        session: Session,
+        addons: [InstalledAddon]
+    ) async -> Item? {
+        let meta = addons.isEmpty
+            ? nil
+            : try? await session.services.metas.meta(
+                type: candidate.type, id: candidate._id, addons: addons
+            )
+        guard let meta,
+              let next = nextUpEpisode(from: meta, library: candidate)
+        else { return nil }
+
+        let tmdb = await session.services.tmdb.enrich(
+            stremioID: candidate._id, type: candidate.type
+        )
+        var item = next
+        applySeriesArtwork(meta: meta, tmdb: tmdb, library: candidate, to: &item)
+        // Stamp série → tri Home (EngloB `lastPlayedAt` candidat).
+        if item.userData?.lastPlayedDate == nil {
+            let when = candidate.state.lastWatched?.date ?? candidate._mtime.date
+            var data = item.userData ?? UserData()
+            data.lastPlayedDate = StremioISO8601.string(from: when)
+            item.userData = data
+        }
+        return item
+    }
+
+    private static func stampedEpisodes(from meta: StremioMeta, library: LibraryItem?) -> [Item] {
+        let videos = meta.sortedVideos
+        let flags = WatchedBitfield.realign(
+            parsed: WatchedBitfield.parse(library?.state.watched),
+            episodeIDs: videos.map(\.id)
+        )
+        return videos.enumerated().map { index, video in
+            episodeItem(video, series: meta, index: index, flags: flags, library: library)
+        }
+    }
+
+    /// EngloB `isInProgress` (`playedPercentage` chez nous = 0…100).
+    private static func isInProgress(_ item: Item) -> Bool {
+        guard item.userData?.played != true else { return false }
+        if let percentage = item.userData?.playedPercentage, percentage > 0, percentage < 100 {
+            return true
+        }
+        if let ticks = item.userData?.playbackPositionTicks, ticks > 0 {
+            return true
+        }
+        return false
+    }
+
+    private static func mostRecentlyPlayed(in items: [Item]) -> Item? {
+        items
+            .compactMap { item -> (Item, Date)? in
+                guard let date = parseDate(item.userData?.lastPlayedDate) else { return nil }
+                return (item, date)
+            }
+            .max { $0.1 < $1.1 }?
+            .0
     }
 
     private static func applySeriesArtwork(
@@ -387,6 +458,10 @@ enum StremioLibraryBridge {
                     data.playedPercentage =
                         Double(library.state.timeOffset) / Double(library.state.duration) * 100
                 }
+            }
+            // Date de lecture série → `mostRecentlyPlayed` (EngloB stamp watch store).
+            if let when = library.state.lastWatched {
+                data.lastPlayedDate = StremioISO8601.string(from: when.date)
             }
         }
         data.played = played
