@@ -194,6 +194,7 @@ struct MainView: View {
     @ViewBuilder private func page(_ place: Place) -> some View {
         switch place {
         case .home: HomeView()
+        case .discover: DiscoverView()
         case .live:
             LiveTVView()
         case .search: SearchView()

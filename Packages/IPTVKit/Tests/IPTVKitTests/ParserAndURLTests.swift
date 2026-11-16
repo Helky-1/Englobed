@@ -62,6 +62,18 @@ import Testing
     #expect(M3UParser.tvgURL(from: text)?.absoluteString == "http://epg.example/guide.xml")
 }
 
+@Test func xtreamResolvedBaseUsesServerInfo() {
+    let info = XtreamAuthPayload.ServerInfo(
+        url: "cdn.example.com",
+        port: "8080",
+        https_port: "443",
+        server_protocol: "http"
+    )
+    let fallback = URL(string: "http://portal.example:80")!
+    let resolved = XtreamClient.resolvedBase(from: info, fallback: fallback)
+    #expect(resolved?.absoluteString == "http://cdn.example.com:8080")
+}
+
 @Test func xmltvParsesProgrammesAndMatchesChannels() {
     let xml = """
     <?xml version="1.0" encoding="UTF-8"?>

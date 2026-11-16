@@ -256,7 +256,8 @@ final class Preferences: ObservableObject {
     func segmentAction(_ type: String) -> String { text("segment\(type)", "ask") }
 
     /// When the next episode is offered: at the credits (`credits`), near the end (`end`), or `off`.
-    var nextPrompt: String { text("nextPrompt", "credits") }
+    /// Offre « épisode suivant » dans le lecteur. Défaut off → fin = retour fiche.
+    var nextPrompt: String { text("nextPrompt", "off") }
     /// Seconds before the end the offer comes, with no credits to go by.
     var nextLead: Double { number("nextLead", 30) }
     var nextCountdown: Double { number("nextCountdown", 15) }
@@ -294,8 +295,8 @@ final class Preferences: ObservableObject {
         PlayerRules(chapterSkips: chapterSkips, skipFillers: skipFillers, skipRecaps: skipRecaps, markUnaired: markUnaired)
     }
 
-    /// Jellyfin's own setting, which the web app's switch changes.
-    var autoplayNext: Bool { configuration["EnableNextEpisodeAutoPlay"] as? Bool ?? true }
+    /// Lecture auto de l’épisode suivant. Défaut off (spécif. EnglobeD : retour fiche).
+    var autoplayNext: Bool { configuration["EnableNextEpisodeAutoPlay"] as? Bool ?? false }
 
     /// Play starts the first version rather than listing them (the web app's `autoPlayFirst`).
     var autoPlayFirst: Bool { flag("autoPlayFirst", false) }
@@ -526,8 +527,8 @@ struct SettingsView: View {
                 row(L("Play the next episode automatically"), value: prefs.autoplayNext ? L("On") : L("Off")) {
                     prefs.configure(["EnableNextEpisodeAutoPlay": !prefs.autoplayNext])
                 }
-                synced(L("Offer the next episode"), key: "nextPrompt", fallback: "credits",
-                       options: [(L("At the credits"), "credits"), (L("Near the end"), "end"), (L("Never"), "off")])
+                synced(L("Offer the next episode"), key: "nextPrompt", fallback: "off",
+                       options: [(L("Never"), "off"), (L("At the credits"), "credits"), (L("Near the end"), "end")])
                 synced(L("Without credits, offer it"), key: "nextLead", fallback: "30",
                        options: [15, 30, 45, 60, 90, 120].map { (L("%ld seconds before the end", $0), String($0)) })
                 synced(L("Countdown"), key: "nextCountdown", fallback: "15",
@@ -539,7 +540,7 @@ struct SettingsView: View {
                 toggle(L("Wait for episodes to air"), key: "markUnaired", fallback: true)
                 synced(L("Ask if you are still watching"), key: "stillWatching", fallback: "3",
                        options: [(L("Never"), "0")] + [2, 3, 4, 5, 8].map { (L("After %ld episodes", $0), String($0)) })
-                note(L("The next episode plays in the version that matches the one you're watching. Where none does, the first plays, or with that off, the versions are listed. Back hides the offer."))
+                note(L("Par défaut, la fin d’un épisode ferme le lecteur et rouvre la fiche de la série. L’auto-play et l’offre « suivant » restent optionnels."))
             }
             section(L("Player controls"), note: L("Kept on this Apple TV.")) {
                 row(L("Skip step"), value: L("%ld seconds", prefs.seekStep)) {

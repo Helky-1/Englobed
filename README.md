@@ -40,11 +40,12 @@ Signature ensuite avec **Signulous**. Aucun secret dans le dépôt.
 | --- | --- |
 | Connexion Stremio (QR, Keychain) | OK |
 | Import addons + manifests | OK |
-| Accueil / recherche / fiche | OK |
+| Accueil / Découvrir / recherche / fiche | OK |
 | Voir tout (catalogue paginé `skip`) | OK |
 | Bibliothèque Stremio (rangée Accueil) | OK |
 | Streams HTTP + AetherEngine | OK |
-| Next épisode / bingeGroup (Stremio) | OK |
+| Fin d’épisode → retour fiche (pas d’auto-next) | OK (auto-next optionnel, off par défaut) |
+| bingeGroup si auto-next activé | OK |
 | Auto-play première version (Stremio) | OK |
 | Addons : ordre / désactivation locaux | OK |
 | Torrents (infoHash) | Affichés grisés, non lisibles |

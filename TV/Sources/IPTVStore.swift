@@ -50,7 +50,9 @@ final class IPTVStore: ObservableObject {
         error = nil
         let task = Task { @MainActor in
             do {
-                snapshot = try await service.load(force: force)
+                let loaded = try await service.load(force: force)
+                snapshot = loaded
+                barrier = IPTVConnectionBarrier(maxConnections: loaded.maxConnections)
             } catch {
                 self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             }

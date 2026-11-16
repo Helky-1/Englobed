@@ -170,7 +170,7 @@ public actor XtreamClient {
     }
 
     /// `server_info` annonce hôte / port / protocole réels (B.1).
-    static func resolvedBase(from info: XtreamAuthPayload.ServerInfo?, fallback: URL?) -> URL? {
+    public static func resolvedBase(from info: XtreamAuthPayload.ServerInfo?, fallback: URL?) -> URL? {
         guard let info else { return fallback }
         let host = (info.url ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !host.isEmpty else { return fallback }
@@ -218,6 +218,18 @@ public struct XtreamAuthPayload: Decodable, Sendable {
         public var port: String?
         public var https_port: String?
         public var server_protocol: String?
+
+        public init(
+            url: String? = nil,
+            port: String? = nil,
+            https_port: String? = nil,
+            server_protocol: String? = nil
+        ) {
+            self.url = url
+            self.port = port
+            self.https_port = https_port
+            self.server_protocol = server_protocol
+        }
     }
 
     public var user_info: UserInfo?

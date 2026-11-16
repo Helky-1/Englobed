@@ -241,6 +241,7 @@ private struct PlayerChrome: View {
 
     @EnvironmentObject private var session: Session
     @EnvironmentObject private var prefs: Preferences
+    @Environment(\.openRoute) private var openRoute
     /// The segment a skip button is offered for.
     @State private var offer: MediaSegment?
     /// The first seconds of an offered segment, when its button shows over hidden controls.
@@ -484,18 +485,19 @@ private struct PlayerChrome: View {
         .onChange(of: focus) { _, _ in if shown { wake() } }
         // The subtitles rise over the controls while they show, and settle back as they hide.
         .onChange(of: shown) { _, shown in model.liftSubtitles(shown ? liftShare : 0) }
-        // Fin d’épisode : retour à la fiche (pas de lecture auto du suivant — spécif. EnglobeD).
+        // Fin d’épisode : retour fiche série (pas d’auto-next — spécif. EnglobeD).
         .onChange(of: model.finished) { _, done in
             guard done else { return }
             if let entry = model.request.partyEntry, model.party != nil {
                 WatchParty.shared.request(["type": "NextItem", "playlistItemId": entry])
                 return
             }
-            if session.authKey != nil {
-                close()
+            if prefs.autoplayNext, model.nextEpisode != nil {
+                playOn(auto: true)
                 return
             }
-            if model.nextEpisode != nil && prefs.autoplayNext { playOn(auto: true) } else { close() }
+            returnToSeriesDetail()
+            close()
         }
         .onChange(of: inside?.id) { _, _ in enter(inside) }
         .onChange(of: skipShown) { _, showing in
@@ -875,10 +877,23 @@ private struct PlayerChrome: View {
         }
     }
 
+    /// Ferme vers la fiche série (ou la série du queue) après la fin d’un épisode.
+    private func returnToSeriesDetail() {
+        let item = model.request.item
+        guard item.isEpisode else { return }
+        let seriesId = item.seriesId
+            ?? (session.authKey != nil ? StremioMeta.seriesID(fromEpisodeID: item.stremioID) : nil)
+        guard let seriesId, !seriesId.isEmpty else { return }
+        openRoute(.item(Item(id: seriesId, name: item.seriesName, type: "Series")))
+    }
+
     /// Moves on to the next episode; by itself, after a run of them, it asks first.
     private func playOn(auto: Bool) {
         guard !playingOn else { return }
-        guard let next = model.nextEpisode else { return close() }
+        guard let next = model.nextEpisode else {
+            returnToSeriesDetail()
+            return close()
+        }
         if auto {
             let limit = prefs.stillWatching
             if limit > 0 && UnattendedPlays.count + 1 >= limit {

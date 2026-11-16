@@ -71,8 +71,9 @@ struct DiscoverView: View {
         .onChange(of: selectedCatalogID) { _, _ in
             applyDefaultExtras()
         }
-        .onChange(of: querySignature) { _, _ in
-            Task { await reload() }
+        .task(id: querySignature) {
+            guard selectedCatalogID != nil else { return }
+            await reload()
         }
     }
 
@@ -178,7 +179,6 @@ struct DiscoverView: View {
         selectedType = types.first
         selectDefaultCatalog()
         applyDefaultExtras()
-        await reload()
     }
 
     private func selectDefaultCatalog() {

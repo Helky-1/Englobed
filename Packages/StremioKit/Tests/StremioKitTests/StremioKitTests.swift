@@ -43,6 +43,25 @@ private func fixture(_ name: String) throws -> Data {
     let home = (manifest.catalogs ?? []).filter(\.isHomeEligible)
     #expect(home.map(\.id) == ["top", "live"])
     #expect(manifest.catalogs?.first(where: { $0.id == "search" })?.supportsSearch == true)
+    let discover = (manifest.catalogs ?? []).filter(\.isDiscoverEligible)
+    #expect(discover.map(\.id).sorted() == ["live", "top"])
+    #expect(manifest.catalogs?.first(where: { $0.id == "search" })?.isDiscoverEligible == false)
+}
+
+@Test func discoverFiltersIgnoreSearchAndSkip() {
+    let catalog = AddonCatalog(
+        type: "movie",
+        id: "top",
+        name: "Top",
+        extra: [
+            AddonExtra(name: "genre", options: ["Action", "Comedy"]),
+            AddonExtra(name: "search"),
+            AddonExtra(name: "skip"),
+            AddonExtra(name: "year", isRequired: true, options: ["2024", "2023"]),
+        ]
+    )
+    #expect(catalog.discoverFilters.map(\.name) == ["genre", "year"])
+    #expect(catalog.isDiscoverEligible)
 }
 
 @Test func catalogAndMetaDecode() throws {

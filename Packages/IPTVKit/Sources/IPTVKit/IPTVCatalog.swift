@@ -6,17 +6,21 @@ public struct IPTVCatalogSnapshot: Sendable {
     /// Programmes indexés par id de chaîne (déjà jointés).
     public var epgByChannel: [String: [IPTVEPGEntry]]
     public var kind: IPTVSourceKind
+    /// Plafond Xtream `max_connections` (sinon 1).
+    public var maxConnections: Int
 
     public init(
         categories: [IPTVCategory],
         channels: [IPTVChannel],
         epgByChannel: [String: [IPTVEPGEntry]] = [:],
-        kind: IPTVSourceKind
+        kind: IPTVSourceKind,
+        maxConnections: Int = 1
     ) {
         self.categories = categories
         self.channels = channels
         self.epgByChannel = epgByChannel
         self.kind = kind
+        self.maxConnections = max(1, maxConnections)
     }
 
     public func channels(inCategory categoryId: String?) -> [IPTVChannel] {
@@ -152,14 +156,16 @@ public actor IPTVCatalogService {
 
     private func loadXtream() async throws -> IPTVCatalogSnapshot {
         guard let xtream else { throw IPTVError.incompleteCredentials }
-        _ = try await xtream.authenticate(force: true)
+        let auth = try await xtream.authenticate(force: true)
         let categories = try await xtream.liveCategories()
         let channels = try await xtream.liveStreams(categoryId: nil)
+        let maxConn = Int(auth.user_info?.max_connections ?? "") ?? 1
         return IPTVCatalogSnapshot(
             categories: categories,
             channels: channels,
             epgByChannel: [:],
-            kind: .xtream
+            kind: .xtream,
+            maxConnections: maxConn
         )
     }
 
