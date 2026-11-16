@@ -84,6 +84,7 @@ enum AppLog {
 /// A newer release of the app, from the GitHub releases its IPAs are published to; sideloaded
 /// copies don't update themselves, so the app says when there's one.
 enum UpdateCheck {
+    // Remplacer par le dépôt GitHub EnglobeD une fois le remote créé.
     static let page = URL(string: "https://github.com/wizaarddlabs/aiostreams-ios/releases/latest")!
     private static let api = URL(string: "https://api.github.com/repos/wizaarddlabs/aiostreams-ios/releases/latest")!
 
@@ -122,7 +123,7 @@ enum AppInfo {
 
     /// Kept until the app is removed, so the server can tell this device's sessions apart.
     @MainActor static var deviceId: String {
-        let key = "aiostreams.deviceId"
+        let key = "englobed.deviceId"
         if let id = UserDefaults.standard.string(forKey: key) { return id }
         let id = UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString
         UserDefaults.standard.set(id, forKey: key)

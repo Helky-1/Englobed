@@ -707,14 +707,14 @@ struct SettingsView: View {
             }
         case .about:
             section(nil, note: nil) {
-                fact(L("App"), "AIOStreams tvOS \(AppInfo.version)")
+                fact(L("App"), "EnglobeD \(AppInfo.version)")
                 if let newer {
                     fact(L("Update"), L("Version %@ is out. Install it the way you installed this copy.", newer))
                 }
                 fact(L("Player"), AppInfo.player)
                 row(L("Report a problem"), value: report ?? "") { Task { await sendReport() } }
                 note(L("Sends this Apple TV's details and the app's recent log to your server, where whoever runs it finds them among its logs. Passwords and tokens are left out."))
-                note(L("An unofficial app, not affiliated with AIOStreams or AetherEngine. AGPL-3.0; AetherEngine is LGPL-3.0, FFmpeg LGPL-2.1+, libdovi and Anime4K (Copyright (c) 2019-2021 bloc97) MIT, and the Inter font is under the SIL Open Font License."))
+                note(L("EnglobeD — app Apple TV native branchée sur Stremio. Fork AGPL-3.0 d’aiostreams-ios (partie TV). AetherEngine LGPL-3.0, FFmpeg LGPL-2.1+, libdovi et Anime4K (Copyright (c) 2019-2021 bloc97) MIT, police Inter sous SIL Open Font License. Non affilié à Stremio, AIOStreams ou AetherEngine."))
             }
         }
     }
@@ -877,9 +877,9 @@ struct SettingsView: View {
         guard let client = session.client else { return }
         report = L("Sending…")
         let text = [
-            "App: AIOStreams tvOS \(AppInfo.version)",
+            "App: EnglobeD \(AppInfo.version)",
             "Device: \(AppInfo.deviceModel), tvOS \(UIDevice.current.systemVersion)",
-            "Server: \(session.serverName ?? "?")\(session.isStock ? " (Jellyfin)" : " (AIOStreams)")",
+            "Account: \(session.userName ?? "?")",
             "Engine: \(AppInfo.player)",
             "Language: \(AppLanguage.current)",
             "",

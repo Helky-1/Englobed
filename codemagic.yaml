@@ -1,0 +1,23 @@
+# Alternative to GitHub Actions: unsigned tvOS IPA for Signulous.
+# Set BUNDLE_ID in Codemagic env vars if you need a custom identifier.
+workflows:
+  englobed-tvos:
+    name: EnglobeD tvOS IPA
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      vars:
+        BUNDLE_ID: com.englobed.tv
+        HEIGHT_CHANNELS: "off"
+      xcode: latest
+    scripts:
+      - name: Install XcodeGen
+        script: brew install xcodegen
+      - name: Build unsigned IPA
+        script: |
+          set -euo pipefail
+          chmod +x scripts/make-ipa.sh
+          scripts/make-ipa.sh
+    artifacts:
+      - build/EnglobeD.ipa
+      - build/version.txt

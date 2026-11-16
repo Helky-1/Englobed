@@ -2,7 +2,7 @@ import AVFoundation
 import SwiftUI
 
 @main
-struct AIOStreamsTVApp: App {
+struct EnglobeDTVApp: App {
     @StateObject private var session = Session()
     @StateObject private var prefs = Preferences()
     @StateObject private var wash = ArtWash()
@@ -402,10 +402,10 @@ private struct AvatarStyle: ButtonStyle {
     }
 }
 
-/// A link into the app (`aiostreams://item/<id>`, `aiostreams://play/<id>`), from Top Shelf. Kept until
+/// A link into the app (`englobed://item/<id>`, `englobed://play/<id>`), from Top Shelf. Kept until
 /// the signed-in pages take it, as one can arrive before they're shown.
 enum DeepLink {
-    static let opened = Notification.Name("aiostreams.deepLink")
+    static let opened = Notification.Name("englobed.deepLink")
     private(set) static var pending: URL?
 
     static func open(_ url: URL) {
@@ -415,7 +415,7 @@ enum DeepLink {
 
     /// The link waiting, once: whether to play, and the title's id.
     static func take() -> (play: Bool, id: String)? {
-        guard let url = pending, url.scheme == "aiostreams", let host = url.host(),
+        guard let url = pending, url.scheme == "englobed", let host = url.host(),
               ["item", "play"].contains(host), let id = url.pathComponents.dropFirst().first else { return nil }
         pending = nil
         return (host == "play", id)

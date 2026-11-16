@@ -1,144 +1,65 @@
-name: AIOStreams
+# Bundle ID override for unsigned IPA builds (Signulous, etc.):
+#   BUNDLE_ID=com.example.tv xcodegen generate
+# Default matches Signulous / sideload packaging expectations.
+name: EnglobeD
 options:
-  bundleIdPrefix: io.github.aiostreams-ios
+  bundleIdPrefix: com.englobed
   deploymentTarget:
-    iOS: "18.0"
     tvOS: "18.0"
   createIntermediateGroups: true
-  developmentLanguage: en
+  developmentLanguage: fr
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    # Only for a build run from Xcode: scripts/make-ipa.sh sets both from the release tags.
-    MARKETING_VERSION: "0.2.7"
+    MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
 packages:
-  # AetherEngine 7.69.0 with TrueHD Atmos and DTS:X heights and Dolby Vision FEL turned on.
+  # AetherEngine 7.69.0 with Dolby Vision FEL (curve fold). Exact pin — do not float.
   AetherEngineFeatures:
     path: Packages/AetherEngineFeatures
 targets:
-  AIOStreams:
-    type: application
-    platform: iOS
-    sources:
-      - path: AIOStreams/Sources
-      - path: AIOStreams/Assets.xcassets
-      # The app's own alerts and permission prompts, in the web app's languages.
-      - path: AIOStreams/Localization
-      # The web app's standalone build, copied in by scripts/build-web.sh, kept as a folder.
-      - path: AIOStreams/Resources/web
-        type: folder
-        buildPhase: resources
-    dependencies:
-      - package: AetherEngineFeatures
-        product: AetherEngineFeatures
-    info:
-      path: AIOStreams/Info.plist
-      properties:
-        CFBundleDisplayName: AIOStreams
-        CFBundleShortVersionString: $(MARKETING_VERSION)
-        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        # The languages the web app lists. On iOS, they're what lets the page's Automatic language
-        # follow the system: a web view reports only the languages its app declares.
-        CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [en, ar, de, el, es, fr, id, it, ms, pl, pt-BR, pt-PT, ro, tr, zh-Hans]
-        LSRequiresIPhoneOS: true
-        UILaunchScreen:
-          UIColorName: ""
-        UIApplicationSceneManifest:
-          UIApplicationSupportsMultipleScenes: false
-          UISceneConfigurations:
-            UIWindowSceneSessionRoleApplication:
-              - UISceneConfigurationName: Default
-                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
-        UISupportedInterfaceOrientations:
-          - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
-        UISupportedInterfaceOrientations~ipad:
-          - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationPortraitUpsideDown
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
-        # Resizable: Split View and Slide Over on iPad, and iPhone Duo's folding and Split View, where
-        # an app that asks for the full screen is held in a fixed window.
-        UIViewControllerBasedStatusBarAppearance: true
-        UIStatusBarStyle: UIStatusBarStyleLightContent
-        UIUserInterfaceStyle: Dark
-        # Playback keeps going with the screen off or the app in the background.
-        UIBackgroundModes:
-          - audio
-        # Self-hosted servers, and many streams and live channels, are plain http, on the local
-        # network or not. Only this key: with NSAllowsLocalNetworking (or the media or web content
-        # ones) beside it, iOS and tvOS ignore it and allow plain http on the local network alone.
-        NSAppTransportSecurity:
-          NSAllowsArbitraryLoads: true
-        NSLocalNetworkUsageDescription: AIOStreams connects to your server and streams on your local network.
-        NSMicrophoneUsageDescription: Voice search in the page's search field uses the microphone.
-        CFBundleURLTypes:
-          - CFBundleURLName: io.github.aiostreams-ios.link
-            CFBundleURLSchemes:
-              - aiostreams
-        UIFileSharingEnabled: true
-        LSSupportsOpeningDocumentsInPlace: true
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.aiostreams-ios.app
-        TARGETED_DEVICE_FAMILY: "1,2"
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        CODE_SIGN_STYLE: Automatic
-        ENABLE_USER_SCRIPT_SANDBOXING: NO
-  AIOStreamsTV:
+  EnglobeD:
     type: application
     platform: tvOS
     sources:
       - path: TV/Sources
       - path: TV/Assets.xcassets
-      # The app's strings in the web app's languages, from scripts/localization/build.py.
       - path: TV/Localization
-      # Inter, the web app's typeface (SIL Open Font License, TV/Fonts/OFL.txt).
       - path: TV/Fonts
         buildPhase: resources
-      # Shared with the iOS app.
-      - path: AIOStreams/Sources/Support.swift
-      - path: AIOStreams/Sources/SubtitleOverlayView.swift
-      - path: AIOStreams/Sources/YouTube.swift
       - path: TV/Shared
     dependencies:
       - package: AetherEngineFeatures
         product: AetherEngineFeatures
-      # Continue watching and Next up on the Apple TV's home screen.
-      - target: AIOStreamsTVTopShelf
+      - target: EnglobeDTopShelf
         embed: true
     entitlements:
-      path: TV/AIOStreamsTV.entitlements
+      path: TV/EnglobeD.entitlements
       properties:
-        com.apple.security.application-groups: [group.io.github.aiostreams-ios.tv]
+        com.apple.security.application-groups: [group.com.englobed.tv]
     info:
       path: TV/Info.plist
       properties:
-        CFBundleDisplayName: AIOStreams
+        CFBundleDisplayName: EnglobeD
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [en, ar, de, el, es, fr, id, it, ms, pl, pt-BR, pt-PT, ro, tr, zh-Hans]
+        CFBundleDevelopmentRegion: fr
+        CFBundleLocalizations: [fr, en]
         LSRequiresIPhoneOS: true
         UILaunchScreen:
           UIColorName: ""
         UIUserInterfaceStyle: Dark
         UIBackgroundModes:
           - audio
-        # Self-hosted servers, and many streams and live channels, are plain http, on the local
-        # network or not. Only this key: with NSAllowsLocalNetworking (or the media or web content
-        # ones) beside it, iOS and tvOS ignore it and allow plain http on the local network alone.
+        # Addons and IPTV often use plain http. Only this key: with NSAllowsLocalNetworking
+        # beside it, tvOS ignores it and allows plain http on the local network alone.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
-        NSLocalNetworkUsageDescription: AIOStreams connects to your server and streams on your local network.
-        # Top Shelf's links: a title's page, or playing it.
+        NSLocalNetworkUsageDescription: EnglobeD se connecte à Stremio, aux addons et aux sources locales.
         CFBundleURLTypes:
-          - CFBundleURLName: io.github.aiostreams-ios.tv.link
+          - CFBundleURLName: com.englobed.tv.link
             CFBundleURLSchemes:
-              - aiostreams
+              - englobed
         UIAppFonts:
           - Inter-Regular.ttf
           - Inter-Medium.ttf
@@ -147,11 +68,13 @@ targets:
           - Inter-ExtraBold.ttf
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.aiostreams-ios.tv
+        # Override at build time: BUNDLE_ID=… scripts/make-ipa.sh
+        PRODUCT_BUNDLE_IDENTIFIER: com.englobed.tv
+        PRODUCT_NAME: EnglobeD
         TARGETED_DEVICE_FAMILY: "3"
         ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
         CODE_SIGN_STYLE: Automatic
-  AIOStreamsTVTopShelf:
+  EnglobeDTopShelf:
     type: tv-app-extension
     platform: tvOS
     sources:
@@ -161,11 +84,11 @@ targets:
     entitlements:
       path: TV/TopShelf/TopShelf.entitlements
       properties:
-        com.apple.security.application-groups: [group.io.github.aiostreams-ios.tv]
+        com.apple.security.application-groups: [group.com.englobed.tv]
     info:
       path: TV/TopShelf/Info.plist
       properties:
-        CFBundleDisplayName: AIOStreams Top Shelf
+        CFBundleDisplayName: EnglobeD Top Shelf
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -173,6 +96,6 @@ targets:
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ContentProvider
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.aiostreams-ios.tv.topshelf
+        PRODUCT_BUNDLE_IDENTIFIER: com.englobed.tv.topshelf
         TARGETED_DEVICE_FAMILY: "3"
         CODE_SIGN_STYLE: Automatic

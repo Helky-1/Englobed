@@ -236,7 +236,7 @@ struct MetaLine: View {
     }
 }
 
-/// The AIOStreams mark, white.
+/// The EnglobeD mark, white.
 struct BrandLogo: View {
     var height: CGFloat = Theme.px(32)
 

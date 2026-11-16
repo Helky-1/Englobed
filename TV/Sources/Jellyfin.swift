@@ -407,7 +407,7 @@ struct JellyfinClient: Sendable {
     let deviceId: String
     let deviceName: String
 
-    static let clientName = "AIOStreams tvOS"
+    static let clientName = "EnglobeD"
     static let ticksPerMs: Double = 10_000
 
     private static let decoder: JSONDecoder = {

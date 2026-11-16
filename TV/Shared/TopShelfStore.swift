@@ -4,7 +4,7 @@ import Foundation
 /// Continue watching and Next up, which the app leaves in the app group's defaults as it loads Home,
 /// for the Top Shelf extension to read. The images are the server's, which need no sign-in.
 enum TopShelfStore {
-    static let group = "group.io.github.aiostreams-ios.tv"
+    static let group = "group.com.englobed.tv"
     private static let key = "topShelf"
 
     struct Shelf: Codable {
@@ -35,7 +35,7 @@ enum TopShelfStore {
     }
 
     /// Opens a title's page in the app.
-    static func openURL(_ id: String) -> URL? { URL(string: "aiostreams://item/\(id)") }
+    static func openURL(_ id: String) -> URL? { URL(string: "englobed://item/\(id)") }
     /// Plays a title in the app, as its page's Play does.
-    static func playURL(_ id: String) -> URL? { URL(string: "aiostreams://play/\(id)") }
+    static func playURL(_ id: String) -> URL? { URL(string: "englobed://play/\(id)") }
 }
