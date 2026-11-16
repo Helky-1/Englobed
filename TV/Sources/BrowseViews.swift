@@ -212,8 +212,9 @@ struct PosterLink: View {
     }
 
     private var imageURL: URL? {
-        guard let client = session.client else { return nil }
-        return stillWide ? client.still(item, height: Int(size.height * 2)) : client.poster(item, height: Int(size.height * 2))
+        stillWide
+            ? ArtURL.still(item, client: session.client, height: Int(size.height * 2))
+            : ArtURL.poster(item, client: session.client, height: Int(size.height * 2))
     }
 
     var body: some View {
