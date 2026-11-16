@@ -47,6 +47,9 @@ extension StremioVideo {
         item.premiereDate = released
         if let thumbnail {
             item.imageTags = ["primary": thumbnail]
+        } else if let poster = series.poster {
+            // Sans still d’épisode, garder l’affiche série (sync bibliothèque / cartes).
+            item.imageTags = ["primary": poster]
         }
         item.aiostreams = ItemExtension(sharedId: id)
         item.locationType = "File"

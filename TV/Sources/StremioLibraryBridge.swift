@@ -3,6 +3,7 @@ import StremioKit
 
 enum StremioLibraryBridge {
     /// Construit / met à jour une ligne `libraryItem` à partir de la lecture en cours.
+    /// Conserve le titre / poster existants quand l’item joué est incomplet (évite les `tt…` sans affiche).
     static func item(
         from playable: Item,
         positionSeconds: Double,
@@ -35,11 +36,12 @@ enum StremioLibraryBridge {
             state.video_id = playable.stremioID
         }
 
+        let rawName = playable.isEpisode ? (playable.seriesName ?? playable.name) : playable.name
         return LibraryItem(
             _id: id,
-            name: playable.isEpisode ? (playable.seriesName ?? playable.name ?? id) : (playable.name ?? id),
+            name: bestName(new: rawName, existing: existing?.name, id: id),
             type: type,
-            poster: playable.tag("Primary"),
+            poster: playable.tag("Primary") ?? existing?.poster,
             removed: false,
             temp: false,
             _ctime: existing?._ctime ?? now,
@@ -61,19 +63,106 @@ enum StremioLibraryBridge {
                 item.parentIndexNumber = se
             }
         }
-        applyLibraryState(library, to: &item)
+        applyLibraryState(library, to: &item, sharedId: library.state.video_id ?? library._id)
         return item
     }
 
     /// Affiche film / série (pas l’épisode en cours) pour la bibliothèque / favoris.
-    static func asBoardItem(_ library: LibraryItem) -> Item {
-        var item = Item(id: library._id, name: library.name, type: library.type == "series" ? "Series" : "Movie")
-        applyLibraryState(library, to: &item)
+    static func asBoardItem(
+        _ library: LibraryItem,
+        meta: StremioMeta? = nil,
+        tmdb: TMDBDisplay? = nil
+    ) -> Item {
+        var item: Item
+        if let meta {
+            item = meta.asItem(tmdb: tmdb)
+            item.id = library._id
+        } else {
+            item = Item(
+                id: library._id,
+                name: tmdb?.title ?? library.name,
+                type: library.type == "series" ? "Series" : "Movie"
+            )
+            if let poster = tmdb?.posterURL?.absoluteString ?? library.poster, !poster.isEmpty {
+                item.imageTags = ["primary": poster]
+            }
+            if let backdrop = tmdb?.backdropURL?.absoluteString {
+                item.backdropImageTags = [backdrop]
+            }
+            if let logo = tmdb?.logoURL?.absoluteString {
+                item.imageTags = (item.imageTags ?? [:]).merging(["logo": logo]) { _, new in new }
+            }
+            if let year = tmdb?.year {
+                item.productionYear = year
+            }
+        }
+        if isWeakName(item.name, id: library._id) {
+            item.name = tmdb?.title ?? meta?.name ?? library.name
+        }
+        applyLibraryState(library, to: &item, sharedId: library._id)
+        // Affiche bibliothèque / TMDB / meta : ne pas laisser un poster cloud vide écraser une URL déjà posée.
+        if item.tag("Primary") == nil, let poster = library.poster, !poster.isEmpty {
+            item.imageTags = (item.imageTags ?? [:]).merging(["primary": poster]) { _, new in new }
+        }
         return item
     }
 
-    private static func applyLibraryState(_ library: LibraryItem, to item: inout Item) {
-        if let poster = library.poster {
+    /// Titre = id IMDb ou affiche absente → à enrichir via meta / TMDB.
+    static func needsDisplayHeal(_ library: LibraryItem) -> Bool {
+        isWeakName(library.name, id: library._id)
+            || library.poster?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false
+    }
+
+    /// Enrichit les cartes bibliothèque (titre + poster) et soigne le cache local si besoin.
+    @MainActor
+    static func enrichBoard(
+        _ libraries: [LibraryItem],
+        session: Session
+    ) async -> [Item] {
+        let addons = session.services.installed
+        var healed: [LibraryItem] = []
+        var items: [Item] = []
+        items.reserveCapacity(libraries.count)
+
+        for library in libraries {
+            guard needsDisplayHeal(library) else {
+                items.append(asBoardItem(library))
+                continue
+            }
+            let meta = addons.isEmpty
+                ? nil
+                : try? await session.services.metas.meta(
+                    type: library.type, id: library._id, addons: addons
+                )
+            let tmdb = await session.services.tmdb.enrich(
+                stremioID: library._id, type: library.type
+            )
+            let item = asBoardItem(library, meta: meta, tmdb: tmdb)
+            items.append(item)
+
+            var updated = library
+            if let name = item.name, !isWeakName(name, id: library._id) {
+                updated.name = name
+            }
+            if let poster = item.tag("Primary"), !poster.isEmpty {
+                updated.poster = poster
+            }
+            if updated.name != library.name || updated.poster != library.poster {
+                updated._mtime = FlexibleDate(Date())
+                healed.append(updated)
+            }
+        }
+
+        if !healed.isEmpty {
+            try? await session.services.library.push(healed)
+        }
+        return items
+    }
+
+    // MARK: - Private
+
+    private static func applyLibraryState(_ library: LibraryItem, to item: inout Item, sharedId: String) {
+        if item.tag("Primary") == nil, let poster = library.poster, !poster.isEmpty {
             item.imageTags = ["primary": poster]
         }
         let ticks = Int64(library.state.timeOffset * 10_000)
@@ -89,7 +178,19 @@ enum StremioLibraryBridge {
             lastPlayedDate: library.state.lastWatched.map { StremioISO8601.string(from: $0.date) }
         )
         if durationTicks > 0 { item.runTimeTicks = durationTicks }
-        item.aiostreams = ItemExtension(sharedId: library.state.video_id ?? library._id)
+        item.aiostreams = ItemExtension(sharedId: sharedId)
         item.locationType = "File"
+    }
+
+    private static func bestName(new: String?, existing: String?, id: String) -> String {
+        if let new, !isWeakName(new, id: id) { return new }
+        if let existing, !isWeakName(existing, id: id) { return existing }
+        return new ?? existing ?? id
+    }
+
+    private static func isWeakName(_ name: String?, id: String) -> Bool {
+        guard let name else { return true }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty || trimmed == id
     }
 }

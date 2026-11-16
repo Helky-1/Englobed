@@ -47,6 +47,20 @@ public struct LibraryState: Codable, Hashable, Sendable {
         guard duration > 0 else { return false }
         return Double(timeOffset) >= Double(duration) * Self.watchedThreshold
     }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        lastWatched = try c.decodeIfPresent(FlexibleDate.self, forKey: .lastWatched)
+        timeWatched = try c.decodeIfPresent(UInt64.self, forKey: .timeWatched) ?? 0
+        timeOffset = try c.decodeIfPresent(UInt64.self, forKey: .timeOffset) ?? 0
+        overallTimeWatched = try c.decodeIfPresent(UInt64.self, forKey: .overallTimeWatched) ?? 0
+        timesWatched = try c.decodeIfPresent(UInt32.self, forKey: .timesWatched) ?? 0
+        flaggedWatched = try c.decodeIfPresent(UInt32.self, forKey: .flaggedWatched) ?? 0
+        duration = try c.decodeIfPresent(UInt64.self, forKey: .duration) ?? 0
+        video_id = try c.decodeIfPresent(String.self, forKey: .video_id)
+        watched = try c.decodeIfPresent(String.self, forKey: .watched)
+        noNotif = try c.decodeIfPresent(Bool.self, forKey: .noNotif) ?? false
+    }
 }
 
 public struct LibraryItem: Codable, Hashable, Sendable, Identifiable {
@@ -82,6 +96,23 @@ public struct LibraryItem: Codable, Hashable, Sendable, Identifiable {
         self._ctime = _ctime
         self._mtime = _mtime
         self.state = state
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        _id = try c.decode(String.self, forKey: ._id)
+        let decodedName = try c.decodeIfPresent(String.self, forKey: .name)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        name = (decodedName.flatMap { $0.isEmpty ? nil : $0 }) ?? _id
+        type = try c.decode(String.self, forKey: .type)
+        let rawPoster = try c.decodeIfPresent(String.self, forKey: .poster)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        poster = rawPoster.flatMap { $0.isEmpty ? nil : $0 }
+        removed = try c.decodeIfPresent(Bool.self, forKey: .removed) ?? false
+        temp = try c.decodeIfPresent(Bool.self, forKey: .temp) ?? false
+        _ctime = try c.decodeIfPresent(FlexibleDate.self, forKey: ._ctime)
+        _mtime = try c.decode(FlexibleDate.self, forKey: ._mtime)
+        state = try c.decodeIfPresent(LibraryState.self, forKey: .state) ?? LibraryState()
     }
 
     /// Local cache key `"{type}:{stremioID}"` — split on the first `:` only.

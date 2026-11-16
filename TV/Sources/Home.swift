@@ -206,18 +206,30 @@ struct HomeView: View {
             hero = []
             return
         }
-        let catalog = LiveCatalogService()
-        async let catalogRows = catalog.homeRows(addons: addons)
-        let continuing = (try? await session.services.library.pull(force: false)) ?? session.services.library.continueWatching()
-        let resumeItems = continuing.map(StremioLibraryBridge.asContinueItem)
-        if resumeItems != resume { resume = resumeItems }
-        let boardItems = session.services.library.libraryBoard().map(StremioLibraryBridge.asBoardItem)
-        if boardItems.map(\.id) != board.map(\.id) { board = boardItems }
-        saveTopShelfStremio(resumeItems)
 
-        let rows = await catalogRows
-        let homeRows = rows.map { row in
-            HomeRow(
+        _ = try? await session.services.library.pull(force: false)
+        // Soigne d’abord les titres/posters (évite les cartes `tt…` sans affiche).
+        let boardItems = await StremioLibraryBridge.enrichBoard(
+            session.services.library.libraryBoard(),
+            session: session
+        )
+        if boardItems != board { board = boardItems }
+        let resumeItems = session.services.library.continueWatching().map(StremioLibraryBridge.asContinueItem)
+        if resumeItems != resume { resume = resumeItems }
+        saveTopShelfStremio(resumeItems)
+        // Continue watching / Library visibles tout de suite ; le spinner tombe dès qu’il y a du contenu.
+        if !resumeItems.isEmpty || !boardItems.isEmpty {
+            refreshHero(resume: resumeItems, board: boardItems, rows: libraries)
+            loading = false
+        }
+
+        channels = []
+        upcoming = []
+        nextUp = []
+
+        var pending: [(order: Int, row: HomeRow)] = []
+        for await (order, row) in session.services.catalogs.homeRowsStream(addons: addons) {
+            let homeRow = HomeRow(
                 id: row.id,
                 title: "\(row.title) · \(row.addonName)",
                 items: row.metas.map { $0.asItem() },
@@ -230,15 +242,32 @@ struct HomeView: View {
                     catalogID: row.catalogID
                 )
             )
+            if let existing = pending.firstIndex(where: { $0.order == order }) {
+                pending[existing] = (order, homeRow)
+            } else {
+                pending.append((order, homeRow))
+            }
+            let sorted = pending.sorted { $0.order < $1.order }.map(\.row)
+            if !sameRows(sorted, libraries) { libraries = sorted }
+            refreshHero(resume: resumeItems, board: boardItems, rows: sorted)
+            if loading { loading = false }
         }
-        if !sameRows(homeRows, libraries) { libraries = homeRows }
-        let picks = (resumeItems + boardItems + homeRows.flatMap(\.items)).prefix(heroMax).map { $0 }
+
+        let finalRows = pending.sorted { $0.order < $1.order }.map(\.row)
+        if !sameRows(finalRows, libraries) { libraries = finalRows }
+        refreshHero(resume: resumeItems, board: boardItems, rows: finalRows)
+        if finalRows.isEmpty && resumeItems.isEmpty && boardItems.isEmpty {
+            error = L("Nothing here yet. Add catalogs to your configuration.")
+        }
+    }
+
+    private func refreshHero(resume: [Item], board: [Item], rows: [HomeRow]) {
+        let picks = (resume + board + rows.flatMap(\.items)).prefix(heroMax).map { $0 }
         var seen = Set<String>()
         let uniquePicks = picks.filter { seen.insert($0.id).inserted }
-        if hero.isEmpty || uniquePicks.map(\.id) != hero.map(\.id) { hero = Array(uniquePicks) }
-        channels = []
-        upcoming = []
-        nextUp = []
+        if hero.isEmpty || uniquePicks.map(\.id) != hero.map(\.id) {
+            hero = Array(uniquePicks)
+        }
     }
 
     private func saveTopShelfStremio(_ items: [Item]) {

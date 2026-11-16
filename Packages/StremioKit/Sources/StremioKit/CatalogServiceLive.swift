@@ -10,27 +10,52 @@ public struct LiveCatalogService: CatalogService, Sendable {
     }
 
     public func homeRows(addons: [InstalledAddon]) async -> [CatalogRow] {
-        var rows: [CatalogRow] = []
-        for addon in addons {
-            let catalogs = (addon.manifest.catalogs ?? []).filter { catalog in
-                catalog.isHomeEligible && catalog.type.caseInsensitiveCompare("tv") != .orderedSame
-            }
-            for catalog in catalogs {
-                let metas = await fetchCatalog(addon: addon, catalog: catalog, search: nil, skip: nil)
-                guard !metas.isEmpty else { continue }
-                let title = catalog.name ?? catalog.id
-                rows.append(CatalogRow(
-                    id: "\(addon.id):\(catalog.catalogKey)",
-                    title: title,
-                    addonName: addon.manifest.name,
-                    baseURL: addon.baseURL,
-                    catalogType: catalog.type,
-                    catalogID: catalog.id,
-                    metas: metas
-                ))
-            }
+        var results: [(order: Int, row: CatalogRow)] = []
+        for await item in homeRowsStream(addons: addons) {
+            results.append(item)
         }
-        return rows
+        return results.sorted { $0.order < $1.order }.map(\.row)
+    }
+
+    public func homeRowsStream(addons: [InstalledAddon]) -> AsyncStream<(order: Int, row: CatalogRow)> {
+        AsyncStream { continuation in
+            let task = Task {
+                await withTaskGroup(of: (Int, CatalogRow?).self) { group in
+                    var order = 0
+                    for addon in addons {
+                        let catalogs = (addon.manifest.catalogs ?? []).filter { catalog in
+                            catalog.isHomeEligible && catalog.type.caseInsensitiveCompare("tv") != .orderedSame
+                        }
+                        for catalog in catalogs {
+                            let captured = order
+                            order += 1
+                            group.addTask {
+                                let metas = await self.fetchCatalog(addon: addon, catalog: catalog, search: nil, skip: nil)
+                                guard !metas.isEmpty else { return (captured, nil) }
+                                let title = catalog.name ?? catalog.id
+                                let row = CatalogRow(
+                                    id: "\(addon.id):\(catalog.catalogKey)",
+                                    title: title,
+                                    addonName: addon.manifest.name,
+                                    baseURL: addon.baseURL,
+                                    catalogType: catalog.type,
+                                    catalogID: catalog.id,
+                                    metas: metas
+                                )
+                                return (captured, row)
+                            }
+                        }
+                    }
+                    for await (index, row) in group {
+                        if let row {
+                            continuation.yield((index, row))
+                        }
+                    }
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
     }
 
     public func catalogPage(baseURL: String, type: String, catalogID: String, skip: Int) async -> [StremioMeta] {

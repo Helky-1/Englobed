@@ -585,7 +585,10 @@ struct FavouritesView: View {
     private func load() async {
         if session.authKey != nil {
             _ = try? await session.services.library.pull(force: false)
-            var listed = session.services.library.libraryBoard().map(StremioLibraryBridge.asBoardItem)
+            var listed = await StremioLibraryBridge.enrichBoard(
+                session.services.library.libraryBoard(),
+                session: session
+            )
             // Favoris = entrées bibliothèque ; tri local.
             switch sort {
             case .name:
