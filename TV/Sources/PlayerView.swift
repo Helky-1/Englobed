@@ -3,6 +3,7 @@ import AVKit
 import Combine
 import StremioKit
 import SwiftUI
+import TwitchKit
 
 /// One engine for the app's life, as AetherEngine is built to be reused across titles.
 @MainActor
@@ -56,6 +57,9 @@ final class PlayerModel: ObservableObject {
     @Published private(set) var subtitleDelay: Double = 0
     /// Seconds the sound is held back (negative: brought forward) against the picture.
     @Published private(set) var audioDelay: Double = 0
+    /// Qualités HLS Twitch (Auto + ladder), quand le live en expose.
+    @Published private(set) var twitchQualities: [TwitchStreamQuality] = []
+    @Published private(set) var selectedTwitchQualityID: String = TwitchStreamQuality.auto.id
 
     func setSubtitleDelay(_ seconds: Double) {
         subtitleDelay = (seconds * 10).rounded() / 10
@@ -113,6 +117,11 @@ final class PlayerModel: ObservableObject {
     /// The server's segments, before the file's chapters are weighed against them.
     private var serverSegments: [MediaSegment] = []
     private let userId: String?
+    private var twitchMasterURL: URL?
+    /// Options du dernier load live, réutilisées pour un changement de qualité.
+    private var liveLoadOptions: LoadOptions?
+    /// Ignore un `.ended` transitoire pendant un reload de qualité Twitch.
+    private var reloadingQuality = false
 
     init(request: PlayRequest, client: JellyfinClient? = nil, tracks: TrackRules = TrackRules(), baseTracks: TrackRules = TrackRules(),
          remember: (audio: Bool, subtitles: Bool) = (true, true), audioShaping: AudioShaping = AudioShaping(),
@@ -137,6 +146,9 @@ final class PlayerModel: ObservableObject {
         overlay = SubtitleOverlayView()
         overlay.look = look
         baseLook = look
+        twitchQualities = request.twitchQualities
+        selectedTwitchQualityID = request.twitchQualityID ?? TwitchStreamQuality.auto.id
+        twitchMasterURL = request.twitchMasterURL
         observe()
     }
 
@@ -148,9 +160,12 @@ final class PlayerModel: ObservableObject {
                 case .playing:
                     self.started = true
                     self.setPaused(false)
+                    self.reloadingQuality = false
                 case .paused: self.setPaused(true)
-                case .ended: self.finished = true
+                case .ended:
+                    if !self.reloadingQuality { self.finished = true }
                 case .error(let message):
+                    if self.reloadingQuality { break }
                     AppLog.warn("player", "error: \(message)")
                     self.failure = message
                 default: break
@@ -200,6 +215,35 @@ final class PlayerModel: ObservableObject {
             failure = L("This version has no address to play.")
             return
         }
+        let options = makeLoadOptions()
+        if isLive { liveLoadOptions = options }
+
+        // The engine is shared: a title starts at the usual delay, whatever the last one was set to.
+        audioDelay = defaultAudioDelay
+        overview = request.item.overview
+        Task { [weak self] in await self?.loadExtras() }
+        beginLoad(url: url, options: options, reportStart: true)
+    }
+
+    /// Libellé court de la qualité Twitch courante (barre + panneau).
+    var twitchQualityShortLabel: String {
+        let quality = twitchQualities.first { $0.id == selectedTwitchQualityID }
+        if quality?.isAuto == true { return L("Auto") }
+        if quality?.isAudioOnly == true { return L("Audio only") }
+        return quality?.shortLabel ?? L("Auto")
+    }
+
+    func selectTwitchQuality(_ quality: TwitchStreamQuality) {
+        guard request.item.isTwitchStream, quality.id != selectedTwitchQualityID else { return }
+        let url = quality.playlistURL ?? twitchMasterURL
+        guard let url else { return }
+        selectedTwitchQualityID = quality.id
+        TwitchQualityPreference.save(quality: quality)
+        AppLog.info("player", "twitch quality \(quality.id) host=\(url.host ?? "?")")
+        reloadLive(url: url)
+    }
+
+    private func makeLoadOptions() -> LoadOptions {
         var options = LoadOptions()
         options.httpHeaders = request.source.requiredHttpHeaders ?? [:]
         // The engine writes the display criteria itself, following the Apple TV's Match Content setting.
@@ -231,11 +275,24 @@ final class PlayerModel: ObservableObject {
             // With either match off, the app writes the TV's mode itself, or leaves it as it is.
             if !(liveDisplay.rate && liveDisplay.range) { options.displayCriteriaOwner = .host }
         }
+        return options
+    }
 
-        // The engine is shared: a title starts at the usual delay, whatever the last one was set to.
-        audioDelay = defaultAudioDelay
-        overview = request.item.overview
-        Task { [weak self] in await self?.loadExtras() }
+    private func reloadLive(url: URL) {
+        reloadingQuality = true
+        failure = nil
+        finished = false
+        waiting = true
+        loadTask?.cancel()
+        progressTimer?.invalidate()
+        progressTimer = nil
+        // Ne pas appeler stop() ici : le `.ended` fermerait le PlayerScreen.
+        let options = liveLoadOptions ?? makeLoadOptions()
+        liveLoadOptions = options
+        beginLoad(url: url, options: options, reportStart: false)
+    }
+
+    private func beginLoad(url: URL, options: LoadOptions, reportStart: Bool) {
         AppLog.info("player", "load \(request.item.id) source=\(request.source.ownId) host=\(url.host ?? "?")")
         loadTask = Task { [weak self] in
             guard let self else { return }
@@ -258,8 +315,11 @@ final class PlayerModel: ObservableObject {
                     self.engine.play()
                 }
                 self.preferFrenchAudioIfAvailable()
-                self.report("/Sessions/Playing")
+                if reportStart {
+                    self.report("/Sessions/Playing")
+                }
                 self.emitProgress(immediate: false)
+                self.progressTimer?.invalidate()
                 self.progressTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
                     MainActor.assumeIsolated {
                         self?.report("/Sessions/Playing/Progress", event: "TimeUpdate")
@@ -269,6 +329,7 @@ final class PlayerModel: ObservableObject {
             } catch is CancellationError {
             } catch {
                 AppLog.warn("player", "load failed: \(error)")
+                self.reloadingQuality = false
                 self.failure = error.localizedDescription
             }
         }

@@ -222,11 +222,11 @@ enum UnattendedPlays {
 }
 
 private enum PlayerFocus: Hashable {
-    case surface, bar, play, back, forward, tracks, audio, chapters, speed, fit, skip, next, keepWatching, stop, sync, episodes, stats, pip
+    case surface, bar, play, back, forward, tracks, audio, chapters, speed, fit, skip, next, keepWatching, stop, sync, episodes, stats, pip, quality
 }
 
 private enum PlayerPanel: Hashable {
-    case tracks, audio, chapters, speed, sync, episodes
+    case tracks, audio, chapters, speed, sync, episodes, quality
 }
 
 private struct PlayerChrome: View {
@@ -652,6 +652,15 @@ private struct PlayerChrome: View {
                         .background(Capsule().fill(Color.red.opacity(0.85)))
                         .padding(.leading, Theme.px(12))
                     if isTwitchPlayback {
+                        if model.twitchQualities.count > 1 {
+                            Button { open(.quality) } label: {
+                                Text(model.twitchQualityShortLabel)
+                            }
+                            .buttonStyle(SoftPillStyle())
+                            .focused($focus, equals: .quality)
+                            .padding(.leading, Theme.px(8))
+                            .accessibilityLabel(Text(L("Quality")))
+                        }
                         Button {
                             showTwitchChat.toggle()
                             prefs.set("twitchChat", showTwitchChat ? "1" : "0", fallback: "0")
@@ -1046,6 +1055,7 @@ private struct PlayerChrome: View {
         case .speed: focus = .speed
         case .sync: focus = .sync
         case .episodes: focus = .episodes
+        case .quality: focus = .quality
         case nil: break
         }
         wake()
@@ -1247,6 +1257,19 @@ private struct PlayerPanelView: View {
                             }
                         }
                     }
+                case .quality:
+                    group(L("Quality")) {
+                        ForEach(model.twitchQualities) { quality in
+                            row(
+                                twitchQualityLabel(quality),
+                                detail: twitchQualityDetail(quality),
+                                on: quality.id == model.selectedTwitchQualityID
+                            ) {
+                                model.selectTwitchQuality(quality)
+                                done()
+                            }
+                        }
+                    }
                 }
             }
             .padding(Theme.px(20))
@@ -1314,6 +1337,19 @@ private struct PlayerPanelView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(PanelRowStyle())
+    }
+
+    private func twitchQualityLabel(_ quality: TwitchStreamQuality) -> String {
+        if quality.isAuto { return L("Auto") }
+        if quality.isAudioOnly { return L("Audio only") }
+        return quality.label
+    }
+
+    private func twitchQualityDetail(_ quality: TwitchStreamQuality) -> String? {
+        if quality.isAuto || quality.isAudioOnly { return nil }
+        guard let bandwidth = quality.bandwidth, bandwidth > 0 else { return nil }
+        let mbps = Double(bandwidth) / 1_000_000
+        return String(format: "%.1f Mbps", mbps)
     }
 
     /// What tells audio tracks apart besides their language: the format, channels, Atmos or DTS:X,

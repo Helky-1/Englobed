@@ -121,6 +121,10 @@ public actor TwitchService {
         try await resolver.resolveHLSURL(channelLogin: login)
     }
 
+    public func resolvePlayback(login: String) async throws -> TwitchPlaybackOffer {
+        try await resolver.resolvePlayback(channelLogin: login)
+    }
+
     private func makeHelix() -> TwitchHelixClient {
         let manager = tokens
         return TwitchHelixClient(config: config) { force in

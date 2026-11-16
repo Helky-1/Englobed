@@ -55,6 +55,7 @@ jobs:
         run: |
           swift test --package-path Packages/StremioKit
           swift test --package-path Packages/IPTVKit
+          swift test --package-path Packages/TwitchKit
 
       - name: Build unsigned tvOS IPA
         run: scripts/make-ipa.sh

@@ -1,4 +1,5 @@
 import SwiftUI
+import TwitchKit
 
 /// How Play picks a version: as the settings say, by listing them, or by starting the first.
 enum PlayMode {
@@ -299,4 +300,8 @@ struct PlayRequest: Identifiable {
     var audioLanguages: [String]?
     /// The watch party's title it plays, which the party's commands drive.
     var partyEntry: String?
+    /// Master HLS Twitch (pour Auto) et ladder de qualités.
+    var twitchMasterURL: URL? = nil
+    var twitchQualities: [TwitchStreamQuality] = []
+    var twitchQualityID: String? = nil
 }

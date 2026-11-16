@@ -528,3 +528,7 @@
 "Your Twitch session expired. Reconnect to keep browsing and watching live." = "Votre session Twitch a expire. Reconnectez-vous pour continuer.";
 "Device code login for Following, Trending, Categories, and live playback from the Twitch page." = "Connexion par QR / code pour Abonnements, Tendances, Categories et lecture live depuis la page Twitch.";
 "Twitch" = "Twitch";
+"Quality" = "Qualité";
+"Auto" = "Auto";
+"Audio only" = "Audio uniquement";
+"Source" = "Source";

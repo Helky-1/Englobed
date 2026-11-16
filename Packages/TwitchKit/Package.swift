@@ -15,5 +15,9 @@ let package = Package(
     ],
     targets: [
         .target(name: "TwitchKit"),
+        .testTarget(
+            name: "TwitchKitTests",
+            dependencies: ["TwitchKit"]
+        ),
     ]
 )

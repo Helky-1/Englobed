@@ -158,15 +158,20 @@ public struct TwitchStreamResolver: Sendable {
     }
 
     public func resolveHLSURL(channelLogin: String) async throws -> URL {
+        try await resolvePlayback(channelLogin: channelLogin).masterURL
+    }
+
+    public func resolvePlayback(channelLogin: String) async throws -> TwitchPlaybackOffer {
         let login = channelLogin.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !login.isEmpty else { throw TwitchError.notFound }
-        let url = try await TwitchAdFreePlaylistResolver.resolveMasterURL(
+        let master = try await TwitchAdFreePlaylistResolver.resolveMaster(
             for: login,
             customTemplate: customTemplate
         )
-        guard TwitchProxyConfig.isAllowedPlaylistMasterURL(url) else {
+        guard TwitchProxyConfig.isAllowedPlaylistMasterURL(master.url) else {
             throw TwitchError.proxyUnavailable
         }
-        return url
+        let qualities = TwitchHLSMasterParser.parse(body: master.playlistBody, masterURL: master.url)
+        return TwitchPlaybackOffer(masterURL: master.url, qualities: qualities)
     }
 }

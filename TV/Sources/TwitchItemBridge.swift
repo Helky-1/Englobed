@@ -65,17 +65,23 @@ enum TwitchItemBridge {
     static func makePlayRequest(for item: Item) async -> PlayRequest? {
         guard let login = item.twitchLogin else { return nil }
         do {
-            let url = try await TwitchService.shared.resolvePlaybackURL(login: login)
+            let offer = try await TwitchService.shared.resolvePlayback(login: login)
+            let preference = TwitchQualityPreference.load()
+            let picked = preference.pick(from: offer)
             var source = MediaSource(
                 id: item.id,
                 name: item.seriesName ?? item.name ?? login,
-                path: url.absoluteString,
+                path: picked.url.absoluteString,
                 requiredHttpHeaders: TwitchAdFreePlaylistResolver.streamHeaders,
                 mediaStreams: nil,
                 aiostreams: nil
             )
             source.isInfiniteStream = true
-            return PlayRequest(item: item, source: source, playSessionId: nil, startMs: nil)
+            var request = PlayRequest(item: item, source: source, playSessionId: nil, startMs: nil)
+            request.twitchMasterURL = offer.masterURL
+            request.twitchQualities = offer.menuQualities
+            request.twitchQualityID = picked.qualityID
+            return request
         } catch {
             return nil
         }
