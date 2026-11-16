@@ -281,7 +281,7 @@ final class PlayerModel: ObservableObject {
             return code.hasPrefix("fr") || code == "fre" || code == "fra"
         }
         if let french {
-            engine.selectAudioTrack(french.id)
+            engine.selectAudioTrack(index: french.id)
         }
     }
 
@@ -290,7 +290,14 @@ final class PlayerModel: ObservableObject {
         for (index, sub) in subs.enumerated() {
             guard let url = URL(string: sub.url) else { continue }
             let title = [sub.lang, "Stremio"].compactMap { $0 }.joined(separator: " · ")
-            engine.addExternalSubtitleTrack(url: url, title: title.isEmpty ? "Sub \(index + 1)" : title, language: sub.lang)
+            let track = ExternalSubtitleTrack(
+                url: url,
+                name: title.isEmpty ? "Sub \(index + 1)" : title,
+                language: sub.lang,
+                isForced: false,
+                httpHeaders: [:]
+            )
+            engine.addExternalSubtitleTrack(track)
         }
     }
 
@@ -394,6 +401,7 @@ final class PlayerModel: ObservableObject {
         let perSheet = across * down
         let at = index / perSheet
         if sheets[at] == nil {
+            guard let client else { return nil }
             let url = client.url("/Videos/\(request.item.id)/Trickplay/\(width)/\(at).jpg",
                                  ["MediaSourceId": request.source.id, "ApiKey": client.token])
             guard let fetched = try? await URLSession.shared.data(from: url),

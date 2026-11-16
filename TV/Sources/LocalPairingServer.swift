@@ -42,7 +42,7 @@ final class LocalPairingServer: ObservableObject {
                 }
             }
             listener.newConnectionHandler = { [weak self] connection in
-                self?.handle(connection)
+                self?.handleConnection(connection)
             }
             listener.start(queue: .global(qos: .userInitiated))
             self.listener = listener
@@ -98,7 +98,8 @@ final class LocalPairingServer: ObservableObject {
         return addresses.first
     }
 
-    private func handle(_ connection: NWConnection) {
+    /// Appelé depuis le callback Network (hors MainActor).
+    private nonisolated func handleConnection(_ connection: NWConnection) {
         connection.start(queue: .global(qos: .userInitiated))
         connection.receive(minimumIncompleteLength: 1, maximumLength: 64_000) { [weak self] data, _, _, _ in
             guard let self, let data, let request = String(data: data, encoding: .utf8) else {
@@ -151,7 +152,7 @@ final class LocalPairingServer: ObservableObject {
         }
     }
 
-    private static func iptvPayload(from form: [String: String]) -> String? {
+    private nonisolated static func iptvPayload(from form: [String: String]) -> String? {
         let mode = (form["mode"] ?? "xtream").lowercased()
         let encoder = JSONEncoder()
         if mode == "m3u" {
@@ -175,7 +176,7 @@ final class LocalPairingServer: ObservableObject {
         return raw
     }
 
-    private static func parseForm(_ body: String) -> [String: String] {
+    private nonisolated static func parseForm(_ body: String) -> [String: String] {
         var out: [String: String] = [:]
         for pair in body.split(separator: "&") {
             let kv = pair.split(separator: "=", maxSplits: 1).map(String.init)
@@ -187,7 +188,7 @@ final class LocalPairingServer: ObservableObject {
         return out
     }
 
-    private static func http(_ status: Int, html: String) -> Data {
+    private nonisolated static func http(_ status: Int, html: String) -> Data {
         let body = Data(html.utf8)
         let head = "HTTP/1.1 \(status) OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
         var data = Data(head.utf8)
@@ -195,7 +196,7 @@ final class LocalPairingServer: ObservableObject {
         return data
     }
 
-    private static func tmdbForm(error: String?) -> String {
+    private nonisolated static func tmdbForm(error: String?) -> String {
         let err = error.map { "<p style=\"color:#c44\">\($0)</p>" } ?? ""
         return """
         <!doctype html><html lang="fr"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -213,7 +214,7 @@ final class LocalPairingServer: ObservableObject {
         """
     }
 
-    private static func iptvForm(error: String?) -> String {
+    private nonisolated static func iptvForm(error: String?) -> String {
         let err = error.map { "<p style=\"color:#c44\">\($0)</p>" } ?? ""
         return """
         <!doctype html><html lang="fr"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -239,7 +240,7 @@ final class LocalPairingServer: ObservableObject {
         """
     }
 
-    private static let donePage = """
+    private nonisolated static let donePage = """
     <!doctype html><html lang="fr"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>OK</title>
     <body style="font-family:system-ui;background:#111;color:#eee;padding:24px">

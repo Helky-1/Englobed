@@ -12,8 +12,8 @@ final class StremioServicesHost: ObservableObject {
     let metas: LiveMetaService
     let streams: LiveStreamService
     let subtitles: LiveSubtitleService
-    private(set) var library: LiveLibrarySyncService!
-    private(set) var tmdb: LiveTMDBService!
+    private(set) var library: LiveLibrarySyncService
+    private(set) var tmdb: LiveTMDBService
 
     /// Collection Stremio brute (compte), avant filtre / ordre local.
     @Published private(set) var allAddons: [InstalledAddon] = []
