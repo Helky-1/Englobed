@@ -421,14 +421,8 @@ struct SettingsView: View {
     @EnvironmentObject private var prefs: Preferences
     @State private var chooser: Chooser?
     @State private var picker: MultiChooser?
-    /// The server lets another device sign in with a code this account approves.
-    @State private var quickConnect = false
-    @State private var askWho = Session.askWho
-    /// Where sending a problem report got to.
-    @State private var report: String?
     /// A newer release than this copy, which a sideloaded copy doesn't update to by itself.
     @State private var newer: String?
-    @State private var approving = false
     @State private var pairingTMDB = false
     @State private var tmdbConfigured = TMDBKeychain.isConfigured
     @State private var pairingIPTV = false
@@ -470,16 +464,6 @@ struct SettingsView: View {
         .ignoresSafeArea()
         .task { await loadFeaturedOptions() }
         .task { if !DemoMode.active { newer = await UpdateCheck.newer() } }
-        .task {
-            guard let client = session.client else { return }
-            let enabled: Bool? = try? await client.get("/QuickConnect/Enabled")
-            quickConnect = enabled == true
-        }
-        .fullScreenCover(isPresented: $approving) {
-            QuickConnectApproval { approving = false }
-                .environmentObject(session)
-                .presentationBackground(.clear)
-        }
         .fullScreenCover(isPresented: $pairingTMDB) {
             ZStack {
                 Color.black.opacity(0.7).ignoresSafeArea()
@@ -945,29 +929,6 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: Problem report
-
-    /// The app's details and recent log, as a client log on the server (Jellyfin's client log upload).
-    private func sendReport() async {
-        guard let client = session.client else { return }
-        report = L("Sending…")
-        let text = [
-            "App: EnglobeD \(AppInfo.version)",
-            "Device: \(AppInfo.deviceModel), tvOS \(UIDevice.current.systemVersion)",
-            "Account: \(session.userName ?? "?")",
-            "Engine: \(AppInfo.player)",
-            "Language: \(AppLanguage.current)",
-            "",
-            AppLog.recent,
-        ].joined(separator: "\n")
-        do {
-            let answer = try await client.postText("/ClientLog/Document", text)
-            report = L("Sent as %@", answer["FileName"] as? String ?? "?")
-        } catch {
-            report = error.localizedDescription
-        }
-    }
-
     // MARK: Featured on home
 
     /// The libraries the hero can draw from, with Continue watching and Next up.
@@ -1282,56 +1243,3 @@ struct PlayerRules {
     var markUnaired = true
 }
 
-/// Signs another device in to this account: the code it shows, typed here, as the web app's Account
-/// settings approve it (POST /QuickConnect/Authorize).
-private struct QuickConnectApproval: View {
-    @EnvironmentObject private var session: Session
-    let done: () -> Void
-    @State private var code = ""
-    @State private var state: String?
-    @State private var working = false
-
-    var body: some View {
-        ZStack {
-            Color.black.opacity(0.6).ignoresSafeArea()
-            VStack(alignment: .leading, spacing: Theme.px(14)) {
-                Text(L("Approve a Quick Connect code")).font(Theme.font(Theme.xl, .semibold))
-                Text(L("Enter the code the other device shows to sign it in to this account."))
-                    .font(Theme.font(Theme.sm))
-                    .foregroundStyle(Theme.gray400)
-                TextField(L("Code"), text: $code)
-                    .keyboardType(.numberPad)
-                    .font(Theme.font(Theme.lg))
-                if let state {
-                    Text(state).font(Theme.font(Theme.sm)).foregroundStyle(Theme.gray300)
-                }
-                HStack(spacing: Theme.px(8)) {
-                    Button(working ? L("Approving…") : L("Approve")) { Task { await approve() } }
-                        .buttonStyle(SoftPillStyle(selected: true))
-                        .disabled(code.trimmingCharacters(in: .whitespaces).isEmpty || working)
-                    Button(L("Close"), action: done).buttonStyle(SoftPillStyle())
-                }
-            }
-            .padding(Theme.px(24))
-            .frame(width: Theme.px(520), alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous).fill(Color(white: 17 / 255)))
-            .overlay(RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous).stroke(.white.opacity(0.1), lineWidth: Theme.px(1)))
-        }
-        .foregroundStyle(.white)
-        .onExitCommand(perform: done)
-    }
-
-    private func approve() async {
-        guard let client = session.client else { return }
-        working = true
-        defer { working = false }
-        let entered = code.filter { !$0.isWhitespace }
-        do {
-            try await client.call("POST", "/QuickConnect/Authorize", ["code": entered, "userId": session.userId])
-            state = L("Approved. The other device is signing in.")
-            code = ""
-        } catch {
-            state = L("That code wasn't approved. Check it and try again.")
-        }
-    }
-}

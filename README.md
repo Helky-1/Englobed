@@ -46,6 +46,7 @@ Signature ensuite avec **Signulous**. Aucun secret dans le dépôt.
 | Sous-titres addons (post-start) | OK |
 | Audio FR préféré, pas de sous-titres par défaut | OK |
 | Continuer à regarder + sync `libraryItem` | OK |
+| Fiche : vu / bibliothèque (cœur) via sync | OK |
 | Top Shelf | OK |
 | Anime upscaling (réglages) | OK |
 | TMDB FR (affichage, jeton via QR) | OK |

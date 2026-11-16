@@ -67,5 +67,7 @@ public protocol LibrarySyncService: Sendable {
     func continueWatching() -> [LibraryItem]
     func recordProgress(item: LibraryItem, debounce: Bool) async
     func markWatched(_ item: LibraryItem) async
+    func markUnwatched(_ item: LibraryItem) async
+    func setInLibrary(_ item: LibraryItem, included: Bool) async
     func removeFromContinueWatching(_ item: LibraryItem) async
 }

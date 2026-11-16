@@ -103,6 +103,27 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
         await recordProgress(item: updated, debounce: false)
     }
 
+    public func markUnwatched(_ item: LibraryItem) async {
+        var updated = item
+        updated.removed = false
+        updated._mtime = FlexibleDate(Date())
+        updated.state.flaggedWatched = 0
+        updated.state.timeOffset = 0
+        updated.state.timesWatched = 0
+        await recordProgress(item: updated, debounce: false)
+    }
+
+    /// Cœur / bibliothèque Stremio : `included` remet `removed=false`, sinon retire la ligne.
+    public func setInLibrary(_ item: LibraryItem, included: Bool) async {
+        var updated = item
+        updated.removed = !included
+        updated._mtime = FlexibleDate(Date())
+        if included {
+            updated.state.lastWatched = updated.state.lastWatched ?? FlexibleDate(Date())
+        }
+        await recordProgress(item: updated, debounce: false)
+    }
+
     public func removeFromContinueWatching(_ item: LibraryItem) async {
         var updated = item
         updated.removed = true

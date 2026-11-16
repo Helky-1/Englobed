@@ -85,10 +85,14 @@ struct ItemMenu: ViewModifier {
                     }
                 }
             }
-            if !stremioMode, favourite || item.type == "Movie" || item.isSeries {
+            if favourite || item.type == "Movie" || item.isSeries {
                 Button {
-                    jellyAct { client, userId in
-                        try await client.call(favourite ? "DELETE" : "POST", "/UserFavoriteItems/\(item.id)", ["userId": userId])
+                    if stremioMode {
+                        Task { await toggleFavourite() }
+                    } else {
+                        jellyAct { client, userId in
+                            try await client.call(favourite ? "DELETE" : "POST", "/UserFavoriteItems/\(item.id)", ["userId": userId])
+                        }
                     }
                 } label: {
                     Label(favourite ? L("Remove favourite") : L("Add favourite"), systemImage: favourite ? "heart.slash" : "heart")
@@ -149,6 +153,22 @@ struct ItemMenu: ViewModifier {
                 body: ["PlaybackPositionTicks": 0]
             )
         }
+    }
+
+    private func toggleFavourite() async {
+        let key = item.isEpisode
+            ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
+            : item.stremioID
+        let existing = session.services.library.item(id: key)
+        let row = StremioLibraryBridge.item(
+            from: item,
+            positionSeconds: existing?.state.positionSeconds ?? 0,
+            durationSeconds: existing?.state.durationSeconds
+                ?? max(1, Double(item.runTimeTicks ?? 0) / 10_000_000),
+            existing: existing
+        )
+        await session.services.library.setInLibrary(row, included: !favourite)
+        NotificationCenter.default.post(name: .watchStateChanged, object: nil)
     }
 
     private func jellyAct(_ change: @escaping (JellyfinClient, String) async throws -> Void) {

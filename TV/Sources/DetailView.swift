@@ -331,7 +331,20 @@ struct DetailView: View {
         let id = item.stremioID
         guard let meta = try? await session.services.metas.meta(type: type, id: id, addons: addons) else { return }
         let tmdb = await session.services.tmdb.enrich(stremioID: id, type: type)
-        full = meta.asItem(tmdb: tmdb)
+        var item = meta.asItem(tmdb: tmdb)
+        if let lib = session.services.library.item(id: id) {
+            var data = item.userData ?? UserData()
+            data.played = lib.state.isWatched
+            data.isFavorite = !lib.removed
+            if lib.state.timeOffset > 0 {
+                data.playbackPositionTicks = Int64(lib.state.timeOffset) * 10_000
+            }
+            if lib.state.duration > 0 {
+                data.playedPercentage = Double(lib.state.timeOffset) / Double(lib.state.duration) * 100
+            }
+            item.userData = data
+        }
+        full = item
         similar = []
         guard meta.type.caseInsensitiveCompare("series") == .orderedSame else {
             seasons = []
@@ -383,12 +396,52 @@ struct DetailView: View {
     }
 
     private func setPlayed(_ played: Bool) async {
+        if session.authKey != nil {
+            let key = shown.isEpisode
+                ? (shown.seriesId ?? StremioMeta.seriesID(fromEpisodeID: shown.stremioID))
+                : shown.stremioID
+            let existing = session.services.library.item(id: key)
+            let row = StremioLibraryBridge.item(
+                from: shown,
+                positionSeconds: played
+                    ? (existing?.state.durationSeconds ?? max(1, Double(shown.runTimeTicks ?? 0) / 10_000_000))
+                    : 0,
+                durationSeconds: existing?.state.durationSeconds
+                    ?? max(1, Double(shown.runTimeTicks ?? 0) / 10_000_000),
+                existing: existing
+            )
+            if played {
+                await session.services.library.markWatched(row)
+            } else {
+                await session.services.library.markUnwatched(row)
+            }
+            NotificationCenter.default.post(name: .watchStateChanged, object: nil)
+            await load()
+            return
+        }
         guard let client = session.client, let userId = session.userId else { return }
         try? await client.call(played ? "POST" : "DELETE", "/UserPlayedItems/\(shown.id)", ["userId": userId])
         await load()
     }
 
     private func setFavourite(_ favourite: Bool) async {
+        if session.authKey != nil {
+            let key = shown.isEpisode
+                ? (shown.seriesId ?? StremioMeta.seriesID(fromEpisodeID: shown.stremioID))
+                : shown.stremioID
+            let existing = session.services.library.item(id: key)
+            let row = StremioLibraryBridge.item(
+                from: shown,
+                positionSeconds: existing?.state.positionSeconds ?? 0,
+                durationSeconds: existing?.state.durationSeconds
+                    ?? max(1, Double(shown.runTimeTicks ?? 0) / 10_000_000),
+                existing: existing
+            )
+            await session.services.library.setInLibrary(row, included: favourite)
+            NotificationCenter.default.post(name: .watchStateChanged, object: nil)
+            await load()
+            return
+        }
         guard let client = session.client, let userId = session.userId else { return }
         try? await client.call(favourite ? "POST" : "DELETE", "/UserFavoriteItems/\(shown.id)", ["userId": userId])
         await load()

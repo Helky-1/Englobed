@@ -536,7 +536,7 @@ struct SearchView: View {
                 .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.leading } action: { leadingInset = $0 }
             grid(in: sideKeyboard ? .trailing : .horizontal)
         }
-        .searchable(text: $term, prompt: L("Movies, shows and channels"))
+        .searchable(text: $term, prompt: L("Movies and shows"))
         .playFlow($choice)
         .task(id: term) { await search() }
     }

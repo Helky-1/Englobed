@@ -94,6 +94,12 @@ struct CalendarView: View {
     }
 
     private func load() async {
+        // Calendrier Jellyfin retiré ; Stremio n’expose pas d’agenda natif ici.
+        if session.authKey != nil || session.client == nil {
+            days = []
+            loaded = true
+            return
+        }
         guard let client = session.client, let userId = session.userId else { return }
         let calendar = Calendar.current
         let start = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: Date()))!
@@ -198,7 +204,15 @@ struct ActivityView: View {
     }
 
     private func more() async {
-        guard !loading, let client = session.client, let userId = session.userId else { return }
+        if session.authKey != nil {
+            // Historique AIOStreams retiré : Continuer à regarder suffit côté Stremio.
+            loaded = true
+            return
+        }
+        guard !loading, let client = session.client, let userId = session.userId else {
+            loaded = true
+            return
+        }
         if loaded && cursor == nil { return }
         loading = true
         defer { loading = false }

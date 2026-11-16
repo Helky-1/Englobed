@@ -153,15 +153,15 @@ struct MainView: View {
         .task {
             await startOnPage()
             await followLink()
-            guard let client = session.client, let userId = session.userId else { return }
-            LiveReminders.shared.load(userId: userId)
-            // A watch party's titles open here as the party plays them.
-            PartyFollow.shared.attach(session)
-            // Other devices' remotes: open or play a title here.
-            ServerEvents.shared.skipStep = Double(prefs.seekStep)
-            ServerEvents.shared.pageHandler = { command in Task { await remote(command) } }
-            ServerEvents.shared.start(client: client)
-            await prefs.load(client: client, userId: userId)
+            // Jellyfin-only : Party / remote / Live reminders. Stremio n’utilise pas ce chemin.
+            if let client = session.client, let userId = session.userId {
+                LiveReminders.shared.load(userId: userId)
+                PartyFollow.shared.attach(session)
+                ServerEvents.shared.skipStep = Double(prefs.seekStep)
+                ServerEvents.shared.pageHandler = { command in Task { await remote(command) } }
+                ServerEvents.shared.start(client: client)
+                await prefs.load(client: client, userId: userId)
+            }
             await openDemoScreen()
         }
         // Back from another place's first page goes Home; from Home, it leaves the app.
