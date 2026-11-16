@@ -31,8 +31,7 @@ public final class TwitchTokenManager: @unchecked Sendable {
     public var isLinked: Bool { store.load() != nil }
 
     public var needsReauthentication: Bool {
-        lock.lock(); defer { lock.unlock() }
-        return _needsReauthentication
+        lock.withLock { _needsReauthentication }
     }
 
     public func load() -> TwitchTokens? { store.load() }
@@ -69,27 +68,29 @@ public final class TwitchTokenManager: @unchecked Sendable {
     }
 
     public func clearNeedsReauthentication() {
-        lock.lock()
-        _needsReauthentication = false
-        lock.unlock()
+        lock.withLock { _needsReauthentication = false }
     }
 
     private func refresh(force: Bool) async throws -> TwitchTokens {
-        let existing: Task<TwitchTokens, Error> = {
-            lock.lock(); defer { lock.unlock() }
+        let existing = beginOrJoinRefresh(force: force)
+        return try await existing.value
+    }
+
+    /// Keeps `NSLock` usage in a synchronous context (required on Xcode 27+).
+    private func beginOrJoinRefresh(force: Bool) -> Task<TwitchTokens, Error> {
+        lock.withLock {
             if let refreshTask { return refreshTask }
             let task = Task<TwitchTokens, Error> {
-                defer {
-                    self.lock.lock()
-                    self.refreshTask = nil
-                    self.lock.unlock()
-                }
+                defer { self.endRefresh() }
                 return try await self.performRefresh(force: force)
             }
             refreshTask = task
             return task
-        }()
-        return try await existing.value
+        }
+    }
+
+    private func endRefresh() {
+        lock.withLock { refreshTask = nil }
     }
 
     private func performRefresh(force: Bool) async throws -> TwitchTokens {
@@ -125,9 +126,7 @@ public final class TwitchTokenManager: @unchecked Sendable {
     }
 
     private func markNeedsReauthentication() {
-        lock.lock()
-        _needsReauthentication = true
-        lock.unlock()
+        lock.withLock { _needsReauthentication = true }
         NotificationCenter.default.post(name: .twitchNeedsReauthentication, object: nil)
     }
 
@@ -139,16 +138,16 @@ public final class TwitchTokenManager: @unchecked Sendable {
             guard !Task.isCancelled else { return }
             _ = try? await self?.refresh(force: true)
         }
-        lock.lock()
-        proactiveTask?.cancel()
-        proactiveTask = task
-        lock.unlock()
+        lock.withLock {
+            proactiveTask?.cancel()
+            proactiveTask = task
+        }
     }
 
     private func cancelProactiveRefresh() {
-        lock.lock()
-        proactiveTask?.cancel()
-        proactiveTask = nil
-        lock.unlock()
+        lock.withLock {
+            proactiveTask?.cancel()
+            proactiveTask = nil
+        }
     }
 }
