@@ -41,6 +41,8 @@ struct HomeView: View {
     @State private var hero: [Item] = []
     @State private var resume: [Item] = []
     @State private var nextUp: [Item] = []
+    /// Bibliothèque Stremio (cœur / favoris).
+    @State private var board: [Item] = []
     /// Episodes of shows you follow airing soon (Jellyfin's Shows/Upcoming), as the web app's row.
     @State private var upcoming: [Item] = []
     @Environment(\.openRoute) private var openRoute
@@ -98,6 +100,9 @@ struct HomeView: View {
                 }
                 if !merging && !nextUp.isEmpty {
                     WideRow(title: L("Next up"), items: nextUp, play: play) { EmptyView() }
+                }
+                if !board.isEmpty {
+                    ItemRow(row: HomeRow(id: "stremio-library", title: L("Library"), items: board))
                 }
                 if !channels.isEmpty {
                     LiveRow(channels: channels, airing: airing, play: playChannel) {
@@ -206,6 +211,8 @@ struct HomeView: View {
         let continuing = (try? await session.services.library.pull(force: false)) ?? session.services.library.continueWatching()
         let resumeItems = continuing.map(StremioLibraryBridge.asContinueItem)
         if resumeItems != resume { resume = resumeItems }
+        let boardItems = session.services.library.libraryBoard().map(StremioLibraryBridge.asBoardItem)
+        if boardItems.map(\.id) != board.map(\.id) { board = boardItems }
         saveTopShelfStremio(resumeItems)
 
         let rows = await catalogRows
@@ -214,11 +221,18 @@ struct HomeView: View {
                 id: row.id,
                 title: "\(row.title) · \(row.addonName)",
                 items: row.metas.map { $0.asItem() },
-                library: nil
+                library: nil,
+                catalog: StremioCatalogRef(
+                    id: row.id,
+                    title: "\(row.title) · \(row.addonName)",
+                    baseURL: row.baseURL,
+                    catalogType: row.catalogType,
+                    catalogID: row.catalogID
+                )
             )
         }
         if !sameRows(homeRows, libraries) { libraries = homeRows }
-        let picks = (resumeItems + homeRows.flatMap(\.items)).prefix(heroMax).map { $0 }
+        let picks = (resumeItems + boardItems + homeRows.flatMap(\.items)).prefix(heroMax).map { $0 }
         var seen = Set<String>()
         let uniquePicks = picks.filter { seen.insert($0.id).inserted }
         if hero.isEmpty || uniquePicks.map(\.id) != hero.map(\.id) { hero = Array(uniquePicks) }

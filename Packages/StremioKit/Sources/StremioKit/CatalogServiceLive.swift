@@ -16,18 +16,32 @@ public struct LiveCatalogService: CatalogService, Sendable {
                 catalog.isHomeEligible && catalog.type.caseInsensitiveCompare("tv") != .orderedSame
             }
             for catalog in catalogs {
-                let metas = await fetchCatalog(addon: addon, catalog: catalog, search: nil)
+                let metas = await fetchCatalog(addon: addon, catalog: catalog, search: nil, skip: nil)
                 guard !metas.isEmpty else { continue }
                 let title = catalog.name ?? catalog.id
                 rows.append(CatalogRow(
                     id: "\(addon.id):\(catalog.catalogKey)",
                     title: title,
                     addonName: addon.manifest.name,
+                    baseURL: addon.baseURL,
+                    catalogType: catalog.type,
+                    catalogID: catalog.id,
                     metas: metas
                 ))
             }
         }
         return rows
+    }
+
+    public func catalogPage(baseURL: String, type: String, catalogID: String, skip: Int) async -> [StremioMeta] {
+        guard let url = AddonURLBuilder.catalog(
+            base: baseURL,
+            type: type,
+            catalogID: catalogID,
+            search: nil,
+            skip: skip > 0 ? skip : nil
+        ) else { return [] }
+        return await fetch(url: url)
     }
 
     public func search(query: String, addons: [InstalledAddon]) async -> [StremioMeta] {
@@ -42,7 +56,7 @@ public struct LiveCatalogService: CatalogService, Sendable {
                     let captured = order
                     order += 1
                     group.addTask {
-                        let metas = await self.fetchCatalog(addon: addon, catalog: catalog, search: trimmed)
+                        let metas = await self.fetchCatalog(addon: addon, catalog: catalog, search: trimmed, skip: nil)
                         return (captured, metas)
                     }
                 }
@@ -62,14 +76,18 @@ public struct LiveCatalogService: CatalogService, Sendable {
         return merged
     }
 
-    private func fetchCatalog(addon: InstalledAddon, catalog: AddonCatalog, search: String?) async -> [StremioMeta] {
+    private func fetchCatalog(addon: InstalledAddon, catalog: AddonCatalog, search: String?, skip: Int?) async -> [StremioMeta] {
         guard let url = AddonURLBuilder.catalog(
             base: addon.baseURL,
             type: catalog.type,
             catalogID: catalog.id,
             search: search,
-            skip: nil
+            skip: skip
         ) else { return [] }
+        return await fetch(url: url)
+    }
+
+    private func fetch(url: URL) async -> [StremioMeta] {
         var request = URLRequest(url: url)
         request.timeoutInterval = timeout
         do {

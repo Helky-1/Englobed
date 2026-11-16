@@ -38,6 +38,15 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
             .sorted { ($0.state.lastWatched?.date ?? $0._mtime.date) > ($1.state.lastWatched?.date ?? $1._mtime.date) }
     }
 
+    /// Entrées bibliothèque (cœur / favoris Stremio), hors lignes retirées.
+    public func libraryBoard() -> [LibraryItem] {
+        lock.lock()
+        defer { lock.unlock() }
+        return local.values
+            .filter { !$0.removed }
+            .sorted { ($0.state.lastWatched?.date ?? $0._mtime.date) > ($1.state.lastWatched?.date ?? $1._mtime.date) }
+    }
+
     public func item(id: String) -> LibraryItem? {
         lock.lock()
         defer { lock.unlock() }

@@ -78,6 +78,8 @@ struct PersonView: View {
 
     private func load() async {
         defer { loaded = true }
+        // Casting Stremio : pas de fiche personne serveur ; empty until TMDB people (later).
+        if session.authKey != nil || session.client == nil { return }
         guard let client = session.client, let userId = session.userId else { return }
         async let about: ItemsResult? = try? client.get("/Items", ["userId": userId, "Ids": person.id, "Fields": "Overview"])
         async let titles: ItemsResult? = try? client.get("/Items", [

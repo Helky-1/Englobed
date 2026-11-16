@@ -41,6 +41,8 @@ Signature ensuite avec **Signulous**. Aucun secret dans le dépôt.
 | Connexion Stremio (QR, Keychain) | OK |
 | Import addons + manifests | OK |
 | Accueil / recherche / fiche | OK |
+| Voir tout (catalogue paginé `skip`) | OK |
+| Bibliothèque Stremio (rangée Accueil) | OK |
 | Streams HTTP + AetherEngine | OK |
 | Torrents (infoHash) | Affichés grisés, non lisibles |
 | Sous-titres addons (post-start) | OK |

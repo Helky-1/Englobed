@@ -130,6 +130,8 @@ private func fixture(_ name: String) throws -> Data {
 
     let url = AddonURLBuilder.stream(base: "https://addon.example", type: "series", id: "tt1:1:2")
     #expect(url?.absoluteString == "https://addon.example/stream/series/tt1:1:2.json")
+    let page = AddonURLBuilder.catalog(base: "https://addon.example", type: "movie", catalogID: "top", skip: 40)
+    #expect(page?.absoluteString == "https://addon.example/catalog/movie/top/skip=40.json")
 }
 
 @Test func flexibleDateAcceptsEpochAndISO() throws {

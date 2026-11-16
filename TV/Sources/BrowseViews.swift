@@ -5,8 +5,18 @@ import SwiftUI
 enum Route: Hashable {
     case item(Item)
     case library(Item)
+    case catalog(StremioCatalogRef)
     case person(Person)
     case playlist(Item)
+}
+
+/// Référence catalogue addon pour « Voir tout » + pagination `skip`.
+struct StremioCatalogRef: Hashable, Identifiable {
+    var id: String
+    var title: String
+    var baseURL: String
+    var catalogType: String
+    var catalogID: String
 }
 
 extension View {
@@ -16,6 +26,7 @@ extension View {
                 switch route {
                 case .item(let item): DetailView(item: item)
                 case .library(let view): LibraryView(view: view)
+                case .catalog(let catalog): CatalogBrowseView(catalog: catalog)
                 case .person(let person): PersonView(person: person)
                 case .playlist(let playlist): PlaylistView(playlist: playlist)
                 }
@@ -86,6 +97,7 @@ struct HomeRow: Identifiable {
     let title: String
     let items: [Item]
     var library: Item?
+    var catalog: StremioCatalogRef?
     /// Stills rather than posters: what's under way.
     var wide = false
 }
@@ -104,8 +116,10 @@ struct ItemRow: View {
                         // Posters in a row open into a preview; a grid's would push its columns out.
                         PosterLink(item: item, wide: row.wide, previews: !row.wide)
                     }
-                    // The whole library, from the end of its row.
-                    if let library = row.library {
+                    // The whole library / catalogue, from the end of its row.
+                    if let catalog = row.catalog {
+                        SeeAllCatalogCard(catalog: catalog, wide: row.wide)
+                    } else if let library = row.library {
                         SeeAllCard(library: library, wide: row.wide)
                     }
                 }
@@ -130,6 +144,23 @@ struct SeeAllCard: View {
     var body: some View {
         NavigationLink(value: Route.library(library)) {
             SeeAllFace(name: library.name ?? L("Library"))
+                .frame(width: size.width, height: size.height)
+        }
+        .buttonStyle(CardStyle())
+    }
+}
+
+struct SeeAllCatalogCard: View {
+    let catalog: StremioCatalogRef
+    var wide = false
+
+    private var size: CGSize {
+        wide ? WideCard.size : CGSize(width: Theme.px(168), height: Theme.px(252))
+    }
+
+    var body: some View {
+        NavigationLink(value: Route.catalog(catalog)) {
+            SeeAllFace(name: catalog.title)
                 .frame(width: size.width, height: size.height)
         }
         .buttonStyle(CardStyle())
@@ -427,7 +458,14 @@ struct LibraryView: View {
         }
         .edgeToEdge()
         .task {
-            guard !started, let client = session.client, let userId = session.userId else { return }
+            guard !started else { return }
+            if session.authKey != nil {
+                started = true
+                items = []
+                total = 0
+                return
+            }
+            guard let client = session.client, let userId = session.userId else { return }
             started = true
             genre = await openingGenre(client, userId: userId, view: view)
             await more()
@@ -466,6 +504,52 @@ struct LibraryView: View {
     }
 }
 
+/// Grille paginée d’un catalogue Stremio (`skip`).
+struct CatalogBrowseView: View {
+    @EnvironmentObject private var session: Session
+    let catalog: StremioCatalogRef
+    @State private var items: [Item] = []
+    @State private var loading = false
+    @State private var started = false
+    @State private var exhausted = false
+
+    var body: some View {
+        ScrollView {
+            PageTitle(text: catalog.title)
+            PosterGrid(items: items) { Task { await more() } }
+            if loading { ProgressView().padding() }
+            if !loading && started && items.isEmpty {
+                Text(L("Nothing in this library.")).foregroundStyle(Theme.gray400)
+            }
+        }
+        .edgeToEdge()
+        .task {
+            guard !started else { return }
+            started = true
+            await more()
+        }
+    }
+
+    private func more() async {
+        guard !loading, !exhausted else { return }
+        loading = true
+        defer { loading = false }
+        let page = await session.services.catalogs.catalogPage(
+            baseURL: catalog.baseURL,
+            type: catalog.catalogType,
+            catalogID: catalog.catalogID,
+            skip: items.count
+        )
+        if page.isEmpty {
+            exhausted = true
+            return
+        }
+        let mapped = page.map { $0.asItem() }
+        items.append(contentsOf: mapped.filter { new in !items.contains { $0.id == new.id } })
+        if page.count < 20 { exhausted = true }
+    }
+}
+
 // MARK: - Favourites
 
 struct FavouritesView: View {
@@ -499,6 +583,22 @@ struct FavouritesView: View {
     }
 
     private func load() async {
+        if session.authKey != nil {
+            _ = try? await session.services.library.pull(force: false)
+            var listed = session.services.library.libraryBoard().map(StremioLibraryBridge.asBoardItem)
+            // Favoris = entrées bibliothèque ; tri local.
+            switch sort {
+            case .name:
+                listed.sort {
+                    ($0.name ?? "").localizedCaseInsensitiveCompare($1.name ?? "") == (descending ? .orderedDescending : .orderedAscending)
+                }
+            case .added, .released, .rating, .runtime:
+                if !descending { listed.reverse() }
+            }
+            items = listed
+            loaded = true
+            return
+        }
         guard let client = session.client, let userId = session.userId else { return }
         let result: ItemsResult? = try? await client.get("/Items", [
             "userId": userId,

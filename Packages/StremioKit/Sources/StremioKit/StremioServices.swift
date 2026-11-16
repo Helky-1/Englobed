@@ -31,18 +31,34 @@ public struct InstalledAddon: Hashable, Sendable, Identifiable {
 public protocol CatalogService: Sendable {
     func homeRows(addons: [InstalledAddon]) async -> [CatalogRow]
     func search(query: String, addons: [InstalledAddon]) async -> [StremioMeta]
+    /// Page suivante d’un catalogue (`skip` = nombre déjà chargés).
+    func catalogPage(baseURL: String, type: String, catalogID: String, skip: Int) async -> [StremioMeta]
 }
 
 public struct CatalogRow: Hashable, Sendable, Identifiable {
     public var id: String
     public var title: String
     public var addonName: String
+    public var baseURL: String
+    public var catalogType: String
+    public var catalogID: String
     public var metas: [StremioMeta]
 
-    public init(id: String, title: String, addonName: String, metas: [StremioMeta]) {
+    public init(
+        id: String,
+        title: String,
+        addonName: String,
+        baseURL: String,
+        catalogType: String,
+        catalogID: String,
+        metas: [StremioMeta]
+    ) {
         self.id = id
         self.title = title
         self.addonName = addonName
+        self.baseURL = baseURL
+        self.catalogType = catalogType
+        self.catalogID = catalogID
         self.metas = metas
     }
 }

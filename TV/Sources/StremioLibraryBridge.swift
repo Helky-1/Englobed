@@ -61,6 +61,18 @@ enum StremioLibraryBridge {
                 item.parentIndexNumber = se
             }
         }
+        applyLibraryState(library, to: &item)
+        return item
+    }
+
+    /// Affiche film / série (pas l’épisode en cours) pour la bibliothèque / favoris.
+    static func asBoardItem(_ library: LibraryItem) -> Item {
+        var item = Item(id: library._id, name: library.name, type: library.type == "series" ? "Series" : "Movie")
+        applyLibraryState(library, to: &item)
+        return item
+    }
+
+    private static func applyLibraryState(_ library: LibraryItem, to item: inout Item) {
         if let poster = library.poster {
             item.imageTags = ["primary": poster]
         }
@@ -73,11 +85,11 @@ enum StremioLibraryBridge {
             playbackPositionTicks: ticks > 0 ? ticks : nil,
             playedPercentage: pct,
             played: library.state.isWatched,
+            isFavorite: !library.removed,
             lastPlayedDate: library.state.lastWatched.map { StremioISO8601.string(from: $0.date) }
         )
         if durationTicks > 0 { item.runTimeTicks = durationTicks }
         item.aiostreams = ItemExtension(sharedId: library.state.video_id ?? library._id)
         item.locationType = "File"
-        return item
     }
 }
