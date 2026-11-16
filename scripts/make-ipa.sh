@@ -44,6 +44,14 @@ BUNDLE_ID="${BUNDLE_ID:-com.englobed.tv}"
 export BUNDLE_ID
 echo "bundle id $BUNDLE_ID"
 
+# Codemagic group `englobed` (or local env) → Info.plist TwitchClientID via build setting.
+TWITCH_CLIENT_ID="${TWITCH_CLIENT_ID:-}"
+if [ -n "$TWITCH_CLIENT_ID" ]; then
+  echo "Twitch Client ID present ($(printf '%s' "$TWITCH_CLIENT_ID" | wc -c | tr -d ' ') chars)"
+else
+  echo "warning: TWITCH_CLIENT_ID unset — Twitch Device Flow will show as not configured" >&2
+fi
+
 if [ "${HEIGHT_CHANNELS:-off}" = on ]; then
   engine=AetherEngineHeights
   echo "building with height channels"
@@ -66,17 +74,23 @@ platform="tvOS"
 products="Release-appletvos"
 ipa="EnglobeD.ipa"
 
-xcodebuild build \
-  -project EnglobeD.xcodeproj \
-  -scheme "$scheme" \
-  -configuration Release \
-  -destination "generic/platform=$platform" \
-  -derivedDataPath "$derived" \
-  CODE_SIGNING_ALLOWED=NO \
-  CODE_SIGNING_REQUIRED=NO \
-  CODE_SIGN_IDENTITY="" \
-  MARKETING_VERSION="$APP_VERSION" \
+xcodebuild_args=(
+  build
+  -project EnglobeD.xcodeproj
+  -scheme "$scheme"
+  -configuration Release
+  -destination "generic/platform=$platform"
+  -derivedDataPath "$derived"
+  CODE_SIGNING_ALLOWED=NO
+  CODE_SIGNING_REQUIRED=NO
+  CODE_SIGN_IDENTITY=""
+  MARKETING_VERSION="$APP_VERSION"
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
+)
+if [ -n "$TWITCH_CLIENT_ID" ]; then
+  xcodebuild_args+=(TWITCH_CLIENT_ID="$TWITCH_CLIENT_ID")
+fi
+xcodebuild "${xcodebuild_args[@]}"
 
 app="$derived/Build/Products/$products/$scheme.app"
 [ -d "$app" ] || { echo "no app at $app" >&2; exit 1; }
@@ -87,6 +101,17 @@ number=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$plist")
 if [ "$short" != "$APP_VERSION" ] || [ "$number" != "$BUILD_NUMBER" ]; then
   echo "$scheme.app says $short ($number), expected $APP_VERSION ($BUILD_NUMBER)" >&2
   exit 1
+fi
+
+baked_twitch=$(/usr/libexec/PlistBuddy -c "Print :TwitchClientID" "$plist" 2>/dev/null || true)
+if [ -n "$TWITCH_CLIENT_ID" ]; then
+  if [ "$baked_twitch" != "$TWITCH_CLIENT_ID" ]; then
+    echo "TwitchClientID not baked into Info.plist (got '${baked_twitch:-missing}')" >&2
+    exit 1
+  fi
+  echo "TwitchClientID baked into Info.plist"
+elif [ -z "$baked_twitch" ] || [ "$baked_twitch" = '$(TWITCH_CLIENT_ID)' ] || [ "$baked_twitch" = 'YOUR_TWITCH_CLIENT_ID' ]; then
+  echo "warning: Info.plist has no usable TwitchClientID" >&2
 fi
 
 # Top Shelf app group needs an ad-hoc signature so sideload tools keep the entitlement.

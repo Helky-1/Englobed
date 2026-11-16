@@ -1,5 +1,20 @@
 import IPTVKit
 import SwiftUI
+import TwitchKit
+
+/// Source affichée dans Live TV : IPTV ou Twitch.
+enum LiveTVSource: String {
+    case iptv
+    case twitch
+
+    static var current: LiveTVSource {
+        LiveTVSource(rawValue: UserDefaults.standard.string(forKey: "live.source") ?? "") ?? .iptv
+    }
+
+    static func set(_ source: LiveTVSource) {
+        UserDefaults.standard.set(source.rawValue, forKey: "live.source")
+    }
+}
 
 /// Chaînes récemment jouées sur cet Apple TV.
 enum RecentChannels {
@@ -53,6 +68,7 @@ struct LiveTVView: View {
     @ObservedObject private var iptv = IPTVStore.shared
     @Environment(\.scenePhase) private var scenePhase
 
+    @State private var source: LiveTVSource = .current
     @State private var group = UserDefaults.standard.string(forKey: "live.group") ?? IPTVCatalogService.allCategoryId
     @State private var guide = UserDefaults.standard.string(forKey: "live.view") == "guide"
     @State private var now = Date()
@@ -83,39 +99,23 @@ struct LiveTVView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if !iptv.configured {
-                VStack(alignment: .leading, spacing: Theme.px(12)) {
-                    PageTitle(text: L("Live TV"))
-                    Text(L("L’IPTV (Xtream / M3U) : configurez le compte dans Réglages → Compte."))
-                        .font(Theme.font(Theme.base))
-                        .foregroundStyle(Theme.gray400)
-                        .frame(maxWidth: Theme.px(560), alignment: .leading)
+            VStack(alignment: .leading, spacing: Theme.px(16)) {
+                PageTitle(text: L("Live TV"))
+                sourcePicker
+                if source == .twitch {
+                    TwitchLiveView()
+                } else {
+                    iptvContent
                 }
-                .pagePadding()
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .focusable()
-            } else if guide && !items.isEmpty {
-                VStack(alignment: .leading, spacing: Theme.px(20)) {
-                    PageTitle(text: L("Live TV"))
-                    controls
-                    GuideView(
-                        channels: items,
-                        schedules: schedules,
-                        window: guideWindow,
-                        now: now,
-                        play: play
-                    )
-                }
-                .padding(.bottom, Theme.px(24))
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            } else {
-                listPage
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .edgeToEdge()
         .playFlow($choice)
-        .task { await iptv.reload() }
+        .task { await TwitchService.shared.bootstrap() }
+        .task { if source == .iptv { await iptv.reload() } }
         .task(id: group) {
+            guard source == .iptv else { return }
             UserDefaults.standard.set(group, forKey: "live.group")
             await loadEPGForVisible()
         }
@@ -126,18 +126,61 @@ struct LiveTVView: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
+            guard phase == .active, source == .iptv else { return }
             Task { await iptv.refreshEPG(foregroundResume: true) }
         }
         .onChange(of: guide) { _, value in
             UserDefaults.standard.set(value ? "guide" : "list", forKey: "live.view")
+        }
+        .onChange(of: source) { _, value in
+            LiveTVSource.set(value)
+            if value == .iptv { Task { await iptv.reload() } }
+        }
+    }
+
+    private var sourcePicker: some View {
+        HStack(spacing: Theme.px(12)) {
+            Button(L("IPTV")) { source = .iptv }
+                .buttonStyle(SoftPillStyle(selected: source == .iptv))
+            Button("Twitch") { source = .twitch }
+                .buttonStyle(SoftPillStyle(selected: source == .twitch))
+            Spacer()
+        }
+        .pagePadding()
+        .focusSection()
+    }
+
+    @ViewBuilder
+    private var iptvContent: some View {
+        if !iptv.configured {
+            Text(L("L’IPTV (Xtream / M3U) : configurez le compte dans Réglages → Compte."))
+                .font(Theme.font(Theme.base))
+                .foregroundStyle(Theme.gray400)
+                .frame(maxWidth: Theme.px(560), alignment: .leading)
+                .pagePadding()
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .focusable()
+        } else if guide && !items.isEmpty {
+            VStack(alignment: .leading, spacing: Theme.px(20)) {
+                controls
+                GuideView(
+                    channels: items,
+                    schedules: schedules,
+                    window: guideWindow,
+                    now: now,
+                    play: play
+                )
+            }
+            .padding(.bottom, Theme.px(24))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        } else {
+            listPage
         }
     }
 
     private var listPage: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Theme.px(20)) {
-                PageTitle(text: L("Live TV"))
                 controls
                 if iptv.loading && items.isEmpty {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, Theme.px(40))

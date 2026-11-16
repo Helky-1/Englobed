@@ -2,6 +2,7 @@ import AetherEngineFeatures
 import IPTVKit
 import StremioKit
 import SwiftUI
+import TwitchKit
 
 // Settings that follow the user, kept where the web app keeps them: its synced settings in
 // Jellyfin's display preferences under the web app's own id and keys (lib/settings.ts), and
@@ -429,7 +430,11 @@ struct SettingsView: View {
     @State private var pairingTMDB = false
     @State private var tmdbConfigured = TMDBKeychain.isConfigured
     @State private var pairingIPTV = false
+    @State private var pairingTwitch = false
     @State private var iptvConfigured = IPTVKeychain.isConfigured
+    @State private var twitchLinked = TwitchTokenManager.shared.isLinked
+    @State private var twitchName = TwitchTokenManager.shared.load()?.displayName
+        ?? TwitchTokenManager.shared.load()?.login
 
     @State private var page: SettingsPage
     @FocusState private var tab: SettingsPage?
@@ -496,6 +501,26 @@ struct SettingsView: View {
                 )
             }
             .onExitCommand { pairingIPTV = false }
+            .presentationBackground(.clear)
+        }
+        .fullScreenCover(isPresented: $pairingTwitch) {
+            ZStack {
+                Color.black.opacity(0.7).ignoresSafeArea()
+                TwitchLinkView(
+                    onLinked: {
+                        twitchLinked = true
+                        twitchName = TwitchTokenManager.shared.load()?.displayName
+                            ?? TwitchTokenManager.shared.load()?.login
+                        pairingTwitch = false
+                    },
+                    onCancel: { pairingTwitch = false }
+                )
+                .background(
+                    RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
+                        .fill(Color(white: 17 / 255))
+                )
+            }
+            .onExitCommand { pairingTwitch = false }
             .presentationBackground(.clear)
         }
         .fullScreenCover(item: $chooser) { chooser in
@@ -769,6 +794,17 @@ struct SettingsView: View {
                     .buttonStyle(SoftPillStyle())
                 }
                 note(L("Xtream ou M3U : chaînes, guide et lecture live depuis l’onglet Live TV."))
+                fact(L("Twitch"), twitchLinked ? (twitchName ?? L("Linked")) : L("Not linked"))
+                row(L("Connect Twitch"), value: "") { pairingTwitch = true }
+                if twitchLinked {
+                    Button(L("Disconnect Twitch")) {
+                        try? TwitchTokenManager.shared.clear()
+                        twitchLinked = false
+                        twitchName = nil
+                    }
+                    .buttonStyle(SoftPillStyle())
+                }
+                note(L("Device code login for Following, Trending, Categories, and live playback under Live TV."))
                 Button(L("Se déconnecter")) { session.signOut() }
                     .buttonStyle(SoftPillStyle())
                     .padding(.top, Theme.px(4))

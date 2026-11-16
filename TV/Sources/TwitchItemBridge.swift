@@ -1,0 +1,94 @@
+import Foundation
+import TwitchKit
+
+enum TwitchItemID {
+    static let streamPrefix = "twitch:login:"
+    static let gamePrefix = "twitch:game:"
+
+    static func stream(login: String) -> String { streamPrefix + login.lowercased() }
+    static func game(id: String) -> String { gamePrefix + id }
+
+    static func login(from itemID: String) -> String? {
+        guard itemID.hasPrefix(streamPrefix) else { return nil }
+        let login = String(itemID.dropFirst(streamPrefix.count))
+        return login.isEmpty ? nil : login
+    }
+
+    static func gameID(from itemID: String) -> String? {
+        guard itemID.hasPrefix(gamePrefix) else { return nil }
+        let id = String(itemID.dropFirst(gamePrefix.count))
+        return id.isEmpty ? nil : id
+    }
+}
+
+extension Item {
+    var isTwitchStream: Bool { id.hasPrefix(TwitchItemID.streamPrefix) }
+    var isTwitchGame: Bool { id.hasPrefix(TwitchItemID.gamePrefix) }
+    var isTwitch: Bool { isTwitchStream || isTwitchGame }
+    var twitchLogin: String? { TwitchItemID.login(from: id) }
+}
+
+enum TwitchItemBridge {
+    static func streamItem(_ stream: TwitchStreamDTO) -> Item {
+        var item = Item(
+            id: TwitchItemID.stream(login: stream.userLogin),
+            name: stream.title,
+            type: "TwitchStream"
+        )
+        item.seriesName = stream.userName
+        item.overview = [stream.gameName, viewersLabel(stream.viewerCount)]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+        if let thumb = stream.thumbnail(width: 640, height: 360)?.absoluteString {
+            item.imageTags = ["primary": thumb]
+            item.backdropImageTags = [thumb]
+        }
+        item.channelNumber = stream.viewerCount.map(String.init)
+        item.locationType = "File"
+        return item
+    }
+
+    static func gameItem(_ game: TwitchGameDTO) -> Item {
+        var item = Item(
+            id: TwitchItemID.game(id: game.id),
+            name: game.name,
+            type: "TwitchGame"
+        )
+        if let art = game.boxArt(width: 285, height: 380)?.absoluteString {
+            item.imageTags = ["primary": art]
+        }
+        item.locationType = "File"
+        return item
+    }
+
+    static func makePlayRequest(for item: Item) async -> PlayRequest? {
+        guard let login = item.twitchLogin else { return nil }
+        do {
+            let url = try await TwitchService.shared.resolvePlaybackURL(login: login)
+            var source = MediaSource(
+                id: item.id,
+                name: item.seriesName ?? item.name ?? login,
+                path: url.absoluteString,
+                requiredHttpHeaders: TwitchAdFreePlaylistResolver.streamHeaders,
+                mediaStreams: nil,
+                aiostreams: nil
+            )
+            source.isInfiniteStream = true
+            return PlayRequest(item: item, source: source, playSessionId: nil, startMs: nil)
+        } catch {
+            return nil
+        }
+    }
+
+    private static func viewersLabel(_ count: Int?) -> String? {
+        guard let count else { return nil }
+        if count >= 1_000_000 {
+            return String(format: "%.1fM viewers", Double(count) / 1_000_000)
+        }
+        if count >= 1_000 {
+            return String(format: "%.1fK viewers", Double(count) / 1_000)
+        }
+        return "\(count) viewers"
+    }
+}

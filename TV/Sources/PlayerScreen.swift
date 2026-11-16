@@ -1,6 +1,7 @@
 import AetherEngineFeatures
 import StremioKit
 import SwiftUI
+import TwitchKit
 
 // The web app's player as a TV shows it: the title over the top, a purple progress bar with
 // chapter marks, and a row of controls, which hide while the video plays. Hidden, the remote
@@ -260,6 +261,8 @@ private struct PlayerChrome: View {
     @State private var panel: PlayerPanel?
     @State private var hideTask: Task<Void, Never>?
     @State private var controlsTop: CGFloat?
+    @StateObject private var twitchChat = TwitchChatClient()
+    @State private var showTwitchChat = true
 
     /// The share of the screen under the top of the controls, with a little room above them.
     private var liftShare: Double {
@@ -304,9 +307,21 @@ private struct PlayerChrome: View {
         return true
     }
 
+    private var isTwitchPlayback: Bool { model.request.item.isTwitchStream }
+
     var body: some View {
         ZStack {
             VideoSurface(model: model).ignoresSafeArea()
+
+            if isTwitchPlayback, showTwitchChat {
+                HStack {
+                    Spacer(minLength: 0)
+                    TwitchChatOverlay(client: twitchChat)
+                        .padding(.trailing, Theme.px(24))
+                        .padding(.vertical, Theme.px(48))
+                }
+                .allowsHitTesting(false)
+            }
 
             // Holding left or right scrubs, while the controls are hidden or the bar has focus.
             PressHold(
@@ -481,7 +496,16 @@ private struct PlayerChrome: View {
         .onAppear { focus = .play; wake() }
         // Another device's remote: the player takes what plays here, the pages the rest.
         .onAppear { ServerEvents.shared.playerHandler = remote }
-        .onDisappear { ServerEvents.shared.playerHandler = nil }
+        .onAppear {
+            showTwitchChat = prefs.flag("twitchChat", true)
+            if isTwitchPlayback, let login = model.request.item.twitchLogin {
+                twitchChat.connect(channel: login)
+            }
+        }
+        .onDisappear {
+            ServerEvents.shared.playerHandler = nil
+            twitchChat.disconnect()
+        }
         .onChange(of: focus) { _, _ in if shown { wake() } }
         // The subtitles rise over the controls while they show, and settle back as they hide.
         .onChange(of: shown) { _, shown in model.liftSubtitles(shown ? liftShare : 0) }
@@ -548,6 +572,12 @@ private struct PlayerChrome: View {
                     Text(model.request.item.displayTitle)
                         .font(Theme.font(Theme.sm))
                         .foregroundStyle(Theme.gray300)
+                        .lineLimit(1)
+                }
+                if let filename = model.request.source.aiostreams?.filename, !filename.isEmpty {
+                    Text(filename)
+                        .font(Theme.font(Theme.sm))
+                        .foregroundStyle(Theme.gray400)
                         .lineLimit(1)
                 }
                 // The pause screen: what it's about, while it waits.
@@ -618,6 +648,16 @@ private struct PlayerChrome: View {
                         .padding(.vertical, Theme.px(4))
                         .background(Capsule().fill(Color.red.opacity(0.85)))
                         .padding(.leading, Theme.px(12))
+                    if isTwitchPlayback {
+                        Button {
+                            showTwitchChat.toggle()
+                            prefs.set("twitchChat", showTwitchChat ? "1" : "0", fallback: "1")
+                        } label: {
+                            Image(systemName: showTwitchChat ? "bubble.left.and.bubble.right.fill" : "bubble.left.and.bubble.right")
+                        }
+                        .buttonStyle(ControlIconStyle())
+                        .padding(.leading, Theme.px(8))
+                    }
                 } else {
                     Button { model.skip(-step) } label: { Image(systemName: "gobackward.\(prefs.seekStep)") }
                         .buttonStyle(ControlIconStyle())

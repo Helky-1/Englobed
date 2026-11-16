@@ -14,7 +14,7 @@ enum ArtURL {
     }
 
     static func still(_ item: Item, client: JellyfinClient?, height: Int = 540) -> URL? {
-        if item.isEpisode, let absolute = http(item.tag("Primary")) { return absolute }
+        if item.isEpisode || item.isTwitch, let absolute = http(item.tag("Primary")) { return absolute }
         return client?.still(item, height: height) ?? poster(item, client: client, height: height)
     }
 

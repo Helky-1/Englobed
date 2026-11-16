@@ -21,6 +21,8 @@ packages:
     path: Packages/StremioKit
   IPTVKit:
     path: Packages/IPTVKit
+  TwitchKit:
+    path: Packages/TwitchKit
 targets:
   EnglobeD:
     type: application
@@ -39,6 +41,8 @@ targets:
         product: StremioKit
       - package: IPTVKit
         product: IPTVKit
+      - package: TwitchKit
+        product: TwitchKit
       - target: EnglobeDTopShelf
         embed: true
     entitlements:
@@ -64,6 +68,8 @@ targets:
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         NSLocalNetworkUsageDescription: EnglobeD se connecte à Stremio, aux addons et aux sources locales.
+        # Set via TWITCH_CLIENT_ID / Secrets — never commit a real client id.
+        TwitchClientID: $(TWITCH_CLIENT_ID)
         CFBundleURLTypes:
           - CFBundleURLName: com.englobed.tv.link
             CFBundleURLSchemes:
@@ -82,6 +88,8 @@ targets:
         TARGETED_DEVICE_FAMILY: "3"
         ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
         CODE_SIGN_STYLE: Automatic
+        # Overridden at build time by make-ipa.sh / Codemagic → expands Info.plist TwitchClientID.
+        TWITCH_CLIENT_ID: ""
   EnglobeDTopShelf:
     type: tv-app-extension
     platform: tvOS

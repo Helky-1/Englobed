@@ -1,9 +1,10 @@
 import StremioKit
 import SwiftUI
 
-/// Catalogue sélectionnable dans Découvrir (type → addon/catalogue → extras).
+/// Catalogue sélectionnable dans Découvrir (type → catalogue → filtre addon → extras).
 private struct DiscoverCatalogChoice: Identifiable, Hashable {
     var id: String
+    var addonID: String
     var addonName: String
     var catalogName: String
     var baseURL: String
@@ -12,16 +13,19 @@ private struct DiscoverCatalogChoice: Identifiable, Hashable {
     var filters: [AddonExtra]
     var supportsSkip: Bool
 
-    var title: String { "\(catalogName) · \(addonName)" }
+    func title(showingAddon: Bool) -> String {
+        showingAddon ? "\(catalogName) · \(addonName)" : catalogName
+    }
 }
 
-/// Page Découvrir : type → catalogue addon → filtres `extra` du manifeste → grille paginée.
+/// Page Découvrir : type → catalogue → filtre addon → filtres `extra` du manifeste → grille paginée.
 struct DiscoverView: View {
     @EnvironmentObject private var session: Session
 
     @State private var types: [String] = []
     @State private var catalogs: [DiscoverCatalogChoice] = []
     @State private var selectedType: String?
+    @State private var selectedAddonID: String?
     @State private var selectedCatalogID: String?
     @State private var selectedExtras: [String: String] = [:]
     @State private var items: [Item] = []
@@ -35,8 +39,24 @@ struct DiscoverView: View {
         return catalogs.filter { $0.type.caseInsensitiveCompare(selectedType) == .orderedSame }
     }
 
+    private var addonsForType: [(id: String, name: String)] {
+        var seen = Set<String>()
+        var list: [(id: String, name: String)] = []
+        for catalog in catalogsForType {
+            if seen.insert(catalog.addonID).inserted {
+                list.append((catalog.addonID, catalog.addonName))
+            }
+        }
+        return list
+    }
+
+    private var catalogsForSelection: [DiscoverCatalogChoice] {
+        guard let selectedAddonID else { return catalogsForType }
+        return catalogsForType.filter { $0.addonID == selectedAddonID }
+    }
+
     private var selectedCatalog: DiscoverCatalogChoice? {
-        catalogsForType.first { $0.id == selectedCatalogID } ?? catalogsForType.first
+        catalogsForSelection.first { $0.id == selectedCatalogID } ?? catalogsForSelection.first
     }
 
     var body: some View {
@@ -51,6 +71,7 @@ struct DiscoverView: View {
             } else {
                 typeBar
                 catalogBar
+                addonBar
                 filterBars
                 PosterGrid(items: items) { Task { await more() } }
                 if loading { ProgressView().padding() }
@@ -65,6 +86,11 @@ struct DiscoverView: View {
         .edgeToEdge()
         .task { await bootstrap() }
         .onChange(of: selectedType) { _, _ in
+            selectedAddonID = nil
+            selectDefaultCatalog()
+            applyDefaultExtras()
+        }
+        .onChange(of: selectedAddonID) { _, _ in
             selectDefaultCatalog()
             applyDefaultExtras()
         }
@@ -104,10 +130,11 @@ struct DiscoverView: View {
     }
 
     private var catalogBar: some View {
-        ScrollView(.horizontal) {
+        let showAddonInTitle = selectedAddonID == nil
+        return ScrollView(.horizontal) {
             HStack(spacing: Theme.px(8)) {
-                ForEach(catalogsForType) { catalog in
-                    Button(catalog.title) {
+                ForEach(catalogsForSelection) { catalog in
+                    Button(catalog.title(showingAddon: showAddonInTitle)) {
                         selectedCatalogID = catalog.id
                     }
                     .buttonStyle(SoftPillStyle(selected: selectedCatalogID == catalog.id))
@@ -118,6 +145,35 @@ struct DiscoverView: View {
         }
         .scrollClipDisabled()
         .focusSection()
+    }
+
+    @ViewBuilder
+    private var addonBar: some View {
+        let addons = addonsForType
+        if addons.count > 1 {
+            ScrollView(.horizontal) {
+                HStack(spacing: Theme.px(8)) {
+                    Text(L("Addon"))
+                        .font(Theme.font(Theme.sm, .semibold))
+                        .foregroundStyle(Theme.gray400)
+                        .padding(.trailing, Theme.px(4))
+                    Button(L("All")) {
+                        selectedAddonID = nil
+                    }
+                    .buttonStyle(SoftPillStyle(selected: selectedAddonID == nil))
+                    ForEach(addons, id: \.id) { addon in
+                        Button(addon.name) {
+                            selectedAddonID = addon.id
+                        }
+                        .buttonStyle(SoftPillStyle(selected: selectedAddonID == addon.id))
+                    }
+                }
+                .pagePadding()
+                .padding(.vertical, Theme.px(8))
+            }
+            .scrollClipDisabled()
+            .focusSection()
+        }
     }
 
     @ViewBuilder
@@ -182,7 +238,7 @@ struct DiscoverView: View {
     }
 
     private func selectDefaultCatalog() {
-        let list = catalogsForType
+        let list = catalogsForSelection
         if let selectedCatalogID, list.contains(where: { $0.id == selectedCatalogID }) {
             return
         }
@@ -248,6 +304,7 @@ struct DiscoverView: View {
                 result.append(
                     DiscoverCatalogChoice(
                         id: "\(addon.id):\(catalog.catalogKey)",
+                        addonID: addon.id,
                         addonName: addon.manifest.name,
                         catalogName: catalog.name ?? catalog.id,
                         baseURL: addon.baseURL,

@@ -1,4 +1,5 @@
 # Alternative to GitHub Actions: unsigned tvOS IPA for Signulous.
+# Group `englobed` must provide TWITCH_CLIENT_ID (secure) for Twitch Device Flow.
 # Set BUNDLE_ID in Codemagic env vars if you need a custom identifier.
 workflows:
   englobed-tvos:
@@ -15,6 +16,14 @@ workflows:
     scripts:
       - name: Install XcodeGen
         script: brew install xcodegen
+      - name: Check Twitch secret
+        script: |
+          set -euo pipefail
+          if [ -z "${TWITCH_CLIENT_ID:-}" ]; then
+            echo "TWITCH_CLIENT_ID missing from group englobed" >&2
+            exit 1
+          fi
+          echo "TWITCH_CLIENT_ID available for Info.plist bake"
       - name: Unit tests
         script: |
           set -euo pipefail
