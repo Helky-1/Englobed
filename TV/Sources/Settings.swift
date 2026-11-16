@@ -510,10 +510,6 @@ struct SettingsView: View {
             ChooserPanel(chooser: chooser) { self.chooser = nil }
                 .presentationBackground(.clear)
         }
-        .fullScreenCover(item: $picker) { picker in
-            MultiChooserPanel(chooser: picker) { self.picker = nil }
-                .presentationBackground(.clear)
-        }
     }
 
     @ViewBuilder private func pageContent(_ page: SettingsPage) -> some View {
@@ -1160,78 +1156,6 @@ private struct SubtitlePreview: UIViewRepresentable {
 /// The preview's one line, showing for as long as the preview does.
 private enum SubtitleCuePreview {
     static let cue = SubtitleCue(id: 0, startTime: 0, endTime: .greatestFiniteMagnitude, body: .text(L("This is how subtitles will look.")))
-}
-
-/// A setting that takes several choices, in the order they're picked, up to a limit.
-struct MultiChooser: Identifiable {
-    let id = UUID()
-    let title: String
-    var note: String?
-    let options: [(label: String, value: String)]
-    let chosen: [String]
-    var limit = Int.max
-    let choose: ([String]) -> Void
-}
-
-/// Choices that each turn on and off, saved as they change; Back closes it.
-struct MultiChooserPanel: View {
-    let chooser: MultiChooser
-    let done: () -> Void
-    @State private var chosen: [String] = []
-    @FocusState private var focused: String?
-
-    var body: some View {
-        ZStack {
-            Color.black.opacity(0.6).ignoresSafeArea()
-            VStack(alignment: .leading, spacing: Theme.px(12)) {
-                Text(chooser.title).font(Theme.font(Theme.xl, .semibold)).padding(.horizontal, Theme.px(8))
-                if let note = chooser.note {
-                    Text(note).font(Theme.font(Theme.sm)).foregroundStyle(Theme.gray400).padding(.horizontal, Theme.px(8))
-                }
-                ScrollView {
-                    VStack(spacing: Theme.px(4)) {
-                        ForEach(chooser.options, id: \.value) { option in
-                            let on = chosen.contains(option.value)
-                            Button {
-                                if on {
-                                    chosen.removeAll { $0 == option.value }
-                                } else if chosen.count < chooser.limit {
-                                    chosen.append(option.value)
-                                }
-                                chooser.choose(chosen)
-                            } label: {
-                                HStack(spacing: Theme.px(10)) {
-                                    Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                                        .font(.system(size: Theme.px(16), weight: .semibold))
-                                        .foregroundStyle(on ? Theme.ring : Theme.gray500)
-                                    Text(option.label).font(Theme.font(Theme.base))
-                                    Spacer()
-                                }
-                                .padding(.horizontal, Theme.px(14))
-                                .frame(height: Theme.px(44))
-                                .opacity(on || chosen.count < chooser.limit ? 1 : 0.5)
-                            }
-                            .buttonStyle(RowStyle(radius: Theme.px(8)))
-                            .focused($focused, equals: option.value)
-                        }
-                    }
-                    .padding(Theme.px(8))
-                }
-                .scrollClipDisabled()
-            }
-            .padding(Theme.px(20))
-            .frame(width: Theme.px(520))
-            .frame(maxHeight: Theme.px(640))
-            .background(RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous).fill(Color(white: 17 / 255)))
-            .overlay(RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous).stroke(.white.opacity(0.1), lineWidth: Theme.px(1)))
-        }
-        .foregroundStyle(.white)
-        .onAppear {
-            chosen = chooser.chosen
-            focused = chooser.options.first?.value
-        }
-        .onExitCommand(perform: done)
-    }
 }
 
 /// A list of choices over the dimmed page.
