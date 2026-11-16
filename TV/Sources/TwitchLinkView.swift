@@ -46,8 +46,11 @@ struct TwitchLinkView: View {
     @ViewBuilder
     private var content: some View {
         switch phase {
-        case .requesting, .finishing:
-            ProgressView(phase == .finishing ? L("Finishing Twitch sign-in…") : L("Requesting a code…"))
+        case .requesting:
+            ProgressView(L("Requesting a code…"))
+                .font(Theme.font(Theme.base))
+        case .finishing:
+            ProgressView(L("Finishing Twitch sign-in…"))
                 .font(Theme.font(Theme.base))
         case let .awaiting(code, url, _):
             VStack(spacing: Theme.px(16)) {
