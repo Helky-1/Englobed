@@ -40,7 +40,7 @@ Signature ensuite avec **Signulous**. Aucun secret dans le dépôt.
 | --- | --- |
 | Connexion Stremio (QR, Keychain) | OK |
 | Import addons + manifests | OK |
-| Accueil / Découvrir / recherche / fiche | OK |
+| Accueil / Découvrir / recherche / Calendrier / fiche | OK |
 | Voir tout (catalogue paginé `skip`) | OK |
 | Bibliothèque Stremio (rangée Accueil) | OK |
 | Streams HTTP + AetherEngine | OK |

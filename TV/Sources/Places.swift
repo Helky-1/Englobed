@@ -35,6 +35,7 @@ private struct DayRow: View {
     let title: String
     let detail: String?
     let items: [Item]
+    var upcoming = false
     let play: (Item) -> Void
 
     var body: some View {
@@ -47,7 +48,7 @@ private struct DayRow: View {
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: Theme.px(16)) {
                     ForEach(items) { item in
-                        WideCard(item: item) { play(item) }
+                        WideCard(item: item, upcoming: upcoming) { play(item) }
                     }
                 }
                 .pagePadding()
@@ -63,66 +64,178 @@ private struct DayRow: View {
 
 struct CalendarView: View {
     @EnvironmentObject private var session: Session
+    @Environment(\.openRoute) private var openRoute
+    @State private var month = Calendar.current.date(
+        from: Calendar.current.dateComponents([.year, .month], from: Date())
+    ) ?? Date()
     @State private var days: [(Date, [Item])] = []
     @State private var loaded = false
     @State private var choice: VersionChoice?
+    @State private var scrollToken = 0
+
+    private var calendar: Calendar { Calendar.current }
+
+    private var isCurrentMonth: Bool {
+        calendar.isDate(month, equalTo: Date(), toGranularity: .month)
+    }
+
+    private var monthLabel: String {
+        month.formatted(.dateTime.month(.wide).year().locale(AppLanguage.locale))
+    }
+
+    private var monthBounds: (from: Date, until: Date) {
+        let start = calendar.date(from: calendar.dateComponents([.year, .month], from: month)) ?? month
+        let end = calendar.date(byAdding: .month, value: 1, to: start) ?? start
+        // Un jour de chaque côté, comme le web (dates à minuit UTC).
+        let from = calendar.date(byAdding: .day, value: -1, to: start) ?? start
+        let until = calendar.date(byAdding: .day, value: 1, to: end) ?? end
+        return (from, until)
+    }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.px(32)) {
-                PageTitle(text: L("Calendar"))
-                if loaded && days.isEmpty {
-                    Text(L("Nothing airs in the next two weeks."))
-                        .font(Theme.font(Theme.base))
-                        .foregroundStyle(Theme.gray400)
-                        .focusable()
-                }
-                if !loaded { ProgressView().frame(maxWidth: .infinity) }
-                ForEach(days.indices, id: \.self) { index in
-                    let items = days[index].1
-                    DayRow(title: dayName(days[index].0), detail: L("%ld titles", items.count), items: items) { item in
-                        if item.playable && item.locationType != "Virtual" {
-                            Task { choice = await playChoice(for: item, session: session) }
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.px(32)) {
+                    PageTitle(text: L("Calendar"))
+                    monthBar
+                    if loaded && days.isEmpty {
+                        Text(L("Nothing airs this month from your shows or watchlist."))
+                            .font(Theme.font(Theme.base))
+                            .foregroundStyle(Theme.gray400)
+                            .pagePadding()
+                            .focusable()
+                    }
+                    if !loaded { ProgressView().frame(maxWidth: .infinity) }
+                    ForEach(days.indices, id: \.self) { index in
+                        let day = days[index].0
+                        let items = days[index].1
+                        DayRow(
+                            title: dayName(day),
+                            detail: L("%ld titles", items.count),
+                            items: items,
+                            upcoming: true
+                        ) { item in
+                            openOrPlay(item)
                         }
+                        .id(dayKey(day))
+                    }
+                }
+                .padding(.bottom, Theme.px(64))
+            }
+            .edgeToEdge()
+            .onChange(of: scrollToken) { _, _ in
+                guard isCurrentMonth, loaded else { return }
+                let today = calendar.startOfDay(for: Date())
+                let target = days.first(where: { $0.0 >= today })?.0 ?? days.last?.0
+                guard let target else { return }
+                DispatchQueue.main.async {
+                    withAnimation(.easeOut(duration: 0.25)) {
+                        proxy.scrollTo(dayKey(target), anchor: .top)
                     }
                 }
             }
-            .padding(.bottom, Theme.px(64))
         }
-        .edgeToEdge()
-        .task { if !loaded { await load() } }
+        .task(id: monthKey(month)) { await load() }
         .playFlow($choice)
     }
 
+    private var monthBar: some View {
+        HStack(spacing: Theme.px(12)) {
+            Button {
+                shiftMonth(-1)
+            } label: {
+                Image(systemName: "chevron.left")
+            }
+            .buttonStyle(CircleIconStyle())
+            .accessibilityLabel(L("Previous month"))
+
+            Text(monthLabel)
+                .font(Theme.font(Theme.lg, .semibold))
+                .frame(minWidth: Theme.px(200), alignment: .center)
+
+            Button {
+                shiftMonth(1)
+            } label: {
+                Image(systemName: "chevron.right")
+            }
+            .buttonStyle(CircleIconStyle())
+            .accessibilityLabel(L("Next month"))
+
+            if !isCurrentMonth {
+                Button(L("Today")) {
+                    month = calendar.date(
+                        from: calendar.dateComponents([.year, .month], from: Date())
+                    ) ?? Date()
+                }
+                .buttonStyle(SoftPillStyle())
+            }
+        }
+        .pagePadding()
+        .focusSection()
+    }
+
+    private func shiftMonth(_ delta: Int) {
+        if let next = calendar.date(byAdding: .month, value: delta, to: month) {
+            month = calendar.date(from: calendar.dateComponents([.year, .month], from: next)) ?? next
+        }
+    }
+
+    private func openOrPlay(_ item: Item) {
+        let aired = parseDate(item.premiereDate).map { $0 <= Date() } ?? true
+        if aired, item.playable, item.locationType != "Virtual" {
+            Task { choice = await playChoice(for: item, session: session) }
+        } else if item.isEpisode, let seriesId = item.seriesId {
+            var series = Item(id: seriesId, name: item.seriesName ?? item.name, type: "Series")
+            series.aiostreams = ItemExtension(sharedId: seriesId)
+            openRoute(.item(series))
+        } else {
+            openRoute(.item(item))
+        }
+    }
+
     private func load() async {
-        // Calendrier Jellyfin retiré ; Stremio n’expose pas d’agenda natif ici.
-        if session.authKey != nil || session.client == nil {
-            days = []
-            loaded = true
-            return
-        }
-        guard let client = session.client, let userId = session.userId else { return }
-        let calendar = Calendar.current
-        let start = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: Date()))!
-        let end = calendar.date(byAdding: .day, value: 15, to: start)!
-        let iso = ISO8601DateFormatter()
-        let result: ItemsResult? = try? await client.get("/Items", [
-            "userId": userId,
-            "IncludeItemTypes": "Episode,Movie",
-            "Recursive": "true",
-            "MinPremiereDate": iso.string(from: start),
-            "MaxPremiereDate": iso.string(from: end),
-            "SortBy": "PremiereDate",
-            "Limit": "500",
-            "Fields": "Overview",
-        ])
+        loaded = false
+        days = []
+        let bounds = monthBounds
+        let items = await StremioLibraryBridge.airingItems(
+            from: bounds.from,
+            until: bounds.until,
+            session: session
+        )
+        let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: month)) ?? month
+        let monthEnd = calendar.date(byAdding: .month, value: 1, to: monthStart) ?? monthStart
         var grouped: [Date: [Item]] = [:]
-        for item in result?.items ?? [] {
-            guard let date = parseDate(item.premiereDate) else { continue }
-            grouped[calendar.startOfDay(for: date), default: []].append(item)
+        for item in items {
+            guard let date = parseDate(item.premiereDate) ?? dayOnlyDate(item.premiereDate) else { continue }
+            let day = calendar.startOfDay(for: date)
+            guard day >= monthStart, day < monthEnd else { continue }
+            grouped[day, default: []].append(item)
         }
-        days = grouped.keys.sorted().map { ($0, grouped[$0]!) }
+        days = grouped.keys.sorted().map { day in
+            let sorted = (grouped[day] ?? []).sorted {
+                (parseDate($0.premiereDate) ?? .distantPast) < (parseDate($1.premiereDate) ?? .distantPast)
+            }
+            return (day, sorted)
+        }
         loaded = true
+        if isCurrentMonth { scrollToken += 1 }
+    }
+
+    private func monthKey(_ date: Date) -> String {
+        let parts = calendar.dateComponents([.year, .month], from: date)
+        return "\(parts.year ?? 0)-\(parts.month ?? 0)"
+    }
+
+    private func dayKey(_ date: Date) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return "\(parts.year ?? 0)-\(parts.month ?? 0)-\(parts.day ?? 0)"
+    }
+
+    private func dayOnlyDate(_ text: String?) -> Date? {
+        guard let text else { return nil }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withFullDate]
+        return formatter.date(from: String(text.prefix(10)))
     }
 }
 

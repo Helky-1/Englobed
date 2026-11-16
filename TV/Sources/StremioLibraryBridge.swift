@@ -263,6 +263,53 @@ enum StremioLibraryBridge {
         return items
     }
 
+    /// Épisodes et films de la bibliothèque dont la date de sortie tombe entre `from` et `until`
+    /// (calendrier AIOStreams / Stremio : shows suivis + watchlist).
+    @MainActor
+    static func airingItems(
+        from: Date,
+        until: Date,
+        session: Session
+    ) async -> [Item] {
+        _ = try? await session.services.library.pull(force: false)
+        let board = session.services.library.libraryBoard()
+        guard !board.isEmpty else { return [] }
+
+        let addons = session.services.installed
+        var collected: [Item] = []
+        collected.reserveCapacity(64)
+        var index = 0
+        let concurrency = 3
+
+        while index < board.count {
+            let batch = Array(board[index..<min(index + concurrency, board.count)])
+            index += batch.count
+            let batchItems: [Item] = await withTaskGroup(of: [Item].self) { group in
+                for library in batch {
+                    group.addTask { @MainActor in
+                        await airingForLibrary(
+                            library,
+                            from: from,
+                            until: until,
+                            session: session,
+                            addons: addons
+                        )
+                    }
+                }
+                var all: [Item] = []
+                for await items in group {
+                    all.append(contentsOf: items)
+                }
+                return all
+            }
+            collected.append(contentsOf: batchItems)
+        }
+
+        return collected.sorted {
+            (parseDate($0.premiereDate) ?? .distantPast) < (parseDate($1.premiereDate) ?? .distantPast)
+        }
+    }
+
     /// Applique vu / progression / cœur depuis le cache bibliothèque Stremio.
     static func decorate(_ item: Item, using library: LiveLibrarySyncService) -> Item {
         var item = item
@@ -328,6 +375,65 @@ enum StremioLibraryBridge {
     }
 
     // MARK: - Private
+
+    @MainActor
+    private static func airingForLibrary(
+        _ library: LibraryItem,
+        from: Date,
+        until: Date,
+        session: Session,
+        addons: [InstalledAddon]
+    ) async -> [Item] {
+        let meta = addons.isEmpty
+            ? nil
+            : try? await session.services.metas.meta(
+                type: library.type, id: library._id, addons: addons
+            )
+
+        if library.type == "series" {
+            guard let meta else { return [] }
+            let videos = meta.sortedVideos
+            let flags = WatchedBitfield.realign(
+                parsed: WatchedBitfield.parse(library.state.watched),
+                episodeIDs: videos.map(\.id)
+            )
+            return videos.enumerated().compactMap { index, video in
+                guard let airs = calendarDate(video.released),
+                      airs >= from, airs < until
+                else { return nil }
+                return episodeItem(video, series: meta, index: index, flags: flags, library: library)
+            }
+        }
+
+        if library.type == "movie" {
+            let releaseText = meta?.releaseInfo
+            guard let airs = calendarDate(releaseText),
+                  airs >= from, airs < until
+            else { return [] }
+            let tmdb = await session.services.tmdb.enrich(
+                stremioID: library._id, type: library.type
+            )
+            var item = meta?.asItem(tmdb: tmdb) ?? asBoardItem(library, meta: meta, tmdb: tmdb)
+            item.premiereDate = releaseText ?? StremioISO8601.string(from: airs)
+            applyLibraryState(library, to: &item, sharedId: library._id)
+            return [item]
+        }
+
+        return []
+    }
+
+    /// Date de calendrier depuis une chaîne Stremio (ISO, date seule, ou année seule ignorée).
+    private static func calendarDate(_ text: String?) -> Date? {
+        guard let text else { return nil }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        if let date = parseDate(trimmed) { return date }
+        let dayOnly = ISO8601DateFormatter()
+        dayOnly.formatOptions = [.withFullDate]
+        if let date = dayOnly.date(from: String(trimmed.prefix(10))) { return date }
+        // Année seule (« 2024 ») : pas de jour précis → hors calendrier.
+        return nil
+    }
 
     /// EngloB `StremioNextUp.seriesCandidates` adapté à `libraryItem` :
     /// séries avec au moins un épisode terminé (historique played), hors resumable.

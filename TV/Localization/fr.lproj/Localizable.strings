@@ -219,6 +219,8 @@
 "Normal" = "Normal";
 "Not found on this server." = "Introuvable sur ce serveur.";
 "Nothing airs in the next two weeks." = "Rien n'est diffusé dans les deux prochaines semaines.";
+"Nothing airs this month from your shows or watchlist." = "Rien n'est diffusé ce mois-ci parmi vos séries ou votre liste.";
+"Next month" = "Mois suivant";
 "Nothing here yet. Add catalogs to your configuration." = "Rien pour l'instant. Ajoutez des catalogues à votre configuration.";
 "Nothing in this library." = "Rien dans cette bibliothèque.";
 "Nothing in this playlist yet." = "Rien dans cette playlist pour l'instant.";
@@ -266,6 +268,7 @@
 "Plum" = "Prune";
 "Poster size" = "Taille des affiches";
 "Poster text" = "Texte des affiches";
+"Previous month" = "Mois précédent";
 "Press Back again to leave" = "Appuyez à nouveau sur Retour pour quitter";
 "Press Back to pick another version." = "Appuyez sur Retour pour choisir une autre version.";
 "Prevent accidental exit" = "Éviter de quitter par accident";
