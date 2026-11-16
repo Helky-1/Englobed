@@ -1,0 +1,141 @@
+import Foundation
+import Testing
+@testable import StremioKit
+
+private func fixture(_ name: String) throws -> Data {
+    let url = Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures")
+        ?? Bundle.module.url(forResource: name, withExtension: "json")
+    guard let url else { throw StremioAPIError(message: "fixture manquante: \(name)") }
+    return try Data(contentsOf: url)
+}
+
+@Test func envelopeDecodesResult() throws {
+    let data = try fixture("envelope_result")
+    let created = try StremioEnvelope.decode(LinkCreateResult.self, from: data)
+    #expect(created.code == "ABCD")
+    #expect(created.isValid)
+}
+
+@Test func envelopeDecodesErrorFirst() throws {
+    let data = try fixture("envelope_error")
+    do {
+        _ = try StremioEnvelope.decode(LinkCreateResult.self, from: data)
+        Issue.record("devrait lever")
+    } catch let error as StremioAPIError {
+        #expect(error.code == 1)
+        #expect(error.isInvalidCredentials)
+    }
+}
+
+@Test func pendingLinkCode101() {
+    #expect(StremioAPIError(code: 101).isPendingLink)
+}
+
+@Test func manifestParsesStringAndObjectResources() throws {
+    let manifest = try JSONDecoder().decode(AddonManifest.self, from: try fixture("manifest_mixed_resources"))
+    #expect(manifest.resources?.count == 4)
+    #expect(manifest.supports(resource: "catalog", type: "movie", id: "tt1"))
+    #expect(manifest.supports(resource: "stream", type: "movie", id: "tt1"))
+    #expect(!manifest.supports(resource: "stream", type: "series", id: "tt1"))
+    #expect(manifest.supports(resource: "meta", type: "series", id: "tt1"))
+    #expect(manifest.supports(resource: "subtitles", type: "movie", id: "tt9"))
+
+    let home = (manifest.catalogs ?? []).filter(\.isHomeEligible)
+    #expect(home.map(\.id) == ["top", "live"])
+    #expect(manifest.catalogs?.first(where: { $0.id == "search" })?.supportsSearch == true)
+}
+
+@Test func catalogAndMetaDecode() throws {
+    let catalog = try JSONDecoder().decode(CatalogResponse.self, from: try fixture("catalog"))
+    #expect(catalog.metas.count == 2)
+    let meta = try JSONDecoder().decode(MetaResponse.self, from: try fixture("meta_series")).meta
+    #expect(meta.sortedVideos.map(\.id) == ["tt111:1:1", "tt111:1:2", "tt111:2:1"])
+    #expect(StremioMeta.seriesID(fromEpisodeID: "tt111:1:2") == "tt111")
+    #expect(StremioMeta.seriesID(fromEpisodeID: "kitsu:123:2:5") == "kitsu:123")
+}
+
+@Test func streamsDecodeProxyHeadersAndLabels() throws {
+    let streams = try JSONDecoder().decode(StreamsResponse.self, from: try fixture("streams")).streams
+    #expect(streams.count == 5)
+    #expect(streams[0].displayLabel == "Show.S01E01.1080p.mkv")
+    #expect(streams[0].requestHeaders["User-Agent"] == "Stremio")
+    #expect(streams[0].isHTTPPlayable)
+    #expect(streams[1].isTorrentOnly)
+    #expect(streams[2].requestHeaders["User-Agent"] == "Flat")
+    #expect(!streams[3].isHTTPPlayable)
+    #expect(streams[4].externalUrl != nil)
+
+    let options = streams.enumerated().map {
+        StreamOption(addonID: "a", addonName: "A", stream: $0.element)
+    }
+    let dup = options + [StreamOption(addonID: "a", addonName: "A", stream: streams[0])]
+    #expect(StreamList.deduplicated(dup).count == options.count)
+}
+
+@Test func subtitlesKeepOnlyHTTP() throws {
+    let subs = try JSONDecoder().decode(SubtitlesResponse.self, from: try fixture("subtitles")).subtitles
+    let http = subs.filter(\.isHTTP)
+    #expect(http.count == 2)
+}
+
+@Test func libraryItemAndMerge() throws {
+    let item = try JSONDecoder().decode(LibraryItem.self, from: try fixture("library_item"))
+    #expect(item.state.timeOffset == 120_000)
+    #expect(abs(item.state.positionSeconds - 120) < 0.01)
+    #expect(!item.state.isWatched)
+
+    let older = LibraryItem(
+        _id: item._id, name: item.name, type: item.type, _mtime: FlexibleDate(Date(timeIntervalSince1970: 1)),
+        state: item.state
+    )
+    let newer = LibraryItem(
+        _id: item._id, name: item.name, type: item.type, _mtime: FlexibleDate(Date(timeIntervalSince1970: 100)),
+        state: item.state
+    )
+    #expect(LibraryMerge.resolve(local: older, remote: newer) == .takeRemote(newer))
+    #expect(LibraryMerge.resolve(local: newer, remote: older) == .pushLocal)
+    #expect(LibraryMerge.resolve(local: newer, remote: newer) == .keepLocal)
+
+    let key = LibraryItem.localKey(type: "series", stremioID: "tt111:extra")
+    #expect(LibraryItem.parseLocalKey(key)?.stremioID == "tt111:extra")
+}
+
+@Test func watchedBitfieldRoundTrip() throws {
+    let flags = [true, false, true, true, false]
+    let encoded = WatchedBitfield.encode(anchorVideoID: "tt111:1:2", watchedFlags: flags)
+    let parsed = try #require(WatchedBitfield.parse(encoded))
+    #expect(parsed.anchorVideoID == "tt111:1:2")
+    #expect(parsed.anchorLength == 5)
+    #expect(Array(parsed.bits.prefix(5)) == flags)
+
+    let ids = ["tt111:1:1", "tt111:1:2", "tt111:1:3", "tt111:1:4", "tt111:1:5"]
+    let aligned = WatchedBitfield.realign(parsed: parsed, episodeIDs: ids)
+    #expect(aligned == flags)
+
+    let missing = WatchedBitfield.realign(parsed: parsed, episodeIDs: ["other:1:1"])
+    #expect(missing.allSatisfy { !$0 })
+
+    // Anchor id with colons in the series part.
+    let fancy = WatchedBitfield.encode(anchorVideoID: "kitsu:42:1:1", watchedFlags: [true])
+    #expect(WatchedBitfield.parse(fancy)?.anchorVideoID == "kitsu:42:1:1")
+}
+
+@Test func pathEncodingKeepsColonsAndExtras() {
+    #expect(StremioPathEncoding.pathSegment("tt123:1:2") == "tt123:1:2")
+    #expect(StremioPathEncoding.normalizeTransportURL("https://x/addon/manifest.json/") == "https://x/addon")
+    let extras = StremioPathEncoding.extrasSegment(search: "matrix reloaded", skip: 10)
+    #expect(extras?.contains("search=") == true)
+    #expect(extras?.contains("&skip=10") == true)
+    #expect(extras?.contains(" ") == false)
+
+    let url = AddonURLBuilder.stream(base: "https://addon.example", type: "series", id: "tt1:1:2")
+    #expect(url?.absoluteString == "https://addon.example/stream/series/tt1:1:2.json")
+}
+
+@Test func flexibleDateAcceptsEpochAndISO() throws {
+    struct Box: Decodable { var d: FlexibleDate }
+    let ms = try JSONDecoder().decode(Box.self, from: Data("{\"d\":1718476200123}".utf8))
+    #expect(abs(ms.d.date.timeIntervalSince1970 - 1_718_476_200.123) < 0.01)
+    let iso = try JSONDecoder().decode(Box.self, from: Data("{\"d\":\"2024-06-15T18:30:00Z\"}".utf8))
+    #expect(Calendar.current.component(.year, from: iso.d.date) == 2024)
+}

@@ -1,0 +1,6 @@
+{
+  "metas": [
+    {"id": "tt1", "type": "movie", "name": "One", "poster": "https://example.com/1.jpg"},
+    {"id": "tt2", "type": "movie", "name": "Two"}
+  ]
+}

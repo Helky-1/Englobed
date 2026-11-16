@@ -1,0 +1,27 @@
+{
+  "id": "com.example.addon",
+  "name": "Example",
+  "version": "1.0.0",
+  "types": ["movie", "series"],
+  "idPrefixes": ["tt"],
+  "resources": [
+    "catalog",
+    {"name": "stream", "types": ["movie"], "idPrefixes": ["tt"]},
+    {"name": "meta"},
+    "subtitles"
+  ],
+  "catalogs": [
+    {"type": "movie", "id": "top", "name": "Top"},
+    {
+      "type": "movie",
+      "id": "search",
+      "name": "Search",
+      "extra": [{"name": "search", "isRequired": true}]
+    },
+    {
+      "type": "tv",
+      "id": "live",
+      "name": "Live"
+    }
+  ]
+}

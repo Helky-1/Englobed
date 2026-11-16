@@ -17,6 +17,8 @@ packages:
   # AetherEngine 7.69.0 with Dolby Vision FEL (curve fold). Exact pin — do not float.
   AetherEngineFeatures:
     path: Packages/AetherEngineFeatures
+  StremioKit:
+    path: Packages/StremioKit
 targets:
   EnglobeD:
     type: application
@@ -31,6 +33,8 @@ targets:
     dependencies:
       - package: AetherEngineFeatures
         product: AetherEngineFeatures
+      - package: StremioKit
+        product: StremioKit
       - target: EnglobeDTopShelf
         embed: true
     entitlements:

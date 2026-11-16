@@ -1,0 +1,36 @@
+{
+  "streams": [
+    {
+      "url": "https://cdn.example/a.mkv",
+      "name": "1080p",
+      "title": "short",
+      "description": "Very long description for the file",
+      "behaviorHints": {
+        "filename": "Show.S01E01.1080p.mkv",
+        "proxyHeaders": {
+          "request": {"User-Agent": "Stremio", "Referer": "https://example.com/"},
+          "response": {}
+        }
+      }
+    },
+    {
+      "infoHash": "abcdef0123456789abcdef0123456789abcdef01",
+      "name": "Torrent only"
+    },
+    {
+      "url": "https://cdn.example/b.mkv",
+      "name": "720p",
+      "behaviorHints": {
+        "proxyHeaders": {"User-Agent": "Flat", "X-Token": "abc"}
+      }
+    },
+    {
+      "ytId": "dQw4w9WgXcQ",
+      "name": "YouTube"
+    },
+    {
+      "externalUrl": "https://netflix.com/x",
+      "name": "External"
+    }
+  ]
+}

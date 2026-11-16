@@ -55,6 +55,9 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
+      - name: Unit tests (StremioKit)
+        run: swift test --package-path Packages/StremioKit
+
       - name: Build unsigned tvOS IPA
         run: scripts/make-ipa.sh
 

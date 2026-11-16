@@ -1,0 +1,22 @@
+{
+  "_id": "tt111",
+  "name": "Show",
+  "type": "series",
+  "poster": "https://example.com/p.jpg",
+  "removed": false,
+  "temp": false,
+  "_ctime": "2024-01-01T12:00:00.000Z",
+  "_mtime": "2024-06-15T18:30:00.123Z",
+  "state": {
+    "lastWatched": "2024-06-15T18:30:00.123Z",
+    "timeWatched": 0,
+    "timeOffset": 120000,
+    "overallTimeWatched": 0,
+    "timesWatched": 0,
+    "flaggedWatched": 0,
+    "duration": 2400000,
+    "video_id": "tt111:1:2",
+    "watched": null,
+    "noNotif": false
+  }
+}

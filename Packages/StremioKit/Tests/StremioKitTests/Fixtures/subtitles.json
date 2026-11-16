@@ -1,0 +1,7 @@
+{
+  "subtitles": [
+    {"id": "1", "url": "https://subs.example/fr.vtt", "lang": "fr"},
+    {"id": "2", "url": "ftp://bad.example/x.srt", "lang": "en"},
+    {"url": "https://subs.example/en.vtt", "lang": "en"}
+  ]
+}
