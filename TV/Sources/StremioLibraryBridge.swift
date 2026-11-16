@@ -4,11 +4,15 @@ import StremioKit
 enum StremioLibraryBridge {
     /// Construit / met à jour une ligne `libraryItem` à partir de la lecture en cours.
     /// Conserve le titre / poster existants quand l’item joué est incomplet (évite les `tt…` sans affiche).
+    ///
+    /// `episodeIDs` (meta.sortedVideos) permet d’écrire `state.watched` — sans ça, la fiche
+    /// série ne peut pas afficher durablement les coches « vu » (seul `video_id` courant reste).
     static func item(
         from playable: Item,
         positionSeconds: Double,
         durationSeconds: Double,
-        existing: LibraryItem?
+        existing: LibraryItem?,
+        episodeIDs: [String]? = nil
     ) -> LibraryItem {
         let now = FlexibleDate(Date())
         let isSeries = playable.isEpisode || playable.isSeries
@@ -21,12 +25,27 @@ enum StremioLibraryBridge {
         var state = existing?.state ?? LibraryState()
         let durationMs = UInt64(max(0, durationSeconds * 1000))
         var offsetMs = UInt64(max(0, positionSeconds * 1000))
+
+        // Stremio player : nouvel épisode → reset flaggedWatched (sinon isWatched colle sur le suivant).
+        if playable.isEpisode, state.video_id != playable.stremioID {
+            state.flaggedWatched = 0
+            state.timeWatched = 0
+        }
+
         let watched = durationMs > 0 && Double(offsetMs) >= Double(durationMs) * LibraryState.watchedThreshold
         if watched {
             offsetMs = durationMs
             if state.flaggedWatched == 0 {
                 state.flaggedWatched = 1
-                if state.timesWatched == 0 { state.timesWatched = 1 }
+                state.timesWatched = state.timesWatched &+ 1
+            }
+            if playable.isEpisode, let ids = episodeIDs, !ids.isEmpty {
+                state.watched = WatchedBitfield.marking(
+                    videoID: playable.stremioID,
+                    watched: true,
+                    raw: state.watched,
+                    episodeIDs: ids
+                )
             }
         }
         state.timeOffset = offsetMs
@@ -48,6 +67,42 @@ enum StremioLibraryBridge {
             _mtime: now,
             state: state
         )
+    }
+
+    /// Marque un épisode vu / non vu dans la bitfield (menu / fiche), en conservant le reste de l’état.
+    static func markingEpisode(
+        _ playable: Item,
+        watched: Bool,
+        existing: LibraryItem?,
+        episodeIDs: [String]
+    ) -> LibraryItem {
+        let duration = existing?.state.durationSeconds
+            ?? max(1, Double(playable.runTimeTicks ?? 0) / 10_000_000)
+        var row = item(
+            from: playable,
+            positionSeconds: watched ? duration : 0,
+            durationSeconds: duration,
+            existing: existing,
+            episodeIDs: episodeIDs
+        )
+        if playable.isEpisode, !episodeIDs.isEmpty {
+            row.state.watched = WatchedBitfield.marking(
+                videoID: playable.stremioID,
+                watched: watched,
+                raw: existing?.state.watched ?? row.state.watched,
+                episodeIDs: episodeIDs
+            )
+        }
+        if watched {
+            row.state.flaggedWatched = max(1, row.state.flaggedWatched)
+            if row.state.timesWatched == 0 { row.state.timesWatched = 1 }
+            row.state.timeOffset = row.state.duration > 0 ? row.state.duration : row.state.timeOffset
+        } else {
+            row.state.flaggedWatched = 0
+            row.state.timeOffset = 0
+            // Ne pas raz timesWatched global : d’autres épisodes peuvent rester vus.
+        }
+        return row
     }
 
     static func asContinueItem(_ library: LibraryItem) -> Item {
@@ -225,6 +280,9 @@ enum StremioLibraryBridge {
             }
             if let year = tmdb?.year {
                 item.productionYear = year
+            }
+            if let rating = tmdb?.rating, rating > 0 {
+                item.communityRating = rating
             }
         }
         if isWeakName(item.name, id: library._id) {
@@ -582,8 +640,10 @@ enum StremioLibraryBridge {
     ) -> Item {
         var episode = video.asEpisode(series: series)
         var data = UserData()
+        // Source de vérité fiche : bitfield `state.watched` (pas flaggedWatched série).
         var played = index < flags.count && flags[index]
         if let library, library.state.video_id == video.id {
+            // Épisode courant terminé (seuil / flag) — complète la bitfield si pas encore sync.
             if library.state.isWatched { played = true }
             if library.state.timeOffset > 0, !played {
                 data.playbackPositionTicks = Int64(library.state.timeOffset) * 10_000

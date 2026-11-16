@@ -10,6 +10,8 @@ public struct TMDBDisplay: Hashable, Sendable, Codable {
     public var year: Int?
     public var runtimeMinutes: Int?
     public var genres: [String]?
+    /// Note utilisateurs TMDB (`vote_average`), échelle 0–10 — même usage que `Item.communityRating`.
+    public var rating: Double?
 
     public init(
         title: String? = nil,
@@ -19,7 +21,8 @@ public struct TMDBDisplay: Hashable, Sendable, Codable {
         logoURL: URL? = nil,
         year: Int? = nil,
         runtimeMinutes: Int? = nil,
-        genres: [String]? = nil
+        genres: [String]? = nil,
+        rating: Double? = nil
     ) {
         self.title = title
         self.overview = overview
@@ -29,6 +32,7 @@ public struct TMDBDisplay: Hashable, Sendable, Codable {
         self.year = year
         self.runtimeMinutes = runtimeMinutes
         self.genres = genres
+        self.rating = rating
     }
 }
 
@@ -103,7 +107,8 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
                     logoURL: Self.imageURL(images.logos?.first?.file_path, size: "w500"),
                     year: detail.first_air_date.flatMap { Int($0.prefix(4)) },
                     runtimeMinutes: detail.episode_run_time?.first,
-                    genres: detail.genres?.map(\.name)
+                    genres: detail.genres?.map(\.name),
+                    rating: detail.vote_average.flatMap { $0 > 0 ? $0 : nil }
                 )
                 store(key, display)
                 return display
@@ -126,7 +131,8 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
                     logoURL: Self.imageURL(images.logos?.first?.file_path, size: "w500"),
                     year: detail.release_date.flatMap { Int($0.prefix(4)) },
                     runtimeMinutes: detail.runtime,
-                    genres: detail.genres?.map(\.name)
+                    genres: detail.genres?.map(\.name),
+                    rating: detail.vote_average.flatMap { $0 > 0 ? $0 : nil }
                 )
                 store(key, display)
                 return display
@@ -214,6 +220,7 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
         var release_date: String?
         var runtime: Int?
         var genres: [Genre]?
+        var vote_average: Double?
     }
 
     private struct TVDetail: Decodable {
@@ -224,6 +231,7 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
         var first_air_date: String?
         var episode_run_time: [Int]?
         var genres: [Genre]?
+        var vote_average: Double?
     }
 
     private struct ImagesResponse: Decodable {

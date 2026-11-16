@@ -7,7 +7,8 @@ extension StremioMeta {
         var item = Item(id: id, name: tmdb?.title ?? name, type: jellyfinType)
         item.overview = tmdb?.overview ?? description
         item.genres = tmdb?.genres ?? genres
-        item.communityRating = imdbRating.flatMap(Double.init)
+        // Même échelle 0–10 que HeroMeta / facts (★ X.X) : IMDb Stremio, sinon TMDB.
+        item.communityRating = imdbRating.flatMap(Double.init) ?? tmdb?.rating
         item.productionYear = tmdb?.year ?? releaseInfo.flatMap { Int($0.prefix(4)) }
         if let minutes = tmdb?.runtimeMinutes {
             item.runTimeTicks = Int64(minutes) * 600_000_000
