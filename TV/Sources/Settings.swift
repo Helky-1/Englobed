@@ -1,5 +1,6 @@
 import AetherEngineFeatures
 import IPTVKit
+import StremioKit
 import SwiftUI
 
 // Settings that follow the user, kept where the web app keeps them: its synced settings in
@@ -418,6 +419,7 @@ private func languageName(_ code: String) -> String {
 
 struct SettingsView: View {
     @EnvironmentObject private var session: Session
+    @EnvironmentObject private var services: StremioServicesHost
     @EnvironmentObject private var prefs: Preferences
     @State private var chooser: Chooser?
     @State private var picker: MultiChooser?
@@ -730,14 +732,17 @@ struct SettingsView: View {
             section(nil, note: nil) {
                 fact(L("Compte"), "Stremio")
                 fact(L("Signed in as"), session.userEmail ?? session.userName ?? "")
-                fact(L("Addons"), "\(session.services.installed.count)")
-                row(L("Rafraîchir les addons"), value: session.services.addonsLoading ? L("…") : "") {
+                fact(L("Addons"), "\(services.installed.count)/\(services.allAddons.count)")
+                row(L("Refresh addons"), value: services.addonsLoading ? L("…") : "") {
                     Task { await session.refreshAddons() }
                 }
-                if let err = session.services.addonsError {
+                if let err = services.addonsError {
                     note(err)
                 }
-                note(L("L’ordre des addons est celui de votre compte Stremio (lecture seule)."))
+                note(L("Disable or reorder addons on this Apple TV. Refresh reloads the list from your Stremio account; local order and off switches stay here."))
+                ForEach(Array(services.managedAddons.enumerated()), id: \.element.id) { index, addon in
+                    addonManageRow(addon, index: index, total: services.managedAddons.count)
+                }
                 fact(L("TMDB"), tmdbConfigured ? L("Configuré") : L("Non configuré"))
                 row(L("Configurer TMDB (QR)"), value: "") { pairingTMDB = true }
                 if tmdbConfigured {
@@ -956,6 +961,61 @@ struct SettingsView: View {
         let views: ItemsResult? = try? await client.get("/UserViews", ["userId": userId])
         featuredOptions = [(L("Continue watching"), "resume"), (L("Next up"), "next-up")]
             + (views?.items ?? []).filter(isBrowsable).map { ($0.name ?? L("Library"), "view:\($0.id)") }
+    }
+
+    /// Une ligne addon : activer / désactiver + monter / descendre (ordre local).
+    @ViewBuilder
+    private func addonManageRow(_ addon: InstalledAddon, index: Int, total: Int) -> some View {
+        let enabled = AddonLocalPrefs.isEnabled(addon.id)
+        VStack(alignment: .leading, spacing: Theme.px(4)) {
+            HStack(spacing: Theme.px(12)) {
+                VStack(alignment: .leading, spacing: Theme.px(2)) {
+                    Text(addon.manifest.name)
+                        .font(Theme.font(Theme.base, .medium))
+                        .lineLimit(1)
+                    Text(addon.manifest.id)
+                        .font(Theme.font(Theme.sm))
+                        .foregroundStyle(Theme.gray500)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: Theme.px(8))
+                Button {
+                    services.setAddonEnabled(id: addon.id, enabled: !enabled)
+                } label: {
+                    Text(enabled ? L("On") : L("Off"))
+                        .font(Theme.font(Theme.sm, .semibold))
+                        .foregroundStyle(enabled ? Theme.ring : Theme.gray400)
+                        .padding(.horizontal, Theme.px(12))
+                        .padding(.vertical, Theme.px(8))
+                        .background(
+                            Capsule().fill(enabled ? Theme.brand500.opacity(0.2) : Color(white: 40 / 255))
+                        )
+                }
+                .buttonStyle(.plain)
+                Button {
+                    services.moveAddon(id: addon.id, by: -1)
+                } label: {
+                    Image(systemName: "chevron.up")
+                        .font(.system(size: Theme.px(14), weight: .semibold))
+                        .frame(width: Theme.px(36), height: Theme.px(36))
+                }
+                .buttonStyle(.plain)
+                .disabled(index == 0)
+                .opacity(index == 0 ? 0.35 : 1)
+                Button {
+                    services.moveAddon(id: addon.id, by: 1)
+                } label: {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: Theme.px(14), weight: .semibold))
+                        .frame(width: Theme.px(36), height: Theme.px(36))
+                }
+                .buttonStyle(.plain)
+                .disabled(index >= total - 1)
+                .opacity(index >= total - 1 ? 0.35 : 1)
+            }
+            .padding(.horizontal, Theme.px(12))
+            .frame(minHeight: Theme.px(56))
+        }
     }
 
     /// Help under the row before it, in the same card, with no line between.

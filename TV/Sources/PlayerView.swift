@@ -92,6 +92,8 @@ final class PlayerModel: ObservableObject {
     private var stopped = false
     /// Stremio library sync: position/duration in seconds, `immediate` skips debounce.
     var onProgress: ((Double, Double, Bool) -> Void)?
+    /// Next episode when there is no Jellyfin client (Stremio meta videos).
+    var resolveNextEpisode: (() async -> Item?)?
 
     /// The account's track rules with the show's pick, and whether a pick here is remembered.
     let tracks: TrackRules
@@ -294,7 +296,22 @@ final class PlayerModel: ObservableObject {
 
     /// The segments and the next episode, alongside the load.
     private func loadExtras() async {
-        guard !isLive, !request.isTrailer, let userId, let client else { return }
+        guard !isLive, !request.isTrailer else { return }
+        // From a playlist, its next title plays on, in place of a show's next episode.
+        if let next = request.queue.first(where: { $0.playable && $0.locationType != "Virtual" }) {
+            nextEpisode = next
+            return
+        }
+        if let userId, let client {
+            await loadJellyfinExtras(client: client, userId: userId)
+            return
+        }
+        if let resolveNextEpisode {
+            nextEpisode = await resolveNextEpisode()
+        }
+    }
+
+    private func loadJellyfinExtras(client: JellyfinClient, userId: String) async {
         let item = request.item
         // The overview for the pause screen, and the server's chapters and trickplay pictures.
         let found: ItemsResult? = try? await client.get("/Items", ["userId": userId, "Ids": item.id, "Fields": "Overview,Chapters,Trickplay"])
@@ -321,11 +338,6 @@ final class PlayerModel: ObservableObject {
         let marked: SegmentsResult? = try? await client.get("/MediaSegments/\(item.id)", ["userId": userId])
         serverSegments = (marked?.items ?? []).filter { $0.end > $0.start }
         combineSegments()
-        // From a playlist, its next title plays on, in place of a show's next episode.
-        if let next = request.queue.first(where: { $0.playable && $0.locationType != "Virtual" }) {
-            nextEpisode = next
-            return
-        }
         // The episode after this one, as the web app finds it; one not yet out isn't offered.
         guard item.isEpisode, let series = item.seriesId else { return }
         let around: ItemsResult? = try? await client.get("/Shows/\(series)/Episodes", ["userId": userId, "AdjacentTo": item.id])

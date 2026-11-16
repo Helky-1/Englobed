@@ -44,6 +44,9 @@ Signature ensuite avec **Signulous**. Aucun secret dans le dépôt.
 | Voir tout (catalogue paginé `skip`) | OK |
 | Bibliothèque Stremio (rangée Accueil) | OK |
 | Streams HTTP + AetherEngine | OK |
+| Next épisode / bingeGroup (Stremio) | OK |
+| Auto-play première version (Stremio) | OK |
+| Addons : ordre / désactivation locaux | OK |
 | Torrents (infoHash) | Affichés grisés, non lisibles |
 | Sous-titres addons (post-start) | OK |
 | Audio FR préféré, pas de sous-titres par défaut | OK |

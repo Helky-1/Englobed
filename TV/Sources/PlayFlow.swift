@@ -171,8 +171,7 @@ struct PlayFlow: ViewModifier {
         }
     }
 
-    /// The version that was playing, else the first; the list where there's none to play.
-    /// Sur Stremio : si la dernière source a expiré / n’est plus dans la liste, ouvrir le choix.
+    /// The version that was playing, else the first when auto-play / Play straight; else the list.
     private func playStraight(_ choice: VersionChoice) async {
         finding = choice.item
         defer { finding = nil }
@@ -187,9 +186,11 @@ struct PlayFlow: ViewModifier {
                 type: type, id: id, addons: session.services.installed
             ).filter(\.isPlayableOnTV)
             let sources = options.map { $0.asMediaSource() }
-            // Reprendre : seulement si la dernière source est encore présente ; sinon liste.
+            // Reprendre la dernière version si elle est encore là ; sinon première si auto-play / Play straight.
             let last = (choice.startMs ?? 0) > 0 ? LastVersions.find(choice.item.id, in: sources) : nil
-            guard let source = last else {
+            let source = last
+                ?? ((prefs.autoPlayFirst || choice.mode == .straight) ? sources.first : nil)
+            guard let source else {
                 self.choice = VersionChoice(item: choice.item, startMs: choice.startMs, mode: .list)
                 return
             }

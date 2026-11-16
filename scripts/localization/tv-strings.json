@@ -2976,6 +2976,12 @@
       "ro": "Culori și fundal",
       "tr": "Renkler ve arka plan",
       "zh-Hans": "颜色和背景"
+    },
+    "Refresh addons": {
+      "fr": "Rafraîchir les addons"
+    },
+    "Disable or reorder addons on this Apple TV. Refresh reloads the list from your Stremio account; local order and off switches stay here.": {
+      "fr": "Désactivez ou réordonnez les addons sur cette Apple TV. Rafraîchir recharge la liste depuis votre compte Stremio ; l’ordre et les coupures restent ici."
     }
   },
   "plurals": {

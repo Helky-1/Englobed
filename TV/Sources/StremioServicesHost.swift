@@ -15,7 +15,10 @@ final class StremioServicesHost: ObservableObject {
     private(set) var library: LiveLibrarySyncService!
     private(set) var tmdb: LiveTMDBService!
 
-    @Published var installed: [InstalledAddon] = []
+    /// Collection Stremio brute (compte), avant filtre / ordre local.
+    @Published private(set) var allAddons: [InstalledAddon] = []
+    /// Addons actifs dans l’ordre local — catalogues, streams, sous-titres.
+    @Published private(set) var installed: [InstalledAddon] = []
     @Published private(set) var addonsLoading = false
     @Published private(set) var addonsError: String?
 
@@ -40,12 +43,45 @@ final class StremioServicesHost: ObservableObject {
         addonsError = nil
         defer { addonsLoading = false }
         do {
-            installed = try await addons.refreshAddons(authKey: authKey)
-            AppLog.info("addons", "loaded \(installed.count) addon(s)")
+            let fetched = try await addons.refreshAddons(authKey: authKey)
+            adopt(fetched)
+            AppLog.info("addons", "loaded \(allAddons.count) addon(s), \(installed.count) active")
         } catch {
-            installed = addons.cachedAddons()
+            adopt(addons.cachedAddons())
             addonsError = error.localizedDescription
             AppLog.warn("addons", error.localizedDescription)
         }
+    }
+
+    func clearAddons() {
+        allAddons = []
+        installed = []
+        addonsError = nil
+    }
+
+    /// Liste affichée dans Réglages (ordre local, y compris désactivés).
+    var managedAddons: [InstalledAddon] {
+        AddonLocalPrefs.ordered(allAddons)
+    }
+
+    func setAddonEnabled(id: String, enabled: Bool) {
+        AddonLocalPrefs.setEnabled(id, enabled: enabled)
+        reapplyLocalLayout()
+    }
+
+    func moveAddon(id: String, by delta: Int) {
+        AddonLocalPrefs.move(id, by: delta, among: allAddons)
+        reapplyLocalLayout()
+    }
+
+    private func adopt(_ fetched: [InstalledAddon]) {
+        AddonLocalPrefs.sync(with: fetched)
+        allAddons = fetched
+        reapplyLocalLayout()
+    }
+
+    private func reapplyLocalLayout() {
+        installed = AddonLocalPrefs.active(from: allAddons)
+        objectWillChange.send()
     }
 }

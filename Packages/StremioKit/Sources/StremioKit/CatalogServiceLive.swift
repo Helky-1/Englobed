@@ -112,20 +112,17 @@ public final class LiveMetaService: MetaService, @unchecked Sendable {
     }
 
     public func clearCache() {
-        lock.lock()
-        memory.removeAll()
-        lock.unlock()
+        lock.withLock { memory.removeAll() }
     }
 
     public func meta(type: String, id: String, addons: [InstalledAddon]) async throws -> StremioMeta {
         let key = "\(type):\(id)"
-        lock.lock()
-        if let hit = memory[key], Date().timeIntervalSince(hit.at) < ttl {
-            let meta = hit.meta
-            lock.unlock()
-            return meta
+        if let cached = lock.withLock({ () -> StremioMeta? in
+            guard let hit = memory[key], Date().timeIntervalSince(hit.at) < ttl else { return nil }
+            return hit.meta
+        }) {
+            return cached
         }
-        lock.unlock()
 
         for addon in addons where addon.manifest.supports(resource: "meta", type: type, id: id) {
             guard let url = AddonURLBuilder.meta(base: addon.baseURL, type: type, id: id) else { continue }
@@ -136,9 +133,7 @@ public final class LiveMetaService: MetaService, @unchecked Sendable {
                 let status = (response as? HTTPURLResponse)?.statusCode ?? 0
                 guard (200..<300).contains(status) else { continue }
                 let meta = try JSONDecoder().decode(MetaResponse.self, from: data).meta
-                lock.lock()
-                memory[key] = (meta, Date())
-                lock.unlock()
+                lock.withLock { memory[key] = (meta, Date()) }
                 return meta
             } catch {
                 continue

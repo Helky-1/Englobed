@@ -466,9 +466,9 @@
 "Se déconnecter" = "Se déconnecter";
 "Compte" = "Compte";
 "Addons" = "Addons";
-"Rafraîchir les addons" = "Rafraîchir les addons";
+"Refresh addons" = "Rafraîchir les addons";
 "…" = "…";
-"L’ordre des addons est celui de votre compte Stremio (lecture seule)." = "L’ordre des addons est celui de votre compte Stremio (lecture seule).";
+"Disable or reorder addons on this Apple TV. Refresh reloads the list from your Stremio account; local order and off switches stay here." = "Désactivez ou réordonnez les addons sur cette Apple TV. Rafraîchir recharge la liste depuis votre compte Stremio ; l’ordre et les coupures restent ici.";
 "Connectez-vous à Stremio pour voir vos catalogues." = "Connectez-vous à Stremio pour voir vos catalogues.";
 "Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez." = "Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez.";
 "Torrent : non lisible sur Apple TV" = "Torrent : non lisible sur Apple TV";

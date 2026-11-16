@@ -3,13 +3,14 @@ import Foundation
 /// ISO-8601 with fractional seconds on write; on read also plain ISO or epoch numbers
 /// (ms if > 1e12, else seconds) — annexe A.7.
 public enum StremioISO8601 {
-    private static let withFraction: ISO8601DateFormatter = {
+    // Configured once, never mutated afterward; `ISO8601DateFormatter` is not Sendable.
+    nonisolated(unsafe) private static let withFraction: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return f
     }()
 
-    private static let plain: ISO8601DateFormatter = {
+    nonisolated(unsafe) private static let plain: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime]
         return f

@@ -19,9 +19,7 @@ public final class LiveAddonRepository: AddonRepository, @unchecked Sendable {
     }
 
     public func cachedAddons() -> [InstalledAddon] {
-        lock.lock()
-        defer { lock.unlock() }
-        return cache
+        lock.withLock { cache }
     }
 
     public func refreshAddons(authKey: String) async throws -> [InstalledAddon] {
@@ -54,9 +52,7 @@ public final class LiveAddonRepository: AddonRepository, @unchecked Sendable {
 
         let byBase = Dictionary(uniqueKeysWithValues: installed.map { ($0.baseURL.lowercased(), $0) })
         let ordered = uniqueBases.compactMap { byBase[$0.base.lowercased()] }
-        lock.lock()
-        cache = ordered
-        lock.unlock()
+        lock.withLock { cache = ordered }
         return ordered
     }
 

@@ -65,7 +65,7 @@ final class Session: ObservableObject {
         userName = nil
         userId = nil
         client = nil
-        services.installed = []
+        services.clearAddons()
         services.metas.clearCache()
         Keychain.delete(Keys.authKey)
         defaults.removeObject(forKey: Keys.email)

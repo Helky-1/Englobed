@@ -1,10 +1,6 @@
 name: Build IPA
 
 on:
-  push:
-    branches: [main]
-    tags: ["v*"]
-  pull_request:
   workflow_dispatch:
     inputs:
       bundle_id:

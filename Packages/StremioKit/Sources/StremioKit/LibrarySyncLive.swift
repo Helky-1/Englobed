@@ -31,26 +31,24 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
     }
 
     public func continueWatching() -> [LibraryItem] {
-        lock.lock()
-        defer { lock.unlock() }
-        return local.values
-            .filter { !$0.removed && !$0.state.isWatched && $0.state.timeOffset > 0 }
-            .sorted { ($0.state.lastWatched?.date ?? $0._mtime.date) > ($1.state.lastWatched?.date ?? $1._mtime.date) }
+        lock.withLock {
+            local.values
+                .filter { !$0.removed && !$0.state.isWatched && $0.state.timeOffset > 0 }
+                .sorted { ($0.state.lastWatched?.date ?? $0._mtime.date) > ($1.state.lastWatched?.date ?? $1._mtime.date) }
+        }
     }
 
     /// Entrées bibliothèque (cœur / favoris Stremio), hors lignes retirées.
     public func libraryBoard() -> [LibraryItem] {
-        lock.lock()
-        defer { lock.unlock() }
-        return local.values
-            .filter { !$0.removed }
-            .sorted { ($0.state.lastWatched?.date ?? $0._mtime.date) > ($1.state.lastWatched?.date ?? $1._mtime.date) }
+        lock.withLock {
+            local.values
+                .filter { !$0.removed }
+                .sorted { ($0.state.lastWatched?.date ?? $0._mtime.date) > ($1.state.lastWatched?.date ?? $1._mtime.date) }
+        }
     }
 
     public func item(id: String) -> LibraryItem? {
-        lock.lock()
-        defer { lock.unlock() }
-        return local[id]
+        lock.withLock { local[id] }
     }
 
     public func pull(force: Bool) async throws -> [LibraryItem] {
@@ -81,11 +79,11 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
         guard result.success else {
             throw StremioAPIError(message: "Échec de synchronisation de la bibliothèque")
         }
-        lock.lock()
-        for item in changes {
-            local[item._id] = item
+        lock.withLock {
+            for item in changes {
+                local[item._id] = item
+            }
         }
-        lock.unlock()
         saveDisk()
     }
 
@@ -156,23 +154,23 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
         )
 
         var toPush: [LibraryItem] = []
-        lock.lock()
-        for remoteItem in remote {
-            switch LibraryMerge.resolve(local: local[remoteItem._id], remote: remoteItem) {
-            case .takeRemote(let item):
-                if item.removed {
-                    local.removeValue(forKey: item._id)
-                } else {
-                    local[item._id] = item
+        lock.withLock {
+            for remoteItem in remote {
+                switch LibraryMerge.resolve(local: local[remoteItem._id], remote: remoteItem) {
+                case .takeRemote(let item):
+                    if item.removed {
+                        local.removeValue(forKey: item._id)
+                    } else {
+                        local[item._id] = item
+                    }
+                case .pushLocal:
+                    if let localItem = local[remoteItem._id] { toPush.append(localItem) }
+                case .keepLocal:
+                    break
                 }
-            case .pushLocal:
-                if let localItem = local[remoteItem._id] { toPush.append(localItem) }
-            case .keepLocal:
-                break
             }
+            lastFullPull = Date()
         }
-        lastFullPull = Date()
-        lock.unlock()
         saveDisk()
         if !toPush.isEmpty {
             try? await push(toPush)
@@ -181,9 +179,7 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
     }
 
     private func upsertLocal(_ item: LibraryItem) {
-        lock.lock()
-        local[item._id] = item
-        lock.unlock()
+        lock.withLock { local[item._id] = item }
         saveDisk()
     }
 
@@ -192,9 +188,7 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
         debounceTasks[id] = Task { [weak self] in
             try? await Task.sleep(for: .seconds(self?.debounceDelay ?? 2))
             guard !Task.isCancelled, let self else { return }
-            self.lock.lock()
-            let item = self.local[id]
-            self.lock.unlock()
+            let item = self.lock.withLock { self.local[id] }
             guard let item else { return }
             try? await self.push([item])
         }
@@ -209,16 +203,14 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
         guard let cacheURL, let data = try? Data(contentsOf: cacheURL),
               let items = try? JSONDecoder().decode([LibraryItem].self, from: data)
         else { return }
-        lock.lock()
-        local = Dictionary(uniqueKeysWithValues: items.map { ($0._id, $0) })
-        lock.unlock()
+        lock.withLock {
+            local = Dictionary(uniqueKeysWithValues: items.map { ($0._id, $0) })
+        }
     }
 
     private func saveDisk() {
         guard let cacheURL else { return }
-        lock.lock()
-        let items = Array(local.values)
-        lock.unlock()
+        let items = lock.withLock { Array(local.values) }
         if let data = try? JSONEncoder().encode(items) {
             try? data.write(to: cacheURL, options: .atomic)
         }

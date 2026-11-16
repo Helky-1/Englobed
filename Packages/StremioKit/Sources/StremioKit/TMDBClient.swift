@@ -152,26 +152,19 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
     // MARK: - Cache / HTTP
 
     private func cached(_ key: String) -> TMDBDisplay? {
-        lock.lock()
-        if let hit = memory[key] {
-            lock.unlock()
+        if let hit = lock.withLock({ memory[key] }) {
             return hit
         }
-        lock.unlock()
         guard let file = diskFile(key),
               let data = try? Data(contentsOf: file),
               let display = try? JSONDecoder().decode(TMDBDisplay.self, from: data)
         else { return nil }
-        lock.lock()
-        memory[key] = display
-        lock.unlock()
+        lock.withLock { memory[key] = display }
         return display
     }
 
     private func store(_ key: String, _ display: TMDBDisplay) {
-        lock.lock()
-        memory[key] = display
-        lock.unlock()
+        lock.withLock { memory[key] = display }
         if let file = diskFile(key), let data = try? JSONEncoder().encode(display) {
             try? data.write(to: file, options: .atomic)
         }

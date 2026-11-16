@@ -68,6 +68,25 @@ extension Item {
     var stremioID: String { aiostreams?.sharedId ?? id }
 }
 
+/// Épisode suivant via la meta Stremio (vidéos triées), pour l’offre « next » du lecteur.
+@MainActor
+func stremioNextEpisode(after item: Item, session: Session, markUnaired: Bool) async -> Item? {
+    guard item.isEpisode else { return nil }
+    let seriesID = item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID)
+    let addons = session.services.installed
+    guard !addons.isEmpty,
+          let meta = try? await session.services.metas.meta(type: "series", id: seriesID, addons: addons)
+    else { return nil }
+    let videos = meta.sortedVideos
+    let currentID = item.stremioID
+    guard let at = videos.firstIndex(where: { $0.id == currentID || $0.id == item.id }) else { return nil }
+    for video in videos.suffix(from: at + 1) {
+        if markUnaired, let airs = parseDate(video.released), airs > Date() { return nil }
+        return video.asEpisode(series: meta)
+    }
+    return nil
+}
+
 extension JellyfinClient {
     /// Affiches / fonds : URLs absolues stockées dans les tags quand la source est Stremio.
     func stremioImageURL(_ item: Item, poster: Bool) -> URL? {

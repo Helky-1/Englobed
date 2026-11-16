@@ -89,6 +89,7 @@ struct PlayerScreen: View {
         if session.authKey != nil, !request.isTrailer {
             let item = request.item
             let library = session.services.library
+            let markUnaired = prefs.markUnaired
             player.onProgress = { position, duration, immediate in
                 Task { @MainActor in
                     let seriesKey = item.isEpisode
@@ -103,6 +104,9 @@ struct PlayerScreen: View {
                     )
                     await library.recordProgress(item: row, debounce: !immediate)
                 }
+            }
+            player.resolveNextEpisode = { [session] in
+                await stremioNextEpisode(after: item, session: session, markUnaired: markUnaired)
             }
         }
         model = player
@@ -125,7 +129,12 @@ struct PlayerScreen: View {
     /// Plays the next episode here, in the version that carries on from this one: the same binge
     /// group, else the only or first one where allowed. Without one, its versions are listed.
     private func playOn(_ next: Item) async {
-        guard finding == nil, let current = model, let client = session.client, let userId = session.userId else { return }
+        guard finding == nil, let current = model else { return }
+        if session.authKey != nil {
+            await playOnStremio(next, from: current)
+            return
+        }
+        guard let client = session.client, let userId = session.userId else { return }
         finding = next
         defer { finding = nil }
         let info = try? await client.playbackInfo(userId: userId, itemId: next.id)
@@ -152,6 +161,34 @@ struct PlayerScreen: View {
         // From a playlist, the rest of it carries on after.
         let rest = Array(current.request.queue.drop { $0.id != next.id }.dropFirst())
         await start(PlayRequest(item: next, source: chosen, playSessionId: playSession, startMs: startMs, queue: rest))
+    }
+
+    /// Même logique bingeGroup / fallback, avec les streams des addons Stremio.
+    private func playOnStremio(_ next: Item, from current: PlayerModel) async {
+        finding = next
+        defer { finding = nil }
+        if session.services.installed.isEmpty {
+            await session.refreshAddons()
+        }
+        let type = next.isEpisode ? "series" : next.stremioType
+        let id = next.stremioID
+        let options = await session.services.streams.collect(
+            type: type, id: id, addons: session.services.installed
+        ).filter(\.isPlayableOnTV)
+        let sources = options.map { $0.asMediaSource() }
+        let group = current.request.source.aiostreams?.bingeGroup
+        let carried = group.flatMap { group in sources.first { $0.aiostreams?.bingeGroup == group } }
+            ?? (sources.count == 1 || prefs.nextFallbackFirst ? sources.first : nil)
+        guard let source = carried else {
+            listVersions(next)
+            finish()
+            return
+        }
+        LastVersions.set(next.id, source)
+        current.stop()
+        let startMs = next.userData?.played == true ? nil : next.resumeMs
+        let rest = Array(current.request.queue.drop { $0.id != next.id }.dropFirst())
+        await start(PlayRequest(item: next, source: source, playSessionId: nil, startMs: startMs, queue: rest))
     }
 
     private func finish() {
