@@ -90,6 +90,8 @@ final class PlayerModel: ObservableObject {
     private var progressTimer: Timer?
     private var reported = false
     private var stopped = false
+    /// Stremio library sync: position/duration in seconds, `immediate` skips debounce.
+    var onProgress: ((Double, Double, Bool) -> Void)?
 
     /// The account's track rules with the show's pick, and whether a pick here is remembered.
     let tracks: TrackRules
@@ -255,8 +257,12 @@ final class PlayerModel: ObservableObject {
                 }
                 self.preferFrenchAudioIfAvailable()
                 self.report("/Sessions/Playing")
-                self.progressTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.report("/Sessions/Playing/Progress", event: "TimeUpdate") }
+                self.emitProgress(immediate: false)
+                self.progressTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+                    MainActor.assumeIsolated {
+                        self?.report("/Sessions/Playing/Progress", event: "TimeUpdate")
+                        self?.emitProgress(immediate: false)
+                    }
                 }
             } catch is CancellationError {
             } catch {
@@ -748,6 +754,11 @@ final class PlayerModel: ObservableObject {
         Task { await client.fire(path, body: payload) }
     }
 
+    private func emitProgress(immediate: Bool) {
+        guard !request.isTrailer, !isLive else { return }
+        onProgress?(position, duration, immediate)
+    }
+
     /// Saves the position on the server and hands the screen back to the app.
     func stop() {
         guard !stopped else { return }
@@ -756,6 +767,7 @@ final class PlayerModel: ObservableObject {
         party = nil
         progressTimer?.invalidate()
         loadTask?.cancel()
+        emitProgress(immediate: true)
         if reported, let client {
             let payload = body()
             Task { await client.fire("/Sessions/Playing/Stopped", body: payload) }

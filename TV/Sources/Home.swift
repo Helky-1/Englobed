@@ -202,7 +202,13 @@ struct HomeView: View {
             return
         }
         let catalog = LiveCatalogService()
-        let rows = await catalog.homeRows(addons: addons)
+        async let catalogRows = catalog.homeRows(addons: addons)
+        let continuing = (try? await session.services.library.pull(force: false)) ?? session.services.library.continueWatching()
+        let resumeItems = continuing.map(StremioLibraryBridge.asContinueItem)
+        if resumeItems != resume { resume = resumeItems }
+        saveTopShelfStremio(resumeItems)
+
+        let rows = await catalogRows
         let homeRows = rows.map { row in
             HomeRow(
                 id: row.id,
@@ -212,13 +218,32 @@ struct HomeView: View {
             )
         }
         if !sameRows(homeRows, libraries) { libraries = homeRows }
-        let picks = homeRows.flatMap(\.items).prefix(heroMax).map { $0 }
-        if hero.isEmpty || picks.map(\.id) != hero.map(\.id) { hero = Array(picks) }
-        // Continuer à regarder / Top Shelf : étape 1g (library sync).
+        let picks = (resumeItems + homeRows.flatMap(\.items)).prefix(heroMax).map { $0 }
+        var seen = Set<String>()
+        let uniquePicks = picks.filter { seen.insert($0.id).inserted }
+        if hero.isEmpty || uniquePicks.map(\.id) != hero.map(\.id) { hero = Array(uniquePicks) }
         channels = []
         upcoming = []
-        resume = []
         nextUp = []
+    }
+
+    private func saveTopShelfStremio(_ items: [Item]) {
+        let entries = items.prefix(12).map { item in
+            let title = item.isEpisode
+                ? [item.seriesName, item.episodeCode].compactMap { $0 }.joined(separator: " · ")
+                : item.name ?? ""
+            let progress = item.userData?.playedPercentage.map { $0 / 100 }
+            return TopShelfStore.Entry(
+                id: item.id,
+                title: title,
+                image: ArtURL.still(item, client: nil, height: 540),
+                progress: progress.flatMap { $0 > 0 ? $0 : nil }
+            )
+        }
+        TopShelfStore.save(.init(sections: [
+            .init(title: L("Continue watching"), entries: Array(entries)),
+        ]))
+        TVTopShelfContentProvider.topShelfContentDidChange()
     }
 
     /// Continue watching and Next up, for the Apple TV's home screen (Top Shelf).

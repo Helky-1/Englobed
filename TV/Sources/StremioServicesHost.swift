@@ -12,6 +12,7 @@ final class StremioServicesHost: ObservableObject {
     let metas: LiveMetaService
     let streams: LiveStreamService
     let subtitles: LiveSubtitleService
+    private(set) var library: LiveLibrarySyncService!
 
     @Published var installed: [InstalledAddon] = []
     @Published private(set) var addonsLoading = false
@@ -19,7 +20,8 @@ final class StremioServicesHost: ObservableObject {
 
     init(
         auth: any StremioAuthService = LiveStremioAuthService(),
-        http: StremioHTTPClient = StremioHTTPClient()
+        http: StremioHTTPClient = StremioHTTPClient(),
+        authKeyProvider: @escaping @Sendable () -> String? = { Keychain.read("stremio.authKey") }
     ) {
         self.auth = auth
         self.http = http
@@ -28,6 +30,7 @@ final class StremioServicesHost: ObservableObject {
         self.metas = LiveMetaService()
         self.streams = LiveStreamService()
         self.subtitles = LiveSubtitleService()
+        self.library = LiveLibrarySyncService(client: http, authKeyProvider: authKeyProvider)
     }
 
     func refreshAddons(authKey: String) async {

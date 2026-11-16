@@ -1,4 +1,5 @@
 import AetherEngineFeatures
+import StremioKit
 import SwiftUI
 
 // The web app's player as a TV shows it: the title over the top, a purple progress bar with
@@ -87,6 +88,29 @@ struct PlayerScreen: View {
             rules: prefs.playerRules
         )
         player.scrubPreviews = prefs.seekPreviews
+        if session.authKey != nil, !request.isTrailer {
+            let item = request.item
+            let library = session.services.library
+            player.onProgress = { position, duration, immediate in
+                Task { @MainActor in
+                    let existing = library.continueWatching().first {
+                        $0._id == (item.seriesId ?? item.stremioID) || $0.state.video_id == item.stremioID
+                    }
+                    // Also look up by series id for episodes.
+                    let seriesKey = item.isEpisode
+                        ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
+                        : item.stremioID
+                    let known = existing ?? library.continueWatching().first { $0._id == seriesKey }
+                    let row = StremioLibraryBridge.item(
+                        from: item,
+                        positionSeconds: position,
+                        durationSeconds: duration,
+                        existing: known
+                    )
+                    await library.recordProgress(item: row, debounce: !immediate)
+                }
+            }
+        }
         model = player
         player.start()
         // Sous-titres addons en arrière-plan après le démarrage (timeout 2,5 s / addon).
