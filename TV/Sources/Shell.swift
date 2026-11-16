@@ -87,6 +87,9 @@ struct MainView: View {
                 path.append(route)
                 paths[place] = path
             })
+            .environment(\.openRootRoute, { route in
+                paths[place] = NavigationPath([route])
+            })
             .environment(\.playItem, { item, mode in
                 Task { choice = await playChoice(for: item, session: session, mode: mode) }
             })

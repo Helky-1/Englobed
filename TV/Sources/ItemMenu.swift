@@ -14,6 +14,10 @@ private struct OpenRouteKey: EnvironmentKey {
     static let defaultValue: (Route) -> Void = { _ in }
 }
 
+private struct OpenRootRouteKey: EnvironmentKey {
+    static let defaultValue: (Route) -> Void = { _ in }
+}
+
 extension EnvironmentValues {
     var playItem: (Item, PlayMode) -> Void {
         get { self[PlayItemKey.self] }
@@ -23,6 +27,12 @@ extension EnvironmentValues {
     var openRoute: (Route) -> Void {
         get { self[OpenRouteKey.self] }
         set { self[OpenRouteKey.self] = newValue }
+    }
+
+    /// Remplace la pile de navigation par une seule route (ex. retour fiche série).
+    var openRootRoute: (Route) -> Void {
+        get { self[OpenRootRouteKey.self] }
+        set { self[OpenRootRouteKey.self] = newValue }
     }
 }
 

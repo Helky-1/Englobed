@@ -241,7 +241,7 @@ private struct PlayerChrome: View {
 
     @EnvironmentObject private var session: Session
     @EnvironmentObject private var prefs: Preferences
-    @Environment(\.openRoute) private var openRoute
+    @Environment(\.openRootRoute) private var openRootRoute
     /// The segment a skip button is offered for.
     @State private var offer: MediaSegment?
     /// The first seconds of an offered segment, when its button shows over hidden controls.
@@ -877,14 +877,14 @@ private struct PlayerChrome: View {
         }
     }
 
-    /// Ferme vers la fiche série (ou la série du queue) après la fin d’un épisode.
+    /// Ferme vers la fiche série après la fin d’un épisode (remplace la pile, pas d’empilement).
     private func returnToSeriesDetail() {
         let item = model.request.item
         guard item.isEpisode else { return }
         let seriesId = item.seriesId
             ?? (session.authKey != nil ? StremioMeta.seriesID(fromEpisodeID: item.stremioID) : nil)
         guard let seriesId, !seriesId.isEmpty else { return }
-        openRoute(.item(Item(id: seriesId, name: item.seriesName, type: "Series")))
+        openRootRoute(.item(Item(id: seriesId, name: item.seriesName, type: "Series")))
     }
 
     /// Moves on to the next episode; by itself, after a run of them, it asks first.
