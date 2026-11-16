@@ -62,11 +62,12 @@ struct PlayerScreen: View {
     }
 
     private func start(_ request: PlayRequest) async {
-        guard let client = session.client else { return }
         // A title in Picture in Picture gives way to this one.
         TVPictureInPicture.shared.stop()
-        // The show's pick, as the web app keeps it, over the account's rules.
-        if let userId = session.userId { await ShowPicks.shared.load(client: client, userId: userId) }
+        let client = session.client
+        if let client, let userId = session.userId {
+            await ShowPicks.shared.load(client: client, userId: userId)
+        }
         let base = prefs.trackRules(audioLanguages: request.audioLanguages)
         let tracks = request.isTrailer ? base
             : ShowPicks.shared.rules(base, for: request.item, rememberAudio: prefs.rememberAudio, rememberSubtitles: prefs.rememberSubtitles)
@@ -88,6 +89,19 @@ struct PlayerScreen: View {
         player.scrubPreviews = prefs.seekPreviews
         model = player
         player.start()
+        // Sous-titres addons en arrière-plan après le démarrage (timeout 2,5 s / addon).
+        if session.authKey != nil, !request.isTrailer {
+            Task { await loadStremioSubtitles(into: player, for: request.item) }
+        }
+    }
+
+    private func loadStremioSubtitles(into player: PlayerModel, for item: Item) async {
+        let type = item.isEpisode ? "series" : item.stremioType
+        let id = item.stremioID
+        let subs = await session.services.subtitles.subtitles(
+            type: type, id: id, addons: session.services.installed
+        )
+        player.addStremioSubtitles(subs)
     }
 
     /// Plays the next episode here, in the version that carries on from this one: the same binge
@@ -429,12 +443,15 @@ private struct PlayerChrome: View {
         .onChange(of: focus) { _, _ in if shown { wake() } }
         // The subtitles rise over the controls while they show, and settle back as they hide.
         .onChange(of: shown) { _, shown in model.liftSubtitles(shown ? liftShare : 0) }
-        // At the end, the next episode plays on where Jellyfin's autoplay is on.
+        // Fin d’épisode : retour à la fiche (pas de lecture auto du suivant — spécif. EnglobeD).
         .onChange(of: model.finished) { _, done in
             guard done else { return }
-            // In a watch party, the group moves on to its next title, or stops.
             if let entry = model.request.partyEntry, model.party != nil {
                 WatchParty.shared.request(["type": "NextItem", "playlistItemId": entry])
+                return
+            }
+            if session.authKey != nil {
+                close()
                 return
             }
             if model.nextEpisode != nil && prefs.autoplayNext { playOn(auto: true) } else { close() }

@@ -1,6 +1,7 @@
 import AetherEngineFeatures
 import AVKit
 import Combine
+import StremioKit
 import SwiftUI
 
 /// One engine for the app's life, as AetherEngine is built to be reused across titles.
@@ -83,7 +84,7 @@ final class PlayerModel: ObservableObject {
     let request: PlayRequest
     /// A channel or another source with no end: played at its live edge, with no seeking.
     let isLive: Bool
-    private let client: JellyfinClient
+    private let client: JellyfinClient?
     private var bag = Set<AnyCancellable>()
     private var loadTask: Task<Void, Never>?
     private var progressTimer: Timer?
@@ -109,7 +110,7 @@ final class PlayerModel: ObservableObject {
     private var serverSegments: [MediaSegment] = []
     private let userId: String?
 
-    init(request: PlayRequest, client: JellyfinClient, tracks: TrackRules = TrackRules(), baseTracks: TrackRules = TrackRules(),
+    init(request: PlayRequest, client: JellyfinClient? = nil, tracks: TrackRules = TrackRules(), baseTracks: TrackRules = TrackRules(),
          remember: (audio: Bool, subtitles: Bool) = (true, true), audioShaping: AudioShaping = AudioShaping(),
          audioDelay: Double = 0,
          liveDisplay: (rate: Bool, range: Bool) = (true, true),
@@ -189,7 +190,9 @@ final class PlayerModel: ObservableObject {
 
     func start() {
         guard loadTask == nil else { return }
-        guard let url = client.streamURL(itemId: request.item.id, source: request.source) else {
+        let resolved = client?.streamURL(itemId: request.item.id, source: request.source)
+            ?? request.source.path.flatMap(URL.init(string:))
+        guard let url = resolved, let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
             failure = L("This version has no address to play.")
             return
         }
@@ -200,27 +203,19 @@ final class PlayerModel: ObservableObject {
         // Serves Dolby Vision profile 8 as profile 5 on a TV without Dolby Vision; ignored on one with it.
         options.forceDolbyVisionOnNonDVDisplay = true
         options.externalSubtitles = serverSubtitles()
-        // The tracks the web app would start with: the account's languages and track types, with
-        // the show's pick first. Where the server describes the version's streams, the pick is made
-        // here; otherwise the engine matches the languages itself.
+        // Prefer French audio when present; no default subtitle (annexe A.6 / spec EnglobeD).
         let streams = request.source.mediaStreams ?? []
-        options.preferredAudioLanguages = tracks.audioLanguages
+        var audioLangs = tracks.audioLanguages
+        if !audioLangs.contains(where: { $0.lowercased().hasPrefix("fr") }) {
+            audioLangs = ["fra", "fr", "fre"] + audioLangs
+        }
+        options.preferredAudioLanguages = audioLangs
         let audio = tracks.audioStream(in: streams)
         audioStreamIndex = audio?.index.map(Int32.init)
-        let heard = (audio ?? streams.first { $0.type == "Audio" && $0.isDefault == true }
-                     ?? streams.first { $0.type == "Audio" })?.language
-        if streams.contains(where: { $0.type == "Subtitle" }) {
-            options.preferredSubtitleLanguages = []
-            if let subtitle = tracks.subtitleStream(in: streams, audioLanguage: heard), let index = subtitle.index {
-                let external = serverStreams()
-                options.initialSubtitleTrackID = subtitle.isExternal == true
-                    ? external.firstIndex(of: subtitle).map { AetherEngine.externalSubtitleTrackIDBase + $0 }
-                    : index
-                options.preferredSubtitleLanguages = subtitle.language.map { [$0] } ?? []
-            }
-        } else {
-            options.preferredSubtitleLanguages = ["None", "OnlyForced"].contains(tracks.subtitleMode) ? [] : tracks.subtitleLanguages
-        }
+        // Aucun sous-titre par défaut.
+        options.preferredSubtitleLanguages = []
+        options.initialSubtitleTrackID = nil
+        _ = streams
         // Sound shaped as the Apple TV's settings ask, and its usual delay.
         options.audioShaping = audioShaping
         options.audioDelaySeconds = defaultAudioDelay
@@ -258,6 +253,7 @@ final class PlayerModel: ObservableObject {
                 } else {
                     self.engine.play()
                 }
+                self.preferFrenchAudioIfAvailable()
                 self.report("/Sessions/Playing")
                 self.progressTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
                     MainActor.assumeIsolated { self?.report("/Sessions/Playing/Progress", event: "TimeUpdate") }
@@ -270,9 +266,29 @@ final class PlayerModel: ObservableObject {
         }
     }
 
+    /// Présélectionne l’audio français s’il existe, sinon laisse la piste par défaut du flux.
+    func preferFrenchAudioIfAvailable() {
+        let french = audioTracks.first { track in
+            let code = (track.language ?? "").lowercased()
+            return code.hasPrefix("fr") || code == "fre" || code == "fra"
+        }
+        if let french {
+            engine.selectAudioTrack(french.id)
+        }
+    }
+
+    /// Ajoute des sous-titres externes après le démarrage (ne retarde pas la lecture).
+    func addStremioSubtitles(_ subs: [StremioKit.StremioSubtitle]) {
+        for (index, sub) in subs.enumerated() {
+            guard let url = URL(string: sub.url) else { continue }
+            let title = [sub.lang, "Stremio"].compactMap { $0 }.joined(separator: " · ")
+            engine.addExternalSubtitleTrack(url: url, title: title.isEmpty ? "Sub \(index + 1)" : title, language: sub.lang)
+        }
+    }
+
     /// The segments and the next episode, alongside the load.
     private func loadExtras() async {
-        guard !isLive, !request.isTrailer, let userId else { return }
+        guard !isLive, !request.isTrailer, let userId, let client else { return }
         let item = request.item
         // The overview for the pause screen, and the server's chapters and trickplay pictures.
         let found: ItemsResult? = try? await client.get("/Items", ["userId": userId, "Ids": item.id, "Fields": "Overview,Chapters,Trickplay"])
@@ -388,10 +404,14 @@ final class PlayerModel: ObservableObject {
         segments = combined.sorted { $0.start < $1.start }
     }
 
-    /// Anime by the web app's test: an anime database id on the title, its season or its show. A
-    /// season can carry them from the server's anime database when its show has none.
+    /// Anime by genres/tags/ids on the item, or (Jellyfin) provider ids on related items.
     private func isAnime() async -> Bool {
-        guard !isLive, let userId else { return false }
+        guard !isLive else { return false }
+        if request.item.hasAnimeIds { return true }
+        // Ids Stremio kitsu/mal in the content id.
+        let sid = request.item.stremioID.lowercased()
+        if sid.hasPrefix("kitsu:") || sid.hasPrefix("mal:") || sid.hasPrefix("anilist:") { return true }
+        guard let userId, let client else { return false }
         let item = request.item
         let ids = [item.id, item.seasonId, item.seriesId].compactMap { $0 }
         let result: ItemsResult? = try? await client.get("/Items", [
@@ -402,7 +422,8 @@ final class PlayerModel: ObservableObject {
 
     /// The server's external subtitle streams, in the order they're registered with the engine.
     private func serverStreams() -> [MediaStream] {
-        (request.source.mediaStreams ?? []).filter { stream in
+        guard let client else { return [] }
+        return (request.source.mediaStreams ?? []).filter { stream in
             stream.type == "Subtitle" && stream.isExternal == true
                 && stream.deliveryUrl.flatMap { client.absolute($0) } != nil
         }
@@ -410,7 +431,8 @@ final class PlayerModel: ObservableObject {
 
     /// The configuration's subtitle addons' files, registered as tracks the user can pick.
     private func serverSubtitles() -> [ExternalSubtitleTrack] {
-        serverStreams().compactMap { stream in
+        guard let client else { return [] }
+        return serverStreams().compactMap { stream in
             guard let address = stream.deliveryUrl, let url = client.absolute(address) else { return nil }
             return ExternalSubtitleTrack(
                 url: url,
@@ -720,10 +742,9 @@ final class PlayerModel: ObservableObject {
     }
 
     private func report(_ path: String, event: String? = nil) {
-        guard !stopped, !request.isTrailer else { return }
+        guard !stopped, !request.isTrailer, let client else { return }
         if path == "/Sessions/Playing" { reported = true }
         let payload = body(event.map { ["EventName": $0] } ?? [:])
-        let client = client
         Task { await client.fire(path, body: payload) }
     }
 
@@ -735,9 +756,8 @@ final class PlayerModel: ObservableObject {
         party = nil
         progressTimer?.invalidate()
         loadTask?.cancel()
-        if reported {
+        if reported, let client {
             let payload = body()
-            let client = client
             Task { await client.fire("/Sessions/Playing/Stopped", body: payload) }
         }
         stopped = true

@@ -1,8 +1,7 @@
+import StremioKit
 import SwiftUI
 
-// The web app's version picker (components/version-picker.tsx) as a TV shows it: a panel over
-// the page with the title's art faded into its header, how many versions there are, Resume or
-// From the start, and a card per version with its name and the server's description.
+// Choix de version : streams Stremio en parallèle, UI ouverte immédiatement.
 
 struct VersionsView: View {
     @EnvironmentObject private var session: Session
@@ -10,7 +9,8 @@ struct VersionsView: View {
     let choice: VersionChoice
     let play: (PlayRequest) -> Void
 
-    @State private var info: PlaybackInfo?
+    @State private var options: [StreamOption] = []
+    @State private var finished = false
     @State private var error: String?
     @State private var opening: String?
     @State private var fromStart = false
@@ -18,7 +18,7 @@ struct VersionsView: View {
 
     private var item: Item { choice.item }
     private var resumeMs: Double? { (choice.startMs ?? 0) > 0 ? choice.startMs : nil }
-    private var sources: [MediaSource] { info?.mediaSources ?? [] }
+    private var sources: [MediaSource] { options.map { $0.asMediaSource() } }
 
     var body: some View {
         ZStack {
@@ -29,7 +29,6 @@ struct VersionsView: View {
             }
             .frame(width: Theme.px(896))
             .frame(maxHeight: Theme.px(612))
-            // The art sits behind the header, under everything the panel lists.
             .background(alignment: .top) {
                 ZStack(alignment: .top) {
                     Color(white: 17 / 255)
@@ -46,11 +45,9 @@ struct VersionsView: View {
         .foregroundStyle(.white)
         .task { await load(refresh: false) }
         .onExitCommand { dismiss() }
-        // The background from artwork follows the title being chosen for.
         .washed(by: choice.item)
     }
 
-    /// The title's art, faded into the panel behind its header.
     private var banner: some View {
         ZStack {
             RemoteImage(url: ArtURL.backdrop(item, client: session.client, height: 540))
@@ -78,9 +75,12 @@ struct VersionsView: View {
                 }
             }
             HStack(spacing: Theme.px(8)) {
-                Text(info == nil ? L("Finding versions") : L("%ld versions", sources.count))
+                Text(finished
+                     ? L("%ld versions", options.count)
+                     : L("Finding versions"))
                     .font(Theme.font(Theme.sm))
                     .foregroundStyle(Theme.gray400)
+                if !finished { ProgressView().scaleEffect(0.7) }
                 Spacer()
                 Button {
                     Task { await load(refresh: true) }
@@ -88,7 +88,7 @@ struct VersionsView: View {
                     Image(systemName: "arrow.triangle.2.circlepath")
                 }
                 .buttonStyle(CircleIconStyle())
-                .disabled(info == nil && error == nil)
+                .disabled(!finished && error == nil && options.isEmpty)
             }
             .focusSection()
             if let resumeMs {
@@ -109,18 +109,19 @@ struct VersionsView: View {
     }
 
     @ViewBuilder private var list: some View {
-        if !sources.isEmpty {
+        if !options.isEmpty {
             ScrollView {
                 LazyVStack(spacing: Theme.px(8)) {
-                    ForEach(sources, id: \.ownId) { source in
+                    ForEach(options) { option in
                         Button {
-                            Task { await open(source) }
+                            Task { await open(option) }
                         } label: {
-                            VersionCard(source: source, opening: opening == source.ownId)
+                            VersionCard(option: option, opening: opening == option.id)
                         }
                         .buttonStyle(VersionCardStyle())
-                        .disabled(opening != nil)
-                        .focused($focusedVersion, equals: source.ownId)
+                        .disabled(opening != nil || !option.isPlayableOnTV)
+                        .opacity(option.isPlayableOnTV ? 1 : 0.45)
+                        .focused($focusedVersion, equals: option.id)
                     }
                 }
                 .padding(.horizontal, Theme.px(20))
@@ -128,14 +129,14 @@ struct VersionsView: View {
             }
             .scrollClipDisabled()
             .focusSection()
-            .onAppear { focusedVersion = sources.first?.ownId }
+            .onAppear { focusedVersion = options.first?.id }
         } else if let error {
             VStack(spacing: Theme.px(16)) {
                 ErrorText(text: error)
                 Button(L("Try again")) { Task { await load(refresh: true) } }.buttonStyle(SoftPillStyle())
             }
             .padding(Theme.px(40))
-        } else if info != nil {
+        } else if finished {
             VStack(spacing: Theme.px(16)) {
                 Text(L("No playable versions found. Only streams with a link play: use debrid or Usenet."))
                     .font(Theme.font(Theme.base))
@@ -154,43 +155,54 @@ struct VersionsView: View {
     }
 
     private func load(refresh: Bool) async {
-        guard let client = session.client, let userId = session.userId else { return }
         error = nil
-        if refresh { info = nil }
-        do {
-            var result: PlaybackInfo
-            if !refresh, let started = VersionSearches.take(item.id), let found = try? await started.value {
-                result = found
-            } else {
-                result = try await client.playbackInfo(userId: userId, itemId: item.id, refresh: refresh)
+        if refresh {
+            options = []
+            finished = false
+        }
+        if session.services.installed.isEmpty {
+            await session.refreshAddons()
+        }
+        let addons = session.services.installed
+        guard !addons.isEmpty else {
+            finished = true
+            error = L("Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez.")
+            return
+        }
+
+        let type = item.isEpisode ? "series" : item.stremioType
+        let id = item.stremioID
+        let service = session.services.streams
+
+        var seen = Set<String>()
+        for await option in service.streams(type: type, id: id, addons: addons) {
+            if seen.insert(option.dedupeKey).inserted {
+                options.append(option)
             }
-            // Versions only the app's own player could open from YouTube aren't offered here.
-            result.mediaSources = result.mediaSources?.filter { $0.aiostreams?.ytId == nil }
-            info = result
-            // A title's only version plays without being listed, as the web app does, unless the
-            // list was asked for (Choose a version) or reloaded.
-            if !refresh, choice.mode != .list, let only = sources.first, sources.count == 1 {
+        }
+        finished = true
+
+        if !refresh, choice.mode != .list {
+            let playable = options.filter(\.isPlayableOnTV)
+            if playable.count == 1, let only = playable.first {
                 await open(only)
             }
-        } catch {
-            self.error = error.localizedDescription
         }
     }
 
-    /// Naming the version again gets its subtitles from the configuration's subtitle addons.
-    private func open(_ source: MediaSource) async {
-        guard let client = session.client, let userId = session.userId else { return }
-        opening = source.ownId
+    private func open(_ option: StreamOption) async {
+        guard option.isPlayableOnTV else { return }
+        opening = option.id
         defer { opening = nil }
-        var chosen = source
-        var playSession = info?.playSessionId
-        if let named = try? await client.playbackInfo(userId: userId, itemId: item.id, sourceId: source.ownId),
-           let match = named.mediaSources?.first(where: { $0.ownId == source.ownId }) ?? named.mediaSources?.first {
-            chosen = match
-            playSession = named.playSessionId ?? playSession
-        }
-        play(PlayRequest(item: item, source: chosen, playSessionId: playSession, startMs: fromStart ? 0 : choice.startMs,
-                         queue: choice.queue))
+        let source = option.asMediaSource()
+        LastVersions.set(item.id, source)
+        play(PlayRequest(
+            item: item,
+            source: source,
+            playSessionId: nil,
+            startMs: fromStart ? 0 : choice.startMs,
+            queue: choice.queue
+        ))
     }
 
     private func clock(_ ms: Double) -> String {
@@ -201,10 +213,9 @@ struct VersionsView: View {
     }
 }
 
-/// One version: a round play icon, its name, and the server's description, line for line.
 private struct VersionCard: View {
     @Environment(\.isFocused) private var focused
-    let source: MediaSource
+    let option: StreamOption
     let opening: Bool
 
     var body: some View {
@@ -214,26 +225,30 @@ private struct VersionCard: View {
                 if opening {
                     ProgressView().scaleEffect(0.6)
                 } else {
-                    Image(systemName: "play.fill")
+                    Image(systemName: option.isPlayableOnTV ? "play.fill" : "xmark")
                         .font(.system(size: Theme.px(14)))
                         .foregroundStyle(focused ? Color.black : Color.white)
                 }
             }
             .frame(width: Theme.px(36), height: Theme.px(36))
             VStack(alignment: .leading, spacing: Theme.px(4)) {
-                Text(source.label)
+                Text(option.addonName)
+                    .font(Theme.font(Theme.sm, .semibold))
+                    .foregroundStyle(Theme.gray400)
+                Text(option.stream.displayLabel)
                     .font(Theme.font(Theme.base, .medium))
                     .multilineTextAlignment(.leading)
-                if let description = source.aiostreams?.description, !description.isEmpty {
+                if option.stream.isTorrentOnly {
+                    Text(L("Torrent : non lisible sur Apple TV"))
+                        .font(Theme.font(Theme.sm))
+                        .foregroundStyle(Theme.gray300)
+                } else if let description = option.stream.description ?? option.stream.title,
+                          description != option.stream.displayLabel, !description.isEmpty {
                     Text(description)
                         .font(Theme.font(Theme.sm))
                         .foregroundStyle(Theme.gray300)
                         .multilineTextAlignment(.leading)
                         .lineSpacing(Theme.px(2))
-                } else if let size = source.size, size > 0 {
-                    Text(ByteCountFormatter.string(fromByteCount: size, countStyle: .file))
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray300)
                 }
             }
             Spacer(minLength: 0)
@@ -243,7 +258,6 @@ private struct VersionCard: View {
     }
 }
 
-/// The card's border and faint fill, its ring inside the border when focused.
 private struct VersionCardStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         Card(label: configuration.label, pressed: configuration.isPressed)
@@ -264,7 +278,6 @@ private struct VersionCardStyle: ButtonStyle {
     }
 }
 
-/// A half of the Resume / From the start toggle: white when chosen.
 private struct SegmentStyle: ButtonStyle {
     var selected: Bool
 
@@ -289,21 +302,8 @@ private struct SegmentStyle: ButtonStyle {
     }
 }
 
-/// Version searches started before Play (Find versions when a title opens), which the version list
-/// takes up rather than searching again; a search older than a few minutes is left to go stale.
 @MainActor
 enum VersionSearches {
-    private static var started: [String: (at: Date, search: Task<PlaybackInfo, Error>)] = [:]
-    private static let fresh: TimeInterval = 180
-
-    static func start(_ itemId: String, client: JellyfinClient, userId: String) {
-        if let existing = started[itemId], Date().timeIntervalSince(existing.at) < fresh { return }
-        started = started.filter { Date().timeIntervalSince($0.value.at) < fresh }
-        started[itemId] = (Date(), Task { try await client.playbackInfo(userId: userId, itemId: itemId) })
-    }
-
-    static func take(_ itemId: String) -> Task<PlaybackInfo, Error>? {
-        guard let entry = started.removeValue(forKey: itemId), Date().timeIntervalSince(entry.at) < fresh else { return nil }
-        return entry.search
-    }
+    static func start(_ itemId: String, client: JellyfinClient, userId: String) {}
+    static func take(_ itemId: String) -> Task<PlaybackInfo, Error>? { nil }
 }

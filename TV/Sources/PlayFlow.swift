@@ -172,10 +172,34 @@ struct PlayFlow: ViewModifier {
     }
 
     /// The version that was playing, else the first; the list where there's none to play.
+    /// Sur Stremio : si la dernière source a expiré / n’est plus dans la liste, ouvrir le choix.
     private func playStraight(_ choice: VersionChoice) async {
-        guard let client = session.client, let userId = session.userId else { return }
         finding = choice.item
         defer { finding = nil }
+
+        if session.authKey != nil {
+            if session.services.installed.isEmpty {
+                await session.refreshAddons()
+            }
+            let type = choice.item.isEpisode ? "series" : choice.item.stremioType
+            let id = choice.item.stremioID
+            let options = await session.services.streams.collect(
+                type: type, id: id, addons: session.services.installed
+            ).filter(\.isPlayableOnTV)
+            let sources = options.map { $0.asMediaSource() }
+            // Reprendre : seulement si la dernière source est encore présente ; sinon liste.
+            let last = (choice.startMs ?? 0) > 0 ? LastVersions.find(choice.item.id, in: sources) : nil
+            guard let source = last else {
+                self.choice = VersionChoice(item: choice.item, startMs: choice.startMs, mode: .list)
+                return
+            }
+            LastVersions.set(choice.item.id, source)
+            present(PlayRequest(item: choice.item, source: source, playSessionId: nil,
+                                startMs: choice.startMs, queue: choice.queue))
+            return
+        }
+
+        guard let client = session.client, let userId = session.userId else { return }
         let info = try? await client.playbackInfo(userId: userId, itemId: choice.item.id)
         let sources = (info?.mediaSources ?? []).filter { $0.aiostreams?.ytId == nil }
         let last = (choice.startMs ?? 0) > 0 ? LastVersions.find(choice.item.id, in: sources) : nil
@@ -183,7 +207,6 @@ struct PlayFlow: ViewModifier {
             self.choice = VersionChoice(item: choice.item, startMs: choice.startMs, mode: .list)
             return
         }
-        // Named again, the version brings its subtitles from the configuration's subtitle addons.
         var chosen = source
         var playSession = info?.playSessionId
         if let named = try? await client.playbackInfo(userId: userId, itemId: choice.item.id, sourceId: source.ownId),
@@ -208,6 +231,16 @@ extension View {
 @MainActor
 func playChoice(for item: Item, session: Session, mode: PlayMode = .usual) async -> VersionChoice? {
     guard item.isSeries else { return VersionChoice(item: item, startMs: item.resumeMs, mode: mode) }
+    if session.authKey != nil {
+        let addons = session.services.installed
+        guard let meta = try? await session.services.metas.meta(
+            type: "series", id: item.stremioID, addons: addons
+        ) else { return VersionChoice(item: item, startMs: nil, mode: mode) }
+        if let first = meta.sortedVideos.first {
+            return VersionChoice(item: first.asEpisode(series: meta), startMs: nil, mode: mode)
+        }
+        return nil
+    }
     guard let client = session.client, let userId = session.userId else { return nil }
     let next: ItemsResult? = try? await client.get("/Shows/NextUp", ["userId": userId, "SeriesId": item.id, "Limit": "1"])
     if let episode = next?.items?.first { return VersionChoice(item: episode, startMs: episode.resumeMs, mode: mode) }
