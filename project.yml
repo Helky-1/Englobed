@@ -64,12 +64,13 @@ targets:
         UIUserInterfaceStyle: Dark
         UIBackgroundModes:
           - audio
-        # IPTV + addons = hôtes http choisis par l’utilisateur → exception domains impossibles
-        # sans régression. LocalNetworking pour le pairing QR ; ForMedia pour les flux.
+        # IPTV + addons = hôtes http choisis par l’utilisateur → exception domains impossibles.
+        # Ne PAS ajouter NSAllowsLocalNetworking (ni ForMedia seul) à côté : sur tvOS,
+        # Apple ignore alors NSAllowsArbitraryLoads et ne laisse que le HTTP local → erreur ATS
+        # « requires the use of a secure connection » sur les portails Xtream/M3U distants.
+        # ArbitraryLoads couvre aussi le pairing QR en http sur le LAN.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
-          NSAllowsLocalNetworking: true
-          NSAllowsArbitraryLoadsForMedia: true
         NSLocalNetworkUsageDescription: EnglobeD se connecte à Stremio, aux addons, à l’IPTV et au pairing local.
         # Set via TWITCH_CLIENT_ID / Secrets — never commit a real client id.
         TwitchClientID: $(TWITCH_CLIENT_ID)
