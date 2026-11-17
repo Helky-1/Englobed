@@ -439,6 +439,17 @@ struct DetailView: View {
             } else {
                 await session.services.library.recordProgress(item: row, debounce: false)
             }
+        } else if shown.isSeries,
+                  let ids = await StremioLibraryBridge.episodeIDs(for: shown, session: session) {
+            // Coche header série → toute la bitfield (sinon cartes épisode inchangées).
+            let row = StremioLibraryBridge.markingSeries(
+                shown, watched: played, existing: existing, episodeIDs: ids
+            )
+            if played {
+                await session.services.library.markWatched(row)
+            } else {
+                await session.services.library.markUnwatched(row)
+            }
         } else {
             let row = StremioLibraryBridge.item(
                 from: shown,

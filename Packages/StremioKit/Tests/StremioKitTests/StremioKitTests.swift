@@ -68,7 +68,10 @@ private func fixture(_ name: String) throws -> Data {
     let catalog = try JSONDecoder().decode(CatalogResponse.self, from: try fixture("catalog"))
     #expect(catalog.metas.count == 2)
     let meta = try JSONDecoder().decode(MetaResponse.self, from: try fixture("meta_series")).meta
-    #expect(meta.sortedVideos.map(\.id) == ["tt111:1:1", "tt111:1:2", "tt111:2:1"])
+    #expect(meta.sortedVideos.map(\.id) == ["tt111:1:1", "tt111:1:2", "tt111:2:1", "tt111:2:2"])
+    #expect(meta.sortedVideos[3].title == "CinemetaName")
+    #expect(meta.sortedVideos[3].episode == 2)
+    #expect(meta.sortedVideos[3].overview == "Via name/number")
     #expect(StremioMeta.seriesID(fromEpisodeID: "tt111:1:2") == "tt111")
     #expect(StremioMeta.seriesID(fromEpisodeID: "kitsu:123:2:5") == "kitsu:123")
 }

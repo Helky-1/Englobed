@@ -205,15 +205,20 @@ public final class LiveMetaService: MetaService, @unchecked Sendable {
                     lock.withLock { memory[key] = (meta, Date()) }
                     return meta
                 }
-                let videoCount = meta.videos?.count ?? 0
-                let cinemetaBonus = addon.baseURL.lowercased().contains("cinemeta") ? 1 : 0
-                let score = videoCount * 10 + cinemetaBonus
+                let videos = meta.videos ?? []
+                let videoCount = videos.count
+                let titledCount = videos.reduce(0) { partial, video in
+                    partial + ((video.title?.isEmpty == false) ? 1 : 0)
+                }
+                let cinemetaBonus = addon.baseURL.lowercased().contains("cinemeta") ? 1_000 : 0
+                // Titres comptent : évite une meta « riche » en ids vides (affichage tt…).
+                let score = videoCount * 10 + titledCount + cinemetaBonus
                 if score > bestScore {
                     bestScore = score
                     best = meta
                 }
-                // Cinemeta avec épisodes : assez bon pour s’arrêter tôt.
-                if cinemetaBonus == 1, videoCount > 0 { break }
+                // Cinemeta avec épisodes titrés : assez bon pour s’arrêter tôt.
+                if cinemetaBonus > 0, videoCount > 0, titledCount > 0 { break }
             } catch {
                 continue
             }

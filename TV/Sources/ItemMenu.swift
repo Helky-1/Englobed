@@ -113,6 +113,11 @@ struct ItemMenu: ViewModifier {
             row = StremioLibraryBridge.markingEpisode(
                 item, watched: true, existing: existing, episodeIDs: ids
             )
+        } else if item.isSeries,
+                  let ids = await StremioLibraryBridge.episodeIDs(for: item, session: session) {
+            row = StremioLibraryBridge.markingSeries(
+                item, watched: true, existing: existing, episodeIDs: ids
+            )
         } else {
             row = StremioLibraryBridge.item(
                 from: item,

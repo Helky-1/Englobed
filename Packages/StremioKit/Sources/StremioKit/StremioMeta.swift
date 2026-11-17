@@ -1,6 +1,6 @@
 import Foundation
 
-public struct StremioVideo: Codable, Hashable, Sendable, Identifiable {
+public struct StremioVideo: Hashable, Sendable, Identifiable {
     public var id: String
     public var title: String?
     public var season: Int?
@@ -18,6 +18,51 @@ public struct StremioVideo: Codable, Hashable, Sendable, Identifiable {
         self.released = released
         self.thumbnail = thumbnail
         self.overview = overview
+    }
+}
+
+extension StremioVideo: Codable {
+    private enum CodingKeys: String, CodingKey {
+        case id, title, name, season, episode, number, released, thumbnail, overview, description
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        // Cinemeta utilise `name` ; d’autres addons `title`.
+        title = Self.firstNonEmpty(
+            try c.decodeIfPresent(String.self, forKey: .title),
+            try c.decodeIfPresent(String.self, forKey: .name)
+        )
+        season = try c.decodeIfPresent(Int.self, forKey: .season)
+        episode = try c.decodeIfPresent(Int.self, forKey: .episode)
+            ?? (try c.decodeIfPresent(Int.self, forKey: .number))
+        released = try c.decodeIfPresent(String.self, forKey: .released)
+        thumbnail = try c.decodeIfPresent(String.self, forKey: .thumbnail)
+        overview = Self.firstNonEmpty(
+            try c.decodeIfPresent(String.self, forKey: .overview),
+            try c.decodeIfPresent(String.self, forKey: .description)
+        )
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encodeIfPresent(title, forKey: .title)
+        try c.encodeIfPresent(season, forKey: .season)
+        try c.encodeIfPresent(episode, forKey: .episode)
+        try c.encodeIfPresent(released, forKey: .released)
+        try c.encodeIfPresent(thumbnail, forKey: .thumbnail)
+        try c.encodeIfPresent(overview, forKey: .overview)
+    }
+
+    private static func firstNonEmpty(_ values: String?...) -> String? {
+        for value in values {
+            guard let value else { continue }
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty { return trimmed }
+        }
+        return nil
     }
 }
 

@@ -122,6 +122,43 @@ enum StremioLibraryBridge {
         return row
     }
 
+    /// Marque toute la série vue / non vue : bitfield complète (sinon la coche header
+    /// ne met à jour que `flaggedWatched` et les cartes épisode restent fausses).
+    static func markingSeries(
+        _ series: Item,
+        watched: Bool,
+        existing: LibraryItem?,
+        episodeIDs: [String]
+    ) -> LibraryItem {
+        let duration = existing?.state.durationSeconds
+            ?? max(1, Double(series.runTimeTicks ?? 0) / 10_000_000)
+        var row = item(
+            from: series,
+            positionSeconds: watched ? duration : 0,
+            durationSeconds: duration,
+            existing: existing
+        )
+        if !episodeIDs.isEmpty {
+            row.state.watched = WatchedBitfield.encode(
+                watchedFlags: episodeIDs.map { _ in watched },
+                episodeIDs: episodeIDs
+            )
+        }
+        if watched {
+            row.state.flaggedWatched = max(1, row.state.flaggedWatched)
+            if row.state.timesWatched == 0 { row.state.timesWatched = 1 }
+            row.state.timeOffset = row.state.duration > 0 ? row.state.duration : row.state.timeOffset
+            if row.state.video_id == nil { row.state.video_id = episodeIDs.last }
+        } else {
+            row.state.flaggedWatched = 0
+            row.state.timeOffset = 0
+            row.state.timesWatched = 0
+            row.state.video_id = nil
+            if episodeIDs.isEmpty { row.state.watched = nil }
+        }
+        return row
+    }
+
     static func asContinueItem(_ library: LibraryItem) -> Item {
         var item = Item(id: library.state.video_id ?? library._id, name: library.name, type: library.type == "series" ? "Series" : "Movie")
         if library.type == "series", let video = library.state.video_id {
