@@ -21,13 +21,18 @@ import Testing
 
 @Test func maxConnectionsCeilingIsHonoured() {
     var barrier = IPTVConnectionBarrier(maxConnections: 2)
-    #expect(barrier.open(trigger: .confirmedSelection))
-    #expect(barrier.open(trigger: .confirmedSelection))
+    // Call mutating open outside #expect — Swift Testing captures $0 as immutable.
+    let first = barrier.open(trigger: .confirmedSelection)
+    #expect(first)
+    let second = barrier.open(trigger: .confirmedSelection)
+    #expect(second)
     #expect(barrier.activeStreams == 2)
-    #expect(!barrier.open(trigger: .confirmedSelection))
+    let third = barrier.open(trigger: .confirmedSelection)
+    #expect(!third)
     barrier.close()
     #expect(barrier.activeStreams == 1)
-    #expect(barrier.open(trigger: .confirmedSelection))
+    let fourth = barrier.open(trigger: .confirmedSelection)
+    #expect(fourth)
     #expect(barrier.activeStreams == 2)
 }
 
