@@ -411,11 +411,8 @@ struct DetailView: View {
         full = enriched
 
         guard isSeries else { return }
-        // Prefer posters embarqués dans enrich (v3) ; sinon GET dédié (sans language).
-        var seasonPosters = tmdb?.seasonPosterURLs ?? [:]
-        if seasonPosters.isEmpty {
-            seasonPosters = await session.services.tmdb.seasonPosters(stremioID: meta.tmdbLookupID)
-        }
+        // Toujours `seasonPosters` : complète via `/season/{n}/images` si `poster_path` manquant.
+        let seasonPosters = await session.services.tmdb.seasonPosters(stremioID: meta.tmdbLookupID)
         let seriesPoster = enriched.tag("Primary") ?? meta.poster ?? tmdb?.posterURL?.absoluteString
         paintSeriesShell(meta: meta, library: lib, seriesPoster: seriesPoster, seasonPosters: seasonPosters)
         await loadEpisodesStremio(meta: meta, library: lib, applyTMDB: true)
@@ -443,23 +440,12 @@ struct DetailView: View {
     ) {
         let videos = meta.sortedVideos
         let seasonNumbers = Array(Set(videos.compactMap(\.season))).sorted()
-        // Premier épisode avec still par saison — repli distinct du poster série.
-        var episodeThumbs: [Int: String] = [:]
-        for video in videos {
-            guard let number = video.season, episodeThumbs[number] == nil,
-                  let thumb = video.thumbnail?.trimmingCharacters(in: .whitespacesAndNewlines),
-                  !thumb.isEmpty, thumb.lowercased().hasPrefix("http")
-            else { continue }
-            episodeThumbs[number] = thumb
-        }
         seasons = seasonNumbers.map { number in
             var seasonItem = Item(id: "\(meta.id):season:\(number)", name: L("Season %@", "\(number)"), type: "Season")
             seasonItem.indexNumber = number
             seasonItem.seriesId = meta.id
-            let tmdbPoster = seasonPosters[number]?.absoluteString
-            // Même URL que l’affiche série → pas une vraie affiche de saison ; préférer le still.
-            let distinctTMDB = tmdbPoster.flatMap { $0 != seriesPoster ? $0 : nil }
-            if let poster = distinctTMDB ?? episodeThumbs[number] ?? seriesPoster {
+            // Poster saison TMDB, sinon affiche série.
+            if let poster = seasonPosters[number]?.absoluteString ?? seriesPoster {
                 seasonItem.imageTags = ["primary": poster]
             }
             if StremioLibraryBridge.isSeasonFullyWatched(from: meta, season: number, library: library) {

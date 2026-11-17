@@ -76,7 +76,7 @@ public struct TMDBEpisodeDisplay: Hashable, Sendable, Codable {
 public protocol TMDBService: Sendable {
     func enrich(stremioID: String, type: String) async -> TMDBDisplay?
     func episodes(stremioID: String, season: Int) async -> [TMDBEpisodeDisplay]
-    /// Posters de saison TMDB (`season_number` → URL). Absent si pas de `poster_path`.
+    /// Posters de saison TMDB (`season_number` → URL) ; complète via `/images` si besoin.
     func seasonPosters(stremioID: String) async -> [Int: URL]
 }
 
@@ -239,31 +239,58 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
     }
 
     public func seasonPosters(stremioID: String) async -> [Int: URL] {
-        let cacheKey = stremioID.lowercased()
+        // v2 : complète via `/season/{n}/images` (v1 = poster_path seul, souvent incomplet).
+        let cacheKey = "v2:\(stremioID.lowercased())"
         if let hit = lock.withLock({ seasonPosterMemory[cacheKey] }) { return hit }
-        // Enrich (v3) embarque déjà les posters de saison du détail TV — pas de 2ᵉ GET.
-        if let embedded = await enrich(stremioID: stremioID, type: "series")?.seasonPosterURLs,
-           !embedded.isEmpty {
-            lock.withLock { seasonPosterMemory[cacheKey] = embedded }
-            return embedded
-        }
         guard let display = await enrich(stremioID: stremioID, type: "series"),
               let tmdbID = display.tmdbID,
               let token = tokenProvider(), !token.isEmpty
         else { return [:] }
 
+        var map = display.seasonPosterURLs ?? [:]
         do {
-            // Sans `language` : certains comptes renvoient des `poster_path` saison vides en fr-FR.
+            // Sans `language` : plus de `poster_path` saison que sous fr-FR.
             let detail: TVDetail = try await get(
                 path: "/3/tv/\(tmdbID)",
                 query: [:],
                 token: token
             )
-            let map = Self.seasonPosterMap(from: detail.seasons)
+            for (number, url) in Self.seasonPosterMap(from: detail.seasons) {
+                map[number] = url
+            }
+
+            let missing = (detail.seasons ?? []).compactMap { season -> Int? in
+                guard let number = season.season_number, map[number] == nil else { return nil }
+                return number
+            }
+            if !missing.isEmpty {
+                await withTaskGroup(of: (Int, URL?).self) { group in
+                    for number in missing {
+                        group.addTask {
+                            do {
+                                let images: ImagesResponse = try await self.get(
+                                    path: "/3/tv/\(tmdbID)/season/\(number)/images",
+                                    query: ["include_image_language": "fr,en,null"],
+                                    token: token
+                                )
+                                let path = Self.preferredSeasonPosterPath(from: images.posters)
+                                return (number, Self.imageURL(path, size: "w500"))
+                            } catch {
+                                return (number, nil)
+                            }
+                        }
+                    }
+                    for await (number, url) in group {
+                        if let url { map[number] = url }
+                    }
+                }
+            }
+
             lock.withLock { seasonPosterMemory[cacheKey] = map }
             return map
         } catch {
-            return [:]
+            lock.withLock { seasonPosterMemory[cacheKey] = map }
+            return map
         }
     }
 
@@ -276,6 +303,32 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
             map[number] = url
         }
         return map
+    }
+
+    /// fr → en → null → autres, puis `vote_average` décroissant.
+    private static func preferredSeasonPosterPath(from posters: [ImageHit]?) -> String? {
+        guard let posters, !posters.isEmpty else { return nil }
+        func languageRank(_ iso: String?) -> Int {
+            switch iso {
+            case "fr": return 0
+            case "en": return 1
+            case .none: return 2
+            default: return 3
+            }
+        }
+        return posters
+            .filter { hit in
+                let path = hit.file_path?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                return !path.isEmpty
+            }
+            .sorted { a, b in
+                let ra = languageRank(a.iso_639_1)
+                let rb = languageRank(b.iso_639_1)
+                if ra != rb { return ra < rb }
+                return (a.vote_average ?? 0) > (b.vote_average ?? 0)
+            }
+            .first?
+            .file_path
     }
 
     /// `tt…` only — kitsu/mal/etc. are skipped (annexe C).
@@ -425,5 +478,7 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
 
     private struct ImageHit: Decodable {
         var file_path: String?
+        var iso_639_1: String?
+        var vote_average: Double?
     }
 }

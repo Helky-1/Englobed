@@ -813,7 +813,7 @@ struct SettingsView: View {
                 row(L("Voir les logs"), value: librarySessionLogs.isEmpty ? "" : L("%ld lignes", librarySessionLogs.count)) {
                     showLibraryLogs = true
                 }
-                note(L("Journal de la dernière réimportation (tag Library)."))
+                note(L("Journal détaillé : inventaire, chaque série/épisode VU aligné, erreurs meta/bitfield/ancre."))
             }
         case .about:
             section(nil, note: nil) {
@@ -1141,10 +1141,19 @@ struct SettingsView: View {
 
         do {
             _ = try await session.services.library.pull(force: true)
-            let board = session.services.library.libraryBoard().count
+            let boardItems = session.services.library.libraryBoard()
+            let board = boardItems.count
             let cv = session.services.library.continueWatching().count
             log("pull OK — \(board) entrées, \(cv) continuer")
+            libraryReimportStatus = L("Diagnostic…")
+            await StremioLibraryBridge.logWatchedImportDiagnostics(
+                items: boardItems,
+                session: session
+            ) { message, warn in
+                log(message, warn: warn)
+            }
             libraryReimportStatus = L("%ld titres", board)
+            showLibraryLogs = true
             NotificationCenter.default.post(name: .watchStateChanged, object: nil)
         } catch {
             log(error.localizedDescription, warn: true)
