@@ -406,7 +406,7 @@ struct DetailView: View {
         playFocused = true
     }
 
-    private func loadEpisodesStremio(meta: StremioMeta, library: LibraryItem? = nil) async {
+    private func loadEpisodesStremio(meta: StremioMeta, library: StremioKit.LibraryItem? = nil) async {
         guard let seasonNumber = season?.indexNumber else {
             episodes = []
             return
