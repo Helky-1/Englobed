@@ -60,7 +60,7 @@ public enum M3UParser {
             let line = raw.trimmingCharacters(in: .whitespaces)
             if line.hasPrefix("#EXTINF:") {
                 pendingName = displayName(from: line)
-                pendingLogo = attribute("tvg-logo", in: line).flatMap(URL.init(string:))
+                pendingLogo = IPTVLogoURL.resolve(attribute("tvg-logo", in: line))
                 pendingGroup = attribute("group-title", in: line)
                 pendingTvgId = attribute("tvg-id", in: line)
                 continue

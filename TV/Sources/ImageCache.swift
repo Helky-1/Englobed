@@ -87,6 +87,26 @@ enum ImageMemoryCache {
         }
     }
 
+    /// Prefetch borné (viewport IPTV) — ignore les hits mémoire ; concurrence limitée.
+    static func prefetch(_ urls: [URL], maxConcurrent: Int = 4) {
+        let pending = urls.filter { image(for: $0) == nil }
+        guard !pending.isEmpty else { return }
+        let cap = max(1, min(maxConcurrent, pending.count))
+        Task { @MainActor in
+            await withTaskGroup(of: Void.self) { group in
+                for (offset, url) in pending.enumerated() {
+                    if offset >= cap {
+                        _ = await group.next()
+                    }
+                    group.addTask { @MainActor in
+                        _ = await load(url)
+                    }
+                }
+                await group.waitForAll()
+            }
+        }
+    }
+
     static func clear() {
         cache.removeAllObjects()
     }

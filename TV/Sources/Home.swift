@@ -110,7 +110,8 @@ struct HomeView: View {
             .padding(.bottom, Theme.px(64))
     }
 
-    /// Rangée Accueil Live TV : chaînes récentes IPTV (ou premières du catalogue).
+    /// Rangée Accueil Live TV : uniquement l’historique des chaînes lancées (`RecentChannels`).
+    /// Pas de remplissage avec le catalogue — rangée masquée si historique vide.
     private func loadIPTVHomeRow() async {
         let limit = 20
         guard IPTVProviderStore.isConfigured else {
@@ -127,15 +128,16 @@ struct HomeView: View {
             home.airing = [:]
             return
         }
-        let recentIds = RecentChannels.ids.filter { store.channel(id: $0) != nil }
-        var ids = Array(recentIds.prefix(limit))
-        if ids.count < limit {
-            for id in store.orderedChannelIds(categoryId: IPTVCatalogService.allCategoryId)
-            where ids.count < limit && !ids.contains(id) {
-                ids.append(id)
-            }
+        let sliceIds = Array(
+            RecentChannels.ids
+                .filter { store.channel(id: $0) != nil }
+                .prefix(limit)
+        )
+        guard !sliceIds.isEmpty else {
+            home.channels = []
+            home.airing = [:]
+            return
         }
-        let sliceIds = Array(ids.prefix(limit))
         func rebuildRow() {
             home.channels = sliceIds.compactMap { id in
                 guard let channel = store.channel(id: id) else { return nil }
@@ -151,6 +153,7 @@ struct HomeView: View {
             }, uniquingKeysWith: { first, _ in first })
         }
         rebuildRow()
+        ImageMemoryCache.prefetch(store.logoURLs(for: sliceIds))
         await store.prefetchEPG(for: sliceIds)
         rebuildRow()
     }

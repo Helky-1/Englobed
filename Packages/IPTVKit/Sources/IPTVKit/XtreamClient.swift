@@ -47,6 +47,7 @@ public actor XtreamClient {
         var query: [String: String] = [:]
         if let categoryId { query["category_id"] = categoryId }
         let rows: [XtreamLiveDTO] = try await get(action: "get_live_streams", extra: query)
+        let logoBase = (try? effectiveBaseURL()) ?? (try? baseURL())
         // Ids stables = stream_id (pas l’index). Doublons → #2, #3… ; streamId API reste brut.
         var usedIds = Set<String>()
         usedIds.reserveCapacity(rows.count)
@@ -56,7 +57,7 @@ public actor XtreamClient {
             return IPTVChannel(
                 id: unique,
                 name: row.name,
-                logoURL: row.stream_icon.flatMap(URL.init(string:)),
+                logoURL: IPTVLogoURL.resolve(row.stream_icon, relativeTo: logoBase),
                 categoryId: row.category_id?.value,
                 groupTitle: nil,
                 streamURL: nil,

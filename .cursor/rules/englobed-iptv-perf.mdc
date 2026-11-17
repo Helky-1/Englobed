@@ -10,11 +10,12 @@ Un provider peut exposer des milliers à dizaines de milliers de chaînes. Mémo
 
 ## Interdit
 
-- EPG complet en mémoire
+- EPG complet en mémoire UI / store publié
 - Listes non virtualisées
 - Filtres O(n²) sur le catalogue
 - Recopies de tableaux géants à chaque render
 - Zapping sur « toutes les chaînes » si le catalogue est énorme
+- Re-télécharger XMLTV à chaque changement de catégorie
 
 ## Obligatoire
 
@@ -23,3 +24,14 @@ Un provider peut exposer des milliers à dizaines de milliers de chaînes. Mémo
 - EPG à la demande (visible + fenêtre viewport)
 - Caches bornés + backpressure prefetch
 - Zapping sur sous-ensembles bornés seulement (catégorie courante, récents, résultats affichés)
+
+## Cache EPG (état actuel)
+
+- Service : XMLTV brut 1× / TTL (mémoire + `Caches/EnglobeD/iptv-epg/*.xmltv`), index local, jointure viewport
+- Store : `epgByChannel` borné (400 × 16), `retainOthers` cross-catégorie ; tranche `store-slice.json` pour cold start
+- Prefetch : skip si couverture programmes suffisante ; `catalogRevision` seulement si changement
+
+## Logos
+
+- Normaliser via `IPTVLogoURL` (relatif, `//host`, guillemets, espaces)
+- Prefetch viewport via `ImageMemoryCache` (URLCache disque `EnglobeD/images` déjà actif)

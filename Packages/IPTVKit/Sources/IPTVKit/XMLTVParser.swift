@@ -16,45 +16,67 @@ public enum XMLTVParser {
         return parse(data)
     }
 
-    /// Jointure programmes ↔ chaînes par `tvg-id`, sinon nom (insensible casse / accents).
-    public static func match(
-        entries: [IPTVEPGEntry],
+    /// Index programmes par id XMLTV (`programme@channel`), triés, fenêtre upcoming bornée.
+    public static func indexByXMLTVChannel(
+        _ entries: [IPTVEPGEntry],
+        limit: Int = 16,
+        now: Date = Date()
+    ) -> [String: [IPTVEPGEntry]] {
+        var byXMLTV: [String: [IPTVEPGEntry]] = [:]
+        byXMLTV.reserveCapacity(min(entries.count / 4, 8_192))
+        for entry in entries where entry.end > now {
+            let key = entry.channelId.lowercased()
+            byXMLTV[key, default: []].append(entry)
+        }
+        for key in byXMLTV.keys {
+            let sorted = byXMLTV[key]!.sorted { $0.start < $1.start }
+            byXMLTV[key] = Array(sorted.prefix(limit))
+        }
+        return byXMLTV
+    }
+
+    /// Jointure index XMLTV → ids locaux chaînes (`tvg-id` / nom), pour un sous-ensemble.
+    public static func mapIndex(
+        _ byXMLTV: [String: [IPTVEPGEntry]],
         to channels: [IPTVChannel]
     ) -> [String: [IPTVEPGEntry]] {
+        guard !byXMLTV.isEmpty, !channels.isEmpty else { return [:] }
         var byChannelId: [String: [IPTVEPGEntry]] = [:]
-        let byEPGId = Dictionary(channels.compactMap { ch -> (String, String)? in
-            guard let epg = ch.epgChannelId ?? (ch.id.contains(".") || ch.id.contains("-") ? ch.id : nil),
-                  !epg.isEmpty else { return nil }
-            return (epg.lowercased(), ch.id)
-        }, uniquingKeysWith: { first, _ in first })
-        let byName: [String: String] = Dictionary(
-            channels.map { ($0.name.foldingForMatch(), $0.id) },
-            uniquingKeysWith: { first, _ in first }
-        )
-
-        for entry in entries {
-            let key = entry.channelId.lowercased()
-            let mapped = byEPGId[key]
-                ?? byName[key.foldingForMatch()]
-                ?? channels.first(where: { $0.id.caseInsensitiveCompare(entry.channelId) == .orderedSame })?.id
-            guard let channelId = mapped else { continue }
-            var list = byChannelId[channelId] ?? []
-            list.append(
+        byChannelId.reserveCapacity(channels.count)
+        for channel in channels {
+            let epgKey = (channel.epgChannelId ?? channel.id).lowercased()
+            let list = byXMLTV[epgKey]
+                ?? byXMLTV[channel.name.foldingForMatch()]
+                ?? byXMLTV.first { $0.key.caseInsensitiveCompare(channel.id) == .orderedSame }?.value
+            guard let list, !list.isEmpty else { continue }
+            byChannelId[channel.id] = list.map { entry in
                 IPTVEPGEntry(
                     id: entry.id,
-                    channelId: channelId,
+                    channelId: channel.id,
                     title: entry.title,
                     start: entry.start,
                     end: entry.end,
                     summary: entry.summary
                 )
-            )
-            byChannelId[channelId] = list
-        }
-        for key in byChannelId.keys {
-            byChannelId[key]?.sort { $0.start < $1.start }
+            }
         }
         return byChannelId
+    }
+
+    /// Jointure programmes ↔ chaînes par `tvg-id`, sinon nom (insensible casse / accents).
+    public static func match(
+        entries: [IPTVEPGEntry],
+        to channels: [IPTVChannel]
+    ) -> [String: [IPTVEPGEntry]] {
+        var byXMLTV: [String: [IPTVEPGEntry]] = [:]
+        byXMLTV.reserveCapacity(min(entries.count / 4, 8_192))
+        for entry in entries {
+            byXMLTV[entry.channelId.lowercased(), default: []].append(entry)
+        }
+        for key in byXMLTV.keys {
+            byXMLTV[key]?.sort { $0.start < $1.start }
+        }
+        return mapIndex(byXMLTV, to: channels)
     }
 }
 

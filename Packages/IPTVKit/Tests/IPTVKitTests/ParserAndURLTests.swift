@@ -2,12 +2,82 @@ import Foundation
 import Testing
 @testable import IPTVKit
 
+@Test func logoURLResolvesRelativeAndEncoded() {
+    let base = URL(string: "http://portal.example:8080")!
+    let relative = IPTVLogoURL.resolve("/images/tf1.png", relativeTo: base)
+    #expect(relative?.absoluteString == "http://portal.example:8080/images/tf1.png")
+    let spaced = IPTVLogoURL.resolve("http://cdn.example/logo TF1.png")
+    #expect(spaced?.absoluteString.contains("logo") == true)
+    #expect(spaced?.scheme == "http")
+    #expect(IPTVLogoURL.resolve("//cdn.example/a.png")?.absoluteString == "http://cdn.example/a.png")
+    #expect(
+        IPTVLogoURL.resolve("//cdn.example/a.png", relativeTo: URL(string: "https://x")!)
+            ?.scheme == "https"
+    )
+    #expect(IPTVLogoURL.resolve("\"http://cdn.example/q.png\"")?.host == "cdn.example")
+    #expect(IPTVLogoURL.resolve("cdn.example.com/logos/tf1.png")?.host == "cdn.example.com")
+    #expect(IPTVLogoURL.resolve("") == nil)
+    #expect(IPTVLogoURL.resolve("not a url") == nil)
+}
+
+@Test func xmltvIndexMapsSubsetWithoutFullRematch() {
+    let now = Date()
+    let entries = [
+        IPTVEPGEntry(
+            id: "a-1",
+            channelId: "tf1.fr",
+            title: "News",
+            start: now,
+            end: now.addingTimeInterval(3600)
+        ),
+        IPTVEPGEntry(
+            id: "b-1",
+            channelId: "m6.fr",
+            title: "Show",
+            start: now,
+            end: now.addingTimeInterval(1800)
+        ),
+    ]
+    let index = XMLTVParser.indexByXMLTVChannel(entries, limit: 4, now: now)
+    #expect(index["tf1.fr"]?.count == 1)
+    let channels = [
+        IPTVChannel(id: "1", name: "TF1", epgChannelId: "tf1.fr", streamId: "1"),
+    ]
+    let mapped = XMLTVParser.mapIndex(index, to: channels)
+    #expect(mapped["1"]?.first?.title == "News")
+    #expect(mapped["1"]?.first?.channelId == "1")
+}
+
+@Test func boundedEPGRetainsOtherCategories() {
+    let now = Date()
+    func entry(_ id: String, channel: String) -> IPTVEPGEntry {
+        IPTVEPGEntry(
+            id: id,
+            channelId: channel,
+            title: id,
+            start: now,
+            end: now.addingTimeInterval(3600)
+        )
+    }
+    let map = [
+        "a": [entry("1", channel: "a")],
+        "b": [entry("2", channel: "b")],
+        "c": [entry("3", channel: "c")],
+    ]
+    let kept = IPTVCatalogService.boundedEPG(map, prefer: ["b"], limit: 4, retainOthers: true)
+    #expect(kept["b"] != nil)
+    #expect(kept["a"] != nil)
+    #expect(kept["c"] != nil)
+    let strict = IPTVCatalogService.boundedEPG(map, prefer: ["b"], limit: 4, retainOthers: false)
+    #expect(strict.keys.sorted() == ["b"])
+}
+
 @Test func m3uParserReadsExtinfAndGroups() {
     let text = """
     #EXTM3U
     #EXTINF:-1 tvg-id="tf1.fr" tvg-logo="http://logo/tf1.png" group-title="FR",TF1
     http://cdn.example/tf1.m3u8
-    #EXTINF:-1 group-title="FR",France 2
+    #EXTINF:-1 tvg-logo="http://logo/space logo.png" group-title="FR",France 2
     http://cdn.example/f2.ts
     #EXTINF:-1 group-title="Sport",beIN
     http://cdn.example/bein.m3u8
@@ -17,6 +87,7 @@ import Testing
     #expect(channels[0].id == "tf1.fr")
     #expect(channels[0].name == "TF1")
     #expect(channels[0].logoURL?.absoluteString == "http://logo/tf1.png")
+    #expect(channels[1].logoURL != nil)
     #expect(channels[0].groupTitle == "FR")
     // Sans tvg-id : id stable hashé (pas m3u-<index>).
     #expect(channels[1].id.hasPrefix("m3u-"))

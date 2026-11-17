@@ -125,29 +125,36 @@ public actor IPTVCatalogService {
     private let epgGate: IPTVEPGFetchGate
     private let xtream: XtreamClient?
     private let playlist: PlaylistLoader
+    private let diskCache: IPTVEPGDiskCache
     private var epgPolicy = IPTVEPGCachePolicy()
     private var cached: IPTVCatalogSnapshot?
     private var epgTask: Task<Data?, Never>?
     private var playlistText: String?
-    /// XMLTV M3U brut (TTL) — re-slice à la demande sans re-télécharger ; pas d’index chaînes complet.
+    /// XMLTV M3U brut (TTL) — re-slice à la demande sans re-télécharger.
     private var m3uXMLTVData: Data?
+    /// XMLTV Xtream brut (TTL) — même stratégie que M3U : un téléchargement, re-slice local.
+    private var xtreamXMLTVData: Data?
     /// Fetch xmltv.php Xtream déjà lancé (évite N téléchargements parallèles).
-    private var xtreamXMLTVTask: Task<[String: [IPTVEPGEntry]], Never>?
-    /// Tranche EPG XmlTV bornée réutilisable pendant le TTL (pas le guide mondial entier).
-    private var xtreamXMLTVIndex: [String: [IPTVEPGEntry]]?
+    private var xtreamXMLTVTask: Task<Data?, Never>?
+    /// Index programmes par id XMLTV (après 1 parse) — jointure locale sans re-télécharger.
+    private var xtreamXMLTVByEPGId: [String: [IPTVEPGEntry]]?
+    /// Index M3U équivalent (parse une fois par TTL).
+    private var m3uXMLTVByEPGId: [String: [IPTVEPGEntry]]?
 
     public init(
         credentials: IPTVCredentials,
         session: URLSession = .shared,
         rateLimiter: IPTVHostRateLimiter = IPTVHostRateLimiter(),
         breaker: IPTVCircuitBreaker = IPTVCircuitBreaker(),
-        epgGate: IPTVEPGFetchGate = IPTVEPGFetchGate(maxConcurrent: 1)
+        epgGate: IPTVEPGFetchGate = IPTVEPGFetchGate(maxConcurrent: 1),
+        diskCache: IPTVEPGDiskCache? = nil
     ) {
         self.credentials = credentials
         self.session = session
         self.rateLimiter = rateLimiter
         self.breaker = breaker
         self.epgGate = epgGate
+        self.diskCache = diskCache ?? IPTVEPGDiskCache(credentials: credentials)
         self.xtream = credentials.kind == .xtream
             ? XtreamClient(
                 credentials: credentials,
@@ -162,11 +169,7 @@ public actor IPTVCatalogService {
     public func load(force: Bool = false) async throws -> IPTVCatalogSnapshot {
         if !force, let cached { return cached }
         if force {
-            xtreamXMLTVIndex = nil
-            xtreamXMLTVTask = nil
-            m3uXMLTVData = nil
-            epgTask = nil
-            epgPolicy = IPTVEPGCachePolicy()
+            clearEPGMemoryAndDisk()
         }
         switch credentials.kind {
         case .xtream:
@@ -196,14 +199,18 @@ public actor IPTVCatalogService {
             return snapshot
         }
         if force {
-            xtreamXMLTVIndex = nil
-            epgTask = nil
+            clearEPGMemoryAndDisk()
         }
         let epg = await fetchEPG(for: snapshot, prefer: prefer)
+        var merged = snapshot.epgByChannel
+        for (id, list) in epg where !list.isEmpty {
+            merged[id] = list
+        }
         snapshot.epgByChannel = Self.boundedEPG(
-            epg,
+            merged,
             prefer: prefer,
-            limit: Self.maxProgrammesPerChannel
+            limit: Self.maxProgrammesPerChannel,
+            retainOthers: true
         )
         cached = snapshot
         return snapshot
@@ -235,31 +242,18 @@ public actor IPTVCatalogService {
         return try await xtream.shortEPG(streamId: streamId, limit: limit)
     }
 
-    /// EPG à la demande pour les ids visibles (+ appelant ajoute les récents). 
-    /// Xtream : `xmltv.php` (TTL) puis repli `get_short_epg` borné. M3U : XMLTV borné aux ids demandés.
-    /// Pas de charge au démarrage catalogue.
+    /// EPG à la demande pour les ids visibles (+ appelant ajoute les récents).
+    /// Xtream / M3U : XMLTV téléchargé 1× / TTL, jointure locale sur le sous-ensemble demandé
+    /// (changement de catégorie ≠ re-téléchargement). Xtream : repli `get_short_epg` borné.
     public func prefetchShortEPG(for channelIds: [String], limit: Int = 2) async -> [String: [IPTVEPGEntry]] {
         let ids = Array(channelIds.prefix(Self.maxCachedEPGChannels))
         guard !ids.isEmpty else { return [:] }
 
         if credentials.kind == .m3u {
             let missing = ids.filter { cached?.epgByChannel[$0]?.isEmpty != false }
-            if !missing.isEmpty,
-               epgPolicy.shouldRefresh(force: false, foregroundResume: false) || (cached?.epgByChannel.isEmpty ?? true) {
-                if let channels = cached?.channels {
-                    let fetched = await fetchM3UEPG(channels: channels, prefer: ids)
-                    if var snapshot = cached {
-                        for (id, list) in fetched {
-                            snapshot.epgByChannel[id] = list
-                        }
-                        snapshot.epgByChannel = Self.boundedEPG(
-                            snapshot.epgByChannel,
-                            prefer: ids,
-                            limit: Self.maxProgrammesPerChannel
-                        )
-                        cached = snapshot
-                    }
-                }
+            if !missing.isEmpty {
+                let fetched = await fetchM3UEPG(channels: cached?.channels ?? [], prefer: missing)
+                applyEPGSlice(fetched, prefer: ids)
             }
             return Dictionary(ids.compactMap { id -> (String, [IPTVEPGEntry])? in
                 guard let list = cached?.epgByChannel[id], !list.isEmpty else { return nil }
@@ -269,11 +263,7 @@ public actor IPTVCatalogService {
 
         let missingBefore = ids.filter { cached?.epgByChannel[$0]?.isEmpty != false }
         if !missingBefore.isEmpty {
-            if epgPolicy.shouldRefresh(force: false, foregroundResume: false) || xtreamXMLTVIndex == nil {
-                _ = await ensureXtreamXMLTV(preferring: ids, limit: max(limit, 2))
-            } else if let index = xtreamXMLTVIndex {
-                _ = mergeXtreamEPG(index, prefer: ids, limit: max(limit, 2))
-            }
+            _ = await ensureXtreamXMLTV(preferring: missingBefore, limit: max(limit, 2))
         }
 
         var result: [String: [IPTVEPGEntry]] = [:]
@@ -292,18 +282,11 @@ public actor IPTVCatalogService {
                 result[id] = list
             }
         }
-        if var snapshot = cached {
-            for (id, list) in result {
-                snapshot.epgByChannel[id] = list
-            }
-            snapshot.epgByChannel = Self.boundedEPG(
-                snapshot.epgByChannel,
-                prefer: ids,
-                limit: Self.maxProgrammesPerChannel
-            )
-            cached = snapshot
-        }
-        return result
+        applyEPGSlice(result, prefer: ids)
+        return Dictionary(ids.compactMap { id -> (String, [IPTVEPGEntry])? in
+            guard let list = result[id] ?? cached?.epgByChannel[id], !list.isEmpty else { return nil }
+            return (id, Array(list.prefix(limit)))
+        }, uniquingKeysWith: { first, _ in first })
     }
 
     /// `get_short_epg` direct (sans lire le cache) — repli ciblé.
@@ -356,73 +339,162 @@ public actor IPTVCatalogService {
         }
     }
 
-    /// Charge `xmltv.php` une fois (TTL / task partagée), parse hors MainActor, cache borné.
+    /// Charge `xmltv.php` une fois (TTL), parse → index par id XMLTV, jointure locale sur `preferIds`.
     private func ensureXtreamXMLTV(preferring preferIds: [String], limit: Int) async -> [String: [IPTVEPGEntry]] {
-        if let index = xtreamXMLTVIndex, !epgPolicy.shouldRefresh(force: false, foregroundResume: false) {
-            return mergeXtreamEPG(index, prefer: preferIds, limit: limit)
-        }
-        if let existing = xtreamXMLTVTask {
-            let slice = await existing.value
-            xtreamXMLTVIndex = slice
-            return mergeXtreamEPG(slice, prefer: preferIds, limit: limit)
-        }
-        guard let xtream, let channels = cached?.channels else {
+        guard let index = await ensureXtreamXMLTVIndex() else {
             return cached?.epgByChannel ?? [:]
         }
+        let preferSet = Set(preferIds)
+        // `preferIds` peut être `id` local ou `apiStreamId` (store envoie l’id API).
+        let subset = (cached?.channels ?? []).filter {
+            preferSet.contains($0.id) || preferSet.contains($0.apiStreamId)
+        }
+        guard !subset.isEmpty else { return [:] }
+        let matched = Self.pruneUpcoming(XMLTVParser.mapIndex(index, to: subset), limit: limit)
+        applyEPGSlice(matched, prefer: subset.map(\.id))
+        return Self.remapEPGKeys(matched, channels: subset, prefer: preferSet)
+    }
+
+    /// Ré-expose l’EPG sous les clés demandées (`id` et/ou `apiStreamId`) pour le remap store.
+    private static func remapEPGKeys(
+        _ matched: [String: [IPTVEPGEntry]],
+        channels: [IPTVChannel],
+        prefer: Set<String>
+    ) -> [String: [IPTVEPGEntry]] {
+        var result: [String: [IPTVEPGEntry]] = [:]
+        for channel in channels {
+            guard let list = matched[channel.id], !list.isEmpty else { continue }
+            if prefer.contains(channel.id) {
+                result[channel.id] = list
+            }
+            if prefer.contains(channel.apiStreamId) {
+                result[channel.apiStreamId] = list.map { entry in
+                    IPTVEPGEntry(
+                        id: entry.id,
+                        channelId: channel.apiStreamId,
+                        title: entry.title,
+                        start: entry.start,
+                        end: entry.end,
+                        summary: entry.summary
+                    )
+                }
+            }
+        }
+        return result
+    }
+
+    private func ensureXtreamXMLTVIndex() async -> [String: [IPTVEPGEntry]]? {
+        if let xtreamXMLTVByEPGId, !epgPolicy.shouldRefresh(force: false, foregroundResume: false) {
+            return xtreamXMLTVByEPGId
+        }
+        if let data = xtreamXMLTVData, !epgPolicy.shouldRefresh(force: false, foregroundResume: false) {
+            let index = await Self.parseXMLTVIndex(data)
+            xtreamXMLTVByEPGId = index
+            return index
+        }
+        if hydrateXMLTVFromDisk(kind: .xtream) {
+            if let data = xtreamXMLTVData {
+                let index = await Self.parseXMLTVIndex(data)
+                xtreamXMLTVByEPGId = index
+                return index
+            }
+        }
+        if let existing = xtreamXMLTVTask {
+            guard let data = await existing.value else { return xtreamXMLTVByEPGId }
+            commitXMLTVData(data, kind: .xtream, persist: true)
+            let index = await Self.parseXMLTVIndex(data)
+            xtreamXMLTVByEPGId = index
+            return index
+        }
+        guard let xtream else { return xtreamXMLTVByEPGId }
         let gate = epgGate
-        let preferCapture = preferIds
-        let task = Task<[String: [IPTVEPGEntry]], Never> {
+        let task = Task<Data?, Never> {
             await gate.acquire()
             defer { Task { await gate.release() } }
             do {
                 _ = try await xtream.authenticate()
-                let data = try await xtream.xmltvData()
-                let slice = await Task.detached(priority: .utility) {
-                    let entries = XMLTVParser.parse(data)
-                    let matched = XMLTVParser.match(entries: entries, to: channels)
-                    let pruned = Self.pruneUpcoming(matched, limit: Self.maxProgrammesPerChannel)
-                    return Self.boundedEPG(pruned, prefer: preferCapture, limit: Self.maxProgrammesPerChannel)
-                }.value
-                return slice
+                return try await xtream.xmltvData()
             } catch {
-                return [:]
+                return nil
             }
         }
         xtreamXMLTVTask = task
-        let slice = await task.value
+        let data = await task.value
         xtreamXMLTVTask = nil
-        if !slice.isEmpty {
-            xtreamXMLTVIndex = slice
-            epgPolicy.markedFetched()
-        }
-        return mergeXtreamEPG(slice, prefer: preferIds, limit: limit)
+        guard let data, !data.isEmpty else { return xtreamXMLTVByEPGId }
+        commitXMLTVData(data, kind: .xtream, persist: true)
+        let index = await Self.parseXMLTVIndex(data)
+        xtreamXMLTVByEPGId = index
+        return index
     }
 
-    private func mergeXtreamEPG(
-        _ full: [String: [IPTVEPGEntry]],
-        prefer preferIds: [String],
-        limit: Int
-    ) -> [String: [IPTVEPGEntry]] {
-        var merged = cached?.epgByChannel ?? [:]
-        // Sans préférés : ne pas injecter un sous-ensemble arbitraire du guide mondial.
-        let prefer = preferIds
-        for id in prefer {
-            if let list = full[id], !list.isEmpty {
-                merged[id] = Array(list.prefix(limit))
-            }
+    private enum XMLTVBlobKind {
+        case xtream
+        case m3u
+    }
+
+    private func clearEPGMemoryAndDisk() {
+        xtreamXMLTVData = nil
+        xtreamXMLTVByEPGId = nil
+        xtreamXMLTVTask = nil
+        m3uXMLTVData = nil
+        m3uXMLTVByEPGId = nil
+        epgTask = nil
+        epgPolicy = IPTVEPGCachePolicy()
+        diskCache.clear()
+    }
+
+    /// Charge le XMLTV disque si encore dans le TTL ; aligne `epgPolicy.lastFetch`.
+    @discardableResult
+    private func hydrateXMLTVFromDisk(kind: XMLTVBlobKind) -> Bool {
+        guard let hit = diskCache.loadIfFresh() else { return false }
+        switch kind {
+        case .xtream:
+            xtreamXMLTVData = hit.data
+            xtreamXMLTVByEPGId = nil
+        case .m3u:
+            m3uXMLTVData = hit.data
+            m3uXMLTVByEPGId = nil
         }
-        merged = Self.boundedEPG(merged, prefer: prefer, limit: limit)
-        if var snap = cached {
-            snap.epgByChannel = merged
-            cached = snap
+        epgPolicy.markedFetched(at: hit.fetchedAt)
+        return true
+    }
+
+    private func commitXMLTVData(_ data: Data, kind: XMLTVBlobKind, persist: Bool) {
+        switch kind {
+        case .xtream:
+            xtreamXMLTVData = data
+            xtreamXMLTVByEPGId = nil
+        case .m3u:
+            m3uXMLTVData = data
+            m3uXMLTVByEPGId = nil
         }
-        var result: [String: [IPTVEPGEntry]] = [:]
-        for id in prefer {
-            if let list = merged[id], !list.isEmpty {
-                result[id] = Array(list.prefix(limit))
-            }
+        epgPolicy.markedFetched()
+        if persist {
+            diskCache.save(data)
         }
-        return result
+    }
+
+    private static func parseXMLTVIndex(_ data: Data) async -> [String: [IPTVEPGEntry]] {
+        await Task.detached(priority: .utility) {
+            let entries = XMLTVParser.parse(data)
+            return XMLTVParser.indexByXMLTVChannel(entries, limit: Self.maxProgrammesPerChannel)
+        }.value
+    }
+
+    /// Fusionne une tranche dans le snapshot service en conservant le cache existant (LRU via prefer).
+    private func applyEPGSlice(_ slice: [String: [IPTVEPGEntry]], prefer: [String]) {
+        guard !slice.isEmpty, var snapshot = cached else { return }
+        for (id, list) in slice where !list.isEmpty {
+            snapshot.epgByChannel[id] = list
+        }
+        snapshot.epgByChannel = Self.boundedEPG(
+            snapshot.epgByChannel,
+            prefer: prefer,
+            limit: Self.maxProgrammesPerChannel,
+            retainOthers: true
+        )
+        cached = snapshot
     }
 
     /// Éviction temporelle : drop programmes terminés, garde now/next dans la fenêtre utile.
@@ -442,13 +514,14 @@ public actor IPTVCatalogService {
         return out
     }
 
-    /// Mémoire EPG bornée : priorité `preferIds`, puis on-air, puis reste — plafond `maxCachedEPGChannels`.
-    /// Programmes hors fenêtre (terminés) exclus via `pruneUpcoming` en amont quand possible.
+    /// Mémoire EPG bornée : priorité `preferIds`, puis cache existant (on-air puis reste).
+    /// `retainOthers` évite d’évincer l’EPG des autres catégories au simple changement de groupe.
     public static func boundedEPG(
         _ map: [String: [IPTVEPGEntry]],
         prefer preferIds: [String],
         limit: Int,
-        now: Date = Date()
+        now: Date = Date(),
+        retainOthers: Bool = true
     ) -> [String: [IPTVEPGEntry]] {
         let pruned = pruneUpcoming(map, limit: limit, now: now)
         var result: [String: [IPTVEPGEntry]] = [:]
@@ -459,12 +532,15 @@ public actor IPTVCatalogService {
                 result[id] = list
             }
         }
-        // Ne pas élargir au-delà des préférés si la liste préférée est non vide :
-        // éviction stricte hors fenêtre utile (viewport + récents).
-        if preferIds.isEmpty {
-            for (id, list) in pruned where result[id] == nil {
-                guard result.count < maxCachedEPGChannels else { break }
-                guard list.contains(where: { $0.isAiring(at: now) }) else { continue }
+        guard retainOthers || preferIds.isEmpty else { return result }
+
+        var rest = pruned.keys.filter { result[$0] == nil }
+        let airing = rest.filter { id in pruned[id]?.contains(where: { $0.isAiring(at: now) }) == true }
+        let airingSet = Set(airing)
+        rest = airing + rest.filter { !airingSet.contains($0) }
+        for id in rest {
+            guard result.count < maxCachedEPGChannels else { break }
+            if let list = pruned[id], !list.isEmpty {
                 result[id] = list
             }
         }
@@ -478,23 +554,30 @@ public actor IPTVCatalogService {
         let preferSet = Set(prefer)
         let subset = preferSet.isEmpty
             ? Array(channels.prefix(Self.maxCachedEPGChannels))
-            : channels.filter { preferSet.contains($0.id) }
+            : channels.filter { preferSet.contains($0.id) || preferSet.contains($0.apiStreamId) }
         guard !subset.isEmpty else { return [:] }
 
-        let data = await ensureM3UXMLTVData()
-        guard let data, !data.isEmpty else { return [:] }
-
-        let matched = await Task.detached(priority: .utility) {
-            let entries = XMLTVParser.parse(data)
-            let mapped = XMLTVParser.match(entries: entries, to: subset)
-            return Self.pruneUpcoming(mapped, limit: Self.maxProgrammesPerChannel)
-        }.value
-        return Self.boundedEPG(matched, prefer: prefer, limit: Self.maxProgrammesPerChannel)
+        guard let index = await ensureM3UXMLTVIndex() else { return [:] }
+        let matched = Self.pruneUpcoming(XMLTVParser.mapIndex(index, to: subset), limit: Self.maxProgrammesPerChannel)
+        return Self.remapEPGKeys(matched, channels: subset, prefer: preferSet.isEmpty ? Set(subset.map(\.id)) : preferSet)
     }
 
-    /// Télécharge le XMLTV M3U une fois par TTL (données brutes), sans index chaînes complet.
+    private func ensureM3UXMLTVIndex() async -> [String: [IPTVEPGEntry]]? {
+        if let m3uXMLTVByEPGId, !epgPolicy.shouldRefresh(force: false, foregroundResume: false) {
+            return m3uXMLTVByEPGId
+        }
+        guard let data = await ensureM3UXMLTVData(), !data.isEmpty else { return m3uXMLTVByEPGId }
+        let index = await Self.parseXMLTVIndex(data)
+        m3uXMLTVByEPGId = index
+        return index
+    }
+
+    /// Télécharge le XMLTV M3U une fois par TTL (données brutes) — disque d’abord si frais.
     private func ensureM3UXMLTVData() async -> Data? {
         if let m3uXMLTVData, !epgPolicy.shouldRefresh(force: false, foregroundResume: false) {
+            return m3uXMLTVData
+        }
+        if hydrateXMLTVFromDisk(kind: .m3u), let m3uXMLTVData {
             return m3uXMLTVData
         }
         if let existing = epgTask {
@@ -520,8 +603,7 @@ public actor IPTVCatalogService {
         let data = await task.value
         epgTask = nil
         if let data, !data.isEmpty {
-            m3uXMLTVData = data
-            epgPolicy.markedFetched()
+            commitXMLTVData(data, kind: .m3u, persist: true)
         }
         return data
     }

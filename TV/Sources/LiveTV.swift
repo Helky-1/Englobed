@@ -40,6 +40,7 @@ struct ChannelLogo: View {
 
     private var logoURL: URL? {
         ArtURL.poster(channel, height: 180)
+            ?? IPTVLogoURL.resolve(channel.tag("Primary"))
     }
 
     private var fallback: some View {
@@ -106,7 +107,8 @@ struct LiveTVView: View {
             guideDayOffset = 0
             iptv.invalidateZapWorkspace()
             rebuildChannelIndex(iptv.orderedChannelIds(categoryId: group))
-            await seedEPGPrefetch()
+            // EPG retenu cross-catégorie : skip si le viewport a déjà assez de programmes.
+            await seedEPGPrefetch(onlyIfUnderCovered: true)
         }
         .onChange(of: iptv.catalogRevision) { _, _ in
             rebuildChannelIndex(iptv.orderedChannelIds(categoryId: group))
@@ -118,6 +120,10 @@ struct LiveTVView: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
+            if phase == .background || phase == .inactive {
+                iptv.flushEPGSliceToDisk()
+                return
+            }
             guard phase == .active else { return }
             // TTL + visibles/récents uniquement — pas de guide complet.
             Task {
@@ -127,14 +133,16 @@ struct LiveTVView: View {
         }
         .onChange(of: guide) { _, value in
             UserDefaults.standard.set(value ? "guide" : "list", forKey: "live.view")
+            // Liste→guide : besoin de plus de programmes ; guide→liste : no-op si déjà couvert.
             Task { await seedEPGPrefetch() }
         }
         .onChange(of: guideHours) { _, value in
             UserDefaults.standard.set(value, forKey: "live.guideHours")
-            Task { await seedEPGPrefetch() }
+            // Fenêtre horaire : données déjà en cache si couverture guide max — skip seed.
+            Task { await seedEPGPrefetch(onlyIfUnderCovered: true) }
         }
         .onChange(of: guideDayOffset) { _, _ in
-            Task { await seedEPGPrefetch() }
+            Task { await seedEPGPrefetch(onlyIfUnderCovered: true) }
         }
         .refreshable {
             await refreshCatalogAndEPG()
@@ -243,6 +251,7 @@ struct LiveTVView: View {
                                         behind: 6,
                                         limit: 2
                                     )
+                                    prefetchLogos(around: index, ahead: 16, behind: 4)
                                 }
                             }
                         }
@@ -360,15 +369,29 @@ struct LiveTVView: View {
         await seedEPGPrefetch()
     }
 
-    private func seedEPGPrefetch() async {
+    /// Prefetch viewport. `onlyIfUnderCovered` : no-op si assez de programmes (changement heures / jour).
+    private func seedEPGPrefetch(onlyIfUnderCovered: Bool = false) async {
         let ids = channelIds
         guard !ids.isEmpty else { return }
         let limit = guide ? IPTVCatalogService.maxProgrammesPerChannel : 2
         let slice = Array(ids.prefix(guide ? 28 : 40))
+        ImageMemoryCache.prefetch(iptv.logoURLs(for: slice))
+        if onlyIfUnderCovered, iptv.hasEPGCoverage(for: slice, minProgrammes: limit) {
+            return
+        }
         pendingPrefetch = (slice, limit)
         if !prefetchRunning {
             await drainPrefetchQueue()
         }
+    }
+
+    private func prefetchLogos(around index: Int, ahead: Int, behind: Int) {
+        let ids = channelIds
+        guard !ids.isEmpty else { return }
+        let lo = max(0, index - behind)
+        let hi = min(ids.count, index + ahead)
+        guard lo < hi else { return }
+        ImageMemoryCache.prefetch(iptv.logoURLs(for: Array(ids[lo..<hi])))
     }
 
     private func handleGuideViewport(first: Int, last: Int, direction: Int) {
@@ -381,6 +404,7 @@ struct LiveTVView: View {
             behind: behind,
             limit: IPTVCatalogService.maxProgrammesPerChannel
         )
+        prefetchLogos(around: first, ahead: ahead, behind: behind)
     }
 
     private func requestEPGPrefetch(

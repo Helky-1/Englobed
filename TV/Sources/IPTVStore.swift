@@ -51,6 +51,13 @@ final class IPTVStore: ObservableObject {
     /// Dernière erreur de lecture IPTV (URL / barrière), pour l’UI — pas de fatalError.
     private(set) var lastPlayError: String?
 
+    /// Tranche EPG disque (now/next cold start) — TTL aligné XMLTV.
+    private let epgSliceCache = IPTVEPGSliceDiskCache()
+    private var epgSliceDirty = false
+    private var lastEPGSliceSave: Date?
+    private var lastHydratedSliceFingerprint: String?
+    private static let epgSliceSaveMinInterval: TimeInterval = 15
+
     /// Plafond liste de travail zapping.
     static let maxZapWorkingSet = 400
     /// Demi-fenêtre autour de la chaîne courante si la catégorie / « all » est énorme.
@@ -76,6 +83,9 @@ final class IPTVStore: ObservableObject {
     func providersChanged() {
         configured = IPTVProviderStore.isConfigured
         tearDownCatalog()
+        epgSliceCache.clear()
+        lastHydratedSliceFingerprint = nil
+        epgSliceDirty = false
         error = nil
         providerErrors = [:]
         if configured {
@@ -94,6 +104,9 @@ final class IPTVStore: ObservableObject {
         guard !providers.isEmpty else {
             configured = false
             tearDownCatalog()
+            epgSliceCache.clear()
+            lastHydratedSliceFingerprint = nil
+            epgSliceDirty = false
             error = L("Configurez un fournisseur IPTV dans Réglages → Compte.")
             loadProgress = nil
             loading = false
@@ -197,6 +210,10 @@ final class IPTVStore: ObservableObject {
             loadTask = nil
         }
 
+        if !channelsById.isEmpty {
+            hydrateEPGSliceFromDisk()
+        }
+
         if pendingForceReload {
             pendingForceReload = false
             await reload(force: true)
@@ -224,6 +241,7 @@ final class IPTVStore: ObservableObject {
                 }
             }
             let annotate = IPTVProviderStore.enabledProviders.count > 1
+            var didChange = false
             for await (providerId, updated) in group {
                 guard let updated else { continue }
                 let name = IPTVProviderStore.provider(id: providerId)?.name ?? providerId
@@ -232,25 +250,59 @@ final class IPTVStore: ObservableObject {
                     displayName: name,
                     annotateCategories: annotate
                 )
-                mergeEPG(namespaced.epgByChannel, prefer: preferGlobal)
+                if mergeEPG(namespaced.epgByChannel, prefer: preferGlobal) {
+                    didChange = true
+                }
+            }
+            if didChange {
+                catalogRevision &+= 1
             }
         }
-        catalogRevision &+= 1
+    }
+
+    /// Logos des chaînes (URL déjà normalisées au parse) — pour prefetch viewport.
+    func logoURLs(for channelIds: [String]) -> [URL] {
+        channelIds.compactMap { channelsById[$0]?.logoURL }
+    }
+
+    /// `true` si chaque id a au moins `minProgrammes` entrées EPG (liste→guide : 2 → 16).
+    func hasEPGCoverage(for channelIds: [String], minProgrammes: Int) -> Bool {
+        let need = max(1, minProgrammes)
+        guard !channelIds.isEmpty else { return true }
+        return channelIds.allSatisfy { (epgByChannel[$0]?.count ?? 0) >= need }
+    }
+
+    /// Ids du viewport encore sous-couverts (vide ou trop peu de programmes pour la limite demandée).
+    func missingEPGIds(in channelIds: [String], minProgrammes: Int) -> [String] {
+        let need = max(1, minProgrammes)
+        return channelIds.filter { (epgByChannel[$0]?.count ?? 0) < need }
     }
 
     /// EPG à la demande pour un sous-ensemble (viewport / récents). `limit` borné par `maxProgrammesPerChannel`.
+    /// Skip si le viewport a déjà assez de programmes ; ne bump `catalogRevision` que si le cache change.
     func prefetchEPG(for channelIds: [String], limit: Int = 2) async {
         let programmeLimit = min(max(limit, 1), IPTVCatalogService.maxProgrammesPerChannel)
         let prefer = Array(
             (channelIds + RecentChannels.ids).uniqued().prefix(IPTVCatalogService.maxCachedEPGChannels)
         )
+        let viewportMissing = missingEPGIds(in: channelIds, minProgrammes: programmeLimit)
+        guard !viewportMissing.isEmpty else { return }
+
+        let missingPrefer = prefer.filter { id in
+            (channelIds.contains(id) || RecentChannels.ids.contains(id))
+                && (epgByChannel[id]?.count ?? 0) < programmeLimit
+        }
+
         var byProvider: [String: [String]] = [:]
         for id in prefer {
             guard let channel = channelsById[id] else { continue }
-            byProvider[channel.providerId, default: []].append(id)
+            if missingPrefer.contains(id) || viewportMissing.contains(id) {
+                byProvider[channel.providerId, default: []].append(id)
+            }
         }
         guard !byProvider.isEmpty else { return }
 
+        var didChange = false
         await withTaskGroup(of: [String: [IPTVEPGEntry]].self) { group in
             for (providerId, globalIds) in byProvider {
                 guard let service = services[providerId] else { continue }
@@ -281,10 +333,14 @@ final class IPTVStore: ObservableObject {
                 }
             }
             for await chunk in group {
-                mergeEPG(chunk, prefer: prefer)
+                if mergeEPG(chunk, prefer: prefer) {
+                    didChange = true
+                }
             }
         }
-        catalogRevision &+= 1
+        if didChange {
+            catalogRevision &+= 1
+        }
     }
 
     func beginPlayback(trigger: IPTVPlayTrigger = .confirmedSelection, providerId: String) -> Bool {
@@ -557,7 +613,7 @@ final class IPTVStore: ObservableObject {
         categoriesByProvider[provider.id] = snapshot.categories
         rebuildCategories()
 
-        mergeEPG(snapshot.epgByChannel, prefer: epgPreferChannelIds())
+        _ = mergeEPG(snapshot.epgByChannel, prefer: epgPreferChannelIds())
         providerKinds[provider.id] = snapshot.kind
 
         let maxConn = snapshot.maxConnections
@@ -601,16 +657,101 @@ final class IPTVStore: ObservableObject {
         categories = merged
     }
 
-    /// Fusion EPG + éviction : priorité `prefer`, drop programmes terminés, plafond chaînes.
-    private func mergeEPG(_ map: [String: [IPTVEPGEntry]], prefer: [String]) {
+    /// Fusion EPG + plafond : priorité `prefer`, conserve les autres catégories (retainOthers).
+    /// - Returns: `true` si le cache a changé (contenu ou taille).
+    @discardableResult
+    private func mergeEPG(_ map: [String: [IPTVEPGEntry]], prefer: [String]) -> Bool {
+        guard !map.isEmpty else { return false }
+        var changed = false
         for (id, list) in map where !list.isEmpty {
-            epgByChannel[id] = list
+            if epgByChannel[id] != list {
+                epgByChannel[id] = list
+                changed = true
+            }
         }
+        let beforeCount = epgByChannel.count
+        let beforeKeys = epgByChannel.keys
         epgByChannel = IPTVCatalogService.boundedEPG(
             epgByChannel,
             prefer: prefer,
-            limit: IPTVCatalogService.maxProgrammesPerChannel
+            limit: IPTVCatalogService.maxProgrammesPerChannel,
+            retainOthers: true
         )
+        if epgByChannel.count != beforeCount || Set(epgByChannel.keys) != Set(beforeKeys) {
+            changed = true
+        }
+        if changed {
+            epgSliceDirty = true
+            saveEPGSliceIfNeeded(force: false)
+        }
+        return changed
+    }
+
+    private func providersFingerprint() -> String {
+        IPTVEPGSliceDiskCache.fingerprint(
+            providers: IPTVProviderStore.enabledProviders.map { ($0.id, $0.credentials) }
+        )
+    }
+
+    /// Restaure la tranche EPG disque si empreinte providers + TTL OK (après catalogue).
+    private func hydrateEPGSliceFromDisk() {
+        let fingerprint = providersFingerprint()
+        guard fingerprint != lastHydratedSliceFingerprint || epgByChannel.isEmpty else { return }
+        guard let loaded = epgSliceCache.loadIfFresh(expectedFingerprint: fingerprint) else {
+            return
+        }
+        var kept: [String: [IPTVEPGEntry]] = [:]
+        kept.reserveCapacity(min(loaded.count, IPTVCatalogService.maxCachedEPGChannels))
+        for (id, list) in loaded {
+            guard channelsById[id] != nil, !list.isEmpty else { continue }
+            kept[id] = list
+        }
+        guard !kept.isEmpty else { return }
+        let prefer = epgPreferChannelIds()
+        let merged = IPTVCatalogService.boundedEPG(
+            epgByChannel.merging(kept) { current, disk in current.isEmpty ? disk : current },
+            prefer: prefer,
+            limit: IPTVCatalogService.maxProgrammesPerChannel,
+            retainOthers: true
+        )
+        if merged != epgByChannel {
+            epgByChannel = merged
+            catalogRevision &+= 1
+        }
+        lastHydratedSliceFingerprint = fingerprint
+        epgSliceDirty = false
+    }
+
+    /// Flush synchrone (background) — ignore le throttle si dirty.
+    func flushEPGSliceToDisk() {
+        saveEPGSliceIfNeeded(force: true)
+    }
+
+    private func saveEPGSliceIfNeeded(force: Bool) {
+        guard epgSliceDirty || force else { return }
+        guard !epgByChannel.isEmpty else { return }
+        if !force, let last = lastEPGSliceSave,
+           Date().timeIntervalSince(last) < Self.epgSliceSaveMinInterval {
+            return
+        }
+        // `force` depuis background : sauver même si dirty vient d’être consommé par un save récent.
+        if force, !epgSliceDirty, let last = lastEPGSliceSave,
+           Date().timeIntervalSince(last) < 2 {
+            return
+        }
+        let fingerprint = providersFingerprint()
+        let snapshot = epgByChannel
+        let cache = epgSliceCache
+        lastEPGSliceSave = Date()
+        epgSliceDirty = false
+        lastHydratedSliceFingerprint = fingerprint
+        if force {
+            cache.save(snapshot, fingerprint: fingerprint)
+        } else {
+            Task.detached(priority: .utility) {
+                cache.save(snapshot, fingerprint: fingerprint)
+            }
+        }
     }
 }
 
