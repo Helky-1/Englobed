@@ -26,7 +26,8 @@ public enum TwitchProxyConfig {
     ]
 
     private static let failedHostLock = NSLock()
-    private static var failedHosts: [String: Date] = [:]
+    /// Protégé par `failedHostLock` ; `nonisolated(unsafe)` pour Swift 6 (#MutableGlobalVariable).
+    nonisolated(unsafe) private static var failedHosts: [String: Date] = [:]
     private static let failedHostTTL: TimeInterval = 10 * 60
 
     public static func livePlaylistURL(base: String, channel: String) -> URL? {
