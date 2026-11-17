@@ -21,18 +21,10 @@ struct VersionsView: View {
     private var resumeMs: Double? { (choice.startMs ?? 0) > 0 ? choice.startMs : nil }
     private var sources: [MediaSource] { options.map { $0.asMediaSource() } }
 
-    /// Addons stream capables pour ce titre (onglets), ordre d’installation ; complète avec ceux déjà reçus.
+    /// Onglets : uniquement les addons qui ont déjà au moins un résultat (jamais vide).
     private var addons: [(id: String, name: String)] {
-        let type = item.isEpisode ? "series" : item.stremioType
-        let id = item.stremioID
         var seen = Set<String>()
         var list: [(id: String, name: String)] = []
-        for addon in session.services.installed
-            where addon.manifest.supports(resource: "stream", type: type, id: id) {
-            if seen.insert(addon.id).inserted {
-                list.append((addon.id, addon.manifest.name))
-            }
-        }
         for option in options {
             if seen.insert(option.addonID).inserted {
                 list.append((option.addonID, option.addonName))
@@ -73,6 +65,11 @@ struct VersionsView: View {
         .task { await load(refresh: false) }
         .onChange(of: selectedAddonID) { _, _ in
             focusedVersion = filteredOptions.first?.id
+        }
+        .onChange(of: options.count) { _, _ in
+            if let selectedAddonID, !addons.contains(where: { $0.id == selectedAddonID }) {
+                self.selectedAddonID = nil
+            }
         }
         .onExitCommand { dismiss() }
         .washed(by: choice.item)
@@ -252,8 +249,10 @@ struct VersionsView: View {
         for await option in service.streams(type: type, id: id, addons: installed) {
             if seen.insert(option.dedupeKey).inserted {
                 options.append(option)
+                options = options.sortedForTriage()
             }
         }
+        options = options.sortedForTriage()
         if let selectedAddonID, !addons.contains(where: { $0.id == selectedAddonID }) {
             self.selectedAddonID = nil
         }
@@ -296,6 +295,8 @@ private struct VersionCard: View {
     let opening: Bool
     var showsAddonName = true
 
+    private var badges: [String] { option.parsedMeta.badges }
+
     var body: some View {
         HStack(alignment: .top, spacing: Theme.px(12)) {
             ZStack {
@@ -318,6 +319,18 @@ private struct VersionCard: View {
                 Text(option.stream.displayLabel)
                     .font(Theme.font(Theme.base, .medium))
                     .multilineTextAlignment(.leading)
+                if !badges.isEmpty {
+                    HStack(spacing: Theme.px(6)) {
+                        ForEach(badges, id: \.self) { badge in
+                            Text(badge)
+                                .font(Theme.font(Theme.xs, .semibold))
+                                .foregroundStyle(Theme.gray200)
+                                .padding(.horizontal, Theme.px(8))
+                                .padding(.vertical, Theme.px(2))
+                                .background(Capsule().fill(Color.white.opacity(0.08)))
+                        }
+                    }
+                }
                 if option.stream.isTorrentOnly {
                     Text(L("Torrent : non lisible sur Apple TV"))
                         .font(Theme.font(Theme.sm))

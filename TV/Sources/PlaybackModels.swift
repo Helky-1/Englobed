@@ -76,7 +76,7 @@ struct MediaSource: Identifiable, Hashable {
     }
 }
 
-/// Segment skippable (intro, générique…) déduit des chapitres du fichier.
+/// Segment skippable (intro, générique…) — chapitres fichier et/ou IntroDB.
 struct MediaSegment: Hashable, Identifiable {
     var type: String
     var startTicks: Int64

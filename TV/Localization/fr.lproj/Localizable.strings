@@ -343,6 +343,8 @@
 "Skip ad" = "Passer la publicité";
 "Skip automatically" = "Passer automatiquement";
 "Skip by the file's chapters" = "Passer selon les chapitres du fichier";
+"Use IntroDB" = "Utiliser IntroDB";
+"Intros, recaps and credits come from IntroDB when an IMDb id is known, and from the file's chapters when present." = "Les intros, récaps et génériques viennent d’IntroDB quand un id IMDb est connu, et des chapitres du fichier s’ils sont présents.";
 "Skip credits" = "Passer le générique de fin";
 "Skip filler episodes" = "Passer les épisodes hors-série";
 "Skip intro" = "Passer l'intro";

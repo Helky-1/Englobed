@@ -201,7 +201,7 @@ struct PlayFlow: ViewModifier {
         let id = choice.item.stremioID
         let options = await session.services.streams.collect(
             type: type, id: id, addons: session.services.installed
-        ).filter(\.isPlayableOnTV)
+        ).filter(\.isPlayableOnTV).sortedForTriage()
         let sources = options.map { $0.asMediaSource() }
         // Reprendre la dernière version si elle est encore là ; sinon première si auto-play / Play straight.
         let last = (choice.startMs ?? 0) > 0 ? LastVersions.find(choice.item.id, in: sources) : nil

@@ -32,6 +32,9 @@ extension StremioMeta {
         }
         item.aiostreams = MediaItemExtension(sharedId: id)
         item.locationType = "File"
+        if let imdb = imdbID ?? LiveTMDBService.imdbID(from: id) {
+            item.providerIds = ["Imdb": imdb]
+        }
         return item
     }
 
@@ -76,6 +79,9 @@ extension StremioVideo {
         }
         item.aiostreams = MediaItemExtension(sharedId: id)
         item.locationType = "File"
+        if let imdb = series.imdbID ?? LiveTMDBService.imdbID(from: series.id) {
+            item.providerIds = ["Imdb": imdb]
+        }
         return item
     }
 }

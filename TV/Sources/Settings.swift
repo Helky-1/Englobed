@@ -210,8 +210,10 @@ final class Preferences: ObservableObject {
     var nextFallbackFirst: Bool { flag("nextFallbackFirst", true) }
     /// After this many episodes in a row with nobody pressing anything, ask first; 0 never asks.
     var stillWatching: Int { Int(number("stillWatching", 3)) }
-    /// Where a file's chapters name an intro, credits, recap or preview, skip by them over the server's times.
+    /// Where a file's chapters name an intro, credits, recap or preview, skip by them over IntroDB times.
     var chapterSkips: Bool { flag("chapterSkips", true) }
+    /// Fetch intro / recap / credits timestamps from IntroDB (imdb_id).
+    var introDB: Bool { flag("introDB", true) }
     /// Playing on passes over filler and recap episodes the server marks.
     var skipFillers: Bool { flag("skipFillers", true) }
     var skipRecaps: Bool { flag("skipRecaps", true) }
@@ -237,7 +239,8 @@ final class Preferences: ObservableObject {
 
     /// What the player needs of these, read as it starts.
     var playerRules: PlayerRules {
-        PlayerRules(chapterSkips: chapterSkips, skipFillers: skipFillers, skipRecaps: skipRecaps, markUnaired: markUnaired)
+        PlayerRules(chapterSkips: chapterSkips, introDB: introDB, skipFillers: skipFillers,
+                    skipRecaps: skipRecaps, markUnaired: markUnaired)
     }
 
     /// Lecture auto de l’épisode suivant. Défaut off (spécif. EnglobeD : retour fiche).
@@ -487,7 +490,7 @@ struct SettingsView: View {
                     ? L("Play starts the first version, and resuming goes back to the version you were watching. Hold select on a title and choose Choose a version to pick instead.")
                     : L("Play lists the versions to choose from, but resuming goes back to the version you were watching. Hold select on a title and choose Play straight away to start the first."))
             }
-            section(L("Skipping and the next episode"), note: L("Intros, génériques et recaps sont déduits des chapitres du fichier quand c’est possible.")) {
+            section(L("Skipping and the next episode"), note: L("Intros, recaps and credits come from IntroDB when an IMDb id is known, and from the file's chapters when present.")) {
                 ForEach([("Intro", L("Intros")), ("Recap", L("Recaps")), ("Outro", L("Credits")), ("Preview", L("Previews")), ("Commercial", L("Ads"))], id: \.0) { entry in
                     synced(entry.1, key: "segment\(entry.0)", fallback: "ask",
                            options: [(L("Show a skip button"), "ask"), (L("Skip automatically"), "skip"), (L("Don't skip"), "none")])
@@ -501,6 +504,7 @@ struct SettingsView: View {
                        options: [15, 30, 45, 60, 90, 120].map { (L("%ld seconds before the end", $0), String($0)) })
                 synced(L("Countdown"), key: "nextCountdown", fallback: "15",
                        options: [5, 10, 15, 30].map { (L("%ld seconds", $0), String($0)) })
+                toggle(L("Use IntroDB"), key: "introDB", fallback: true)
                 toggle(L("Skip by the file's chapters"), key: "chapterSkips", fallback: true)
                 toggle(L("Play the first version when none matches"), key: "nextFallbackFirst", fallback: true)
                 toggle(L("Skip filler episodes"), key: "skipFillers", fallback: true)
@@ -1257,6 +1261,7 @@ private struct ChooserPanel: View {
 /// The synced playback settings the player follows.
 struct PlayerRules {
     var chapterSkips = true
+    var introDB = true
     var skipFillers = true
     var skipRecaps = true
     var markUnaired = true

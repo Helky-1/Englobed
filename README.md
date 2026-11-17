@@ -47,7 +47,7 @@ open EnglobeD.xcodeproj
 | **Stremio** | Connexion QR, addons / manifests, catalogues, recherche, calendrier, bibliothèque, continuer à regarder, next up, streams HTTP, sous-titres addons, sync library |
 | **IPTV** | Multi-providers **Xtream / M3U**, live, guide EPG fenêtré, zapping borné, anti-ban (barrier + rate limit) |
 | **Twitch** | Device Flow (QR), Following / Recommended / Trending / Categories, lecture live, choix de qualité, chat IRC |
-| **Lecteur** | AetherEngine (HTTP), contrôles tvOS, skip chapitres / segments optionnels, anime upscaling optionnel |
+| **Lecteur** | AetherEngine (HTTP), contrôles tvOS, skip IntroDB + chapitres, anime upscaling optionnel |
 | **Compte / réglages** | Prefs locales, TMDB (affichage FR via QR), ordre / off addons locaux, Top Shelf |
 
 ### Hors scope (non objectifs)
@@ -56,7 +56,7 @@ open EnglobeD.xcodeproj
 - Party / Watch together, playlists serveur, People serveur, DemoMode, Remote Control Jellyfin, rappels Live
 - Torrents natifs (infoHash affiché grisé, non lisible)
 - VOD / séries Xtream, catch-up / replay IPTV, favoris IPTV
-- MultiView, IntroDB, scoring de streams, Trakt
+- MultiView, scoring de streams, Trakt
 - Clients iPhone / iPad (cible TV uniquement)
 
 ## Architecture

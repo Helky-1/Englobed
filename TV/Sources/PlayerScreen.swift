@@ -185,7 +185,7 @@ struct PlayerScreen: View {
         let id = next.stremioID
         let options = await session.services.streams.collect(
             type: type, id: id, addons: session.services.installed
-        ).filter(\.isPlayableOnTV)
+        ).filter(\.isPlayableOnTV).sortedForTriage()
         let sources = options.map { $0.asMediaSource() }
         let group = current.request.source.aiostreams?.bingeGroup
         let carried = group.flatMap { group in sources.first { $0.aiostreams?.bingeGroup == group } }

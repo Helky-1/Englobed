@@ -55,7 +55,7 @@ final class PlayerModel: ObservableObject {
     @Published private(set) var buffered: Double = 0
     @Published private(set) var speed: Double = 1
     @Published private(set) var fit: Fit = .fit
-    /// The intros, recaps and credits the server knows for this title.
+    /// Intros, recaps et génériques : chapitres fichier et/ou IntroDB.
     @Published private(set) var segments: [MediaSegment] = []
     /// The episode after this one, which the up next offer plays.
     @Published private(set) var nextEpisode: Item?
@@ -120,7 +120,7 @@ final class PlayerModel: ObservableObject {
     private let speakers: SpatialSpeakerLayout?
     private let animeUpscaling: Bool
     private let rules: PlayerRules
-    /// The server's segments, before the file's chapters are weighed against them.
+    /// Segments IntroDB (ou legacy serveur), avant fusion avec les chapitres du fichier.
     private var serverSegments: [MediaSegment] = []
     private var twitchMasterURL: URL?
     /// Options du dernier load live, réutilisées pour un changement de qualité.
@@ -365,6 +365,10 @@ final class PlayerModel: ObservableObject {
     /// The segments and the next episode, alongside the load.
     private func loadExtras() async {
         guard !isLive, !request.isTrailer else { return }
+        if rules.introDB {
+            serverSegments = await IntroDB.segments(for: request.item)
+            combineSegments()
+        }
         // From a playlist, its next title plays on, in place of a show's next episode.
         if let next = request.queue.first(where: { $0.playable && $0.locationType != "Virtual" }) {
             nextEpisode = next
@@ -397,8 +401,8 @@ final class PlayerModel: ObservableObject {
 
     private func trickplayPicture(at seconds: Double) async -> CGImage? { nil }
 
-    /// The server's segments and the ones the file's chapters name: for each kind, the chapters'
-    /// where Skip by the file's chapters is on, else the server's, the other filling what's left.
+    /// Chapitres fichier vs IntroDB : pour chaque type, priorité aux chapitres si
+    /// « Skip by the file's chapters » est actif, sinon IntroDB d’abord.
     private func combineSegments() {
         let named = MediaSegment.named(chapters: chapters.map { (title: $0.name, start: $0.start) }, duration: duration)
         var kinds = Set<String>()

@@ -16,7 +16,8 @@ alwaysApply: true
 
 ## Interdit d’ajouter (hors demande explicite)
 
-IntroDB, scoring streams, MultiView, VOD/séries Xtream, catch-up, favoris IPTV, rappels, Trakt, et toute feature produit non demandée.
+scoring streams, MultiView, VOD/séries Xtream, catch-up, favoris IPTV, rappels, Trakt, et toute feature produit non demandée.
+(IntroDB : demandé explicitement — client `api.introdb.app` branché sur le player.)
 
 ## Après chaque prompt
 
