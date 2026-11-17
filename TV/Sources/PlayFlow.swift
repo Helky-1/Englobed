@@ -105,8 +105,8 @@ struct PlayFlow: ViewModifier {
                     .background(Capsule().fill(Color(white: 17 / 255).opacity(0.95)))
                     .padding(.bottom, Theme.px(40))
                     .transition(.opacity)
-                } else if let playError {
-                    Text(playError)
+                } else if let message = playError {
+                    Text(message)
                         .font(Theme.font(Theme.base, .medium))
                         .padding(.horizontal, Theme.px(20))
                         .padding(.vertical, Theme.px(12))

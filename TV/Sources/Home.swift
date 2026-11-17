@@ -1,3 +1,4 @@
+import IPTVKit
 import StremioKit
 import SwiftUI
 import TVServices
