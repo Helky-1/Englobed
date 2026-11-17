@@ -106,7 +106,7 @@ struct ItemMenu: ViewModifier {
         let key = item.isEpisode
             ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
             : item.stremioID
-        let existing = session.services.library.item(id: key)
+        let existing = session.services.library.item(matching: [key, item.stremioID])
         let row: StremioKit.LibraryItem
         if item.isEpisode,
            let ids = await StremioLibraryBridge.episodeIDs(for: item, session: session) {
@@ -136,7 +136,7 @@ struct ItemMenu: ViewModifier {
         let key = item.isEpisode
             ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
             : item.stremioID
-        if let existing = session.services.library.item(id: key) {
+        if let existing = session.services.library.item(matching: [key, item.stremioID]) {
             await session.services.library.removeFromContinueWatching(existing)
         }
         NotificationCenter.default.post(name: .watchStateChanged, object: nil)
@@ -146,7 +146,7 @@ struct ItemMenu: ViewModifier {
         let key = item.isEpisode
             ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
             : item.stremioID
-        let existing = session.services.library.item(id: key)
+        let existing = session.services.library.item(matching: [key, item.stremioID])
         let row = StremioLibraryBridge.item(
             from: item,
             positionSeconds: existing?.state.positionSeconds ?? 0,

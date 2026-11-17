@@ -55,6 +55,73 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
         lock.withLock { local[id] }
     }
 
+    /// Résout une ligne bibliothèque malgré les préfixes divergents (`tt…` vs `tmdb:…`).
+    /// Préfère l’entrée qui a déjà une bitfield `watched` exploitable.
+    public func item(matching ids: [String]) -> LibraryItem? {
+        var candidates: [String] = []
+        var seen = Set<String>()
+        for raw in ids {
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { continue }
+            for id in Self.expandedLibraryIDs(trimmed) where seen.insert(id).inserted {
+                candidates.append(id)
+            }
+        }
+        let hits: [LibraryItem] = lock.withLock {
+            var found: [LibraryItem] = []
+            var foundIDs = Set<String>()
+            for id in candidates {
+                if let hit = local[id], foundIDs.insert(hit._id).inserted {
+                    found.append(hit)
+                }
+            }
+            if found.isEmpty {
+                // Dernier recours : ancre / video_id de la bitfield pointe vers un id candidat.
+                for item in local.values {
+                    guard foundIDs.insert(item._id).inserted else { continue }
+                    if let video = item.state.video_id {
+                        let series = StremioMeta.seriesID(fromEpisodeID: video)
+                        if candidates.contains(series) || candidates.contains(video) {
+                            found.append(item)
+                            continue
+                        }
+                    }
+                    if let parsed = WatchedBitfield.parse(item.state.watched) {
+                        let series = StremioMeta.seriesID(fromEpisodeID: parsed.anchorVideoID)
+                        if candidates.contains(series) || candidates.contains(parsed.anchorVideoID) {
+                            found.append(item)
+                        }
+                    }
+                }
+            }
+            return found
+        }
+        guard !hits.isEmpty else { return nil }
+        if let withWatched = hits.first(where: {
+            let raw = $0.state.watched?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return !raw.isEmpty && WatchedBitfield.parse(raw) != nil
+        }) {
+            return withWatched
+        }
+        return hits[0]
+    }
+
+    /// Ids canoniques + variantes `tt` / `tmdb:` pour une clé bibliothèque.
+    public static func expandedLibraryIDs(_ id: String) -> [String] {
+        var out: [String] = [id]
+        let series = StremioMeta.seriesID(fromEpisodeID: id)
+        if series != id { out.append(series) }
+        if let imdb = TMDBClient.imdbID(from: id) {
+            out.append(imdb)
+        }
+        if id.lowercased().hasPrefix("tmdb:") {
+            let rest = String(id.dropFirst(5))
+            if !rest.isEmpty { out.append(rest) }
+        }
+        var seen = Set<String>()
+        return out.filter { seen.insert($0).inserted }
+    }
+
     /// Vide le cache mémoire + disque (logout / nouvel import de compte).
     public func clear() {
         lock.withLock {

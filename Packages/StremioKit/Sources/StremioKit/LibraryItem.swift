@@ -157,7 +157,11 @@ public enum LibraryMerge {
     public static func absorbRemoteWatched(local: LibraryItem, remote: LibraryItem) -> LibraryItem {
         let localRaw = local.state.watched?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let remoteRaw = remote.state.watched?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        guard localRaw.isEmpty, !remoteRaw.isEmpty else { return local }
+        guard !remoteRaw.isEmpty else { return local }
+        let localOK = !localRaw.isEmpty && WatchedBitfield.parse(localRaw) != nil
+        let remoteOK = WatchedBitfield.parse(remoteRaw) != nil
+        // Local vide / illisible → prendre le remote. Sinon garder local.
+        guard remoteOK, !localOK else { return local }
         var out = local
         out.state.watched = remote.state.watched
         return out

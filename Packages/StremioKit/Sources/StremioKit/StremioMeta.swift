@@ -66,7 +66,7 @@ extension StremioVideo: Codable {
     }
 }
 
-public struct StremioMeta: Codable, Hashable, Sendable, Identifiable {
+public struct StremioMeta: Hashable, Sendable, Identifiable {
     public var id: String
     public var type: String
     public var name: String
@@ -77,11 +77,16 @@ public struct StremioMeta: Codable, Hashable, Sendable, Identifiable {
     public var genres: [String]?
     public var runtime: String?
     public var imdbRating: String?
+    /// Cinemeta / addons : `imdb_id` (souvent égal à `id` en `tt…`).
+    public var imdbID: String?
+    /// Cinemeta : `moviedb_id` (TMDB), pour croiser bibliothèque / addons `tmdb:`.
+    public var moviedbID: String?
     public var videos: [StremioVideo]?
 
     public init(id: String, type: String, name: String, poster: String? = nil, background: String? = nil,
                 description: String? = nil, releaseInfo: String? = nil, genres: [String]? = nil,
-                runtime: String? = nil, imdbRating: String? = nil, videos: [StremioVideo]? = nil) {
+                runtime: String? = nil, imdbRating: String? = nil, imdbID: String? = nil,
+                moviedbID: String? = nil, videos: [StremioVideo]? = nil) {
         self.id = id
         self.type = type
         self.name = name
@@ -92,8 +97,76 @@ public struct StremioMeta: Codable, Hashable, Sendable, Identifiable {
         self.genres = genres
         self.runtime = runtime
         self.imdbRating = imdbRating
+        self.imdbID = imdbID
+        self.moviedbID = moviedbID
         self.videos = videos
     }
+
+    /// Ids sous lesquels la ligne `libraryItem` Stremio peut être stockée.
+    public var libraryLookupIDs: [String] {
+        var ids: [String] = [id]
+        if let imdbID, !imdbID.isEmpty { ids.append(imdbID) }
+        if let root = id.split(separator: ":").first.map(String.init),
+           root.lowercased().hasPrefix("tt"), root.count > 2 {
+            ids.append(root)
+        }
+        if let moviedbID, !moviedbID.isEmpty {
+            ids.append("tmdb:\(moviedbID)")
+            ids.append(moviedbID)
+        }
+        var seen = Set<String>()
+        return ids.filter { seen.insert($0).inserted }
+    }
+}
+
+extension StremioMeta: Codable {
+    private enum CodingKeys: String, CodingKey {
+        case id, type, name, poster, background, description, releaseInfo, genres, runtime
+        case imdbRating, videos
+        case imdbID = "imdb_id"
+        case moviedbID = "moviedb_id"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        type = try c.decode(String.self, forKey: .type)
+        name = try c.decode(String.self, forKey: .name)
+        poster = try c.decodeIfPresent(String.self, forKey: .poster)
+        background = try c.decodeIfPresent(String.self, forKey: .background)
+        description = try c.decodeIfPresent(String.self, forKey: .description)
+        releaseInfo = try c.decodeIfPresent(String.self, forKey: .releaseInfo)
+        genres = try c.decodeIfPresent([String].self, forKey: .genres)
+        runtime = try c.decodeIfPresent(String.self, forKey: .runtime)
+        imdbRating = try c.decodeIfPresent(String.self, forKey: .imdbRating)
+        imdbID = try c.decodeIfPresent(String.self, forKey: .imdbID)
+        if let intID = try c.decodeIfPresent(Int.self, forKey: .moviedbID) {
+            moviedbID = String(intID)
+        } else {
+            moviedbID = try c.decodeIfPresent(String.self, forKey: .moviedbID)
+        }
+        videos = try c.decodeIfPresent([StremioVideo].self, forKey: .videos)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(type, forKey: .type)
+        try c.encode(name, forKey: .name)
+        try c.encodeIfPresent(poster, forKey: .poster)
+        try c.encodeIfPresent(background, forKey: .background)
+        try c.encodeIfPresent(description, forKey: .description)
+        try c.encodeIfPresent(releaseInfo, forKey: .releaseInfo)
+        try c.encodeIfPresent(genres, forKey: .genres)
+        try c.encodeIfPresent(runtime, forKey: .runtime)
+        try c.encodeIfPresent(imdbRating, forKey: .imdbRating)
+        try c.encodeIfPresent(imdbID, forKey: .imdbID)
+        try c.encodeIfPresent(moviedbID, forKey: .moviedbID)
+        try c.encodeIfPresent(videos, forKey: .videos)
+    }
+}
+
+extension StremioMeta {
 
     /// Episodes sorted by season, episode, then release date (for `watched` bitfield).
     public var sortedVideos: [StremioVideo] {

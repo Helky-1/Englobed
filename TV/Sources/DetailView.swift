@@ -337,14 +337,18 @@ struct DetailView: View {
         }
         let addons = session.services.installed
         guard !addons.isEmpty else { return }
-        // Rafraîchir la bitfield / progression avant d’afficher les coches d’épisodes.
-        _ = try? await session.services.library.pull(force: false)
+        // Force pull : les coches viennent de `state.watched` cloud ; un cache 30s
+        // peut laisser une fiche sans bitfield après import / addon TMDB.
+        _ = try? await session.services.library.pull(force: true)
         let type = item.stremioType
         let id = item.stremioID
         guard let meta = try? await session.services.metas.meta(type: type, id: id, addons: addons) else { return }
-        let tmdb = await session.services.tmdb.enrich(stremioID: id, type: type)
+        let tmdb = await session.services.tmdb.enrich(stremioID: meta.id, type: type)
         var item = meta.asItem(tmdb: tmdb)
-        if let lib = session.services.library.item(id: id) {
+        let lib = session.services.library.item(
+            matching: meta.libraryLookupIDs + [id]
+        )
+        if let lib {
             var data = item.userData ?? UserData()
             data.played = lib.state.isWatched
             data.isFavorite = !lib.removed
@@ -365,7 +369,6 @@ struct DetailView: View {
             clearEpisodeFocusRequest()
             return
         }
-        let lib = session.services.library.item(id: meta.id)
         let videos = meta.sortedVideos
         let seasonNumbers = Array(Set(videos.compactMap(\.season))).sorted()
         seasons = seasonNumbers.map { number in
@@ -381,7 +384,7 @@ struct DetailView: View {
                 ?? seasons.first { ($0.indexNumber ?? 0) > 0 }
                 ?? seasons.first
         }
-        await loadEpisodesStremio(meta: meta)
+        await loadEpisodesStremio(meta: meta, library: lib)
         focusNextEpisodeIfNeeded()
     }
 
@@ -403,15 +406,18 @@ struct DetailView: View {
         playFocused = true
     }
 
-    private func loadEpisodesStremio(meta: StremioMeta) async {
+    private func loadEpisodesStremio(meta: StremioMeta, library: LibraryItem? = nil) async {
         guard let seasonNumber = season?.indexNumber else {
             episodes = []
             return
         }
+        let row = library ?? session.services.library.item(
+            matching: meta.libraryLookupIDs + [shown.stremioID]
+        )
         episodes = StremioLibraryBridge.episodes(
             from: meta,
             season: seasonNumber,
-            library: session.services.library.item(id: meta.id)
+            library: row
         )
     }
 
@@ -427,7 +433,7 @@ struct DetailView: View {
         let key = shown.isEpisode
             ? (shown.seriesId ?? StremioMeta.seriesID(fromEpisodeID: shown.stremioID))
             : shown.stremioID
-        let existing = session.services.library.item(id: key)
+        let existing = session.services.library.item(matching: [key, shown.stremioID])
         if shown.isEpisode,
            let ids = await StremioLibraryBridge.episodeIDs(for: shown, session: session) {
             // Bitfield épisode : ne pas passer par markUnwatched (raz timesWatched série).
@@ -474,7 +480,7 @@ struct DetailView: View {
         let key = shown.isEpisode
             ? (shown.seriesId ?? StremioMeta.seriesID(fromEpisodeID: shown.stremioID))
             : shown.stremioID
-        let existing = session.services.library.item(id: key)
+        let existing = session.services.library.item(matching: [key, shown.stremioID])
         let row = StremioLibraryBridge.item(
             from: shown,
             positionSeconds: existing?.state.positionSeconds ?? 0,

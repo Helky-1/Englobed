@@ -3,6 +3,8 @@
     "id": "tt111",
     "type": "series",
     "name": "Show",
+    "imdb_id": "tt111",
+    "moviedb_id": 42,
     "videos": [
       {"id": "tt111:1:1", "title": "Pilot", "season": 1, "episode": 1},
       {"id": "tt111:1:2", "title": "E2", "season": 1, "episode": 2},

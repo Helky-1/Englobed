@@ -20,7 +20,8 @@ enum StremioLibraryBridge {
             ? (playable.seriesId ?? StremioMeta.seriesID(fromEpisodeID: playable.stremioID))
             : playable.stremioID
         let type = isSeries ? "series" : "movie"
-        let id = seriesID
+        // Toujours réécrire la ligne cloud existante (`tt…`) plutôt que créer un doublon `tmdb:…`.
+        let id = existing?._id ?? seriesID
 
         var state = existing?.state ?? LibraryState()
         let durationMs = UInt64(max(0, durationSeconds * 1000))
@@ -455,7 +456,7 @@ enum StremioLibraryBridge {
         let key = item.isEpisode
             ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
             : item.stremioID
-        guard let row = library.item(id: key) ?? library.item(id: item.stremioID) else { return item }
+        guard let row = library.item(matching: [key, item.stremioID]) else { return item }
         applyLibraryState(row, to: &item, sharedId: item.stremioID)
         return item
     }

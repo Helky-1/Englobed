@@ -24,9 +24,9 @@ public enum WatchedBitfield {
         else { return nil }
         let dataPart = parts[parts.count - 1]
         let anchor = parts.dropLast(2).joined(separator: ":")
-        guard let compressed = Data(base64Encoded: dataPart),
-              let inflated = inflate(compressed)
-        else { return nil }
+        guard let compressed = Data(base64Encoded: dataPart) else { return nil }
+        // Stremio / pako = zlib ; certains clients envoient les octets bruts.
+        let inflated = inflate(compressed) ?? compressed
         var bits: [Bool] = []
         bits.reserveCapacity(inflated.count * 8)
         for byte in inflated {
