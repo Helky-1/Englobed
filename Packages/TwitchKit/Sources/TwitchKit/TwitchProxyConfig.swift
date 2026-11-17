@@ -1,9 +1,13 @@
 import Foundation
 
 /// Proxies playlist HLS community (pas Usher Twitch).
+/// Query params alignés sur XtraATV / luminous (`fast_bread`, codecs Enhanced Broadcasting).
 public enum TwitchProxyConfig {
     public static let lastValidProxyHostKey = "com.englobed.twitch.lastValidProxyHost"
     public static let customPlaylistProxyURLKey = "customPlaylistProxyURL"
+
+    /// Codecs demandés pour exposer le 1440p (HEVC / AV1) quand le proxy le fournit.
+    public static let supportedCodecsQueryValue = "av1,h265,h264"
 
     public static let livePlaylistBases: [String] = [
         "https://eu.luminous.dev/live",
@@ -21,13 +25,14 @@ public enum TwitchProxyConfig {
         "https://lb-sa.cdn-perfprod.com/live",
     ]
 
+    private static let failedHostLock = NSLock()
+    private static var failedHosts: [String: Date] = [:]
+    private static let failedHostTTL: TimeInterval = 10 * 60
+
     public static func livePlaylistURL(base: String, channel: String) -> URL? {
         let login = channel.lowercased()
         var comps = URLComponents(string: "\(base)/\(login)")
-        comps?.queryItems = [
-            URLQueryItem(name: "allow_source", value: "true"),
-            URLQueryItem(name: "allow_audio_only", value: "true"),
-        ]
+        comps?.queryItems = playlistQueryItems(existing: nil)
         guard let url = comps?.url, isAllowedPlaylistMasterURL(url) else { return nil }
         return url
     }
@@ -40,23 +45,27 @@ public enum TwitchProxyConfig {
             trimmed.contains("$channel")
             || trimmed.contains("{channel}")
             || trimmed.contains("[channel]")
-        let url: URL?
+        let rawURL: URL?
         if hasPlaceholder {
             let expanded = trimmed
                 .replacingOccurrences(of: "$channel", with: login)
                 .replacingOccurrences(of: "{channel}", with: login)
                 .replacingOccurrences(of: "[channel]", with: login)
-            url = URL(string: expanded)
+            rawURL = URL(string: expanded)
         } else {
             let base = trimmed.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-            url = livePlaylistURL(base: base, channel: login)
+            rawURL = livePlaylistURL(base: base, channel: login)
         }
-        guard let url, isAllowedPlaylistMasterURL(url) else { return nil }
-        return url
+        guard let rawURL, let enriched = ensuringPlaylistQueryItems(rawURL),
+              isAllowedPlaylistMasterURL(enriched)
+        else { return nil }
+        return enriched
     }
 
     public static func builtinCandidateURLs(for channel: String) -> [URL] {
-        let urls = livePlaylistBases.compactMap { livePlaylistURL(base: $0, channel: channel) }
+        let urls = livePlaylistBases
+            .compactMap { livePlaylistURL(base: $0, channel: channel) }
+            .filter { !isFailedProxyHost($0.host) }
         guard let lastHost = UserDefaults.standard.string(forKey: lastValidProxyHostKey)?
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased(),
@@ -69,7 +78,41 @@ public enum TwitchProxyConfig {
 
     public static func rememberValidProxyHost(from url: URL) {
         guard let host = url.host?.lowercased(), !host.isEmpty else { return }
+        clearFailedProxyHost(host)
         UserDefaults.standard.set(host, forKey: lastValidProxyHostKey)
+    }
+
+    public static func markFailedProxyHost(_ host: String?) {
+        guard let host = host?.lowercased(), !host.isEmpty else { return }
+        failedHostLock.lock()
+        failedHosts[host] = Date()
+        failedHostLock.unlock()
+    }
+
+    public static func clearFailedProxyHost(_ host: String?) {
+        guard let host = host?.lowercased(), !host.isEmpty else { return }
+        failedHostLock.lock()
+        failedHosts.removeValue(forKey: host)
+        failedHostLock.unlock()
+    }
+
+    public static func isFailedProxyHost(_ host: String?) -> Bool {
+        guard let host = host?.lowercased(), !host.isEmpty else { return false }
+        failedHostLock.lock()
+        defer { failedHostLock.unlock() }
+        guard let at = failedHosts[host] else { return false }
+        if Date().timeIntervalSince(at) >= failedHostTTL {
+            failedHosts.removeValue(forKey: host)
+            return false
+        }
+        return true
+    }
+
+    /// Remet les échecs en mémoire (tests).
+    public static func resetFailedProxyHostsForTests() {
+        failedHostLock.lock()
+        failedHosts.removeAll()
+        failedHostLock.unlock()
     }
 
     public static func isAllowedPlaylistMasterURL(_ url: URL) -> Bool {
@@ -90,5 +133,26 @@ public enum TwitchProxyConfig {
             return true
         }
         return false
+    }
+
+    /// Query items playlist (XtraATV `addQueryParams`).
+    public static func playlistQueryItems(existing: [URLQueryItem]?) -> [URLQueryItem] {
+        var items = existing ?? []
+        func set(_ name: String, _ value: String) {
+            if items.contains(where: { $0.name == name }) { return }
+            items.append(URLQueryItem(name: name, value: value))
+        }
+        set("allow_source", "true")
+        set("allow_audio_only", "true")
+        set("fast_bread", "true")
+        set("include_unavailable", "true")
+        set("supported_codecs", supportedCodecsQueryValue)
+        return items
+    }
+
+    public static func ensuringPlaylistQueryItems(_ url: URL) -> URL? {
+        var comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        comps?.queryItems = playlistQueryItems(existing: comps?.queryItems)
+        return comps?.url
     }
 }

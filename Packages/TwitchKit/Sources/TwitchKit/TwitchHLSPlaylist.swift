@@ -64,20 +64,40 @@ public struct TwitchStreamQuality: Identifiable, Hashable, Sendable {
 public struct TwitchPlaybackOffer: Sendable {
     public let masterURL: URL
     public let qualities: [TwitchStreamQuality]
+    /// Cache de la plus haute hauteur (évite de rescanner si déjà connu au resolve).
+    public let maxVideoHeight: Int?
 
-    public init(masterURL: URL, qualities: [TwitchStreamQuality]) {
+    public init(masterURL: URL, qualities: [TwitchStreamQuality], maxVideoHeight: Int? = nil) {
         self.masterURL = masterURL
         self.qualities = qualities
+        self.maxVideoHeight = maxVideoHeight
+            ?? qualities.filter { !$0.isAudioOnly }.compactMap(\.height).max()
     }
 
     /// Auto + variantes, audio-only en bas.
     public var menuQualities: [TwitchStreamQuality] {
         [TwitchStreamQuality.auto] + qualities
     }
+
+    /// Enhanced Broadcasting (1440p+) présent dans le ladder.
+    public var has1440p: Bool { (maxVideoHeight ?? 0) >= 1440 }
+
+    /// Qualité vidéo la plus haute (hors audio), typiquement source / 1440p.
+    public var bestVideoQuality: TwitchStreamQuality? {
+        qualities.first(where: { !$0.isAudioOnly })
+    }
 }
 
 /// Parse un master HLS Twitch (`#EXT-X-STREAM-INF` + `#EXT-X-MEDIA`).
 public enum TwitchHLSMasterParser {
+    /// Plus haute résolution vidéo du master (ignore audio-only).
+    public static func maxVideoHeight(body: String, masterURL: URL) -> Int? {
+        parse(body: body, masterURL: masterURL)
+            .filter { !$0.isAudioOnly }
+            .compactMap(\.height)
+            .max()
+    }
+
     public static func parse(body: String, masterURL: URL) -> [TwitchStreamQuality] {
         let lines = body
             .split(whereSeparator: \.isNewline)
@@ -343,6 +363,7 @@ public enum TwitchQualityPreference: Sendable {
     }
 
     /// Choisit l’URL + id à ouvrir pour un offer donné.
+    /// `.max` prend la plus haute variante (1440p inclus dès qu’elle est dans le ladder).
     public func pick(from offer: TwitchPlaybackOffer) -> (qualityID: String, url: URL) {
         let variants = offer.qualities
         switch self {
@@ -354,7 +375,7 @@ public enum TwitchQualityPreference: Sendable {
             }
             return (TwitchStreamQuality.auto.id, offer.masterURL)
         case .max:
-            if let best = variants.first(where: { !$0.isAudioOnly }), let url = best.playlistURL {
+            if let best = offer.bestVideoQuality, let url = best.playlistURL {
                 return (best.id, url)
             }
             return (TwitchStreamQuality.auto.id, offer.masterURL)
