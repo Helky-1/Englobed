@@ -281,6 +281,12 @@ final class PlayerModel: ObservableObject {
             // With either match off, the app writes the TV's mode itself, or leaves it as it is.
             if !(liveDisplay.rate && liveDisplay.range) { options.displayCriteriaOwner = .host }
         }
+        // Twitch Enhanced Broadcasting (Gotaga, etc.) sert du HLS fMP4 (`#EXT-X-MAP` + `.mp4`).
+        // L’ingest live d’AetherEngine ne gère que du MPEG-TS → `unsupportedSegmentFormat`.
+        // AVPlayer via `nativeRemoteHLS` lit les deux formes (TS classique et fMP4).
+        if request.item.isTwitchStream {
+            options.nativeRemoteHLS = true
+        }
         return options
     }
 
