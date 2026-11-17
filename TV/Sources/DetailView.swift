@@ -469,7 +469,11 @@ struct DetailView: View {
             }
             return seasonItem
         }
-        let upNext = StremioLibraryBridge.nextUpEpisode(from: meta, library: library)
+        let upNext = StremioLibraryBridge.nextUpEpisode(
+            from: meta,
+            library: library,
+            requireReleased: prefs.markUnaired
+        )
         nextUp = upNext
         if let current = season, let refreshed = seasons.first(where: { $0.id == current.id }) {
             season = refreshed

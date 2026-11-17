@@ -379,6 +379,7 @@ struct SettingsView: View {
     @EnvironmentObject private var session: Session
     @EnvironmentObject private var services: StremioServicesHost
     @EnvironmentObject private var prefs: Preferences
+    @EnvironmentObject private var home: HomeStore
     @State private var chooser: Chooser?
     /// A newer release than this copy, which a sideloaded copy doesn't update to by itself.
     @State private var newer: String?
@@ -391,6 +392,11 @@ struct SettingsView: View {
     @State private var twitchLinked = TwitchTokenManager.shared.isLinked
     @State private var twitchName = TwitchTokenManager.shared.load()?.displayName
         ?? TwitchTokenManager.shared.load()?.login
+    @State private var confirmLibraryReset = false
+    @State private var libraryReimportBusy = false
+    @State private var libraryReimportStatus = ""
+    @State private var showLibraryLogs = false
+    @State private var librarySessionLogs: [String] = []
 
     @State private var page: SettingsPage
     @FocusState private var tab: SettingsPage?
@@ -486,6 +492,28 @@ struct SettingsView: View {
             ChooserPanel(chooser: chooser) { self.chooser = nil }
                 .presentationBackground(.clear)
         }
+        .fullScreenCover(isPresented: $showLibraryLogs) {
+            LibraryReimportLogPanel(text: libraryLogText) { showLibraryLogs = false }
+                .presentationBackground(.clear)
+        }
+        .alert(L("Effacer et réimporter ?"), isPresented: $confirmLibraryReset) {
+            Button(L("Annuler"), role: .cancel) {}
+            Button(L("Effacer et réimporter"), role: .destructive) {
+                Task { await reimportStremioLibrary() }
+            }
+        } message: {
+            Text(L("Vide la progression locale sur cette Apple TV, puis recharge la bibliothèque depuis votre compte Stremio."))
+        }
+    }
+
+    private var libraryLogText: String {
+        if !librarySessionLogs.isEmpty {
+            return librarySessionLogs.joined(separator: "\n")
+        }
+        return AppLog.recent
+            .split(separator: "\n", omittingEmptySubsequences: false)
+            .filter { $0.contains(" Library:") }
+            .joined(separator: "\n")
     }
 
     @ViewBuilder private func pageContent(_ page: SettingsPage) -> some View {
@@ -771,6 +799,21 @@ struct SettingsView: View {
                 Button(L("Se déconnecter")) { session.signOut() }
                     .buttonStyle(SoftPillStyle())
                     .padding(.top, Theme.px(4))
+            }
+        case .data:
+            section(L("Bibliothèque Stremio"), note: L("Cache local de progression et marques « vu » sur cette Apple TV. Le compte cloud n’est pas effacé.")) {
+                row(
+                    L("Effacer puis réimporter"),
+                    value: libraryReimportBusy ? L("…") : libraryReimportStatus
+                ) {
+                    guard !libraryReimportBusy else { return }
+                    confirmLibraryReset = true
+                }
+                note(L("Supprime library.json local, vide Continuer / Suivant, puis pull forcé depuis Stremio."))
+                row(L("Voir les logs"), value: librarySessionLogs.isEmpty ? "" : L("%ld lignes", librarySessionLogs.count)) {
+                    showLibraryLogs = true
+                }
+                note(L("Journal de la dernière réimportation (tag Library)."))
             }
         case .about:
             section(nil, note: nil) {
@@ -1067,6 +1110,49 @@ struct SettingsView: View {
         }
     }
 
+    /// Vide le cache bibliothèque local puis re-pull Stremio, avec logs tag `Library`.
+    @MainActor
+    private func reimportStremioLibrary() async {
+        guard !libraryReimportBusy else { return }
+        libraryReimportBusy = true
+        libraryReimportStatus = L("…")
+        librarySessionLogs = []
+        defer { libraryReimportBusy = false }
+
+        func log(_ message: String, warn: Bool = false) {
+            if warn {
+                AppLog.warn("Library", message)
+            } else {
+                AppLog.info("Library", message)
+            }
+            let stamp = ISO8601DateFormatter().string(from: Date())
+            librarySessionLogs.append("\(stamp) \(warn ? "W" : "I") Library: \(AppLog.redact(message))")
+        }
+
+        let beforeBoard = session.services.library.libraryBoard().count
+        let beforeCV = session.services.library.continueWatching().count
+        log("réimport demandé — \(beforeBoard) entrées locales, \(beforeCV) continuer")
+
+        session.services.library.clear()
+        home.resume = []
+        home.nextUp = []
+        TopShelfStore.save(.init(sections: []))
+        log("cache local effacé (library.json + Continuer / Suivant + Top Shelf)")
+
+        do {
+            _ = try await session.services.library.pull(force: true)
+            let board = session.services.library.libraryBoard().count
+            let cv = session.services.library.continueWatching().count
+            log("pull OK — \(board) entrées, \(cv) continuer")
+            libraryReimportStatus = L("%ld titres", board)
+            NotificationCenter.default.post(name: .watchStateChanged, object: nil)
+        } catch {
+            log(error.localizedDescription, warn: true)
+            libraryReimportStatus = L("Échec")
+            showLibraryLogs = true
+        }
+    }
+
     /// Help under the row before it, in the same card, with no line between.
     private func note(_ text: String) -> some View {
         Text(text)
@@ -1128,7 +1214,7 @@ struct SettingsView: View {
 
 /// The settings' pages, as the web app's settings tabs, in its Watching and App groups.
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case playback, audio, subtitles, interface, theme, account, about
+    case playback, audio, subtitles, interface, theme, account, data, about
 
     var id: String { rawValue }
     var watching: Bool { self == .playback || self == .audio || self == .subtitles }
@@ -1141,6 +1227,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .interface: return L("Interface")
         case .theme: return L("Theme")
         case .account: return L("Account")
+        case .data: return L("Données")
         case .about: return L("About")
         }
     }
@@ -1153,6 +1240,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .interface: return L("Language, home, grids and episodes")
         case .theme: return L("Colours and background")
         case .account: return L("Who you are signed in as")
+        case .data: return L("Cache bibliothèque et réimport Stremio")
         case .about: return L("Versions and links")
         }
     }
@@ -1165,6 +1253,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .interface: return "square.grid.2x2"
         case .theme: return "paintpalette"
         case .account: return "person"
+        case .data: return "externaldrive"
         case .about: return "info.circle"
         }
     }
@@ -1222,6 +1311,40 @@ private struct SubtitlePreview: UIViewRepresentable {
 /// The preview's one line, showing for as long as the preview does.
 private enum SubtitleCuePreview {
     static let cue = SubtitleCue(id: 0, startTime: 0, endTime: .greatestFiniteMagnitude, body: .text(L("This is how subtitles will look.")))
+}
+
+/// Feuille des logs de réimport bibliothèque (session courante ou filtre AppLog).
+private struct LibraryReimportLogPanel: View {
+    let text: String
+    let done: () -> Void
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.7).ignoresSafeArea()
+            VStack(alignment: .leading, spacing: Theme.px(16)) {
+                HStack {
+                    Text(L("Logs bibliothèque"))
+                        .font(Theme.font(Theme.xl, .semibold))
+                    Spacer(minLength: 0)
+                    Button(L("Fermer"), action: done)
+                        .buttonStyle(SoftPillStyle())
+                }
+                ScrollView {
+                    Text(text.isEmpty ? L("Aucun log Library pour le moment.") : text)
+                        .font(.system(size: Theme.px(16), weight: .regular, design: .monospaced))
+                        .foregroundStyle(Theme.gray300)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(Theme.px(28))
+            .frame(maxWidth: Theme.px(900), maxHeight: Theme.px(520))
+            .background(
+                RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
+                    .fill(Color(white: 17 / 255))
+            )
+        }
+        .onExitCommand(perform: done)
+    }
 }
 
 /// A list of choices over the dimmed page.

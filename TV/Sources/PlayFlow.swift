@@ -227,14 +227,23 @@ extension View {
 
 /// What playing a title means: a show's next episode, else the title from where it stopped.
 @MainActor
-func playChoice(for item: Item, session: Session, mode: PlayMode = .usual) async -> VersionChoice? {
+func playChoice(
+    for item: Item,
+    session: Session,
+    mode: PlayMode = .usual,
+    requireReleased: Bool = true
+) async -> VersionChoice? {
     guard item.isSeries else { return VersionChoice(item: item, startMs: item.resumeMs, mode: mode) }
     let addons = session.services.installed
     guard let meta = try? await session.services.metas.meta(
         type: "series", id: item.stremioID, addons: addons
     ) else { return VersionChoice(item: item, startMs: nil, mode: mode) }
     let lib = session.services.library.item(id: item.stremioID)
-    guard let episode = StremioLibraryBridge.nextUpEpisode(from: meta, library: lib) else { return nil }
+    guard let episode = StremioLibraryBridge.nextUpEpisode(
+        from: meta,
+        library: lib,
+        requireReleased: requireReleased
+    ) else { return nil }
     return VersionChoice(item: episode, startMs: episode.resumeMs, mode: mode)
 }
 

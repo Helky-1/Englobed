@@ -174,7 +174,11 @@ struct HomeView: View {
 
     private func play(_ item: Item) {
         Task {
-            if let next = await playChoice(for: item, session: session) {
+            if let next = await playChoice(
+                for: item,
+                session: session,
+                requireReleased: prefs.markUnaired
+            ) {
                 choice = next
             } else if item.isSeries {
                 // Pas d’épisode suivant : ouvrir la fiche plutôt que d’échouer silencieusement.
@@ -276,7 +280,22 @@ struct HomeView: View {
         guard generation == home.loadGeneration else { return }
 
         let resumeSeed = session.services.library.continueWatching()
-        let resumeQuick = resumeSeed.map(StremioLibraryBridge.asContinueItem)
+        let requireReleased = prefs.markUnaired
+        // Quick path : films tout de suite ; séries = cartes déjà validées (évite de
+        // réafficher un épisode non diffusé le temps de l’enrichissement).
+        let previousByID = Dictionary(
+            home.resume.map { ($0.id, $0) },
+            uniquingKeysWith: { _, latest in latest }
+        )
+        let resumeQuick: [Item] = resumeSeed.compactMap { library in
+            let id = library.state.video_id ?? library._id
+            if library.type == "series" {
+                guard let previous = previousByID[id] else { return nil }
+                if requireReleased, !StremioLibraryBridge.isReleased(previous) { return nil }
+                return previous
+            }
+            return StremioLibraryBridge.asContinueItem(library)
+        }
         if resumeQuick != home.resume { home.resume = resumeQuick }
         saveTopShelfStremio(resumeQuick)
         if stampCatalogs { stampLibraryBadges() }
@@ -285,11 +304,13 @@ struct HomeView: View {
         async let enrichedResume = StremioLibraryBridge.enrichContinueItems(
             resumeSeed,
             session: session,
-            previous: home.resume
+            previous: home.resume,
+            requireReleased: requireReleased
         )
         async let nextUpItems = StremioLibraryBridge.buildNextUp(
             library: session.services.library,
-            session: session
+            session: session,
+            requireReleased: requireReleased
         )
         let resumeItems = await enrichedResume
         let upNext = await nextUpItems
