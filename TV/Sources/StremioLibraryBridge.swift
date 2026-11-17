@@ -553,6 +553,22 @@ enum StremioLibraryBridge {
         }
     }
 
+    /// Tous les épisodes de la saison sont cochés dans la bitfield (saison non vide).
+    static func isSeasonFullyWatched(
+        from meta: StremioMeta,
+        season: Int,
+        library: LibraryItem?
+    ) -> Bool {
+        let videos = meta.sortedVideos
+        let indices = videos.indices.filter { videos[$0].season == season }
+        guard !indices.isEmpty else { return false }
+        let flags = WatchedBitfield.realign(
+            parsed: WatchedBitfield.parse(library?.state.watched),
+            episodeIDs: videos.map(\.id)
+        )
+        return indices.allSatisfy { $0 < flags.count && flags[$0] }
+    }
+
     /// Prochain épisode (EngloB `StremioNextUp.pickNext`) : ignore la saison 0,
     /// préfère un épisode en cours, sinon le suivant après le dernier terminé,
     /// sinon le premier non vu.

@@ -273,6 +273,12 @@ struct DetailView: View {
             } label: {
                 RemoteImage(url: url)
                     .frame(width: Self.seasonPosterSize.width, height: Self.seasonPosterSize.height)
+                    .overlay(alignment: .bottomLeading) {
+                        if candidate.userData?.played == true {
+                            WatchedBadge()
+                                .padding(Theme.px(8))
+                        }
+                    }
                     .clipShape(RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous)
@@ -455,6 +461,11 @@ struct DetailView: View {
             let distinctTMDB = tmdbPoster.flatMap { $0 != seriesPoster ? $0 : nil }
             if let poster = distinctTMDB ?? episodeThumbs[number] ?? seriesPoster {
                 seasonItem.imageTags = ["primary": poster]
+            }
+            if StremioLibraryBridge.isSeasonFullyWatched(from: meta, season: number, library: library) {
+                var data = seasonItem.userData ?? UserData()
+                data.played = true
+                seasonItem.userData = data
             }
             return seasonItem
         }
@@ -707,6 +718,22 @@ struct ItemBackdrop: View {
     }
 }
 
+/// Badge « Vu » sur still d’épisode / affiche de saison entièrement vue.
+private struct WatchedBadge: View {
+    var body: some View {
+        HStack(spacing: Theme.px(6)) {
+            Image(systemName: "checkmark")
+                .font(.system(size: Theme.px(11), weight: .bold))
+            Text(L("Watched"))
+                .font(Theme.font(Theme.xs, .semibold))
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, Theme.px(10))
+        .padding(.vertical, Theme.px(6))
+        .background(Capsule().fill(Theme.brand500.opacity(0.92)))
+    }
+}
+
 /// An episode in the row: its still with how far it got, its number and name, length and score,
 /// and its synopsis.
 struct EpisodeCard: View {
@@ -739,12 +766,10 @@ struct EpisodeCard: View {
                         .frame(height: Theme.px(4))
                     }
                 }
-                .overlay(alignment: .topTrailing) {
+                .overlay(alignment: .bottomLeading) {
                     if episode.userData?.played == true {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: Theme.px(18)))
-                            .foregroundStyle(.white, Theme.brand500)
-                            .padding(Theme.px(8))
+                        WatchedBadge()
+                            .padding(Theme.px(10))
                     }
                 }
                 .frame(width: WideCard.size.width, height: WideCard.size.height)
