@@ -437,6 +437,7 @@ struct SettingsView: View {
             ZStack {
                 Color.black.opacity(0.7).ignoresSafeArea()
                 TMDBPairingPanel {
+                    services.tmdb.clearCache()
                     tmdbConfigured = true
                     pairingTMDB = false
                 }
@@ -758,9 +759,13 @@ struct SettingsView: View {
                 if tmdbConfigured {
                     Button(L("Effacer le jeton TMDB")) {
                         TMDBKeychain.token = nil
+                        services.tmdb.clearCache()
                         tmdbConfigured = false
                     }
                     .buttonStyle(SoftPillStyle())
+                }
+                if let tmdbError = services.tmdb.lastError, !tmdbError.isEmpty {
+                    note(tmdbError)
                 }
                 note(L("Métadonnées d’affichage en français uniquement. Les ids Stremio restent la référence pour lecture et sync."))
                 fact(

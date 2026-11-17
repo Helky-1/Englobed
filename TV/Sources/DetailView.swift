@@ -406,14 +406,24 @@ struct DetailView: View {
 
         // Passe 2 — enrichissement TMDB + posters saisons / titres FR (ne bloque pas Lecture).
         let tmdb = await session.services.tmdb.enrich(stremioID: meta.tmdbLookupID, type: type)
+        if tmdb == nil, let err = session.services.tmdb.lastError {
+            AppLog.warn("tmdb", err)
+        }
         var enriched = meta.asItem(tmdb: tmdb)
         applyLibraryUserData(lib, to: &enriched)
         full = enriched
 
         guard isSeries else { return }
-        // Toujours `seasonPosters` : complète via `/season/{n}/images` si `poster_path` manquant.
-        let seasonPosters = await session.services.tmdb.seasonPosters(stremioID: meta.tmdbLookupID)
         let seriesPoster = enriched.tag("Primary") ?? meta.poster ?? tmdb?.posterURL?.absoluteString
+        // Affiche d’abord `seasons[].poster_path` déjà dans enrich (doc TV series details).
+        if let fromEnrich = tmdb?.seasonPosterURLs, !fromEnrich.isEmpty {
+            paintSeriesShell(meta: meta, library: lib, seriesPoster: seriesPoster, seasonPosters: fromEnrich)
+        }
+        // Complète les trous via `/tv/{id}` sans language puis `/season/{n}/images` si besoin.
+        let seasonPosters = await session.services.tmdb.seasonPosters(stremioID: meta.tmdbLookupID)
+        if seasonPosters.isEmpty, let err = session.services.tmdb.lastError {
+            AppLog.warn("tmdb", "posters saison: \(err)")
+        }
         paintSeriesShell(meta: meta, library: lib, seriesPoster: seriesPoster, seasonPosters: seasonPosters)
         await loadEpisodesStremio(meta: meta, library: lib, applyTMDB: true)
     }
