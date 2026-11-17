@@ -366,7 +366,7 @@ enum StremioLibraryBridge {
     }
 
     /// Épisodes et films de la bibliothèque dont la date de sortie tombe entre `from` et `until`
-    /// (calendrier AIOStreams / Stremio : shows suivis + watchlist).
+    /// Calendrier Stremio : shows suivis + watchlist.
     @MainActor
     static func airingItems(
         from: Date,

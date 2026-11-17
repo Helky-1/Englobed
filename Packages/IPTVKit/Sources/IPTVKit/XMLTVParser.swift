@@ -22,11 +22,11 @@ public enum XMLTVParser {
         to channels: [IPTVChannel]
     ) -> [String: [IPTVEPGEntry]] {
         var byChannelId: [String: [IPTVEPGEntry]] = [:]
-        let byEPGId = Dictionary(uniqueKeysWithValues: channels.compactMap { ch -> (String, String)? in
+        let byEPGId = Dictionary(channels.compactMap { ch -> (String, String)? in
             guard let epg = ch.epgChannelId ?? (ch.id.contains(".") || ch.id.contains("-") ? ch.id : nil),
                   !epg.isEmpty else { return nil }
             return (epg.lowercased(), ch.id)
-        })
+        }, uniquingKeysWith: { first, _ in first })
         let byName: [String: String] = Dictionary(
             channels.map { ($0.name.foldingForMatch(), $0.id) },
             uniquingKeysWith: { first, _ in first }

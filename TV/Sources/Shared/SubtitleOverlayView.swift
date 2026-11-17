@@ -71,7 +71,13 @@ final class SubtitleOverlayView: UIView {
         contentMode = .redraw
     }
 
-    required init?(coder: NSCoder) { fatalError("not used") }
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        isOpaque = false
+        backgroundColor = .clear
+        isUserInteractionEnabled = false
+        contentMode = .redraw
+    }
 
     func setCues(_ cues: [SubtitleCue]) {
         self.cues = cues

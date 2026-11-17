@@ -1,8 +1,7 @@
 import Foundation
 
-/// What the Apple TV's home screen shows for the app when it's in the top row (Top Shelf): the app's
-/// Continue watching and Next up, which the app leaves in the app group's defaults as it loads Home,
-/// for the Top Shelf extension to read. The images are the server's, which need no sign-in.
+/// Top Shelf Apple TV : Continue watching / Next up écrits dans l’app group au chargement Home.
+/// Images = URLs absolues Stremio / TMDB (pas de serveur médiathèque).
 enum TopShelfStore {
     static let group = "group.com.englobed.tv"
     private static let key = "topShelf"

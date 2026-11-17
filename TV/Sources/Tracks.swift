@@ -57,7 +57,7 @@ enum SubtitleKind: String, CaseIterable {
 }
 
 /// Language codes as one spelling: ISO 639-2/T, from a two-letter code or a bibliographic one
-/// (Jellyfin's `ger`, `fre`), so `en`, `eng`, `de` and `ger` compare as they should.
+/// (`ger`, `fre`, …), so `en`, `eng`, `de` and `ger` compare as they should.
 enum LanguageCodes {
     private static let bibliographic = [
         "alb": "sqi", "arm": "hye", "baq": "eus", "bur": "mya", "chi": "zho", "cze": "ces", "dut": "nld",
@@ -91,7 +91,7 @@ enum LanguageCodes {
 struct TrackRules {
     var audioLanguages: [String] = []
     var subtitleLanguages: [String] = []
-    /// Jellyfin's SubtitleMode: Default, Always, Smart, OnlyForced or None.
+    /// SubtitleMode: Default, Always, Smart, OnlyForced or None.
     var subtitleMode = "Default"
     var audioTypes: [AudioKind] = AudioKind.allCases
     var subtitleTypes: [SubtitleKind] = SubtitleKind.allCases
@@ -148,13 +148,10 @@ struct TrackRules {
     }
 }
 
-/// What was last picked for each show (or channel), under the web app's display preferences
-/// `aiostreams-web-tracks`: `audio|subtitle`, a language each, `off` for no subtitles, a subtitle's
-/// type after its language (`eng:forced`).
+/// Picks audio/sous-titres par série : `audio|subtitle`, `off`, kind (`eng:forced`). Local.
 @MainActor
 final class ShowPicks {
     static let shared = ShowPicks()
-    private static let prefsId = "aiostreams-web-tracks"
 
     private var picks: [String: String] = [:]
     private var loadedFor: String?
@@ -169,16 +166,11 @@ final class ShowPicks {
         }
     }
 
-    func load(client: JellyfinClient?, userId: String?) async {
+    func load() async {
         if let local = UserDefaults.standard.dictionary(forKey: "englobed.showPicks") as? [String: String] {
             picks.merge(local) { _, new in new }
         }
-        guard let client, let userId, loadedFor != userId else { return }
-        let prefs = try? await client.json("GET", "/DisplayPreferences/\(Self.prefsId)", ["client": Self.prefsId, "userId": userId])
-        picks = ((prefs?["CustomPrefs"] as? [String: Any]) ?? [:]).compactMapValues { value in
-            (value as? String).flatMap { $0.contains("|") ? $0 : nil }
-        }
-        loadedFor = userId
+        loadedFor = "local"
     }
 
     func pick(for item: Item) -> (audio: String?, subtitle: String?) {
@@ -190,7 +182,7 @@ final class ShowPicks {
     }
 
     /// Saves a pick for the item's show; nil for one side forgets that side.
-    func save(for item: Item, audio: String??, subtitle: String??, client: JellyfinClient?, userId: String?) {
+    func save(for item: Item, audio: String??, subtitle: String??) {
         guard let show = Self.show(of: item) else { return }
         let current = pick(for: item)
         let nextAudio = audio ?? current.audio
@@ -199,13 +191,6 @@ final class ShowPicks {
         guard entry != (picks[show] ?? "") else { return }
         if entry.isEmpty { picks.removeValue(forKey: show) } else { picks[show] = entry }
         UserDefaults.standard.set(picks, forKey: "englobed.showPicks")
-        guard let client, let userId else { return }
-        var custom: [String: Any] = picks
-        if entry.isEmpty { custom[show] = "" }
-        let body: [String: Any] = ["Id": Self.prefsId, "Client": Self.prefsId, "CustomPrefs": custom]
-        Task {
-            _ = try? await client.json("POST", "/DisplayPreferences/\(Self.prefsId)", ["client": Self.prefsId, "userId": userId], body: body)
-        }
     }
 
     /// The rules with the show's pick first, where the settings say to remember picks; a channel

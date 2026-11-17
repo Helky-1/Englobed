@@ -1,34 +1,35 @@
 import Foundation
 
-/// Résout une affiche / fond sans dépendre d’un serveur Jellyfin (URLs Stremio absolues).
+/// Résout affiches / fonds depuis `MediaItem` (URLs http(s) absolues des bridges).
 enum ArtURL {
-    static func poster(_ item: Item, client: JellyfinClient?, height: Int = 672) -> URL? {
-        if let absolute = http(item.tag("Primary")) { return absolute }
-        return client?.poster(item, height: height)
+    static func poster(_ item: MediaItem, height: Int = 672) -> URL? {
+        http(item.tag("Primary"))
     }
 
-    static func backdrop(_ item: Item, client: JellyfinClient?, height: Int = 720) -> URL? {
-        if let absolute = http(item.backdropImageTags?.first) { return absolute }
-        if let absolute = http(item.parentBackdropImageTags?.first) { return absolute }
-        return client?.backdrop(item, height: height)
+    static func backdrop(_ item: MediaItem, height: Int = 720) -> URL? {
+        http(item.backdropImageTags?.first)
+            ?? http(item.parentBackdropImageTags?.first)
     }
 
-    static func still(_ item: Item, client: JellyfinClient?, height: Int = 540) -> URL? {
-        if item.isEpisode || item.isTwitch, let absolute = http(item.tag("Primary")) { return absolute }
-        return client?.still(item, height: height) ?? poster(item, client: client, height: height)
+    static func still(_ item: MediaItem, height: Int = 540) -> URL? {
+        if item.isEpisode || item.isTwitch, let absolute = http(item.tag("Primary")) {
+            return absolute
+        }
+        return http(item.tag("Thumb"))
+            ?? backdrop(item, height: height)
+            ?? poster(item, height: height)
     }
 
-    /// Logo titre (TMDB / tags), pour les cartes Logo & Artwork façon EngloB Up Next.
-    static func logo(_ item: Item, client: JellyfinClient?, width: Int = 480) -> URL? {
-        if let absolute = http(item.tag("Logo")) { return absolute }
-        return client?.logo(item, width: width)
+    /// Logo titre (TMDB / tags absolus).
+    static func logo(_ item: MediaItem, width: Int = 480) -> URL? {
+        http(item.tag("Logo"))
     }
 
-    /// Fond série prioritaire pour les cartes Up Next / Reprendre la lecture.
-    static func seriesArtwork(_ item: Item, client: JellyfinClient?, height: Int = 540) -> URL? {
-        backdrop(item, client: client, height: height)
-            ?? still(item, client: client, height: height)
-            ?? poster(item, client: client, height: height)
+    /// Fond série prioritaire pour Up Next / Reprendre.
+    static func seriesArtwork(_ item: MediaItem, height: Int = 540) -> URL? {
+        backdrop(item, height: height)
+            ?? still(item, height: height)
+            ?? poster(item, height: height)
     }
 
     private static func http(_ raw: String?) -> URL? {

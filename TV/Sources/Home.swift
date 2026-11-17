@@ -5,7 +5,7 @@ import TVServices
 // The web app's home as a TV shows it: Continue watching, Next up and each catalog.
 
 /// What's partway through, then the next episodes, one card a show, most recently watched or aired first,
-/// as the web app merges them (lib/jellyfin/queries.ts `mergeRows`).
+/// as Continue watching and Next up are merged for the home row.
 func mergeRows(_ resume: [Item], _ nextUp: [Item]) -> [Item] {
     var seen = Set<String>()
     let kept = (resume + nextUp).filter { item in
@@ -112,56 +112,46 @@ struct HomeView: View {
     /// Rangée Accueil Live TV : chaînes récentes IPTV (ou premières du catalogue).
     private func loadIPTVHomeRow() async {
         let limit = 20
-        guard IPTVKeychain.isConfigured else {
+        guard IPTVProviderStore.isConfigured else {
             home.channels = []
             home.airing = [:]
             return
         }
         let store = IPTVStore.shared
-        if store.snapshot == nil {
+        if !store.isReady {
             await store.reload()
         }
-        guard let snapshot = store.snapshot else {
+        guard store.isReady else {
             home.channels = []
             home.airing = [:]
             return
         }
-        let recentIds = RecentChannels.ids
-        let byId = Dictionary(uniqueKeysWithValues: snapshot.channels.map { ($0.id, $0) })
-        var row = recentIds.compactMap { byId[$0] }
-        if row.count < limit {
-            for channel in snapshot.channels where row.count < limit && !row.contains(where: { $0.id == channel.id }) {
-                row.append(channel)
+        let recentIds = RecentChannels.ids.filter { store.channel(id: $0) != nil }
+        var ids = Array(recentIds.prefix(limit))
+        if ids.count < limit {
+            for id in store.orderedChannelIds(categoryId: IPTVCatalogService.allCategoryId)
+            where ids.count < limit && !ids.contains(id) {
+                ids.append(id)
             }
         }
-        let slice = Array(row.prefix(limit))
-        home.channels = slice.map { channel in
-            channel.asItem(now: snapshot.nowAndNext(for: channel.id).now)
-        }
-        home.airing = Dictionary(uniqueKeysWithValues: home.channels.compactMap { channel -> (String, Item)? in
-            guard let programme = channel.currentProgram else { return nil }
-            var item = Item(id: programme.id, name: programme.name, type: "Program")
-            item.channelId = channel.id
-            item.startDate = programme.startDate
-            item.endDate = programme.endDate
-            return (channel.id, item)
-        })
-        if snapshot.kind == .xtream {
-            await store.prefetchEPG(for: slice.map(\.id))
-            if let updated = store.snapshot {
-                home.channels = slice.map { channel in
-                    channel.asItem(now: updated.nowAndNext(for: channel.id).now)
-                }
-                home.airing = Dictionary(uniqueKeysWithValues: home.channels.compactMap { channel -> (String, Item)? in
-                    guard let programme = channel.currentProgram else { return nil }
-                    var item = Item(id: programme.id, name: programme.name, type: "Program")
-                    item.channelId = channel.id
-                    item.startDate = programme.startDate
-                    item.endDate = programme.endDate
-                    return (channel.id, item)
-                })
+        let sliceIds = Array(ids.prefix(limit))
+        func rebuildRow() {
+            home.channels = sliceIds.compactMap { id in
+                guard let channel = store.channel(id: id) else { return nil }
+                return channel.asItem(now: store.nowAndNext(for: id).now)
             }
+            home.airing = Dictionary(home.channels.compactMap { channel -> (String, Item)? in
+                guard let programme = channel.currentProgram else { return nil }
+                var item = Item(id: programme.id, name: programme.name, type: "Program")
+                item.channelId = channel.id
+                item.startDate = programme.startDate
+                item.endDate = programme.endDate
+                return (channel.id, item)
+            }, uniquingKeysWith: { first, _ in first })
         }
+        rebuildRow()
+        await store.prefetchEPG(for: sliceIds)
+        rebuildRow()
     }
 
     private func playChannel(_ channel: Item) {
@@ -179,20 +169,23 @@ struct HomeView: View {
     }
 
     private func play(_ item: Item) {
-        Task { choice = await playChoice(for: item, session: session) }
+        Task {
+            if let next = await playChoice(for: item, session: session) {
+                choice = next
+            } else if item.isSeries {
+                // Pas d’épisode suivant : ouvrir la fiche plutôt que d’échouer silencieusement.
+                openRoute(.item(item))
+            }
+        }
     }
 
     private func load(_ mode: HomeLoadMode) async {
-        // Stremio : une rangée par catalogue (hors extras obligatoires et type tv).
-        if session.authKey != nil {
-            await loadStremio(mode)
+        guard session.authKey != nil else {
+            home.loading = false
+            home.error = L("Connectez-vous à Stremio pour voir vos catalogues.")
             return
         }
-        guard session.client != nil, session.userId != nil else { return }
-        home.loading = true
-        home.error = nil
-        defer { home.loading = false }
-        home.error = L("Connectez-vous à Stremio pour voir vos catalogues.")
+        await loadStremio(mode)
     }
 
     private func loadStremio(_ mode: HomeLoadMode) async {
@@ -233,7 +226,6 @@ struct HomeView: View {
                         row.metas.map { $0.asItem() },
                         using: session.services.library
                     ),
-                    library: nil,
                     catalog: StremioCatalogRef(
                         id: row.id,
                         title: "\(row.title) · \(row.addonName)",
@@ -311,7 +303,6 @@ struct HomeView: View {
                 id: row.id,
                 title: row.title,
                 items: StremioLibraryBridge.decorate(row.items, using: session.services.library),
-                library: row.library,
                 catalog: row.catalog,
                 wide: row.wide
             )
@@ -329,7 +320,7 @@ struct HomeView: View {
                 return TopShelfStore.Entry(
                     id: item.id,
                     title: title,
-                    image: ArtURL.seriesArtwork(item, client: nil, height: 540),
+                    image: ArtURL.seriesArtwork(item, height: 540),
                     progress: progress.flatMap { $0 > 0 ? $0 : nil }
                 )
             }
@@ -344,35 +335,6 @@ struct HomeView: View {
         TVTopShelfContentProvider.topShelfContentDidChange()
     }
 
-    /// Continue watching and Next up, for the Apple TV's home screen (Top Shelf).
-    private func saveTopShelf(client: JellyfinClient) {
-        func entries(_ items: [Item]) -> [TopShelfStore.Entry] {
-            items.prefix(12).map { item in
-                let title = item.isEpisode
-                    ? [item.seriesName, item.episodeCode].compactMap { $0 }.joined(separator: " · ")
-                    : item.name ?? ""
-                let progress = item.userData?.playedPercentage.map { $0 / 100 }
-                return TopShelfStore.Entry(id: item.id, title: title, image: client.still(item, height: 540),
-                                           progress: progress.flatMap { $0 > 0 ? $0 : nil })
-            }
-        }
-        let sections: [TopShelfStore.Section] = prefs.flag("mergeNextUp", false)
-            ? [.init(title: L("Continue watching"), entries: entries(mergeRows(home.resume, home.nextUp)))]
-            : [.init(title: L("Continue watching"), entries: entries(home.resume)), .init(title: L("Next up"), entries: entries(home.nextUp))]
-        TopShelfStore.save(.init(sections: sections))
-        TVTopShelfContentProvider.topShelfContentDidChange()
-    }
-
-    /// What the web app's Featured on home names (`resume`, `next-up`, `view:<id>`), taking turns;
-    /// on Automatic, the Movies and Shows libraries' heads, or the first library's. Only titles with
-    /// a backdrop.
-    private func homeRows(_ heads: [Int: (Item, [Item])]) -> [HomeRow] {
-        heads.keys.sorted().compactMap { key in
-            guard let entry = heads[key], !entry.1.isEmpty else { return nil }
-            return HomeRow(id: entry.0.id, title: entry.0.name ?? L("Library"), items: entry.1, library: entry.0)
-        }
-    }
-
     /// Same rows, titles and titles in the same order, each as it was, its progress and watched
     /// mark included: nothing the screen would show differently.
     private func sameRows(_ a: [HomeRow], _ b: [HomeRow]) -> Bool {
@@ -384,14 +346,13 @@ struct HomeView: View {
 
 /// A title's logo artwork where it has one; its name in large type otherwise.
 struct TitleLogo: View {
-    @EnvironmentObject private var session: Session
     let item: Item
     let maxHeight: CGFloat
     let maxWidth: CGFloat
     let titleSize: CGFloat
 
     var body: some View {
-        if let url = session.client?.logo(item, width: Int(maxWidth * 2)) {
+        if let url = ArtURL.logo(item, width: Int(maxWidth * 2)) {
             CachedImage(url: url) { phase in
                 switch phase {
                 case .success(let image):
@@ -568,8 +529,8 @@ struct WideCard: View {
     private var artwork: some View {
         RemoteImage(
             url: seriesArtwork
-                ? ArtURL.seriesArtwork(item, client: session.client, height: Int(cardSize.height * 2))
-                : ArtURL.still(item, client: session.client, height: Int(cardSize.height * 2))
+                ? ArtURL.seriesArtwork(item, height: Int(cardSize.height * 2))
+                : ArtURL.still(item, height: Int(cardSize.height * 2))
         )
     }
 
@@ -586,7 +547,7 @@ struct WideCard: View {
                 endPoint: .bottom
             )
             VStack(spacing: Theme.px(8)) {
-                if let logo = ArtURL.logo(item, client: session.client, width: Int(cardSize.width * 1.4)) {
+                if let logo = ArtURL.logo(item, width: Int(cardSize.width * 1.4)) {
                     CachedImage(url: logo) { phase in
                         switch phase {
                         case .success(let image):

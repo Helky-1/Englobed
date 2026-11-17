@@ -8,12 +8,27 @@ import Testing
     let first = barrier.open(trigger: .confirmedSelection)
     #expect(first)
     #expect(barrier.activeStreams == 1)
-    // Nouvelle ouverture : ferme d’abord l’ancien, puis ouvre (toujours 1).
+    // Sans close(), le plafond bloque (plus de reset abusif à 0).
     let second = barrier.open(trigger: .confirmedSelection)
-    #expect(second)
+    #expect(!second)
     #expect(barrier.activeStreams == 1)
     barrier.close()
     #expect(barrier.activeStreams == 0)
+    let third = barrier.open(trigger: .confirmedSelection)
+    #expect(third)
+    #expect(barrier.activeStreams == 1)
+}
+
+@Test func maxConnectionsCeilingIsHonoured() {
+    var barrier = IPTVConnectionBarrier(maxConnections: 2)
+    #expect(barrier.open(trigger: .confirmedSelection))
+    #expect(barrier.open(trigger: .confirmedSelection))
+    #expect(barrier.activeStreams == 2)
+    #expect(!barrier.open(trigger: .confirmedSelection))
+    barrier.close()
+    #expect(barrier.activeStreams == 1)
+    #expect(barrier.open(trigger: .confirmedSelection))
+    #expect(barrier.activeStreams == 2)
 }
 
 @Test func focusOrHoverNeverOpensStream() {

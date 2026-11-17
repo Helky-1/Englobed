@@ -16,12 +16,10 @@ public struct IPTVConnectionBarrier: Sendable {
 
     public var activeStreams: Int { openStreams }
 
-    /// Ferme le flux courant avant d’en ouvrir un autre ; refuse au-delà de `maxConnections`.
+    /// Ouvre un créneau si `openStreams < maxConnections`. Ne reset pas le compteur :
+    /// le plafond repose sur `close()` (ex. fin de lecture / zapping) et non sur un effacement abusif.
     public mutating func open(trigger: IPTVPlayTrigger) -> Bool {
         guard trigger == .confirmedSelection else { return false }
-        if openStreams > 0 {
-            openStreams = 0
-        }
         guard openStreams < maxConnections else { return false }
         openStreams += 1
         return true

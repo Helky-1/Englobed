@@ -67,9 +67,8 @@ struct DetailView: View {
         .task { await load() }
         // Find versions when a title opens: what Play would play, looked for straight away.
         .task(id: target?.id) {
-            guard prefs.flag("preloadVersions", false), let target, !target.isChannel,
-                  let client = session.client, let userId = session.userId else { return }
-            VersionSearches.start(target.id, client: client, userId: userId)
+            guard prefs.flag("preloadVersions", false), let target, !target.isChannel else { return }
+            VersionSearches.start(target.id)
         }
         .reloadOnWatchChange { await load() }
         .playFlow($choice) { Task { await load() } }
@@ -92,7 +91,7 @@ struct DetailView: View {
 
     private var header: some View {
         HStack(alignment: .bottom, spacing: Theme.px(32)) {
-            RemoteImage(url: ArtURL.poster(shown, client: session.client, height: 672))
+            RemoteImage(url: ArtURL.poster(shown, height: 672))
                 .frame(width: Theme.px(224), height: Theme.px(336))
                 .clipShape(RoundedRectangle(cornerRadius: Theme.px(12), style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: Theme.px(12), style: .continuous).stroke(.white.opacity(0.1), lineWidth: Theme.px(1)))
@@ -285,8 +284,7 @@ struct DetailView: View {
     }
 
     private func personImage(_ person: Person) -> URL? {
-        guard let client = session.client, let tag = person.primaryImageTag else { return nil }
-        return client.image(person.id, .primary, tag: tag, height: 192)
+        nil
     }
 
     // MARK: Trailer
@@ -330,43 +328,13 @@ struct DetailView: View {
     // MARK: Loading
 
     private func load() async {
-        if session.authKey != nil {
-            await loadStremio()
-            return
-        }
-        guard let client = session.client, let userId = session.userId else { return }
-        let found: ItemsResult? = try? await client.get("/Items", [
-            "userId": userId,
-            "Ids": item.id,
-            "Fields": "Genres,Overview,People,Taglines,Status,RemoteTrailers,ProviderIds",
-        ])
-        if let first = found?.items?.first { full = first }
-        let similarResult: ItemsResult? = try? await client.get("/Items/\(item.id)/Similar", ["userId": userId, "Limit": "12"])
-        similar = similarResult?.items ?? []
-        guard shown.isSeries else {
-            clearEpisodeFocusRequest()
-            return
-        }
-        let next: ItemsResult? = try? await client.get("/Shows/NextUp", ["userId": userId, "SeriesId": item.id, "Limit": "1"])
-        // Ignore season 0 / specials for the default Play target.
-        nextUp = next?.items?.first { ($0.parentIndexNumber ?? 0) > 0 }
-        let list: ItemsResult? = try? await client.get("/Shows/\(item.id)/Seasons", ["userId": userId])
-        seasons = list?.items ?? []
-        if season == nil || !seasons.contains(where: { $0.id == season?.id }) {
-            season = seasons.first { $0.id == nextUp?.seasonId }
-                ?? seasons.first { $0.userData?.played != true && ($0.indexNumber ?? 0) > 0 }
-                ?? seasons.first { ($0.indexNumber ?? 0) > 0 }
-                ?? seasons.first
-        }
-        await loadEpisodes()
-        if nextUp == nil {
-            nextUp = episodes.first { $0.playable && $0.userData?.played != true }
-                ?? episodes.first { $0.playable }
-        }
-        focusNextEpisodeIfNeeded()
+        await loadStremio()
     }
 
     private func loadStremio() async {
+        if session.services.installed.isEmpty {
+            await session.refreshAddons()
+        }
         let addons = session.services.installed
         guard !addons.isEmpty else { return }
         // Rafraîchir la bitfield / progression avant d’afficher les coches d’épisodes.
@@ -448,85 +416,63 @@ struct DetailView: View {
     }
 
     private func loadEpisodes() async {
-        if session.authKey != nil {
-            if let full, let meta = try? await session.services.metas.meta(
-                type: full.stremioType, id: full.stremioID, addons: session.services.installed
-            ) {
-                await loadEpisodesStremio(meta: meta)
-            }
-            return
+        if let full, let meta = try? await session.services.metas.meta(
+            type: full.stremioType, id: full.stremioID, addons: session.services.installed
+        ) {
+            await loadEpisodesStremio(meta: meta)
         }
-        guard let client = session.client, let userId = session.userId, let season else { return }
-        let list: ItemsResult? = try? await client.get("/Shows/\(item.id)/Episodes", [
-            "userId": userId,
-            "SeasonId": season.id,
-            "Fields": "Overview",
-        ])
-        episodes = list?.items ?? []
     }
 
     private func setPlayed(_ played: Bool) async {
-        if session.authKey != nil {
-            let key = shown.isEpisode
-                ? (shown.seriesId ?? StremioMeta.seriesID(fromEpisodeID: shown.stremioID))
-                : shown.stremioID
-            let existing = session.services.library.item(id: key)
-            if shown.isEpisode,
-               let ids = await StremioLibraryBridge.episodeIDs(for: shown, session: session) {
-                // Bitfield épisode : ne pas passer par markUnwatched (raz timesWatched série).
-                let row = StremioLibraryBridge.markingEpisode(
-                    shown, watched: played, existing: existing, episodeIDs: ids
-                )
-                if played {
-                    await session.services.library.markWatched(row)
-                } else {
-                    await session.services.library.recordProgress(item: row, debounce: false)
-                }
+        let key = shown.isEpisode
+            ? (shown.seriesId ?? StremioMeta.seriesID(fromEpisodeID: shown.stremioID))
+            : shown.stremioID
+        let existing = session.services.library.item(id: key)
+        if shown.isEpisode,
+           let ids = await StremioLibraryBridge.episodeIDs(for: shown, session: session) {
+            // Bitfield épisode : ne pas passer par markUnwatched (raz timesWatched série).
+            let row = StremioLibraryBridge.markingEpisode(
+                shown, watched: played, existing: existing, episodeIDs: ids
+            )
+            if played {
+                await session.services.library.markWatched(row)
             } else {
-                let row = StremioLibraryBridge.item(
-                    from: shown,
-                    positionSeconds: played
-                        ? (existing?.state.durationSeconds ?? max(1, Double(shown.runTimeTicks ?? 0) / 10_000_000))
-                        : 0,
-                    durationSeconds: existing?.state.durationSeconds
-                        ?? max(1, Double(shown.runTimeTicks ?? 0) / 10_000_000),
-                    existing: existing
-                )
-                if played {
-                    await session.services.library.markWatched(row)
-                } else {
-                    await session.services.library.markUnwatched(row)
-                }
+                await session.services.library.recordProgress(item: row, debounce: false)
             }
-            NotificationCenter.default.post(name: .watchStateChanged, object: nil)
-            await load()
-            return
-        }
-        guard let client = session.client, let userId = session.userId else { return }
-        try? await client.call(played ? "POST" : "DELETE", "/UserPlayedItems/\(shown.id)", ["userId": userId])
-        await load()
-    }
-
-    private func setFavourite(_ favourite: Bool) async {
-        if session.authKey != nil {
-            let key = shown.isEpisode
-                ? (shown.seriesId ?? StremioMeta.seriesID(fromEpisodeID: shown.stremioID))
-                : shown.stremioID
-            let existing = session.services.library.item(id: key)
+        } else {
             let row = StremioLibraryBridge.item(
                 from: shown,
-                positionSeconds: existing?.state.positionSeconds ?? 0,
+                positionSeconds: played
+                    ? (existing?.state.durationSeconds ?? max(1, Double(shown.runTimeTicks ?? 0) / 10_000_000))
+                    : 0,
                 durationSeconds: existing?.state.durationSeconds
                     ?? max(1, Double(shown.runTimeTicks ?? 0) / 10_000_000),
                 existing: existing
             )
-            await session.services.library.setInLibrary(row, included: favourite)
-            NotificationCenter.default.post(name: .watchStateChanged, object: nil)
-            await load()
-            return
+            if played {
+                await session.services.library.markWatched(row)
+            } else {
+                await session.services.library.markUnwatched(row)
+            }
         }
-        guard let client = session.client, let userId = session.userId else { return }
-        try? await client.call(favourite ? "POST" : "DELETE", "/UserFavoriteItems/\(shown.id)", ["userId": userId])
+        NotificationCenter.default.post(name: .watchStateChanged, object: nil)
+        await load()
+    }
+
+    private func setFavourite(_ favourite: Bool) async {
+        let key = shown.isEpisode
+            ? (shown.seriesId ?? StremioMeta.seriesID(fromEpisodeID: shown.stremioID))
+            : shown.stremioID
+        let existing = session.services.library.item(id: key)
+        let row = StremioLibraryBridge.item(
+            from: shown,
+            positionSeconds: existing?.state.positionSeconds ?? 0,
+            durationSeconds: existing?.state.durationSeconds
+                ?? max(1, Double(shown.runTimeTicks ?? 0) / 10_000_000),
+            existing: existing
+        )
+        await session.services.library.setInLibrary(row, included: favourite)
+        NotificationCenter.default.post(name: .watchStateChanged, object: nil)
         await load()
     }
 
@@ -552,7 +498,7 @@ struct ItemBackdrop: View {
         GeometryReader { geometry in
             let width = min(geometry.size.width + Theme.railInset, Self.height * 2.6)
             ZStack(alignment: .bottom) {
-                RemoteImage(url: ArtURL.backdrop(item, client: session.client, height: 1080))
+                RemoteImage(url: ArtURL.backdrop(item, height: 1080))
                     .frame(width: width, height: Self.height)
                     .mask(
                         LinearGradient(
@@ -659,7 +605,7 @@ struct EpisodeCard: View {
         VStack(alignment: .leading, spacing: Theme.px(8)) {
             Button(action: action) {
                 ZStack(alignment: .bottom) {
-                    RemoteImage(url: ArtURL.poster(episode, client: session.client, height: Int(WideCard.size.height * 2)))
+                    RemoteImage(url: ArtURL.poster(episode, height: Int(WideCard.size.height * 2)))
                         .frame(width: WideCard.size.width, height: WideCard.size.height)
                         .blur(radius: hidden ? Theme.px(12) : 0, opaque: true)
                         .animation(.easeOut(duration: 0.3), value: hidden)
@@ -722,27 +668,23 @@ struct EpisodeCard: View {
 
 /// A cast member: a round picture, their name and role.
 struct PersonCard: View {
-    @Environment(\.openRoute) private var openRoute
     let person: Person
     let url: URL?
 
     var body: some View {
         VStack(spacing: Theme.px(8)) {
-            Button { openRoute(.person(person)) } label: {
-                ZStack {
-                    Circle().fill(Theme.gray900)
-                    Text(initials).font(Theme.font(Theme.lg, .semibold)).foregroundStyle(Theme.gray400)
-                    if let url {
-                        CachedImage(url: url) { phase in
-                            if case .success(let image) = phase { image.resizable().aspectRatio(contentMode: .fill) }
-                        }
+            ZStack {
+                Circle().fill(Theme.gray900)
+                Text(initials).font(Theme.font(Theme.lg, .semibold)).foregroundStyle(Theme.gray400)
+                if let url {
+                    CachedImage(url: url) { phase in
+                        if case .success(let image) = phase { image.resizable().aspectRatio(contentMode: .fill) }
                     }
                 }
-                .frame(width: Theme.px(96), height: Theme.px(96))
-                .clipShape(Circle())
-                .overlay(Circle().stroke(.white.opacity(0.1), lineWidth: Theme.px(1)))
             }
-            .buttonStyle(CircleCardStyle())
+            .frame(width: Theme.px(96), height: Theme.px(96))
+            .clipShape(Circle())
+            .overlay(Circle().stroke(.white.opacity(0.1), lineWidth: Theme.px(1)))
             Text(person.name ?? "")
                 .font(Theme.font(Theme.xs, .medium))
                 .lineLimit(2)
@@ -763,23 +705,3 @@ struct PersonCard: View {
     }
 }
 
-/// A round picture's ring, round the circle.
-struct CircleCardStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        Ringed(label: configuration.label)
-    }
-
-    private struct Ringed<Label: View>: View {
-        @Environment(\.isFocused) private var focused
-        let label: Label
-
-        var body: some View {
-            label.overlay {
-                if focused {
-                    Circle().stroke(Theme.ring, lineWidth: Theme.ringWidth)
-                        .padding(-(Theme.ringOffset + Theme.ringWidth / 2))
-                }
-            }
-        }
-    }
-}

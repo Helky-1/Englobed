@@ -18,6 +18,10 @@ struct PlayerScreen: View {
     @EnvironmentObject private var session: Session
     @EnvironmentObject private var prefs: Preferences
     @State private var model: PlayerModel?
+    /// Échec de démarrage du moteur / flux (avant création du modèle).
+    @State private var startupFailure: String?
+    /// Ancre zapping si le modèle a été libéré après une erreur de flux live.
+    @State private var zapAnchorId: String?
     /// The episode a version is being found for, to play on in.
     @State private var finding: Item?
 
@@ -28,6 +32,37 @@ struct PlayerScreen: View {
                              leave: close, changeChannel: { step in Task { await changeChannel(step) } })
                     // A new title starts the controls over.
                     .id(model.request.id)
+            } else if let startupFailure {
+                let liveZap = zapAnchorId != nil
+                ZStack {
+                    Color.black
+                    VStack(spacing: Theme.px(12)) {
+                        Text(liveZap ? L("This channel didn't play") : L("This version didn't play"))
+                            .font(Theme.font(Theme.xl, .semibold))
+                        Text(startupFailure)
+                            .font(Theme.font(Theme.sm))
+                            .foregroundStyle(Theme.gray300)
+                            .multilineTextAlignment(.center)
+                        Text(liveZap
+                             ? L("Press Back to leave. You can also change channel with Up or Down.")
+                             : L("Press Back to leave."))
+                            .font(Theme.font(Theme.xs))
+                            .foregroundStyle(Theme.gray400)
+                    }
+                    .padding(Theme.px(32))
+                    .frame(maxWidth: Theme.px(560))
+                    .background(RoundedRectangle(cornerRadius: Theme.px(16)).fill(Color(white: 17 / 255).opacity(0.95)))
+                }
+                .foregroundStyle(.white)
+                .onExitCommand { close() }
+                .onMoveCommand { direction in
+                    guard liveZap else { return }
+                    switch direction {
+                    case .up: Task { await changeChannel(-1) }
+                    case .down: Task { await changeChannel(1) }
+                    default: break
+                    }
+                }
             } else {
                 Color.black
             }
@@ -45,13 +80,6 @@ struct PlayerScreen: View {
                 .padding(.bottom, Theme.px(40))
             }
         }
-        // The party stopped this title, or moved on: its player closes.
-        .onReceive(PartyFollow.shared.$bound) { bound in
-            if let entry = model?.request.partyEntry, bound != entry {
-                model?.stop()
-                close()
-            }
-        }
         .task {
             guard model == nil else { return }
             if let existing {
@@ -66,14 +94,22 @@ struct PlayerScreen: View {
     private func start(_ request: PlayRequest) async {
         // A title in Picture in Picture gives way to this one.
         TVPictureInPicture.shared.stop()
-        let client = session.client
-        await ShowPicks.shared.load(client: client, userId: session.userId)
+        let engine: AetherEngine
+        do {
+            engine = try SharedEngine.resolve()
+            startupFailure = nil
+        } catch {
+            AppLog.warn("player", "engine start failed: \(error)")
+            startupFailure = L("The player couldn't start.")
+            return
+        }
+        await ShowPicks.shared.load()
         let base = prefs.trackRules(audioLanguages: request.audioLanguages)
         let tracks = request.isTrailer ? base
             : ShowPicks.shared.rules(base, for: request.item, rememberAudio: prefs.rememberAudio, rememberSubtitles: prefs.rememberSubtitles)
         let player = PlayerModel(
             request: request,
-            client: client,
+            engine: engine,
             tracks: tracks,
             baseTracks: base,
             remember: (prefs.rememberAudio, prefs.rememberSubtitles),
@@ -83,7 +119,6 @@ struct PlayerScreen: View {
             look: prefs.subtitleLook,
             speakers: prefs.speakers,
             animeUpscaling: prefs.animeUpscaling,
-            userId: session.userId,
             rules: prefs.playerRules
         )
         player.scrubPreviews = prefs.seekPreviews
@@ -114,6 +149,8 @@ struct PlayerScreen: View {
             }
         }
         model = player
+        startupFailure = nil
+        zapAnchorId = request.item.isChannel ? request.item.id : nil
         player.start()
         // Sous-titres addons en arrière-plan après le démarrage (timeout 2,5 s / addon).
         if session.authKey != nil, !request.isTrailer {
@@ -134,37 +171,7 @@ struct PlayerScreen: View {
     /// group, else the only or first one where allowed. Without one, its versions are listed.
     private func playOn(_ next: Item) async {
         guard finding == nil, let current = model else { return }
-        if session.authKey != nil {
-            await playOnStremio(next, from: current)
-            return
-        }
-        guard let client = session.client, let userId = session.userId else { return }
-        finding = next
-        defer { finding = nil }
-        let info = try? await client.playbackInfo(userId: userId, itemId: next.id)
-        let sources = (info?.mediaSources ?? []).filter { $0.aiostreams?.ytId == nil }
-        let group = current.request.source.aiostreams?.bingeGroup
-        let carried = group.flatMap { group in sources.first { $0.aiostreams?.bingeGroup == group } }
-            ?? (sources.count == 1 || prefs.nextFallbackFirst ? sources.first : nil)
-        guard let source = carried else {
-            listVersions(next)
-            finish()
-            return
-        }
-        // Named again, the version brings its subtitles from the configuration's subtitle addons.
-        var chosen = source
-        var playSession = info?.playSessionId
-        if let named = try? await client.playbackInfo(userId: userId, itemId: next.id, sourceId: source.ownId),
-           let match = named.mediaSources?.first(where: { $0.ownId == source.ownId }) ?? named.mediaSources?.first {
-            chosen = match
-            playSession = named.playSessionId ?? playSession
-        }
-        LastVersions.set(next.id, chosen)
-        current.stop()
-        let startMs = next.userData?.played == true ? nil : next.resumeMs
-        // From a playlist, the rest of it carries on after.
-        let rest = Array(current.request.queue.drop { $0.id != next.id }.dropFirst())
-        await start(PlayRequest(item: next, source: chosen, playSessionId: playSession, startMs: startMs, queue: rest))
+        await playOnStremio(next, from: current)
     }
 
     /// Même logique bingeGroup / fallback, avec les streams des addons Stremio.
@@ -196,21 +203,33 @@ struct PlayerScreen: View {
     }
 
     private func finish() {
-        // Leaving a watch party's title sits it out, staying in the party.
-        if let entry = model?.request.partyEntry { PartyFollow.shared.leftPlayer(entry) }
         model?.stop()
         close()
     }
 
-    /// The next or previous channel, from up or down on a channel's video, in the guide's order.
+    /// Suivant / précédent sur la liste de travail bornée (catégorie / récents / fenêtre).
     private func changeChannel(_ step: Int) async {
-        guard let current = model, current.request.item.isChannel, finding == nil else { return }
-        guard let next = IPTVStore.shared.zap(from: current.request.item.id, step: step) else { return }
+        guard finding == nil else { return }
+        let fromId = model?.request.item.id ?? zapAnchorId
+        guard let fromId else { return }
+        if let model, !model.request.item.isChannel { return }
+        guard let next = IPTVStore.shared.zap(from: fromId, step: step) else { return }
         finding = next
         defer { finding = nil }
-        IPTVStore.shared.endPlayback()
-        guard let request = await IPTVStore.shared.makePlayRequest(for: next) else { return }
-        current.stop()
+        ZapHistory.note(fromId)
+        zapAnchorId = next.id
+        // Libère le créneau anti-ban puis ouvre le suivant — pas de double endPlayback.
+        model?.stop()
+        model = nil
+        startupFailure = nil
+        guard let request = await IPTVStore.shared.makePlayRequest(for: next) else {
+            startupFailure = IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
+            return
+        }
+        // EPG ponctuel pour l’overlay (now/next) — sous-ensemble voisin, pas le guide mondial.
+        Task {
+            await IPTVStore.shared.prefetchEPG(for: [next.id], limit: 2)
+        }
         await start(request)
     }
 }
@@ -264,6 +283,9 @@ private struct PlayerChrome: View {
     @State private var panel: PlayerPanel?
     @State private var hideTask: Task<Void, Never>?
     @State private var controlsTop: CGFloat?
+    /// HUD canal après zapping (contrôles cachés) — léger, auto-masqué.
+    @State private var channelHUD = false
+    @State private var channelHUDTask: Task<Void, Never>?
     @StateObject private var twitchChat = TwitchChatClient()
     @State private var showTwitchChat = false
 
@@ -414,7 +436,6 @@ private struct PlayerChrome: View {
                     .frame(maxHeight: .infinity, alignment: .top)
                     .padding(.top, Theme.px(48))
             }
-            if model.party != nil { PartyToasts() }
             if stats {
                 StatsOverlay(engine: model.engine)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -434,6 +455,13 @@ private struct PlayerChrome: View {
                     bottomBar
                 }
                 .transition(.opacity)
+            } else if channelHUD, model.request.item.isChannel, model.failure == nil {
+                ChannelLiveOverlay(channelId: model.request.item.id, item: model.request.item)
+                    .padding(.horizontal, Theme.px(32))
+                    .padding(.top, Theme.px(36))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .transition(.opacity)
+                    .allowsHitTesting(false)
             }
 
             if let panel {
@@ -497,16 +525,21 @@ private struct PlayerChrome: View {
             else { close() }
         }
         .onAppear { focus = .play; wake() }
-        // Another device's remote: the player takes what plays here, the pages the rest.
-        .onAppear { ServerEvents.shared.playerHandler = remote }
         .onAppear {
             showTwitchChat = prefs.flag("twitchChat", false)
             if isTwitchPlayback, showTwitchChat, let login = model.request.item.twitchLogin {
                 twitchChat.connect(channel: login)
             }
+            if model.request.item.isChannel {
+                flashChannelHUD()
+                Task { await IPTVStore.shared.prefetchEPG(for: [model.request.item.id], limit: 2) }
+            }
+        }
+        .onChange(of: model.request.item.id) { _, _ in
+            guard model.request.item.isChannel else { return }
+            flashChannelHUD()
         }
         .onDisappear {
-            ServerEvents.shared.playerHandler = nil
             twitchChat.disconnect()
         }
         .onChange(of: focus) { _, _ in if shown { wake() } }
@@ -515,10 +548,6 @@ private struct PlayerChrome: View {
         // Fin d’épisode : retour fiche série (pas d’auto-next — spécif. EnglobeD).
         .onChange(of: model.finished) { _, done in
             guard done else { return }
-            if let entry = model.request.partyEntry, model.party != nil {
-                WatchParty.shared.request(["type": "NextItem", "playlistItemId": entry])
-                return
-            }
             if prefs.autoplayNext, model.nextEpisode != nil {
                 playOn(auto: true)
                 return
@@ -561,37 +590,35 @@ private struct PlayerChrome: View {
     private var topBar: some View {
         HStack(spacing: Theme.px(16)) {
             Image(systemName: "arrow.left").font(.system(size: Theme.px(20), weight: .medium))
-            VStack(alignment: .leading, spacing: Theme.px(2)) {
-                Text(model.request.item.isEpisode ? (model.request.item.seriesName ?? "") : (model.request.item.name ?? ""))
-                    .font(Theme.font(17, .semibold))
-                    .lineLimit(1)
-                if model.request.item.isChannel, let programme = model.request.item.currentProgram?.name {
-                    Text(programme)
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray300)
+            if model.request.item.isChannel {
+                ChannelLiveOverlay(channelId: model.request.item.id, item: model.request.item)
+            } else {
+                VStack(alignment: .leading, spacing: Theme.px(2)) {
+                    Text(model.request.item.isEpisode ? (model.request.item.seriesName ?? "") : (model.request.item.name ?? ""))
+                        .font(Theme.font(17, .semibold))
                         .lineLimit(1)
-                }
-                if model.request.item.isEpisode {
-                    Text(model.request.item.displayTitle)
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray300)
-                        .lineLimit(1)
-                }
-                if let filename = model.request.source.aiostreams?.filename, !filename.isEmpty {
-                    Text(filename)
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray400)
-                        .lineLimit(1)
-                }
-                // The pause screen: what it's about, while it waits.
-                if model.paused && !model.isLive, let overview = model.overview, !overview.isEmpty {
-                    Text(overview)
-                        .font(Theme.font(Theme.base))
-                        .foregroundStyle(Theme.gray200)
-                        .lineLimit(4)
-                        .frame(maxWidth: Theme.px(720), alignment: .leading)
-                        .padding(.top, Theme.px(10))
-                        .transition(.opacity)
+                    if model.request.item.isEpisode {
+                        Text(model.request.item.displayTitle)
+                            .font(Theme.font(Theme.sm))
+                            .foregroundStyle(Theme.gray300)
+                            .lineLimit(1)
+                    }
+                    if let filename = model.request.source.aiostreams?.filename, !filename.isEmpty {
+                        Text(filename)
+                            .font(Theme.font(Theme.sm))
+                            .foregroundStyle(Theme.gray400)
+                            .lineLimit(1)
+                    }
+                    // The pause screen: what it's about, while it waits.
+                    if model.paused && !model.isLive, let overview = model.overview, !overview.isEmpty {
+                        Text(overview)
+                            .font(Theme.font(Theme.base))
+                            .foregroundStyle(Theme.gray200)
+                            .lineLimit(4)
+                            .frame(maxWidth: Theme.px(720), alignment: .leading)
+                            .padding(.top, Theme.px(10))
+                            .transition(.opacity)
+                    }
                 }
             }
             Spacer()
@@ -611,6 +638,16 @@ private struct PlayerChrome: View {
         .background(
             LinearGradient(colors: [.black.opacity(0.85), .clear], startPoint: .top, endPoint: .bottom)
         )
+    }
+
+    private func flashChannelHUD() {
+        channelHUD = true
+        channelHUDTask?.cancel()
+        channelHUDTask = Task {
+            try? await Task.sleep(for: .seconds(3.5))
+            guard !Task.isCancelled else { return }
+            channelHUD = false
+        }
     }
 
     // MARK: Bottom
@@ -804,10 +841,28 @@ private struct PlayerChrome: View {
     }
 
     private func failureCard(_ failure: String) -> some View {
-        VStack(spacing: Theme.px(12)) {
-            Text(L("This version didn't play")).font(Theme.font(Theme.xl, .semibold))
-            Text(failure).font(Theme.font(Theme.sm)).foregroundStyle(Theme.gray300).multilineTextAlignment(.center)
-            Text(L("Press Back to pick another version.")).font(Theme.font(Theme.xs)).foregroundStyle(Theme.gray400)
+        let isChannel = model.request.item.isChannel
+        return VStack(spacing: Theme.px(12)) {
+            Text(isChannel ? L("This channel didn't play") : L("This version didn't play"))
+                .font(Theme.font(Theme.xl, .semibold))
+            Text(failure)
+                .font(Theme.font(Theme.sm))
+                .foregroundStyle(Theme.gray300)
+                .multilineTextAlignment(.center)
+            if isChannel {
+                Text(L("Press Back to leave. You can also change channel with Up or Down."))
+                    .font(Theme.font(Theme.xs))
+                    .foregroundStyle(Theme.gray400)
+                Button(L("Try again")) {
+                    model.retryLiveLoad()
+                    wake()
+                }
+                .buttonStyle(SoftPillStyle())
+            } else {
+                Text(L("Press Back to pick another version."))
+                    .font(Theme.font(Theme.xs))
+                    .foregroundStyle(Theme.gray400)
+            }
         }
         .padding(Theme.px(32))
         .frame(maxWidth: Theme.px(560))
@@ -837,7 +892,7 @@ private struct PlayerChrome: View {
     /// Where the next episode is offered: at the credits when they end the episode, else the
     /// chosen lead before the end. None for a short video, or with the offer off.
     private var promptAt: Double? {
-        guard model.nextEpisode != nil, model.party == nil, model.duration >= 40, prefs.nextPrompt != "off" else { return nil }
+        guard model.nextEpisode != nil, model.duration >= 40, prefs.nextPrompt != "off" else { return nil }
         if prefs.nextPrompt == "credits",
            let credits = model.segments.first(where: { $0.type == "Outro" && endsEpisode($0) }) {
             return credits.start
@@ -906,41 +961,12 @@ private struct PlayerChrome: View {
          "Commercial": L("Skipped ad")][type] ?? L("Skipped")
     }
 
-    /// What another device's remote sends while the player is up; a new title closes it for the
-    /// pages to play.
-    private func remote(_ command: RemoteCommand) -> Bool {
-        switch command {
-        case .key(let key):
-            switch key {
-            case .pause: if !model.paused { model.togglePause() }
-            case .play: if model.paused { model.togglePause() }
-            case .toggle: model.togglePause()
-            case .stop: close(); return true
-            case .next: if model.nextEpisode != nil { playOn(auto: false) }
-            case .previous: model.seek(to: 0)
-            case .seek(let ms): model.seek(to: ms / 1000)
-            case .skip(let ms): model.skip(ms / 1000)
-            }
-            wake()
-            return true
-        case .track(let audio, let index):
-            model.selectServerTrack(audio: audio, index: index)
-            return true
-        case .play:
-            close()
-            return false
-        case .show:
-            return false
-        }
-    }
-
     /// Ferme vers la fiche série après la fin d’un épisode (remplace la pile, pas d’empilement).
     private func returnToSeriesDetail() {
         let item = model.request.item
         guard item.isEpisode else { return }
-        let seriesId = item.seriesId
-            ?? (session.authKey != nil ? StremioMeta.seriesID(fromEpisodeID: item.stremioID) : nil)
-        guard let seriesId, !seriesId.isEmpty else { return }
+        let seriesId = item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID)
+        guard !seriesId.isEmpty else { return }
         DetailArrival.focusNextEpisode = true
         openRootRoute(.item(Item(id: seriesId, name: item.seriesName, type: "Series")))
     }
@@ -969,8 +995,8 @@ private struct PlayerChrome: View {
 
     private func upNextCard(_ next: Item) -> some View {
         HStack(spacing: Theme.px(14)) {
-            if let client = session.client {
-                RemoteImage(url: client.still(next, height: 180))
+            if let url = ArtURL.still(next, height: 180) {
+                RemoteImage(url: url)
                     .frame(width: Theme.px(144), height: Theme.px(81))
                     .clipShape(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous))
             }
@@ -1034,7 +1060,7 @@ private struct PlayerChrome: View {
         hideTask?.cancel()
         hideTask = Task {
             try? await Task.sleep(for: .seconds(5))
-            guard !Task.isCancelled, !model.paused, panel == nil, model.failure == nil, !DemoMode.holdsControls,
+            guard !Task.isCancelled, !model.paused, panel == nil, model.failure == nil,
                   model.scrubTarget == nil else { return }
             hide()
         }
@@ -1282,13 +1308,18 @@ private struct PlayerPanelView: View {
         .task(id: panel) { if panel == .episodes { await loadEpisodes() } }
     }
 
-    /// The season playing, as its show lists it.
+    /// Épisodes de la saison courante via meta Stremio.
     private func loadEpisodes() async {
         let item = model.request.item
-        guard let client = session.client, let userId = session.userId, let series = item.seriesId else { return }
-        let found: ItemsResult? = try? await client.get("/Shows/\(series)/Episodes", ["userId": userId, "SeasonId": item.seasonId])
-        // One not out yet can't play.
-        episodes = (found?.items ?? []).filter { $0.locationType != "Virtual" }
+        guard item.isEpisode, let season = item.parentIndexNumber else { return }
+        let seriesID = item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID)
+        let addons = session.services.installed
+        guard let meta = try? await session.services.metas.meta(type: "series", id: seriesID, addons: addons) else { return }
+        episodes = StremioLibraryBridge.episodes(
+            from: meta,
+            season: season,
+            library: session.services.library.item(id: meta.id)
+        )
     }
 
     /// Earlier, the value, later, and back to zero.
@@ -1389,6 +1420,51 @@ private struct PlayerPanelView: View {
         return total >= 3600
             ? String(format: "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60)
             : String(format: "%d:%02d", total / 60, total % 60)
+    }
+}
+
+/// Overlay live léger : nom chaîne, now/next, progression EPG (lookup O(1), tick 30 s).
+private struct ChannelLiveOverlay: View {
+    @ObservedObject private var iptv = IPTVStore.shared
+    let channelId: String
+    let item: Item
+
+    var body: some View {
+        let _ = iptv.catalogRevision
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            let pair = iptv.nowAndNext(for: channelId, at: context.date)
+            let nowTitle = pair.now?.title ?? item.currentProgram?.name
+            let nextTitle = pair.next?.title
+            let start = pair.now?.start ?? item.currentProgram?.starts
+            let end = pair.now?.end ?? item.currentProgram?.ends
+            VStack(alignment: .leading, spacing: Theme.px(6)) {
+                Text(item.name ?? "")
+                    .font(Theme.font(17, .semibold))
+                    .lineLimit(1)
+                Text(L("Now: %@", nowTitle ?? L("Live")))
+                    .font(Theme.font(Theme.sm))
+                    .foregroundStyle(Theme.gray300)
+                    .lineLimit(1)
+                if let nextTitle {
+                    Text(L("Next: %@", nextTitle))
+                        .font(Theme.font(13))
+                        .foregroundStyle(Theme.gray500)
+                        .lineLimit(1)
+                }
+                GeometryReader { geometry in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(.white.opacity(0.15))
+                        Capsule().fill(Theme.brand500)
+                            .frame(
+                                width: geometry.size.width * airedShare(from: start, to: end, now: context.date)
+                            )
+                    }
+                }
+                .frame(width: Theme.px(280), height: Theme.px(4))
+                .padding(.top, Theme.px(2))
+            }
+            .frame(maxWidth: Theme.px(520), alignment: .leading)
+        }
     }
 }
 

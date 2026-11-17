@@ -65,8 +65,23 @@ enum AppLog {
     static func info(_ tag: String, _ message: String) { write("I", tag, message) }
     static func warn(_ tag: String, _ message: String) { write("W", tag, message) }
 
+    /// Masque userinfo, query secrets et segments Xtream `/live/user/pass/`.
+    static func redact(_ message: String) -> String {
+        var s = message
+        if let regex = try? NSRegularExpression(pattern: #"(?i)(https?://)([^/\s:@]+):([^/\s@]+)@"#) {
+            s = regex.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..<s.endIndex, in: s), withTemplate: "$1***:***@")
+        }
+        if let regex = try? NSRegularExpression(pattern: #"(?i)/(live|movie|series)/[^/\s]+/[^/\s]+/"#) {
+            s = regex.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..<s.endIndex, in: s), withTemplate: "/$1/***/***/")
+        }
+        if let regex = try? NSRegularExpression(pattern: #"(?i)(username|password|authKey|auth|token|bearer|api[_-]?key)=([^&\s\"']+)"#) {
+            s = regex.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..<s.endIndex, in: s), withTemplate: "$1=***")
+        }
+        return s
+    }
+
     private static func write(_ level: String, _ tag: String, _ message: String) {
-        let line = "\(formatter.string(from: Date())) \(level) \(tag): \(message)"
+        let line = "\(formatter.string(from: Date())) \(level) \(tag): \(redact(message))"
         NSLog("%@", line)
         lock.lock()
         lines.append(line)
@@ -84,9 +99,8 @@ enum AppLog {
 /// A newer release of the app, from the GitHub releases its IPAs are published to; sideloaded
 /// copies don't update themselves, so the app says when there's one.
 enum UpdateCheck {
-    // Remplacer par le dépôt GitHub EnglobeD une fois le remote créé.
-    static let page = URL(string: "https://github.com/wizaarddlabs/aiostreams-ios/releases/latest")!
-    private static let api = URL(string: "https://api.github.com/repos/wizaarddlabs/aiostreams-ios/releases/latest")!
+    static let page = URL(string: "https://github.com/Helky-1/Englobed/releases/latest")!
+    private static let api = URL(string: "https://api.github.com/repos/Helky-1/Englobed/releases/latest")!
 
     /// The latest release's version, where it's newer than this copy.
     static func newer() async -> String? {

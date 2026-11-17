@@ -1,0 +1,14 @@
+---
+description: Méthode de travail phased — un prompt, stop, validation
+alwaysApply: true
+---
+
+# Workflow Cursor (EnglobeD)
+
+- **Un prompt à la fois** (2 max si suite directe, ex. 1.1→1.2). Ne pas anticiper les phases suivantes.
+- **Nouveau chat** pour chaque phase majeure (ex. Phase 0→1, 1→2 Jellyfin, 2→3 IPTV, avant doc).
+- En tête de chat : rappel court du cadre + le prompt courant — **pas** l’historique des phases.
+- Même chat OK seulement pour suites directes tant que la compilation reste saine.
+- Après un gros diff ou si l’agent dérive : **nouveau chat**.
+- Pour un prompt ciblé : `@` dossiers/fichiers concernés ; ne pas attacher tout le repo.
+- Exécuter **uniquement** le prompt demandé, puis **arrêter** et résumer.

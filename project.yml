@@ -10,6 +10,7 @@ options:
   developmentLanguage: fr
 settings:
   base:
+    # Language mode Swift 5 (scope Swift 5/6). Packages use swift-tools-version 6.1 (toolchain/SPM), not SWIFT_VERSION.
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
@@ -63,11 +64,13 @@ targets:
         UIUserInterfaceStyle: Dark
         UIBackgroundModes:
           - audio
-        # Addons and IPTV often use plain http. Only this key: with NSAllowsLocalNetworking
-        # beside it, tvOS ignores it and allows plain http on the local network alone.
+        # IPTV + addons = hôtes http choisis par l’utilisateur → exception domains impossibles
+        # sans régression. LocalNetworking pour le pairing QR ; ForMedia pour les flux.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
-        NSLocalNetworkUsageDescription: EnglobeD se connecte à Stremio, aux addons et aux sources locales.
+          NSAllowsLocalNetworking: true
+          NSAllowsArbitraryLoadsForMedia: true
+        NSLocalNetworkUsageDescription: EnglobeD se connecte à Stremio, aux addons, à l’IPTV et au pairing local.
         # Set via TWITCH_CLIENT_ID / Secrets — never commit a real client id.
         TwitchClientID: $(TWITCH_CLIENT_ID)
         CFBundleURLTypes:

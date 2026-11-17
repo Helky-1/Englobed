@@ -35,7 +35,6 @@ struct EnglobeDTVApp: App {
             .environmentObject(homeStore)
             .preferredColorScheme(.dark)
             .task { prefs.loadLocal() }
-            .task { await DemoMode.start(session) }
             .onOpenURL { DeepLink.open($0) }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background { session.left() } else if phase == .active { session.returned() }

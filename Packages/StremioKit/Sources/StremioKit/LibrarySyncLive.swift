@@ -9,9 +9,13 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
     private var lastFullPull: Date?
     private var inFlightPull: Task<[LibraryItem], Error>?
     private var debounceTasks: [String: Task<Void, Never>] = [:]
+    private var diskDirty = false
+    private var lastDiskSave: Date?
     private let cacheURL: URL?
     private let minPullInterval: TimeInterval = 30
     private let debounceDelay: TimeInterval = 2
+    /// Évite de ré-encoder toute la bibliothèque à chaque tick de progression.
+    private let diskSaveMinInterval: TimeInterval = 20
 
     public init(
         client: StremioHTTPClient = StremioHTTPClient(),
@@ -52,16 +56,29 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
     }
 
     public func pull(force: Bool) async throws -> [LibraryItem] {
-        if !force, let last = lastFullPull, Date().timeIntervalSince(last) < minPullInterval {
-            return continueWatching()
+        if !force {
+            let last = lock.withLock { lastFullPull }
+            if let last, Date().timeIntervalSince(last) < minPullInterval {
+                return continueWatching()
+            }
         }
-        if let existing = inFlightPull {
-            return try await existing.value
+
+        // Déduplique les pulls concurrents sans data race sur `inFlightPull`.
+        let created = Task< [LibraryItem], Error > { try await self.performPull() }
+        let winner: Task<[LibraryItem], Error> = lock.withLock {
+            if let existing = inFlightPull { return existing }
+            inFlightPull = created
+            return created
         }
-        let task = Task { try await self.performPull() }
-        inFlightPull = task
-        defer { inFlightPull = nil }
-        return try await task.value
+        if winner !== created {
+            return try await winner.value
+        }
+        defer {
+            lock.withLock {
+                if inFlightPull === created { inFlightPull = nil }
+            }
+        }
+        return try await created.value
     }
 
     public func push(_ changes: [LibraryItem]) async throws {
@@ -83,16 +100,20 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
             for item in changes {
                 local[item._id] = item
             }
+            diskDirty = true
         }
-        saveDisk()
+        saveDisk(force: true)
     }
 
     public func recordProgress(item: LibraryItem, debounce: Bool) async {
         upsertLocal(item)
         if debounce {
             schedulePush(id: item._id)
+            saveDisk(force: false)
         } else {
+            // Pause / stop / actions explicites : flush disque immédiat.
             cancelDebounce(id: item._id)
+            saveDisk(force: true)
             try? await push([item])
         }
     }
@@ -170,8 +191,9 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
                 }
             }
             lastFullPull = Date()
+            diskDirty = true
         }
-        saveDisk()
+        saveDisk(force: true)
         if !toPush.isEmpty {
             try? await push(toPush)
         }
@@ -179,24 +201,37 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
     }
 
     private func upsertLocal(_ item: LibraryItem) {
-        lock.withLock { local[item._id] = item }
-        saveDisk()
+        lock.withLock {
+            local[item._id] = item
+            diskDirty = true
+        }
     }
 
     private func schedulePush(id: String) {
-        cancelDebounce(id: id)
-        debounceTasks[id] = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(self?.debounceDelay ?? 2))
+        let task: Task<Void, Never> = Task { [weak self] in
+            let delay = self?.debounceDelay ?? 2
+            try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled, let self else { return }
             let item = self.lock.withLock { self.local[id] }
             guard let item else { return }
             try? await self.push([item])
+            self.lock.withLock {
+                if self.debounceTasks[id] != nil {
+                    self.debounceTasks[id] = nil
+                }
+            }
+        }
+        lock.withLock {
+            debounceTasks[id]?.cancel()
+            debounceTasks[id] = task
         }
     }
 
     private func cancelDebounce(id: String) {
-        debounceTasks[id]?.cancel()
-        debounceTasks[id] = nil
+        lock.withLock {
+            debounceTasks[id]?.cancel()
+            debounceTasks[id] = nil
+        }
     }
 
     private func loadDisk() {
@@ -204,14 +239,25 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
               let items = try? JSONDecoder().decode([LibraryItem].self, from: data)
         else { return }
         lock.withLock {
-            local = Dictionary(uniqueKeysWithValues: items.map { ($0._id, $0) })
+            local = Dictionary(items.map { ($0._id, $0) }, uniquingKeysWith: { first, _ in first })
+            diskDirty = false
+            lastDiskSave = Date()
         }
     }
 
-    private func saveDisk() {
-        guard let cacheURL else { return }
-        let items = lock.withLock { Array(local.values) }
-        if let data = try? JSONEncoder().encode(items) {
+    private func saveDisk(force: Bool) {
+        guard cacheURL != nil else { return }
+        let snapshot: [LibraryItem]? = lock.withLock {
+            guard diskDirty else { return nil }
+            if !force, let last = lastDiskSave, Date().timeIntervalSince(last) < diskSaveMinInterval {
+                return nil
+            }
+            diskDirty = false
+            lastDiskSave = Date()
+            return Array(local.values)
+        }
+        guard let snapshot, let cacheURL else { return }
+        if let data = try? JSONEncoder().encode(snapshot) {
             try? data.write(to: cacheURL, options: .atomic)
         }
     }

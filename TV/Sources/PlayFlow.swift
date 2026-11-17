@@ -12,7 +12,7 @@ struct VersionChoice: Identifiable {
     let item: Item
     let startMs: Double?
     var mode: PlayMode = .usual
-    /// What plays on after it, from a playlist, in place of a show's next episode.
+    /// File d’attente optionnelle (épisodes suivants).
     var queue: [Item] = []
 }
 
@@ -42,7 +42,9 @@ enum LastVersions {
     private static func store(_ name: String, _ itemId: String, _ value: String) {
         var all = (UserDefaults.standard.dictionary(forKey: name) as? [String: String]) ?? [:]
         all[itemId] = value
-        if all.count > limit { all.removeValue(forKey: all.keys.first { $0 != itemId }!) }
+        if all.count > limit, let evict = all.keys.first(where: { $0 != itemId }) {
+            all.removeValue(forKey: evict)
+        }
         UserDefaults.standard.set(all, forKey: name)
     }
 }
@@ -63,15 +65,14 @@ struct PlayFlow: ViewModifier {
     /// The model Picture in Picture hands back, for the player opened again on it.
     @State private var restored: PlayerModel?
     @ObservedObject private var pictureInPicture = TVPictureInPicture.shared
-    @ObservedObject private var follow = PartyFollow.shared
-    /// The party's next title, opened once the player before it has closed.
-    @State private var partyNext: PlayRequest?
     /// Waits for the version sheet to close, as one screen can't open over another closing.
     @State private var pendingPlay: PlayRequest?
     /// The title a version is being found for, without the list.
     @State private var finding: Item?
     /// An episode the player played on to, whose versions are listed once the player has closed.
     @State private var listAfterPlayer: VersionChoice?
+    /// Erreur IPTV / démarrage lecture (pas de fatalError silencieux).
+    @State private var playError: String?
 
     private func straight(_ choice: VersionChoice) -> Bool {
         switch choice.mode {
@@ -104,18 +105,26 @@ struct PlayFlow: ViewModifier {
                     .background(Capsule().fill(Color(white: 17 / 255).opacity(0.95)))
                     .padding(.bottom, Theme.px(40))
                     .transition(.opacity)
+                } else if let playError {
+                    Text(playError)
+                        .font(Theme.font(Theme.base, .medium))
+                        .padding(.horizontal, Theme.px(20))
+                        .padding(.vertical, Theme.px(12))
+                        .background(Capsule().fill(Color(white: 17 / 255).opacity(0.95)))
+                        .padding(.bottom, Theme.px(40))
+                        .transition(.opacity)
+                        .onAppear {
+                            Task {
+                                try? await Task.sleep(for: .seconds(4))
+                                playError = nil
+                            }
+                        }
                 }
             }
             .onChange(of: pictureInPicture.restoring?.request.id) { _, _ in
                 guard restoresPictureInPicture, let model = pictureInPicture.restoring, playing == nil else { return }
                 restored = model
                 playing = model.request
-            }
-            // A watch party's title, which the party opens on this Apple TV.
-            .onChange(of: follow.open?.id) { _, _ in
-                guard restoresPictureInPicture, let request = follow.open else { return }
-                follow.open = nil
-                if playing == nil { playing = request } else { partyNext = request }
             }
             .onChange(of: choice?.id) { _, _ in
                 guard let choice, straight(choice) else { return }
@@ -141,11 +150,6 @@ struct PlayFlow: ViewModifier {
             }
             .fullScreenCover(item: $playing, onDismiss: {
                 restored = nil
-                if let next = partyNext {
-                    partyNext = nil
-                    playing = next
-                    return
-                }
                 if let next = listAfterPlayer {
                     listAfterPlayer = nil
                     choice = next
@@ -162,14 +166,8 @@ struct PlayFlow: ViewModifier {
             }
     }
 
-    /// The player for a title; in a watch party, the title starts for everyone instead, and the party
-    /// opens it here as it does for the others.
     private func present(_ request: PlayRequest) {
-        if WatchParty.shared.live, !request.isTrailer, !request.item.isChannel, request.partyEntry == nil {
-            PartyFollow.shared.playForParty(request)
-        } else {
-            playing = request
-        }
+        playing = request
     }
 
     /// The version that was playing, else the first when auto-play / Play straight; else the list.
@@ -190,52 +188,32 @@ struct PlayFlow: ViewModifier {
             if let request = await IPTVStore.shared.makePlayRequest(for: choice.item) {
                 present(request)
             } else {
-                self.choice = nil
+                playError = IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
             }
             return
         }
 
-        if session.authKey != nil {
-            if session.services.installed.isEmpty {
-                await session.refreshAddons()
-            }
-            let type = choice.item.isEpisode ? "series" : choice.item.stremioType
-            let id = choice.item.stremioID
-            let options = await session.services.streams.collect(
-                type: type, id: id, addons: session.services.installed
-            ).filter(\.isPlayableOnTV)
-            let sources = options.map { $0.asMediaSource() }
-            // Reprendre la dernière version si elle est encore là ; sinon première si auto-play / Play straight.
-            let last = (choice.startMs ?? 0) > 0 ? LastVersions.find(choice.item.id, in: sources) : nil
-            let source = last
-                ?? ((prefs.autoPlayFirst || choice.mode == .straight) ? sources.first : nil)
-            guard let source else {
-                self.choice = VersionChoice(item: choice.item, startMs: choice.startMs, mode: .list)
-                return
-            }
-            LastVersions.set(choice.item.id, source)
-            present(PlayRequest(item: choice.item, source: source, playSessionId: nil,
-                                startMs: choice.startMs, queue: choice.queue))
-            return
+        // Stremio (addons) uniquement.
+        if session.services.installed.isEmpty {
+            await session.refreshAddons()
         }
-
-        guard let client = session.client, let userId = session.userId else { return }
-        let info = try? await client.playbackInfo(userId: userId, itemId: choice.item.id)
-        let sources = (info?.mediaSources ?? []).filter { $0.aiostreams?.ytId == nil }
+        let type = choice.item.isEpisode ? "series" : choice.item.stremioType
+        let id = choice.item.stremioID
+        let options = await session.services.streams.collect(
+            type: type, id: id, addons: session.services.installed
+        ).filter(\.isPlayableOnTV)
+        let sources = options.map { $0.asMediaSource() }
+        // Reprendre la dernière version si elle est encore là ; sinon première si auto-play / Play straight.
         let last = (choice.startMs ?? 0) > 0 ? LastVersions.find(choice.item.id, in: sources) : nil
-        guard let source = last ?? sources.first else {
+        let source = last
+            ?? ((prefs.autoPlayFirst || choice.mode == .straight) ? sources.first : nil)
+        guard let source else {
             self.choice = VersionChoice(item: choice.item, startMs: choice.startMs, mode: .list)
             return
         }
-        var chosen = source
-        var playSession = info?.playSessionId
-        if let named = try? await client.playbackInfo(userId: userId, itemId: choice.item.id, sourceId: source.ownId),
-           let match = named.mediaSources?.first(where: { $0.ownId == source.ownId }) ?? named.mediaSources?.first {
-            chosen = match
-            playSession = named.playSessionId ?? playSession
-        }
-        LastVersions.set(choice.item.id, chosen)
-        present(PlayRequest(item: choice.item, source: chosen, playSessionId: playSession, startMs: choice.startMs, queue: choice.queue))
+        LastVersions.set(choice.item.id, source)
+        present(PlayRequest(item: choice.item, source: source, playSessionId: nil,
+                            startMs: choice.startMs, queue: choice.queue))
     }
 
 }
@@ -251,26 +229,13 @@ extension View {
 @MainActor
 func playChoice(for item: Item, session: Session, mode: PlayMode = .usual) async -> VersionChoice? {
     guard item.isSeries else { return VersionChoice(item: item, startMs: item.resumeMs, mode: mode) }
-    if session.authKey != nil {
-        let addons = session.services.installed
-        guard let meta = try? await session.services.metas.meta(
-            type: "series", id: item.stremioID, addons: addons
-        ) else { return VersionChoice(item: item, startMs: nil, mode: mode) }
-        let lib = session.services.library.item(id: item.stremioID)
-        guard let episode = StremioLibraryBridge.nextUpEpisode(from: meta, library: lib) else { return nil }
-        return VersionChoice(item: episode, startMs: episode.resumeMs, mode: mode)
-    }
-    guard let client = session.client, let userId = session.userId else { return nil }
-    let next: ItemsResult? = try? await client.get("/Shows/NextUp", ["userId": userId, "SeriesId": item.id, "Limit": "1"])
-    if let episode = next?.items?.first(where: { ($0.parentIndexNumber ?? 0) > 0 }) {
-        return VersionChoice(item: episode, startMs: episode.resumeMs, mode: mode)
-    }
-    let first: ItemsResult? = try? await client.get("/Shows/\(item.id)/Episodes", [
-        "userId": userId, "Limit": "50", "Fields": "Overview",
-    ])
-    let episode = first?.items?.first { ($0.parentIndexNumber ?? 0) > 0 && $0.userData?.played != true }
-        ?? first?.items?.first { ($0.parentIndexNumber ?? 0) > 0 }
-    return episode.map { VersionChoice(item: $0, startMs: $0.resumeMs, mode: mode) }
+    let addons = session.services.installed
+    guard let meta = try? await session.services.metas.meta(
+        type: "series", id: item.stremioID, addons: addons
+    ) else { return VersionChoice(item: item, startMs: nil, mode: mode) }
+    let lib = session.services.library.item(id: item.stremioID)
+    guard let episode = StremioLibraryBridge.nextUpEpisode(from: meta, library: lib) else { return nil }
+    return VersionChoice(item: episode, startMs: episode.resumeMs, mode: mode)
 }
 
 /// Lets a page switch the rail's place.
@@ -292,14 +257,12 @@ struct PlayRequest: Identifiable {
     let source: MediaSource
     let playSessionId: String?
     let startMs: Double?
-    /// A title's trailer: played without telling the server, so the title's own progress is left alone.
+    /// Trailer : ne met pas à jour la progression Stremio du titre.
     var isTrailer = false
-    /// What plays on after it, from a playlist, in place of a show's next episode.
+    /// File d’attente optionnelle (épisodes suivants).
     var queue: [Item] = []
     /// Audio languages in place of the account's, as a trailer's own language stands in for Original.
     var audioLanguages: [String]?
-    /// The watch party's title it plays, which the party's commands drive.
-    var partyEntry: String?
     /// Master HLS Twitch (pour Auto) et ladder de qualités.
     var twitchMasterURL: URL? = nil
     var twitchQualities: [TwitchStreamQuality] = []

@@ -13,14 +13,9 @@ final class Session: ObservableObject {
     @Published private(set) var stage: Stage = .needsSignIn
     @Published private(set) var userEmail: String?
     @Published private(set) var userName: String?
-    /// Conservé pour compatibilité temporaire avec l’UI Jellyfin (retiré aux étapes suivantes).
-    @Published private(set) var serverName: String? = "Stremio"
-    @Published private(set) var isStock = false
     @Published private(set) var asking = false
 
     private(set) var authKey: String?
-    private(set) var client: JellyfinClient?
-    private(set) var userId: String?
     private(set) var auth: any StremioAuthService
     let services: StremioServicesHost
 
@@ -40,7 +35,6 @@ final class Session: ObservableObject {
             authKey = key
             userEmail = defaults.string(forKey: Keys.email)
             userName = userEmail
-            userId = defaults.string(forKey: Keys.userId)
             stage = .signedIn
         }
     }
@@ -66,14 +60,12 @@ final class Session: ObservableObject {
         authKey = nil
         userEmail = nil
         userName = nil
-        userId = nil
-        client = nil
         services.clearAddons()
         services.metas.clearCache()
         services.catalogs.clearCache()
         Keychain.delete(Keys.authKey)
         defaults.removeObject(forKey: Keys.email)
-        defaults.removeObject(forKey: Keys.userId)
+        defaults.removeObject(forKey: "stremio.userId")
         stage = .needsSignIn
         AppLog.info("session", "signed out")
     }
@@ -94,19 +86,14 @@ final class Session: ObservableObject {
         asking = true
     }
 
-    func forgetServer() { signOut() }
-
     func expired() {
         AppLog.warn("session", "Stremio session no longer valid")
         signOut()
     }
 
-    func readServerKind() async {}
-
     private enum Keys {
         static let authKey = "stremio.authKey"
         static let email = "stremio.email"
-        static let userId = "stremio.userId"
     }
 }
 

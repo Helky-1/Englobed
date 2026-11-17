@@ -21,10 +21,9 @@ private let isoParser: ISO8601DateFormatter = {
 
 private let isoPlain = ISO8601DateFormatter()
 
-/// A Jellyfin date, which can carry more fractional digits than the parser takes.
+/// Parse une date ISO-8601 (fractionnaires variables).
 func parseDate(_ text: String?) -> Date? {
     guard let text else { return nil }
-    // Jellyfin gives seven fractional digits, more than the parser takes.
     if let date = isoParser.date(from: text) ?? isoPlain.date(from: text) { return date }
     let trimmed = text.replacingOccurrences(of: #"\.(\d{3})\d*"#, with: ".$1", options: .regularExpression)
     return isoParser.date(from: trimmed)
@@ -183,7 +182,19 @@ struct CalendarView: View {
     private func openOrPlay(_ item: Item) {
         let aired = parseDate(item.premiereDate).map { $0 <= Date() } ?? true
         if aired, item.playable, item.locationType != "Virtual" {
-            Task { choice = await playChoice(for: item, session: session) }
+            Task {
+                if let next = await playChoice(for: item, session: session) {
+                    choice = next
+                } else if item.isSeries {
+                    openRoute(.item(item))
+                } else if item.isEpisode, let seriesId = item.seriesId {
+                    var series = Item(id: seriesId, name: item.seriesName ?? item.name, type: "Series")
+                    series.aiostreams = ItemExtension(sharedId: seriesId)
+                    openRoute(.item(series))
+                } else {
+                    openRoute(.item(item))
+                }
+            }
         } else if item.isEpisode, let seriesId = item.seriesId {
             var series = Item(id: seriesId, name: item.seriesName ?? item.name, type: "Series")
             series.aiostreams = ItemExtension(sharedId: seriesId)
@@ -251,15 +262,10 @@ struct HistoryEntry: Decodable {
     var item: Item
 }
 
-struct HistoryPage: Decodable {
-    var items: [HistoryEntry]
-    var cursor: String?
-}
-
 struct ActivityView: View {
     @EnvironmentObject private var session: Session
+    @Environment(\.openRoute) private var openRoute
     @State private var entries: [HistoryEntry] = []
-    @State private var cursor: String?
     @State private var loaded = false
     @State private var loading = false
     @State private var choice: VersionChoice?
@@ -292,7 +298,19 @@ struct ActivityView: View {
                 if !loaded { ProgressView().frame(maxWidth: .infinity) }
                 ForEach(Array(days.enumerated()), id: \.offset) { index, day in
                     DayRow(title: day.0.map(dayName) ?? L("Earlier"), detail: nil, items: day.1) { item in
-                        Task { choice = await playChoice(for: item, session: session) }
+                        Task {
+                            if let next = await playChoice(for: item, session: session) {
+                                choice = next
+                            } else if item.isSeries {
+                                openRoute(.item(item))
+                            } else if item.isEpisode, let seriesId = item.seriesId {
+                                var series = Item(id: seriesId, name: item.seriesName ?? item.name, type: "Series")
+                                series.aiostreams = ItemExtension(sharedId: seriesId)
+                                openRoute(.item(series))
+                            } else {
+                                openRoute(.item(item))
+                            }
+                        }
                     }
                     .onAppear { if index == days.count - 1 { Task { await more() } } }
                 }
@@ -304,13 +322,11 @@ struct ActivityView: View {
         .task { if !loaded { await more() } }
         .refreshOnReturn {
             entries = []
-            cursor = nil
             loaded = false
             await more()
         }
         .reloadOnWatchChange {
             entries = []
-            cursor = nil
             loaded = false
             await more()
         }
@@ -318,45 +334,31 @@ struct ActivityView: View {
     }
 
     private func more() async {
-        if session.authKey != nil {
-            _ = try? await session.services.library.pull(force: false)
-            let rows = session.services.library.libraryBoard()
-                .filter {
-                    $0.state.lastWatched != nil || $0.state.timeOffset > 0 || $0.state.isWatched
-                }
-                .sorted {
-                    ($0.state.lastWatched?.date ?? $0._mtime.date)
-                        > ($1.state.lastWatched?.date ?? $1._mtime.date)
-                }
-            let listed = await StremioLibraryBridge.enrichBoard(rows, session: session)
-            let byId = Dictionary(uniqueKeysWithValues: rows.map { ($0._id, $0) })
-            entries = listed.compactMap { item in
-                guard let lib = byId[item.id] else { return nil }
-                let when = lib.state.lastWatched?.date ?? lib._mtime.date
-                let ms = when.timeIntervalSince1970 * 1000
-                return HistoryEntry(
-                    kind: "play",
-                    played: lib.state.isWatched,
-                    positionMs: Double(lib.state.timeOffset),
-                    durationMs: Double(lib.state.duration),
-                    lastPlayedAt: ms,
-                    sortAt: ms,
-                    item: item
-                )
+        _ = try? await session.services.library.pull(force: false)
+        let rows = session.services.library.libraryBoard()
+            .filter {
+                $0.state.lastWatched != nil || $0.state.timeOffset > 0 || $0.state.isWatched
             }
-            loaded = true
-            return
+            .sorted {
+                ($0.state.lastWatched?.date ?? $0._mtime.date)
+                    > ($1.state.lastWatched?.date ?? $1._mtime.date)
+            }
+        let listed = await StremioLibraryBridge.enrichBoard(rows, session: session)
+        let byId = Dictionary(rows.map { ($0._id, $0) }, uniquingKeysWith: { first, _ in first })
+        entries = listed.compactMap { item in
+            guard let lib = byId[item.id] else { return nil }
+            let when = lib.state.lastWatched?.date ?? lib._mtime.date
+            let ms = when.timeIntervalSince1970 * 1000
+            return HistoryEntry(
+                kind: "play",
+                played: lib.state.isWatched,
+                positionMs: Double(lib.state.timeOffset),
+                durationMs: Double(lib.state.duration),
+                lastPlayedAt: ms,
+                sortAt: ms,
+                item: item
+            )
         }
-        guard !loading, let client = session.client, let userId = session.userId else {
-            loaded = true
-            return
-        }
-        if loaded && cursor == nil { return }
-        loading = true
-        defer { loading = false }
-        let page: HistoryPage? = try? await client.get("/AIOStreams/History", ["userId": userId, "cursor": cursor])
-        entries.append(contentsOf: page?.items ?? [])
-        cursor = page?.cursor
         loaded = true
     }
 }

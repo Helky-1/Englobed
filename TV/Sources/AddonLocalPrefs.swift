@@ -30,7 +30,7 @@ enum AddonLocalPrefs {
 
     /// Tous les addons dans l’ordre local (y compris désactivés).
     static func ordered(_ addons: [InstalledAddon]) -> [InstalledAddon] {
-        let byID = Dictionary(uniqueKeysWithValues: addons.map { ($0.id, $0) })
+        let byID = Dictionary(addons.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var result: [InstalledAddon] = []
         var seen = Set<String>()
         for id in orderIDs {

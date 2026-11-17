@@ -544,6 +544,9 @@
       "ar": "تعذّر تشغيل هذه النسخة",
       "ro": "Această versiune nu a putut fi redată"
     },
+    "Press Back to leave.": {
+      "fr": "Appuyez sur Retour pour quitter."
+    },
     "Press Back to pick another version.": {
       "de": "Drücke „Zurück“, um eine andere Version zu wählen.",
       "el": "Πάτησε «Πίσω» για να επιλέξεις άλλη έκδοση.",
@@ -559,6 +562,9 @@
       "zh-Hans": "按返回键选择其他版本。",
       "ar": "اضغط رجوع لاختيار نسخة أخرى.",
       "ro": "Apasă Înapoi pentru a alege altă versiune."
+    },
+    "The player couldn't start.": {
+      "fr": "Le lecteur n'a pas pu démarrer."
     },
     "Skipped": {
       "de": "Übersprungen",
@@ -1968,22 +1974,7 @@
       "ar": "اتصل بخادمك",
       "ro": "Conectează-te la serverul tău"
     },
-    "Use the address from your configure page: Save & Install → Jellyfin apps → Connect. With a share alias it's short, like your-instance/jellyfin/u/alias.": {
-      "de": "Verwende die Adresse von deiner Konfigurationsseite: Save & Install → Jellyfin apps → Connect. Mit einem Freigabe-Alias ist sie kurz, etwa your-instance/jellyfin/u/alias.",
-      "el": "Χρησιμοποίησε τη διεύθυνση από τη σελίδα διαμόρφωσης: Save & Install → Jellyfin apps → Connect. Με ψευδώνυμο κοινής χρήσης είναι σύντομη, όπως your-instance/jellyfin/u/alias.",
-      "es": "Usa la dirección de tu página de configuración: Save & Install → Jellyfin apps → Connect. Con un alias para compartir es corta, como your-instance/jellyfin/u/alias.",
-      "fr": "Utilisez l'adresse de votre page de configuration : Save & Install → Jellyfin apps → Connect. Avec un alias de partage, elle est courte, comme your-instance/jellyfin/u/alias.",
-      "id": "Gunakan alamat dari halaman konfigurasimu: Save & Install → Jellyfin apps → Connect. Dengan alias berbagi, alamatnya pendek, seperti your-instance/jellyfin/u/alias.",
-      "it": "Usa l'indirizzo della tua pagina di configurazione: Save & Install → Jellyfin apps → Connect. Con un alias di condivisione è breve, come your-instance/jellyfin/u/alias.",
-      "ms": "Gunakan alamat dari halaman konfigurasi anda: Save & Install → Jellyfin apps → Connect. Dengan alias kongsi, ia pendek, seperti your-instance/jellyfin/u/alias.",
-      "pl": "Użyj adresu ze swojej strony konfiguracji: Save & Install → Jellyfin apps → Connect. Z aliasem udostępniania jest krótki, np. your-instance/jellyfin/u/alias.",
-      "pt-BR": "Use o endereço da sua página de configuração: Save & Install → Jellyfin apps → Connect. Com um alias de compartilhamento ele é curto, como your-instance/jellyfin/u/alias.",
-      "pt": "Use o endereço da sua página de configuração: Save & Install → Jellyfin apps → Connect. Com um alias de partilha é curto, como your-instance/jellyfin/u/alias.",
-      "tr": "Yapılandırma sayfandaki adresi kullan: Save & Install → Jellyfin apps → Connect. Paylaşım takma adıyla kısadır, örneğin your-instance/jellyfin/u/alias.",
-      "zh-Hans": "使用配置页面中的地址：Save & Install → Jellyfin apps → Connect。使用分享别名时地址很短，例如 your-instance/jellyfin/u/alias。",
-      "ar": "استخدم العنوان من صفحة الإعداد: Save & Install → Jellyfin apps → Connect. مع اسم مستعار للمشاركة يكون قصيرًا، مثل your-instance/jellyfin/u/alias.",
-      "ro": "Folosește adresa din pagina de configurare: Save & Install → Jellyfin apps → Connect. Cu un alias de partajare este scurtă, de exemplu your-instance/jellyfin/u/alias."
-    },
+
     "Connecting…": {
       "de": "Verbinde…",
       "el": "Σύνδεση…",
@@ -2080,22 +2071,7 @@
       "ar": "كلمة المرور، و/PIN إن كان لدى المستخدم رمز",
       "ro": "Parola și /PIN, dacă utilizatorul are unul"
     },
-    "On your configure page, open Save & Install → Jellyfin apps → Connect, type this code into the Quick Connect box and approve it.": {
-      "de": "Öffne auf deiner Konfigurationsseite Save & Install → Jellyfin apps → Connect, gib diesen Code in das Quick-Connect-Feld ein und bestätige ihn.",
-      "el": "Στη σελίδα διαμόρφωσης, άνοιξε Save & Install → Jellyfin apps → Connect, πληκτρολόγησε αυτόν τον κωδικό στο πεδίο Quick Connect και έγκρινέ τον.",
-      "es": "En tu página de configuración, abre Save & Install → Jellyfin apps → Connect, escribe este código en el cuadro de Quick Connect y apruébalo.",
-      "fr": "Sur votre page de configuration, ouvrez Save & Install → Jellyfin apps → Connect, saisissez ce code dans le champ Quick Connect et approuvez-le.",
-      "id": "Di halaman konfigurasimu, buka Save & Install → Jellyfin apps → Connect, ketik kode ini di kotak Quick Connect, lalu setujui.",
-      "it": "Nella tua pagina di configurazione, apri Save & Install → Jellyfin apps → Connect, digita questo codice nel campo Quick Connect e approvalo.",
-      "ms": "Pada halaman konfigurasi anda, buka Save & Install → Jellyfin apps → Connect, taip kod ini dalam kotak Quick Connect dan luluskannya.",
-      "pl": "Na swojej stronie konfiguracji otwórz Save & Install → Jellyfin apps → Connect, wpisz ten kod w polu Quick Connect i zatwierdź go.",
-      "pt-BR": "Na sua página de configuração, abra Save & Install → Jellyfin apps → Connect, digite este código na caixa do Quick Connect e aprove-o.",
-      "pt": "Na sua página de configuração, abra Save & Install → Jellyfin apps → Connect, escreva este código na caixa Quick Connect e aprove-o.",
-      "tr": "Yapılandırma sayfanda Save & Install → Jellyfin apps → Connect bölümünü aç, bu kodu Quick Connect kutusuna yaz ve onayla.",
-      "zh-Hans": "在配置页面中打开 Save & Install → Jellyfin apps → Connect，将此代码输入快速连接框并批准。",
-      "ar": "في صفحة الإعداد، افتح Save & Install → Jellyfin apps → Connect، واكتب هذا الرمز في خانة Quick Connect ووافق عليه.",
-      "ro": "În pagina de configurare, deschide Save & Install → Jellyfin apps → Connect, introdu acest cod în câmpul Quick Connect și aprobă-l."
-    },
+
     "That password doesn't match.": {
       "de": "Das Passwort stimmt nicht.",
       "el": "Ο κωδικός πρόσβασης δεν ταιριάζει.",
@@ -3282,3 +3258,4 @@
     }
   }
 }
+

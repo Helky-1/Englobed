@@ -47,17 +47,36 @@ public actor XtreamClient {
         var query: [String: String] = [:]
         if let categoryId { query["category_id"] = categoryId }
         let rows: [XtreamLiveDTO] = try await get(action: "get_live_streams", extra: query)
+        // Ids stables = stream_id (pas l’index). Doublons → #2, #3… ; streamId API reste brut.
+        var usedIds = Set<String>()
+        usedIds.reserveCapacity(rows.count)
         return rows.map { row in
-            IPTVChannel(
-                id: String(row.stream_id.value),
+            let apiId = String(row.stream_id.value)
+            let unique = Self.uniqueStableId(base: apiId, used: &usedIds)
+            return IPTVChannel(
+                id: unique,
                 name: row.name,
                 logoURL: row.stream_icon.flatMap(URL.init(string:)),
                 categoryId: row.category_id?.value,
                 groupTitle: nil,
                 streamURL: nil,
-                epgChannelId: row.epg_channel_id
+                epgChannelId: row.epg_channel_id,
+                providerId: "",
+                streamId: apiId
             )
         }
+    }
+
+    /// Même convention que M3U : base stable + suffixe local si collision.
+    private static func uniqueStableId(base: String, used: inout Set<String>) -> String {
+        var id = base
+        var n = 2
+        while used.contains(id) {
+            id = "\(base)#\(n)"
+            n += 1
+        }
+        used.insert(id)
+        return id
     }
 
     public func shortEPG(streamId: String, limit: Int = 4) async throws -> [IPTVEPGEntry] {
@@ -81,6 +100,48 @@ public actor XtreamClient {
                 summary: summary
             )
         }
+    }
+
+    /// Guide XMLTV global Xtream (`xmltv.php`) — un seul fetch plutôt que N `get_short_epg`.
+    public func xmltvData() async throws -> Data {
+        guard await breaker.allowRequest() else { throw IPTVError.circuitOpen }
+        let url = try xmltvURL()
+        await rateLimiter.waitIfNeeded(host: url.host ?? url.absoluteString)
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 45
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch {
+            await breaker.recordFailure(statusCode: nil, retryAfter: nil)
+            throw error
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 429 {
+            await breaker.recordFailure(statusCode: 429, retryAfter: 60)
+            throw IPTVError.httpStatus(429)
+        }
+        guard (200..<300).contains(status) else {
+            await breaker.recordFailure(statusCode: status, retryAfter: nil)
+            throw IPTVError.httpStatus(status)
+        }
+        await breaker.recordSuccess()
+        return data
+    }
+
+    public func xmltvURL() throws -> URL {
+        let base = try effectiveBaseURL()
+        guard let user = credentials.username, let pass = credentials.password else {
+            throw IPTVError.incompleteCredentials
+        }
+        var components = URLComponents(url: base.appending(path: "xmltv.php"), resolvingAgainstBaseURL: false)!
+        components.queryItems = [
+            URLQueryItem(name: "username", value: user),
+            URLQueryItem(name: "password", value: pass),
+        ]
+        guard let url = components.url else { throw IPTVError.invalidBaseURL }
+        return url
     }
 
     /// HLS par défaut (`.m3u8`) ; `.ts` si demandé. User / pass = segments de chemin encodés.

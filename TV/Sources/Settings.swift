@@ -4,29 +4,21 @@ import StremioKit
 import SwiftUI
 import TwitchKit
 
-// Settings that follow the user, kept where the web app keeps them: its synced settings in
-// Jellyfin's display preferences under the web app's own id and keys (lib/settings.ts), and
-// the playback languages and subtitle mode in the user's Jellyfin configuration
-// (lib/user-config.ts). A change on the TV shows in the web app on every other device.
+// Préférences locales EnglobeD (Stremio / IPTV / Twitch), UserDefaults.
 
 @MainActor
 final class Preferences: ObservableObject {
-    /// The web app's synced settings, by its keys; a default is left out, as it leaves it.
+    /// Réglages synchronisables (clés texte).
     @Published private(set) var custom: [String: String] = [:]
-    /// The user's Jellyfin configuration, sent back whole when it changes.
+    /// Configuration lecteur (langues audio/sous-titres, etc.).
     @Published private(set) var configuration: [String: Any] = [:]
     @Published private(set) var loaded = false
 
-    static let prefsId = "aiostreams-web"
-    private static let savedMark = "saved"
-
-    private var client: JellyfinClient?
-    private var userId: String?
     private var pushTask: Task<Void, Never>?
     private static let localCustomKey = "englobed.prefs.custom"
     private static let localConfigKey = "englobed.prefs.configuration"
 
-    /// Charge depuis le disque local (Stremio) et, si un client Jellyfin existe encore, depuis le serveur.
+    /// Charge depuis le disque local (Stremio / IPTV / Twitch).
     func loadLocal() {
         if let saved = UserDefaults.standard.dictionary(forKey: Self.localCustomKey) as? [String: String] {
             custom = saved
@@ -37,21 +29,6 @@ final class Preferences: ObservableObject {
         }
         Theme.apply(accent: accentColor, background: backgroundColor)
         AppLanguage.apply(text("language", "fr"))
-        loaded = true
-    }
-
-    func load(client: JellyfinClient, userId: String) async {
-        self.client = client
-        self.userId = userId
-        if let prefs = try? await client.json("GET", "/DisplayPreferences/\(Self.prefsId)", ["client": Self.prefsId, "userId": userId]),
-           let saved = prefs["CustomPrefs"] as? [String: Any] {
-            custom = saved.compactMapValues { $0 as? String }
-        }
-        Theme.apply(accent: accentColor, background: backgroundColor)
-        AppLanguage.apply(text("language", "auto"))
-        if let me = try? await client.json("GET", "/Users/Me") {
-            configuration = me["Configuration"] as? [String: Any] ?? [:]
-        }
         loaded = true
     }
 
@@ -77,18 +54,9 @@ final class Preferences: ObservableObject {
 
     private func push() async {
         UserDefaults.standard.set(custom, forKey: Self.localCustomKey)
-        guard let client, let userId else { return }
-        var prefs = custom
-        prefs[Self.savedMark] = "1"
-        let body: [String: Any] = ["Id": Self.prefsId, "Client": Self.prefsId, "CustomPrefs": prefs]
-        do {
-            _ = try await client.json("POST", "/DisplayPreferences/\(Self.prefsId)", ["client": Self.prefsId, "userId": userId], body: body)
-        } catch {
-            AppLog.warn("settings", "could not save: \(error.localizedDescription)")
-        }
     }
 
-    // MARK: Jellyfin configuration
+    // MARK: Configuration locale
 
     func configured<T>(_ key: String) -> T? { configuration[key] as? T }
 
@@ -97,18 +65,9 @@ final class Preferences: ObservableObject {
         if let data = try? JSONSerialization.data(withJSONObject: configuration) {
             UserDefaults.standard.set(data, forKey: Self.localConfigKey)
         }
-        guard let client, let userId else { return }
-        let body = configuration
-        Task {
-            do {
-                _ = try await client.json("POST", "/Users/Configuration", ["userId": userId], body: body)
-            } catch {
-                AppLog.warn("settings", "could not save the configuration: \(error.localizedDescription)")
-            }
-        }
     }
 
-    /// The languages tried in order: the server's list, else Jellyfin's one language.
+    /// The languages tried in order: the list, else the single preference.
     func languages(list: String, one: String) -> [String] {
         let all = (configuration[list] as? [String]) ?? []
         if !all.isEmpty { return all }
@@ -301,7 +260,7 @@ final class Preferences: ObservableObject {
     }
 
     /// Anime upscaling: anime plays through AetherEngine's line-art scaler. Kept on this Apple TV, as
-    /// the web app keeps its own (`aiostreams-web-video-upscaling`).
+    /// Upscaling anime, préférence locale.
     @Published var animeUpscaling: Bool = UserDefaults.standard.bool(forKey: "video.animeUpscaling") {
         didSet { UserDefaults.standard.set(animeUpscaling, forKey: "video.animeUpscaling") }
     }
@@ -380,7 +339,7 @@ private struct Chooser: Identifiable {
     let choose: (String) -> Void
 }
 
-/// Jellyfin's three-letter codes, as its language settings take them, with each language's English
+/// Three-letter language codes used by the language settings, with each language's English
 /// name and its two-letter code, for its name in the app's language.
 private let languageOptions: [(String, String, String)] = [
     ("eng", "English", "en"), ("spa", "Spanish", "es"), ("fre", "French", "fr"), ("ger", "German", "de"),
@@ -414,8 +373,9 @@ struct SettingsView: View {
     @State private var pairingTMDB = false
     @State private var tmdbConfigured = TMDBKeychain.isConfigured
     @State private var pairingIPTV = false
+    @State private var editingIPTVProviderId: String? = nil
     @State private var pairingTwitch = false
-    @State private var iptvConfigured = IPTVKeychain.isConfigured
+    @State private var iptvProviders: [IPTVProvider] = IPTVProviderStore.providers
     @State private var twitchLinked = TwitchTokenManager.shared.isLinked
     @State private var twitchName = TwitchTokenManager.shared.load()?.displayName
         ?? TwitchTokenManager.shared.load()?.login
@@ -454,7 +414,7 @@ struct SettingsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .focusScope(settingsScope)
         .ignoresSafeArea()
-        .task { if !DemoMode.active { newer = await UpdateCheck.newer() } }
+        .task { newer = await UpdateCheck.newer() }
         .fullScreenCover(isPresented: $pairingTMDB) {
             ZStack {
                 Color.black.opacity(0.7).ignoresSafeArea()
@@ -473,9 +433,10 @@ struct SettingsView: View {
         .fullScreenCover(isPresented: $pairingIPTV) {
             ZStack {
                 Color.black.opacity(0.7).ignoresSafeArea()
-                IPTVPairingPanel {
-                    iptvConfigured = true
-                    IPTVStore.shared.credentialsChanged()
+                IPTVPairingPanel(editingProviderId: editingIPTVProviderId) {
+                    iptvProviders = IPTVProviderStore.providers
+                    IPTVStore.shared.providersChanged()
+                    editingIPTVProviderId = nil
                     pairingIPTV = false
                 }
                 .background(
@@ -483,7 +444,10 @@ struct SettingsView: View {
                         .fill(Color(white: 17 / 255))
                 )
             }
-            .onExitCommand { pairingIPTV = false }
+            .onExitCommand {
+                editingIPTVProviderId = nil
+                pairingIPTV = false
+            }
             .presentationBackground(.clear)
         }
         .fullScreenCover(isPresented: $pairingTwitch) {
@@ -515,7 +479,7 @@ struct SettingsView: View {
     @ViewBuilder private func pageContent(_ page: SettingsPage) -> some View {
         switch page {
         case .playback:
-            section(nil, note: L("Saved to your account, so the web app and your other devices use them too.")) {
+            section(nil, note: L("Kept on this Apple TV.")) {
                 toggle(L("Auto-play the first version"), key: "autoPlayFirst", fallback: false)
                 toggle(L("Find versions when a title opens"), key: "preloadVersions", fallback: false)
                 note(L("Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it."))
@@ -523,7 +487,7 @@ struct SettingsView: View {
                     ? L("Play starts the first version, and resuming goes back to the version you were watching. Hold select on a title and choose Choose a version to pick instead.")
                     : L("Play lists the versions to choose from, but resuming goes back to the version you were watching. Hold select on a title and choose Play straight away to start the first."))
             }
-            section(L("Skipping and the next episode"), note: L("Shared with the web app. Intros, recaps and credits come from your server, with Skip intro and credits on in its configuration.")) {
+            section(L("Skipping and the next episode"), note: L("Intros, génériques et recaps sont déduits des chapitres du fichier quand c’est possible.")) {
                 ForEach([("Intro", L("Intros")), ("Recap", L("Recaps")), ("Outro", L("Credits")), ("Preview", L("Previews")), ("Commercial", L("Ads"))], id: \.0) { entry in
                     synced(entry.1, key: "segment\(entry.0)", fallback: "ask",
                            options: [(L("Show a skip button"), "ask"), (L("Skip automatically"), "skip"), (L("Don't skip"), "none")])
@@ -576,7 +540,7 @@ struct SettingsView: View {
             }
         case .audio:
             // The web app's Audio and Subtitles pages: the account's languages and track choice.
-            section(nil, note: L("Saved to your account, so the web app and your other devices use them too.")) {
+            section(nil, note: L("Kept on this Apple TV.")) {
                 row(L("Audio language"), value: listLabel(prefs.languages(list: "AudioLanguages", one: "AudioLanguagePreference"), none: L("The file's default"))) {
                     chooseLanguage(L("Audio language"), list: "AudioLanguages", one: "AudioLanguagePreference", original: true)
                 }
@@ -649,7 +613,7 @@ struct SettingsView: View {
                 configToggle(L("Remember picks per show"), key: "RememberSubtitleSelections", on: prefs.rememberSubtitles)
                 note(L("Subtitles you pick or turn off while watching a show stay that way for its other episodes. Picking what the settings above would show forgets it."))
             }
-            section(L("Subtitle style"), note: L("The same style as the web app's, on every device you sign in to.")) {
+            section(L("Subtitle style"), note: L("Kept on this Apple TV.")) {
                 synced(L("Size"), key: "subtitleSize", fallback: "normal",
                        options: [(L("Small"), "small"), (L("Normal"), "normal"), (L("Large"), "large"), (L("Huge"), "huge")])
                 synced(L("Font"), key: "subtitleFont", fallback: "default",
@@ -709,7 +673,7 @@ struct SettingsView: View {
                     : L("Back on Home leaves the app straight away."))
             }
             // The web app's Language card: its language and clock, synced.
-            section(L("Language"), note: L("Titles, synopses and version names stay in the language the server sends.")) {
+            section(L("Language"), note: L("Titles and synopses follow Stremio addons and metadata language.")) {
                 synced(L("App language"), key: "language", fallback: "auto",
                        options: [(L("System (%@)", AppLanguage.name(AppLanguage.system)), "auto")]
                            + AppLanguage.catalogues.map { (AppLanguage.name($0.id), $0.id) }
@@ -718,7 +682,7 @@ struct SettingsView: View {
                        options: [(L("Automatic"), "auto"), (L("12-hour"), "12"), (L("24-hour"), "24")])
             }
         case .theme:
-            section(nil, note: L("Shared with the web app.")) {
+            section(nil, note: L("Kept on this Apple TV.")) {
                 synced(L("Accent colour"), key: "accentColor", fallback: "",
                        options: [(L("Default"), ""), (L("Blue"), "#3b82f6"), (L("Sky"), "#0ea5e9"), (L("Teal"), "#14b8a6"),
                                  (L("Green"), "#22c55e"), (L("Amber"), "#f59e0b"), (L("Orange"), "#f97316"), (L("Red"), "#ef4444"),
@@ -753,20 +717,28 @@ struct SettingsView: View {
                     .buttonStyle(SoftPillStyle())
                 }
                 note(L("Métadonnées d’affichage en français uniquement. Les ids Stremio restent la référence pour lecture et sync."))
-                fact(L("IPTV"), iptvConfigured ? L("Configuré") : L("Non configuré"))
-                row(L("Configurer IPTV (QR)"), value: "") { pairingIPTV = true }
-                if iptvConfigured {
-                    if let kind = IPTVKeychain.credentials?.kind {
-                        fact(L("Type"), kind == .xtream ? "Xtream" : "M3U")
-                    }
-                    Button(L("Effacer le compte IPTV")) {
-                        IPTVKeychain.credentials = nil
-                        iptvConfigured = false
-                        IPTVStore.shared.credentialsChanged()
+                fact(
+                    L("IPTV"),
+                    iptvProviders.isEmpty
+                        ? L("Non configuré")
+                        : L("%ld fournisseur(s)", iptvProviders.count)
+                )
+                row(L("Ajouter un fournisseur IPTV (QR)"), value: "") {
+                    editingIPTVProviderId = nil
+                    pairingIPTV = true
+                }
+                ForEach(Array(iptvProviders.enumerated()), id: \.element.id) { index, provider in
+                    iptvProviderRow(provider, index: index, total: iptvProviders.count)
+                }
+                if !iptvProviders.isEmpty {
+                    Button(L("Tout effacer (IPTV)")) {
+                        IPTVProviderStore.providers = []
+                        iptvProviders = []
+                        IPTVStore.shared.providersChanged()
                     }
                     .buttonStyle(SoftPillStyle())
                 }
-                note(L("Xtream ou M3U : chaînes, guide et lecture live depuis l’onglet Live TV."))
+                note(L("Plusieurs fournisseurs Xtream / M3U : chaînes et lecture live depuis Live TV. Un échec n’empêche pas les autres."))
                 fact(L("Twitch"), twitchLinked ? (twitchName ?? L("Linked")) : L("Not linked"))
                 row(L("Connect Twitch (QR)"), value: "") { pairingTwitch = true }
                 if twitchLinked {
@@ -789,7 +761,7 @@ struct SettingsView: View {
                     fact(L("Update"), L("Version %@ is out. Install it the way you installed this copy.", newer))
                 }
                 fact(L("Player"), AppInfo.player)
-                note(L("EnglobeD — app Apple TV native branchée sur Stremio. Fork AGPL-3.0 d’aiostreams-ios (partie TV). AetherEngine LGPL-3.0, FFmpeg LGPL-2.1+, libdovi et Anime4K (Copyright (c) 2019-2021 bloc97) MIT, police Inter sous SIL Open Font License. Non affilié à Stremio, AIOStreams ou AetherEngine."))
+                note(L("EnglobeD — app Apple TV native (Stremio, IPTV, Twitch). Fork AGPL-3.0 d’aiostreams-ios (partie TV). AetherEngine LGPL-3.0, FFmpeg LGPL-2.1+, libdovi et Anime4K (Copyright (c) 2019-2021 bloc97) MIT, police Inter sous SIL Open Font License. Non affilié à Stremio, Twitch, AIOStreams ou AetherEngine."))
                 note(L("This product uses the TMDB API but is not endorsed or certified by TMDB."))
             }
         }
@@ -946,6 +918,82 @@ struct SettingsView: View {
         }
     }
 
+    /// Une ligne fournisseur IPTV : activer / réordonner / éditer / supprimer.
+    @ViewBuilder
+    private func iptvProviderRow(_ provider: IPTVProvider, index: Int, total: Int) -> some View {
+        VStack(alignment: .leading, spacing: Theme.px(4)) {
+            HStack(spacing: Theme.px(12)) {
+                VStack(alignment: .leading, spacing: Theme.px(2)) {
+                    Text(provider.name)
+                        .font(Theme.font(Theme.base, .medium))
+                        .lineLimit(1)
+                    Text(provider.credentials.kind == .xtream ? "Xtream" : "M3U")
+                        .font(Theme.font(Theme.sm))
+                        .foregroundStyle(Theme.gray500)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: Theme.px(8))
+                Button {
+                    IPTVProviderStore.setEnabled(id: provider.id, enabled: !provider.isEnabled)
+                    iptvProviders = IPTVProviderStore.providers
+                    IPTVStore.shared.providersChanged()
+                } label: {
+                    Text(provider.isEnabled ? L("On") : L("Off"))
+                        .font(Theme.font(Theme.sm, .semibold))
+                        .foregroundStyle(provider.isEnabled ? Theme.ring : Theme.gray400)
+                        .padding(.horizontal, Theme.px(12))
+                        .padding(.vertical, Theme.px(8))
+                        .background(
+                            Capsule().fill(provider.isEnabled ? Theme.brand500.opacity(0.2) : Color(white: 40 / 255))
+                        )
+                }
+                .buttonStyle(.plain)
+                Button {
+                    IPTVProviderStore.move(id: provider.id, by: -1)
+                    iptvProviders = IPTVProviderStore.providers
+                    IPTVStore.shared.providersChanged()
+                } label: {
+                    Image(systemName: "chevron.up")
+                        .font(.system(size: Theme.px(14), weight: .semibold))
+                        .frame(width: Theme.px(36), height: Theme.px(36))
+                }
+                .buttonStyle(.plain)
+                .disabled(index == 0)
+                .opacity(index == 0 ? 0.35 : 1)
+                Button {
+                    IPTVProviderStore.move(id: provider.id, by: 1)
+                    iptvProviders = IPTVProviderStore.providers
+                    IPTVStore.shared.providersChanged()
+                } label: {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: Theme.px(14), weight: .semibold))
+                        .frame(width: Theme.px(36), height: Theme.px(36))
+                }
+                .buttonStyle(.plain)
+                .disabled(index >= total - 1)
+                .opacity(index >= total - 1 ? 0.35 : 1)
+            }
+            .padding(.horizontal, Theme.px(12))
+            .frame(minHeight: Theme.px(56))
+            HStack(spacing: Theme.px(12)) {
+                Button(L("Modifier (QR)")) {
+                    editingIPTVProviderId = provider.id
+                    pairingIPTV = true
+                }
+                .buttonStyle(SoftPillStyle())
+                Button(L("Supprimer")) {
+                    IPTVProviderStore.remove(id: provider.id)
+                    iptvProviders = IPTVProviderStore.providers
+                    IPTVStore.shared.providersChanged()
+                }
+                .buttonStyle(SoftPillStyle())
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, Theme.px(12))
+            .padding(.bottom, Theme.px(8))
+        }
+    }
+
     /// Une ligne addon : activer / désactiver + monter / descendre (ordre local).
     @ViewBuilder
     private func addonManageRow(_ addon: InstalledAddon, index: Int, total: Int) -> some View {
@@ -1012,7 +1060,7 @@ struct SettingsView: View {
             .containerValue(\.settingsNote, true)
     }
 
-    /// A switch in the user's Jellyfin configuration, which the web app shares.
+    /// A boolean switch in the local configuration.
     private func configToggle(_ title: String, key: String, on: Bool) -> some View {
         row(title, value: on ? L("On") : L("Off")) { prefs.configure([key: !on]) }
     }

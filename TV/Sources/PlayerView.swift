@@ -8,16 +8,24 @@ import TwitchKit
 /// One engine for the app's life, as AetherEngine is built to be reused across titles.
 @MainActor
 enum SharedEngine {
-    static let engine: AetherEngine = {
+    private static var cached: AetherEngine?
+    private static var cachedError: Error?
+
+    /// Crée ou renvoie le moteur partagé. Échec → erreur (pas de crash).
+    static func resolve() throws -> AetherEngine {
+        if let cached { return cached }
+        if let cachedError { throw cachedError }
         do {
             let engine = try AetherEngine()
             // Nothing else here plays sound, so the session is released when playback ends.
             engine.deactivatesAudioSessionOnStop = true
+            cached = engine
             return engine
         } catch {
-            fatalError("AetherEngine could not start: \(error)")
+            cachedError = error
+            throw error
         }
-    }()
+    }
 }
 
 /// Plays one request and reports it to the server as the web app's `PlaybackReporter` does.
@@ -88,15 +96,13 @@ final class PlayerModel: ObservableObject {
     let request: PlayRequest
     /// A channel or another source with no end: played at its live edge, with no seeking.
     let isLive: Bool
-    private let client: JellyfinClient?
     private var bag = Set<AnyCancellable>()
     private var loadTask: Task<Void, Never>?
     private var progressTimer: Timer?
-    private var reported = false
     private var stopped = false
     /// Stremio library sync: position/duration in seconds, `immediate` skips debounce.
     var onProgress: ((Double, Double, Bool) -> Void)?
-    /// Next episode when there is no Jellyfin client (Stremio meta videos).
+    /// Next episode via meta Stremio.
     var resolveNextEpisode: (() async -> Item?)?
 
     /// The account's track rules with the show's pick, and whether a pick here is remembered.
@@ -116,22 +122,22 @@ final class PlayerModel: ObservableObject {
     private let rules: PlayerRules
     /// The server's segments, before the file's chapters are weighed against them.
     private var serverSegments: [MediaSegment] = []
-    private let userId: String?
     private var twitchMasterURL: URL?
     /// Options du dernier load live, réutilisées pour un changement de qualité.
     private var liveLoadOptions: LoadOptions?
     /// Ignore un `.ended` transitoire pendant un reload de qualité Twitch.
     private var reloadingQuality = false
 
-    init(request: PlayRequest, client: JellyfinClient? = nil, tracks: TrackRules = TrackRules(), baseTracks: TrackRules = TrackRules(),
+    init(request: PlayRequest, engine: AetherEngine, tracks: TrackRules = TrackRules(),
+         baseTracks: TrackRules = TrackRules(),
          remember: (audio: Bool, subtitles: Bool) = (true, true), audioShaping: AudioShaping = AudioShaping(),
          audioDelay: Double = 0,
          liveDisplay: (rate: Bool, range: Bool) = (true, true),
          look: SubtitleLook = SubtitleLook(), speakers: SpatialSpeakerLayout? = .l714, animeUpscaling: Bool = false,
-         userId: String? = nil, rules: PlayerRules = PlayerRules()) {
+         rules: PlayerRules = PlayerRules()) {
         self.request = request
+        self.engine = engine
         isLive = request.source.isInfiniteStream == true || request.item.isChannel
-        self.client = client
         self.tracks = tracks
         self.baseTracks = baseTracks
         self.remember = remember
@@ -141,8 +147,6 @@ final class PlayerModel: ObservableObject {
         self.speakers = speakers
         self.animeUpscaling = animeUpscaling
         self.rules = rules
-        self.userId = userId
-        engine = SharedEngine.engine
         overlay = SubtitleOverlayView()
         overlay.look = look
         baseLook = look
@@ -167,7 +171,10 @@ final class PlayerModel: ObservableObject {
                 case .error(let message):
                     if self.reloadingQuality { break }
                     AppLog.warn("player", "error: \(message)")
-                    self.failure = message
+                    // Live IPTV : message stable, sans URL/credentials ; jamais de fatalError.
+                    self.failure = self.request.item.isChannel
+                        ? L("This channel didn't play.")
+                        : AppLog.redact(message)
                 default: break
                 }
             }
@@ -209,8 +216,7 @@ final class PlayerModel: ObservableObject {
 
     func start() {
         guard loadTask == nil else { return }
-        let resolved = client?.streamURL(itemId: request.item.id, source: request.source)
-            ?? request.source.path.flatMap(URL.init(string:))
+        let resolved = request.source.path.flatMap(URL.init(string:))
         guard let url = resolved, let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
             failure = L("This version has no address to play.")
             return
@@ -308,21 +314,12 @@ final class PlayerModel: ObservableObject {
                 try await self.engine.load(url: url, startPosition: start, options: loadOptions,
                                            audioSourceStreamIndex: self.audioStreamIndex)
                 if self.isLive, self.liveDisplay.rate != self.liveDisplay.range { self.matchLiveDisplay() }
-                // A watch party's title waits for the group to start it; anything else plays.
-                if let entry = self.request.partyEntry {
-                    self.party = PartyFollower(model: self, playlistItemId: entry)
-                } else {
-                    self.engine.play()
-                }
+                self.engine.play()
                 self.preferFrenchAudioIfAvailable()
-                if reportStart {
-                    self.report("/Sessions/Playing")
-                }
                 self.emitProgress(immediate: false)
                 self.progressTimer?.invalidate()
                 self.progressTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
                     MainActor.assumeIsolated {
-                        self?.report("/Sessions/Playing/Progress", event: "TimeUpdate")
                         self?.emitProgress(immediate: false)
                     }
                 }
@@ -330,7 +327,10 @@ final class PlayerModel: ObservableObject {
             } catch {
                 AppLog.warn("player", "load failed: \(error)")
                 self.reloadingQuality = false
-                self.failure = error.localizedDescription
+                // Ne jamais afficher une URL Xtream complète (user/pass dans le chemin).
+                self.failure = self.request.item.isChannel
+                    ? L("This channel didn't play.")
+                    : AppLog.redact(error.localizedDescription)
             }
         }
     }
@@ -370,67 +370,10 @@ final class PlayerModel: ObservableObject {
             nextEpisode = next
             return
         }
-        if let userId, let client {
-            await loadJellyfinExtras(client: client, userId: userId)
-            return
-        }
         if let resolveNextEpisode {
             nextEpisode = await resolveNextEpisode()
         }
-    }
-
-    private func loadJellyfinExtras(client: JellyfinClient, userId: String) async {
-        let item = request.item
-        // The overview for the pause screen, and the server's chapters and trickplay pictures.
-        let found: ItemsResult? = try? await client.get("/Items", ["userId": userId, "Ids": item.id, "Fields": "Overview,Chapters,Trickplay"])
-        if let full = found?.items?.first {
-            if overview == nil { overview = full.overview }
-            serverChapters = (full.chapters ?? []).enumerated().map { index, chapter in
-                PlayerChapter(
-                    id: index,
-                    name: chapter.name ?? "",
-                    start: Double(chapter.startPositionTicks ?? 0) / 10_000_000,
-                    image: chapter.imageTag.map { client.url("/Items/\(item.id)/Images/Chapter/\(index)", ["tag": $0, "maxWidth": "480"]) }
-                )
-            }
-            mergeChapters()
-            // The narrowest sheet at least 320 wide, as the web app picks, for this version.
-            let widths = full.trickplay?.first { $0.key.lowercased() == request.source.id.lowercased() }?.value ?? [:]
-            let sorted = widths.values.sorted { ($0.width ?? 0) < ($1.width ?? 0) }
-            if let sheet = sorted.first(where: { ($0.width ?? 0) >= 320 }) ?? sorted.last,
-               let width = sheet.width, width > 0, (sheet.tileWidth ?? 0) > 0, (sheet.tileHeight ?? 0) > 0,
-               (sheet.interval ?? 0) > 0 {
-                trickplay = (sheet, width)
-            }
-        }
-        let marked: SegmentsResult? = try? await client.get("/MediaSegments/\(item.id)", ["userId": userId])
-        serverSegments = (marked?.items ?? []).filter { $0.end > $0.start }
-        combineSegments()
-        // The episode after this one, as the web app finds it; one not yet out isn't offered.
-        guard item.isEpisode, let series = item.seriesId else { return }
-        let around: ItemsResult? = try? await client.get("/Shows/\(series)/Episodes", ["userId": userId, "AdjacentTo": item.id])
-        var episodes = around?.items ?? []
-        // Filler and recap episodes the server marks are passed over, as the settings say.
-        let rules = rules
-        let skipped = { (episode: Item) in
-            episode.id != item.id
-                && ((rules.skipFillers && episode.aiostreams?.filler == true) || (rules.skipRecaps && episode.aiostreams?.recap == true))
-        }
-        // A run of skipped episodes needs the rest of the show.
-        if episodes.contains(where: skipped) {
-            let all: ItemsResult? = try? await client.get("/Shows/\(series)/Episodes", ["userId": userId])
-            episodes = all?.items ?? episodes
-        }
-        guard let at = episodes.firstIndex(where: { $0.id == item.id }) else { return }
-        for next in episodes[(at + 1)...] {
-            // Not out yet, or (with Mark unaired) out only on a date still to come: nothing to play on to.
-            let airsLater = rules.markUnaired && (parseDate(next.premiereDate) ?? .distantPast) > Date()
-            if next.locationType == "Virtual" || airsLater { return }
-            if !skipped(next) {
-                nextEpisode = next
-                return
-            }
-        }
+        mergeChapters()
     }
 
     /// The file's chapters where it has them, else the server's (as the web app uses them since v0.15.0).
@@ -452,30 +395,7 @@ final class PlayerModel: ObservableObject {
         return await trickplayPicture(at: seconds)
     }
 
-    /// One thumbnail cut from the server's trickplay sheet that holds `seconds`.
-    private func trickplayPicture(at seconds: Double) async -> CGImage? {
-        guard let chosen = trickplay, let height = chosen.sheet.height, let across = chosen.sheet.tileWidth,
-              let down = chosen.sheet.tileHeight, let interval = chosen.sheet.interval, interval > 0 else { return nil }
-        let (sheet, width) = chosen
-        var index = Int(seconds * 1000) / interval
-        if let count = sheet.thumbnailCount, count > 0 { index = min(index, count - 1) }
-        let perSheet = across * down
-        let at = index / perSheet
-        if sheets[at] == nil {
-            guard let client else { return nil }
-            let url = client.url("/Videos/\(request.item.id)/Trickplay/\(width)/\(at).jpg",
-                                 ["MediaSourceId": request.source.id, "ApiKey": client.token])
-            guard let fetched = try? await URLSession.shared.data(from: url),
-                  let image = UIImage(data: fetched.0)?.cgImage else { return nil }
-            sheets[at] = image
-        }
-        guard let image = sheets[at] else { return nil }
-        let tile = index % perSheet
-        let scale = CGFloat(image.width) / CGFloat(width * across)
-        let rect = CGRect(x: CGFloat((tile % across) * width) * scale, y: CGFloat((tile / across) * height) * scale,
-                          width: CGFloat(width) * scale, height: CGFloat(height) * scale)
-        return image.cropping(to: rect)
-    }
+    private func trickplayPicture(at seconds: Double) async -> CGImage? { nil }
 
     /// The server's segments and the ones the file's chapters name: for each kind, the chapters'
     /// where Skip by the file's chapters is on, else the server's, the other filling what's left.
@@ -491,36 +411,24 @@ final class PlayerModel: ObservableObject {
         segments = combined.sorted { $0.start < $1.start }
     }
 
-    /// Anime by genres/tags/ids on the item, or (Jellyfin) provider ids on related items.
+    /// Anime by genres/tags/ids on the item, or ids Stremio kitsu/mal/anilist.
     private func isAnime() async -> Bool {
         guard !isLive else { return false }
         if request.item.hasAnimeIds { return true }
-        // Ids Stremio kitsu/mal in the content id.
         let sid = request.item.stremioID.lowercased()
-        if sid.hasPrefix("kitsu:") || sid.hasPrefix("mal:") || sid.hasPrefix("anilist:") { return true }
-        guard let userId, let client else { return false }
-        let item = request.item
-        let ids = [item.id, item.seasonId, item.seriesId].compactMap { $0 }
-        let result: ItemsResult? = try? await client.get("/Items", [
-            "userId": userId, "Ids": ids.joined(separator: ","), "Fields": "ProviderIds,Genres,Tags",
-        ])
-        return (result?.items ?? []).contains(where: \.hasAnimeIds)
+        return sid.hasPrefix("kitsu:") || sid.hasPrefix("mal:") || sid.hasPrefix("anilist:")
     }
 
-    /// The server's external subtitle streams, in the order they're registered with the engine.
     private func serverStreams() -> [MediaStream] {
-        guard let client else { return [] }
-        return (request.source.mediaStreams ?? []).filter { stream in
+        (request.source.mediaStreams ?? []).filter { stream in
             stream.type == "Subtitle" && stream.isExternal == true
-                && stream.deliveryUrl.flatMap { client.absolute($0) } != nil
+                && stream.deliveryUrl.flatMap({ URL(string: $0) })?.scheme != nil
         }
     }
 
-    /// The configuration's subtitle addons' files, registered as tracks the user can pick.
     private func serverSubtitles() -> [ExternalSubtitleTrack] {
-        guard let client else { return [] }
-        return serverStreams().compactMap { stream in
-            guard let address = stream.deliveryUrl, let url = client.absolute(address) else { return nil }
+        serverStreams().compactMap { stream in
+            guard let address = stream.deliveryUrl, let url = URL(string: address), url.scheme != nil else { return nil }
             return ExternalSubtitleTrack(
                 url: url,
                 name: stream.displayTitle ?? stream.title,
@@ -538,23 +446,12 @@ final class PlayerModel: ObservableObject {
     }
 
     private func setPaused(_ value: Bool) {
-        let changed = value != paused
         paused = value
-        if changed, reported { report("/Sessions/Playing/Progress", event: value ? "Pause" : "Unpause") }
     }
 
     func togglePause() {
-        // In a watch party, the group pauses and plays, for everyone.
-        if inParty {
-            WatchParty.shared.request(["type": WatchParty.shared.timeline?.playing == true ? "Pause" : "Unpause"])
-            return
-        }
         engine.togglePlayPause()
     }
-
-    /// Following a watch party's title: its commands drive the player, and its controls ask the group.
-    private(set) var party: PartyFollower?
-    var inParty: Bool { party != nil && WatchParty.shared.live }
 
     /// Switches the TV to the channel's frame rate or its dynamic range, whichever Live TV matches,
     /// keeping the other as the TV has it. The engine writes both together, so this writes them.
@@ -580,13 +477,6 @@ final class PlayerModel: ObservableObject {
         let rate = liveDisplay.rate ? Float(engine.sourceVideoFrameRate ?? Double(current)) : current
         manager.preferredDisplayCriteria = AVDisplayCriteria(refreshRate: rate, formatDescription: description)
         wroteCriteria = true
-    }
-
-    /// A seek the party's timeline asks for, past the controls that would ask the group.
-    func followSeek(_ seconds: Double) {
-        let target = min(max(seconds, 0), max(duration - 1, 0))
-        position = target
-        Task { await engine.seek(to: target) }
     }
 
     // MARK: Holding left or right
@@ -690,17 +580,11 @@ final class PlayerModel: ObservableObject {
 
     func seek(to seconds: Double) {
         let target = min(max(seconds, 0), max(duration - 1, 0))
-        if inParty {
-            WatchParty.shared.request(["type": "Seek", "positionMs": target * 1000])
-            return
-        }
         position = target
         Task { await engine.seek(to: target) }
     }
 
     func setSpeed(_ value: Double) {
-        // Everyone in a watch party plays at the same speed.
-        guard party == nil else { return }
         speed = value
         engine.setRate(Float(heldRate ?? value))
     }
@@ -709,7 +593,6 @@ final class PlayerModel: ObservableObject {
     @Published private(set) var heldRate: Double?
 
     func hold(_ rate: Double?) {
-        guard party == nil else { return }
         heldRate = rate
         engine.setRate(Float(rate ?? speed))
     }
@@ -766,12 +649,10 @@ final class PlayerModel: ObservableObject {
     func selectAudio(_ id: Int) {
         engine.selectAudioTrack(index: id)
         // Kept for the show's other episodes; picking what the settings would play forgets it.
-        if remember.audio, let userId, let language = LanguageCodes.normal(audioTracks.first(where: { $0.id == id })?.language) {
+        if remember.audio, let language = LanguageCodes.normal(audioTracks.first(where: { $0.id == id })?.language) {
             let usual = LanguageCodes.normal(LanguageCodes.first(baseTracks.audioLanguages, in: audioTracks, language: \.language)?.first?.language)
-            ShowPicks.shared.save(for: request.item, audio: .some(language == usual ? nil : language), subtitle: nil,
-                                  client: client, userId: userId)
+            ShowPicks.shared.save(for: request.item, audio: .some(language == usual ? nil : language), subtitle: nil)
         }
-        report("/Sessions/Playing/Progress", event: "AudioTrackChange")
     }
 
     /// A track named by the server's stream index, as a remote names it: the file's own streams by
@@ -792,7 +673,7 @@ final class PlayerModel: ObservableObject {
 
     func selectSubtitle(_ id: Int?) {
         if let id { engine.selectSubtitleTrack(index: id) } else { engine.clearSubtitle() }
-        if remember.subtitles, let userId {
+        if remember.subtitles {
             let track = id.flatMap { id in subtitleTracks.first { $0.id == id } }
             let pick: String?
             if let track {
@@ -806,33 +687,8 @@ final class PlayerModel: ObservableObject {
             let usual = LanguageCodes.first(baseTracks.subtitleLanguages, in: subtitleTracks, language: \.language)?.first
             let wouldShow = !["None", "OnlyForced"].contains(baseTracks.subtitleMode)
             let same = track.map { $0.id == usual?.id && wouldShow } ?? !wouldShow
-            ShowPicks.shared.save(for: request.item, audio: nil, subtitle: .some(same ? nil : pick), client: client, userId: userId)
+            ShowPicks.shared.save(for: request.item, audio: nil, subtitle: .some(same ? nil : pick))
         }
-        report("/Sessions/Playing/Progress", event: "SubtitleTrackChange")
-    }
-
-    private func body(_ extra: [String: Any] = [:]) -> [String: Any] {
-        var body: [String: Any] = [
-            "ItemId": request.item.id,
-            "MediaSourceId": request.source.ownId,
-            "PositionTicks": Int64(position * 1000 * JellyfinClient.ticksPerMs),
-            "IsPaused": paused,
-            "CanSeek": !isLive,
-            "PlayMethod": "DirectPlay",
-        ]
-        // The length the player measured, for a title whose runtime the server doesn't know (v2.38).
-        if !isLive, duration.isFinite, duration > 0 {
-            body["RunTimeTicks"] = Int64(duration * 1000 * JellyfinClient.ticksPerMs)
-        }
-        if let session = request.playSessionId { body["PlaySessionId"] = session }
-        return body.merging(extra) { _, new in new }
-    }
-
-    private func report(_ path: String, event: String? = nil) {
-        guard !stopped, !request.isTrailer, let client else { return }
-        if path == "/Sessions/Playing" { reported = true }
-        let payload = body(event.map { ["EventName": $0] } ?? [:])
-        Task { await client.fire(path, body: payload) }
     }
 
     private func emitProgress(immediate: Bool) {
@@ -840,25 +696,35 @@ final class PlayerModel: ObservableObject {
         onProgress?(position, duration, immediate)
     }
 
-    /// Saves the position on the server and hands the screen back to the app.
+    /// Arrête la lecture et libère l’engine. Idempotent (pas de double `endPlayback`).
     func stop() {
-        if isLive { IPTVStore.shared.endPlayback() }
         guard !stopped else { return }
+        stopped = true
+        if isLive { IPTVStore.shared.endPlayback() }
         if wroteCriteria { Self.window?.avDisplayManager.preferredDisplayCriteria = nil }
-        party?.stop()
-        party = nil
         progressTimer?.invalidate()
         loadTask?.cancel()
         emitProgress(immediate: true)
-        if reported, let client {
-            let payload = body()
-            Task { await client.fire("/Sessions/Playing/Stopped", body: payload) }
-        }
-        stopped = true
         bag.removeAll()
         overlay.clear()
-        // The plain stop returns the TV to its default mode for the app's own screens.
         engine.stop()
+    }
+
+    /// Relance le même flux live après une erreur (sans recreer le modèle).
+    func retryLiveLoad() {
+        guard isLive, !stopped else { return }
+        guard let url = request.source.path.flatMap(URL.init(string:)),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https" else {
+            failure = L("This channel didn't play.")
+            return
+        }
+        failure = nil
+        finished = false
+        waiting = true
+        let options = liveLoadOptions ?? makeLoadOptions()
+        liveLoadOptions = options
+        beginLoad(url: url, options: options, reportStart: false)
     }
 }
 

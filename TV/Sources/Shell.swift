@@ -44,7 +44,7 @@ enum Place: String, CaseIterable, Identifiable {
 struct MainView: View {
     @EnvironmentObject private var session: Session
     @EnvironmentObject private var prefs: Preferences
-    /// Opens on the start page; Live TV falls back to Home on a server without it.
+    /// Opens on the start page (Réglages → page d’accueil).
     @State private var place: Place = Place(rawValue: UserDefaults.standard.string(forKey: "app.startPage") ?? "") ?? .home
     /// Places already opened once: kept alive so returning does not remount (no full Home reload).
     @State private var mountedPlaces: Set<Place> = {
@@ -112,7 +112,15 @@ struct MainView: View {
                 paths[place] = NavigationPath([route])
             })
             .environment(\.playItem, { item, mode in
-                Task { choice = await playChoice(for: item, session: session, mode: mode) }
+                Task {
+                    if let next = await playChoice(for: item, session: session, mode: mode) {
+                        choice = next
+                    } else if item.isSeries {
+                        var path = paths[place] ?? NavigationPath()
+                        path.append(Route.item(item))
+                        paths[place] = path
+                    }
+                }
             })
             .padding(.leading, Theme.railInset)
             .padding(.top, Theme.topBarInset)
@@ -156,8 +164,6 @@ struct MainView: View {
                 rail
             }
 
-            // What others in a watch party do, said briefly.
-            PartyToasts()
         }
         .ignoresSafeArea()
         .focusScope(shellScope)
@@ -166,24 +172,12 @@ struct MainView: View {
         .animation(.easeOut(duration: 0.2), value: open)
         .playFlow($choice, restoresPictureInPicture: true) { NotificationCenter.default.post(name: .watchStateChanged, object: nil) }
         .task { await preloadIPTV() }
-        .task { await session.readServerKind() }
-        // Signed out, or asked who's watching: other devices can't reach this one meanwhile.
-        .onDisappear { ServerEvents.shared.stop() }
         .onReceive(NotificationCenter.default.publisher(for: DeepLink.opened)) { _ in
             Task { await followLink() }
         }
         .task {
             await startOnPage()
             await followLink()
-            // Jellyfin-only : Party / remote. Stremio n’utilise pas ce chemin.
-            if let client = session.client, let userId = session.userId {
-                PartyFollow.shared.attach(session)
-                ServerEvents.shared.skipStep = Double(prefs.seekStep)
-                ServerEvents.shared.pageHandler = { command in Task { await remote(command) } }
-                ServerEvents.shared.start(client: client)
-                await prefs.load(client: client, userId: userId)
-            }
-            await openDemoScreen()
         }
         // Back from another place's first page goes Home; from Home, it leaves the app.
         .onExitCommand(perform: exitAction)
@@ -233,53 +227,8 @@ struct MainView: View {
 
     /// Live TV IPTV : précharge le catalogue si un compte est configuré.
     private func preloadIPTV() async {
-        if IPTVKeychain.isConfigured {
-            await IPTVStore.shared.reload()
-        }
-    }
-
-    /// Screenshot mode only: opens the screen the launch asked for.
-    private func openDemoScreen() async {
-        guard DemoMode.active else { return }
-        let item = await DemoMode.item(session)
-        switch DemoMode.screen {
-        case "rail":
-            try? await Task.sleep(for: .seconds(1))
-            railFocus = .home
-        case "settings":
-            place = .settings
-        case "title", "movie":
-            if let item { paths[.home] = { var path = NavigationPath(); path.append(Route.item(item)); return path }() }
-        case "versions":
-            if let item { choice = VersionChoice(item: item, startMs: item.resumeMs, mode: .list) }
-        case "player":
-            if let item { choice = VersionChoice(item: item, startMs: nil, mode: .straight) }
-        default:
-            break
-        }
-    }
-
-    /// Keeps the rail shut while Home loads its first rows, then lets it take focus again. Should
-    /// focus have landed on the rail before the page had anything to focus, it's moved over.
-    /// A title another device's remote opens or plays here.
-    private func remote(_ command: RemoteCommand) async {
-        guard let client = session.client, let userId = session.userId else { return }
-        let id: String
-        switch command {
-        case .show(let itemId): id = itemId
-        case .play(let itemId, _, _): id = itemId
-        default: return
-        }
-        let found: ItemsResult? = try? await client.get("/Items", ["userId": userId, "Ids": id, "Fields": "Overview,Genres"])
-        guard let item = found?.items?.first else { return }
-        if case .play(_, let startMs, _) = command {
-            // A player closing for it gives way first.
-            try? await Task.sleep(for: .milliseconds(800))
-            choice = VersionChoice(item: item, startMs: startMs > 0 ? startMs : nil)
-        } else {
-            var path = paths[place] ?? NavigationPath()
-            path.append(Route.item(item))
-            paths[place] = path
+        if IPTVProviderStore.isConfigured {
+            await IPTVStore.shared.reload(force: false)
         }
     }
 
@@ -301,7 +250,11 @@ struct MainView: View {
             item.type = "Series"
         }
         if link.play {
-            choice = await playChoice(for: item, session: session)
+            if let next = await playChoice(for: item, session: session) {
+                choice = next
+            } else {
+                paths[.home] = NavigationPath([Route.item(item)])
+            }
         } else {
             paths[.home] = NavigationPath([Route.item(item)])
         }
@@ -365,7 +318,7 @@ struct MainView: View {
                 if railFocus != nil { leaveRail() }
             }
         }
-        .disabled(DemoMode.keepsRailShut || railLocked)
+        .disabled(railLocked)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
@@ -413,7 +366,7 @@ struct MainView: View {
         .focusScope(railScope)
         // Off for a moment after a choice, which hands focus to the page; and in screenshot mode,
         // where the page takes focus as it does on a real Apple TV.
-        .disabled(DemoMode.keepsRailShut || railLocked)
+        .disabled(railLocked)
     }
 
     /// What Back does on a place's first page: from another place, go Home; on Home, leave,
@@ -451,10 +404,7 @@ struct MainView: View {
         .prefersDefaultFocus(current, in: railScope)
     }
 
-    private var avatarURL: URL? {
-        guard let client = session.client, let userId = session.userId else { return nil }
-        return client.url("/Users/\(userId)/Images/Primary", ["fillHeight": "96", "quality": "90"])
-    }
+    private var avatarURL: URL? { nil }
 }
 
 private struct RailButtonStyle: ButtonStyle {

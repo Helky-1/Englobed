@@ -2,7 +2,7 @@ import Foundation
 import StremioKit
 
 extension StreamOption {
-    /// Adapte un stream Stremio vers `MediaSource` pour le player / Versions existants.
+    /// Adapte un stream Stremio vers `MediaSource` pour le player / Versions.
     func asMediaSource() -> MediaSource {
         var source = MediaSource(
             id: id,
@@ -30,26 +30,4 @@ extension StreamOption {
     }
 
     var isPlayableOnTV: Bool { stream.isHTTPPlayable }
-}
-
-extension MediaSource {
-    /// Init helper used by Stremio bridge (MediaSource is otherwise Decodable-only from Jellyfin).
-    init(
-        id: String,
-        name: String?,
-        path: String?,
-        requiredHttpHeaders: [String: String]?,
-        mediaStreams: [MediaStream]?,
-        aiostreams: SourceExtension?
-    ) {
-        self.id = id
-        self.name = name
-        self.path = path
-        self.size = nil
-        self.container = nil
-        self.requiredHttpHeaders = requiredHttpHeaders
-        self.isInfiniteStream = false
-        self.mediaStreams = mediaStreams
-        self.aiostreams = aiostreams
-    }
 }

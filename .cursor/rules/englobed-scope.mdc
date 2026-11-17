@@ -1,0 +1,23 @@
+---
+description: Cadre produit EnglobeD (tvOS) — scope, stack, interdits
+alwaysApply: true
+---
+
+# EnglobeD — contexte global
+
+- App Apple TV native SwiftUI, tvOS 18+, Swift 5/6
+- Périmètre strict : **Stremio + Twitch + IPTV uniquement**
+- **Supprimer** Jellyfin (code, modèles réseau, UI, settings, commentaires, bridges)
+- Party / Playlists / People liés à l’ancien modèle AIOStreams/Jellyfin : supprimer s’ils ne servent plus
+- **Ne pas toucher Twitch** sauf compilation ou correctif crash
+- Garder : AetherEngine, StremioKit, IPTVKit, TwitchKit
+- Strings utilisateur via `L()`, français
+- Pas de nouvelles dépendances inutiles
+
+## Interdit d’ajouter (hors demande explicite)
+
+IntroDB, scoring streams, MultiView, VOD/séries Xtream, catch-up, favoris IPTV, rappels, Trakt, et toute feature produit non demandée.
+
+## Après chaque prompt
+
+Lister fichiers modifiés, dire si ça compile (ou non / non testé), risques restants. **Ne pas enchaîner** le prompt suivant sans OK utilisateur.

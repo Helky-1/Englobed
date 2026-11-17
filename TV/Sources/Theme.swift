@@ -150,7 +150,7 @@ struct SecondaryPillStyle: ButtonStyle {
     }
 }
 
-/// A gray pill for lesser actions: `Other user`, `Quick Connect`.
+/// A gray pill for secondary actions (disconnect, clear, cancel).
 struct SoftPillStyle: ButtonStyle {
     var selected = false
 

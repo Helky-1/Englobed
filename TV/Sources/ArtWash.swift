@@ -25,8 +25,8 @@ struct WashBackground: View {
         ZStack {
             Theme.background
             if prefs.flag("artBackground", false), let item = wash.item {
-                RemoteImage(url: ArtURL.backdrop(item, client: session.client, height: 360)
-                            ?? ArtURL.still(item, client: session.client, height: 360))
+                RemoteImage(url: ArtURL.backdrop(item, height: 360)
+                            ?? ArtURL.still(item, height: 360))
                     .blur(radius: Theme.px(40), opaque: true)
                     .overlay(Color.black.opacity(0.4))
                     .id(item.id)

@@ -18,8 +18,28 @@ import Testing
     #expect(channels[0].name == "TF1")
     #expect(channels[0].logoURL?.absoluteString == "http://logo/tf1.png")
     #expect(channels[0].groupTitle == "FR")
+    // Sans tvg-id : id stable hashé (pas m3u-<index>).
+    #expect(channels[1].id.hasPrefix("m3u-"))
+    #expect(channels[1].id != "m3u-2")
+    #expect(channels[1].id == M3UParser.parse(text)[1].id)
+    #expect(channels[2].id.hasPrefix("m3u-"))
+    #expect(channels[2].id != "m3u-3")
+    #expect(channels[1].id != channels[2].id)
     let groups = M3UParser.groups(from: channels)
     #expect(groups.map(\.name) == ["FR", "Sport"])
+}
+
+@Test func m3uParserDedupesTvgIds() {
+    let text = """
+    #EXTM3U
+    #EXTINF:-1 tvg-id="same.fr",A
+    http://cdn.example/a.m3u8
+    #EXTINF:-1 tvg-id="same.fr",B
+    http://cdn.example/b.m3u8
+    """
+    let channels = M3UParser.parse(text)
+    #expect(channels.map(\.id) == ["same.fr", "same.fr#2"])
+    #expect(channels.map(\.epgChannelId) == ["same.fr", "same.fr"])
 }
 
 @Test func credentialsCompleteness() {
@@ -91,9 +111,85 @@ import Testing
     #expect(entries.count == 2)
     #expect(entries[0].title == "Journal")
     let channels = [
-        IPTVChannel(id: "1", name: "TF1", epgChannelId: "tf1.fr"),
+        IPTVChannel(id: "1", name: "TF1", epgChannelId: "tf1.fr", providerId: "", streamId: "1"),
     ]
     let matched = XMLTVParser.match(entries: entries, to: channels)
     #expect(matched["1"]?.count == 2)
     #expect(matched["1"]?.first?.title == "Journal")
+}
+
+@Test func xtreamStableIdsDedupeKeepApiStreamId() {
+    // Simulation de la même règle que XtreamClient.liveStreams (base + #n).
+    var used = Set<String>()
+    func unique(_ base: String) -> String {
+        var id = base
+        var n = 2
+        while used.contains(id) {
+            id = "\(base)#\(n)"
+            n += 1
+        }
+        used.insert(id)
+        return id
+    }
+    let a = unique("10")
+    let b = unique("10")
+    #expect(a == "10")
+    #expect(b == "10#2")
+    let channel = IPTVChannel(id: b, name: "Dup", streamId: "10")
+    #expect(channel.apiStreamId == "10")
+    let named = channel.namespaced(forProvider: "p")
+    #expect(named.id == "p:10#2")
+    #expect(named.streamId == "10")
+    #expect(named.apiStreamId == "10")
+}
+
+@Test func channelNamespaceKeepsApiStreamId() {
+    let local = IPTVChannel(
+        id: "42",
+        name: "TF1",
+        categoryId: "news",
+        epgChannelId: "tf1.fr"
+    )
+    let global = local.namespaced(forProvider: "prov-a")
+    #expect(global.id == "prov-a:42")
+    #expect(global.streamId == "42")
+    #expect(global.apiStreamId == "42")
+    #expect(global.providerId == "prov-a")
+    #expect(global.categoryId == "prov-a:news")
+}
+
+@Test func snapshotNamespaceBuildsCategoryIndex() {
+    let snap = IPTVCatalogSnapshot(
+        categories: [IPTVCategory(id: "news", name: "News")],
+        channels: [
+            IPTVChannel(id: "1", name: "A", categoryId: "news"),
+            IPTVChannel(id: "2", name: "B", categoryId: "news"),
+        ],
+        kind: .xtream,
+        maxConnections: 2
+    )
+    let named = snap.namespaced(forProvider: "p1", displayName: "Alpha", annotateCategories: true)
+    #expect(named.providerId == "p1")
+    #expect(named.maxConnections == 2)
+    #expect(named.categories.first?.id == "p1:news")
+    #expect(named.categories.first?.name == "News — Alpha")
+    #expect(named.channelIdsByCategory["p1:news"]?.count == 2)
+    #expect(named.channels.map(\.id) == ["p1:1", "p1:2"])
+    #expect(named.channels.map(\.streamId) == ["1", "2"])
+}
+
+@Test func providerModelRoundTrip() throws {
+    let provider = IPTVProvider(
+        id: "abc",
+        name: "Portal",
+        credentials: IPTVCredentials(kind: .m3u, playlistURL: "http://x/list.m3u"),
+        isEnabled: true,
+        sortOrder: 1
+    )
+    let data = try JSONEncoder().encode(provider)
+    let decoded = try JSONDecoder().decode(IPTVProvider.self, from: data)
+    #expect(decoded.id == "abc")
+    #expect(decoded.name == "Portal")
+    #expect(decoded.credentials.kind == .m3u)
+    #expect(decoded.isReady)
 }

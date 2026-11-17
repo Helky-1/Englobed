@@ -1,13 +1,10 @@
 import StremioKit
 import SwiftUI
 
-/// Where a tapped item leads: a title's page, a library's grid, or a person's titles.
+/// Destination navigation : fiche titre ou grille catalogue Stremio.
 enum Route: Hashable {
     case item(Item)
-    case library(Item)
     case catalog(StremioCatalogRef)
-    case person(Person)
-    case playlist(Item)
 }
 
 /// After an episode ends, the series page focuses the next episode card once.
@@ -31,39 +28,12 @@ extension View {
             Group {
                 switch route {
                 case .item(let item): DetailView(item: item)
-                case .library(let view): LibraryView(view: view)
                 case .catalog(let catalog): CatalogBrowseView(catalog: catalog)
-                case .person(let person): PersonView(person: person)
-                case .playlist(let playlist): PlaylistView(playlist: playlist)
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
         }
     }
-}
-
-/// What a library holds by its type; one without a type holds both.
-func libraryTypes(_ view: Item) -> String {
-    switch view.collectionType {
-    case "movies": return "Movie"
-    case "tvshows": return "Series"
-    case "boxsets": return "BoxSet"
-    default: return "Movie,Series"
-    }
-}
-
-/// Live TV, music and the like aren't played here.
-func isBrowsable(_ view: Item) -> Bool {
-    !["livetv", "music", "musicvideos", "books", "photos", "playlists"].contains(view.collectionType ?? "")
-}
-
-/// The genre a library opens with: None where offered, which a catalog that needs a genre reads
-/// as all of it, else the first when it needs one (the web app's `defaultGenre`).
-func openingGenre(_ client: JellyfinClient, userId: String, view: Item) async -> String? {
-    guard view.aiostreams?.genreRequired == true else { return nil }
-    let genres: ItemsResult? = try? await client.get("/Genres", ["userId": userId, "ParentId": view.id])
-    let list = genres?.items ?? []
-    return (list.first { $0.name == "None" } ?? list.first)?.id
 }
 
 /// Beside the docked rail a page starts flush against it, with 40 px on the far side.
@@ -102,7 +72,6 @@ struct HomeRow: Identifiable {
     let id: String
     let title: String
     let items: [Item]
-    var library: Item?
     var catalog: StremioCatalogRef?
     /// Stills rather than posters: what's under way.
     var wide = false
@@ -122,11 +91,8 @@ struct ItemRow: View {
                         // Posters in a row open into a preview; a grid's would push its columns out.
                         PosterLink(item: item, wide: row.wide, previews: !row.wide)
                     }
-                    // The whole library / catalogue, from the end of its row.
                     if let catalog = row.catalog {
                         SeeAllCatalogCard(catalog: catalog, wide: row.wide)
-                    } else if let library = row.library {
-                        SeeAllCard(library: library, wide: row.wide)
                     }
                 }
                 .pagePadding()
@@ -135,24 +101,6 @@ struct ItemRow: View {
             .edgeToEdge()
         }
         .focusSection()
-    }
-}
-
-/// The last card in a library's row, the size of its posters, that opens the library.
-struct SeeAllCard: View {
-    let library: Item
-    var wide = false
-
-    private var size: CGSize {
-        wide ? WideCard.size : CGSize(width: Theme.px(168), height: Theme.px(252))
-    }
-
-    var body: some View {
-        NavigationLink(value: Route.library(library)) {
-            SeeAllFace(name: library.name ?? L("Library"))
-                .frame(width: size.width, height: size.height)
-        }
-        .buttonStyle(CardStyle())
     }
 }
 
@@ -250,13 +198,13 @@ struct PosterLink: View {
 
     private var imageURL: URL? {
         stillWide
-            ? ArtURL.still(item, client: session.client, height: Int(size.height * 2))
-            : ArtURL.poster(item, client: session.client, height: Int(size.height * 2))
+            ? ArtURL.still(item, height: Int(size.height * 2))
+            : ArtURL.poster(item, height: Int(size.height * 2))
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(8)) {
-            NavigationLink(value: item.isFolder ? Route.library(item) : Route.item(item)) {
+            NavigationLink(value: Route.item(item)) {
                 ZStack(alignment: .topTrailing) {
                     if opened {
                         CardPreview(item: item, size: size)
@@ -404,114 +352,6 @@ struct PosterGrid: View {
     }
 }
 
-// MARK: - Discover
-
-struct LibrariesView: View {
-    @EnvironmentObject private var session: Session
-    @State private var views: [Item] = []
-
-    var body: some View {
-        ScrollView {
-            PageTitle(text: L("Discover"))
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.px(16)), count: 4), spacing: Theme.px(16)) {
-                ForEach(views) { view in
-                    NavigationLink(value: Route.library(view)) {
-                        Text(view.name ?? L("Library"))
-                            .font(Theme.font(Theme.lg, .semibold))
-                            .multilineTextAlignment(.center)
-                            .padding(Theme.px(16))
-                            .frame(maxWidth: .infinity, minHeight: Theme.px(96))
-                    }
-                    .buttonStyle(RowStyle())
-                }
-            }
-            .pagePadding()
-            .padding(.vertical, pageMargin)
-        }
-        .edgeToEdge()
-        .task {
-            guard let client = session.client, let userId = session.userId, views.isEmpty else { return }
-            let result: ItemsResult? = try? await client.get("/UserViews", ["userId": userId])
-            views = (result?.items ?? []).filter(isBrowsable)
-        }
-    }
-}
-
-struct LibraryView: View {
-    @EnvironmentObject private var session: Session
-    let view: Item
-    /// Unwatched on any server; the rest, and the sorts, on a plain Jellyfin server, as the web app
-    /// offers them: an AIOStreams catalog keeps its own order, and finds those few only page by page.
-    @State private var filter: ItemFilter?
-    @State private var sort: SortKey = .name
-    @State private var descending = false
-    @State private var items: [Item] = []
-    @State private var total = Int.max
-    @State private var genre: String?
-    @State private var loading = false
-    @State private var started = false
-
-    private static let page = 60
-
-    var body: some View {
-        ScrollView {
-            PageTitle(text: view.name ?? L("Library"))
-            SortFilterBar(filters: session.isStock ? ItemFilter.allCases : [.unplayed], filter: $filter,
-                          sorts: session.isStock ? SortKey.allCases : [], sort: $sort, descending: $descending)
-            PosterGrid(items: items) { Task { await more() } }
-            if loading { ProgressView().padding() }
-            if !loading && started && items.isEmpty {
-                Text(L("Nothing in this library.")).foregroundStyle(Theme.gray400)
-            }
-        }
-        .edgeToEdge()
-        .task {
-            guard !started else { return }
-            if session.authKey != nil {
-                started = true
-                items = []
-                total = 0
-                return
-            }
-            guard let client = session.client, let userId = session.userId else { return }
-            started = true
-            genre = await openingGenre(client, userId: userId, view: view)
-            await more()
-        }
-        .onChange(of: "\(filter?.rawValue ?? "")|\(sort.rawValue)|\(descending)") { _, _ in
-            Task { await reload() }
-        }
-    }
-
-    private func reload() async {
-        items = []
-        total = Int.max
-        await more()
-    }
-
-    private func more() async {
-        guard !loading, items.count < total, let client = session.client, let userId = session.userId else { return }
-        loading = true
-        defer { loading = false }
-        let result: ItemsResult? = try? await client.get("/Items", [
-            "userId": userId,
-            "ParentId": view.id,
-            "StartIndex": String(items.count),
-            "Limit": String(Self.page),
-            "IncludeItemTypes": view.type == "BoxSet" ? nil : libraryTypes(view),
-            "GenreIds": genre,
-            "Recursive": "true",
-            "EnableTotalRecordCount": "true",
-            "Filters": filter?.jellyfin,
-            "SortBy": session.isStock ? sort.fields : nil,
-            "SortOrder": session.isStock ? (descending ? "Descending" : "Ascending") : nil,
-        ])
-        let page = result?.items ?? []
-        items.append(contentsOf: page.filter { new in !items.contains { $0.id == new.id } })
-        total = page.isEmpty ? items.count : (result?.totalRecordCount ?? Int.max)
-    }
-}
-
 /// Grille paginée d’un catalogue Stremio (`skip`).
 struct CatalogBrowseView: View {
     @EnvironmentObject private var session: Session
@@ -594,35 +434,20 @@ struct FavouritesView: View {
     }
 
     private func load() async {
-        if session.authKey != nil {
-            _ = try? await session.services.library.pull(force: false)
-            var listed = await StremioLibraryBridge.enrichBoard(
-                session.services.library.libraryBoard(),
-                session: session
-            )
-            // Favoris = entrées bibliothèque ; tri local.
-            switch sort {
-            case .name:
-                listed.sort {
-                    ($0.name ?? "").localizedCaseInsensitiveCompare($1.name ?? "") == (descending ? .orderedDescending : .orderedAscending)
-                }
-            case .added, .released, .rating, .runtime:
-                if !descending { listed.reverse() }
+        _ = try? await session.services.library.pull(force: false)
+        var listed = await StremioLibraryBridge.enrichBoard(
+            session.services.library.libraryBoard(),
+            session: session
+        )
+        switch sort {
+        case .name:
+            listed.sort {
+                ($0.name ?? "").localizedCaseInsensitiveCompare($1.name ?? "") == (descending ? .orderedDescending : .orderedAscending)
             }
-            items = listed
-            loaded = true
-            return
+        case .added, .released, .rating, .runtime:
+            if !descending { listed.reverse() }
         }
-        guard let client = session.client, let userId = session.userId else { return }
-        let result: ItemsResult? = try? await client.get("/Items", [
-            "userId": userId,
-            "Filters": "IsFavorite",
-            "Recursive": "true",
-            "IncludeItemTypes": "Movie,Series,Episode",
-            "SortBy": sort.fields,
-            "SortOrder": descending ? "Descending" : "Ascending",
-        ])
-        items = result?.items ?? []
+        items = listed
         loaded = true
     }
 }
@@ -716,34 +541,21 @@ struct SearchView: View {
         guard !Task.isCancelled else { return }
         searching = true
         defer { searching = false }
-        if session.authKey != nil {
-            if session.services.installed.isEmpty {
-                await session.refreshAddons()
-            }
-            let metas = await LiveCatalogService().search(query: term, addons: session.services.installed)
-            if !Task.isCancelled {
-                results = StremioLibraryBridge.decorate(
-                    metas.map { $0.asItem() },
-                    using: session.services.library
-                )
-            }
-            return
+        if session.services.installed.isEmpty {
+            await session.refreshAddons()
         }
-        guard let client = session.client, let userId = session.userId else { return }
-        let result: ItemsResult? = try? await client.get("/Items", [
-            "userId": userId,
-            "SearchTerm": term,
-            "Recursive": "true",
-            "IncludeItemTypes": "Movie,Series,TvChannel",
-            "Limit": "48",
-        ])
-        if !Task.isCancelled { results = result?.items ?? [] }
+        let metas = await LiveCatalogService().search(query: term, addons: session.services.installed)
+        if !Task.isCancelled {
+            results = StremioLibraryBridge.decorate(
+                metas.map { $0.asItem() },
+                using: session.services.library
+            )
+        }
     }
 }
 
 // MARK: - Sorts and filters
 
-/// The web app's sorts (components/media/sort-picker.tsx), by Jellyfin's sort fields.
 enum SortKey: String, CaseIterable {
     case name, added, released, rating, runtime
 
@@ -757,21 +569,10 @@ enum SortKey: String, CaseIterable {
         }
     }
 
-    var fields: String {
-        switch self {
-        case .name: return "SortName"
-        case .added: return "DateCreated,SortName"
-        case .released: return "PremiereDate,ProductionYear,SortName"
-        case .rating: return "CommunityRating,SortName"
-        case .runtime: return "Runtime,SortName"
-        }
-    }
-
     /// Names read A to Z first; the rest newest, highest or longest first.
     var startsDescending: Bool { self != .name }
 }
 
-/// The web app's library filters, by Jellyfin's filter names.
 enum ItemFilter: String, CaseIterable {
     case unplayed, resumable, played, favorite
 
@@ -781,15 +582,6 @@ enum ItemFilter: String, CaseIterable {
         case .resumable: return L("In progress")
         case .played: return L("Watched")
         case .favorite: return L("Favourites")
-        }
-    }
-
-    var jellyfin: String {
-        switch self {
-        case .unplayed: return "IsUnplayed"
-        case .resumable: return "IsResumable"
-        case .played: return "IsPlayed"
-        case .favorite: return "IsFavorite"
         }
     }
 }

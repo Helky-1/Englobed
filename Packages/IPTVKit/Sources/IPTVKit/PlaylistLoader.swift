@@ -46,7 +46,7 @@ public actor PlaylistLoader {
             await breaker.recordFailure(statusCode: status, retryAfter: nil)
             throw IPTVError.decoding
         }
-        let channels = M3UParser.parse(text)
+        let channels = await M3UParser.parseAsync(text)
         guard !channels.isEmpty else {
             await breaker.recordFailure(statusCode: status, retryAfter: nil)
             throw IPTVError.emptyPlaylist

@@ -23,8 +23,8 @@ struct CardPreview: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            RemoteImage(url: ArtURL.backdrop(item, client: session.client, height: Int(size.height * 2))
-                        ?? ArtURL.still(item, client: session.client, height: Int(size.height * 2)))
+            RemoteImage(url: ArtURL.backdrop(item, height: Int(size.height * 2))
+                        ?? ArtURL.still(item, height: Int(size.height * 2)))
                 .frame(width: size.width, height: size.height)
             LinearGradient(colors: [.black.opacity(0.85), .clear], startPoint: .bottom, endPoint: .center)
             VStack(alignment: .leading, spacing: Theme.px(4)) {
@@ -52,10 +52,8 @@ struct CardPreview: View {
     private func startTrailer() async {
         guard prefs.cardTrailers else { return }
         try? await Task.sleep(for: CardPreviewTiming.trailer)
-        guard !Task.isCancelled, let client = session.client, let userId = session.userId else { return }
-        // Rows come without their trailers, which the title's own details carry.
-        let found: ItemsResult? = try? await client.get("/Items", ["userId": userId, "Ids": item.id, "Fields": "RemoteTrailers"])
-        guard !Task.isCancelled, let url = await trailerURL(found?.items?.first?.remoteTrailers ?? []) else { return }
+        guard !Task.isCancelled else { return }
+        guard let url = await trailerURL(item.remoteTrailers ?? []) else { return }
         let next = AVPlayer(url: url)
         next.isMuted = !prefs.trailerSound
         next.play()

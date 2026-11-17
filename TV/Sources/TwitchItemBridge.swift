@@ -21,7 +21,7 @@ enum TwitchItemID {
     }
 }
 
-extension Item {
+extension MediaItem {
     var isTwitchStream: Bool { id.hasPrefix(TwitchItemID.streamPrefix) }
     var isTwitchGame: Bool { id.hasPrefix(TwitchItemID.gamePrefix) }
     var isTwitch: Bool { isTwitchStream || isTwitchGame }
@@ -29,11 +29,11 @@ extension Item {
 }
 
 enum TwitchItemBridge {
-    static func streamItem(_ stream: TwitchStreamDTO) -> Item {
-        var item = Item(
+    static func streamItem(_ stream: TwitchStreamDTO) -> MediaItem {
+        var item = MediaItem(
             id: TwitchItemID.stream(login: stream.userLogin),
             name: stream.title,
-            type: "TwitchStream"
+            type: MediaKind.twitchStream.rawValue
         )
         item.seriesName = stream.userName
         item.overview = [stream.gameName, viewersLabel(stream.viewerCount)]
@@ -49,11 +49,11 @@ enum TwitchItemBridge {
         return item
     }
 
-    static func gameItem(_ game: TwitchGameDTO) -> Item {
-        var item = Item(
+    static func gameItem(_ game: TwitchGameDTO) -> MediaItem {
+        var item = MediaItem(
             id: TwitchItemID.game(id: game.id),
             name: game.name,
-            type: "TwitchGame"
+            type: MediaKind.twitchGame.rawValue
         )
         if let art = game.boxArt(width: 285, height: 380)?.absoluteString {
             item.imageTags = ["primary": art]
@@ -62,7 +62,7 @@ enum TwitchItemBridge {
         return item
     }
 
-    static func makePlayRequest(for item: Item) async -> PlayRequest? {
+    static func makePlayRequest(for item: MediaItem) async -> PlayRequest? {
         guard let login = item.twitchLogin else { return nil }
         do {
             let offer = try await TwitchService.shared.resolvePlayback(login: login)

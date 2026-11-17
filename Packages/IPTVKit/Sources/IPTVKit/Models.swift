@@ -41,6 +41,44 @@ public struct IPTVCredentials: Codable, Sendable, Equatable {
             return !(playlistURL ?? "").isEmpty
         }
     }
+
+    /// Nom d’affichage par défaut (hôte), sans secrets.
+    public var suggestedDisplayName: String {
+        switch kind {
+        case .xtream:
+            return URL(string: baseURL ?? "")?.host ?? "Xtream"
+        case .m3u:
+            return URL(string: playlistURL ?? "")?.host ?? "M3U"
+        }
+    }
+}
+
+/// Fournisseur IPTV (Xtream ou M3U). Métadonnées + credentials ; stockage Keychain côté app.
+public struct IPTVProvider: Identifiable, Codable, Sendable, Equatable {
+    public var id: String
+    public var name: String
+    public var credentials: IPTVCredentials
+    public var isEnabled: Bool
+    public var sortOrder: Int
+    public var createdAt: Date
+
+    public init(
+        id: String = UUID().uuidString,
+        name: String,
+        credentials: IPTVCredentials,
+        isEnabled: Bool = true,
+        sortOrder: Int = 0,
+        createdAt: Date = Date()
+    ) {
+        self.id = id
+        self.name = name
+        self.credentials = credentials
+        self.isEnabled = isEnabled
+        self.sortOrder = sortOrder
+        self.createdAt = createdAt
+    }
+
+    public var isReady: Bool { isEnabled && credentials.isComplete }
 }
 
 public struct IPTVCategory: Identifiable, Hashable, Sendable, Codable {
@@ -53,6 +91,11 @@ public struct IPTVCategory: Identifiable, Hashable, Sendable, Codable {
     }
 }
 
+/// Politique d’ID chaîne (stable entre rechargements) :
+/// - **Xtream** : `stream_id` API → `streamId` ; `id` local = `stream_id` (+ `#2`, `#3`… si doublon).
+/// - **M3U** : `tvg-id` si présent, sinon hash SHA256 court `m3u-<8 hex>` (URL + nom) — jamais l’index ligne.
+/// - **Multi-provider** : `id` global = `providerId:streamId` via `namespaced(forProvider:)` ; l’API garde `streamId`.
+/// - `epgChannelId` reste le tvg-id / epg_channel_id brut (jointure XMLTV), indépendant du suffixe `#n`.
 public struct IPTVChannel: Identifiable, Hashable, Sendable, Codable {
     public var id: String
     public var name: String
@@ -62,6 +105,10 @@ public struct IPTVChannel: Identifiable, Hashable, Sendable, Codable {
     /// URL de lecture directe (M3U) ; pour Xtream, construite à la demande.
     public var streamURL: URL?
     public var epgChannelId: String?
+    /// Fournisseur propriétaire (multi-sources). Vide = legacy mono-source.
+    public var providerId: String
+    /// Id local API (stream_id Xtream / id M3U) — distinct de `id` namespacé.
+    public var streamId: String
 
     public init(
         id: String,
@@ -70,7 +117,9 @@ public struct IPTVChannel: Identifiable, Hashable, Sendable, Codable {
         categoryId: String? = nil,
         groupTitle: String? = nil,
         streamURL: URL? = nil,
-        epgChannelId: String? = nil
+        epgChannelId: String? = nil,
+        providerId: String = "",
+        streamId: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -79,6 +128,32 @@ public struct IPTVChannel: Identifiable, Hashable, Sendable, Codable {
         self.groupTitle = groupTitle
         self.streamURL = streamURL
         self.epgChannelId = epgChannelId
+        self.providerId = providerId
+        self.streamId = streamId ?? id
+    }
+
+    /// Id API Xtream / EPG short (jamais le préfixe provider).
+    public var apiStreamId: String {
+        streamId.isEmpty ? id : streamId
+    }
+
+    /// Préfixe provider + id local unique (y compris suffixe `#n`) pour l’index global.
+    /// `streamId` API reste le brut Xtream (sans `#n`) pour la lecture.
+    public func namespaced(forProvider providerId: String) -> IPTVChannel {
+        if self.providerId == providerId, id.hasPrefix("\(providerId):") {
+            return self
+        }
+        let localUnique = id
+        var copy = self
+        copy.providerId = providerId
+        if copy.streamId.isEmpty {
+            copy.streamId = localUnique
+        }
+        copy.id = "\(providerId):\(localUnique)"
+        if let cat = categoryId, !cat.isEmpty, !cat.hasPrefix("\(providerId):") {
+            copy.categoryId = "\(providerId):\(cat)"
+        }
+        return copy
     }
 }
 
@@ -101,6 +176,24 @@ public struct IPTVEPGEntry: Identifiable, Hashable, Sendable, Codable {
 
     public func isAiring(at date: Date = Date()) -> Bool {
         date >= start && date < end
+    }
+}
+
+/// Progression de chargement multi-providers (UI non bloquante).
+public struct IPTVLoadProgress: Equatable, Sendable {
+    public var finished: Int
+    public var total: Int
+    public var currentName: String?
+
+    public init(finished: Int, total: Int, currentName: String? = nil) {
+        self.finished = finished
+        self.total = max(total, 0)
+        self.currentName = currentName
+    }
+
+    public var fraction: Double {
+        guard total > 0 else { return 1 }
+        return Double(finished) / Double(total)
     }
 }
 

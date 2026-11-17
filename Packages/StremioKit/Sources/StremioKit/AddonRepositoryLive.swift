@@ -50,7 +50,7 @@ public final class LiveAddonRepository: AddonRepository, @unchecked Sendable {
             }
         }
 
-        let byBase = Dictionary(uniqueKeysWithValues: installed.map { ($0.baseURL.lowercased(), $0) })
+        let byBase = Dictionary(installed.map { ($0.baseURL.lowercased(), $0) }, uniquingKeysWith: { first, _ in first })
         let ordered = uniqueBases.compactMap { byBase[$0.base.lowercased()] }
         lock.withLock { cache = ordered }
         return ordered

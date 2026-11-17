@@ -3,114 +3,373 @@ import Foundation
 import IPTVKit
 import SwiftUI
 
-/// Catalogue IPTV partagé (une source). Charge à la demande ; EPG selon politique anti-ban.
+/// Catalogue IPTV multi-providers.
+///
+/// Stratégie d’index (mémoire Apple TV) :
+/// - `channelsById` : O(1) id namespacé → `IPTVChannel` (seule copie des objets chaîne).
+/// - `channelsByCategoryId` : O(1) catégorie → `[channelId]` (pas de `filter` O(n) ni copie géante au rendu).
+/// - `orderedIds` : parcours « all » par ids uniquement.
+/// L’UI observe `catalogRevision` / métadonnées légères — jamais un `@Published` du tableau chaînes.
+///
+/// Politique d’ID : voir `IPTVChannel` (Xtream `stream_id`, M3U `tvg-id` / hash, puis `providerId:`).
 @MainActor
 final class IPTVStore: ObservableObject {
     static let shared = IPTVStore()
 
-    @Published private(set) var snapshot: IPTVCatalogSnapshot?
+    @Published private(set) var categories: [IPTVCategory] = []
     @Published private(set) var loading = false
+    @Published private(set) var loadProgress: IPTVLoadProgress?
     @Published private(set) var error: String?
-    @Published private(set) var configured = IPTVKeychain.isConfigured
+    /// Erreurs isolées par provider (les autres continuent).
+    @Published private(set) var providerErrors: [String: String] = [:]
+    @Published private(set) var configured = IPTVProviderStore.isConfigured
+    /// Incrémente à chaque merge — l’UI observe sans recopier le catalogue.
+    @Published private(set) var catalogRevision: UInt64 = 0
 
-    private var service: IPTVCatalogService?
-    private var barrier = IPTVConnectionBarrier(maxConnections: 1)
+    private var services: [String: IPTVCatalogService] = [:]
+    private var barriers: [String: IPTVConnectionBarrier] = [:]
+    private var providerKinds: [String: IPTVSourceKind] = [:]
     private var loadTask: Task<Void, Never>?
+    /// Si un refresh forcé arrive pendant un load, enchaîner une seule passe `force` après.
+    private var pendingForceReload = false
+    private var activePlaybackProviderId: String?
 
-    var isReady: Bool { configured && snapshot != nil }
+    /// Index O(1) par id namespacé — unique copie des objets chaîne.
+    private var channelsById: [String: IPTVChannel] = [:]
+    private var orderedIds: [String] = []
+    /// Position dans `orderedIds` — voisinage O(1) sans scan du catalogue mondial.
+    private var orderedIndexById: [String: Int] = [:]
+    /// Index O(1) catégorie → ids (alias demandé : channelsByCategoryId).
+    private var channelsByCategoryId: [String: [String]] = [:]
+    private var epgByChannel: [String: [IPTVEPGEntry]] = [:]
+    /// Catégories / canaux groupés par provider (pour unload ciblé).
+    private var idsByProvider: [String: [String]] = [:]
+    private var categoriesByProvider: [String: [IPTVCategory]] = [:]
 
-    func credentialsChanged() {
-        configured = IPTVKeychain.isConfigured
-        service = nil
-        snapshot = nil
+    /// Liste de zapping bornée + index O(1) (catégorie / récents / fenêtre — jamais tout le provider).
+    private var zapWorkspace: ZapWorkspace?
+    /// Dernière erreur de lecture IPTV (URL / barrière), pour l’UI — pas de fatalError.
+    private(set) var lastPlayError: String?
+
+    /// Plafond liste de travail zapping.
+    static let maxZapWorkingSet = 400
+    /// Demi-fenêtre autour de la chaîne courante si la catégorie / « all » est énorme.
+    private static let zapWindowRadius = 80
+
+    var isReady: Bool { configured && !channelsById.isEmpty }
+
+    /// Compat anciens call sites (Home / LiveTV) — vue légère, sans republier le tableau géant.
+    var snapshot: IPTVCatalogSnapshot? {
+        guard !channelsById.isEmpty else { return nil }
+        let kind = providerKinds.values.contains(.xtream) ? IPTVSourceKind.xtream : IPTVSourceKind.m3u
+        return IPTVCatalogSnapshot(
+            categories: categories,
+            channels: [],
+            channelIdsByCategory: channelsByCategoryId,
+            epgByChannel: epgByChannel,
+            kind: kind,
+            maxConnections: 1,
+            providerId: ""
+        )
+    }
+
+    func providersChanged() {
+        configured = IPTVProviderStore.isConfigured
+        tearDownCatalog()
         error = nil
+        providerErrors = [:]
         if configured {
             Task { await reload(force: true) }
         }
     }
 
+    /// Compat ancien nom.
+    func credentialsChanged() { providersChanged() }
+
+    /// Recharge le catalogue. Coalescé : pas de double load concurrent ; `force` conserve l’UI
+    /// pendant le refresh (pas de tear-down) sauf changement de providers.
     func reload(force: Bool = false) async {
-        guard let creds = IPTVKeychain.credentials, creds.isComplete else {
+        IPTVProviderStore.migrateIfNeeded()
+        let providers = IPTVProviderStore.enabledProviders
+        guard !providers.isEmpty else {
             configured = false
-            snapshot = nil
-            service = nil
-            error = L("Configurez un compte IPTV dans Réglages → Compte.")
+            tearDownCatalog()
+            error = L("Configurez un fournisseur IPTV dans Réglages → Compte.")
+            loadProgress = nil
+            loading = false
             return
         }
         configured = true
-        if service == nil || force {
-            service = IPTVCatalogService(credentials: creds)
-        }
-        guard let service else { return }
+
         if let existing = loadTask {
+            if force { pendingForceReload = true }
             await existing.value
-            if !force, snapshot != nil { return }
+            if !force, !channelsById.isEmpty, !pendingForceReload { return }
+            if let again = loadTask {
+                await again.value
+            }
+            if !force, !channelsById.isEmpty, !pendingForceReload { return }
         }
+
+        if !force, !channelsById.isEmpty, !pendingForceReload {
+            return
+        }
+
+        let runForce = force || pendingForceReload
+        pendingForceReload = false
+
         loading = true
-        error = nil
+        if runForce {
+            // Garde le catalogue affiché ; erreurs précédentes effacées pour un état clair.
+            error = nil
+            providerErrors = [:]
+        } else {
+            error = nil
+            providerErrors = [:]
+        }
+
+        let total = providers.count
+        loadProgress = IPTVLoadProgress(finished: 0, total: total, currentName: nil)
+
         let task = Task { @MainActor in
-            do {
-                let loaded = try await service.load(force: force)
-                snapshot = loaded
-                barrier = IPTVConnectionBarrier(maxConnections: loaded.maxConnections)
-            } catch {
-                self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            await withTaskGroup(of: ProviderLoadResult.self) { group in
+                for provider in providers {
+                    if services[provider.id] == nil || runForce {
+                        services[provider.id] = IPTVCatalogService(credentials: provider.credentials)
+                    }
+                    let service = services[provider.id]!
+                    let providerCapture = provider
+                    let annotate = providers.count > 1
+                    let forceCapture = runForce
+                    group.addTask {
+                        do {
+                            let loaded = try await service.load(force: forceCapture)
+                            let namespaced = loaded.namespaced(
+                                forProvider: providerCapture.id,
+                                displayName: providerCapture.name,
+                                annotateCategories: annotate
+                            )
+                            return .success(providerCapture, namespaced)
+                        } catch {
+                            let message = (error as? LocalizedError)?.errorDescription
+                                ?? error.localizedDescription
+                            return .failure(providerCapture, message)
+                        }
+                    }
+                }
+
+                var finished = 0
+                for await result in group {
+                    finished += 1
+                    switch result {
+                    case let .success(provider, snap):
+                        applyProviderSnapshot(provider: provider, snapshot: snap, resetBarrier: runForce)
+                        loadProgress = IPTVLoadProgress(
+                            finished: finished,
+                            total: total,
+                            currentName: provider.name
+                        )
+                    case let .failure(provider, message):
+                        providerErrors[provider.id] = message
+                        loadProgress = IPTVLoadProgress(
+                            finished: finished,
+                            total: total,
+                            currentName: provider.name
+                        )
+                    }
+                }
+            }
+            if channelsById.isEmpty {
+                let joined = providerErrors.values.joined(separator: " · ")
+                error = joined.isEmpty
+                    ? L("Aucun catalogue IPTV disponible.")
+                    : joined
+            } else {
+                // Catalogue partiel OK : erreurs provider visibles via `providerErrors`, pas bloquantes.
+                error = nil
             }
             loading = false
+            loadProgress = nil
         }
         loadTask = task
         await task.value
-        loadTask = nil
+        if loadTask == task {
+            loadTask = nil
+        }
+
+        if pendingForceReload {
+            pendingForceReload = false
+            await reload(force: true)
+        }
     }
 
     func refreshEPG(force: Bool = false, foregroundResume: Bool = false) async {
-        guard let service else { return }
-        if let updated = await service.refreshEPGIfNeeded(force: force, foregroundResume: foregroundResume) {
-            snapshot = updated
+        guard !services.isEmpty else { return }
+        let preferGlobal = epgPreferChannelIds()
+        guard !preferGlobal.isEmpty || force else { return }
+
+        await withTaskGroup(of: (String, IPTVCatalogSnapshot?).self) { group in
+            for (providerId, service) in services {
+                let localPrefer = preferGlobal.compactMap { gid -> String? in
+                    guard let ch = channelsById[gid], ch.providerId == providerId else { return nil }
+                    return ch.apiStreamId
+                }
+                group.addTask {
+                    let updated = await service.refreshEPGIfNeeded(
+                        force: force,
+                        foregroundResume: foregroundResume,
+                        preferChannelIds: localPrefer
+                    )
+                    return (providerId, updated)
+                }
+            }
+            let annotate = IPTVProviderStore.enabledProviders.count > 1
+            for await (providerId, updated) in group {
+                guard let updated else { continue }
+                let name = IPTVProviderStore.provider(id: providerId)?.name ?? providerId
+                let namespaced = updated.namespaced(
+                    forProvider: providerId,
+                    displayName: name,
+                    annotateCategories: annotate
+                )
+                mergeEPG(namespaced.epgByChannel, prefer: preferGlobal)
+            }
         }
+        catalogRevision &+= 1
     }
 
-    func prefetchEPG(for channelIds: [String]) async {
-        guard let service else { return }
-        let map = await service.prefetchShortEPG(for: channelIds, limit: 2)
-        guard !map.isEmpty, var current = snapshot else { return }
-        for (id, list) in map {
-            current.epgByChannel[id] = list
+    /// EPG à la demande pour un sous-ensemble (viewport / récents). `limit` borné par `maxProgrammesPerChannel`.
+    func prefetchEPG(for channelIds: [String], limit: Int = 2) async {
+        let programmeLimit = min(max(limit, 1), IPTVCatalogService.maxProgrammesPerChannel)
+        let prefer = Array(
+            (channelIds + RecentChannels.ids).uniqued().prefix(IPTVCatalogService.maxCachedEPGChannels)
+        )
+        var byProvider: [String: [String]] = [:]
+        for id in prefer {
+            guard let channel = channelsById[id] else { continue }
+            byProvider[channel.providerId, default: []].append(id)
         }
-        snapshot = current
+        guard !byProvider.isEmpty else { return }
+
+        await withTaskGroup(of: [String: [IPTVEPGEntry]].self) { group in
+            for (providerId, globalIds) in byProvider {
+                guard let service = services[providerId] else { continue }
+                let pairs: [(local: String, global: String)] = globalIds.compactMap { gid in
+                    guard let ch = channelsById[gid] else { return nil }
+                    return (ch.apiStreamId, gid)
+                }
+                let localIds = Array(Set(pairs.map(\.local)))
+                let limitCapture = programmeLimit
+                group.addTask {
+                    let map = await service.prefetchShortEPG(for: localIds, limit: limitCapture)
+                    var remapped: [String: [IPTVEPGEntry]] = [:]
+                    // Plusieurs globals peuvent partager le même stream_id API (doublons #2…).
+                    for (localId, globalId) in pairs {
+                        guard let list = map[localId], !list.isEmpty else { continue }
+                        remapped[globalId] = list.map { entry in
+                            IPTVEPGEntry(
+                                id: entry.id,
+                                channelId: globalId,
+                                title: entry.title,
+                                start: entry.start,
+                                end: entry.end,
+                                summary: entry.summary
+                            )
+                        }
+                    }
+                    return remapped
+                }
+            }
+            for await chunk in group {
+                mergeEPG(chunk, prefer: prefer)
+            }
+        }
+        catalogRevision &+= 1
     }
 
-    /// Ouvre un flux seulement sur sélection confirmée (B.3).
+    func beginPlayback(trigger: IPTVPlayTrigger = .confirmedSelection, providerId: String) -> Bool {
+        var barrier = barriers[providerId] ?? IPTVConnectionBarrier(maxConnections: 1)
+        let opened = barrier.open(trigger: trigger)
+        barriers[providerId] = barrier
+        if opened {
+            activePlaybackProviderId = providerId
+        }
+        return opened
+    }
+
+    /// Compat mono-source (utilise le provider de la lecture active ou le premier).
     func beginPlayback(trigger: IPTVPlayTrigger = .confirmedSelection) -> Bool {
-        barrier.open(trigger: trigger)
+        if let active = activePlaybackProviderId {
+            return beginPlayback(trigger: trigger, providerId: active)
+        }
+        guard let first = IPTVProviderStore.enabledProviders.first else { return false }
+        return beginPlayback(trigger: trigger, providerId: first.id)
     }
 
     func endPlayback() {
-        barrier.close()
+        if let providerId = activePlaybackProviderId, var barrier = barriers[providerId] {
+            barrier.close()
+            barriers[providerId] = barrier
+        } else {
+            for key in Array(barriers.keys) {
+                guard var barrier = barriers[key] else { continue }
+                barrier.close()
+                barriers[key] = barrier
+            }
+        }
+        activePlaybackProviderId = nil
     }
 
     func channel(id: String) -> IPTVChannel? {
-        snapshot?.channels.first { $0.id == id }
+        channelsById[id]
+    }
+
+    func nowAndNext(for channelId: String, at date: Date = Date()) -> (now: IPTVEPGEntry?, next: IPTVEPGEntry?) {
+        let list = epgByChannel[channelId] ?? []
+        let now = list.first { $0.isAiring(at: date) }
+        let next = list.first { entry in
+            guard entry.id != now?.id else { return false }
+            return entry.start >= (now?.end ?? date)
+        }
+        return (now, next)
+    }
+
+    /// Ids uniquement — pas de copie d’objets chaîne.
+    func orderedChannelIds(categoryId: String?) -> [String] {
+        if categoryId == IPTVCatalogService.recentCategoryId {
+            return RecentChannels.ids.filter { channelsById[$0] != nil }
+        }
+        if categoryId == nil || categoryId == IPTVCatalogService.allCategoryId {
+            return orderedIds
+        }
+        return channelsByCategoryId[categoryId!] ?? []
     }
 
     func orderedChannels(categoryId: String?) -> [IPTVChannel] {
-        guard let snapshot else { return [] }
-        if categoryId == IPTVCatalogService.recentCategoryId {
-            let recent = RecentChannels.ids
-            let byId = Dictionary(uniqueKeysWithValues: snapshot.channels.map { ($0.id, $0) })
-            return recent.compactMap { byId[$0] }
-        }
-        return snapshot.channels(inCategory: categoryId)
+        orderedChannelIds(categoryId: categoryId).compactMap { channelsById[$0] }
     }
 
     func playbackURL(for channel: IPTVChannel) async throws -> URL {
-        guard let service else { throw IPTVError.incompleteCredentials }
+        let providerId = channel.providerId
+        guard let service = services[providerId] ?? services.values.first else {
+            throw IPTVError.incompleteCredentials
+        }
         return try await service.playbackURL(for: channel)
     }
 
-    func makePlayRequest(for item: Item) async -> PlayRequest? {
-        guard item.isChannel, let channel = channel(id: item.id) ?? channelMatching(item) else { return nil }
-        guard beginPlayback(trigger: .confirmedSelection) else { return nil }
+    func makePlayRequest(for item: MediaItem) async -> PlayRequest? {
+        lastPlayError = nil
+        guard item.isChannel, let channel = channel(id: item.id) else {
+            lastPlayError = L("This channel isn't available.")
+            return nil
+        }
+        let providerId = channel.providerId.isEmpty
+            ? (IPTVProviderStore.enabledProviders.first?.id ?? "")
+            : channel.providerId
+        guard beginPlayback(trigger: .confirmedSelection, providerId: providerId) else {
+            lastPlayError = L("Live TV is busy. Try again in a moment.")
+            return nil
+        }
         do {
             let url = try await playbackURL(for: channel)
             var enriched = item
@@ -118,7 +377,8 @@ final class IPTVStore: ObservableObject {
             if let logo = channel.logoURL?.absoluteString {
                 enriched.imageTags = ["primary": logo]
             }
-            if let now = snapshot?.nowAndNext(for: channel.id).now {
+            // EPG ponctuel (now) déjà en cache si prefetché — pas de fetch bloquant ici.
+            if let now = nowAndNext(for: channel.id).now {
                 enriched.currentProgram = Programme(
                     id: now.id,
                     name: now.title,
@@ -126,6 +386,7 @@ final class IPTVStore: ObservableObject {
                     startDate: ISO8601DateFormatter().string(from: now.start),
                     endDate: ISO8601DateFormatter().string(from: now.end)
                 )
+                if enriched.overview == nil { enriched.overview = now.summary }
             }
             let source = MediaSource(
                 id: channel.id,
@@ -134,33 +395,265 @@ final class IPTVStore: ObservableObject {
                 isInfiniteStream: true
             )
             RecentChannels.note(channel.id)
+            ZapHistory.note(channel.id)
+            ensureZapWorkspace(containing: channel.id)
             return PlayRequest(item: enriched, source: source, playSessionId: nil, startMs: nil)
         } catch {
             endPlayback()
+            lastPlayError = L("This channel didn't play.")
+            AppLog.warn("iptv", "play URL failed: \(error.localizedDescription)")
             return nil
         }
     }
 
-    func zap(from currentId: String, step: Int, categoryId: String? = nil) -> Item? {
-        let list = orderedChannels(categoryId: categoryId ?? UserDefaults.standard.string(forKey: "live.group"))
-        guard let index = list.firstIndex(where: { $0.id == currentId }), list.count > 1 else {
-            let all = snapshot?.channels ?? []
-            guard let index = all.firstIndex(where: { $0.id == currentId }), all.count > 1 else { return nil }
-            let next = all[(index + step + all.count) % all.count]
-            return next.asItem()
+    /// Suivant / précédent sur la liste de travail bornée — lookup O(1) via index.
+    func zap(from currentId: String, step: Int, categoryId: String? = nil) -> MediaItem? {
+        ensureZapWorkspace(containing: currentId, categoryId: categoryId)
+        guard let workspace = zapWorkspace, workspace.ids.count > 1,
+              let index = workspace.indexById[currentId] else {
+            return nil
         }
-        let next = list[(index + step + list.count) % list.count]
-        return next.asItem()
+        let nextId = workspace.ids[(index + step + workspace.ids.count) % workspace.ids.count]
+        guard let channel = channelsById[nextId] else { return nil }
+        let pair = nowAndNext(for: nextId)
+        return channel.asMediaItem(now: pair.now)
     }
 
-    private func channelMatching(_ item: Item) -> IPTVChannel? {
-        snapshot?.channels.first { $0.name == item.name }
+    /// Invalidation workspace (changement de catégorie / catalogue).
+    func invalidateZapWorkspace() {
+        zapWorkspace = nil
+    }
+
+    func epgEntries(for channelId: String) -> [IPTVEPGEntry] {
+        epgByChannel[channelId] ?? []
+    }
+
+    // MARK: - Private
+
+    private enum ProviderLoadResult: Sendable {
+        case success(IPTVProvider, IPTVCatalogSnapshot)
+        case failure(IPTVProvider, String)
+    }
+
+    private func epgPreferChannelIds() -> [String] {
+        let group = UserDefaults.standard.string(forKey: "live.group")
+        let visible = orderedChannelIds(categoryId: group).prefix(80)
+        return Array((RecentChannels.ids + visible).uniqued().prefix(IPTVCatalogService.maxCachedEPGChannels))
+    }
+
+    private func tearDownCatalog(keepBarriersIfPlaying: Bool = false) {
+        channelsById = [:]
+        orderedIds = []
+        orderedIndexById = [:]
+        channelsByCategoryId = [:]
+        epgByChannel = [:]
+        idsByProvider = [:]
+        categoriesByProvider = [:]
+        categories = []
+        providerKinds = [:]
+        services = [:]
+        zapWorkspace = nil
+        if !keepBarriersIfPlaying || activePlaybackProviderId == nil {
+            barriers = [:]
+        }
+        catalogRevision &+= 1
+    }
+
+    /// Construit / rafraîchit la liste de travail bornée + index O(1).
+    private func ensureZapWorkspace(containing currentId: String, categoryId: String? = nil) {
+        let resolved = categoryId
+            ?? UserDefaults.standard.string(forKey: "live.group")
+            ?? IPTVCatalogService.allCategoryId
+        if let existing = zapWorkspace,
+           existing.categoryId == resolved,
+           existing.indexById[currentId] != nil {
+            return
+        }
+        let sourceIds = orderedChannelIds(categoryId: resolved)
+        let ids = Self.buildZapWorkingIds(
+            currentId: currentId,
+            sourceIds: sourceIds,
+            categoryId: resolved,
+            orderedIndexById: orderedIndexById,
+            historyIds: ZapHistory.ids,
+            recentIds: RecentChannels.ids
+        )
+        var indexById: [String: Int] = [:]
+        indexById.reserveCapacity(ids.count)
+        for (i, id) in ids.enumerated() {
+            indexById[id] = i
+        }
+        zapWorkspace = ZapWorkspace(categoryId: resolved, ids: ids, indexById: indexById)
+    }
+
+    private static func buildZapWorkingIds(
+        currentId: String,
+        sourceIds: [String],
+        categoryId: String,
+        orderedIndexById: [String: Int],
+        historyIds: [String],
+        recentIds: [String]
+    ) -> [String] {
+        if sourceIds.count <= maxZapWorkingSet, !sourceIds.isEmpty {
+            return sourceIds
+        }
+        if categoryId == IPTVCatalogService.recentCategoryId {
+            return sourceIds.isEmpty ? [currentId] : sourceIds
+        }
+
+        var built: [String] = []
+        built.reserveCapacity(min(maxZapWorkingSet, 200))
+        // Historique de zapping + récents d’abord (sous-ensemble borné, test O(1)).
+        for id in historyIds + recentIds where built.count < maxZapWorkingSet {
+            if id == currentId || orderedIndexById[id] != nil {
+                built.append(id)
+            }
+        }
+
+        let idx: Int?
+        if categoryId == IPTVCatalogService.allCategoryId {
+            idx = orderedIndexById[currentId]
+        } else {
+            idx = sourceIds.firstIndex(of: currentId)
+        }
+        if let idx, !sourceIds.isEmpty {
+            let lo = max(0, idx - zapWindowRadius)
+            let hi = min(sourceIds.count, idx + zapWindowRadius + 1)
+            built.append(contentsOf: sourceIds[lo..<hi])
+        }
+        built.append(currentId)
+        return Array(built.uniqued().prefix(maxZapWorkingSet))
+    }
+
+    private func rebuildOrderedIndex() {
+        var map: [String: Int] = [:]
+        map.reserveCapacity(orderedIds.count)
+        for (i, id) in orderedIds.enumerated() {
+            map[id] = i
+        }
+        orderedIndexById = map
+        zapWorkspace = nil
+    }
+
+    private func applyProviderSnapshot(
+        provider: IPTVProvider,
+        snapshot: IPTVCatalogSnapshot,
+        resetBarrier: Bool
+    ) {
+        removeProviderChannels(providerId: provider.id)
+
+        var newOrdered: [String] = []
+        newOrdered.reserveCapacity(snapshot.channels.count)
+        for channel in snapshot.channels {
+            channelsById[channel.id] = channel
+            newOrdered.append(channel.id)
+            if let cat = channel.categoryId {
+                channelsByCategoryId[cat, default: []].append(channel.id)
+            }
+        }
+        idsByProvider[provider.id] = newOrdered
+        orderedIds.append(contentsOf: newOrdered)
+        rebuildOrderedIndex()
+        categoriesByProvider[provider.id] = snapshot.categories
+        rebuildCategories()
+
+        mergeEPG(snapshot.epgByChannel, prefer: epgPreferChannelIds())
+        providerKinds[provider.id] = snapshot.kind
+
+        let maxConn = snapshot.maxConnections
+        if resetBarrier, activePlaybackProviderId != provider.id {
+            barriers[provider.id] = IPTVConnectionBarrier(maxConnections: maxConn)
+        } else if var existing = barriers[provider.id] {
+            existing.maxConnections = maxConn
+            barriers[provider.id] = existing
+        } else {
+            barriers[provider.id] = IPTVConnectionBarrier(maxConnections: maxConn)
+        }
+
+        catalogRevision &+= 1
+    }
+
+    private func removeProviderChannels(providerId: String) {
+        let removed = idsByProvider.removeValue(forKey: providerId) ?? []
+        let removedSet = Set(removed)
+        for id in removed {
+            channelsById.removeValue(forKey: id)
+            epgByChannel.removeValue(forKey: id)
+            orderedIndexById.removeValue(forKey: id)
+        }
+        orderedIds.removeAll { removedSet.contains($0) }
+        rebuildOrderedIndex()
+        if let cats = categoriesByProvider.removeValue(forKey: providerId) {
+            for cat in cats {
+                channelsByCategoryId.removeValue(forKey: cat.id)
+            }
+        }
+        channelsByCategoryId = channelsByCategoryId.filter { key, _ in !key.hasPrefix("\(providerId):") }
+    }
+
+    private func rebuildCategories() {
+        let providers = IPTVProviderStore.enabledProviders
+        var merged: [IPTVCategory] = []
+        merged.reserveCapacity(128)
+        for provider in providers {
+            merged.append(contentsOf: categoriesByProvider[provider.id] ?? [])
+        }
+        categories = merged
+    }
+
+    /// Fusion EPG + éviction : priorité `prefer`, drop programmes terminés, plafond chaînes.
+    private func mergeEPG(_ map: [String: [IPTVEPGEntry]], prefer: [String]) {
+        for (id, list) in map where !list.isEmpty {
+            epgByChannel[id] = list
+        }
+        epgByChannel = IPTVCatalogService.boundedEPG(
+            epgByChannel,
+            prefer: prefer,
+            limit: IPTVCatalogService.maxProgrammesPerChannel
+        )
+    }
+}
+
+/// Liste de travail zapping : ids bornés + index O(1).
+private struct ZapWorkspace {
+    var categoryId: String
+    var ids: [String]
+    var indexById: [String: Int]
+}
+
+/// Historique simple des chaînes zappées / jouées (sous-ensemble borné pour le workspace).
+enum ZapHistory {
+    private static let key = "live.zapHistory"
+    private static let limit = 40
+
+    static var ids: [String] {
+        UserDefaults.standard.stringArray(forKey: key) ?? []
+    }
+
+    static func note(_ id: String) {
+        UserDefaults.standard.set(
+            Array(([id] + ids.filter { $0 != id }).prefix(limit)),
+            forKey: key
+        )
+    }
+}
+
+private extension Sequence where Element: Hashable {
+    func uniqued() -> [Element] {
+        var seen = Set<Element>()
+        var out: [Element] = []
+        for element in self {
+            if seen.insert(element).inserted {
+                out.append(element)
+            }
+        }
+        return out
     }
 }
 
 extension IPTVChannel {
-    func asItem(now: IPTVEPGEntry? = nil) -> Item {
-        var item = Item(id: id, name: name, type: "TvChannel")
+    func asMediaItem(now: IPTVEPGEntry? = nil) -> MediaItem {
+        var item = MediaItem(id: id, name: name, type: MediaKind.channel.rawValue)
         if let logoURL {
             item.imageTags = ["primary": logoURL.absoluteString]
         }
@@ -177,4 +670,7 @@ extension IPTVChannel {
         item.locationType = "File"
         return item
     }
+
+    /// Compat anciens call sites.
+    func asItem(now: IPTVEPGEntry? = nil) -> MediaItem { asMediaItem(now: now) }
 }

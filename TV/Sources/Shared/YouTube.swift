@@ -2,7 +2,7 @@ import Foundation
 
 /**
  * A YouTube video's stream for a trailer, asked of YouTube's player API as
- * YouTube's own apps ask, so the player can play it. Follows AIOStreams' desktop
+ * YouTube's own apps ask, so the player can play it. Follows the upstream desktop
  * `core/src/youtube.rs`, Android `YouTube.kt` and the web app's `hosts/youtube.ts`:
  * the same clients, in the same order. The links only play from the address that
  * asked, so the app resolves them itself rather than the page.

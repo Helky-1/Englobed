@@ -41,9 +41,7 @@ struct ItemMenu: ViewModifier {
     @EnvironmentObject private var prefs: Preferences
     @Environment(\.playItem) private var play
     @Environment(\.openRoute) private var openRoute
-    @Environment(\.removeFromPlaylist) private var removeFromPlaylist
     let item: Item
-    @State private var adding = false
     var onPage = false
 
     private var played: Bool { item.userData?.played == true }
@@ -52,7 +50,6 @@ struct ItemMenu: ViewModifier {
         prefs.autoPlayFirst || (item.resumeMs != nil && LastVersions.get(item.id) != nil)
     }
     private var favourite: Bool { item.userData?.isFavorite == true }
-    private var stremioMode: Bool { session.authKey != nil }
 
     func body(content: Content) -> some View {
         content.contextMenu {
@@ -78,7 +75,7 @@ struct ItemMenu: ViewModifier {
                 }
             } else if !onPage {
                 Button {
-                    openRoute(item.isFolder ? .library(item) : .item(item))
+                    openRoute(.item(item))
                 } label: {
                     Label(L("Open"), systemImage: "info.circle")
                 }
@@ -97,82 +94,47 @@ struct ItemMenu: ViewModifier {
             }
             if favourite || item.type == "Movie" || item.isSeries {
                 Button {
-                    if stremioMode {
-                        Task { await toggleFavourite() }
-                    } else {
-                        jellyAct { client, userId in
-                            try await client.call(favourite ? "DELETE" : "POST", "/UserFavoriteItems/\(item.id)", ["userId": userId])
-                        }
-                    }
+                    Task { await toggleFavourite() }
                 } label: {
                     Label(favourite ? L("Remove favourite") : L("Add favourite"), systemImage: favourite ? "heart.slash" : "heart")
                 }
             }
-            if !stremioMode, item.playable || item.isSeries {
-                Button { adding = true } label: { Label(L("Add to playlist"), systemImage: "text.badge.plus") }
-            }
-            if let removeFromPlaylist {
-                Button(role: .destructive) { removeFromPlaylist(item) } label: {
-                    Label(L("Remove from playlist"), systemImage: "minus.circle")
-                }
-            }
-        }
-        .fullScreenCover(isPresented: $adding) {
-            AddToPlaylist(item: item) { adding = false }
-                .environmentObject(session)
-                .presentationBackground(.clear)
         }
     }
 
     private func markWatched() async {
-        if stremioMode {
-            let key = item.isEpisode
-                ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
-                : item.stremioID
-            let existing = session.services.library.item(id: key)
-            let row: StremioKit.LibraryItem
-            if item.isEpisode,
-               let ids = await StremioLibraryBridge.episodeIDs(for: item, session: session) {
-                row = StremioLibraryBridge.markingEpisode(
-                    item, watched: true, existing: existing, episodeIDs: ids
-                )
-            } else {
-                row = StremioLibraryBridge.item(
-                    from: item,
-                    positionSeconds: existing?.state.durationSeconds
-                        ?? max(1, Double(item.runTimeTicks ?? 0) / 10_000_000),
-                    durationSeconds: existing?.state.durationSeconds
-                        ?? max(1, Double(item.runTimeTicks ?? 0) / 10_000_000),
-                    existing: existing
-                )
-            }
-            await session.services.library.markWatched(row)
-            NotificationCenter.default.post(name: .watchStateChanged, object: nil)
-            return
+        let key = item.isEpisode
+            ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
+            : item.stremioID
+        let existing = session.services.library.item(id: key)
+        let row: StremioKit.LibraryItem
+        if item.isEpisode,
+           let ids = await StremioLibraryBridge.episodeIDs(for: item, session: session) {
+            row = StremioLibraryBridge.markingEpisode(
+                item, watched: true, existing: existing, episodeIDs: ids
+            )
+        } else {
+            row = StremioLibraryBridge.item(
+                from: item,
+                positionSeconds: existing?.state.durationSeconds
+                    ?? max(1, Double(item.runTimeTicks ?? 0) / 10_000_000),
+                durationSeconds: existing?.state.durationSeconds
+                    ?? max(1, Double(item.runTimeTicks ?? 0) / 10_000_000),
+                existing: existing
+            )
         }
-        jellyAct { client, userId in
-            try await client.call("POST", "/UserPlayedItems/\(item.id)", ["userId": userId])
-        }
+        await session.services.library.markWatched(row)
+        NotificationCenter.default.post(name: .watchStateChanged, object: nil)
     }
 
     private func removeContinue() async {
-        if stremioMode {
-            let key = item.isEpisode
-                ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
-                : item.stremioID
-            if let existing = session.services.library.item(id: key) {
-                await session.services.library.removeFromContinueWatching(existing)
-            }
-            NotificationCenter.default.post(name: .watchStateChanged, object: nil)
-            return
+        let key = item.isEpisode
+            ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
+            : item.stremioID
+        if let existing = session.services.library.item(id: key) {
+            await session.services.library.removeFromContinueWatching(existing)
         }
-        jellyAct { client, userId in
-            let _: UserData? = try await client.post(
-                "/UserItems/\(item.id)/UserData",
-                ["userId": userId],
-                body: ["PlaybackPositionTicks": 0]
-            )
-        }
+        NotificationCenter.default.post(name: .watchStateChanged, object: nil)
     }
 
     private func toggleFavourite() async {
@@ -189,18 +151,6 @@ struct ItemMenu: ViewModifier {
         )
         await session.services.library.setInLibrary(row, included: !favourite)
         NotificationCenter.default.post(name: .watchStateChanged, object: nil)
-    }
-
-    private func jellyAct(_ change: @escaping (JellyfinClient, String) async throws -> Void) {
-        guard let client = session.client, let userId = session.userId else { return }
-        Task {
-            do {
-                try await change(client, userId)
-            } catch {
-                AppLog.warn("menu", "\(error.localizedDescription)")
-            }
-            NotificationCenter.default.post(name: .watchStateChanged, object: nil)
-        }
     }
 }
 

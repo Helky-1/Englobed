@@ -258,7 +258,7 @@ private struct TwitchCard: View {
     var body: some View {
         Button(action: action) {
             ZStack(alignment: .bottomLeading) {
-                RemoteImage(url: ArtURL.still(item, client: nil, height: Int(size.height * 2)))
+                RemoteImage(url: ArtURL.still(item, height: Int(size.height * 2)))
                     .frame(width: size.width, height: size.height)
                 LinearGradient(
                     colors: [.clear, .black.opacity(0.75)],

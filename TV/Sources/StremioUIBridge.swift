@@ -2,9 +2,9 @@ import Foundation
 import StremioKit
 
 extension StremioMeta {
-    /// Adapte une meta Stremio vers le modèle d’UI existant (`Item`).
-    func asItem(tmdb: TMDBDisplay? = nil) -> Item {
-        var item = Item(id: id, name: tmdb?.title ?? name, type: jellyfinType)
+    /// Adapte une meta Stremio vers le modèle métier UI (`MediaItem`).
+    func asMediaItem(tmdb: TMDBDisplay? = nil) -> MediaItem {
+        var item = MediaItem(id: id, name: tmdb?.title ?? name, type: mediaType)
         item.overview = tmdb?.overview ?? description
         item.genres = tmdb?.genres ?? genres
         // Même échelle 0–10 que HeroMeta / facts (★ X.X) : IMDb Stremio, sinon TMDB.
@@ -23,23 +23,26 @@ extension StremioMeta {
         if let background = tmdb?.backdropURL?.absoluteString ?? background {
             item.backdropImageTags = [background]
         }
-        item.aiostreams = ItemExtension(sharedId: id)
+        item.aiostreams = MediaItemExtension(sharedId: id)
         item.locationType = "File"
         return item
     }
 
-    private var jellyfinType: String {
+    /// Compat anciens call sites.
+    func asItem(tmdb: TMDBDisplay? = nil) -> MediaItem { asMediaItem(tmdb: tmdb) }
+
+    private var mediaType: String {
         switch type.lowercased() {
-        case "series": return "Series"
-        case "movie": return "Movie"
+        case "series": return MediaKind.series.rawValue
+        case "movie": return MediaKind.movie.rawValue
         default: return type.prefix(1).uppercased() + type.dropFirst()
         }
     }
 }
 
 extension StremioVideo {
-    func asEpisode(series: StremioMeta) -> Item {
-        var item = Item(id: id, name: title ?? id, type: "Episode")
+    func asEpisode(series: StremioMeta) -> MediaItem {
+        var item = MediaItem(id: id, name: title ?? id, type: MediaKind.episode.rawValue)
         item.seriesId = series.id
         item.seriesName = series.name
         item.parentIndexNumber = season
@@ -52,29 +55,28 @@ extension StremioVideo {
             // Sans still d’épisode, garder l’affiche série (sync bibliothèque / cartes).
             item.imageTags = ["primary": poster]
         }
-        item.aiostreams = ItemExtension(sharedId: id)
+        item.aiostreams = MediaItemExtension(sharedId: id)
         item.locationType = "File"
         return item
     }
 }
 
-extension Item {
-    /// Type Stremio (`movie` / `series`) à partir du type Jellyfin d’affichage.
+extension MediaItem {
+    /// Type Stremio (`movie` / `series`) à partir du kind d’affichage.
     var stremioType: String {
-        switch type {
-        case "Series": return "series"
-        case "Episode": return "series"
-        case "Movie": return "movie"
+        switch kind {
+        case .series, .episode: return "series"
+        case .movie: return "movie"
         default: return (type ?? "movie").lowercased()
         }
     }
 
-    var stremioID: String { aiostreams?.sharedId ?? id }
+    var stremioID: String { externalId }
 }
 
 /// Épisode suivant via la meta Stremio (vidéos triées), pour l’offre « next » du lecteur.
 @MainActor
-func stremioNextEpisode(after item: Item, session: Session, markUnaired: Bool) async -> Item? {
+func stremioNextEpisode(after item: MediaItem, session: Session, markUnaired: Bool) async -> MediaItem? {
     guard item.isEpisode else { return nil }
     let seriesID = item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID)
     let addons = session.services.installed
@@ -91,16 +93,4 @@ func stremioNextEpisode(after item: Item, session: Session, markUnaired: Bool) a
         return video.asEpisode(series: meta)
     }
     return nil
-}
-
-extension JellyfinClient {
-    /// Affiches / fonds : URLs absolues stockées dans les tags quand la source est Stremio.
-    func stremioImageURL(_ item: Item, poster: Bool) -> URL? {
-        if poster {
-            if let tag = item.tag("Primary"), let url = URL(string: tag), url.scheme != nil { return url }
-        } else if let first = item.backdropImageTags?.first, let url = URL(string: first), url.scheme != nil {
-            return url
-        }
-        return nil
-    }
 }
