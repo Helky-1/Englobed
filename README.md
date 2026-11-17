@@ -1,6 +1,6 @@
 # EnglobeD
 
-Client **Apple TV** (tvOS 18+) **natif SwiftUI** pour **Stremio + IPTV + Twitch**. Lecteur [AetherEngine](https://github.com/superuser404notfound/AetherEngine) 7.69.0. **Plus de Jellyfin.**
+Client **Apple TV** (tvOS 18+) **natif SwiftUI** pour **Stremio + IPTV + Twitch**. Lecteur [AetherEngine](https://github.com/superuser404notfound/AetherEngine) 7.70.0. **Plus de Jellyfin.**
 
 Fork AGPL-3.0 de la partie `TV/` de [aiostreams-ios](https://github.com/wizaarddlabs/aiostreams-ios) — sans serveur AIOStreams / Jellyfin.
 
@@ -8,7 +8,7 @@ Captures : [`docs/screenshots/`](docs/screenshots/) · détail packages : [`Pack
 
 ## Prérequis
 
-- macOS + **Xcode 26+** (ou build CI ; AetherEngine)
+- macOS + **Xcode 27+** (toolchain AetherEngine 7.70 ; CI Codemagic `27.2`)
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`)
 - Pour Twitch en local / CI : variable d’environnement `TWITCH_CLIENT_ID` (jamais commitée)
 
@@ -66,7 +66,7 @@ TV/Sources          → app SwiftUI (Shell, Stremio UI, Live TV, Twitch, Player,
 Packages/StremioKit → API Stremio (auth, addons, catalog, streams, library, TMDB client)
 Packages/IPTVKit    → Xtream / M3U, parsers, EPG XMLTV, anti-ban, catalogue indexé
 Packages/TwitchKit  → Helix, Device Flow, HLS, chat IRC
-Packages/AetherEngineFeatures  → re-export AetherEngine 7.69.0 (+ Dolby Vision FEL curves)
+Packages/AetherEngineFeatures  → re-export AetherEngine 7.70.0 (+ Dolby Vision FEL curves)
 Packages/AetherEngineHeights   → même module + TrueHD / DTS:X height (HEIGHT_CHANNELS=on)
 ```
 

@@ -1,6 +1,6 @@
 # AetherEngineFeatures
 
-Re-export **AetherEngine 7.69.0** avec traits SPM pour EnglobeD. XcodeGen ne peut pas fixer les traits d’un package distant : l’app dépend de ce wrapper.
+Re-export **AetherEngine 7.70.0** avec traits SPM pour EnglobeD. XcodeGen ne peut pas fixer les traits d’un package distant : l’app dépend de ce wrapper.
 
 ## Rôle
 
@@ -16,7 +16,7 @@ Re-export **AetherEngine 7.69.0** avec traits SPM pour EnglobeD. XcodeGen ne peu
 
 ## Dépendances
 
-- [AetherEngine](https://github.com/superuser404notfound/AetherEngine) `exact: 7.69.0`
+- [AetherEngine](https://github.com/superuser404notfound/AetherEngine) `exact: 7.70.0`
 
 ## Tests
 

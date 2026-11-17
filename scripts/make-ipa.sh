@@ -9,7 +9,7 @@
 # Version from release tags (v0.1.0 → 0.1.0); build number = commit count.
 # APP_VERSION / BUILD_NUMBER override. RELEASE_TAG is set by the workflow on tag builds.
 #
-# Needs Xcode 26+ (AetherEngine; 26.3 best-effort floor) and XcodeGen. No secrets in the repo.
+# Needs Xcode 27+ (AetherEngine 7.70 toolchain; 26.3 best-effort only) and XcodeGen. No secrets in the repo.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
