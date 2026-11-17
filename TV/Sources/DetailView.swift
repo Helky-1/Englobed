@@ -347,7 +347,8 @@ struct DetailView: View {
         let tmdb = await session.services.tmdb.enrich(stremioID: meta.tmdbLookupID, type: type)
         var item = meta.asItem(tmdb: tmdb)
         let lib = session.services.library.item(
-            matching: meta.libraryLookupIDs + [id]
+            matching: meta.libraryLookupIDs + [id],
+            nameHint: meta.name
         )
         if let lib {
             var data = item.userData ?? UserData()
@@ -413,7 +414,8 @@ struct DetailView: View {
             return
         }
         let row = library ?? session.services.library.item(
-            matching: meta.libraryLookupIDs + [shown.stremioID]
+            matching: meta.libraryLookupIDs + [shown.stremioID],
+            nameHint: meta.name
         )
         var loaded = StremioLibraryBridge.episodes(
             from: meta,
@@ -458,7 +460,8 @@ struct DetailView: View {
             ? await StremioLibraryBridge.episodeLibraryContext(for: shown, session: session)
             : nil
         let existing = session.services.library.item(
-            matching: (ctx?.lookupIDs ?? []) + [key, shown.stremioID]
+            matching: (ctx?.lookupIDs ?? []) + [key, shown.stremioID],
+            nameHint: shown.seriesName ?? shown.name
         )
         if shown.isEpisode, let ctx {
             // Bitfield épisode : ne pas passer par markUnwatched (raz timesWatched série).
@@ -517,7 +520,8 @@ struct DetailView: View {
             ? await StremioLibraryBridge.episodeLibraryContext(for: shown, session: session)
             : nil
         let existing = session.services.library.item(
-            matching: (ctx?.lookupIDs ?? []) + [key, shown.stremioID]
+            matching: (ctx?.lookupIDs ?? []) + [key, shown.stremioID],
+            nameHint: shown.seriesName ?? shown.name
         )
         let row = StremioLibraryBridge.item(
             from: shown,

@@ -110,7 +110,8 @@ struct ItemMenu: ViewModifier {
             ? await StremioLibraryBridge.episodeLibraryContext(for: item, session: session)
             : nil
         let existing = session.services.library.item(
-            matching: (ctx?.lookupIDs ?? []) + [key, item.stremioID]
+            matching: (ctx?.lookupIDs ?? []) + [key, item.stremioID],
+            nameHint: item.seriesName ?? item.name
         )
         let row: StremioKit.LibraryItem
         if item.isEpisode, let ctx {
@@ -152,7 +153,8 @@ struct ItemMenu: ViewModifier {
             ? await StremioLibraryBridge.episodeLibraryContext(for: item, session: session)
             : nil
         if let existing = session.services.library.item(
-            matching: (ctx?.lookupIDs ?? []) + [key, item.stremioID]
+            matching: (ctx?.lookupIDs ?? []) + [key, item.stremioID],
+            nameHint: item.seriesName ?? item.name
         ) {
             await session.services.library.removeFromContinueWatching(existing)
         }
@@ -167,7 +169,8 @@ struct ItemMenu: ViewModifier {
             ? await StremioLibraryBridge.episodeLibraryContext(for: item, session: session)
             : nil
         let existing = session.services.library.item(
-            matching: (ctx?.lookupIDs ?? []) + [key, item.stremioID]
+            matching: (ctx?.lookupIDs ?? []) + [key, item.stremioID],
+            nameHint: item.seriesName ?? item.name
         )
         let row = StremioLibraryBridge.item(
             from: item,

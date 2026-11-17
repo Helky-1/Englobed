@@ -56,8 +56,8 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
     }
 
     /// Résout une ligne bibliothèque malgré les préfixes divergents (`tt…` vs `tmdb:…`).
-    /// Préfère l’entrée qui a déjà une bitfield `watched` exploitable.
-    public func item(matching ids: [String]) -> LibraryItem? {
+    /// Préfère l’entrée avec le plus d’épisodes vus, puis IMDb.
+    public func item(matching ids: [String], nameHint: String? = nil) -> LibraryItem? {
         var candidates: [String] = []
         var seen = Set<String>()
         for raw in ids {
@@ -67,6 +67,7 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
                 candidates.append(id)
             }
         }
+        let needle = Self.normalizedTitle(nameHint)
         let hits: [LibraryItem] = lock.withLock {
             var found: [LibraryItem] = []
             var foundIDs = Set<String>()
@@ -76,7 +77,7 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
                 }
             }
             if found.isEmpty {
-                // Dernier recours : ancre / video_id de la bitfield pointe vers un id candidat.
+                // Ancre / video_id de la bitfield pointe vers un id candidat.
                 for item in local.values {
                     guard foundIDs.insert(item._id).inserted else { continue }
                     if let video = item.state.video_id {
@@ -94,24 +95,38 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
                     }
                 }
             }
+            // Crosswalk tt↔tmdb manquant : une seule série locale au même titre + bitfield.
+            if found.isEmpty, let needle, !needle.isEmpty {
+                let named = local.values.filter {
+                    !$0.removed
+                        && $0.type.caseInsensitiveCompare("series") == .orderedSame
+                        && Self.normalizedTitle($0.name) == needle
+                        && WatchedBitfield.watchedCount($0.state.watched) > 0
+                }
+                if named.count == 1, let only = named.first, foundIDs.insert(only._id).inserted {
+                    found.append(only)
+                }
+            }
             return found
         }
         guard !hits.isEmpty else { return nil }
-        let withWatched = hits.filter {
-            let raw = $0.state.watched?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            return !raw.isEmpty && WatchedBitfield.parse(raw) != nil
+        // Plus de coches d’abord (S1 Stremio), puis clé IMDb.
+        return hits.max { a, b in
+            let ca = WatchedBitfield.watchedCount(a.state.watched)
+            let cb = WatchedBitfield.watchedCount(b.state.watched)
+            if ca != cb { return ca < cb }
+            let aIMDb = Self.looksLikeIMDbLibraryID(a._id)
+            let bIMDb = Self.looksLikeIMDbLibraryID(b._id)
+            if aIMDb != bIMDb { return !aIMDb && bIMDb }
+            return a._id < b._id
         }
-        // Doublon `tmdb:…` + `tt…` : préférer IMDb (clé Stremio cloud).
-        if let imdb = withWatched.first(where: { Self.looksLikeIMDbLibraryID($0._id) }) {
-            return imdb
-        }
-        if let withWatched = withWatched.first {
-            return withWatched
-        }
-        if let imdb = hits.first(where: { Self.looksLikeIMDbLibraryID($0._id) }) {
-            return imdb
-        }
-        return hits[0]
+    }
+
+    private static func normalizedTitle(_ name: String?) -> String? {
+        guard let name else { return nil }
+        let folded = name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+        let kept = folded.filter { $0.isLetter || $0.isNumber }
+        return kept.isEmpty ? nil : kept
     }
 
     private static func looksLikeIMDbLibraryID(_ id: String) -> Bool {

@@ -80,6 +80,12 @@ public enum WatchedBitfield {
         encode(anchorVideoID: anchorVideoID, episodeCount: watchedFlags.count) { watchedFlags[$0] }
     }
 
+    /// Nombre d’épisodes marqués `true` dans une bitfield brute (0 si absente / illisible).
+    public static func watchedCount(_ raw: String?) -> Int {
+        guard let parsed = parse(raw) else { return 0 }
+        return parsed.bits.reduce(0) { $0 + ($1 ? 1 : 0) }
+    }
+
     /// Marque un épisode vu / non vu et ré-encode. Sans `episodeIDs`, renvoie `raw` inchangé.
     /// Résout l’épisode par id exact **ou** même couple saison/épisode (`tt…` vs `tmdb:…`).
     public static func marking(

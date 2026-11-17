@@ -179,19 +179,47 @@ private func fixture(_ name: String) throws -> Data {
 }
 
 @Test func libraryMergeAbsorbsRemoteWatched() {
-    let remoteState = LibraryState(watched: "tt1:1:1:1:eJwDAAAAAAE=")
-    let localState = LibraryState(watched: nil)
+    let remoteIds = (1...5).map { "tt1:1:\($0)" }
+    let remoteFlags = [true, true, true, true, true]
+    let remoteWatched = WatchedBitfield.encode(watchedFlags: remoteFlags, episodeIDs: remoteIds)
+    let emptyLocal = WatchedBitfield.encode(
+        watchedFlags: [false, false, false, false, false],
+        episodeIDs: remoteIds
+    )
+
     let remote = LibraryItem(
         _id: "tt1", name: "Show", type: "series",
-        _mtime: FlexibleDate(Date(timeIntervalSince1970: 1)), state: remoteState
+        _mtime: FlexibleDate(Date(timeIntervalSince1970: 1)),
+        state: LibraryState(watched: remoteWatched)
     )
-    let local = LibraryItem(
+    let localNil = LibraryItem(
         _id: "tt1", name: "Show", type: "series",
-        _mtime: FlexibleDate(Date(timeIntervalSince1970: 100)), state: localState
+        _mtime: FlexibleDate(Date(timeIntervalSince1970: 100)),
+        state: LibraryState(watched: nil)
     )
-    #expect(LibraryMerge.resolve(local: local, remote: remote) == .pushLocal)
-    let healed = LibraryMerge.absorbRemoteWatched(local: local, remote: remote)
-    #expect(healed.state.watched == remote.state.watched)
+    #expect(LibraryMerge.resolve(local: localNil, remote: remote) == .pushLocal)
+    #expect(LibraryMerge.absorbRemoteWatched(local: localNil, remote: remote).state.watched == remoteWatched)
+
+    // Local parseable mais 0 coche (ou plus pauvre) ne doit plus bloquer la S1 cloud.
+    let localEmpty = LibraryItem(
+        _id: "tt1", name: "Show", type: "series",
+        _mtime: FlexibleDate(Date(timeIntervalSince1970: 100)),
+        state: LibraryState(watched: emptyLocal)
+    )
+    let healedEmpty = LibraryMerge.absorbRemoteWatched(local: localEmpty, remote: remote)
+    #expect(healedEmpty.state.watched == remoteWatched)
+    #expect(WatchedBitfield.watchedCount(healedEmpty.state.watched) == 5)
+
+    let localPartial = LibraryItem(
+        _id: "tt1", name: "Show", type: "series",
+        _mtime: FlexibleDate(Date(timeIntervalSince1970: 100)),
+        state: LibraryState(watched: WatchedBitfield.encode(
+            watchedFlags: [true, false, false, false, false],
+            episodeIDs: remoteIds
+        ))
+    )
+    let healedPartial = LibraryMerge.absorbRemoteWatched(local: localPartial, remote: remote)
+    #expect(WatchedBitfield.watchedCount(healedPartial.state.watched) == 5)
 }
 
 @Test func pathEncodingKeepsColonsAndExtras() {

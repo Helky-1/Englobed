@@ -151,17 +151,19 @@ public enum LibraryMerge {
         return .keepLocal
     }
 
-    /// Si le local a un `_mtime` plus récent (ou égal) mais une bitfield `watched` vide,
-    /// récupère celle du remote — évite d’afficher / de re-pousser une série « non vue »
-    /// alors que Stremio cloud a déjà les coches d’épisodes.
+    /// Récupère la bitfield cloud quand le local est vide, illisible, ou **plus pauvre**
+    /// (ex. mark local all-false / partiel qui bloquait MobLand S1 déjà vue sur Stremio).
     public static func absorbRemoteWatched(local: LibraryItem, remote: LibraryItem) -> LibraryItem {
-        let localRaw = local.state.watched?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let remoteRaw = remote.state.watched?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        guard !remoteRaw.isEmpty else { return local }
-        let localOK = !localRaw.isEmpty && WatchedBitfield.parse(localRaw) != nil
-        let remoteOK = WatchedBitfield.parse(remoteRaw) != nil
-        // Local vide / illisible → prendre le remote. Sinon garder local.
-        guard remoteOK, !localOK else { return local }
+        guard !remoteRaw.isEmpty, WatchedBitfield.parse(remoteRaw) != nil else { return local }
+        let remoteCount = WatchedBitfield.watchedCount(remoteRaw)
+        guard remoteCount > 0 else { return local }
+
+        let localRaw = local.state.watched?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let localCount = WatchedBitfield.watchedCount(localRaw)
+        // Local sans vus, illisible, ou strictement moins de coches → bitfield remote.
+        guard localCount < remoteCount else { return local }
+
         var out = local
         out.state.watched = remote.state.watched
         return out

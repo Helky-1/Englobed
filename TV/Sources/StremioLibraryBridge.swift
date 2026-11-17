@@ -483,7 +483,10 @@ enum StremioLibraryBridge {
         let key = item.isEpisode
             ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
             : item.stremioID
-        guard let row = library.item(matching: [key, item.stremioID]) else { return item }
+        guard let row = library.item(
+            matching: [key, item.stremioID],
+            nameHint: item.seriesName ?? item.name
+        ) else { return item }
         applyLibraryState(row, to: &item, sharedId: item.stremioID)
         return item
     }
