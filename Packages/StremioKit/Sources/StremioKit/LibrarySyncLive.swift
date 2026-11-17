@@ -64,21 +64,24 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
         }
 
         // Déduplique les pulls concurrents sans data race sur `inFlightPull`.
-        let created = Task< [LibraryItem], Error > { try await self.performPull() }
-        let winner: Task<[LibraryItem], Error> = lock.withLock {
-            if let existing = inFlightPull { return existing }
+        // Pas de `===` sur `Task` (Swift 6 / toolchain récente : pas class-constrained).
+        enum PullSlot {
+            case join(Task<[LibraryItem], Error>)
+            case own(Task<[LibraryItem], Error>)
+        }
+        let slot: PullSlot = lock.withLock {
+            if let existing = inFlightPull { return .join(existing) }
+            let created = Task<[LibraryItem], Error> { try await self.performPull() }
             inFlightPull = created
-            return created
+            return .own(created)
         }
-        if winner !== created {
-            return try await winner.value
+        switch slot {
+        case .join(let task):
+            return try await task.value
+        case .own(let task):
+            defer { lock.withLock { inFlightPull = nil } }
+            return try await task.value
         }
-        defer {
-            lock.withLock {
-                if inFlightPull === created { inFlightPull = nil }
-            }
-        }
-        return try await created.value
     }
 
     public func push(_ changes: [LibraryItem]) async throws {
