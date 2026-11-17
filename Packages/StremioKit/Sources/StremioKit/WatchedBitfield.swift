@@ -119,7 +119,7 @@ public enum WatchedBitfield {
     public static func resolveAnchorIndex(_ anchorVideoID: String, in episodeIDs: [String]) -> Int? {
         if let exact = episodeIDs.firstIndex(of: anchorVideoID) { return exact }
         guard let needle = seasonEpisode(from: anchorVideoID) else { return nil }
-        return episodeIDs.firstIndex { seasonEpisode(from: $0) == needle }
+        return episodeIDs.firstIndex { seasonEpisode(from: $0) == .some(needle) }
     }
 
     /// Derniers segments numériques `season:episode` d’un id vidéo Stremio.
