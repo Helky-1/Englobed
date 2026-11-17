@@ -345,6 +345,8 @@
 "Skip by the file's chapters" = "Passer selon les chapitres du fichier";
 "Use IntroDB" = "Utiliser IntroDB";
 "Intros, recaps and credits come from IntroDB when an IMDb id is known, and from the file's chapters when present." = "Les intros, récaps et génériques viennent d’IntroDB quand un id IMDb est connu, et des chapitres du fichier s’ils sont présents.";
+"When on, the player looks up intro, recap and credits times on IntroDB for the current episode or movie." = "Activé, le lecteur récupère les temps d’intro, de récap et de générique sur IntroDB pour l’épisode ou le film en cours.";
+"The skip intro button is offered during the intro; it is never skipped automatically." = "Le bouton « Passer l’intro » est proposé pendant l’intro ; elle n’est jamais sautée automatiquement.";
 "Skip credits" = "Passer le générique de fin";
 "Skip filler episodes" = "Passer les épisodes hors-série";
 "Skip intro" = "Passer l'intro";

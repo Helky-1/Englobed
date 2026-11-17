@@ -27,6 +27,11 @@ final class Preferences: ObservableObject {
            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
             configuration = json
         }
+        // Intro : plus d’auto-skip — une ancienne valeur « skip » redevient le défaut « ask ».
+        if custom["segmentIntro"] == "skip" {
+            custom.removeValue(forKey: "segmentIntro")
+            UserDefaults.standard.set(custom, forKey: Self.localCustomKey)
+        }
         Theme.apply(accent: accentColor, background: backgroundColor)
         AppLanguage.apply(text("language", "fr"))
         loaded = true
@@ -197,8 +202,12 @@ final class Preferences: ObservableObject {
     // MARK: Skipping and the next episode, under the web app's keys (lib/settings)
 
     /// `ask` offers a button, `skip` skips by itself, `none` leaves it, for Intro, Recap, Outro,
-    /// Preview and Commercial.
-    func segmentAction(_ type: String) -> String { text("segment\(type)", "ask") }
+    /// Preview and Commercial. Intro is never auto-skipped: always offered as a button when enabled.
+    func segmentAction(_ type: String) -> String {
+        let action = text("segment\(type)", "ask")
+        if type == "Intro", action == "skip" { return "ask" }
+        return action
+    }
 
     /// When the next episode is offered: at the credits (`credits`), near the end (`end`), or `off`.
     /// Offre « épisode suivant » dans le lecteur. Défaut off → fin = retour fiche.
@@ -491,10 +500,17 @@ struct SettingsView: View {
                     : L("Play lists the versions to choose from, but resuming goes back to the version you were watching. Hold select on a title and choose Play straight away to start the first."))
             }
             section(L("Skipping and the next episode"), note: L("Intros, recaps and credits come from IntroDB when an IMDb id is known, and from the file's chapters when present.")) {
-                ForEach([("Intro", L("Intros")), ("Recap", L("Recaps")), ("Outro", L("Credits")), ("Preview", L("Previews")), ("Commercial", L("Ads"))], id: \.0) { entry in
+                toggle(L("Use IntroDB"), key: "introDB", fallback: true)
+                note(L("When on, the player looks up intro, recap and credits times on IntroDB for the current episode or movie."))
+                // Intro : bouton proposé uniquement (jamais automatique).
+                synced(L("Intros"), key: "segmentIntro", fallback: "ask",
+                       options: [(L("Show a skip button"), "ask"), (L("Don't skip"), "none")])
+                note(L("The skip intro button is offered during the intro; it is never skipped automatically."))
+                ForEach([("Recap", L("Recaps")), ("Outro", L("Credits")), ("Preview", L("Previews")), ("Commercial", L("Ads"))], id: \.0) { entry in
                     synced(entry.1, key: "segment\(entry.0)", fallback: "ask",
                            options: [(L("Show a skip button"), "ask"), (L("Skip automatically"), "skip"), (L("Don't skip"), "none")])
                 }
+                toggle(L("Skip by the file's chapters"), key: "chapterSkips", fallback: true)
                 row(L("Play the next episode automatically"), value: prefs.autoplayNext ? L("On") : L("Off")) {
                     prefs.configure(["EnableNextEpisodeAutoPlay": !prefs.autoplayNext])
                 }
@@ -504,8 +520,6 @@ struct SettingsView: View {
                        options: [15, 30, 45, 60, 90, 120].map { (L("%ld seconds before the end", $0), String($0)) })
                 synced(L("Countdown"), key: "nextCountdown", fallback: "15",
                        options: [5, 10, 15, 30].map { (L("%ld seconds", $0), String($0)) })
-                toggle(L("Use IntroDB"), key: "introDB", fallback: true)
-                toggle(L("Skip by the file's chapters"), key: "chapterSkips", fallback: true)
                 toggle(L("Play the first version when none matches"), key: "nextFallbackFirst", fallback: true)
                 toggle(L("Skip filler episodes"), key: "skipFillers", fallback: true)
                 toggle(L("Skip recap episodes"), key: "skipRecaps", fallback: true)

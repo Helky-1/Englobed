@@ -556,6 +556,8 @@ private struct PlayerChrome: View {
             close()
         }
         .onChange(of: inside?.id) { _, _ in enter(inside) }
+        // IntroDB peut arriver après le début : re-évaluer le segment courant.
+        .onChange(of: model.segments) { _, _ in enter(inside) }
         .onChange(of: skipShown) { _, showing in
             if showing && !shown { focus = .skip }
             if !showing && focus == .skip { focus = shown ? .play : .surface }
@@ -908,10 +910,12 @@ private struct PlayerChrome: View {
         guard let offer, inside?.id == offer.id else { return false }
         // The next episode's offer stands in for skipping the credits.
         if offer.type == "Outro" && endsEpisode(offer) && upNextDue && !upNextDismissed { return false }
+        // Intro : bouton proposé pendant tout le segment (même contrôles cachés).
+        if offer.type == "Intro" { return true }
         return shown || offerFresh
     }
 
-    /// A segment starting: skipped where the settings say, else offered for a few seconds.
+    /// A segment starting: skipped where the settings say, else offered as a button.
     private func enter(_ segment: MediaSegment?) {
         freshTask?.cancel()
         offerFresh = false
@@ -919,12 +923,19 @@ private struct PlayerChrome: View {
         guard let segment, !model.scrubbing, model.scrubTarget == nil else { return }
         switch prefs.segmentAction(segment.type) {
         case "skip":
+            // Intro never auto-skips (prefs.segmentAction already remaps); keep as safety net.
+            if segment.type == "Intro" {
+                offer = segment
+                return
+            }
             // Credits before the next episode's offer are left to it.
             if segment.type == "Outro" && endsEpisode(segment) && promptAt != nil { return }
             model.seek(to: segment.end)
             show(skippedLabel(segment.type))
         case "ask":
             offer = segment
+            // Intro stays visible for the whole segment via skipShown; others flash ~8s.
+            if segment.type == "Intro" { return }
             offerFresh = true
             freshTask = Task {
                 try? await Task.sleep(for: .seconds(8))
