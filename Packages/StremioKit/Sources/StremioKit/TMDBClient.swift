@@ -16,6 +16,8 @@ public struct TMDBDisplay: Hashable, Sendable, Codable {
     public var rating: Double?
     /// Id numérique TMDB (saison / crédits).
     public var tmdbID: Int?
+    /// Posters de saison (`season_number` → URL w500), issus du détail TV.
+    public var seasonPosterURLs: [Int: URL]?
 
     public init(
         title: String? = nil,
@@ -29,7 +31,8 @@ public struct TMDBDisplay: Hashable, Sendable, Codable {
         runtimeMinutes: Int? = nil,
         genres: [String]? = nil,
         rating: Double? = nil,
-        tmdbID: Int? = nil
+        tmdbID: Int? = nil,
+        seasonPosterURLs: [Int: URL]? = nil
     ) {
         self.title = title
         self.overview = overview
@@ -43,6 +46,7 @@ public struct TMDBDisplay: Hashable, Sendable, Codable {
         self.genres = genres
         self.rating = rating
         self.tmdbID = tmdbID
+        self.seasonPosterURLs = seasonPosterURLs
     }
 }
 
@@ -110,12 +114,12 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
         let key: String
         let tmdbID: Int?
 
-        // Préfixe v2 : anciens caches sans `tmdbID` (épisodes FR).
+        // Préfixe v3 : inclut `seasonPosterURLs` (v2 sans posters de saison).
         if let direct = Self.tmdbID(from: stremioID) {
-            key = "v2:\(mediaType):tmdb:\(direct)"
+            key = "v3:\(mediaType):tmdb:\(direct)"
             tmdbID = direct
         } else if let imdb = Self.imdbID(from: stremioID) {
-            key = "v2:\(mediaType):\(imdb)"
+            key = "v3:\(mediaType):\(imdb)"
             tmdbID = nil
         } else {
             return nil
@@ -152,6 +156,7 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
                     query: ["include_image_language": "fr,en,null"],
                     token: token
                 )
+                let seasonPosters = Self.seasonPosterMap(from: detail.seasons)
                 let display = TMDBDisplay(
                     title: nonEmpty(detail.name),
                     overview: nonEmpty(detail.overview),
@@ -164,7 +169,8 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
                     runtimeMinutes: detail.episode_run_time?.first,
                     genres: detail.genres?.map(\.name).filter { !$0.isEmpty },
                     rating: detail.vote_average.flatMap { $0 > 0 ? $0 : nil },
-                    tmdbID: resolvedID
+                    tmdbID: resolvedID,
+                    seasonPosterURLs: seasonPosters.isEmpty ? nil : seasonPosters
                 )
                 store(key, display)
                 return display
@@ -235,29 +241,41 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
     public func seasonPosters(stremioID: String) async -> [Int: URL] {
         let cacheKey = stremioID.lowercased()
         if let hit = lock.withLock({ seasonPosterMemory[cacheKey] }) { return hit }
+        // Enrich (v3) embarque déjà les posters de saison du détail TV — pas de 2ᵉ GET.
+        if let embedded = await enrich(stremioID: stremioID, type: "series")?.seasonPosterURLs,
+           !embedded.isEmpty {
+            lock.withLock { seasonPosterMemory[cacheKey] = embedded }
+            return embedded
+        }
         guard let display = await enrich(stremioID: stremioID, type: "series"),
               let tmdbID = display.tmdbID,
               let token = tokenProvider(), !token.isEmpty
         else { return [:] }
 
         do {
+            // Sans `language` : certains comptes renvoient des `poster_path` saison vides en fr-FR.
             let detail: TVDetail = try await get(
                 path: "/3/tv/\(tmdbID)",
-                query: ["language": Self.language],
+                query: [:],
                 token: token
             )
-            var map: [Int: URL] = [:]
-            for season in detail.seasons ?? [] {
-                guard let number = season.season_number,
-                      let url = Self.imageURL(season.poster_path, size: "w500")
-                else { continue }
-                map[number] = url
-            }
+            let map = Self.seasonPosterMap(from: detail.seasons)
             lock.withLock { seasonPosterMemory[cacheKey] = map }
             return map
         } catch {
             return [:]
         }
+    }
+
+    private static func seasonPosterMap(from seasons: [TVSeason]?) -> [Int: URL] {
+        var map: [Int: URL] = [:]
+        for season in seasons ?? [] {
+            guard let number = season.season_number,
+                  let url = imageURL(season.poster_path, size: "w500")
+            else { continue }
+            map[number] = url
+        }
+        return map
     }
 
     /// `tt…` only — kitsu/mal/etc. are skipped (annexe C).

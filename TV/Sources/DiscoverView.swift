@@ -267,9 +267,29 @@ struct DiscoverView: View {
     }
 
     private func reload() async {
-        items = []
         exhausted = false
-        await more()
+        // SWR : ne pas vider la grille tout de suite — remplacer dès la 1ʳᵉ page (souvent cache).
+        guard !loading, let catalog = selectedCatalog else { return }
+        loading = true
+        defer { loading = false }
+        let page = await session.services.catalogs.catalogPage(
+            baseURL: catalog.baseURL,
+            type: catalog.type,
+            catalogID: catalog.catalogID,
+            skip: 0,
+            extras: selectedExtras
+        )
+        if page.isEmpty {
+            items = []
+            exhausted = true
+            return
+        }
+        let mapped = StremioLibraryBridge.decorate(
+            page.map { $0.asItem() },
+            using: session.services.library
+        )
+        items = mapped
+        exhausted = !catalog.supportsSkip || page.count < 20
     }
 
     private func more() async {

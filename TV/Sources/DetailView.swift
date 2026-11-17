@@ -64,7 +64,8 @@ struct DetailView: View {
                 }
             }
         }
-        .task { await load(forcePull: true) }
+        // Soft pull : cache library local d’abord ; pas de force cloud à chaque push Navigation.
+        .task { await load(forcePull: false) }
         // Find versions when a title opens: what Play would play, looked for straight away.
         .task(id: target?.id) {
             guard prefs.flag("preloadVersions", false), let target, !target.isChannel else { return }
@@ -230,11 +231,8 @@ struct DetailView: View {
                 .edgeToEdge()
                 .focusSection()
             } else if let only = seasons.first {
-                VStack(alignment: .leading, spacing: Theme.px(10)) {
-                    Text(only.name ?? L("Episodes")).font(Theme.font(Theme.xl, .semibold))
-                    seasonPoster(only, selected: true)
-                }
-                .pagePadding()
+                seasonPicker(only)
+                    .pagePadding()
             }
             ScrollViewReader { proxy in
                 ScrollView(.horizontal) {
@@ -267,26 +265,33 @@ struct DetailView: View {
 
     private func seasonPicker(_ candidate: Item) -> some View {
         let selected = candidate.id == season?.id
+        let url = ArtURL.poster(candidate, height: Int(Self.seasonPosterSize.height * 2))
         return VStack(spacing: Theme.px(10)) {
-            Button(candidate.name ?? L("Season")) {
+            Button {
                 season = candidate
                 Task { await loadEpisodes() }
+            } label: {
+                RemoteImage(url: url)
+                    .frame(width: Self.seasonPosterSize.width, height: Self.seasonPosterSize.height)
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous)
+                            .stroke(
+                                selected ? Color.white.opacity(0.85) : Color.white.opacity(0.12),
+                                lineWidth: Theme.px(selected ? 2 : 1)
+                            )
+                    )
+                    .opacity(selected ? 1 : 0.72)
             }
-            .buttonStyle(SeasonPillStyle(selected: selected))
-            seasonPoster(candidate, selected: selected)
-        }
-    }
+            .buttonStyle(CardStyle(radius: Theme.px(10)))
+            .id(url?.absoluteString ?? candidate.id)
 
-    private func seasonPoster(_ candidate: Item, selected: Bool) -> some View {
-        RemoteImage(url: ArtURL.poster(candidate, height: Int(Self.seasonPosterSize.height * 2)))
-            .frame(width: Self.seasonPosterSize.width, height: Self.seasonPosterSize.height)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous)
-                    .stroke(selected ? Color.white.opacity(0.85) : Color.white.opacity(0.12), lineWidth: Theme.px(selected ? 2 : 1))
-            )
-            .opacity(selected ? 1 : 0.72)
-            .allowsHitTesting(false)
+            Text(candidate.name ?? L("Season"))
+                .font(Theme.font(Theme.sm, selected ? .semibold : .medium))
+                .foregroundStyle(selected ? Color.white : Theme.gray200)
+                .lineLimit(1)
+                .frame(width: Self.seasonPosterSize.width)
+        }
     }
 
     // MARK: Cast
@@ -355,62 +360,105 @@ struct DetailView: View {
 
     // MARK: Loading
 
-    private func load(forcePull: Bool = true) async {
+    private func load(forcePull: Bool = false) async {
         await loadStremio(forcePull: forcePull)
     }
 
-    private func loadStremio(forcePull: Bool = true) async {
+    private func loadStremio(forcePull: Bool = false) async {
         if session.services.installed.isEmpty {
             await session.refreshAddons()
         }
         let addons = session.services.installed
         guard !addons.isEmpty else { return }
-        // Ouverture fiche : pull forcé (cloud). Après mark local : soft, sinon race stale.
+        // Soft par défaut (cache local) ; force uniquement si demandé explicitement.
         _ = try? await session.services.library.pull(force: forcePull)
         let type = item.stremioType
         let id = item.stremioID
         guard let meta = try? await session.services.metas.meta(type: type, id: id, addons: addons) else { return }
-        let tmdb = await session.services.tmdb.enrich(stremioID: meta.tmdbLookupID, type: type)
-        var item = meta.asItem(tmdb: tmdb)
+
+        // Passe 1 — first paint : meta + library, sans attendre TMDB / saisons FR.
+        var painted = meta.asItem(tmdb: nil)
         let lib = session.services.library.item(
             matching: meta.libraryLookupIDs + [id],
             nameHint: meta.name
         )
-        if let lib {
-            var data = item.userData ?? UserData()
-            data.played = lib.state.isWatched
-            data.isFavorite = !lib.removed
-            if lib.state.timeOffset > 0 {
-                data.playbackPositionTicks = Int64(lib.state.timeOffset) * 10_000
-            }
-            if lib.state.duration > 0 {
-                data.playedPercentage = Double(lib.state.timeOffset) / Double(lib.state.duration) * 100
-            }
-            item.userData = data
-        }
-        full = item
+        applyLibraryUserData(lib, to: &painted)
+        full = painted
         similar = []
-        guard meta.type.caseInsensitiveCompare("series") == .orderedSame else {
+
+        let isSeries = meta.type.caseInsensitiveCompare("series") == .orderedSame
+        if isSeries {
+            paintSeriesShell(meta: meta, library: lib, seriesPoster: painted.tag("Primary") ?? meta.poster, seasonPosters: [:])
+            await loadEpisodesStremio(meta: meta, library: lib, applyTMDB: false)
+            focusNextEpisodeIfNeeded()
+        } else {
             seasons = []
             episodes = []
             nextUp = nil
             clearEpisodeFocusRequest()
-            return
         }
+
+        // Passe 2 — enrichissement TMDB + posters saisons / titres FR (ne bloque pas Lecture).
+        let tmdb = await session.services.tmdb.enrich(stremioID: meta.tmdbLookupID, type: type)
+        var enriched = meta.asItem(tmdb: tmdb)
+        applyLibraryUserData(lib, to: &enriched)
+        full = enriched
+
+        guard isSeries else { return }
+        // Prefer posters embarqués dans enrich (v3) ; sinon GET dédié (sans language).
+        var seasonPosters = tmdb?.seasonPosterURLs ?? [:]
+        if seasonPosters.isEmpty {
+            seasonPosters = await session.services.tmdb.seasonPosters(stremioID: meta.tmdbLookupID)
+        }
+        let seriesPoster = enriched.tag("Primary") ?? meta.poster ?? tmdb?.posterURL?.absoluteString
+        paintSeriesShell(meta: meta, library: lib, seriesPoster: seriesPoster, seasonPosters: seasonPosters)
+        await loadEpisodesStremio(meta: meta, library: lib, applyTMDB: true)
+    }
+
+    private func applyLibraryUserData(_ lib: StremioKit.LibraryItem?, to item: inout Item) {
+        guard let lib else { return }
+        var data = item.userData ?? UserData()
+        data.played = lib.state.isWatched
+        data.isFavorite = !lib.removed
+        if lib.state.timeOffset > 0 {
+            data.playbackPositionTicks = Int64(lib.state.timeOffset) * 10_000
+        }
+        if lib.state.duration > 0 {
+            data.playedPercentage = Double(lib.state.timeOffset) / Double(lib.state.duration) * 100
+        }
+        item.userData = data
+    }
+
+    private func paintSeriesShell(
+        meta: StremioMeta,
+        library: StremioKit.LibraryItem?,
+        seriesPoster: String?,
+        seasonPosters: [Int: URL]
+    ) {
         let videos = meta.sortedVideos
         let seasonNumbers = Array(Set(videos.compactMap(\.season))).sorted()
-        let seriesPoster = item.tag("Primary") ?? meta.poster ?? tmdb?.posterURL?.absoluteString
-        let seasonPosters = await session.services.tmdb.seasonPosters(stremioID: meta.tmdbLookupID)
+        // Premier épisode avec still par saison — repli distinct du poster série.
+        var episodeThumbs: [Int: String] = [:]
+        for video in videos {
+            guard let number = video.season, episodeThumbs[number] == nil,
+                  let thumb = video.thumbnail?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !thumb.isEmpty, thumb.lowercased().hasPrefix("http")
+            else { continue }
+            episodeThumbs[number] = thumb
+        }
         seasons = seasonNumbers.map { number in
             var seasonItem = Item(id: "\(meta.id):season:\(number)", name: L("Season %@", "\(number)"), type: "Season")
             seasonItem.indexNumber = number
             seasonItem.seriesId = meta.id
-            if let poster = seasonPosters[number]?.absoluteString ?? seriesPoster {
+            let tmdbPoster = seasonPosters[number]?.absoluteString
+            // Même URL que l’affiche série → pas une vraie affiche de saison ; préférer le still.
+            let distinctTMDB = tmdbPoster.flatMap { $0 != seriesPoster ? $0 : nil }
+            if let poster = distinctTMDB ?? episodeThumbs[number] ?? seriesPoster {
                 seasonItem.imageTags = ["primary": poster]
             }
             return seasonItem
         }
-        let upNext = StremioLibraryBridge.nextUpEpisode(from: meta, library: lib)
+        let upNext = StremioLibraryBridge.nextUpEpisode(from: meta, library: library)
         nextUp = upNext
         if let current = season, let refreshed = seasons.first(where: { $0.id == current.id }) {
             season = refreshed
@@ -419,8 +467,6 @@ struct DetailView: View {
                 ?? seasons.first { ($0.indexNumber ?? 0) > 0 }
                 ?? seasons.first
         }
-        await loadEpisodesStremio(meta: meta, library: lib)
-        focusNextEpisodeIfNeeded()
     }
 
     /// After finishing an episode: focus the next one's card (still, title, overview).
@@ -441,7 +487,11 @@ struct DetailView: View {
         playFocused = true
     }
 
-    private func loadEpisodesStremio(meta: StremioMeta, library: StremioKit.LibraryItem? = nil) async {
+    private func loadEpisodesStremio(
+        meta: StremioMeta,
+        library: StremioKit.LibraryItem? = nil,
+        applyTMDB: Bool = true
+    ) async {
         guard let seasonNumber = season?.indexNumber else {
             episodes = []
             return
@@ -455,6 +505,10 @@ struct DetailView: View {
             season: seasonNumber,
             library: row
         )
+        guard applyTMDB else {
+            episodes = loaded
+            return
+        }
         // Titres / synopsis FR via TMDB (Cinemeta reste en anglais).
         let fr = await session.services.tmdb.episodes(stremioID: meta.tmdbLookupID, season: seasonNumber)
         if !fr.isEmpty {
@@ -650,33 +704,6 @@ struct ItemBackdrop: View {
         .padding(.top, -Theme.topBarInset)
         .ignoresSafeArea()
         .allowsHitTesting(false)
-    }
-}
-
-/// A season's pill: white when chosen, as the web app's season pills are.
-struct SeasonPillStyle: ButtonStyle {
-    var selected: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        SeasonPill(label: configuration.label, selected: selected, pressed: configuration.isPressed)
-    }
-
-    private struct SeasonPill<Label: View>: View {
-        @Environment(\.isFocused) private var focused
-        let label: Label
-        let selected: Bool
-        let pressed: Bool
-
-        var body: some View {
-            label
-                .font(Theme.font(Theme.sm, .medium))
-                .foregroundStyle(selected ? Color.black : (focused ? Color.white : Theme.gray200))
-                .padding(.horizontal, Theme.px(14))
-                .frame(height: Theme.px(34))
-                .background(Capsule().fill(selected ? Color.white : (focused ? Color.white.opacity(0.16) : Theme.gray800)))
-                .focusRing(focused)
-                .opacity(pressed ? 0.8 : 1)
-        }
     }
 }
 

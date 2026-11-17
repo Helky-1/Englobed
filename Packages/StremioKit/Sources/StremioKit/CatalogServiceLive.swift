@@ -1,25 +1,98 @@
 import Foundation
 
-/// Memory cache for catalog JSON pages (Home / Discover). Avoids re-hitting every addon on each Home load.
+/// Memory + optional disk cache for catalog JSON pages (Home / Discover).
+/// Soft TTL serves fresh; past soft TTL still serves stale (SWR) while a refresh runs.
 private final class CatalogPageCache: @unchecked Sendable {
     static let shared = CatalogPageCache()
     private let lock = NSLock()
     private var memory: [String: (metas: [StremioMeta], at: Date)] = [:]
-    private let ttl: TimeInterval = 10 * 60
+    /// Soft: treat as fresh. Hard: still usable as stale from memory/disk.
+    private let softTTL: TimeInterval = 10 * 60
+    private let hardTTL: TimeInterval = 24 * 60 * 60
+    private let directory: URL?
 
-    func get(_ url: URL) -> [StremioMeta]? {
-        lock.withLock {
-            guard let hit = memory[url.absoluteString], Date().timeIntervalSince(hit.at) < ttl else { return nil }
-            return hit.metas
+    enum Hit {
+        case fresh([StremioMeta])
+        case stale([StremioMeta])
+    }
+
+    private struct DiskPayload: Codable {
+        var metas: [StremioMeta]
+        var at: Date
+    }
+
+    init(
+        cachesDirectory: URL? = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+    ) {
+        if let root = cachesDirectory {
+            let dir = root.appendingPathComponent("EnglobeD/catalogs", isDirectory: true)
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            directory = dir
+        } else {
+            directory = nil
         }
     }
 
+    func get(_ url: URL) -> Hit? {
+        let key = url.absoluteString
+        lock.lock()
+        defer { lock.unlock() }
+        if let hit = memory[key] {
+            let age = Date().timeIntervalSince(hit.at)
+            if age < softTTL { return .fresh(hit.metas) }
+            if age < hardTTL { return .stale(hit.metas) }
+        }
+        if let disk = loadDiskLocked(key: key) {
+            memory[key] = (disk.metas, disk.at)
+            let age = Date().timeIntervalSince(disk.at)
+            if age < softTTL { return .fresh(disk.metas) }
+            if age < hardTTL { return .stale(disk.metas) }
+        }
+        return nil
+    }
+
     func set(_ url: URL, metas: [StremioMeta]) {
-        lock.withLock { memory[url.absoluteString] = (metas, Date()) }
+        let key = url.absoluteString
+        let now = Date()
+        lock.lock()
+        memory[key] = (metas, now)
+        saveDiskLocked(key: key, metas: metas, at: now)
+        lock.unlock()
     }
 
     func clear() {
-        lock.withLock { memory.removeAll() }
+        lock.lock()
+        memory.removeAll()
+        if let directory {
+            try? FileManager.default.removeItem(at: directory)
+            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        }
+        lock.unlock()
+    }
+
+    private func diskURL(for key: String) -> URL? {
+        guard let directory else { return nil }
+        let digest = key.data(using: .utf8).map { data -> String in
+            var hash: UInt64 = 5381
+            for byte in data { hash = ((hash << 5) &+ hash) &+ UInt64(byte) }
+            return String(hash, radix: 16)
+        } ?? "unknown"
+        return directory.appendingPathComponent("\(digest).json")
+    }
+
+    private func loadDiskLocked(key: String) -> DiskPayload? {
+        guard let url = diskURL(for: key),
+              let data = try? Data(contentsOf: url),
+              let payload = try? JSONDecoder().decode(DiskPayload.self, from: data)
+        else { return nil }
+        return payload
+    }
+
+    private func saveDiskLocked(key: String, metas: [StremioMeta], at: Date) {
+        guard let url = diskURL(for: key) else { return }
+        let payload = DiskPayload(metas: metas, at: at)
+        guard let data = try? JSONEncoder().encode(payload) else { return }
+        try? data.write(to: url, options: .atomic)
     }
 }
 
@@ -147,7 +220,20 @@ public struct LiveCatalogService: CatalogService, Sendable {
     }
 
     private func fetch(url: URL) async -> [StremioMeta] {
-        if let cached = CatalogPageCache.shared.get(url) { return cached }
+        switch CatalogPageCache.shared.get(url) {
+        case .fresh(let metas):
+            return metas
+        case .stale(let metas):
+            // Stale-while-revalidate : servir tout de suite, rafraîchir en arrière-plan.
+            Task { await self.refreshNetwork(url: url) }
+            return metas
+        case nil:
+            return await refreshNetwork(url: url)
+        }
+    }
+
+    @discardableResult
+    private func refreshNetwork(url: URL) async -> [StremioMeta] {
         var request = URLRequest(url: url)
         request.timeoutInterval = timeout
         do {
@@ -168,6 +254,8 @@ public final class LiveMetaService: MetaService, @unchecked Sendable {
     private let lock = NSLock()
     private var memory: [String: (meta: StremioMeta, at: Date)] = [:]
     private let ttl: TimeInterval = 3 * 60
+    /// Parallel addon probes for series (bounded).
+    private let seriesConcurrency = 3
 
     public init(session: URLSession = .shared) {
         self.session = session
@@ -189,49 +277,23 @@ public final class LiveMetaService: MetaService, @unchecked Sendable {
         // Pour les séries, la bitfield `state.watched` est indexée sur l’ordre Cinemeta :
         // on privilégie la meta avec le plus d’épisodes (Cinemeta en tie-break), pas le 1er addon.
         let isSeries = type.caseInsensitiveCompare("series") == .orderedSame
-        var best: StremioMeta?
-        var bestScore = -1
-
-        for addon in addons where addon.manifest.supports(resource: "meta", type: type, id: id) {
-            guard let url = AddonURLBuilder.meta(base: addon.baseURL, type: type, id: id) else { continue }
-            var request = URLRequest(url: url)
-            request.timeoutInterval = 20
-            do {
-                let (data, response) = try await session.data(for: request)
-                let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-                guard (200..<300).contains(status) else { continue }
-                let meta = try JSONDecoder().decode(MetaResponse.self, from: data).meta
-                if !isSeries {
+        if !isSeries {
+            for addon in addons where addon.manifest.supports(resource: "meta", type: type, id: id) {
+                if let meta = await fetchMeta(type: type, id: id, addon: addon) {
                     lock.withLock { memory[key] = (meta, Date()) }
                     return meta
                 }
-                let videos = meta.videos ?? []
-                let videoCount = videos.count
-                let titledCount = videos.reduce(0) { partial, video in
-                    partial + ((video.title?.isEmpty == false) ? 1 : 0)
-                }
-                let cinemetaBonus = addon.baseURL.lowercased().contains("cinemeta") ? 1_000 : 0
-                // Titres comptent : évite une meta « riche » en ids vides (affichage tt…).
-                let score = videoCount * 10 + titledCount + cinemetaBonus
-                if score > bestScore {
-                    bestScore = score
-                    best = meta
-                }
-                // Cinemeta avec épisodes titrés : assez bon pour s’arrêter tôt.
-                if cinemetaBonus > 0, videoCount > 0, titledCount > 0 { break }
-            } catch {
-                continue
             }
+            throw StremioAPIError(message: "Fiche introuvable")
         }
 
-        guard var best else {
+        guard var best = await fetchBestSeriesMeta(id: id, addons: addons) else {
             throw StremioAPIError(message: "Fiche introuvable")
         }
 
         // Addon TMDB / autre préfixe : re-fetch via imdb_id pour aligner ids vidéo
         // sur la bitfield bibliothèque Stremio (presque toujours `tt…:S:E`).
-        if isSeries,
-           let imdb = best.imdbID?.trimmingCharacters(in: .whitespacesAndNewlines),
+        if let imdb = best.imdbID?.trimmingCharacters(in: .whitespacesAndNewlines),
            !imdb.isEmpty,
            imdb != best.id {
             let imdbKey = "\(type):\(imdb)"
@@ -250,34 +312,82 @@ public final class LiveMetaService: MetaService, @unchecked Sendable {
         return best
     }
 
-    /// Meta série la mieux scorée pour un id donné (sans re-entrée imdb).
+    /// Meta série la mieux scorée — probes parallèles bornés, arrêt dès Cinemeta-quality.
     private func fetchBestSeriesMeta(id: String, addons: [InstalledAddon]) async -> StremioMeta? {
-        var best: StremioMeta?
-        var bestScore = -1
-        for addon in addons where addon.manifest.supports(resource: "meta", type: "series", id: id) {
-            guard let url = AddonURLBuilder.meta(base: addon.baseURL, type: "series", id: id) else { continue }
-            var request = URLRequest(url: url)
-            request.timeoutInterval = 20
-            do {
-                let (data, response) = try await session.data(for: request)
-                let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-                guard (200..<300).contains(status) else { continue }
-                let meta = try JSONDecoder().decode(MetaResponse.self, from: data).meta
-                let videos = meta.videos ?? []
-                let titledCount = videos.reduce(0) { partial, video in
-                    partial + ((video.title?.isEmpty == false) ? 1 : 0)
+        let candidates = addons.filter { $0.manifest.supports(resource: "meta", type: "series", id: id) }
+        guard !candidates.isEmpty else { return nil }
+
+        // Cinemeta d’abord dans l’ordre pour un early-stop probable.
+        let ordered = candidates.sorted { a, b in
+            let ac = a.baseURL.lowercased().contains("cinemeta")
+            let bc = b.baseURL.lowercased().contains("cinemeta")
+            if ac != bc { return ac && !bc }
+            return false
+        }
+
+        return await withTaskGroup(of: (Int, StremioMeta, Int)?.self) { group in
+            var best: StremioMeta?
+            var bestScore = -1
+            var nextIndex = 0
+            let cap = min(seriesConcurrency, ordered.count)
+
+            func enqueue(_ index: Int) {
+                guard index < ordered.count else { return }
+                let addon = ordered[index]
+                group.addTask {
+                    guard let meta = await self.fetchMeta(type: "series", id: id, addon: addon) else { return nil }
+                    let videos = meta.videos ?? []
+                    let titledCount = videos.reduce(0) { partial, video in
+                        partial + ((video.title?.isEmpty == false) ? 1 : 0)
+                    }
+                    let cinemetaBonus = addon.baseURL.lowercased().contains("cinemeta") ? 1_000 : 0
+                    let score = videos.count * 10 + titledCount + cinemetaBonus
+                    return (index, meta, score)
                 }
-                let cinemetaBonus = addon.baseURL.lowercased().contains("cinemeta") ? 1_000 : 0
-                let score = videos.count * 10 + titledCount + cinemetaBonus
+            }
+
+            for i in 0..<cap {
+                enqueue(i)
+                nextIndex = i + 1
+            }
+
+            for await result in group {
+                guard let (_, meta, score) = result else {
+                    if nextIndex < ordered.count {
+                        enqueue(nextIndex)
+                        nextIndex += 1
+                    }
+                    continue
+                }
                 if score > bestScore {
                     bestScore = score
                     best = meta
                 }
-                if cinemetaBonus > 0, !videos.isEmpty, titledCount > 0 { break }
-            } catch {
-                continue
+                // Cinemeta avec épisodes titrés : assez bon — cancel le reste.
+                if score >= 1_000, (meta.videos ?? []).contains(where: { $0.title?.isEmpty == false }) {
+                    group.cancelAll()
+                    break
+                }
+                if nextIndex < ordered.count {
+                    enqueue(nextIndex)
+                    nextIndex += 1
+                }
             }
+            return best
         }
-        return best
+    }
+
+    private func fetchMeta(type: String, id: String, addon: InstalledAddon) async -> StremioMeta? {
+        guard let url = AddonURLBuilder.meta(base: addon.baseURL, type: type, id: id) else { return nil }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 20
+        do {
+            let (data, response) = try await session.data(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            guard (200..<300).contains(status) else { return nil }
+            return try JSONDecoder().decode(MetaResponse.self, from: data).meta
+        } catch {
+            return nil
+        }
     }
 }

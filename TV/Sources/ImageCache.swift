@@ -69,7 +69,7 @@ struct CachedImage<Content: View>: View {
 
 /// In-memory decoded bitmaps for posters / stills. URLSession still hits HTTP cache; this avoids
 /// re-decoding and the gray AsyncImage placeholder flash when rows remount.
-@MainActor
+/// Network + `UIImage(data:)` run off the main actor; only cache publish hops to MainActor.
 enum ImageMemoryCache {
     private static let cache: NSCache<NSURL, UIImage> = {
         let cache = NSCache<NSURL, UIImage>()
@@ -89,10 +89,12 @@ enum ImageMemoryCache {
         return URLSession(configuration: config)
     }()
 
+    /// NSCache is thread-safe; safe to read from any actor for sync SwiftUI hits.
     static func image(for url: URL) -> UIImage? {
         cache.object(forKey: url as NSURL)
     }
 
+    @MainActor
     static func store(_ image: UIImage, for url: URL) {
         let cost = image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0
         cache.setObject(image, forKey: url as NSURL, cost: cost)
@@ -101,29 +103,35 @@ enum ImageMemoryCache {
 
     static func load(_ url: URL) async -> UIImage? {
         if let cached = image(for: url) { return cached }
-        do {
-            let (data, response) = try await session.data(from: url)
-            let status = (response as? HTTPURLResponse)?.statusCode ?? 200
-            guard (200..<300).contains(status), let image = UIImage(data: data) else { return nil }
-            store(image, for: url)
-            return image
-        } catch {
-            return nil
-        }
+        let decoded: UIImage? = await Task.detached(priority: .userInitiated) {
+            do {
+                let (data, response) = try await session.data(from: url)
+                let status = (response as? HTTPURLResponse)?.statusCode ?? 200
+                guard (200..<300).contains(status) else { return nil }
+                return UIImage(data: data)
+            } catch {
+                return nil
+            }
+        }.value
+        guard let decoded else { return nil }
+        if let raced = image(for: url) { return raced }
+        await store(decoded, for: url)
+        return decoded
     }
 
     /// Prefetch borné (viewport IPTV) — ignore les hits mémoire ; concurrence limitée.
+    /// Decode reste hors MainActor via `load`.
     static func prefetch(_ urls: [URL], maxConcurrent: Int = 4) {
         let pending = urls.filter { image(for: $0) == nil }
         guard !pending.isEmpty else { return }
         let cap = max(1, min(maxConcurrent, pending.count))
-        Task { @MainActor in
+        Task {
             await withTaskGroup(of: Void.self) { group in
                 for (offset, url) in pending.enumerated() {
                     if offset >= cap {
                         _ = await group.next()
                     }
-                    group.addTask { @MainActor in
+                    group.addTask {
                         _ = await load(url)
                     }
                 }
@@ -132,6 +140,7 @@ enum ImageMemoryCache {
         }
     }
 
+    @MainActor
     static func clear() {
         cache.removeAllObjects()
     }

@@ -145,6 +145,24 @@ final class IPTVStore: ObservableObject {
         loadProgress = IPTVLoadProgress(finished: 0, total: total, currentName: nil)
 
         let task = Task { @MainActor in
+            // First paint : snapshot disque (sans EPG) avant d’attendre le réseau.
+            if !runForce {
+                let annotate = providers.count > 1
+                for provider in providers {
+                    if services[provider.id] == nil {
+                        services[provider.id] = IPTVCatalogService(credentials: provider.credentials)
+                    }
+                    if let warm = await services[provider.id]!.hydrateFromDisk() {
+                        let namespaced = warm.namespaced(
+                            forProvider: provider.id,
+                            displayName: provider.name,
+                            annotateCategories: annotate
+                        )
+                        applyProviderSnapshot(provider: provider, snapshot: namespaced, resetBarrier: false)
+                    }
+                }
+            }
+
             await withTaskGroup(of: ProviderLoadResult.self) { group in
                 for provider in providers {
                     if services[provider.id] == nil || runForce {

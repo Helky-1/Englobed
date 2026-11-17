@@ -126,6 +126,7 @@ public actor IPTVCatalogService {
     private let xtream: XtreamClient?
     private let playlist: PlaylistLoader
     private let diskCache: IPTVEPGDiskCache
+    private let catalogDiskCache: IPTVCatalogDiskCache
     private var epgPolicy = IPTVEPGCachePolicy()
     private var cached: IPTVCatalogSnapshot?
     private var epgTask: Task<Data?, Never>?
@@ -147,7 +148,8 @@ public actor IPTVCatalogService {
         rateLimiter: IPTVHostRateLimiter = IPTVHostRateLimiter(),
         breaker: IPTVCircuitBreaker = IPTVCircuitBreaker(),
         epgGate: IPTVEPGFetchGate = IPTVEPGFetchGate(maxConcurrent: 1),
-        diskCache: IPTVEPGDiskCache? = nil
+        diskCache: IPTVEPGDiskCache? = nil,
+        catalogDiskCache: IPTVCatalogDiskCache? = nil
     ) {
         self.credentials = credentials
         self.session = session
@@ -155,6 +157,7 @@ public actor IPTVCatalogService {
         self.breaker = breaker
         self.epgGate = epgGate
         self.diskCache = diskCache ?? IPTVEPGDiskCache(credentials: credentials)
+        self.catalogDiskCache = catalogDiskCache ?? IPTVCatalogDiskCache(credentials: credentials)
         self.xtream = credentials.kind == .xtream
             ? XtreamClient(
                 credentials: credentials,
@@ -166,22 +169,41 @@ public actor IPTVCatalogService {
         self.playlist = PlaylistLoader(session: session, rateLimiter: rateLimiter, breaker: breaker)
     }
 
+    /// Snapshot disque (sans EPG) pour first paint UI — n’écrit pas `cached` (le réseau peut suivre).
+    public func hydrateFromDisk() -> IPTVCatalogSnapshot? {
+        if let cached { return cached }
+        return catalogDiskCache.loadIfFresh()
+    }
+
     public func load(force: Bool = false) async throws -> IPTVCatalogSnapshot {
         if !force, let cached { return cached }
         if force {
             clearEPGMemoryAndDisk()
+            catalogDiskCache.clear()
         }
-        switch credentials.kind {
-        case .xtream:
-            // Pas d’EPG mondial au démarrage — uniquement catégories / chaînes.
-            let snapshot = try await loadXtream()
+        do {
+            let snapshot: IPTVCatalogSnapshot
+            switch credentials.kind {
+            case .xtream:
+                // Pas d’EPG mondial au démarrage — uniquement catégories / chaînes.
+                snapshot = try await loadXtream()
+            case .m3u:
+                // Idem M3U : catalogue seul ; EPG via prefetch / refresh borné.
+                snapshot = try await loadM3U()
+            }
             cached = snapshot
+            // Persiste sans EPG (tranche EPG ailleurs).
+            var forDisk = snapshot
+            forDisk.epgByChannel = [:]
+            catalogDiskCache.save(forDisk)
             return snapshot
-        case .m3u:
-            // Idem M3U : catalogue seul ; EPG via prefetch / refresh borné.
-            let snapshot = try await loadM3U()
-            cached = snapshot
-            return snapshot
+        } catch {
+            if let cached { return cached }
+            if let disk = catalogDiskCache.loadIfFresh() {
+                cached = disk
+                return disk
+            }
+            throw error
         }
     }
 

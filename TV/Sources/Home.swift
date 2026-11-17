@@ -282,7 +282,11 @@ struct HomeView: View {
         if stampCatalogs { stampLibraryBadges() }
         if !resumeQuick.isEmpty { home.loading = false }
 
-        async let enrichedResume = StremioLibraryBridge.enrichContinueItems(resumeSeed, session: session)
+        async let enrichedResume = StremioLibraryBridge.enrichContinueItems(
+            resumeSeed,
+            session: session,
+            previous: home.resume
+        )
         async let nextUpItems = StremioLibraryBridge.buildNextUp(
             library: session.services.library,
             session: session
@@ -432,8 +436,11 @@ struct WideRow<Action: View>: View {
             .focusSection()
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: Theme.px(16)) {
-                    ForEach(items) { item in
+                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                         WideCard(item: item, upcoming: upcoming, seriesArtwork: seriesArtwork) { play(item) }
+                            .onAppear {
+                                PosterPrefetch.near(items: items, around: index, wide: true)
+                            }
                     }
                 }
                 .pagePadding()

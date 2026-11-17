@@ -10,6 +10,25 @@ enum CardPreviewTiming {
     static let trailer: Duration = .milliseconds(1500)
 }
 
+/// Un seul resolve YouTube / AVPlayer actif à la fois — annule le précédent au blur / autre focus.
+@MainActor
+enum CardPreviewTrailerGate {
+    private static var generation: UInt64 = 0
+
+    static func begin() -> UInt64 {
+        generation &+= 1
+        return generation
+    }
+
+    static func isCurrent(_ token: UInt64) -> Bool {
+        token == generation
+    }
+
+    static func cancel() {
+        generation &+= 1
+    }
+}
+
 /// The opened card: the backdrop with the logo or title and the year, rating and genres over it,
 /// then the trailer over all of it once it plays.
 struct CardPreview: View {
@@ -20,11 +39,13 @@ struct CardPreview: View {
 
     @State private var player: AVPlayer?
     @State private var playing = false
+    @State private var trailerToken: UInt64 = 0
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            RemoteImage(url: ArtURL.backdrop(item, height: Int(size.height * 2))
-                        ?? ArtURL.still(item, height: Int(size.height * 2)))
+            // Backdrop à hauteur réelle (pas 2×) — moins de decode / mémoire au focus.
+            RemoteImage(url: ArtURL.backdrop(item, height: Int(size.height))
+                        ?? ArtURL.still(item, height: Int(size.height)))
                 .frame(width: size.width, height: size.height)
             LinearGradient(colors: [.black.opacity(0.85), .clear], startPoint: .bottom, endPoint: .center)
             VStack(alignment: .leading, spacing: Theme.px(4)) {
@@ -43,26 +64,31 @@ struct CardPreview: View {
         .frame(width: size.width, height: size.height)
         .task(id: item.id) { await startTrailer() }
         .onDisappear {
+            CardPreviewTrailerGate.cancel()
             player?.pause()
             player = nil
+            playing = false
         }
     }
 
     /// The title's first trailer, after a moment, muted unless Trailer sound is on.
     private func startTrailer() async {
         guard prefs.cardTrailers else { return }
+        let token = CardPreviewTrailerGate.begin()
+        trailerToken = token
         try? await Task.sleep(for: CardPreviewTiming.trailer)
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, CardPreviewTrailerGate.isCurrent(token) else { return }
         guard let url = await trailerURL(item.remoteTrailers ?? []) else { return }
+        guard CardPreviewTrailerGate.isCurrent(token) else { return }
         let next = AVPlayer(url: url)
         next.isMuted = !prefs.trailerSound
         next.play()
         player = next
         // Shown once frames are coming, so the artwork doesn't blink to black first.
-        while !Task.isCancelled, next.timeControlStatus != .playing {
+        while !Task.isCancelled, CardPreviewTrailerGate.isCurrent(token), next.timeControlStatus != .playing {
             try? await Task.sleep(for: .milliseconds(150))
         }
-        if !Task.isCancelled { playing = true }
+        if !Task.isCancelled, CardPreviewTrailerGate.isCurrent(token) { playing = true }
     }
 
     private func trailerURL(_ trailers: [RemoteTrailer]) async -> URL? {

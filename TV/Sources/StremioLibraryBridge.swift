@@ -200,6 +200,9 @@ enum StremioLibraryBridge {
                 item.parentIndexNumber = se
             }
         }
+        if let poster = library.poster, !poster.isEmpty {
+            item.imageTags = ["primary": poster]
+        }
         applyLibraryState(library, to: &item, sharedId: library.state.video_id ?? library._id)
         return item
     }
@@ -262,15 +265,18 @@ enum StremioLibraryBridge {
     }
 
     /// Enrichit Reprendre la lecture : backdrop / logo série (cartes Logo & Artwork).
+    /// `previous` = snapshot Home déjà enrichi — skip meta/TMDB si art + titre déjà bons.
     @MainActor
     static func enrichContinueItems(
         _ libraries: [LibraryItem],
         session: Session,
-        concurrency: Int = 4
+        concurrency: Int = 4,
+        previous: [Item] = []
     ) async -> [Item] {
         guard !libraries.isEmpty else { return [] }
         let addons = session.services.installed
         let limit = max(1, concurrency)
+        let previousByID = Dictionary(previous.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
         var items = Array(repeating: Item?.none, count: libraries.count)
 
         var index = 0
@@ -281,7 +287,12 @@ enum StremioLibraryBridge {
             await withTaskGroup(of: (Int, Item).self) { group in
                 for (offset, library) in batch.enumerated() {
                     group.addTask { @MainActor in
-                        let item = await enrichContinueItem(library, session: session, addons: addons)
+                        let item = await enrichContinueItem(
+                            library,
+                            session: session,
+                            addons: addons,
+                            previous: previousByID[library.state.video_id ?? library._id]
+                        )
                         return (base + offset, item)
                     }
                 }
@@ -298,9 +309,17 @@ enum StremioLibraryBridge {
     private static func enrichContinueItem(
         _ library: LibraryItem,
         session: Session,
-        addons: [InstalledAddon]
+        addons: [InstalledAddon],
+        previous: Item? = nil
     ) async -> Item {
         var item = asContinueItem(library)
+        // Réutilise l’art du snapshot Home si déjà affichable (évite re-meta à chaque retour).
+        if let previous, Self.hasDisplayArt(previous), !isWeakName(previous.name, id: library._id) {
+            item.imageTags = previous.imageTags ?? item.imageTags
+            item.backdropImageTags = previous.backdropImageTags ?? item.backdropImageTags
+            if let name = previous.name, !name.isEmpty { item.name = name }
+            return item
+        }
         if library.type == "series" {
             let meta = addons.isEmpty
                 ? nil
@@ -333,6 +352,12 @@ enum StremioLibraryBridge {
             }
         }
         return item
+    }
+
+    private static func hasDisplayArt(_ item: Item) -> Bool {
+        item.tag("Primary") != nil
+            || item.tag("Logo") != nil
+            || !(item.backdropImageTags?.isEmpty ?? true)
     }
 
     /// Affiche film / série (pas l’épisode en cours) pour la bibliothèque / favoris.
@@ -385,49 +410,65 @@ enum StremioLibraryBridge {
     }
 
     /// Enrichit les cartes bibliothèque (titre + poster) et soigne le cache local si besoin.
+    /// Heal en batches parallèles (comme Continue / Next Up) — skip si art + titre OK.
     @MainActor
     static func enrichBoard(
         _ libraries: [LibraryItem],
-        session: Session
+        session: Session,
+        concurrency: Int = 4
     ) async -> [Item] {
         let addons = session.services.installed
         var healed: [LibraryItem] = []
-        var items: [Item] = []
-        items.reserveCapacity(libraries.count)
+        var items = Array(repeating: Item?.none, count: libraries.count)
+        let limit = max(1, concurrency)
+        var index = 0
 
-        for library in libraries {
-            guard needsDisplayHeal(library) else {
-                items.append(asBoardItem(library))
-                continue
+        while index < libraries.count {
+            let end = min(index + limit, libraries.count)
+            let batch = Array(libraries[index..<end])
+            let base = index
+            await withTaskGroup(of: (Int, Item, LibraryItem?).self) { group in
+                for (offset, library) in batch.enumerated() {
+                    group.addTask { @MainActor in
+                        guard needsDisplayHeal(library) else {
+                            return (base + offset, asBoardItem(library), nil)
+                        }
+                        let meta = addons.isEmpty
+                            ? nil
+                            : try? await session.services.metas.meta(
+                                type: library.type, id: library._id, addons: addons
+                            )
+                        let tmdb = await session.services.tmdb.enrich(
+                            stremioID: library._id, type: library.type
+                        )
+                        let item = asBoardItem(library, meta: meta, tmdb: tmdb)
+                        var updated = library
+                        if let name = item.name, !isWeakName(name, id: library._id) {
+                            updated.name = name
+                        }
+                        if let poster = item.tag("Primary"), !poster.isEmpty {
+                            updated.poster = poster
+                        }
+                        var heal: LibraryItem?
+                        if updated.name != library.name || updated.poster != library.poster {
+                            updated._mtime = FlexibleDate(Date())
+                            heal = updated
+                        }
+                        return (base + offset, item, heal)
+                    }
+                }
+                for await (at, item, heal) in group {
+                    items[at] = item
+                    if let heal { healed.append(heal) }
+                }
             }
-            let meta = addons.isEmpty
-                ? nil
-                : try? await session.services.metas.meta(
-                    type: library.type, id: library._id, addons: addons
-                )
-            let tmdb = await session.services.tmdb.enrich(
-                stremioID: library._id, type: library.type
-            )
-            let item = asBoardItem(library, meta: meta, tmdb: tmdb)
-            items.append(item)
-
-            var updated = library
-            if let name = item.name, !isWeakName(name, id: library._id) {
-                updated.name = name
-            }
-            if let poster = item.tag("Primary"), !poster.isEmpty {
-                updated.poster = poster
-            }
-            if updated.name != library.name || updated.poster != library.poster {
-                updated._mtime = FlexibleDate(Date())
-                healed.append(updated)
-            }
+            index = end
         }
 
         if !healed.isEmpty {
             try? await session.services.library.push(healed)
         }
-        return items
+        return items.compactMap { $0 }
     }
 
     /// Épisodes et films de la bibliothèque dont la date de sortie tombe entre `from` et `until`

@@ -87,9 +87,16 @@ struct ItemRow: View {
                 .pagePadding()
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: Theme.px(16)) {
-                    ForEach(row.items) { item in
+                    ForEach(Array(row.items.enumerated()), id: \.element.id) { index, item in
                         // Posters in a row open into a preview; a grid's would push its columns out.
                         PosterLink(item: item, wide: row.wide, previews: !row.wide)
+                            .onAppear {
+                                PosterPrefetch.near(
+                                    items: row.items,
+                                    around: index,
+                                    wide: row.wide
+                                )
+                            }
                     }
                     if let catalog = row.catalog {
                         SeeAllCatalogCard(catalog: catalog, wide: row.wide)
@@ -342,13 +349,33 @@ struct PosterGrid: View {
             alignment: .leading,
             spacing: Theme.px(28)
         ) {
-            ForEach(items) { item in
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                 PosterLink(item: item)
-                    .onAppear { if item.id == items.last?.id { onLast?() } }
+                    .onAppear {
+                        PosterPrefetch.near(items: items, around: index, wide: false)
+                        if item.id == items.last?.id { onLast?() }
+                    }
             }
         }
         .pagePadding()
         .padding(.vertical, Theme.px(16))
+    }
+}
+
+/// Prefetch posters voisins (viewport) — même idée que logos IPTV.
+enum PosterPrefetch {
+    static func near(items: [Item], around index: Int, wide: Bool, window: Int = 4) {
+        guard !items.isEmpty, index >= 0, index < items.count else { return }
+        let lo = max(0, index - 1)
+        let hi = min(items.count, index + window + 1)
+        let height = wide ? 360 : 504
+        let urls = items[lo..<hi].compactMap { item -> URL? in
+            if wide {
+                return ArtURL.still(item, height: height) ?? ArtURL.backdrop(item, height: height)
+            }
+            return ArtURL.poster(item, height: height)
+        }
+        ImageMemoryCache.prefetch(urls, maxConcurrent: 4)
     }
 }
 
