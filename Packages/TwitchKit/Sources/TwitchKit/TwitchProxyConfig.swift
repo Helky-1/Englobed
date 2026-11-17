@@ -153,7 +153,8 @@ public enum TwitchProxyConfig {
 
     public static func ensuringPlaylistQueryItems(_ url: URL) -> URL? {
         var comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
-        comps?.queryItems = playlistQueryItems(existing: comps?.queryItems)
+        let existing = comps?.queryItems
+        comps?.queryItems = playlistQueryItems(existing: existing)
         return comps?.url
     }
 }
