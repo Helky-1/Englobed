@@ -10,10 +10,8 @@ import Testing
     #expect(spaced?.absoluteString.contains("logo") == true)
     #expect(spaced?.scheme == "http")
     #expect(IPTVLogoURL.resolve("//cdn.example/a.png")?.absoluteString == "http://cdn.example/a.png")
-    #expect(
-        IPTVLogoURL.resolve("//cdn.example/a.png", relativeTo: URL(string: "https://x")!)
-            ?.scheme == "https"
-    )
+    let httpsRelative = IPTVLogoURL.resolve("//cdn.example/a.png", relativeTo: URL(string: "https://x")!)
+    #expect(httpsRelative?.scheme == "https")
     #expect(IPTVLogoURL.resolve("\"http://cdn.example/q.png\"")?.host == "cdn.example")
     #expect(IPTVLogoURL.resolve("cdn.example.com/logos/tf1.png")?.host == "cdn.example.com")
     #expect(IPTVLogoURL.resolve("") == nil)
