@@ -1,5 +1,6 @@
 import StremioKit
 import SwiftUI
+import TwitchKit
 
 /// The places the rail leads to (EnglobeD : Home, Discover, Twitch, Search, Calendar, Live TV, Settings).
 enum Place: String, CaseIterable, Identifiable {
@@ -59,6 +60,7 @@ struct MainView: View {
     /// The whole screen, rail and page, which focus is re-picked within after a rail choice.
     @Namespace private var shellScope
     @Environment(\.resetFocus) private var resetFocus
+    @Environment(\.scenePhase) private var scenePhase
     /// Briefly true after a rail choice, so focus leaves the rail for the page; and at launch,
     /// so the app opens with the rail shut and focus on Home.
     @State private var railLocked = true
@@ -127,6 +129,13 @@ struct MainView: View {
             .mask { pageEdge }
             .onChange(of: place) { _, new in
                 mountedPlaces.insert(new)
+                if new == .twitch {
+                    NotificationCenter.default.post(name: .twitchBrowseBecameVisible, object: nil)
+                }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active, place == .twitch else { return }
+                NotificationCenter.default.post(name: .twitchBrowseBecameVisible, object: nil)
             }
 
             if top {

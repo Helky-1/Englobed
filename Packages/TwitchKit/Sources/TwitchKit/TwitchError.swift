@@ -31,4 +31,6 @@ public enum TwitchError: Error, LocalizedError, Sendable, Equatable {
 public extension Notification.Name {
     static let twitchNeedsReauthentication = Notification.Name("englobed.twitchNeedsReauthentication")
     static let twitchAccessTokenDidRefresh = Notification.Name("englobed.twitchAccessTokenDidRefresh")
+    /// Shell : page Twitch redevient visible (rail / retour foreground).
+    static let twitchBrowseBecameVisible = Notification.Name("englobed.twitchBrowseBecameVisible")
 }

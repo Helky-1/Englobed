@@ -5,6 +5,9 @@ import TwitchKit
 struct TwitchLiveView: View {
     @Environment(\.playItem) private var playItem
 
+    /// Soft refresh au retour rail / foreground — évite un Helix à chaque aller-retour.
+    private static let staleInterval: TimeInterval = 60
+
     @State private var following: [Item] = []
     @State private var recommended: [Item] = []
     @State private var trending: [Item] = []
@@ -17,6 +20,7 @@ struct TwitchLiveView: View {
     @State private var showLink = false
     @State private var reloadToken = 0
     @State private var linked = false
+    @State private var lastLoadedAt: Date?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(16)) {
@@ -34,6 +38,9 @@ struct TwitchLiveView: View {
             needsReauth = false
             linked = true
             reloadToken &+= 1
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .twitchBrowseBecameVisible)) { _ in
+            refreshIfStale()
         }
         .fullScreenCover(isPresented: $showLink) {
             ZStack {
@@ -54,6 +61,15 @@ struct TwitchLiveView: View {
             }
             .presentationBackground(.clear)
         }
+    }
+
+    /// Soft reload si le browse a déjà chargé une fois et que le TTL est dépassé.
+    private func refreshIfStale() {
+        guard lastLoadedAt != nil else { return }
+        guard !loading else { return }
+        guard linked, !needsReauth else { return }
+        if let lastLoadedAt, Date().timeIntervalSince(lastLoadedAt) < Self.staleInterval { return }
+        reloadToken &+= 1
     }
 
     @ViewBuilder
@@ -203,7 +219,10 @@ struct TwitchLiveView: View {
         guard linked, !needsReauth else { return }
         loading = true
         error = nil
-        defer { loading = false }
+        defer {
+            loading = false
+            lastLoadedAt = Date()
+        }
         do {
             async let followingLive = TwitchService.shared.followingLive(limit: 100)
             async let trendingLive = TwitchService.shared.trending(limit: 40)
