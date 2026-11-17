@@ -72,6 +72,8 @@ public struct TMDBEpisodeDisplay: Hashable, Sendable, Codable {
 public protocol TMDBService: Sendable {
     func enrich(stremioID: String, type: String) async -> TMDBDisplay?
     func episodes(stremioID: String, season: Int) async -> [TMDBEpisodeDisplay]
+    /// Posters de saison TMDB (`season_number` → URL). Absent si pas de `poster_path`.
+    func seasonPosters(stremioID: String) async -> [Int: URL]
 }
 
 public final class LiveTMDBService: TMDBService, @unchecked Sendable {
@@ -84,6 +86,7 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
     private let lock = NSLock()
     private var memory: [String: TMDBDisplay] = [:]
     private var episodeMemory: [String: [TMDBEpisodeDisplay]] = [:]
+    private var seasonPosterMemory: [String: [Int: URL]] = [:]
     private let diskDir: URL?
 
     public init(
@@ -229,6 +232,34 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
         }
     }
 
+    public func seasonPosters(stremioID: String) async -> [Int: URL] {
+        let cacheKey = stremioID.lowercased()
+        if let hit = lock.withLock({ seasonPosterMemory[cacheKey] }) { return hit }
+        guard let display = await enrich(stremioID: stremioID, type: "series"),
+              let tmdbID = display.tmdbID,
+              let token = tokenProvider(), !token.isEmpty
+        else { return [:] }
+
+        do {
+            let detail: TVDetail = try await get(
+                path: "/3/tv/\(tmdbID)",
+                query: ["language": Self.language],
+                token: token
+            )
+            var map: [Int: URL] = [:]
+            for season in detail.seasons ?? [] {
+                guard let number = season.season_number,
+                      let url = Self.imageURL(season.poster_path, size: "w500")
+                else { continue }
+                map[number] = url
+            }
+            lock.withLock { seasonPosterMemory[cacheKey] = map }
+            return map
+        } catch {
+            return [:]
+        }
+    }
+
     /// `tt…` only — kitsu/mal/etc. are skipped (annexe C).
     public static func imdbID(from stremioID: String) -> String? {
         let root = stremioID.split(separator: ":").first.map(String.init) ?? stremioID
@@ -347,9 +378,16 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
         var episode_run_time: [Int]?
         var genres: [Genre]?
         var vote_average: Double?
+        var seasons: [TVSeason]?
+    }
+
+    private struct TVSeason: Decodable {
+        var season_number: Int?
+        var poster_path: String?
     }
 
     private struct SeasonDetail: Decodable {
+        var poster_path: String?
         var episodes: [SeasonEpisode]?
     }
 

@@ -213,17 +213,15 @@ struct DetailView: View {
 
     // MARK: Seasons and episodes
 
+    private static let seasonPosterSize = CGSize(width: Theme.px(112), height: Theme.px(168))
+
     @ViewBuilder private var seasonsSection: some View {
         VStack(alignment: .leading, spacing: Theme.px(16)) {
             if seasons.count > 1 {
                 ScrollView(.horizontal) {
-                    HStack(spacing: Theme.px(8)) {
+                    HStack(alignment: .top, spacing: Theme.px(12)) {
                         ForEach(seasons) { candidate in
-                            Button(candidate.name ?? L("Season")) {
-                                season = candidate
-                                Task { await loadEpisodes() }
-                            }
-                            .buttonStyle(SeasonPillStyle(selected: candidate.id == season?.id))
+                            seasonPicker(candidate)
                         }
                     }
                     .pagePadding()
@@ -232,7 +230,11 @@ struct DetailView: View {
                 .edgeToEdge()
                 .focusSection()
             } else if let only = seasons.first {
-                Text(only.name ?? L("Episodes")).font(Theme.font(Theme.xl, .semibold))
+                VStack(alignment: .leading, spacing: Theme.px(10)) {
+                    Text(only.name ?? L("Episodes")).font(Theme.font(Theme.xl, .semibold))
+                    seasonPoster(only, selected: true)
+                }
+                .pagePadding()
             }
             ScrollViewReader { proxy in
                 ScrollView(.horizontal) {
@@ -261,6 +263,30 @@ struct DetailView: View {
                 }
             }
         }
+    }
+
+    private func seasonPicker(_ candidate: Item) -> some View {
+        let selected = candidate.id == season?.id
+        return VStack(spacing: Theme.px(10)) {
+            Button(candidate.name ?? L("Season")) {
+                season = candidate
+                Task { await loadEpisodes() }
+            }
+            .buttonStyle(SeasonPillStyle(selected: selected))
+            seasonPoster(candidate, selected: selected)
+        }
+    }
+
+    private func seasonPoster(_ candidate: Item, selected: Bool) -> some View {
+        RemoteImage(url: ArtURL.poster(candidate, height: Int(Self.seasonPosterSize.height * 2)))
+            .frame(width: Self.seasonPosterSize.width, height: Self.seasonPosterSize.height)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous)
+                    .stroke(selected ? Color.white.opacity(0.85) : Color.white.opacity(0.12), lineWidth: Theme.px(selected ? 2 : 1))
+            )
+            .opacity(selected ? 1 : 0.72)
+            .allowsHitTesting(false)
     }
 
     // MARK: Cast
@@ -373,15 +399,22 @@ struct DetailView: View {
         }
         let videos = meta.sortedVideos
         let seasonNumbers = Array(Set(videos.compactMap(\.season))).sorted()
+        let seriesPoster = item.tag("Primary") ?? meta.poster ?? tmdb?.posterURL?.absoluteString
+        let seasonPosters = await session.services.tmdb.seasonPosters(stremioID: meta.tmdbLookupID)
         seasons = seasonNumbers.map { number in
             var seasonItem = Item(id: "\(meta.id):season:\(number)", name: L("Season %@", "\(number)"), type: "Season")
             seasonItem.indexNumber = number
             seasonItem.seriesId = meta.id
+            if let poster = seasonPosters[number]?.absoluteString ?? seriesPoster {
+                seasonItem.imageTags = ["primary": poster]
+            }
             return seasonItem
         }
         let upNext = StremioLibraryBridge.nextUpEpisode(from: meta, library: lib)
         nextUp = upNext
-        if season == nil || !seasons.contains(where: { $0.id == season?.id }) {
+        if let current = season, let refreshed = seasons.first(where: { $0.id == current.id }) {
+            season = refreshed
+        } else {
             season = seasons.first { $0.indexNumber == upNext?.parentIndexNumber }
                 ?? seasons.first { ($0.indexNumber ?? 0) > 0 }
                 ?? seasons.first
