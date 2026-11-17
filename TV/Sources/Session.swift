@@ -51,6 +51,8 @@ final class Session: ObservableObject {
         asking = false
         AppLog.info("session", "signed in to Stremio")
         Task {
+            // Nouvel import : ne pas réutiliser un cache bibliothèque d’une session précédente.
+            services.library.clear()
             await services.refreshAddons(authKey: authKey)
             _ = try? await services.library.pull(force: true)
         }
@@ -63,6 +65,7 @@ final class Session: ObservableObject {
         services.clearAddons()
         services.metas.clearCache()
         services.catalogs.clearCache()
+        services.library.clear()
         Keychain.delete(Keys.authKey)
         defaults.removeObject(forKey: Keys.email)
         defaults.removeObject(forKey: "stremio.userId")

@@ -55,6 +55,23 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
         lock.withLock { local[id] }
     }
 
+    /// Vide le cache mémoire + disque (logout / nouvel import de compte).
+    public func clear() {
+        lock.withLock {
+            local.removeAll()
+            lastFullPull = nil
+            inFlightPull?.cancel()
+            inFlightPull = nil
+            for task in debounceTasks.values { task.cancel() }
+            debounceTasks.removeAll()
+            diskDirty = false
+            lastDiskSave = nil
+        }
+        if let cacheURL {
+            try? FileManager.default.removeItem(at: cacheURL)
+        }
+    }
+
     public func pull(force: Bool) async throws -> [LibraryItem] {
         if !force {
             let last = lock.withLock { lastFullPull }
@@ -188,9 +205,19 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
                         local[item._id] = item
                     }
                 case .pushLocal:
-                    if let localItem = local[remoteItem._id] { toPush.append(localItem) }
+                    // Absorber `watched` remote avant push — sinon on écrase les coches Stremio.
+                    if var localItem = local[remoteItem._id] {
+                        localItem = LibraryMerge.absorbRemoteWatched(local: localItem, remote: remoteItem)
+                        local[localItem._id] = localItem
+                        toPush.append(localItem)
+                    }
                 case .keepLocal:
-                    break
+                    if var localItem = local[remoteItem._id] {
+                        let healed = LibraryMerge.absorbRemoteWatched(local: localItem, remote: remoteItem)
+                        if healed.state.watched != localItem.state.watched {
+                            local[healed._id] = healed
+                        }
+                    }
                 }
             }
             lastFullPull = Date()

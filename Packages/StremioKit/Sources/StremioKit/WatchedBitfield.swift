@@ -96,13 +96,13 @@ public enum WatchedBitfield {
     }
 
     /// Réaligne sur la liste d'épisodes actuelle (offset Stremio `construct_with_videos`).
-    /// Si l'ancre est introuvable → champ vide.
+    /// Si l'ancre est introuvable → essaie un match saison/épisode ; sinon tout à false.
     public static func realign(parsed: Parsed?, episodeIDs: [String]) -> [Bool] {
         var out = Array(repeating: false, count: episodeIDs.count)
-        guard let parsed,
-              let anchorIdx = episodeIDs.firstIndex(of: parsed.anchorVideoID),
-              parsed.anchorLength > 0
-        else { return out }
+        guard let parsed, parsed.anchorLength > 0 else { return out }
+        guard let anchorIdx = resolveAnchorIndex(parsed.anchorVideoID, in: episodeIDs) else {
+            return out
+        }
 
         // stremio-watched-bitfield: offset = anchor_length - anchor_idx - 1
         let offset = parsed.anchorLength - anchorIdx - 1
@@ -113,6 +113,23 @@ public enum WatchedBitfield {
             }
         }
         return out
+    }
+
+    /// Index d’ancre : id exact, sinon même couple saison/épisode (`…:S:E`).
+    public static func resolveAnchorIndex(_ anchorVideoID: String, in episodeIDs: [String]) -> Int? {
+        if let exact = episodeIDs.firstIndex(of: anchorVideoID) { return exact }
+        guard let needle = seasonEpisode(from: anchorVideoID) else { return nil }
+        return episodeIDs.firstIndex { seasonEpisode(from: $0) == needle }
+    }
+
+    /// Derniers segments numériques `season:episode` d’un id vidéo Stremio.
+    public static func seasonEpisode(from videoID: String) -> (season: Int, episode: Int)? {
+        let parts = videoID.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
+        guard parts.count >= 2,
+              let episode = Int(parts[parts.count - 1]),
+              let season = Int(parts[parts.count - 2])
+        else { return nil }
+        return (season, episode)
     }
 
     // MARK: - zlib

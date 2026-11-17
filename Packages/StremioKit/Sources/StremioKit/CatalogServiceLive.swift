@@ -186,6 +186,12 @@ public final class LiveMetaService: MetaService, @unchecked Sendable {
             return cached
         }
 
+        // Pour les séries, la bitfield `state.watched` est indexée sur l’ordre Cinemeta :
+        // on privilégie la meta avec le plus d’épisodes (Cinemeta en tie-break), pas le 1er addon.
+        let isSeries = type.caseInsensitiveCompare("series") == .orderedSame
+        var best: StremioMeta?
+        var bestScore = -1
+
         for addon in addons where addon.manifest.supports(resource: "meta", type: type, id: id) {
             guard let url = AddonURLBuilder.meta(base: addon.baseURL, type: type, id: id) else { continue }
             var request = URLRequest(url: url)
@@ -195,11 +201,27 @@ public final class LiveMetaService: MetaService, @unchecked Sendable {
                 let status = (response as? HTTPURLResponse)?.statusCode ?? 0
                 guard (200..<300).contains(status) else { continue }
                 let meta = try JSONDecoder().decode(MetaResponse.self, from: data).meta
-                lock.withLock { memory[key] = (meta, Date()) }
-                return meta
+                if !isSeries {
+                    lock.withLock { memory[key] = (meta, Date()) }
+                    return meta
+                }
+                let videoCount = meta.videos?.count ?? 0
+                let cinemetaBonus = addon.baseURL.lowercased().contains("cinemeta") ? 1 : 0
+                let score = videoCount * 10 + cinemetaBonus
+                if score > bestScore {
+                    bestScore = score
+                    best = meta
+                }
+                // Cinemeta avec épisodes : assez bon pour s’arrêter tôt.
+                if cinemetaBonus == 1, videoCount > 0 { break }
             } catch {
                 continue
             }
+        }
+
+        if let best {
+            lock.withLock { memory[key] = (best, Date()) }
+            return best
         }
         throw StremioAPIError(message: "Fiche introuvable")
     }

@@ -37,9 +37,16 @@ public struct FlexibleDate: Codable, Hashable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.singleValueContainer()
-        if let s = try? c.decode(String.self), let d = StremioISO8601.date(from: s) {
-            date = d
-            return
+        if let s = try? c.decode(String.self) {
+            // Stremio envoie parfois `""` (tests core / vieux clients) — ne pas faire échouer tout le pull.
+            if s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                date = Date(timeIntervalSince1970: 0)
+                return
+            }
+            if let d = StremioISO8601.date(from: s) {
+                date = d
+                return
+            }
         }
         if let n = try? c.decode(Double.self) {
             date = StremioISO8601.date(from: n)

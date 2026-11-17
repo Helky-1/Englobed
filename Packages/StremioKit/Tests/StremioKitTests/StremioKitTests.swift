@@ -143,6 +143,37 @@ private func fixture(_ name: String) throws -> Data {
     // Anchor id with colons in the series part.
     let fancy = WatchedBitfield.encode(watchedFlags: [true], episodeIDs: ["kitsu:42:1:1"])
     #expect(WatchedBitfield.parse(fancy)?.anchorVideoID == "kitsu:42:1:1")
+
+    // Exemple officiel stremio-core : 5 premiers épisodes vus.
+    let core = "tt2934286:1:5:5:eJyTZwAAAEAAIA=="
+    let coreParsed = try #require(WatchedBitfield.parse(core))
+    #expect(coreParsed.anchorVideoID == "tt2934286:1:5")
+    #expect(coreParsed.anchorLength == 5)
+    let coreIDs = (1...9).map { "tt2934286:1:\($0)" }
+    let coreFlags = WatchedBitfield.realign(parsed: coreParsed, episodeIDs: coreIDs)
+    #expect(coreFlags.prefix(5).allSatisfy { $0 })
+    #expect(coreFlags.dropFirst(5).allSatisfy { !$0 })
+
+    // Ancre exacte absente mais même S/E (addon meta avec préfixe différent).
+    let altIDs = (1...5).map { "tmdb:42:1:\($0)" }
+    let altFlags = WatchedBitfield.realign(parsed: coreParsed, episodeIDs: altIDs)
+    #expect(altFlags == [true, true, true, true, true])
+}
+
+@Test func libraryMergeAbsorbsRemoteWatched() {
+    let remoteState = LibraryState(watched: "tt1:1:1:1:eJwDAAAAAAE=")
+    let localState = LibraryState(watched: nil)
+    let remote = LibraryItem(
+        _id: "tt1", name: "Show", type: "series",
+        _mtime: FlexibleDate(Date(timeIntervalSince1970: 1)), state: remoteState
+    )
+    let local = LibraryItem(
+        _id: "tt1", name: "Show", type: "series",
+        _mtime: FlexibleDate(Date(timeIntervalSince1970: 100)), state: localState
+    )
+    #expect(LibraryMerge.resolve(local: local, remote: remote) == .pushLocal)
+    let healed = LibraryMerge.absorbRemoteWatched(local: local, remote: remote)
+    #expect(healed.state.watched == remote.state.watched)
 }
 
 @Test func pathEncodingKeepsColonsAndExtras() {
