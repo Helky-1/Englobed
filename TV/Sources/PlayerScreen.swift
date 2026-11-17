@@ -29,7 +29,7 @@ struct PlayerScreen: View {
         Group {
             if let model {
                 PlayerChrome(model: model, close: finish, playNext: { next in Task { await playOn(next) } }, finding: finding,
-                             leave: close, changeChannel: { step in Task { await changeChannel(step) } })
+                             changeChannel: { step in Task { await changeChannel(step) } })
                     // A new title starts the controls over.
                     .id(model.request.id)
             } else if let startupFailure {
@@ -241,11 +241,11 @@ enum UnattendedPlays {
 }
 
 private enum PlayerFocus: Hashable {
-    case surface, bar, play, back, forward, tracks, audio, chapters, speed, fit, skip, next, keepWatching, stop, sync, episodes, stats, pip, quality
+    case surface, bar, play, back, forward, tracks, audio, chapters, skip, next, keepWatching, stop, sync, episodes, stats, quality
 }
 
 private enum PlayerPanel: Hashable {
-    case tracks, audio, chapters, speed, sync, episodes, quality
+    case tracks, audio, chapters, sync, episodes, quality
 }
 
 private struct PlayerChrome: View {
@@ -253,8 +253,6 @@ private struct PlayerChrome: View {
     let close: () -> Void
     let playNext: (Item) -> Void
     let finding: Item?
-    /// Closes the player's screen with the video still going, for Picture in Picture.
-    var leave: () -> Void = {}
     /// Up or down on a channel's video: the next or previous channel.
     var changeChannel: (Int) -> Void = { _ in }
     /// The stats over the video's corner.
@@ -756,29 +754,9 @@ private struct PlayerChrome: View {
                         .buttonStyle(ControlIconStyle())
                         .focused($focus, equals: .chapters)
                 }
-                if !model.isLive {
-                    Button { open(.speed) } label: { Image(systemName: "gauge.with.dots.needle.50percent") }
-                        .buttonStyle(ControlIconStyle())
-                        .focused($focus, equals: .speed)
-                }
-                Button {
-                    let all = PlayerModel.Fit.allCases
-                    model.setFit(all[(all.firstIndex(of: model.fit)! + 1) % all.count])
-                } label: {
-                    Image(systemName: model.fit == .fit ? "rectangle.arrowtriangle.2.outward" : model.fit == .crop ? "crop" : "arrow.left.and.right.square")
-                }
-                .buttonStyle(ControlIconStyle())
-                .focused($focus, equals: .fit)
                 Button { stats.toggle() } label: { Image(systemName: stats ? "chart.bar.fill" : "chart.bar") }
                     .buttonStyle(ControlIconStyle())
                     .focused($focus, equals: .stats)
-                if TVPictureInPicture.available(model.engine) {
-                    Button {
-                        TVPictureInPicture.shared.start(model) { leave() }
-                    } label: { Image(systemName: "pip.enter") }
-                        .buttonStyle(ControlIconStyle())
-                        .focused($focus, equals: .pip)
-                }
             }
             .focusSection()
         }
@@ -1089,7 +1067,6 @@ private struct PlayerChrome: View {
         case .tracks: focus = .tracks
         case .audio: focus = .audio
         case .chapters: focus = .chapters
-        case .speed: focus = .speed
         case .sync: focus = .sync
         case .episodes: focus = .episodes
         case .quality: focus = .quality
@@ -1201,7 +1178,7 @@ private struct ControlIconStyle: ButtonStyle {
     }
 }
 
-/// A list beside the video: audio and subtitles, chapters, or speed.
+/// A list beside the video: audio and subtitles, or chapters.
 private struct PlayerPanelView: View {
     @EnvironmentObject private var session: Session
     @ObservedObject var model: PlayerModel
@@ -1224,8 +1201,6 @@ private struct PlayerPanelView: View {
                 || mine.contains { LanguageCodes.same($0, track.language) }
         }
     }
-
-    private static let speeds: [Double] = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
 
     var body: some View {
         ScrollView {
@@ -1262,14 +1237,6 @@ private struct PlayerPanelView: View {
                             ChapterRow(model: model, chapter: chapter, time: clock(chapter.start)) {
                                 model.seek(to: chapter.start)
                                 done()
-                            }
-                        }
-                    }
-                case .speed:
-                    group(L("Speed")) {
-                        ForEach(Self.speeds, id: \.self) { value in
-                            row(value == 1 ? L("Normal") : String(format: "%g×", value), on: abs(model.speed - value) < 0.01) {
-                                model.setSpeed(value)
                             }
                         }
                     }
