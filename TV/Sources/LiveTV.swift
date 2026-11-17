@@ -26,10 +26,9 @@ struct ChannelLogo: View {
                     switch phase {
                     case .success(let image):
                         image.resizable().scaledToFit().padding(Theme.px(6))
-                    case .failure:
+                    case .failure, .empty:
+                        // Fallback pendant le chargement — évite une tuile vide jusqu’au remount.
                         fallback
-                    case .empty:
-                        EmptyView()
                     }
                 }
             } else {
@@ -162,7 +161,9 @@ struct LiveTVView: View {
         } else if guide && !channelIds.isEmpty {
             VStack(alignment: .leading, spacing: Theme.px(20)) {
                 controls
+                    .pagePadding()
                 loadProgressBanner
+                    .pagePadding()
                 GuideView(
                     channelIds: channelIds,
                     indexById: channelIndexById,
@@ -196,42 +197,46 @@ struct LiveTVView: View {
                 .foregroundStyle(Theme.gray400)
                 Spacer(minLength: 0)
             }
-            .pagePadding()
         } else if !iptv.providerErrors.isEmpty, !channelIds.isEmpty {
             Text(L("Certains fournisseurs IPTV ont échoué ; le reste du catalogue est disponible."))
                 .font(Theme.font(Theme.sm))
                 .foregroundStyle(Theme.gray400)
-                .pagePadding()
         }
+    }
+
+    /// 4 colonnes flexibles (~3–4 tuiles visibles selon la largeur utile Apple TV).
+    private var listColumns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: Theme.px(12)), count: 4)
     }
 
     private var listPage: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: Theme.px(20)) {
-                controls
-                loadProgressBanner
-                if iptv.loading && channelIds.isEmpty {
-                    VStack(spacing: Theme.px(12)) {
-                        ProgressView()
-                        Text(L("Chargement du catalogue IPTV…"))
-                            .font(Theme.font(Theme.sm))
+            // LazyVGrid direct sous ScrollView : virtualisation réelle (pas de VStack parent
+            // qui forcerait le layout de toutes les tuiles).
+            LazyVGrid(columns: listColumns, alignment: .leading, spacing: Theme.px(12)) {
+                Section {
+                    if iptv.loading && channelIds.isEmpty {
+                        VStack(spacing: Theme.px(12)) {
+                            ProgressView()
+                            Text(L("Chargement du catalogue IPTV…"))
+                                .font(Theme.font(Theme.sm))
+                                .foregroundStyle(Theme.gray400)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, Theme.px(40))
+                        .gridCellColumns(4)
+                    } else if let error = iptv.error, channelIds.isEmpty {
+                        VStack(alignment: .leading, spacing: Theme.px(12)) {
+                            ErrorText(text: error)
+                            Button(L("Try again")) { Task { await refreshCatalogAndEPG() } }
+                                .buttonStyle(SoftPillStyle())
+                        }
+                        .gridCellColumns(4)
+                    } else if channelIds.isEmpty {
+                        Text(L("No channels in this group."))
                             .foregroundStyle(Theme.gray400)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, Theme.px(40))
-                } else if let error = iptv.error, channelIds.isEmpty {
-                    VStack(alignment: .leading, spacing: Theme.px(12)) {
-                        ErrorText(text: error)
-                        Button(L("Try again")) { Task { await refreshCatalogAndEPG() } }
-                            .buttonStyle(SoftPillStyle())
-                    }
-                    .pagePadding()
-                } else if channelIds.isEmpty {
-                    Text(L("No channels in this group."))
-                        .foregroundStyle(Theme.gray400)
-                        .pagePadding()
-                } else {
-                    LazyVStack(spacing: Theme.px(8)) {
+                            .gridCellColumns(4)
+                    } else {
                         ForEach(channelIds, id: \.self) { id in
                             if let channel = iptv.channel(id: id) {
                                 let pair = iptv.nowAndNext(for: id, at: now)
@@ -245,20 +250,29 @@ struct LiveTVView: View {
                                 }
                                 .onAppear {
                                     guard let index = channelIndexById[id] else { return }
+                                    // Grille 4 colonnes : plus d’ids visibles par « page » de scroll.
                                     requestEPGPrefetch(
                                         around: index,
-                                        ahead: 24,
-                                        behind: 6,
+                                        ahead: 32,
+                                        behind: 8,
                                         limit: 2
                                     )
-                                    prefetchLogos(around: index, ahead: 16, behind: 4)
+                                    prefetchLogos(around: index, ahead: 32, behind: 8)
                                 }
                             }
                         }
                     }
-                    .pagePadding()
+                } header: {
+                    VStack(alignment: .leading, spacing: Theme.px(16)) {
+                        controls
+                        loadProgressBanner
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.bottom, Theme.px(4))
                 }
             }
+            .padding(.leading, pageInset)
+            .padding(.trailing, pageMargin)
             .padding(.bottom, Theme.px(48))
         }
     }
@@ -327,7 +341,6 @@ struct LiveTVView: View {
             }
             Spacer()
         }
-        .pagePadding()
         .focusSection()
     }
 
@@ -374,7 +387,7 @@ struct LiveTVView: View {
         let ids = channelIds
         guard !ids.isEmpty else { return }
         let limit = guide ? IPTVCatalogService.maxProgrammesPerChannel : 2
-        let slice = Array(ids.prefix(guide ? 28 : 40))
+        let slice = Array(ids.prefix(guide ? 28 : 48))
         ImageMemoryCache.prefetch(iptv.logoURLs(for: slice))
         if onlyIfUnderCovered, iptv.hasEPGCoverage(for: slice, minProgrammes: limit) {
             return
@@ -452,6 +465,7 @@ struct LiveTVView: View {
     }()
 }
 
+/// Tuile compacte pour la grille Live TV (4 colonnes) — logo, nom, programme en cours.
 struct ChannelNowRow: View {
     let channel: Item
     let nextTitle: String?
@@ -460,49 +474,42 @@ struct ChannelNowRow: View {
 
     var body: some View {
         Button(action: play) {
-            HStack(spacing: Theme.px(16)) {
+            VStack(alignment: .leading, spacing: Theme.px(8)) {
                 ChannelLogo(channel: channel)
-                    .frame(width: Theme.px(120), height: Theme.px(68))
-                VStack(alignment: .leading, spacing: Theme.px(4)) {
-                    Text(channel.name ?? "")
-                        .font(Theme.font(Theme.base, .semibold))
-                        .lineLimit(1)
-                    Text(L("Now: %@", channel.currentProgram?.name ?? L("Live")))
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray300)
-                        .lineLimit(1)
-                    if let nextTitle {
-                        Text(L("Next: %@", nextTitle))
-                            .font(Theme.font(13))
-                            .foregroundStyle(Theme.gray500)
-                            .lineLimit(1)
-                    }
-                    GeometryReader { geometry in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(.white.opacity(0.15))
-                            Capsule().fill(Theme.brand500)
-                                .frame(
-                                    width: geometry.size.width * airedShare(
-                                        from: channel.currentProgram?.starts,
-                                        to: channel.currentProgram?.ends,
-                                        now: now
-                                    )
+                    .frame(maxWidth: .infinity)
+                    .frame(height: Theme.px(64))
+                Text(channel.name ?? "")
+                    .font(Theme.font(Theme.sm, .semibold))
+                    .lineLimit(1)
+                Text(channel.currentProgram?.name ?? L("Live"))
+                    .font(Theme.font(Theme.xs))
+                    .foregroundStyle(Theme.gray300)
+                    .lineLimit(1)
+                GeometryReader { geometry in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(.white.opacity(0.15))
+                        Capsule().fill(Theme.brand500)
+                            .frame(
+                                width: geometry.size.width * airedShare(
+                                    from: channel.currentProgram?.starts,
+                                    to: channel.currentProgram?.ends,
+                                    now: now
                                 )
-                        }
+                            )
                     }
-                    .frame(height: Theme.px(4))
-                    .padding(.top, Theme.px(4))
                 }
-                Spacer(minLength: 0)
+                .frame(height: Theme.px(3))
             }
-            .padding(.vertical, Theme.px(8))
-            .padding(.horizontal, Theme.px(12))
+            .padding(Theme.px(10))
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: Theme.px(12), style: .continuous)
                     .fill(Theme.gray900.opacity(0.55))
             )
         }
-        .buttonStyle(CardStyle())
+        .buttonStyle(CardStyle(radius: Theme.px(12)))
+        // nextTitle conservé pour call sites / EPG futur — non affiché (densité grille).
+        .accessibilityHint(nextTitle.map { L("Next: %@", $0) } ?? "")
     }
 }
 

@@ -64,14 +64,16 @@ struct DetailView: View {
                 }
             }
         }
-        .task { await load() }
+        .task { await load(forcePull: true) }
         // Find versions when a title opens: what Play would play, looked for straight away.
         .task(id: target?.id) {
             guard prefs.flag("preloadVersions", false), let target, !target.isChannel else { return }
             VersionSearches.start(target.id)
         }
-        .reloadOnWatchChange { await load() }
-        .playFlow($choice) { Task { await load() } }
+        // Soft reload : un pull forcé juste après mark peut reprendre un remote stale
+        // et effacer la bitfield qu’on vient d’écrire (MobLand / doublons tt vs tmdb).
+        .reloadOnWatchChange { await load(forcePull: false) }
+        .playFlow($choice) { Task { await load(forcePull: false) } }
         .fullScreenCover(item: $trailer) { request in
             PlayerScreen(request: request, close: { trailer = nil })
                 .environmentObject(session)
@@ -105,7 +107,7 @@ struct DetailView: View {
                 if let genres = shown.genres, !genres.isEmpty {
                     HStack(spacing: Theme.px(6)) {
                         ForEach(genres.prefix(6), id: \.self) { genre in
-                            Text(genre)
+                            Text(DisplayGenre.label(genre))
                                 .font(Theme.font(13, .semibold))
                                 .padding(.horizontal, Theme.px(10))
                                 .padding(.vertical, Theme.px(3))
@@ -327,23 +329,22 @@ struct DetailView: View {
 
     // MARK: Loading
 
-    private func load() async {
-        await loadStremio()
+    private func load(forcePull: Bool = true) async {
+        await loadStremio(forcePull: forcePull)
     }
 
-    private func loadStremio() async {
+    private func loadStremio(forcePull: Bool = true) async {
         if session.services.installed.isEmpty {
             await session.refreshAddons()
         }
         let addons = session.services.installed
         guard !addons.isEmpty else { return }
-        // Force pull : les coches viennent de `state.watched` cloud ; un cache 30s
-        // peut laisser une fiche sans bitfield après import / addon TMDB.
-        _ = try? await session.services.library.pull(force: true)
+        // Ouverture fiche : pull forcé (cloud). Après mark local : soft, sinon race stale.
+        _ = try? await session.services.library.pull(force: forcePull)
         let type = item.stremioType
         let id = item.stremioID
         guard let meta = try? await session.services.metas.meta(type: type, id: id, addons: addons) else { return }
-        let tmdb = await session.services.tmdb.enrich(stremioID: meta.id, type: type)
+        let tmdb = await session.services.tmdb.enrich(stremioID: meta.tmdbLookupID, type: type)
         var item = meta.asItem(tmdb: tmdb)
         let lib = session.services.library.item(
             matching: meta.libraryLookupIDs + [id]
@@ -372,7 +373,7 @@ struct DetailView: View {
         let videos = meta.sortedVideos
         let seasonNumbers = Array(Set(videos.compactMap(\.season))).sorted()
         seasons = seasonNumbers.map { number in
-            var seasonItem = Item(id: "\(meta.id):season:\(number)", name: L("Season %ld", number), type: "Season")
+            var seasonItem = Item(id: "\(meta.id):season:\(number)", name: L("Season %@", "\(number)"), type: "Season")
             seasonItem.indexNumber = number
             seasonItem.seriesId = meta.id
             return seasonItem
@@ -414,11 +415,31 @@ struct DetailView: View {
         let row = library ?? session.services.library.item(
             matching: meta.libraryLookupIDs + [shown.stremioID]
         )
-        episodes = StremioLibraryBridge.episodes(
+        var loaded = StremioLibraryBridge.episodes(
             from: meta,
             season: seasonNumber,
             library: row
         )
+        // Titres / synopsis FR via TMDB (Cinemeta reste en anglais).
+        let fr = await session.services.tmdb.episodes(stremioID: meta.tmdbLookupID, season: seasonNumber)
+        if !fr.isEmpty {
+            let byNumber = Dictionary(uniqueKeysWithValues: fr.map { ($0.episodeNumber, $0) })
+            loaded = loaded.map { episode in
+                guard let number = episode.indexNumber, let hit = byNumber[number] else { return episode }
+                var updated = episode
+                if let name = hit.name, !name.isEmpty { updated.name = name }
+                if let overview = hit.overview, !overview.isEmpty { updated.overview = overview }
+                if updated.runTimeTicks == nil, let minutes = hit.runtimeMinutes, minutes > 0 {
+                    updated.runTimeTicks = Int64(minutes) * 600_000_000
+                }
+                if updated.imageTags?["primary"] == nil || updated.imageTags?["primary"] == meta.poster,
+                   let still = hit.stillURL?.absoluteString {
+                    updated.imageTags = (updated.imageTags ?? [:]).merging(["primary": still]) { _, new in new }
+                }
+                return updated
+            }
+        }
+        episodes = loaded
     }
 
     private func loadEpisodes() async {
@@ -433,23 +454,34 @@ struct DetailView: View {
         let key = shown.isEpisode
             ? (shown.seriesId ?? StremioMeta.seriesID(fromEpisodeID: shown.stremioID))
             : shown.stremioID
-        let existing = session.services.library.item(matching: [key, shown.stremioID])
-        if shown.isEpisode,
-           let ids = await StremioLibraryBridge.episodeIDs(for: shown, session: session) {
+        let ctx = (shown.isEpisode || shown.isSeries)
+            ? await StremioLibraryBridge.episodeLibraryContext(for: shown, session: session)
+            : nil
+        let existing = session.services.library.item(
+            matching: (ctx?.lookupIDs ?? []) + [key, shown.stremioID]
+        )
+        if shown.isEpisode, let ctx {
             // Bitfield épisode : ne pas passer par markUnwatched (raz timesWatched série).
             let row = StremioLibraryBridge.markingEpisode(
-                shown, watched: played, existing: existing, episodeIDs: ids
+                shown,
+                watched: played,
+                existing: existing,
+                episodeIDs: ctx.episodeIDs,
+                preferredLibraryID: ctx.preferredLibraryID
             )
             if played {
                 await session.services.library.markWatched(row)
             } else {
                 await session.services.library.recordProgress(item: row, debounce: false)
             }
-        } else if shown.isSeries,
-                  let ids = await StremioLibraryBridge.episodeIDs(for: shown, session: session) {
+        } else if shown.isSeries, let ctx {
             // Coche header série → toute la bitfield (sinon cartes épisode inchangées).
             let row = StremioLibraryBridge.markingSeries(
-                shown, watched: played, existing: existing, episodeIDs: ids
+                shown,
+                watched: played,
+                existing: existing,
+                episodeIDs: ctx.episodeIDs,
+                preferredLibraryID: ctx.preferredLibraryID
             )
             if played {
                 await session.services.library.markWatched(row)
@@ -464,7 +496,8 @@ struct DetailView: View {
                     : 0,
                 durationSeconds: existing?.state.durationSeconds
                     ?? max(1, Double(shown.runTimeTicks ?? 0) / 10_000_000),
-                existing: existing
+                existing: existing,
+                preferredLibraryID: ctx?.preferredLibraryID
             )
             if played {
                 await session.services.library.markWatched(row)
@@ -473,24 +506,30 @@ struct DetailView: View {
             }
         }
         NotificationCenter.default.post(name: .watchStateChanged, object: nil)
-        await load()
+        await load(forcePull: false)
     }
 
     private func setFavourite(_ favourite: Bool) async {
         let key = shown.isEpisode
             ? (shown.seriesId ?? StremioMeta.seriesID(fromEpisodeID: shown.stremioID))
             : shown.stremioID
-        let existing = session.services.library.item(matching: [key, shown.stremioID])
+        let ctx = (shown.isEpisode || shown.isSeries)
+            ? await StremioLibraryBridge.episodeLibraryContext(for: shown, session: session)
+            : nil
+        let existing = session.services.library.item(
+            matching: (ctx?.lookupIDs ?? []) + [key, shown.stremioID]
+        )
         let row = StremioLibraryBridge.item(
             from: shown,
             positionSeconds: existing?.state.positionSeconds ?? 0,
             durationSeconds: existing?.state.durationSeconds
                 ?? max(1, Double(shown.runTimeTicks ?? 0) / 10_000_000),
-            existing: existing
+            existing: existing,
+            preferredLibraryID: ctx?.preferredLibraryID
         )
         await session.services.library.setInLibrary(row, included: favourite)
         NotificationCenter.default.post(name: .watchStateChanged, object: nil)
-        await load()
+        await load(forcePull: false)
     }
 
     private func clock(_ ms: Double) -> String {

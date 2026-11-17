@@ -97,13 +97,26 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
             return found
         }
         guard !hits.isEmpty else { return nil }
-        if let withWatched = hits.first(where: {
+        let withWatched = hits.filter {
             let raw = $0.state.watched?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             return !raw.isEmpty && WatchedBitfield.parse(raw) != nil
-        }) {
+        }
+        // Doublon `tmdb:…` + `tt…` : préférer IMDb (clé Stremio cloud).
+        if let imdb = withWatched.first(where: { Self.looksLikeIMDbLibraryID($0._id) }) {
+            return imdb
+        }
+        if let withWatched = withWatched.first {
             return withWatched
         }
+        if let imdb = hits.first(where: { Self.looksLikeIMDbLibraryID($0._id) }) {
+            return imdb
+        }
         return hits[0]
+    }
+
+    private static func looksLikeIMDbLibraryID(_ id: String) -> Bool {
+        let root = id.split(separator: ":").first.map(String.init) ?? id
+        return root.lowercased().hasPrefix("tt") && root.count > 2
     }
 
     /// Ids canoniques + variantes `tt` / `tmdb:` pour une clé bibliothèque.

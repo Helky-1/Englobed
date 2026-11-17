@@ -117,6 +117,15 @@ public struct StremioMeta: Hashable, Sendable, Identifiable {
         var seen = Set<String>()
         return ids.filter { seen.insert($0).inserted }
     }
+
+    /// Id préféré pour l’enrichissement TMDB FR : `tt…`, sinon `tmdb:…`, sinon l’id meta.
+    public var tmdbLookupID: String {
+        if let imdbID, LiveTMDBService.imdbID(from: imdbID) != nil { return imdbID }
+        if LiveTMDBService.imdbID(from: id) != nil { return id }
+        if let moviedbID, !moviedbID.isEmpty { return "tmdb:\(moviedbID)" }
+        if LiveTMDBService.tmdbID(from: id) != nil { return id }
+        return id
+    }
 }
 
 extension StremioMeta: Codable {

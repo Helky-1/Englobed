@@ -4,6 +4,8 @@ import Foundation
 public struct TMDBDisplay: Hashable, Sendable, Codable {
     public var title: String?
     public var overview: String?
+    public var tagline: String?
+    public var status: String?
     public var posterURL: URL?
     public var backdropURL: URL?
     public var logoURL: URL?
@@ -12,20 +14,27 @@ public struct TMDBDisplay: Hashable, Sendable, Codable {
     public var genres: [String]?
     /// Note utilisateurs TMDB (`vote_average`), échelle 0–10 — même usage que `Item.communityRating`.
     public var rating: Double?
+    /// Id numérique TMDB (saison / crédits).
+    public var tmdbID: Int?
 
     public init(
         title: String? = nil,
         overview: String? = nil,
+        tagline: String? = nil,
+        status: String? = nil,
         posterURL: URL? = nil,
         backdropURL: URL? = nil,
         logoURL: URL? = nil,
         year: Int? = nil,
         runtimeMinutes: Int? = nil,
         genres: [String]? = nil,
-        rating: Double? = nil
+        rating: Double? = nil,
+        tmdbID: Int? = nil
     ) {
         self.title = title
         self.overview = overview
+        self.tagline = tagline
+        self.status = status
         self.posterURL = posterURL
         self.backdropURL = backdropURL
         self.logoURL = logoURL
@@ -33,21 +42,48 @@ public struct TMDBDisplay: Hashable, Sendable, Codable {
         self.runtimeMinutes = runtimeMinutes
         self.genres = genres
         self.rating = rating
+        self.tmdbID = tmdbID
+    }
+}
+
+/// Épisode TMDB (langue `fr-FR`) pour superposer titres / synopsis sur la fiche série.
+public struct TMDBEpisodeDisplay: Hashable, Sendable, Codable {
+    public var episodeNumber: Int
+    public var name: String?
+    public var overview: String?
+    public var stillURL: URL?
+    public var runtimeMinutes: Int?
+
+    public init(
+        episodeNumber: Int,
+        name: String? = nil,
+        overview: String? = nil,
+        stillURL: URL? = nil,
+        runtimeMinutes: Int? = nil
+    ) {
+        self.episodeNumber = episodeNumber
+        self.name = name
+        self.overview = overview
+        self.stillURL = stillURL
+        self.runtimeMinutes = runtimeMinutes
     }
 }
 
 public protocol TMDBService: Sendable {
     func enrich(stremioID: String, type: String) async -> TMDBDisplay?
+    func episodes(stremioID: String, season: Int) async -> [TMDBEpisodeDisplay]
 }
 
 public final class LiveTMDBService: TMDBService, @unchecked Sendable {
     public static let imageBase = "https://image.tmdb.org/t/p/"
     public static let apiBase = URL(string: "https://api.themoviedb.org")!
+    private static let language = "fr-FR"
 
     private let tokenProvider: @Sendable () -> String?
     private let session: URLSession
     private let lock = NSLock()
     private var memory: [String: TMDBDisplay] = [:]
+    private var episodeMemory: [String: [TMDBEpisodeDisplay]] = [:]
     private let diskDir: URL?
 
     public init(
@@ -67,78 +103,129 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
     }
 
     public func enrich(stremioID: String, type: String) async -> TMDBDisplay? {
-        let imdb = Self.imdbID(from: stremioID)
-        guard let imdb else { return nil }
-        let key = "\(type.lowercased()):\(imdb)"
+        let mediaType = type.lowercased() == "series" ? "tv" : "movie"
+        let key: String
+        let tmdbID: Int?
+
+        // Préfixe v2 : anciens caches sans `tmdbID` (épisodes FR).
+        if let direct = Self.tmdbID(from: stremioID) {
+            key = "v2:\(mediaType):tmdb:\(direct)"
+            tmdbID = direct
+        } else if let imdb = Self.imdbID(from: stremioID) {
+            key = "v2:\(mediaType):\(imdb)"
+            tmdbID = nil
+        } else {
+            return nil
+        }
+
         if let cached = cached(key) { return cached }
         guard let token = tokenProvider(), !token.isEmpty else { return nil }
 
         do {
-            let find: FindResponse = try await get(
-                path: "/3/find/\(imdb)",
-                query: ["external_source": "imdb_id", "language": "fr-FR"],
-                token: token
-            )
-            let mediaType = type.lowercased() == "series" ? "tv" : "movie"
-            let tmdbID: Int?
-            if mediaType == "tv" {
-                tmdbID = find.tv_results?.first?.id
+            let resolvedID: Int
+            if let tmdbID {
+                resolvedID = tmdbID
+            } else if let imdb = Self.imdbID(from: stremioID) {
+                let find: FindResponse = try await get(
+                    path: "/3/find/\(imdb)",
+                    query: ["external_source": "imdb_id", "language": Self.language],
+                    token: token
+                )
+                let found = mediaType == "tv" ? find.tv_results?.first?.id : find.movie_results?.first?.id
+                guard let found else { return nil }
+                resolvedID = found
             } else {
-                tmdbID = find.movie_results?.first?.id
+                return nil
             }
-            guard let tmdbID else { return nil }
 
             if mediaType == "tv" {
                 let detail: TVDetail = try await get(
-                    path: "/3/tv/\(tmdbID)",
-                    query: ["language": "fr-FR"],
+                    path: "/3/tv/\(resolvedID)",
+                    query: ["language": Self.language],
                     token: token
                 )
                 let images: ImagesResponse = try await get(
-                    path: "/3/tv/\(tmdbID)/images",
+                    path: "/3/tv/\(resolvedID)/images",
                     query: ["include_image_language": "fr,en,null"],
                     token: token
                 )
                 let display = TMDBDisplay(
-                    title: detail.name,
-                    overview: detail.overview,
+                    title: nonEmpty(detail.name),
+                    overview: nonEmpty(detail.overview),
+                    tagline: nonEmpty(detail.tagline),
+                    status: Self.seriesStatus(detail.status),
                     posterURL: Self.imageURL(detail.poster_path ?? images.posters?.first?.file_path, size: "w500"),
                     backdropURL: Self.imageURL(detail.backdrop_path ?? images.backdrops?.first?.file_path, size: "w1280"),
                     logoURL: Self.imageURL(images.logos?.first?.file_path, size: "w500"),
                     year: detail.first_air_date.flatMap { Int($0.prefix(4)) },
                     runtimeMinutes: detail.episode_run_time?.first,
-                    genres: detail.genres?.map(\.name),
-                    rating: detail.vote_average.flatMap { $0 > 0 ? $0 : nil }
+                    genres: detail.genres?.map(\.name).filter { !$0.isEmpty },
+                    rating: detail.vote_average.flatMap { $0 > 0 ? $0 : nil },
+                    tmdbID: resolvedID
                 )
                 store(key, display)
                 return display
             } else {
                 let detail: MovieDetail = try await get(
-                    path: "/3/movie/\(tmdbID)",
-                    query: ["language": "fr-FR"],
+                    path: "/3/movie/\(resolvedID)",
+                    query: ["language": Self.language],
                     token: token
                 )
                 let images: ImagesResponse = try await get(
-                    path: "/3/movie/\(tmdbID)/images",
+                    path: "/3/movie/\(resolvedID)/images",
                     query: ["include_image_language": "fr,en,null"],
                     token: token
                 )
                 let display = TMDBDisplay(
-                    title: detail.title,
-                    overview: detail.overview,
+                    title: nonEmpty(detail.title),
+                    overview: nonEmpty(detail.overview),
+                    tagline: nonEmpty(detail.tagline),
+                    status: nil,
                     posterURL: Self.imageURL(detail.poster_path ?? images.posters?.first?.file_path, size: "w500"),
                     backdropURL: Self.imageURL(detail.backdrop_path ?? images.backdrops?.first?.file_path, size: "w1280"),
                     logoURL: Self.imageURL(images.logos?.first?.file_path, size: "w500"),
                     year: detail.release_date.flatMap { Int($0.prefix(4)) },
                     runtimeMinutes: detail.runtime,
-                    genres: detail.genres?.map(\.name),
-                    rating: detail.vote_average.flatMap { $0 > 0 ? $0 : nil }
+                    genres: detail.genres?.map(\.name).filter { !$0.isEmpty },
+                    rating: detail.vote_average.flatMap { $0 > 0 ? $0 : nil },
+                    tmdbID: resolvedID
                 )
                 store(key, display)
                 return display
             }
         } catch {
             return nil
+        }
+    }
+
+    public func episodes(stremioID: String, season: Int) async -> [TMDBEpisodeDisplay] {
+        let cacheKey = "\(stremioID.lowercased()):\(season)"
+        if let hit = lock.withLock({ episodeMemory[cacheKey] }) { return hit }
+        guard let display = await enrich(stremioID: stremioID, type: "series"),
+              let tmdbID = display.tmdbID,
+              let token = tokenProvider(), !token.isEmpty
+        else { return [] }
+
+        do {
+            let seasonDetail: SeasonDetail = try await get(
+                path: "/3/tv/\(tmdbID)/season/\(season)",
+                query: ["language": Self.language],
+                token: token
+            )
+            let rows = (seasonDetail.episodes ?? []).compactMap { ep -> TMDBEpisodeDisplay? in
+                guard let number = ep.episode_number else { return nil }
+                return TMDBEpisodeDisplay(
+                    episodeNumber: number,
+                    name: nonEmpty(ep.name),
+                    overview: nonEmpty(ep.overview),
+                    stillURL: Self.imageURL(ep.still_path, size: "w500"),
+                    runtimeMinutes: ep.runtime
+                )
+            }
+            lock.withLock { episodeMemory[cacheKey] = rows }
+            return rows
+        } catch {
+            return []
         }
     }
 
@@ -149,10 +236,29 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
         return root
     }
 
+    /// `tmdb:550` (et variante avec saison/épisode).
+    public static func tmdbID(from stremioID: String) -> Int? {
+        let parts = stremioID.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
+        guard parts.count >= 2, parts[0].lowercased() == "tmdb", let id = Int(parts[1]), id > 0 else {
+            return nil
+        }
+        return id
+    }
+
     public static func imageURL(_ path: String?, size: String) -> URL? {
         guard let path, !path.isEmpty else { return nil }
         let cleaned = path.hasPrefix("/") ? path : "/" + path
         return URL(string: imageBase + size + cleaned)
+    }
+
+    /// Jellyfin-style status for the detail facts line (`Continuing` / `Ended`).
+    public static func seriesStatus(_ raw: String?) -> String? {
+        guard let raw, !raw.isEmpty else { return nil }
+        switch raw {
+        case "Ended", "Canceled": return "Ended"
+        case "Returning Series", "In Production", "Planned", "Pilot": return "Continuing"
+        default: return nil
+        }
     }
 
     // MARK: - Cache / HTTP
@@ -201,6 +307,12 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
         return try JSONDecoder().decode(T.self, from: data)
     }
 
+    private func nonEmpty(_ value: String?) -> String? {
+        guard let value else { return nil }
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
     // MARK: - DTOs
 
     private struct FindResponse: Decodable {
@@ -215,6 +327,7 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
     private struct MovieDetail: Decodable {
         var title: String?
         var overview: String?
+        var tagline: String?
         var poster_path: String?
         var backdrop_path: String?
         var release_date: String?
@@ -226,12 +339,26 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
     private struct TVDetail: Decodable {
         var name: String?
         var overview: String?
+        var tagline: String?
+        var status: String?
         var poster_path: String?
         var backdrop_path: String?
         var first_air_date: String?
         var episode_run_time: [Int]?
         var genres: [Genre]?
         var vote_average: Double?
+    }
+
+    private struct SeasonDetail: Decodable {
+        var episodes: [SeasonEpisode]?
+    }
+
+    private struct SeasonEpisode: Decodable {
+        var episode_number: Int?
+        var name: String?
+        var overview: String?
+        var still_path: String?
+        var runtime: Int?
     }
 
     private struct ImagesResponse: Decodable {

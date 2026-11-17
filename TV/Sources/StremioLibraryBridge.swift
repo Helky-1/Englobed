@@ -12,7 +12,8 @@ enum StremioLibraryBridge {
         positionSeconds: Double,
         durationSeconds: Double,
         existing: LibraryItem?,
-        episodeIDs: [String]? = nil
+        episodeIDs: [String]? = nil,
+        preferredLibraryID: String? = nil
     ) -> LibraryItem {
         let now = FlexibleDate(Date())
         let isSeries = playable.isEpisode || playable.isSeries
@@ -21,7 +22,9 @@ enum StremioLibraryBridge {
             : playable.stremioID
         let type = isSeries ? "series" : "movie"
         // Toujours réécrire la ligne cloud existante (`tt…`) plutôt que créer un doublon `tmdb:…`.
-        let id = existing?._id ?? seriesID
+        let id = existing?._id
+            ?? preferredLibraryID
+            ?? seriesID
 
         var state = existing?.state ?? LibraryState()
         let durationMs = UInt64(max(0, durationSeconds * 1000))
@@ -70,9 +73,22 @@ enum StremioLibraryBridge {
         )
     }
 
+    /// Contexte meta pour écrire la bitfield + retrouver la ligne bibliothèque (`tt…` / `tmdb:…`).
+    struct EpisodeLibraryContext {
+        let episodeIDs: [String]
+        let lookupIDs: [String]
+        /// `_id` bibliothèque préféré (IMDb si dispo — aligné Stremio cloud).
+        let preferredLibraryID: String
+    }
+
     /// Ids vidéo ordonnés (meta) pour écrire / lire la bitfield d’une série.
     @MainActor
     static func episodeIDs(for playable: Item, session: Session) async -> [String]? {
+        await episodeLibraryContext(for: playable, session: session)?.episodeIDs
+    }
+
+    @MainActor
+    static func episodeLibraryContext(for playable: Item, session: Session) async -> EpisodeLibraryContext? {
         guard playable.isEpisode || playable.isSeries else { return nil }
         let seriesID = playable.isEpisode
             ? (playable.seriesId ?? StremioMeta.seriesID(fromEpisodeID: playable.stremioID))
@@ -84,7 +100,14 @@ enum StremioLibraryBridge {
               )
         else { return nil }
         let ids = meta.sortedVideos.map(\.id)
-        return ids.isEmpty ? nil : ids
+        guard !ids.isEmpty else { return nil }
+        let imdb = meta.imdbID?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let preferred = (imdb?.isEmpty == false ? imdb! : meta.id)
+        return EpisodeLibraryContext(
+            episodeIDs: ids,
+            lookupIDs: meta.libraryLookupIDs + [seriesID, playable.stremioID],
+            preferredLibraryID: preferred
+        )
     }
 
     /// Marque un épisode vu / non vu dans la bitfield (menu / fiche), en conservant le reste de l’état.
@@ -92,7 +115,8 @@ enum StremioLibraryBridge {
         _ playable: Item,
         watched: Bool,
         existing: LibraryItem?,
-        episodeIDs: [String]
+        episodeIDs: [String],
+        preferredLibraryID: String? = nil
     ) -> LibraryItem {
         let duration = existing?.state.durationSeconds
             ?? max(1, Double(playable.runTimeTicks ?? 0) / 10_000_000)
@@ -101,7 +125,8 @@ enum StremioLibraryBridge {
             positionSeconds: watched ? duration : 0,
             durationSeconds: duration,
             existing: existing,
-            episodeIDs: episodeIDs
+            episodeIDs: episodeIDs,
+            preferredLibraryID: preferredLibraryID
         )
         if playable.isEpisode, !episodeIDs.isEmpty {
             row.state.watched = WatchedBitfield.marking(
@@ -129,7 +154,8 @@ enum StremioLibraryBridge {
         _ series: Item,
         watched: Bool,
         existing: LibraryItem?,
-        episodeIDs: [String]
+        episodeIDs: [String],
+        preferredLibraryID: String? = nil
     ) -> LibraryItem {
         let duration = existing?.state.durationSeconds
             ?? max(1, Double(series.runTimeTicks ?? 0) / 10_000_000)
@@ -137,7 +163,8 @@ enum StremioLibraryBridge {
             from: series,
             positionSeconds: watched ? duration : 0,
             durationSeconds: duration,
-            existing: existing
+            existing: existing,
+            preferredLibraryID: preferredLibraryID
         )
         if !episodeIDs.isEmpty {
             row.state.watched = WatchedBitfield.encode(

@@ -164,6 +164,18 @@ private func fixture(_ name: String) throws -> Data {
     let altIDs = (1...5).map { "tmdb:42:1:\($0)" }
     let altFlags = WatchedBitfield.realign(parsed: coreParsed, episodeIDs: altIDs)
     #expect(altFlags == [true, true, true, true, true])
+
+    // Écriture « marquer vu » avec id TMDB alors que la bitfield / liste est en IMDb.
+    let crossMark = try #require(
+        WatchedBitfield.marking(
+            videoID: "tmdb:42:1:3",
+            watched: true,
+            raw: nil,
+            episodeIDs: ids
+        )
+    )
+    let crossFlags = WatchedBitfield.realign(parsed: WatchedBitfield.parse(crossMark), episodeIDs: ids)
+    #expect(crossFlags == [false, false, true, false, false])
 }
 
 @Test func libraryMergeAbsorbsRemoteWatched() {

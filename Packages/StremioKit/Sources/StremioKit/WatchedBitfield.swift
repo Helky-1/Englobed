@@ -81,17 +81,18 @@ public enum WatchedBitfield {
     }
 
     /// Marque un épisode vu / non vu et ré-encode. Sans `episodeIDs`, renvoie `raw` inchangé.
+    /// Résout l’épisode par id exact **ou** même couple saison/épisode (`tt…` vs `tmdb:…`).
     public static func marking(
         videoID: String,
         watched: Bool,
         raw: String?,
         episodeIDs: [String]
     ) -> String? {
-        guard !episodeIDs.isEmpty, episodeIDs.contains(videoID) else { return raw }
+        guard !episodeIDs.isEmpty,
+              let idx = resolveAnchorIndex(videoID, in: episodeIDs)
+        else { return raw }
         var flags = realign(parsed: parse(raw), episodeIDs: episodeIDs)
-        if let idx = episodeIDs.firstIndex(of: videoID) {
-            flags[idx] = watched
-        }
+        flags[idx] = watched
         return encode(watchedFlags: flags, episodeIDs: episodeIDs)
     }
 

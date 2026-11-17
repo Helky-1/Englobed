@@ -106,17 +106,28 @@ struct ItemMenu: ViewModifier {
         let key = item.isEpisode
             ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
             : item.stremioID
-        let existing = session.services.library.item(matching: [key, item.stremioID])
+        let ctx = (item.isEpisode || item.isSeries)
+            ? await StremioLibraryBridge.episodeLibraryContext(for: item, session: session)
+            : nil
+        let existing = session.services.library.item(
+            matching: (ctx?.lookupIDs ?? []) + [key, item.stremioID]
+        )
         let row: StremioKit.LibraryItem
-        if item.isEpisode,
-           let ids = await StremioLibraryBridge.episodeIDs(for: item, session: session) {
+        if item.isEpisode, let ctx {
             row = StremioLibraryBridge.markingEpisode(
-                item, watched: true, existing: existing, episodeIDs: ids
+                item,
+                watched: true,
+                existing: existing,
+                episodeIDs: ctx.episodeIDs,
+                preferredLibraryID: ctx.preferredLibraryID
             )
-        } else if item.isSeries,
-                  let ids = await StremioLibraryBridge.episodeIDs(for: item, session: session) {
+        } else if item.isSeries, let ctx {
             row = StremioLibraryBridge.markingSeries(
-                item, watched: true, existing: existing, episodeIDs: ids
+                item,
+                watched: true,
+                existing: existing,
+                episodeIDs: ctx.episodeIDs,
+                preferredLibraryID: ctx.preferredLibraryID
             )
         } else {
             row = StremioLibraryBridge.item(
@@ -125,7 +136,8 @@ struct ItemMenu: ViewModifier {
                     ?? max(1, Double(item.runTimeTicks ?? 0) / 10_000_000),
                 durationSeconds: existing?.state.durationSeconds
                     ?? max(1, Double(item.runTimeTicks ?? 0) / 10_000_000),
-                existing: existing
+                existing: existing,
+                preferredLibraryID: ctx?.preferredLibraryID
             )
         }
         await session.services.library.markWatched(row)
@@ -136,7 +148,12 @@ struct ItemMenu: ViewModifier {
         let key = item.isEpisode
             ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
             : item.stremioID
-        if let existing = session.services.library.item(matching: [key, item.stremioID]) {
+        let ctx = (item.isEpisode || item.isSeries)
+            ? await StremioLibraryBridge.episodeLibraryContext(for: item, session: session)
+            : nil
+        if let existing = session.services.library.item(
+            matching: (ctx?.lookupIDs ?? []) + [key, item.stremioID]
+        ) {
             await session.services.library.removeFromContinueWatching(existing)
         }
         NotificationCenter.default.post(name: .watchStateChanged, object: nil)
@@ -146,13 +163,19 @@ struct ItemMenu: ViewModifier {
         let key = item.isEpisode
             ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
             : item.stremioID
-        let existing = session.services.library.item(matching: [key, item.stremioID])
+        let ctx = (item.isEpisode || item.isSeries)
+            ? await StremioLibraryBridge.episodeLibraryContext(for: item, session: session)
+            : nil
+        let existing = session.services.library.item(
+            matching: (ctx?.lookupIDs ?? []) + [key, item.stremioID]
+        )
         let row = StremioLibraryBridge.item(
             from: item,
             positionSeconds: existing?.state.positionSeconds ?? 0,
             durationSeconds: existing?.state.durationSeconds
                 ?? max(1, Double(item.runTimeTicks ?? 0) / 10_000_000),
-            existing: existing
+            existing: existing,
+            preferredLibraryID: ctx?.preferredLibraryID
         )
         await session.services.library.setInLibrary(row, included: !favourite)
         NotificationCenter.default.post(name: .watchStateChanged, object: nil)

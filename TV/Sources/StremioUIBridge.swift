@@ -3,10 +3,17 @@ import StremioKit
 
 extension StremioMeta {
     /// Adapte une meta Stremio vers le modèle métier UI (`MediaItem`).
+    /// Prefers non-empty TMDB FR fields (title, overview, genres, tagline, status).
     func asMediaItem(tmdb: TMDBDisplay? = nil) -> MediaItem {
-        var item = MediaItem(id: id, name: tmdb?.title ?? name, type: mediaType)
-        item.overview = tmdb?.overview ?? description
-        item.genres = tmdb?.genres ?? genres
+        var item = MediaItem(id: id, name: nonEmpty(tmdb?.title) ?? name, type: mediaType)
+        item.overview = nonEmpty(tmdb?.overview) ?? description
+        item.genres = nonEmptyList(tmdb?.genres) ?? genres
+        if let tagline = nonEmpty(tmdb?.tagline) {
+            item.taglines = [tagline]
+        }
+        if let status = nonEmpty(tmdb?.status) {
+            item.status = status
+        }
         // Même échelle 0–10 que HeroMeta / facts (★ X.X) : IMDb Stremio, sinon TMDB.
         item.communityRating = imdbRating.flatMap(Double.init) ?? tmdb?.rating
         item.productionYear = tmdb?.year ?? releaseInfo.flatMap { Int($0.prefix(4)) }
@@ -26,6 +33,18 @@ extension StremioMeta {
         item.aiostreams = MediaItemExtension(sharedId: id)
         item.locationType = "File"
         return item
+    }
+
+    private func nonEmpty(_ value: String?) -> String? {
+        guard let value else { return nil }
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    private func nonEmptyList(_ values: [String]?) -> [String]? {
+        guard let values else { return nil }
+        let cleaned = values.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        return cleaned.isEmpty ? nil : cleaned
     }
 
     /// Compat anciens call sites.

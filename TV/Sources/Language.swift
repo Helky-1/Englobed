@@ -79,6 +79,55 @@ func L(_ english: String) -> String {
     AppLanguage.bundle.localizedString(forKey: english, value: english, table: nil)
 }
 
+/// Genres Cinemeta (souvent EN) → libellé FR quand l’interface est en français.
+/// TMDB renvoie déjà des genres FR ; ce repli couvre l’affichage sans jeton.
+enum DisplayGenre {
+    private static let fr: [String: String] = [
+        "action": "Action",
+        "adventure": "Aventure",
+        "animation": "Animation",
+        "biography": "Biographie",
+        "children": "Jeunesse",
+        "comedy": "Comédie",
+        "crime": "Crime",
+        "documentary": "Documentaire",
+        "drama": "Drame",
+        "family": "Famille",
+        "fantasy": "Fantastique",
+        "film noir": "Film noir",
+        "film-noir": "Film noir",
+        "history": "Histoire",
+        "horror": "Horreur",
+        "kids": "Jeunesse",
+        "music": "Musique",
+        "musical": "Comédie musicale",
+        "mystery": "Mystère",
+        "news": "Informations",
+        "reality": "Télé-réalité",
+        "reality-tv": "Télé-réalité",
+        "romance": "Romance",
+        "sci-fi": "Science-Fiction",
+        "science fiction": "Science-Fiction",
+        "scifi": "Science-Fiction",
+        "short": "Court métrage",
+        "soap": "Soap",
+        "sport": "Sport",
+        "sports": "Sport",
+        "superhero": "Super-héros",
+        "talk": "Talk-show",
+        "talk show": "Talk-show",
+        "thriller": "Thriller",
+        "war": "Guerre",
+        "western": "Western",
+    ]
+
+    static func label(_ name: String) -> String {
+        guard AppLanguage.current.hasPrefix("fr") else { return name }
+        let key = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return fr[key] ?? name
+    }
+}
+
 /// A string in the app's language with values put in, by its English format: `%@` for text, `%ld`
 /// for a whole number. A count's plural forms come from the language's stringsdict.
 func L(_ english: String, _ values: CVarArg...) -> String {

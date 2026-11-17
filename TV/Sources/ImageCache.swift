@@ -8,14 +8,35 @@ enum CachedImagePhase {
     case failure
 }
 
+/// Notifie les `CachedImage` visibles quand le prefetch remplit le cache sans leur `.task`.
+@MainActor
+final class ImageMemoryCacheBus: ObservableObject {
+    static let shared = ImageMemoryCacheBus()
+    @Published private(set) var revision: UInt64 = 0
+    private var coalesceScheduled = false
+
+    /// Coalescé sur le prochain tour de run loop — évite N republish pendant un prefetch.
+    func noteStore() {
+        guard !coalesceScheduled else { return }
+        coalesceScheduled = true
+        Task { @MainActor in
+            coalesceScheduled = false
+            revision &+= 1
+        }
+    }
+}
+
 /// Drop-in replacement for `AsyncImage` that keeps decoded bitmaps across remounts.
 struct CachedImage<Content: View>: View {
     let url: URL?
     @ViewBuilder let content: (CachedImagePhase) -> Content
     @State private var phase: CachedImagePhase = .empty
+    @ObservedObject private var cacheBus = ImageMemoryCacheBus.shared
 
     /// Prefer a synchronous memory hit so remounted views never flash the placeholder.
+    /// `cacheBus.revision` force un re-read après prefetch (sinon phase reste `.empty`).
     private var displayPhase: CachedImagePhase {
+        _ = cacheBus.revision
         if let url, let cached = ImageMemoryCache.image(for: url) {
             return .success(Image(uiImage: cached))
         }
@@ -36,6 +57,9 @@ struct CachedImage<Content: View>: View {
                 phase = .empty
                 if let image = await ImageMemoryCache.load(url) {
                     phase = .success(Image(uiImage: image))
+                } else if let cached = ImageMemoryCache.image(for: url) {
+                    // Prefetch a pu gagner la course pendant l’échec / annulation.
+                    phase = .success(Image(uiImage: cached))
                 } else {
                     phase = .failure
                 }
@@ -72,6 +96,7 @@ enum ImageMemoryCache {
     static func store(_ image: UIImage, for url: URL) {
         let cost = image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0
         cache.setObject(image, forKey: url as NSURL, cost: cost)
+        ImageMemoryCacheBus.shared.noteStore()
     }
 
     static func load(_ url: URL) async -> UIImage? {
