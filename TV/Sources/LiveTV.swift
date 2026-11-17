@@ -730,7 +730,7 @@ private struct GuideChannelRow: View {
                 .background(
                     RoundedRectangle(cornerRadius: Theme.px(6), style: .continuous)
                         .fill(isLive ? Theme.brand500.opacity(0.35) : Theme.gray800)
-                }
+                )
                 .overlay(alignment: .topLeading) {
                     if isLive {
                         Text(L("Now"))
