@@ -487,7 +487,7 @@ public actor IPTVCatalogService {
         let matched = await Task.detached(priority: .utility) {
             let entries = XMLTVParser.parse(data)
             let mapped = XMLTVParser.match(entries: entries, to: subset)
-            return pruneUpcoming(mapped, limit: maxProgrammesPerChannel)
+            return Self.pruneUpcoming(mapped, limit: Self.maxProgrammesPerChannel)
         }.value
         return Self.boundedEPG(matched, prefer: prefer, limit: Self.maxProgrammesPerChannel)
     }
