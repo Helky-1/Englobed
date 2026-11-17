@@ -553,7 +553,12 @@ enum StremioLibraryBridge {
     }
 
     /// Applique vu / progression / cœur depuis le cache bibliothèque Stremio.
-    static func decorate(_ item: Item, using library: LiveLibrarySyncService) -> Item {
+    /// `episodeIDsBySeries` : ids vidéo meta pour distinguer série terminée vs en cours.
+    static func decorate(
+        _ item: Item,
+        using library: LiveLibrarySyncService,
+        episodeIDsBySeries: [String: [String]] = [:]
+    ) -> Item {
         var item = item
         let key = item.isEpisode
             ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
@@ -562,12 +567,104 @@ enum StremioLibraryBridge {
             matching: [key, item.stremioID],
             nameHint: item.seriesName ?? item.name
         ) else { return item }
-        applyLibraryState(row, to: &item, sharedId: item.stremioID)
+        let episodeIDs = episodeIDsBySeries[row._id]
+            ?? episodeIDsBySeries[key]
+            ?? episodeIDsBySeries[item.stremioID]
+        applyLibraryState(row, to: &item, sharedId: item.stremioID, episodeIDs: episodeIDs)
         return item
     }
 
-    static func decorate(_ items: [Item], using library: LiveLibrarySyncService) -> [Item] {
-        items.map { decorate($0, using: library) }
+    static func decorate(
+        _ items: [Item],
+        using library: LiveLibrarySyncService,
+        episodeIDsBySeries: [String: [String]] = [:]
+    ) -> [Item] {
+        items.map { decorate($0, using: library, episodeIDsBySeries: episodeIDsBySeries) }
+    }
+
+    /// Meta → ids vidéo pour les séries bibliothèque (badges accueil).
+    @MainActor
+    static func episodeIDsBySeries(
+        ids: [String],
+        session: Session,
+        concurrency: Int = 4
+    ) async -> [String: [String]] {
+        let unique = Array(Set(ids.filter { !$0.isEmpty }))
+        let addons = session.services.installed
+        guard !unique.isEmpty, !addons.isEmpty else { return [:] }
+
+        var result: [String: [String]] = [:]
+        result.reserveCapacity(unique.count * 2)
+        var next = 0
+        var running = 0
+        await withTaskGroup(of: (keys: [String], vids: [String])?.self) { group in
+            while next < unique.count || running > 0 {
+                while running < concurrency, next < unique.count {
+                    let id = unique[next]
+                    next += 1
+                    running += 1
+                    group.addTask {
+                        guard let meta = try? await session.services.metas.meta(
+                            type: "series", id: id, addons: addons
+                        ) else { return nil }
+                        let vids = meta.sortedVideos.map(\.id)
+                        guard !vids.isEmpty else { return nil }
+                        var keys = [id, meta.id]
+                        if let imdb = meta.imdbID?.trimmingCharacters(in: .whitespacesAndNewlines),
+                           !imdb.isEmpty {
+                            keys.append(imdb)
+                        }
+                        return (keys, vids)
+                    }
+                }
+                if let finished = await group.next() {
+                    running -= 1
+                    if let finished {
+                        for key in finished.keys { result[key] = finished.vids }
+                    }
+                }
+            }
+        }
+        return result
+    }
+
+    /// Série entièrement vue : bitfield alignée (+ épisode courant terminé si bitfield en retard).
+    /// La saison 0 (spéciaux) est ignorée.
+    static func isSeriesFullyWatched(library: LibraryItem, episodeIDs: [String]) -> Bool {
+        let flags = seriesRegularEpisodeFlags(library: library, episodeIDs: episodeIDs)
+        guard !flags.isEmpty else { return false }
+        return flags.allSatisfy { $0 }
+    }
+
+    /// Épisodes encore non vus (hors saison 0).
+    static func unplayedEpisodeCount(library: LibraryItem, episodeIDs: [String]) -> Int {
+        seriesRegularEpisodeFlags(library: library, episodeIDs: episodeIDs).filter { !$0 }.count
+    }
+
+    /// Flags des épisodes « réguliers » uniquement (saison ≠ 0). Realign sur la liste complète.
+    private static func seriesRegularEpisodeFlags(library: LibraryItem, episodeIDs: [String]) -> [Bool] {
+        let all = seriesEpisodeFlags(library: library, episodeIDs: episodeIDs)
+        return zip(episodeIDs, all).compactMap { id, watched in
+            isSeasonZeroEpisode(id) ? nil : watched
+        }
+    }
+
+    private static func isSeasonZeroEpisode(_ videoID: String) -> Bool {
+        WatchedBitfield.seasonEpisode(from: videoID)?.season == 0
+    }
+
+    private static func seriesEpisodeFlags(library: LibraryItem, episodeIDs: [String]) -> [Bool] {
+        var flags = WatchedBitfield.realign(
+            parsed: WatchedBitfield.parse(library.state.watched),
+            episodeIDs: episodeIDs
+        )
+        if let videoID = library.state.video_id,
+           library.state.isWatched,
+           let idx = WatchedBitfield.resolveAnchorIndex(videoID, in: episodeIDs),
+           idx < flags.count {
+            flags[idx] = true
+        }
+        return flags
     }
 
     /// Épisodes d’une saison avec `state.watched` (bitfield) + progression de l’épisode en cours.
@@ -848,22 +945,58 @@ enum StremioLibraryBridge {
         return episode
     }
 
-    private static func applyLibraryState(_ library: LibraryItem, to item: inout Item, sharedId: String) {
+    private static func applyLibraryState(
+        _ library: LibraryItem,
+        to item: inout Item,
+        sharedId: String,
+        episodeIDs: [String]? = nil
+    ) {
         if item.tag("Primary") == nil, let poster = library.poster, !poster.isEmpty {
             item.imageTags = ["primary": poster]
         }
         let ticks = Int64(library.state.timeOffset * 10_000)
         let durationTicks = Int64(library.state.duration * 10_000)
-        let pct: Double? = library.state.duration > 0
-            ? Double(library.state.timeOffset) / Double(library.state.duration) * 100
-            : nil
-        item.userData = UserData(
-            playbackPositionTicks: ticks > 0 ? ticks : nil,
-            playedPercentage: pct,
-            played: library.state.isWatched,
-            isFavorite: !library.removed,
-            lastPlayedDate: library.state.lastWatched.map { StremioISO8601.string(from: $0.date) }
-        )
+        let lastPlayed = library.state.lastWatched.map { StremioISO8601.string(from: $0.date) }
+        let isSeriesLibrary = library.type.caseInsensitiveCompare("series") == .orderedSame
+
+        // Affiche série : « vu » = tous les épisodes, pas l’épisode courant.
+        if item.isSeries || (isSeriesLibrary && !item.isEpisode && !item.isMovie) {
+            let ids = episodeIDs ?? []
+            let history = hasPlayedHistory(library)
+            let fully = !ids.isEmpty && isSeriesFullyWatched(library: library, episodeIDs: ids)
+            let midEpisode = !fully
+                && library.state.duration > 0
+                && library.state.timeOffset > 0
+                && !library.state.isWatched
+            let pct: Double? = midEpisode
+                ? Double(library.state.timeOffset) / Double(library.state.duration) * 100
+                : nil
+            let unplayed: Int? = {
+                guard !fully, !ids.isEmpty else { return nil }
+                let left = unplayedEpisodeCount(library: library, episodeIDs: ids)
+                return left > 0 ? left : nil
+            }()
+            item.userData = UserData(
+                playbackPositionTicks: midEpisode && ticks > 0 ? ticks : nil,
+                playedPercentage: pct,
+                played: fully,
+                isFavorite: !library.removed,
+                unplayedItemCount: unplayed,
+                // Badge « en cours » uniquement s’il y a un vrai historique (pas simple favori).
+                lastPlayedDate: history ? lastPlayed : nil
+            )
+        } else {
+            let pct: Double? = library.state.duration > 0
+                ? Double(library.state.timeOffset) / Double(library.state.duration) * 100
+                : nil
+            item.userData = UserData(
+                playbackPositionTicks: ticks > 0 ? ticks : nil,
+                playedPercentage: pct,
+                played: library.state.isWatched,
+                isFavorite: !library.removed,
+                lastPlayedDate: lastPlayed
+            )
+        }
         if durationTicks > 0 { item.runTimeTicks = durationTicks }
         item.aiostreams = ItemExtension(sharedId: sharedId)
         item.locationType = "File"

@@ -388,7 +388,8 @@ struct DetailView: View {
             matching: meta.libraryLookupIDs + [id],
             nameHint: meta.name
         )
-        applyLibraryUserData(lib, to: &painted)
+        let episodeIDs = meta.sortedVideos.map(\.id)
+        applyLibraryUserData(lib, to: &painted, episodeIDs: episodeIDs)
         full = painted
         similar = []
 
@@ -410,7 +411,7 @@ struct DetailView: View {
             AppLog.warn("tmdb", err)
         }
         var enriched = meta.asItem(tmdb: tmdb)
-        applyLibraryUserData(lib, to: &enriched)
+        applyLibraryUserData(lib, to: &enriched, episodeIDs: episodeIDs)
         full = enriched
 
         guard isSeries else { return }
@@ -428,17 +429,35 @@ struct DetailView: View {
         await loadEpisodesStremio(meta: meta, library: lib, applyTMDB: true)
     }
 
-    private func applyLibraryUserData(_ lib: StremioKit.LibraryItem?, to item: inout Item) {
+    private func applyLibraryUserData(
+        _ lib: StremioKit.LibraryItem?,
+        to item: inout Item,
+        episodeIDs: [String] = []
+    ) {
         guard let lib else { return }
         var data = item.userData ?? UserData()
-        data.played = lib.state.isWatched
+        if item.isSeries {
+            let fully = !episodeIDs.isEmpty
+                && StremioLibraryBridge.isSeriesFullyWatched(library: lib, episodeIDs: episodeIDs)
+            data.played = fully
+            let left = StremioLibraryBridge.unplayedEpisodeCount(library: lib, episodeIDs: episodeIDs)
+            data.unplayedItemCount = fully || left == 0 ? nil : left
+            let mid = !fully && lib.state.duration > 0 && lib.state.timeOffset > 0 && !lib.state.isWatched
+            data.playbackPositionTicks = mid ? Int64(lib.state.timeOffset) * 10_000 : nil
+            data.playedPercentage = mid
+                ? Double(lib.state.timeOffset) / Double(lib.state.duration) * 100
+                : nil
+        } else {
+            data.played = lib.state.isWatched
+            if lib.state.timeOffset > 0 {
+                data.playbackPositionTicks = Int64(lib.state.timeOffset) * 10_000
+            }
+            if lib.state.duration > 0 {
+                data.playedPercentage = Double(lib.state.timeOffset) / Double(lib.state.duration) * 100
+            }
+        }
         data.isFavorite = !lib.removed
-        if lib.state.timeOffset > 0 {
-            data.playbackPositionTicks = Int64(lib.state.timeOffset) * 10_000
-        }
-        if lib.state.duration > 0 {
-            data.playedPercentage = Double(lib.state.timeOffset) / Double(lib.state.duration) * 100
-        }
+        data.lastPlayedDate = lib.state.lastWatched.map { StremioISO8601.string(from: $0.date) }
         item.userData = data
     }
 

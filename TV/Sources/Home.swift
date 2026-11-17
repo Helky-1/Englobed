@@ -298,7 +298,7 @@ struct HomeView: View {
         }
         if resumeQuick != home.resume { home.resume = resumeQuick }
         saveTopShelfStremio(resumeQuick)
-        if stampCatalogs { stampLibraryBadges() }
+        if stampCatalogs { await stampLibraryBadges() }
         if !resumeQuick.isEmpty { home.loading = false }
 
         async let enrichedResume = StremioLibraryBridge.enrichContinueItems(
@@ -317,7 +317,7 @@ struct HomeView: View {
         guard generation == home.loadGeneration else { return }
         if resumeItems != home.resume { home.resume = resumeItems }
         if upNext != home.nextUp { home.nextUp = upNext }
-        if stampCatalogs { stampLibraryBadges() }
+        if stampCatalogs { await stampLibraryBadges() }
         saveTopShelfStremio(
             prefs.flag("mergeNextUp", false) ? mergeRows(resumeItems, upNext) : resumeItems,
             nextUp: prefs.flag("mergeNextUp", false) ? [] : upNext
@@ -325,13 +325,33 @@ struct HomeView: View {
         home.loading = false
     }
 
-    private func stampLibraryBadges() {
+    /// Badges vu / en cours : pour les séries, charge les ids épisodes (meta) afin de
+    /// distinguer terminé (checkmark) vs en cours (barre / compteur restant).
+    private func stampLibraryBadges() async {
         guard !home.libraries.isEmpty else { return }
+        let library = session.services.library
+        var seriesIDs = Set<String>()
+        for row in home.libraries {
+            for item in row.items where item.isSeries {
+                if let lib = library.item(matching: [item.stremioID], nameHint: item.name) {
+                    seriesIDs.insert(item.stremioID)
+                    seriesIDs.insert(lib._id)
+                }
+            }
+        }
+        let episodeIDsBySeries = await StremioLibraryBridge.episodeIDsBySeries(
+            ids: Array(seriesIDs),
+            session: session
+        )
         let stamped = home.libraries.map { row in
             HomeRow(
                 id: row.id,
                 title: row.title,
-                items: StremioLibraryBridge.decorate(row.items, using: session.services.library),
+                items: StremioLibraryBridge.decorate(
+                    row.items,
+                    using: library,
+                    episodeIDsBySeries: episodeIDsBySeries
+                ),
                 catalog: row.catalog,
                 wide: row.wide
             )

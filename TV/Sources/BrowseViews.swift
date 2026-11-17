@@ -209,6 +209,14 @@ struct PosterLink: View {
             : ArtURL.poster(item, height: Int(size.height * 2))
     }
 
+    /// Série commencée mais pas entièrement vue (vs checkmark = terminée).
+    private var seriesInProgress: Bool {
+        guard item.isSeries, item.userData?.played != true else { return false }
+        if let left = item.userData?.unplayedItemCount, left > 0 { return true }
+        if let pct = item.userData?.playedPercentage, pct > 0 { return true }
+        return item.userData?.lastPlayedDate != nil
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(8)) {
             NavigationLink(value: Route.item(item)) {
@@ -219,19 +227,25 @@ struct PosterLink: View {
                         RemoteImage(url: imageURL)
                             .frame(width: size.width, height: size.height)
                     }
-                    if item.isSeries, let left = item.userData?.unplayedItemCount, left > 0, item.userData?.played != true {
-                        Text(String(left))
-                            .font(Theme.font(Theme.xs, .semibold))
-                            .padding(.horizontal, Theme.px(8))
-                            .padding(.vertical, Theme.px(2))
-                            .background(Capsule().fill(Theme.brand500))
-                            .padding(Theme.px(8))
-                    }
                     if item.userData?.played == true {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: Theme.px(18)))
                             .foregroundStyle(.white, Theme.brand500)
                             .padding(Theme.px(8))
+                    } else if item.isSeries, seriesInProgress {
+                        if let left = item.userData?.unplayedItemCount, left > 0 {
+                            Text(String(left))
+                                .font(Theme.font(Theme.xs, .semibold))
+                                .padding(.horizontal, Theme.px(8))
+                                .padding(.vertical, Theme.px(2))
+                                .background(Capsule().fill(Theme.brand500))
+                                .padding(Theme.px(8))
+                        } else {
+                            Image(systemName: "play.circle.fill")
+                                .font(.system(size: Theme.px(18)))
+                                .foregroundStyle(.white, Theme.brand500)
+                                .padding(Theme.px(8))
+                        }
                     }
                 }
                 .overlay(alignment: .bottom) {
