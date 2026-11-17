@@ -111,7 +111,7 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
         var out: [String] = [id]
         let series = StremioMeta.seriesID(fromEpisodeID: id)
         if series != id { out.append(series) }
-        if let imdb = TMDBClient.imdbID(from: id) {
+        if let imdb = LiveTMDBService.imdbID(from: id) {
             out.append(imdb)
         }
         if id.lowercased().hasPrefix("tmdb:") {
@@ -279,7 +279,7 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
                         toPush.append(localItem)
                     }
                 case .keepLocal:
-                    if var localItem = local[remoteItem._id] {
+                    if let localItem = local[remoteItem._id] {
                         let healed = LibraryMerge.absorbRemoteWatched(local: localItem, remote: remoteItem)
                         if healed.state.watched != localItem.state.watched {
                             local[healed._id] = healed
