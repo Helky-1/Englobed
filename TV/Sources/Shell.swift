@@ -16,16 +16,16 @@ import TwitchKit
 // Les écrans (Settings pairing, panels player, etc.) posent leur propre `onExitCommand`
 // pour le cas (1). `MainView.exitAction` couvre (5)–(6) quand la pile est vide.
 
-/// The places the rail leads to (EnglobeD : Home, Discover, Twitch, Search, Calendar, Live TV, Settings).
+/// The places the rail leads to (EnglobeD : Home, Discover, Twitch, Search, Live TV, Settings).
 enum Place: String, CaseIterable, Identifiable {
-    case account, home, discover, twitch, live, search, calendar, settings
+    case account, home, discover, twitch, live, search, settings
 
     var id: String { rawValue }
 
-    static let main: [Place] = [.home, .discover, .twitch, .search, .calendar, .live]
+    static let main: [Place] = [.home, .discover, .twitch, .search, .live]
 
     /// Pages de démarrage proposées dans les réglages.
-    static let startPages: [Place] = [.home, .discover, .twitch, .search, .calendar, .live]
+    static let startPages: [Place] = [.home, .discover, .twitch, .search, .live]
 
     var name: String {
         switch self {
@@ -35,7 +35,6 @@ enum Place: String, CaseIterable, Identifiable {
         case .twitch: return L("Twitch")
         case .live: return L("Live TV")
         case .search: return L("Search")
-        case .calendar: return L("Calendar")
         case .settings: return L("Settings")
         }
     }
@@ -48,7 +47,6 @@ enum Place: String, CaseIterable, Identifiable {
         case .twitch: return "dot.radiowaves.left.and.right"
         case .live: return "play.tv"
         case .search: return "magnifyingglass"
-        case .calendar: return "calendar"
         case .settings: return "gearshape"
         }
     }
@@ -319,7 +317,6 @@ struct MainView: View {
         case .twitch: TwitchLiveView()
         case .live: LiveTVView()
         case .search: SearchView()
-        case .calendar: CalendarView()
         case .account: SettingsView(start: .account)
         case .settings: SettingsView()
         }

@@ -31,7 +31,7 @@ public enum ShellStateRestore: Sendable {
 
     /// Places autorisées (évite de restaurer une valeur inconnue / corrompue).
     public static let allowedPlaces: Set<String> = [
-        "home", "discover", "twitch", "search", "calendar", "live", "settings", "account",
+        "home", "discover", "twitch", "search", "live", "settings", "account",
     ]
 
     public static func sanitizedPlace(_ raw: String?, fallback: String = "home") -> String {
