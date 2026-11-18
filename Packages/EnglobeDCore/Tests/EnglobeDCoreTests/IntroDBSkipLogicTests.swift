@@ -7,8 +7,8 @@ import Testing
         IntroDBSegment(type: "Intro", start: 10, end: 90),
         IntroDBSegment(type: "Recap", start: 0, end: 25),
     ]
-    #expect(IntroDBSkipLogic.visibleSegment(position: 5, segments: segs, consumed: []).type == "Recap")
-    #expect(IntroDBSkipLogic.visibleSegment(position: 20, segments: segs, consumed: []).type == "Recap")
+    #expect(IntroDBSkipLogic.visibleSegment(position: 5, segments: segs, consumed: [])?.type == "Recap")
+    #expect(IntroDBSkipLogic.visibleSegment(position: 20, segments: segs, consumed: [])?.type == "Recap")
     #expect(IntroDBSkipLogic.visibleSegment(position: 50, segments: segs, consumed: [])?.type == "Intro")
     #expect(IntroDBSkipLogic.visibleSegment(position: 89.5, segments: segs, consumed: []) == nil)
     #expect(IntroDBSkipLogic.visibleSegment(
