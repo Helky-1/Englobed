@@ -59,3 +59,37 @@ import Testing
     #expect(map[8]?.absoluteString == "https://image.tmdb.org/t/p/w500/3OcQhbrecf4F4pYss2gSirTGPvD.jpg")
     #expect(map[9] == nil)
 }
+
+@Test func tmdbSeasonPosterMapRingsOfPower84773() {
+    // Fixture `/tv/84773` (The Rings of Power) — seasons[].poster_path (réponse TV details).
+    // CDN vérifié 200 : image.tmdb.org/t/p/w500{path}
+    let map = LiveTMDBService.seasonPosterMap(paths: [
+        (season: 0, posterPath: "/friNlTnLbsg38DRnUYLfKLdLBJE.jpg"),
+        (season: 1, posterPath: "/umRaUV2ku9MMtEunMQt3uCO1OgE.jpg"),
+        (season: 2, posterPath: "/yNcPTNvcWbWifW0XvQtbrThA0nt.jpg"),
+        (season: 3, posterPath: nil), // peut être null selon fraîcheur catalogue
+    ])
+    #expect(map.count == 3)
+    #expect(map[0]?.absoluteString == "https://image.tmdb.org/t/p/w500/friNlTnLbsg38DRnUYLfKLdLBJE.jpg")
+    #expect(map[1]?.absoluteString == "https://image.tmdb.org/t/p/w500/umRaUV2ku9MMtEunMQt3uCO1OgE.jpg")
+    #expect(map[2]?.absoluteString == "https://image.tmdb.org/t/p/w500/yNcPTNvcWbWifW0XvQtbrThA0nt.jpg")
+    #expect(map[3] == nil)
+}
+
+@Test func tmdbDisplaySeasonPosterURLsSurviveJSONRoundTrip() throws {
+    // Cache disque enrich : [Int: URL] doit survivre encode/decode, sinon DetailView retombe sur l’affiche série.
+    let original = TMDBDisplay(
+        title: "The Rings of Power",
+        tmdbID: 84773,
+        seasonPosterURLs: [
+            1: URL(string: "https://image.tmdb.org/t/p/w500/umRaUV2ku9MMtEunMQt3uCO1OgE.jpg")!,
+            2: URL(string: "https://image.tmdb.org/t/p/w500/yNcPTNvcWbWifW0XvQtbrThA0nt.jpg")!,
+        ]
+    )
+    let data = try JSONEncoder().encode(original)
+    let decoded = try JSONDecoder().decode(TMDBDisplay.self, from: data)
+    #expect(decoded.tmdbID == 84773)
+    #expect(decoded.seasonPosterURLs?[1]?.absoluteString == original.seasonPosterURLs?[1]?.absoluteString)
+    #expect(decoded.seasonPosterURLs?[2]?.absoluteString == original.seasonPosterURLs?[2]?.absoluteString)
+    #expect(decoded.seasonPosterURLs?.count == 2)
+}
