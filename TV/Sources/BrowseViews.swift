@@ -223,72 +223,49 @@ struct PosterLink: View {
         return item.userData?.lastPlayedDate != nil
     }
 
-    /// Film / épisode avec progression épisode en cours.
-    private var titleInProgress: Bool {
-        guard item.userData?.played != true else { return false }
-        if let pct = item.userData?.playedPercentage, pct > 0 { return true }
-        return (item.userData?.playbackPositionTicks ?? 0) > 0
-    }
-
-    /// Bande bas type Trakt : temps vu + restants (séries) + barre.
-    private var showProgressChrome: Bool {
-        guard item.userData?.played != true else { return false }
-        let hasContent = watchedTimeLabel != nil || episodesLeftLabel != nil || progressFraction != nil
-        guard hasContent else { return false }
-        if item.isSeries { return seriesInProgress }
-        return titleInProgress
-    }
-
-    /// Minutes déjà vues (compact `40m` / `1h 20m`), comme Trakt.
-    private var watchedTimeLabel: String? {
-        guard let ticks = item.userData?.playbackPositionTicks, ticks > 0 else { return nil }
-        let minutes = Int(ticks / 600_000_000)
-        guard minutes > 0 else { return nil }
-        return minutes >= 60
-            ? L("%@h %@m", "\(minutes / 60)", "\(minutes % 60)")
-            : L("%@m", "\(minutes)")
-    }
-
-    /// Épisodes restants (`29 left`) — séries uniquement.
-    private var episodesLeftLabel: String? {
-        guard item.isSeries, let left = item.userData?.unplayedItemCount, left > 0 else { return nil }
-        return L("%@ left", "\(left)")
-    }
-
-    private var progressFraction: Double? {
-        guard let progress = item.userData?.playedPercentage, progress > 0, item.userData?.played != true else { return nil }
-        return min(max(progress / 100, 0), 1)
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(8)) {
             NavigationLink(value: Route.item(item)) {
-                // Cadre fixe avant chrome : la bande progression ne doit pas
-                // changer la taille idéale du label (sinon LazyHStack / grille décalés).
-                ZStack(alignment: .bottom) {
-                    Group {
-                        if opened {
-                            CardPreview(item: item, size: size)
-                        } else {
-                            RemoteImage(url: imageURL)
-                        }
+                ZStack(alignment: .topTrailing) {
+                    if opened {
+                        CardPreview(item: item, size: size)
+                    } else {
+                        RemoteImage(url: imageURL)
+                            .frame(width: size.width, height: size.height)
                     }
-                    .frame(width: size.width, height: size.height)
-
                     if item.userData?.played == true {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: Theme.px(18)))
                             .foregroundStyle(.white, Theme.brand500)
                             .padding(Theme.px(8))
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    } else if item.isSeries, seriesInProgress {
+                        if let left = item.userData?.unplayedItemCount, left > 0 {
+                            Text(String(left))
+                                .font(Theme.font(Theme.xs, .semibold))
+                                .padding(.horizontal, Theme.px(8))
+                                .padding(.vertical, Theme.px(2))
+                                .background(Capsule().fill(Theme.brand500))
+                                .padding(Theme.px(8))
+                        } else {
+                            Image(systemName: "play.circle.fill")
+                                .font(.system(size: Theme.px(18)))
+                                .foregroundStyle(.white, Theme.brand500)
+                                .padding(Theme.px(8))
+                        }
                     }
-
-                    if showProgressChrome {
-                        progressChrome
+                }
+                .overlay(alignment: .bottom) {
+                    if let progress = item.userData?.playedPercentage, progress > 0, item.userData?.played != true {
+                        GeometryReader { geometry in
+                            ZStack(alignment: .leading) {
+                                Rectangle().fill(.white.opacity(0.25))
+                                Rectangle().fill(Theme.brand500).frame(width: geometry.size.width * progress / 100)
+                            }
+                        }
+                        .frame(height: Theme.px(4))
                     }
                 }
                 .frame(width: size.width, height: size.height)
-                .clipped()
                 .clipShape(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous))
             }
             .buttonStyle(CardStyle())
@@ -326,61 +303,6 @@ struct PosterLink: View {
             .padding(.horizontal, Theme.px(2))
             .frame(width: size.width, alignment: .leading)
         }
-    }
-
-    /// Bande bas poster : pill temps vu · « N left » · barre (séries / films en cours).
-    /// Hauteur intrinsèque seulement — jamais de GeometryReader (évite d’étirer la carte).
-    private var progressChrome: some View {
-        let showLabels = watchedTimeLabel != nil || episodesLeftLabel != nil
-        return VStack(spacing: 0) {
-            if showLabels {
-                HStack(alignment: .center, spacing: Theme.px(6)) {
-                    if let watchedTimeLabel {
-                        Text(watchedTimeLabel)
-                            .font(Theme.font(Theme.xs, .semibold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, Theme.px(7))
-                            .padding(.vertical, Theme.px(2))
-                            .background(Capsule().fill(.black.opacity(0.72)))
-                    }
-                    Spacer(minLength: 0)
-                    if let episodesLeftLabel {
-                        Text(episodesLeftLabel)
-                            .font(Theme.font(Theme.xs, .semibold))
-                            .foregroundStyle(.white.opacity(0.92))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
-                    }
-                }
-                .padding(.horizontal, Theme.px(8))
-                .padding(.top, Theme.px(10))
-                .padding(.bottom, Theme.px(6))
-            }
-
-            if let progressFraction {
-                ZStack(alignment: .leading) {
-                    Rectangle().fill(.white.opacity(0.25))
-                    Rectangle()
-                        .fill(Theme.brand500)
-                        .frame(width: size.width * progressFraction)
-                }
-                .frame(width: size.width, height: Theme.px(4))
-            }
-        }
-        // Largeur = poster ; hauteur intrinsèque seule (pas d’étirement vertical).
-        .frame(width: size.width)
-        .fixedSize(horizontal: false, vertical: true)
-        .background {
-            if showLabels {
-                LinearGradient(
-                    colors: [.clear, .black.opacity(0.55)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 
