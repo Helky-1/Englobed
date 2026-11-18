@@ -54,9 +54,7 @@ public final class IntroDBMockHTTP: IntroDBHTTPPerforming, @unchecked Sendable {
     }
 
     public func enqueue(_ handler: @escaping (URLRequest) -> Response) {
-        lock.lock()
-        handlers.append(handler)
-        lock.unlock()
+        lock.withLock { handlers.append(handler) }
     }
 
     public func enqueue(status: Int, json: String, headers: [String: String] = [:]) {
@@ -69,12 +67,7 @@ public final class IntroDBMockHTTP: IntroDBHTTPPerforming, @unchecked Sendable {
     public var artificialDelayMs: UInt64 = 0
 
     public func data(for request: URLRequest) async throws -> (Data, URLResponse) {
-        lock.lock()
-        requestCount += 1
-        requests.append(request)
-        let handler: ((URLRequest) -> Response)? = handlers.isEmpty ? nil : handlers.removeFirst()
-        let delay = artificialDelayMs
-        lock.unlock()
+        let (handler, delay) = takeNext(request)
 
         if delay > 0 {
             try await Task.sleep(for: .milliseconds(delay))
@@ -92,5 +85,15 @@ public final class IntroDBMockHTTP: IntroDBHTTPPerforming, @unchecked Sendable {
             headerFields: response.headers
         )!
         return (response.data, http)
+    }
+
+    /// Garde `NSLock` hors contexte async (requis Xcode 27+).
+    private func takeNext(_ request: URLRequest) -> (handler: ((URLRequest) -> Response)?, delay: UInt64) {
+        lock.withLock {
+            requestCount += 1
+            requests.append(request)
+            let handler: ((URLRequest) -> Response)? = handlers.isEmpty ? nil : handlers.removeFirst()
+            return (handler, artificialDelayMs)
+        }
     }
 }
