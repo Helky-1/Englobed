@@ -384,8 +384,13 @@ enum StremioLibraryBridge {
 
     /// Idem pour une carte Home (premiereDate posée à l’enrichissement).
     static func isReleased(_ item: Item, now: Date = Date()) -> Bool {
-        guard let airs = calendarDate(item.premiereDate) else { return true }
+        guard let airs = airDate(item) else { return true }
         return airs <= now
+    }
+
+    /// Date de diffusion calendaire (ISO ou jour seul), si connue.
+    static func airDate(_ item: Item) -> Date? {
+        calendarDate(item.premiereDate)
     }
 
     private static func hasDisplayArt(_ item: Item) -> Bool {

@@ -754,7 +754,7 @@ private struct WatchedBadge: View {
 }
 
 /// An episode in the row: its still with how far it got, its number and name, length and score,
-/// and its synopsis.
+/// and its synopsis. Unreleased episodes show their air date (Home Upcoming style).
 struct EpisodeCard: View {
     @EnvironmentObject private var session: Session
     @EnvironmentObject private var prefs: Preferences
@@ -766,6 +766,12 @@ struct EpisodeCard: View {
 
     /// Spoiler blur: an episode not started, until it has focus.
     private var hidden: Bool { prefs.blurSpoilers && episode.unstarted && !focused }
+
+    /// Date de sortie si l’épisode n’est pas encore diffusé.
+    private var upcomingAirDate: Date? {
+        guard !StremioLibraryBridge.isReleased(episode) else { return nil }
+        return StremioLibraryBridge.airDate(episode)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(8)) {
@@ -783,6 +789,16 @@ struct EpisodeCard: View {
                             }
                         }
                         .frame(height: Theme.px(4))
+                    }
+                }
+                .overlay(alignment: .topLeading) {
+                    if let airs = upcomingAirDate {
+                        Text(airs.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(AppLanguage.locale)))
+                            .font(Theme.font(Theme.xs, .semibold))
+                            .padding(.horizontal, Theme.px(8))
+                            .padding(.vertical, Theme.px(3))
+                            .background(Capsule().fill(.black.opacity(0.75)))
+                            .padding(Theme.px(8))
                     }
                 }
                 .overlay(alignment: .bottomLeading) {
@@ -804,14 +820,19 @@ struct EpisodeCard: View {
                     .blur(radius: hidden ? Theme.px(5) : 0)
                     .animation(.easeOut(duration: 0.3), value: hidden)
                 HStack(spacing: Theme.px(8)) {
-                    if let runtime = episode.runtimeText { Text(runtime) }
-                    if let score = episode.communityRating, score > 0 {
-                        HStack(spacing: Theme.px(3)) {
-                            Image(systemName: "star.fill").foregroundStyle(Theme.star).font(.system(size: Theme.px(10)))
-                            Text(String(format: "%.1f", score))
+                    if let airs = upcomingAirDate {
+                        Text(airs.formatted(.dateTime.day().month(.abbreviated).year().locale(AppLanguage.locale)))
+                        Text(untilLabel(airs))
+                    } else {
+                        if let runtime = episode.runtimeText { Text(runtime) }
+                        if let score = episode.communityRating, score > 0 {
+                            HStack(spacing: Theme.px(3)) {
+                                Image(systemName: "star.fill").foregroundStyle(Theme.star).font(.system(size: Theme.px(10)))
+                                Text(String(format: "%.1f", score))
+                            }
                         }
+                        if let left = episode.timeLeft { Text(left) }
                     }
-                    if let left = episode.timeLeft { Text(left) }
                 }
                 .font(Theme.font(Theme.xs))
                 .foregroundStyle(Theme.gray400)
