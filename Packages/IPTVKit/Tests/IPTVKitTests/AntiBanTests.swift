@@ -2,6 +2,12 @@ import Foundation
 import Testing
 @testable import IPTVKit
 
+/// Horloge mutable injectable dans les closures `@Sendable` (Swift 6).
+private final class TestClock: @unchecked Sendable {
+    var now: Date
+    init(_ now: Date) { self.now = now }
+}
+
 @Test func cannotOpenSecondStreamWithoutClosing() {
     var barrier = IPTVConnectionBarrier(maxConnections: 1, releaseGrace: 0)
     // Call mutating open outside #expect — Swift Testing captures $0 as immutable.
@@ -160,26 +166,26 @@ import Testing
 }
 
 @Test func circuitBreakerRespectsRetryAfter() async {
-    var now = Date(timeIntervalSince1970: 5_000)
-    let breaker = IPTVCircuitBreaker(failureThreshold: 1, defaultCooldown: 60, now: { now })
+    let clock = TestClock(Date(timeIntervalSince1970: 5_000))
+    let breaker = IPTVCircuitBreaker(failureThreshold: 1, defaultCooldown: 60, now: { clock.now })
     await breaker.recordFailure(statusCode: 429, retryAfter: 0.2)
     #expect(await breaker.allowRequest() == false)
-    now = now.addingTimeInterval(0.25)
+    clock.now = clock.now.addingTimeInterval(0.25)
     #expect(await breaker.allowRequest() == true)
 }
 
 @Test func circuitBreakerTripsOnBanStatusesAndRearmsOnSuccess() async {
-    var now = Date(timeIntervalSince1970: 6_000)
-    let breaker = IPTVCircuitBreaker(failureThreshold: 5, defaultCooldown: 60, now: { now })
+    let clock = TestClock(Date(timeIntervalSince1970: 6_000))
+    let breaker = IPTVCircuitBreaker(failureThreshold: 5, defaultCooldown: 60, now: { clock.now })
 
     await breaker.recordFailure(statusCode: 403, retryAfter: 30)
     #expect(await breaker.allowRequest() == false)
-    now = now.addingTimeInterval(30)
+    clock.now = clock.now.addingTimeInterval(30)
     #expect(await breaker.allowRequest() == true)
 
     await breaker.recordFailure(statusCode: 509, retryAfter: 10)
     #expect(await breaker.allowRequest() == false)
-    now = now.addingTimeInterval(10)
+    clock.now = clock.now.addingTimeInterval(10)
     #expect(await breaker.allowRequest() == true)
 
     await breaker.recordFailure(statusCode: nil, retryAfter: 15, forceOpen: true)
