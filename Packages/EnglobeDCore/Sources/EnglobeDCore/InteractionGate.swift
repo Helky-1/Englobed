@@ -1,3 +1,5 @@
+import Foundation
+
 /// Verrou anti double-appui / transitions (player, onglets, zap).
 public enum InteractionGate: Sendable {
     /// Délai par défaut entre deux actions navigantes (s).

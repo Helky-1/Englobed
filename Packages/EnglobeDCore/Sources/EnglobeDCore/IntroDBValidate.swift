@@ -5,7 +5,8 @@ public enum IntroDBValidate {
     public static let maxIntroRecapDuration: Double = 20 * 60
     public static let maxOutroPreviewDuration: Double = 40 * 60
     /// Décalage interne (logo studio, etc.) — 0 par défaut, pas d’UI.
-    public static var introOffset: Double = 0
+    /// `nonisolated(unsafe)` : écrit rare via `IntroDB.introOffset` ; lecture au normalize (#MutableGlobalVariable).
+    nonisolated(unsafe) public static var introOffset: Double = 0
 
     public struct Result: Sendable {
         public var segments: [IntroDBSegment]

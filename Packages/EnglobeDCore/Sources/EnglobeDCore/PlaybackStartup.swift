@@ -1,3 +1,5 @@
+import Foundation
+
 /// Timeout de démarrage de flux (player) — logique pure.
 public enum PlaybackStartup: Sendable {
     /// Délai max avant message d’erreur (s).
