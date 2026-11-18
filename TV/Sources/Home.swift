@@ -63,9 +63,9 @@ struct HomeView: View {
             phase: phase,
             errorMessage: home.error,
             emptyMessage: L("Nothing here yet. Add catalogs to your configuration."),
+            onRetry: { Task { await load(.full) } },
             skeletonCount: 8,
-            skeletonStyle: .wide,
-            onRetry: { Task { await load(.full) } }
+            skeletonStyle: .wide
         ) {
             ScrollView { rows }
                 .edgeToEdge()
