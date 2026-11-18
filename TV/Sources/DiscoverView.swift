@@ -1,3 +1,4 @@
+import EnglobeDCore
 import StremioKit
 import SwiftUI
 
@@ -33,6 +34,17 @@ struct DiscoverView: View {
     @State private var started = false
     @State private var exhausted = false
     @State private var loadError: String?
+    @ObservedObject private var reachability = NetworkReachability.shared
+    @Namespace private var discoverScope
+
+    private var phase: ContentPhase {
+        ScreenContentState.phase(
+            isOffline: !reachability.isOnline,
+            hasContent: !items.isEmpty || (!catalogs.isEmpty && loadError == nil && started),
+            isLoading: (loading || !started) && items.isEmpty && catalogs.isEmpty,
+            error: loadError
+        )
+    }
 
     private var catalogsForType: [DiscoverCatalogChoice] {
         guard let selectedType else { return [] }
@@ -62,28 +74,40 @@ struct DiscoverView: View {
     var body: some View {
         ScrollView {
             PageTitle(text: L("Discover"))
-            if let loadError {
-                Text(loadError)
-                    .foregroundStyle(Theme.gray400)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .pagePadding()
-                    .padding(.top, Theme.px(12))
+            if loadError != nil && catalogs.isEmpty {
+                ContentStateView(
+                    phase: phase,
+                    errorMessage: loadError,
+                    emptyMessage: L("Nothing in this library."),
+                    onRetry: { Task { started = false; await bootstrap() } }
+                ) { EmptyView() }
             } else {
                 typeBar
                 catalogBar
                 addonBar
                 filterBars
-                PosterGrid(items: items) { Task { await more() } }
-                if loading { ProgressView().padding() }
-                if !loading && started && items.isEmpty {
-                    Text(L("Nothing in this library."))
-                        .foregroundStyle(Theme.gray400)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .pagePadding()
+                if items.isEmpty && (loading || !started) {
+                    ContentSkeletonGrid(count: 12, style: .poster)
+                } else if items.isEmpty && started && !loading {
+                    ContentStateView(
+                        phase: ScreenContentState.phase(
+                            isOffline: !reachability.isOnline,
+                            hasContent: false,
+                            isLoading: false,
+                            error: loadError
+                        ),
+                        errorMessage: loadError,
+                        emptyMessage: L("Nothing in this library."),
+                        onRetry: { Task { await reload() } }
+                    ) { EmptyView() }
+                } else {
+                    PosterGrid(items: items) { Task { await more() } }
+                    if loading { ProgressView().padding() }
                 }
             }
         }
         .edgeToEdge()
+        .focusScope(discoverScope)
         .task { await bootstrap() }
         .onChange(of: selectedType) { _, _ in
             selectedAddonID = nil
@@ -120,6 +144,7 @@ struct DiscoverView: View {
                         selectedType = type
                     }
                     .buttonStyle(SoftPillStyle(selected: selectedType?.caseInsensitiveCompare(type) == .orderedSame))
+                    .prefersDefaultFocus(type == selectedType || (selectedType == nil && type == types.first), in: discoverScope)
                 }
             }
             .pagePadding()
@@ -218,23 +243,29 @@ struct DiscoverView: View {
     private func bootstrap() async {
         guard !started else { return }
         started = true
+        loading = catalogs.isEmpty
         if session.services.installed.isEmpty {
             await session.refreshAddons()
         }
+        guard !Task.isCancelled else { return }
         let addons = session.services.installed
         guard !addons.isEmpty else {
             loadError = session.services.addonsError ?? L("Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez.")
+            loading = false
             return
         }
         catalogs = Self.buildCatalogs(from: addons)
         guard !catalogs.isEmpty else {
             loadError = L("Nothing in this library.")
+            loading = false
             return
         }
+        loadError = nil
         types = Self.orderedTypes(from: catalogs)
         selectedType = types.first
         selectDefaultCatalog()
         applyDefaultExtras()
+        loading = false
     }
 
     private func selectDefaultCatalog() {
@@ -270,6 +301,7 @@ struct DiscoverView: View {
         exhausted = false
         // SWR : ne pas vider la grille tout de suite — remplacer dès la 1ʳᵉ page (souvent cache).
         guard !loading, let catalog = selectedCatalog else { return }
+        let catalogID = catalog.id
         loading = true
         defer { loading = false }
         let page = await session.services.catalogs.catalogPage(
@@ -279,6 +311,7 @@ struct DiscoverView: View {
             skip: 0,
             extras: selectedExtras
         )
+        guard !Task.isCancelled, selectedCatalog?.id == catalogID else { return }
         if page.isEmpty {
             items = []
             exhausted = true
@@ -294,15 +327,18 @@ struct DiscoverView: View {
 
     private func more() async {
         guard !loading, !exhausted, let catalog = selectedCatalog else { return }
+        let catalogID = catalog.id
+        let skip = items.count
         loading = true
         defer { loading = false }
         let page = await session.services.catalogs.catalogPage(
             baseURL: catalog.baseURL,
             type: catalog.type,
             catalogID: catalog.catalogID,
-            skip: items.count,
+            skip: skip,
             extras: selectedExtras
         )
+        guard !Task.isCancelled, selectedCatalog?.id == catalogID else { return }
         if page.isEmpty {
             exhausted = true
             return

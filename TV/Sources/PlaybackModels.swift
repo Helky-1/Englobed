@@ -9,8 +9,8 @@ struct Person: Decodable, Hashable, Identifiable {
     var primaryImageTag: String?
 }
 
-/// Métadonnées de version (binge group, label, etc.) portées par les bridges.
-struct SourceExtension: Hashable {
+/// Métadonnées de version (binge group, label, etc.) portées par les bridges Stremio.
+struct SourceMetadata: Hashable {
     var id: String?
     var name: String?
     var description: String?
@@ -48,10 +48,11 @@ struct MediaSource: Identifiable, Hashable {
     var requiredHttpHeaders: [String: String]?
     var isInfiniteStream: Bool?
     var mediaStreams: [MediaStream]?
-    var aiostreams: SourceExtension?
+    /// Extra Stremio (bingeGroup, filename, release…) — hors champs `MediaSource` de base.
+    var extra: SourceMetadata?
 
-    var ownId: String { aiostreams?.id ?? id }
-    var label: String { aiostreams?.name ?? name ?? L("Version") }
+    var ownId: String { extra?.id ?? id }
+    var label: String { extra?.name ?? name ?? L("Version") }
 
     init(
         id: String,
@@ -62,7 +63,7 @@ struct MediaSource: Identifiable, Hashable {
         requiredHttpHeaders: [String: String]? = nil,
         isInfiniteStream: Bool? = nil,
         mediaStreams: [MediaStream]? = nil,
-        aiostreams: SourceExtension? = nil
+        extra: SourceMetadata? = nil
     ) {
         self.id = id
         self.name = name
@@ -72,7 +73,7 @@ struct MediaSource: Identifiable, Hashable {
         self.requiredHttpHeaders = requiredHttpHeaders
         self.isInfiniteStream = isInfiniteStream
         self.mediaStreams = mediaStreams
-        self.aiostreams = aiostreams
+        self.extra = extra
     }
 }
 

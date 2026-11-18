@@ -656,12 +656,13 @@ public actor IPTVCatalogService {
             request.timeoutInterval = 45
             let (data, response) = try await session.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            if status == 429 {
-                await breaker.recordFailure(statusCode: 429, retryAfter: 60)
+            let retryAfter = IPTVStreamBanSignal.retryAfter(from: response)
+            if IPTVStreamBanSignal.isImmediateTripStatus(status) {
+                await breaker.recordFailure(statusCode: status, retryAfter: retryAfter)
                 return nil
             }
             guard (200..<300).contains(status) else {
-                await breaker.recordFailure(statusCode: status, retryAfter: nil)
+                await breaker.recordFailure(statusCode: status, retryAfter: retryAfter)
                 return nil
             }
             await breaker.recordSuccess()

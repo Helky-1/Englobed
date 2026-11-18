@@ -1,3 +1,4 @@
+import EnglobeDCore
 import IPTVKit
 import SwiftUI
 
@@ -10,6 +11,7 @@ enum RecentChannels {
 
     static func note(_ id: String) {
         UserDefaults.standard.set(Array(([id] + ids.filter { $0 != id }).prefix(limit)), forKey: key)
+        UserDefaults.standard.set(id, forKey: ShellStateRestore.lastChannelKey)
     }
 }
 
@@ -54,9 +56,11 @@ struct ChannelLogo: View {
 struct LiveTVView: View {
     @EnvironmentObject private var prefs: Preferences
     @ObservedObject private var iptv = IPTVStore.shared
+    @ObservedObject private var reachability = NetworkReachability.shared
     @Environment(\.scenePhase) private var scenePhase
 
-    @State private var group = UserDefaults.standard.string(forKey: "live.group") ?? IPTVCatalogService.allCategoryId
+    @State private var group = UserDefaults.standard.string(forKey: ShellStateRestore.iptvCategoryKey)
+        ?? IPTVCatalogService.allCategoryId
     @State private var guide = UserDefaults.standard.string(forKey: "live.view") == "guide"
     @State private var guideHours = Self.clampedHours(
         UserDefaults.standard.object(forKey: "live.guideHours") as? Int
@@ -69,8 +73,27 @@ struct LiveTVView: View {
     @State private var pendingPrefetch: (ids: [String], limit: Int)?
     /// Index O(1) dans `channelIds` — évite `Array(enumerated())` à chaque body.
     @State private var channelIndexById: [String: Int] = [:]
+    @FocusState private var focusedChannelId: String?
+    @Namespace private var liveScope
+    @State private var lastPlayAt: TimeInterval?
 
     private static let guideHourOptions = [6, 12, 24]
+
+    private var preferredChannelId: String? {
+        let last = UserDefaults.standard.string(forKey: ShellStateRestore.lastChannelKey)
+            ?? RecentChannels.ids.first
+        guard let last, channelIds.contains(last) else { return channelIds.first }
+        return last
+    }
+
+    private var livePhase: ContentPhase {
+        ScreenContentState.phase(
+            isOffline: !reachability.isOnline,
+            hasContent: !channelIds.isEmpty,
+            isLoading: iptv.loading && channelIds.isEmpty,
+            error: iptv.error
+        )
+    }
 
     private var categories: [IPTVCategory] {
         var list: [IPTVCategory] = [
@@ -98,16 +121,19 @@ struct LiveTVView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .edgeToEdge()
+        .focusScope(liveScope)
         .playFlow($choice)
         // Coalescé dans IPTVStore : no-op si déjà chargé (évite double load avec Shell).
         .task { await iptv.reload(force: false) }
         .task(id: group) {
-            UserDefaults.standard.set(group, forKey: "live.group")
+            UserDefaults.standard.set(group, forKey: ShellStateRestore.iptvCategoryKey)
             guideDayOffset = 0
             iptv.invalidateZapWorkspace()
             rebuildChannelIndex(iptv.orderedChannelIds(categoryId: group))
             // EPG retenu cross-catégorie : skip si le viewport a déjà assez de programmes.
             await seedEPGPrefetch(onlyIfUnderCovered: true)
+            if Task.isCancelled { return }
+            focusedChannelId = preferredChannelId
         }
         .onChange(of: iptv.catalogRevision) { _, _ in
             rebuildChannelIndex(iptv.orderedChannelIds(categoryId: group))
@@ -215,27 +241,19 @@ struct LiveTVView: View {
             // qui forcerait le layout de toutes les tuiles).
             LazyVGrid(columns: listColumns, alignment: .leading, spacing: Theme.px(12)) {
                 Section {
-                    if iptv.loading && channelIds.isEmpty {
-                        VStack(spacing: Theme.px(12)) {
-                            ProgressView()
-                            Text(L("Chargement du catalogue IPTV…"))
-                                .font(Theme.font(Theme.sm))
-                                .foregroundStyle(Theme.gray400)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, Theme.px(40))
-                        .gridCellColumns(4)
-                    } else if let error = iptv.error, channelIds.isEmpty {
-                        VStack(alignment: .leading, spacing: Theme.px(12)) {
-                            ErrorText(text: error)
-                            Button(L("Try again")) { Task { await refreshCatalogAndEPG() } }
-                                .buttonStyle(SoftPillStyle())
-                        }
-                        .gridCellColumns(4)
-                    } else if channelIds.isEmpty {
-                        Text(L("No channels in this group."))
-                            .foregroundStyle(Theme.gray400)
+                    if livePhase == .loading {
+                        ContentSkeletonGrid(count: 8, style: .channel)
                             .gridCellColumns(4)
+                    } else if livePhase == .error || livePhase == .offline || channelIds.isEmpty {
+                        ContentStateView(
+                            phase: channelIds.isEmpty && iptv.error == nil && reachability.isOnline
+                                ? .empty
+                                : livePhase,
+                            errorMessage: iptv.error,
+                            emptyMessage: L("No channels in this group."),
+                            onRetry: { Task { await refreshCatalogAndEPG() } }
+                        ) { EmptyView() }
+                        .gridCellColumns(4)
                     } else {
                         ForEach(channelIds, id: \.self) { id in
                             if let channel = iptv.channel(id: id) {
@@ -248,9 +266,10 @@ struct LiveTVView: View {
                                 ) {
                                     play(item)
                                 }
+                                .focused($focusedChannelId, equals: id)
+                                .prefersDefaultFocus(id == preferredChannelId, in: liveScope)
                                 .onAppear {
                                     guard let index = channelIndexById[id] else { return }
-                                    // Grille 4 colonnes : plus d’ids visibles par « page » de scroll.
                                     requestEPGPrefetch(
                                         around: index,
                                         ahead: 32,
@@ -360,7 +379,12 @@ struct LiveTVView: View {
     }
 
     private func play(_ channel: Item) {
+        let nowTs = Date().timeIntervalSince1970
+        let gate = InteractionGate.accepting(lastAcceptedAt: lastPlayAt, now: nowTs)
+        guard gate.accepted else { return }
+        lastPlayAt = gate.nextStamp
         RecentChannels.note(channel.id)
+        focusedChannelId = channel.id
         choice = VersionChoice(item: channel, startMs: nil, mode: .straight)
     }
 

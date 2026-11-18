@@ -74,7 +74,7 @@ enum TwitchItemBridge {
                 path: picked.url.absoluteString,
                 requiredHttpHeaders: TwitchAdFreePlaylistResolver.streamHeaders,
                 mediaStreams: nil,
-                aiostreams: nil
+                extra: nil
             )
             source.isInfiniteStream = true
             var request = PlayRequest(item: item, source: source, playSessionId: nil, startMs: nil)

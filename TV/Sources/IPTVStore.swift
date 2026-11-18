@@ -28,11 +28,18 @@ final class IPTVStore: ObservableObject {
 
     private var services: [String: IPTVCatalogService] = [:]
     private var barriers: [String: IPTVConnectionBarrier] = [:]
+    /// Un coupe-circuit par provider (partagé catalogue + ouverture de flux).
+    private var circuitBreakers: [String: IPTVCircuitBreaker] = [:]
     private var providerKinds: [String: IPTVSourceKind] = [:]
+    private var maxConnectionsByProvider: [String: Int] = [:]
     private var loadTask: Task<Void, Never>?
     /// Si un refresh forcé arrive pendant un load, enchaîner une seule passe `force` après.
     private var pendingForceReload = false
     private var activePlaybackProviderId: String?
+    /// Attente créneau (grâce anti-ban) — UI « Changement de chaîne… ».
+    @Published private(set) var isChangingChannel = false
+    /// Plafond d’attente d’un créneau en grâce avant `lastPlayError`.
+    private static let barrierWaitLimit: TimeInterval = 8
 
     /// Index O(1) par id namespacé — unique copie des objets chaîne.
     private var channelsById: [String: IPTVChannel] = [:]
@@ -68,15 +75,23 @@ final class IPTVStore: ObservableObject {
     /// Compat anciens call sites (Home / LiveTV) — vue légère, sans republier le tableau géant.
     var snapshot: IPTVCatalogSnapshot? {
         guard !channelsById.isEmpty else { return nil }
-        let kind = providerKinds.values.contains(.xtream) ? IPTVSourceKind.xtream : IPTVSourceKind.m3u
+        let activeId = activePlaybackProviderId
+            ?? IPTVProviderStore.enabledProviders.first?.id
+        let kind: IPTVSourceKind = {
+            if let activeId, let k = providerKinds[activeId] { return k }
+            return providerKinds.values.contains(.xtream) ? .xtream : .m3u
+        }()
+        let maxConn = activeId.flatMap { maxConnectionsByProvider[$0] }
+            ?? activeId.flatMap { barriers[$0]?.maxConnections }
+            ?? 1
         return IPTVCatalogSnapshot(
             categories: categories,
             channels: [],
             channelIdsByCategory: channelsByCategoryId,
             epgByChannel: epgByChannel,
             kind: kind,
-            maxConnections: 1,
-            providerId: ""
+            maxConnections: maxConn,
+            providerId: activeId ?? ""
         )
     }
 
@@ -150,7 +165,7 @@ final class IPTVStore: ObservableObject {
                 let annotate = providers.count > 1
                 for provider in providers {
                     if services[provider.id] == nil {
-                        services[provider.id] = IPTVCatalogService(credentials: provider.credentials)
+                        services[provider.id] = makeCatalogService(for: provider)
                     }
                     if let warm = await services[provider.id]!.hydrateFromDisk() {
                         let namespaced = warm.namespaced(
@@ -166,7 +181,7 @@ final class IPTVStore: ObservableObject {
             await withTaskGroup(of: ProviderLoadResult.self) { group in
                 for provider in providers {
                     if services[provider.id] == nil || runForce {
-                        services[provider.id] = IPTVCatalogService(credentials: provider.credentials)
+                        services[provider.id] = makeCatalogService(for: provider)
                     }
                     let service = services[provider.id]!
                     let providerCapture = provider
@@ -361,37 +376,121 @@ final class IPTVStore: ObservableObject {
         }
     }
 
-    func beginPlayback(trigger: IPTVPlayTrigger = .confirmedSelection, providerId: String) -> Bool {
-        var barrier = barriers[providerId] ?? IPTVConnectionBarrier(maxConnections: 1)
-        let opened = barrier.open(trigger: trigger)
-        barriers[providerId] = barrier
-        if opened {
-            activePlaybackProviderId = providerId
+    /// Réserve un créneau anti-ban. Si le plafond est tenu par la **grâce** post-`close`,
+    /// attend (sommeils bornés, annulables) jusqu’à `barrierWaitLimit` plutôt que d’échouer.
+    func beginPlayback(trigger: IPTVPlayTrigger = .confirmedSelection, providerId: String) async -> Bool {
+        let breaker = circuitBreaker(for: providerId)
+        guard await breaker.allowRequest() else {
+            lastPlayError = L("Too many requests. Try again shortly.")
+            isChangingChannel = false
+            return false
         }
-        return opened
+        guard trigger == .confirmedSelection else { return false }
+
+        let maxConn = maxConnectionsByProvider[providerId]
+            ?? barriers[providerId]?.maxConnections
+            ?? 1
+        let deadline = Date().addingTimeInterval(Self.barrierWaitLimit)
+        var waited = false
+
+        while true {
+            var barrier = barriers[providerId] ?? IPTVConnectionBarrier(maxConnections: maxConn)
+            barrier.maxConnections = maxConn
+            if barrier.open(trigger: trigger) {
+                barriers[providerId] = barrier
+                activePlaybackProviderId = providerId
+                if waited { isChangingChannel = false }
+                return true
+            }
+
+            guard let wait = barrier.secondsUntilAvailable(), wait > 0 else {
+                barriers[providerId] = barrier
+                isChangingChannel = false
+                lastPlayError = L("Live TV is busy. Try again in a moment.")
+                return false
+            }
+
+            let remaining = deadline.timeIntervalSince(Date())
+            if remaining <= 0 {
+                barriers[providerId] = barrier
+                isChangingChannel = false
+                lastPlayError = L("Live TV is busy. Try again in a moment.")
+                return false
+            }
+
+            waited = true
+            isChangingChannel = true
+            barriers[providerId] = barrier
+            let sleepFor = min(wait, remaining)
+            try? await Task.sleep(for: .seconds(sleepFor))
+            if Task.isCancelled {
+                isChangingChannel = false
+                return false
+            }
+        }
     }
 
     /// Compat mono-source (utilise le provider de la lecture active ou le premier).
-    func beginPlayback(trigger: IPTVPlayTrigger = .confirmedSelection) -> Bool {
+    func beginPlayback(trigger: IPTVPlayTrigger = .confirmedSelection) async -> Bool {
         if let active = activePlaybackProviderId {
-            return beginPlayback(trigger: trigger, providerId: active)
+            return await beginPlayback(trigger: trigger, providerId: active)
         }
         guard let first = IPTVProviderStore.enabledProviders.first else { return false }
-        return beginPlayback(trigger: trigger, providerId: first.id)
+        return await beginPlayback(trigger: trigger, providerId: first.id)
     }
 
+    /// Idempotent : un second appel sans lecture active est un no-op (pas de double `close`).
     func endPlayback() {
-        if let providerId = activePlaybackProviderId, var barrier = barriers[providerId] {
+        guard let providerId = activePlaybackProviderId else { return }
+        if var barrier = barriers[providerId] {
             barrier.close()
             barriers[providerId] = barrier
-        } else {
-            for key in Array(barriers.keys) {
-                guard var barrier = barriers[key] else { continue }
-                barrier.close()
-                barriers[key] = barrier
-            }
         }
         activePlaybackProviderId = nil
+        isChangingChannel = false
+    }
+
+    /// Ré-acquiert un créneau après erreur / retry (même provider que la chaîne).
+    func reopenPlayback(channelId: String) async -> Bool {
+        let providerId = channel(id: channelId)?.providerId
+            ?? activePlaybackProviderId
+            ?? IPTVProviderStore.enabledProviders.first?.id
+        guard let providerId, !providerId.isEmpty else {
+            lastPlayError = L("This channel isn't available.")
+            return false
+        }
+        return await beginPlayback(trigger: .confirmedSelection, providerId: providerId)
+    }
+
+    /// Succès lecture → réarme le coupe-circuit du provider actif.
+    func notePlaybackSuccess(channelId: String? = nil) {
+        let providerId = channelId.flatMap { channel(id: $0)?.providerId }
+            ?? activePlaybackProviderId
+        guard let providerId else { return }
+        let breaker = circuitBreaker(for: providerId)
+        Task { await breaker.recordSuccess() }
+    }
+
+    /// Échec d’ouverture de flux : trip breaker si 429/509/403 / max connections, puis libère le créneau.
+    func handleStreamOpenFailure(channelId: String, message: String) {
+        let providerId = channel(id: channelId)?.providerId ?? activePlaybackProviderId
+        if let signal = IPTVStreamBanSignal.classify(message: message) {
+            lastPlayError = L("Too many requests. Try again shortly.")
+            if let providerId {
+                let breaker = circuitBreaker(for: providerId)
+                let status = signal.statusCode
+                let retry = signal.retryAfter
+                let force = signal.isMaxConnections
+                Task {
+                    await breaker.recordFailure(
+                        statusCode: status,
+                        retryAfter: retry,
+                        forceOpen: force || status != nil
+                    )
+                }
+            }
+        }
+        endPlayback()
     }
 
     func channel(id: String) -> IPTVChannel? {
@@ -440,8 +539,8 @@ final class IPTVStore: ObservableObject {
         let providerId = channel.providerId.isEmpty
             ? (IPTVProviderStore.enabledProviders.first?.id ?? "")
             : channel.providerId
-        guard beginPlayback(trigger: .confirmedSelection, providerId: providerId) else {
-            lastPlayError = L("Live TV is busy. Try again in a moment.")
+        guard await beginPlayback(trigger: .confirmedSelection, providerId: providerId) else {
+            // `lastPlayError` déjà posé (breaker / barrière / timeout 8 s).
             return nil
         }
         do {
@@ -472,9 +571,35 @@ final class IPTVStore: ObservableObject {
             ZapHistory.note(channel.id)
             ensureZapWorkspace(containing: channel.id)
             return PlayRequest(item: enriched, source: source, playSessionId: nil, startMs: nil)
+        } catch let error as IPTVError {
+            endPlayback()
+            switch error {
+            case .circuitOpen:
+                lastPlayError = L("Too many requests. Try again shortly.")
+            case .httpStatus(let code) where IPTVStreamBanSignal.isImmediateTripStatus(code):
+                lastPlayError = L("Too many requests. Try again shortly.")
+                let breaker = circuitBreaker(for: providerId)
+                Task { await breaker.recordFailure(statusCode: code, retryAfter: nil, forceOpen: true) }
+            default:
+                lastPlayError = L("This channel didn't play.")
+            }
+            AppLog.warn("iptv", "play URL failed: \(error.localizedDescription)")
+            return nil
         } catch {
             endPlayback()
-            lastPlayError = L("This channel didn't play.")
+            if let signal = IPTVStreamBanSignal.classify(message: error.localizedDescription) {
+                lastPlayError = L("Too many requests. Try again shortly.")
+                let breaker = circuitBreaker(for: providerId)
+                Task {
+                    await breaker.recordFailure(
+                        statusCode: signal.statusCode,
+                        retryAfter: signal.retryAfter,
+                        forceOpen: true
+                    )
+                }
+            } else {
+                lastPlayError = L("This channel didn't play.")
+            }
             AppLog.warn("iptv", "play URL failed: \(error.localizedDescription)")
             return nil
         }
@@ -525,12 +650,28 @@ final class IPTVStore: ObservableObject {
         categoriesByProvider = [:]
         categories = []
         providerKinds = [:]
+        maxConnectionsByProvider = [:]
         services = [:]
         zapWorkspace = nil
         if !keepBarriersIfPlaying || activePlaybackProviderId == nil {
             barriers = [:]
+            circuitBreakers = [:]
         }
         catalogRevision &+= 1
+    }
+
+    private func circuitBreaker(for providerId: String) -> IPTVCircuitBreaker {
+        if let existing = circuitBreakers[providerId] { return existing }
+        let created = IPTVCircuitBreaker()
+        circuitBreakers[providerId] = created
+        return created
+    }
+
+    private func makeCatalogService(for provider: IPTVProvider) -> IPTVCatalogService {
+        IPTVCatalogService(
+            credentials: provider.credentials,
+            breaker: circuitBreaker(for: provider.id)
+        )
     }
 
     /// Construit / rafraîchit la liste de travail bornée + index O(1).
@@ -635,6 +776,7 @@ final class IPTVStore: ObservableObject {
         providerKinds[provider.id] = snapshot.kind
 
         let maxConn = snapshot.maxConnections
+        maxConnectionsByProvider[provider.id] = maxConn
         if resetBarrier, activePlaybackProviderId != provider.id {
             barriers[provider.id] = IPTVConnectionBarrier(maxConnections: maxConn)
         } else if var existing = barriers[provider.id] {

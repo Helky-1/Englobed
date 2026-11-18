@@ -1,3 +1,4 @@
+import EnglobeDCore
 import StremioKit
 import SwiftUI
 
@@ -21,12 +22,27 @@ struct DetailView: View {
     @State private var nextUp: Item?
     @State private var similar: [Item] = []
     @State private var choice: VersionChoice?
+    @State private var loading = false
+    @State private var loadError: String?
+    @ObservedObject private var reachability = NetworkReachability.shared
     @FocusState private var playFocused: Bool
     /// Episode card to focus after returning from playback (thumbnail, title, overview).
     @FocusState private var focusedEpisodeID: String?
     @State private var pendingEpisodeFocus: String?
+    @Namespace private var detailScope
+    /// Anti double-ouverture player.
+    @State private var lastPlayAt: TimeInterval?
 
     private var shown: Item { full ?? item }
+
+    private var detailPhase: ContentPhase {
+        ScreenContentState.phase(
+            isOffline: !reachability.isOnline,
+            hasContent: full != nil,
+            isLoading: loading && full == nil,
+            error: loadError
+        )
+    }
 
     /// What Play plays: the title, or a show's next episode.
     private var target: Item? { shown.isSeries ? nextUp : (shown.playable ? shown : nil) }
@@ -34,38 +50,51 @@ struct DetailView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             ItemBackdrop(item: shown, overArtwork: prefs.flag("artBackground", false))
-            ScrollViewReader { page in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: Theme.px(48)) {
-                        header
-                        if shown.isSeries {
-                            seasonsSection
-                                .id("seasons")
-                        }
-                        castSection
-                        if !similar.isEmpty {
-                            ItemRow(row: HomeRow(id: "similar", title: L("More like this"), items: similar))
-                        }
-                    }
-                    // 26% down a 720-line screen.
+            if detailPhase == .loading {
+                ContentSkeletonGrid(count: 4, style: .wide)
                     .padding(.top, Theme.px(187))
-                    .padding(.bottom, Theme.px(64))
-                }
-                .edgeToEdge()
-                .onChange(of: pendingEpisodeFocus) { _, id in
-                    guard let id else { return }
-                    page.scrollTo("seasons", anchor: .top)
-                    // Layout first, then focus so the episode card exists under LazyHStack.
-                    Task { @MainActor in
-                        try? await Task.sleep(for: .milliseconds(80))
-                        focusedEpisodeID = id
-                        pendingEpisodeFocus = nil
+            } else if detailPhase == .error || detailPhase == .offline {
+                ContentStateView(
+                    phase: detailPhase,
+                    errorMessage: loadError ?? L("This title couldn't be found."),
+                    onRetry: { Task { await load(forcePull: true) } }
+                ) { EmptyView() }
+            } else {
+                ScrollViewReader { page in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: Theme.px(48)) {
+                            header
+                            if shown.isSeries {
+                                seasonsSection
+                                    .id("seasons")
+                            }
+                            castSection
+                            if !similar.isEmpty {
+                                ItemRow(row: HomeRow(id: "similar", title: L("More like this"), items: similar))
+                            }
+                        }
+                        // 26% down a 720-line screen.
+                        .padding(.top, Theme.px(187))
+                        .padding(.bottom, Theme.px(64))
+                    }
+                    .edgeToEdge()
+                    .onChange(of: pendingEpisodeFocus) { _, id in
+                        guard let id else { return }
+                        page.scrollTo("seasons", anchor: .top)
+                        // Layout first, then focus so the episode card exists under LazyHStack.
+                        Task { @MainActor in
+                            try? await Task.sleep(for: .milliseconds(80))
+                            guard !Task.isCancelled else { return }
+                            focusedEpisodeID = id
+                            pendingEpisodeFocus = nil
+                        }
                     }
                 }
             }
         }
+        .focusScope(detailScope)
         // Soft pull : cache library local d’abord ; pas de force cloud à chaque push Navigation.
-        .task { await load(forcePull: false) }
+        .task(id: item.id) { await load(forcePull: false) }
         // Find versions when a title opens: what Play would play, looked for straight away.
         .task(id: target?.id) {
             guard prefs.flag("preloadVersions", false), let target, !target.isChannel else { return }
@@ -84,6 +113,9 @@ struct DetailView: View {
             Button(L("OK"), role: .cancel) {}
         }
         .onAppear {
+            if !DetailArrival.focusNextEpisode { playFocused = true }
+        }
+        .onChange(of: full?.id) { _, _ in
             if !DetailArrival.focusNextEpisode { playFocused = true }
         }
         // Background from artwork: this title's.
@@ -172,12 +204,17 @@ struct DetailView: View {
         HStack(spacing: Theme.px(8)) {
             if let target {
                 Button {
+                    let now = Date().timeIntervalSince1970
+                    let gate = InteractionGate.accepting(lastAcceptedAt: lastPlayAt, now: now)
+                    guard gate.accepted else { return }
+                    lastPlayAt = gate.nextStamp
                     choice = VersionChoice(item: target, startMs: target.resumeMs)
                 } label: {
                     Label(playLabel, systemImage: "play.fill")
                 }
                 .buttonStyle(PrimaryPillStyle())
                 .focused($playFocused)
+                .prefersDefaultFocus(true, in: detailScope)
                 if target.resumeMs != nil {
                     Button {
                         choice = VersionChoice(item: target, startMs: 0)
@@ -202,12 +239,14 @@ struct DetailView: View {
                 Image(systemName: "checkmark")
             }
             .buttonStyle(CircleIconStyle(active: shown.userData?.played == true))
+            .iconBounce(trigger: shown.userData?.played == true)
             Button {
                 Task { await setFavourite(!(shown.userData?.isFavorite ?? false)) }
             } label: {
                 Image(systemName: shown.userData?.isFavorite == true ? "heart.fill" : "heart")
             }
             .buttonStyle(CircleIconStyle(active: shown.userData?.isFavorite == true))
+            .iconBounce(trigger: shown.userData?.isFavorite == true)
         }
         .focusSection()
     }
@@ -255,7 +294,7 @@ struct DetailView: View {
                 }
                 .onChange(of: focusedEpisodeID) { _, id in
                     guard let id else { return }
-                    withAnimation(.easeOut(duration: 0.25)) {
+                    withAnimation(Motion.ease(Motion.base)) {
                         proxy.scrollTo(id, anchor: .leading)
                     }
                 }
@@ -371,16 +410,37 @@ struct DetailView: View {
     }
 
     private func loadStremio(forcePull: Bool = false) async {
+        let contentId = item.id
+        if full == nil { loading = true }
+        loadError = nil
+        defer {
+            if contentId == item.id { loading = false }
+        }
         if session.services.installed.isEmpty {
             await session.refreshAddons()
         }
+        guard !Task.isCancelled, contentId == item.id else { return }
         let addons = session.services.installed
-        guard !addons.isEmpty else { return }
+        guard !addons.isEmpty else {
+            if full == nil {
+                loadError = session.services.addonsError ?? L("Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez.")
+            }
+            return
+        }
         // Soft par défaut (cache local) ; force uniquement si demandé explicitement.
         _ = try? await session.services.library.pull(force: forcePull)
+        guard !Task.isCancelled, contentId == item.id else { return }
         let type = item.stremioType
         let id = item.stremioID
-        guard let meta = try? await session.services.metas.meta(type: type, id: id, addons: addons) else { return }
+        guard let meta = try? await session.services.metas.meta(type: type, id: id, addons: addons) else {
+            if full == nil {
+                loadError = reachability.isOnline
+                    ? L("This title couldn't be found.")
+                    : L("You're offline. Check the network and try again.")
+            }
+            return
+        }
+        guard !Task.isCancelled, contentId == item.id else { return }
 
         // Passe 1 — first paint : meta + library, sans attendre TMDB / saisons FR.
         var painted = meta.asItem(tmdb: nil)
@@ -397,6 +457,7 @@ struct DetailView: View {
         if isSeries {
             paintSeriesShell(meta: meta, library: lib, seriesPoster: painted.tag("Primary") ?? meta.poster, seasonPosters: [:])
             await loadEpisodesStremio(meta: meta, library: lib, applyTMDB: false)
+            guard !Task.isCancelled, contentId == item.id else { return }
             focusNextEpisodeIfNeeded()
         } else {
             seasons = []
@@ -407,6 +468,7 @@ struct DetailView: View {
 
         // Passe 2 — enrichissement TMDB + posters saisons / titres FR (ne bloque pas Lecture).
         let tmdb = await session.services.tmdb.enrich(stremioID: meta.tmdbLookupID, type: type)
+        guard !Task.isCancelled, contentId == item.id else { return }
         if tmdb == nil, let err = session.services.tmdb.lastError {
             AppLog.warn("tmdb", err)
         }
@@ -422,6 +484,7 @@ struct DetailView: View {
         }
         // Complète les trous via `/tv/{id}` sans language puis `/season/{n}/images` si besoin.
         let seasonPosters = await session.services.tmdb.seasonPosters(stremioID: meta.tmdbLookupID)
+        guard !Task.isCancelled, contentId == item.id else { return }
         if seasonPosters.isEmpty, let err = session.services.tmdb.lastError {
             AppLog.warn("tmdb", "posters saison: \(err)")
         }
@@ -664,6 +727,7 @@ struct DetailView: View {
 /// The title's backdrop over the top 85% of the screen, under the rail, shaded into the page.
 struct ItemBackdrop: View {
     @EnvironmentObject private var session: Session
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let item: Item
     /// Over the background from artwork: the art fades out into it, rather than into the page's
     /// colour, which would cover the blurred art beneath (as the web app's `data-art-wash` does).
@@ -677,6 +741,8 @@ struct ItemBackdrop: View {
             ZStack(alignment: .bottom) {
                 RemoteImage(url: ArtURL.backdrop(item, height: 1080))
                     .frame(width: width, height: Self.height)
+                    .id(item.id)
+                    .transition(.opacity)
                     .mask(
                         LinearGradient(
                             stops: [.init(color: .clear, location: 0), .init(color: .black, location: Theme.px(192) / width)],
@@ -734,6 +800,7 @@ struct ItemBackdrop: View {
         .padding(.top, -Theme.topBarInset)
         .ignoresSafeArea()
         .allowsHitTesting(false)
+        .animation(Motion.heroCrossfade(reduceMotion: reduceMotion), value: item.id)
     }
 }
 
@@ -780,7 +847,7 @@ struct EpisodeCard: View {
                     RemoteImage(url: ArtURL.poster(episode, height: Int(WideCard.size.height * 2)))
                         .frame(width: WideCard.size.width, height: WideCard.size.height)
                         .blur(radius: hidden ? Theme.px(12) : 0, opaque: true)
-                        .animation(.easeOut(duration: 0.3), value: hidden)
+                        .animation(Motion.ease(Motion.base), value: hidden)
                     if let progress = episode.userData?.playedPercentage, progress > 0, episode.userData?.played != true {
                         GeometryReader { geometry in
                             ZStack(alignment: .leading) {
@@ -818,7 +885,7 @@ struct EpisodeCard: View {
                     .font(Theme.font(15, .semibold))
                     .lineLimit(1)
                     .blur(radius: hidden ? Theme.px(5) : 0)
-                    .animation(.easeOut(duration: 0.3), value: hidden)
+                    .animation(Motion.ease(Motion.base), value: hidden)
                 HStack(spacing: Theme.px(8)) {
                     if let airs = upcomingAirDate {
                         Text(airs.formatted(.dateTime.day().month(.abbreviated).year().locale(AppLanguage.locale)))
@@ -842,7 +909,7 @@ struct EpisodeCard: View {
                         .foregroundStyle(Theme.gray400)
                         .lineLimit(3)
                         .blur(radius: hidden ? Theme.px(5) : 0)
-                        .animation(.easeOut(duration: 0.3), value: hidden)
+                        .animation(Motion.ease(Motion.base), value: hidden)
                 }
             }
             .padding(.horizontal, Theme.px(2))

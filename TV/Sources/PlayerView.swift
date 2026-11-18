@@ -1,6 +1,7 @@
 import AetherEngineFeatures
 import AVKit
 import Combine
+import EnglobeDCore
 import StremioKit
 import SwiftUI
 import TwitchKit
@@ -98,8 +99,10 @@ final class PlayerModel: ObservableObject {
     let isLive: Bool
     private var bag = Set<AnyCancellable>()
     private var loadTask: Task<Void, Never>?
+    private var startupWatch: Task<Void, Never>?
     private var progressTimer: Timer?
     private var stopped = false
+    private var loadBeganAt: TimeInterval?
     /// Stremio library sync: position/duration in seconds, `immediate` skips debounce.
     var onProgress: ((Double, Double, Bool) -> Void)?
     /// Next episode via meta Stremio.
@@ -127,6 +130,10 @@ final class PlayerModel: ObservableObject {
     private var liveLoadOptions: LoadOptions?
     /// Ignore un `.ended` transitoire pendant un reload de qualité Twitch.
     private var reloadingQuality = false
+    /// Prefetch IntroDB de l’épisode suivant (une fois au-delà de 70 %).
+    private var didPrefetchNextIntro = false
+    private var didLogChapterFallback = false
+    private var extrasTask: Task<Void, Never>?
 
     init(request: PlayRequest, engine: AetherEngine, tracks: TrackRules = TrackRules(),
          baseTracks: TrackRules = TrackRules(),
@@ -165,16 +172,28 @@ final class PlayerModel: ObservableObject {
                     self.started = true
                     self.setPaused(false)
                     self.reloadingQuality = false
+                    self.startupWatch?.cancel()
+                    self.startupWatch = nil
+                    if self.request.item.isChannel {
+                        IPTVStore.shared.notePlaybackSuccess(channelId: self.request.item.id)
+                    }
                 case .paused: self.setPaused(true)
                 case .ended:
+                    // Live : `finished` → close → `stop()` → `endPlayback()` (un seul endroit).
                     if !self.reloadingQuality { self.finished = true }
                 case .error(let message):
                     if self.reloadingQuality { break }
                     AppLog.warn("player", "error: \(message)")
                     // Live IPTV : message stable, sans URL/credentials ; jamais de fatalError.
-                    self.failure = self.request.item.isChannel
-                        ? L("This channel didn't play.")
-                        : AppLog.redact(message)
+                    if self.request.item.isChannel {
+                        IPTVStore.shared.handleStreamOpenFailure(
+                            channelId: self.request.item.id,
+                            message: message
+                        )
+                        self.failure = IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
+                    } else {
+                        self.failure = AppLog.redact(message)
+                    }
                 default: break
                 }
             }
@@ -184,7 +203,11 @@ final class PlayerModel: ObservableObject {
             .store(in: &bag)
         engine.clock.$currentTime
             .throttle(for: .milliseconds(250), scheduler: RunLoop.main, latest: true)
-            .sink { [weak self] in self?.position = $0 }
+            .sink { [weak self] time in
+                guard let self else { return }
+                self.position = time
+                self.maybePrefetchNextIntro()
+            }
             .store(in: &bag)
         engine.$duration.sink { [weak self] in
             self?.duration = $0
@@ -227,7 +250,9 @@ final class PlayerModel: ObservableObject {
         // The engine is shared: a title starts at the usual delay, whatever the last one was set to.
         audioDelay = defaultAudioDelay
         overview = request.item.overview
-        Task { [weak self] in await self?.loadExtras() }
+        // IntroDB en parallèle du load — ne retarde jamais le démarrage du flux.
+        extrasTask?.cancel()
+        extrasTask = Task { [weak self] in await self?.loadExtras() }
         beginLoad(url: url, options: options, reportStart: true)
     }
 
@@ -306,6 +331,7 @@ final class PlayerModel: ObservableObject {
 
     private func beginLoad(url: URL, options: LoadOptions, reportStart: Bool) {
         AppLog.info("player", "load \(request.item.id) source=\(request.source.ownId) host=\(url.host ?? "?")")
+        armStartupTimeout()
         loadTask = Task { [weak self] in
             guard let self else { return }
             var loadOptions = options
@@ -316,9 +342,11 @@ final class PlayerModel: ObservableObject {
                     loadOptions.upscaleScaler = .lineArt
                     AppLog.info("player", "anime upscaling on")
                 }
+                guard !Task.isCancelled else { return }
                 let start = self.isLive ? nil : self.request.startMs.map { $0 / 1000 }
                 try await self.engine.load(url: url, startPosition: start, options: loadOptions,
                                            audioSourceStreamIndex: self.audioStreamIndex)
+                guard !Task.isCancelled else { return }
                 if self.isLive, self.liveDisplay.rate != self.liveDisplay.range { self.matchLiveDisplay() }
                 self.engine.play()
                 self.preferFrenchAudioIfAvailable()
@@ -333,10 +361,40 @@ final class PlayerModel: ObservableObject {
             } catch {
                 AppLog.warn("player", "load failed: \(error)")
                 self.reloadingQuality = false
+                self.startupWatch?.cancel()
                 // Ne jamais afficher une URL Xtream complète (user/pass dans le chemin).
-                self.failure = self.request.item.isChannel
-                    ? L("This channel didn't play.")
-                    : AppLog.redact(error.localizedDescription)
+                if self.request.item.isChannel {
+                    IPTVStore.shared.handleStreamOpenFailure(
+                        channelId: self.request.item.id,
+                        message: error.localizedDescription
+                    )
+                    self.failure = IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
+                } else {
+                    self.failure = AppLog.redact(error.localizedDescription)
+                }
+            }
+        }
+    }
+
+    private func armStartupTimeout() {
+        loadBeganAt = Date().timeIntervalSince1970
+        started = false
+        startupWatch?.cancel()
+        startupWatch = Task { [weak self] in
+            let timeout = PlaybackStartup.timeoutSeconds
+            try? await Task.sleep(for: .seconds(timeout))
+            guard let self, !Task.isCancelled else { return }
+            let began = self.loadBeganAt ?? Date().timeIntervalSince1970
+            if PlaybackStartup.didTimeOut(
+                loadBeganAt: began,
+                now: Date().timeIntervalSince1970,
+                hasStarted: self.started,
+                hasFailure: self.failure != nil
+            ) {
+                AppLog.warn("player", "startup timeout \(Int(timeout))s")
+                self.loadTask?.cancel()
+                self.failure = L("Playback didn't start in time. Check the stream and try again.")
+                self.waiting = false
             }
         }
     }
@@ -372,18 +430,30 @@ final class PlayerModel: ObservableObject {
     private func loadExtras() async {
         guard !isLive, !request.isTrailer else { return }
         if rules.introDB {
-            serverSegments = await IntroDB.segments(for: request.item)
+            let duration = self.duration > 0 ? self.duration : nil
+            serverSegments = await IntroDB.segments(for: request.item, duration: duration)
+            guard !Task.isCancelled else { return }
             combineSegments()
         }
         // From a playlist, its next title plays on, in place of a show's next episode.
         if let next = request.queue.first(where: { $0.playable && $0.locationType != "Virtual" }) {
             nextEpisode = next
+            mergeChapters()
             return
         }
         if let resolveNextEpisode {
             nextEpisode = await resolveNextEpisode()
         }
+        guard !Task.isCancelled else { return }
         mergeChapters()
+    }
+
+    /// Prefetch IntroDB de l’épisode suivant une fois la lecture au-delà de 70 %.
+    private func maybePrefetchNextIntro() {
+        guard !didPrefetchNextIntro, !isLive, rules.introDB, duration > 0 else { return }
+        guard position / duration >= 0.7 else { return }
+        didPrefetchNextIntro = true
+        IntroDB.prefetchNext(nextEpisode)
     }
 
     /// The file's chapters where it has them, else the server's (as the web app uses them since v0.15.0).
@@ -407,18 +477,27 @@ final class PlayerModel: ObservableObject {
 
     private func trickplayPicture(at seconds: Double) async -> CGImage? { nil }
 
-    /// Chapitres fichier vs IntroDB : pour chaque type, priorité aux chapitres si
-    /// « Skip by the file's chapters » est actif, sinon IntroDB d’abord.
+    /// Priorité IntroDB, fallback chapitres (si activés), dédoublonnage ±5 s.
     private func combineSegments() {
         let named = MediaSegment.named(chapters: chapters.map { (title: $0.name, start: $0.start) }, duration: duration)
-        var kinds = Set<String>()
-        var combined: [MediaSegment] = []
-        for source in rules.chapterSkips ? [named, serverSegments] : [serverSegments, named] {
-            let added = source.filter { !kinds.contains($0.type) }
-            kinds.formUnion(added.map(\.type))
-            combined += added
+        // Re-valide avec la durée connue (détection ms/s) — offset déjà appliqué → 0 ici.
+        let durationCap = duration > 0 ? duration : nil
+        let intro = IntroDBValidate.normalize(
+            serverSegments.map { IntroDBSegment(type: $0.type, start: $0.start, end: $0.end) },
+            duration: durationCap,
+            offset: 0
+        ).segments
+        let chapterSegs = named.map { IntroDBSegment(type: $0.type, start: $0.start, end: $0.end) }
+        let merged = IntroDBValidate.mergeSources(
+            introDB: intro,
+            chapters: chapterSegs,
+            includeChapters: rules.chapterSkips
+        )
+        segments = merged.map { MediaSegment(type: $0.type, start: $0.start, end: $0.end) }
+        if !didLogChapterFallback, serverSegments.isEmpty, rules.chapterSkips, !named.isEmpty {
+            didLogChapterFallback = true
+            AppLog.info("introdb", "source=chapters segments=\(segments.count)")
         }
-        segments = combined.sorted { $0.start < $1.start }
     }
 
     /// Anime by genres/tags/ids on the item, or ids Stremio kitsu/mal/anilist.
@@ -714,10 +793,29 @@ final class PlayerModel: ObservableObject {
         if wroteCriteria { Self.window?.avDisplayManager.preferredDisplayCriteria = nil }
         progressTimer?.invalidate()
         loadTask?.cancel()
+        startupWatch?.cancel()
+        extrasTask?.cancel()
+        IntroDB.cancelInFlight()
         emitProgress(immediate: true)
         bag.removeAll()
         overlay.clear()
         engine.stop()
+    }
+
+    /// Relance un titre VOD après erreur / timeout.
+    func retryPlayback() {
+        guard !stopped, !isLive else { return }
+        guard let url = request.source.path.flatMap(URL.init(string:)),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https" else {
+            failure = L("This version has no address to play.")
+            return
+        }
+        failure = nil
+        finished = false
+        waiting = true
+        loadTask?.cancel()
+        beginLoad(url: url, options: makeLoadOptions(), reportStart: true)
     }
 
     /// Relance le même flux live après une erreur (sans recreer le modèle).
@@ -734,7 +832,18 @@ final class PlayerModel: ObservableObject {
         waiting = true
         let options = liveLoadOptions ?? makeLoadOptions()
         liveLoadOptions = options
-        beginLoad(url: url, options: options, reportStart: false)
+        loadTask?.cancel()
+        loadTask = Task { [weak self] in
+            guard let self else { return }
+            let ok = await IPTVStore.shared.reopenPlayback(channelId: self.request.item.id)
+            guard !Task.isCancelled else { return }
+            guard ok else {
+                self.failure = IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
+                return
+            }
+            // `beginLoad` remplace `loadTask` par la tâche de chargement moteur.
+            self.beginLoad(url: url, options: options, reportStart: false)
+        }
     }
 }
 

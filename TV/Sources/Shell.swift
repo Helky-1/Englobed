@@ -1,6 +1,20 @@
+import EnglobeDCore
 import StremioKit
 import SwiftUI
 import TwitchKit
+
+// MARK: - Bouton Menu (Back) — table de comportements
+//
+// Priorité du plus local au plus global (`ShellMenuBehavior` / EnglobeDCore) :
+// 1. Feuille / menu / panneau → fermer l’overlay (`dismissibleOverlay`)
+// 2. Player, overlays visibles → masquer chrome / panneaux (`playerOverlayVisible`)
+// 3. Player, overlays masqués → fermer le player (`playerRoot`)
+// 4. Fiche / sous-page (NavigationPath non vide) → pop (`nestedNavigation`) — géré par le système
+// 5. Onglet racine ≠ Accueil → Accueil (`rootTab(isHome: false)`)
+// 6. Accueil → quitter ; si « Prevent accidental exit », 2ᵉ Back dans ~2 s (`armExit` → `allowExit`)
+//
+// Les écrans (Settings pairing, panels player, etc.) posent leur propre `onExitCommand`
+// pour le cas (1). `MainView.exitAction` couvre (5)–(6) quand la pile est vide.
 
 /// The places the rail leads to (EnglobeD : Home, Discover, Twitch, Search, Calendar, Live TV, Settings).
 enum Place: String, CaseIterable, Identifiable {
@@ -45,13 +59,10 @@ enum Place: String, CaseIterable, Identifiable {
 struct MainView: View {
     @EnvironmentObject private var session: Session
     @EnvironmentObject private var prefs: Preferences
-    /// Opens on the start page (Réglages → page d’accueil).
-    @State private var place: Place = Place(rawValue: UserDefaults.standard.string(forKey: "app.startPage") ?? "") ?? .home
+    /// Opens on the restored / start page (jamais de secrets — ids d’onglet seulement).
+    @State private var place: Place = MainView.initialPlace()
     /// Places already opened once: kept alive so returning does not remount (no full Home reload).
-    @State private var mountedPlaces: Set<Place> = {
-        let start = Place(rawValue: UserDefaults.standard.string(forKey: "app.startPage") ?? "") ?? .home
-        return [start]
-    }()
+    @State private var mountedPlaces: Set<Place> = [MainView.initialPlace()]
     @State private var paths: [Place: NavigationPath] = [:]
     @FocusState private var railFocus: Place?
     /// What a card's menu asked to play, from any page.
@@ -67,8 +78,49 @@ struct MainView: View {
     /// A first Back on Home, which a second within a couple of seconds follows to leave.
     @State private var exitArmed = false
     @State private var exitHint: Task<Void, Never>?
+    /// Anti double-appui changement d’onglet / ouverture player.
+    @State private var lastPlaceChangeAt: TimeInterval?
+    @State private var lastPlayOpenAt: TimeInterval?
+    @State private var deepLinkNotice: String?
 
     private var open: Bool { railFocus != nil }
+
+    private static func initialPlace() -> Place {
+        let defaults = UserDefaults.standard
+        let snap = ShellStateRestore.load(
+            string: { defaults.string(forKey: $0) },
+            stringArray: { defaults.stringArray(forKey: $0) },
+            dictionary: { defaults.dictionary(forKey: $0) as? [String: String] }
+        )
+        return Place(rawValue: snap.place) ?? .home
+    }
+
+    private func persistShellState() {
+        let defaults = UserDefaults.standard
+        let rails = (defaults.dictionary(forKey: ShellStateRestore.railFocusKey) as? [String: String]) ?? [:]
+        ShellStateRestore.save(
+            ShellStateSnapshot(
+                place: place.rawValue,
+                iptvCategory: defaults.string(forKey: ShellStateRestore.iptvCategoryKey),
+                lastChannelId: defaults.string(forKey: ShellStateRestore.lastChannelKey),
+                railFocusByRow: rails
+            ),
+            setString: { defaults.set($0, forKey: $1) },
+            setDictionary: { defaults.set($0, forKey: $1) }
+        )
+    }
+
+    private func selectPlace(_ item: Place) {
+        let now = Date().timeIntervalSince1970
+        let gate = InteractionGate.accepting(lastAcceptedAt: lastPlaceChangeAt, now: now)
+        guard gate.accepted else { return }
+        lastPlaceChangeAt = gate.nextStamp
+        if item == place {
+            paths[item] = NavigationPath()
+        }
+        place = item
+        persistShellState()
+    }
 
     /// Where the shade stops being solid: past the open rail's widest name.
     private static let solidShade = Theme.px(12 + 232 + 32)
@@ -114,6 +166,10 @@ struct MainView: View {
                 paths[place] = NavigationPath([route])
             })
             .environment(\.playItem, { item, mode in
+                let now = Date().timeIntervalSince1970
+                let gate = InteractionGate.accepting(lastAcceptedAt: lastPlayOpenAt, now: now)
+                guard gate.accepted else { return }
+                lastPlayOpenAt = gate.nextStamp
                 Task {
                     if let next = await playChoice(for: item, session: session, mode: mode) {
                         choice = next
@@ -129,13 +185,29 @@ struct MainView: View {
             .mask { pageEdge }
             .onChange(of: place) { _, new in
                 mountedPlaces.insert(new)
+                persistShellState()
                 if new == .twitch {
                     NotificationCenter.default.post(name: .twitchBrowseBecameVisible, object: nil)
                 }
+                // Reposer le focus page après changement d’onglet (évite écran sans focus).
+                Task {
+                    try? await Task.sleep(for: .milliseconds(80))
+                    resetFocus(in: shellScope)
+                }
             }
             .onChange(of: scenePhase) { _, phase in
-                guard phase == .active, place == .twitch else { return }
-                NotificationCenter.default.post(name: .twitchBrowseBecameVisible, object: nil)
+                if phase == .background || phase == .inactive {
+                    persistShellState()
+                    return
+                }
+                guard phase == .active else { return }
+                if place == .twitch {
+                    NotificationCenter.default.post(name: .twitchBrowseBecameVisible, object: nil)
+                }
+                Task {
+                    try? await Task.sleep(for: .milliseconds(120))
+                    resetFocus(in: shellScope)
+                }
             }
 
             if top {
@@ -178,8 +250,10 @@ struct MainView: View {
         .focusScope(shellScope)
         .font(Theme.font(Theme.base))
         .foregroundStyle(.white)
-        .animation(.easeOut(duration: 0.2), value: open)
-        .playFlow($choice, restoresPictureInPicture: true) { NotificationCenter.default.post(name: .watchStateChanged, object: nil) }
+        .animation(Motion.ease(Motion.base), value: open)
+        .playFlow($choice, restoresPictureInPicture: true) {
+            NotificationCenter.default.post(name: .watchStateChanged, object: nil)
+        }
         .task { await preloadIPTV() }
         .onReceive(NotificationCenter.default.publisher(for: DeepLink.opened)) { _ in
             Task { await followLink() }
@@ -188,7 +262,7 @@ struct MainView: View {
             await startOnPage()
             await followLink()
         }
-        // Back from another place's first page goes Home; from Home, it leaves the app.
+        // Back : voir table en tête de fichier / ShellMenuBehavior.
         .onExitCommand(perform: exitAction)
         .overlay(alignment: .bottom) {
             if exitArmed {
@@ -202,7 +276,24 @@ struct MainView: View {
                     .transition(.opacity)
             }
         }
-        .animation(.easeOut(duration: 0.2), value: exitArmed)
+        .overlay {
+            if let deepLinkNotice {
+                VStack(spacing: Theme.px(16)) {
+                    Text(deepLinkNotice)
+                        .font(Theme.font(Theme.base))
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: Theme.px(480))
+                    Button(L("OK")) { self.deepLinkNotice = nil }
+                        .buttonStyle(SoftPillStyle())
+                }
+                .padding(Theme.px(32))
+                .background(RoundedRectangle(cornerRadius: Theme.px(16)).fill(Color(white: 17 / 255).opacity(0.96)))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.black.opacity(0.55).ignoresSafeArea())
+                .onExitCommand { self.deepLinkNotice = nil }
+            }
+        }
+        .animation(Motion.ease(Motion.base), value: exitArmed)
     }
 
     /// Over the artwork, the page fades out across the rail's edge, so rows scrolled left dissolve
@@ -241,32 +332,71 @@ struct MainView: View {
         }
     }
 
-    /// Opens or plays the title a link names (Top Shelf), from Home.
+    /// Opens or plays the title a link names (Top Shelf), from Home — froid ou déjà ouverte.
     private func followLink() async {
-        guard let link = DeepLink.take() else { return }
+        guard let pending = DeepLink.takePending() else { return }
+        switch DeepLinkParse.parse(pending) {
+        case .invalid:
+            deepLinkNotice = L("This link isn't valid.")
+            return
+        case .missingContent:
+            deepLinkNotice = L("This title couldn't be found.")
+            return
+        case .ok(let target):
+            await openDeepLink(target)
+        }
+    }
+
+    private func openDeepLink(_ target: DeepLinkTarget) async {
         place = .home
+        mountedPlaces.insert(.home)
+        let id = target.id
         // Stremio : l’id Top Shelf est l’id meta / épisode.
-        var item = Item(id: link.id, name: nil, type: link.id.contains(":") ? "Episode" : "Movie")
-        item.aiostreams = ItemExtension(sharedId: link.id)
+        var item = Item(id: id, name: nil, type: id.contains(":") ? "Episode" : "Movie")
+        item.aiostreams = ItemExtension(sharedId: id)
         item.locationType = "File"
-        if link.id.split(separator: ":").count >= 3 {
+        if id.split(separator: ":").count >= 3 {
             item.type = "Episode"
-            item.seriesId = StremioMeta.seriesID(fromEpisodeID: link.id)
+            item.seriesId = StremioMeta.seriesID(fromEpisodeID: id)
         } else if session.services.installed.contains(where: {
             ($0.manifest.types ?? []).contains(where: { $0.caseInsensitiveCompare("series") == .orderedSame })
         }) {
-            // Heuristique : sans épisode, ouvrir comme série si l’id n’est pas clairement un film.
             item.type = "Series"
         }
-        if link.play {
-            if let next = await playChoice(for: item, session: session) {
-                choice = next
-            } else {
-                paths[.home] = NavigationPath([Route.item(item)])
+
+        // Vérifie l’existence meta quand possible — message si introuvable.
+        if session.authKey != nil {
+            if session.services.installed.isEmpty {
+                await session.refreshAddons()
             }
-        } else {
-            paths[.home] = NavigationPath([Route.item(item)])
+            let addons = session.services.installed
+            if !addons.isEmpty {
+                let meta = try? await session.services.metas.meta(
+                    type: item.stremioType,
+                    id: item.stremioID,
+                    addons: addons
+                )
+                if Task.isCancelled { return }
+                guard let meta else {
+                    deepLinkNotice = L("This title couldn't be found.")
+                    return
+                }
+                item = meta.asItem()
+            }
         }
+
+        if target.shouldPlay {
+            let now = Date().timeIntervalSince1970
+            let gate = InteractionGate.accepting(lastAcceptedAt: lastPlayOpenAt, now: now)
+            if gate.accepted {
+                lastPlayOpenAt = gate.nextStamp
+                if let next = await playChoice(for: item, session: session) {
+                    choice = next
+                    return
+                }
+            }
+        }
+        paths[.home] = NavigationPath([Route.item(item)])
     }
 
     private func startOnPage() async {
@@ -342,8 +472,7 @@ struct MainView: View {
 
     private func tab(_ item: Place, named: Bool = true) -> some View {
         Button {
-            if item == place { paths[item] = NavigationPath() }
-            place = item
+            selectPlace(item)
         } label: {
             TopTab(item: item, current: item == place, named: named, avatar: avatarURL)
         }
@@ -378,20 +507,33 @@ struct MainView: View {
         .disabled(railLocked)
     }
 
-    /// What Back does on a place's first page: from another place, go Home; on Home, leave,
-    /// with "Prevent accidental exit" on only at a second press, as the Android TV app asks.
+    /// What Back does on a place's first page — voir `ShellMenuBehavior` / commentaire d’en-tête.
     private var exitAction: (() -> Void)? {
+        if deepLinkNotice != nil {
+            return { deepLinkNotice = nil }
+        }
         guard paths[place]?.isEmpty ?? true else { return nil }
-        if place != .home { return { place = .home } }
-        // Left to the system, Back leaves the app.
-        guard prefs.preventAccidentalExit, !exitArmed else { return nil }
-        return {
-            exitArmed = true
-            exitHint?.cancel()
-            exitHint = Task {
-                try? await Task.sleep(for: .seconds(2))
-                if !Task.isCancelled { exitArmed = false }
+        let context: ShellMenuContext = .rootTab(isHome: place == .home)
+        switch ShellMenuBehavior.action(
+            context,
+            preventAccidentalExit: prefs.preventAccidentalExit,
+            exitArmed: exitArmed
+        ) {
+        case .goHome:
+            return { selectPlace(.home) }
+        case .armExit:
+            return {
+                exitArmed = true
+                exitHint?.cancel()
+                exitHint = Task {
+                    try? await Task.sleep(for: .seconds(2))
+                    if !Task.isCancelled { exitArmed = false }
+                }
             }
+        case .allowExit:
+            return nil
+        default:
+            return nil
         }
     }
 
@@ -399,11 +541,7 @@ struct MainView: View {
         // You and Settings open the same page; only the one chosen shows as current.
         let current = item == place
         return Button {
-            if item == place {
-                // Choosing the place you're on goes back to its first page.
-                paths[item] = NavigationPath()
-            }
-            place = item
+            selectPlace(item)
             leaveRail()
         } label: {
             RailEntry(item: item, current: current, open: open, avatar: avatarURL)
@@ -482,6 +620,7 @@ private struct RailEntry: View {
                     .transition(.opacity)
             }
         }
+        .focusLift(.button, showsRing: false)
     }
 }
 
@@ -523,6 +662,7 @@ private struct TopTab: View {
                     .padding(-(Theme.ringWidth + Theme.ringOffset))
             }
         }
+        .focusLift(.button, showsRing: false)
     }
 }
 

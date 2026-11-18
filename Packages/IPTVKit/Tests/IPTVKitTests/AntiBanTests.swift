@@ -3,7 +3,7 @@ import Testing
 @testable import IPTVKit
 
 @Test func cannotOpenSecondStreamWithoutClosing() {
-    var barrier = IPTVConnectionBarrier(maxConnections: 1)
+    var barrier = IPTVConnectionBarrier(maxConnections: 1, releaseGrace: 0)
     // Call mutating open outside #expect — Swift Testing captures $0 as immutable.
     let first = barrier.open(trigger: .confirmedSelection)
     #expect(first)
@@ -20,7 +20,7 @@ import Testing
 }
 
 @Test func maxConnectionsCeilingIsHonoured() {
-    var barrier = IPTVConnectionBarrier(maxConnections: 2)
+    var barrier = IPTVConnectionBarrier(maxConnections: 2, releaseGrace: 0)
     // Call mutating open outside #expect — Swift Testing captures $0 as immutable.
     let first = barrier.open(trigger: .confirmedSelection)
     #expect(first)
@@ -37,10 +37,44 @@ import Testing
 }
 
 @Test func focusOrHoverNeverOpensStream() {
-    var barrier = IPTVConnectionBarrier(maxConnections: 1)
+    var barrier = IPTVConnectionBarrier(maxConnections: 1, releaseGrace: 0)
     let opened = barrier.open(trigger: .focusOrHover)
     #expect(!opened)
     #expect(barrier.activeStreams == 0)
+}
+
+@Test func releaseGraceBlocksReuseUntilClockAdvances() {
+    var now = Date(timeIntervalSince1970: 1_000)
+    var barrier = IPTVConnectionBarrier(maxConnections: 1, releaseGrace: 3, now: { now })
+    #expect(barrier.open(trigger: .confirmedSelection, now: now))
+    barrier.close(now: now)
+    #expect(barrier.activeStreams == 0)
+    #expect(barrier.heldSlots(now: now) == 1)
+    #expect(barrier.open(trigger: .confirmedSelection, now: now) == false)
+    #expect(barrier.secondsUntilAvailable(now: now) == 3)
+
+    now = now.addingTimeInterval(2.5)
+    #expect(barrier.open(trigger: .confirmedSelection, now: now) == false)
+    #expect(abs((barrier.secondsUntilAvailable(now: now) ?? -1) - 0.5) < 0.001)
+
+    now = now.addingTimeInterval(0.5)
+    #expect(barrier.secondsUntilAvailable(now: now) == 0)
+    #expect(barrier.open(trigger: .confirmedSelection, now: now))
+    #expect(barrier.activeStreams == 1)
+}
+
+@Test func releaseGraceDoesNotExceedMaxConnections() {
+    var now = Date(timeIntervalSince1970: 2_000)
+    var barrier = IPTVConnectionBarrier(maxConnections: 1, releaseGrace: 5, now: { now })
+    #expect(barrier.open(trigger: .confirmedSelection, now: now))
+    barrier.close(now: now)
+    #expect(barrier.open(trigger: .confirmedSelection, now: now) == false)
+    // Un flux encore « tenu » en grâce : secondsUntilAvailable non nil.
+    #expect(barrier.secondsUntilAvailable(now: now) != nil)
+    // Sans grâce restante et sans close supplémentaire : nil seulement si openStreams saturent.
+    now = now.addingTimeInterval(5)
+    #expect(barrier.open(trigger: .confirmedSelection, now: now))
+    #expect(barrier.secondsUntilAvailable(now: now) == nil)
 }
 
 @Test func xtreamSessionCacheAvoidsReauth() {
@@ -113,11 +147,51 @@ import Testing
 }
 
 @Test func circuitBreakerRespectsRetryAfter() async {
-    let breaker = IPTVCircuitBreaker(failureThreshold: 1, defaultCooldown: 0.2)
+    var now = Date(timeIntervalSince1970: 5_000)
+    let breaker = IPTVCircuitBreaker(failureThreshold: 1, defaultCooldown: 60, now: { now })
     await breaker.recordFailure(statusCode: 429, retryAfter: 0.2)
     #expect(await breaker.allowRequest() == false)
-    try? await Task.sleep(for: .milliseconds(250))
+    now = now.addingTimeInterval(0.25)
     #expect(await breaker.allowRequest() == true)
+}
+
+@Test func circuitBreakerTripsOnBanStatusesAndRearmsOnSuccess() async {
+    var now = Date(timeIntervalSince1970: 6_000)
+    let breaker = IPTVCircuitBreaker(failureThreshold: 5, defaultCooldown: 60, now: { now })
+
+    await breaker.recordFailure(statusCode: 403, retryAfter: 30)
+    #expect(await breaker.allowRequest() == false)
+    now = now.addingTimeInterval(30)
+    #expect(await breaker.allowRequest() == true)
+
+    await breaker.recordFailure(statusCode: 509, retryAfter: 10)
+    #expect(await breaker.allowRequest() == false)
+    now = now.addingTimeInterval(10)
+    #expect(await breaker.allowRequest() == true)
+
+    await breaker.recordFailure(statusCode: nil, retryAfter: 15, forceOpen: true)
+    #expect(await breaker.allowRequest() == false)
+    await breaker.recordSuccess()
+    #expect(await breaker.allowRequest() == true)
+}
+
+@Test func streamBanSignalClassifiesStatusesAndMaxConnections() {
+    #expect(IPTVStreamBanSignal.classify(statusCode: 429)?.statusCode == 429)
+    #expect(IPTVStreamBanSignal.classify(statusCode: 403)?.statusCode == 403)
+    #expect(IPTVStreamBanSignal.classify(statusCode: 509)?.statusCode == 509)
+    #expect(IPTVStreamBanSignal.classify(statusCode: 500) == nil)
+
+    let maxConn = IPTVStreamBanSignal.classify(message: "Max connections reached")
+    #expect(maxConn?.isMaxConnections == true)
+
+    let fromText = IPTVStreamBanSignal.classify(message: "HTTP 429 Too Many Requests")
+    #expect(fromText?.statusCode == 429)
+}
+
+@Test func zapDebounceKeepsOnlyLatestGeneration() {
+    #expect(IPTVZapDebounce.shouldOpen(generation: 3, latest: 3))
+    #expect(!IPTVZapDebounce.shouldOpen(generation: 2, latest: 3))
+    #expect(IPTVZapDebounce.delay == 0.4)
 }
 
 @Test func epgGateCapsConcurrency() async {

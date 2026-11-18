@@ -58,7 +58,7 @@ struct CardPreview: View {
                 TrailerLayer(player: player)
                     .frame(width: size.width, height: size.height)
                     .opacity(playing ? 1 : 0)
-                    .animation(.easeOut(duration: 0.4), value: playing)
+                    .animation(Motion.ease(Motion.slow), value: playing)
             }
         }
         .frame(width: size.width, height: size.height)
@@ -73,11 +73,11 @@ struct CardPreview: View {
 
     /// The title's first trailer, after a moment, muted unless Trailer sound is on.
     private func startTrailer() async {
-        guard prefs.cardTrailers else { return }
+        guard prefs.cardTrailers, !Motion.thermalRestricted else { return }
         let token = CardPreviewTrailerGate.begin()
         trailerToken = token
         try? await Task.sleep(for: CardPreviewTiming.trailer)
-        guard !Task.isCancelled, CardPreviewTrailerGate.isCurrent(token) else { return }
+        guard !Task.isCancelled, CardPreviewTrailerGate.isCurrent(token), !Motion.thermalRestricted else { return }
         guard let url = await trailerURL(item.remoteTrailers ?? []) else { return }
         guard CardPreviewTrailerGate.isCurrent(token) else { return }
         let next = AVPlayer(url: url)

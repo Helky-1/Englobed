@@ -10,7 +10,7 @@ extension StreamOption {
             path: stream.url,
             requiredHttpHeaders: stream.requestHeaders.isEmpty ? nil : stream.requestHeaders,
             mediaStreams: nil,
-            aiostreams: SourceExtension(
+            extra: SourceMetadata(
                 id: id,
                 name: "\(addonName) · \(stream.displayLabel)",
                 description: stream.description ?? stream.title,
@@ -21,9 +21,9 @@ extension StreamOption {
         )
         if stream.isTorrentOnly {
             source.path = nil
-            if var ext = source.aiostreams {
+            if var ext = source.extra {
                 ext.description = L("Torrent : non lisible sur Apple TV")
-                source.aiostreams = ext
+                source.extra = ext
             }
         }
         return source

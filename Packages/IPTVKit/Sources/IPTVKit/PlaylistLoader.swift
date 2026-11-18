@@ -34,12 +34,13 @@ public actor PlaylistLoader {
             throw error
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        if status == 429 {
-            await breaker.recordFailure(statusCode: 429, retryAfter: 60)
-            throw IPTVError.httpStatus(429)
+        let retryAfter = IPTVStreamBanSignal.retryAfter(from: response)
+        if IPTVStreamBanSignal.isImmediateTripStatus(status) {
+            await breaker.recordFailure(statusCode: status, retryAfter: retryAfter)
+            throw IPTVError.httpStatus(status)
         }
         guard (200..<300).contains(status) else {
-            await breaker.recordFailure(statusCode: status, retryAfter: nil)
+            await breaker.recordFailure(statusCode: status, retryAfter: retryAfter)
             throw IPTVError.httpStatus(status)
         }
         guard let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {

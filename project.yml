@@ -18,6 +18,8 @@ packages:
   # AetherEngine 7.70.0 with Dolby Vision FEL (curve fold). Exact pin — do not float.
   AetherEngineFeatures:
     path: Packages/AetherEngineFeatures
+  EnglobeDCore:
+    path: Packages/EnglobeDCore
   StremioKit:
     path: Packages/StremioKit
   IPTVKit:
@@ -38,6 +40,8 @@ targets:
     dependencies:
       - package: AetherEngineFeatures
         product: AetherEngineFeatures
+      - package: EnglobeDCore
+        product: EnglobeDCore
       - package: StremioKit
         product: StremioKit
       - package: IPTVKit

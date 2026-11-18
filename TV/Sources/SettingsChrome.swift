@@ -1,0 +1,120 @@
+import SwiftUI
+
+/// A setting's choices, shown in a panel over the page.
+struct Chooser: Identifiable {
+    let id = UUID()
+    let title: String
+    let options: [(label: String, value: String)]
+    let current: String
+    let choose: (String) -> Void
+}
+
+/// Three-letter language codes used by the language settings, with each language's English
+/// name and its two-letter code, for its name in the app's language.
+let languageOptions: [(String, String, String)] = [
+    ("eng", "English", "en"), ("spa", "Spanish", "es"), ("fre", "French", "fr"), ("ger", "German", "de"),
+    ("ita", "Italian", "it"), ("por", "Portuguese", "pt"), ("dut", "Dutch", "nl"), ("swe", "Swedish", "sv"),
+    ("nor", "Norwegian", "no"), ("dan", "Danish", "da"), ("fin", "Finnish", "fi"), ("pol", "Polish", "pl"),
+    ("cze", "Czech", "cs"), ("hun", "Hungarian", "hu"), ("rum", "Romanian", "ro"), ("gre", "Greek", "el"),
+    ("tur", "Turkish", "tr"), ("rus", "Russian", "ru"), ("ukr", "Ukrainian", "uk"), ("ara", "Arabic", "ar"),
+    ("heb", "Hebrew", "he"), ("hin", "Hindi", "hi"), ("tam", "Tamil", "ta"), ("tel", "Telugu", "te"),
+    ("tha", "Thai", "th"), ("vie", "Vietnamese", "vi"), ("ind", "Indonesian", "id"), ("may", "Malay", "ms"),
+    ("fil", "Filipino", "fil"), ("jpn", "Japanese", "ja"), ("kor", "Korean", "ko"), ("chi", "Chinese", "zh"),
+]
+
+/// A language's name: the list's English one in English, else the system's name for it in the
+/// app's language, as the web app names them (languageName in lib/languages.ts).
+func languageName(_ code: String) -> String {
+    if code == "OriginalLanguage" { return L("Original language") }
+    let english = languageOptions.first { $0.0 == code }
+    if AppLanguage.current.hasPrefix("en"), let english { return english.1 }
+    return AppLanguage.locale.localizedString(forLanguageCode: english?.2 ?? code)
+        .map { $0.prefix(1).uppercased(with: AppLanguage.locale) + $0.dropFirst() }
+        ?? english?.1 ?? code
+}
+
+extension ContainerValues {
+    /// A card's help line, which keeps to the row before it without a line between.
+    @Entry var settingsNote: Bool = false
+}
+
+/// The web app's settings card: nearly black, with a faint edge.
+struct SettingsCardShape: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: Theme.px(14), style: .continuous)
+            .fill(
+                Color(red: 3 / 255, green: 7 / 255, blue: 18 / 255)
+                    .opacity(reduceTransparency ? 1 : 0.7)
+            )
+            .overlay(RoundedRectangle(cornerRadius: Theme.px(14), style: .continuous)
+                .stroke(Color.white.opacity(0.1), lineWidth: Theme.px(1)))
+    }
+}
+
+/// A tab down the side: the open one filled, the focused one lighter, as the web app's on a TV.
+struct SettingsTabStyle: ButtonStyle {
+    let selected: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        Focused { focused in
+            configuration.label
+                .foregroundStyle(selected || focused ? Color.white : Theme.gray300)
+                .background(
+                    RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous)
+                        .fill(Color.white.opacity(focused ? 0.2 : selected ? 0.1 : 0))
+                )
+                .focusLift(.row, radius: Theme.px(8))
+                .opacity(configuration.isPressed ? 0.8 : 1)
+        }
+    }
+}
+
+/// A list of choices over the dimmed page.
+struct ChooserPanel: View {
+    let chooser: Chooser
+    let done: () -> Void
+    @FocusState private var focused: String?
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.6).ignoresSafeArea()
+            VStack(alignment: .leading, spacing: Theme.px(12)) {
+                Text(chooser.title).font(Theme.font(Theme.xl, .semibold)).padding(.horizontal, Theme.px(8))
+                ScrollView {
+                    VStack(spacing: Theme.px(4)) {
+                        ForEach(chooser.options, id: \.value) { option in
+                            Button {
+                                chooser.choose(option.value)
+                                done()
+                            } label: {
+                                HStack(spacing: Theme.px(10)) {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: Theme.px(13), weight: .semibold))
+                                        .opacity(option.value == chooser.current ? 1 : 0)
+                                    Text(option.label).font(Theme.font(Theme.base))
+                                    Spacer()
+                                }
+                                .padding(.horizontal, Theme.px(14))
+                                .frame(height: Theme.px(44))
+                            }
+                            .buttonStyle(RowStyle(radius: Theme.px(8)))
+                            .focused($focused, equals: option.value)
+                        }
+                    }
+                    .padding(Theme.px(8))
+                }
+                .scrollClipDisabled()
+            }
+            .padding(Theme.px(20))
+            .frame(width: Theme.px(480))
+            .frame(maxHeight: Theme.px(600))
+            .background(RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous).fill(Color(white: 17 / 255)))
+            .overlay(RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous).stroke(.white.opacity(0.1), lineWidth: Theme.px(1)))
+        }
+        .foregroundStyle(.white)
+        .onAppear { focused = chooser.current }
+        .onExitCommand(perform: done)
+    }
+}

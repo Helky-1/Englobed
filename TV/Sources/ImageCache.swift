@@ -31,7 +31,9 @@ struct CachedImage<Content: View>: View {
     let url: URL?
     @ViewBuilder let content: (CachedImagePhase) -> Content
     @State private var phase: CachedImagePhase = .empty
+    @State private var fadeIn = false
     @ObservedObject private var cacheBus = ImageMemoryCacheBus.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Prefer a synchronous memory hit so remounted views never flash the placeholder.
     /// `cacheBus.revision` force un re-read après prefetch (sinon phase reste `.empty`).
@@ -45,25 +47,55 @@ struct CachedImage<Content: View>: View {
 
     var body: some View {
         content(displayPhase)
+            .opacity(fadeOpacity)
+            .animation(Motion.ease(reduceMotion ? Motion.fast : Motion.base), value: fadeIn)
+            .onChange(of: displayPhaseKey) { _, key in
+                // Hit mémoire : visible tout de suite ; chargement réseau : fondu une fois.
+                if key.hasPrefix("ok:") {
+                    if !fadeIn { fadeIn = true }
+                } else {
+                    fadeIn = false
+                }
+            }
             .task(id: url?.absoluteString) {
+                fadeIn = false
                 guard let url else {
                     phase = .failure
                     return
                 }
                 if let cached = ImageMemoryCache.image(for: url) {
                     phase = .success(Image(uiImage: cached))
+                    fadeIn = true
                     return
                 }
                 phase = .empty
                 if let image = await ImageMemoryCache.load(url) {
+                    guard !Task.isCancelled else { return }
                     phase = .success(Image(uiImage: image))
+                    fadeIn = true
                 } else if let cached = ImageMemoryCache.image(for: url) {
                     // Prefetch a pu gagner la course pendant l’échec / annulation.
                     phase = .success(Image(uiImage: cached))
+                    fadeIn = true
                 } else {
                     phase = .failure
                 }
             }
+    }
+
+    private var fadeOpacity: Double {
+        switch displayPhase {
+        case .success: return fadeIn ? 1 : 0
+        default: return 1
+        }
+    }
+
+    private var displayPhaseKey: String {
+        switch displayPhase {
+        case .empty: return "empty"
+        case .failure: return "fail"
+        case .success: return "ok:\(url?.absoluteString ?? "")"
+        }
     }
 }
 

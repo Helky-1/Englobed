@@ -1,142 +1,157 @@
+import EnglobeDCore
 import Foundation
 import StremioKit
 
 /// Client lecture seule [IntroDB](https://introdb.app) — timestamps intro / recap / outro / post-crédits.
-/// Pas d’auth pour GET `/segments`. Remplace les MediaSegments autrefois fournis par le serveur AIO/Jellyfin.
+/// Logique réseau/cache/validation dans `EnglobeDCore` (testable via `swift test`).
 enum IntroDB {
-    private static let base = URL(string: "https://api.introdb.app/segments")!
-    private static let session: URLSession = {
-        let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 8
-        config.timeoutIntervalForResource = 12
-        config.waitsForConnectivity = false
-        return URLSession(configuration: config)
+    private static let client: IntroDBClient = {
+        let c = IntroDBClient.shared
+        Task {
+            await c.setLog { message in
+                if message.contains(" warn ") {
+                    AppLog.warn("introdb", message)
+                } else {
+                    AppLog.info("introdb", message)
+                }
+            }
+        }
+        return c
     }()
 
-    /// Segments skippables pour un titre Stremio (film ou épisode). Vide si pas d’IMDb ou hors ligne.
-    static func segments(for item: MediaItem) async -> [MediaSegment] {
-        guard let query = Query(item: item) else { return [] }
-        guard var components = URLComponents(url: base, resolvingAgainstBaseURL: false) else { return [] }
-        components.queryItems = query.items
-        guard let url = components.url else { return [] }
-        do {
-            let (data, response) = try await session.data(from: url)
-            guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-                return []
-            }
-            let decoded = try JSONDecoder().decode(Payload.self, from: data)
-            return decoded.mediaSegments
-        } catch {
-            AppLog.warn("introdb", "lookup failed: \(AppLog.redact(error.localizedDescription))")
-            return []
+    /// Décalage interne (pas d’UI) — logo studio / drift source.
+    static var introOffset: Double {
+        get { IntroDBValidate.introOffset }
+        set { IntroDBValidate.introOffset = newValue }
+    }
+
+    /// Segments skippables pour un titre Stremio. Vide si pas d’IMDb / hors ligne / erreur.
+    /// Ne bloque jamais le démarrage du flux (appeler en parallèle).
+    static func segments(for item: MediaItem, duration: Double? = nil) async -> [MediaSegment] {
+        guard let query = await query(for: item) else { return [] }
+        let outcome = await client.fetch(query, duration: duration)
+        return outcome.segments.map { MediaSegment(type: $0.type, start: $0.start, end: $0.end) }
+    }
+
+    /// Précharge dès le choix film/épisode (avant ouverture lecteur).
+    static func prefetch(for item: MediaItem) {
+        guard !item.isChannel, !item.isTwitchStream else { return }
+        Task {
+            guard let query = await query(for: item) else { return }
+            await client.prefetch(query)
         }
     }
 
-    // MARK: - Query
+    /// Précharge l’épisode suivant (lecture > 70 %).
+    static func prefetchNext(_ item: MediaItem?) {
+        guard let item else { return }
+        prefetch(for: item)
+    }
 
-    struct Query {
-        let imdbID: String
-        let isMovie: Bool
-        let season: Int?
-        let episode: Int?
-
-        var items: [URLQueryItem] {
-            var list = [URLQueryItem(name: "imdb_id", value: imdbID)]
-            if isMovie {
-                list.append(URLQueryItem(name: "is_movie", value: "true"))
-            } else if let season, let episode {
-                list.append(URLQueryItem(name: "season", value: String(season)))
-                list.append(URLQueryItem(name: "episode", value: String(episode)))
+    /// Annule les requêtes en vol (changement de contenu / fermeture).
+    static func cancelInFlight(keeping item: MediaItem? = nil) {
+        Task {
+            var keys = Set<String>()
+            if let item, let query = await query(for: item) {
+                keys.insert(query.cacheKey)
             }
-            return list
+            await client.cancelInFlight(keeping: keys)
+        }
+    }
+
+    static func statsSummary() async -> String {
+        await client.stats().summary
+    }
+
+    // MARK: - Query / IMDb
+
+    static func query(for item: MediaItem) async -> IntroDBQuery? {
+        guard let imdb = await resolveIMDb(item) else { return nil }
+        return IntroDBQueryResolve.makeQuery(
+            imdbID: imdb,
+            isMovie: item.isMovie,
+            isEpisode: item.isEpisode,
+            parentIndex: item.parentIndexNumber,
+            index: item.indexNumber,
+            videoID: item.stremioID
+        )
+    }
+
+    /// Couvre `tt…`, `tt…:S:E`, providerIds, et tmdb/kitsu/mal via TMDB si jeton présent.
+    static func resolveIMDb(_ item: MediaItem) async -> String? {
+        let fromProviders = item.providerIds?.first {
+            ["imdb", "imdbid"].contains($0.key.lowercased()) && !$0.value.isEmpty
+        }?.value
+        let candidates: [String?] = [
+            fromProviders,
+            LiveTMDBService.imdbID(from: item.stremioID),
+            item.seriesId.flatMap { LiveTMDBService.imdbID(from: $0) },
+            item.seriesId.map { StremioMeta.seriesID(fromEpisodeID: $0) }
+                .flatMap { LiveTMDBService.imdbID(from: $0) },
+        ]
+        for raw in candidates {
+            if let normalized = IntroDBQueryResolve.normalizeIMDb(raw) { return normalized }
         }
 
-        init?(item: MediaItem) {
-            guard let imdb = Self.resolveIMDb(item) else { return nil }
-            imdbID = imdb
-            if item.isMovie {
-                isMovie = true
-                season = nil
-                episode = nil
-                return
+        // tmdb: / kitsu: / mal: sans IMDb — résolution TMDB optionnelle.
+        let ids = [item.stremioID, item.seriesId, item.seriesId.map { StremioMeta.seriesID(fromEpisodeID: $0) }]
+            .compactMap { $0 }
+        for id in ids {
+            if let resolved = await resolveExternalIMDb(id: id, preferTV: item.isEpisode || item.isSeries) {
+                return resolved
             }
-            guard item.isEpisode else { return nil }
-            let season = item.parentIndexNumber
-                ?? WatchedBitfield.seasonEpisode(from: item.stremioID)?.season
-            let episode = item.indexNumber
-                ?? WatchedBitfield.seasonEpisode(from: item.stremioID)?.episode
-            guard let season, let episode, season >= 1, episode >= 1 else { return nil }
-            isMovie = false
-            self.season = season
-            self.episode = episode
         }
+        return nil
+    }
 
-        private static func resolveIMDb(_ item: MediaItem) -> String? {
-            let fromProviders = item.providerIds?.first {
-                ["imdb", "imdbid"].contains($0.key.lowercased()) && !$0.value.isEmpty
-            }?.value
-            let candidates: [String?] = [
-                fromProviders,
-                LiveTMDBService.imdbID(from: item.stremioID),
-                item.seriesId.flatMap { LiveTMDBService.imdbID(from: $0) },
-                item.seriesId.map { StremioMeta.seriesID(fromEpisodeID: $0) }
-                    .flatMap { LiveTMDBService.imdbID(from: $0) },
-            ]
-            for raw in candidates {
-                if let normalized = normalize(raw) { return normalized }
-            }
+    private static func resolveExternalIMDb(id: String, preferTV: Bool) async -> String? {
+        let cacheKey = "ext:\(id)"
+        if case .hit(let cached) = await client.cachedIMDbResolution(for: cacheKey) {
+            return cached
+        }
+        guard let kind = IntroDBQueryResolve.externalKind(from: id) else {
+            await client.storeIMDbResolution(for: cacheKey, imdb: nil)
+            return nil
+        }
+        guard let token = TMDBKeychain.token, !token.isEmpty else {
             return nil
         }
 
-        /// IntroDB attend `tt` + 7–8 chiffres.
-        private static func normalize(_ raw: String?) -> String? {
-            guard let raw else { return nil }
-            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-            let root = trimmed.split(separator: ":").first.map(String.init) ?? trimmed
-            let lower = root.lowercased()
-            guard lower.range(of: #"^tt[0-9]{7,8}$"#, options: .regularExpression) != nil else { return nil }
-            return lower
+        let imdb: String?
+        switch kind.0 {
+        case .tmdb:
+            guard let tmdbID = Int(kind.1), tmdbID > 0 else {
+                await client.storeIMDbResolution(for: cacheKey, imdb: nil)
+                return nil
+            }
+            imdb = await fetchTMDBExternalIMDb(tmdbID: tmdbID, tv: preferTV, token: token)
+        case .kitsu, .mal:
+            // Pas de source TMDB fiable pour kitsu/mal sans mapping — nil sans erreur.
+            imdb = nil
         }
+        await client.storeIMDbResolution(for: cacheKey, imdb: imdb)
+        return imdb
     }
 
-    // MARK: - Decode
-
-    private struct Payload: Decodable {
-        var intro: Segment?
-        var recap: Segment?
-        var outro: Segment?
-        var postCredits: Segment?
-
-        enum CodingKeys: String, CodingKey {
-            case intro, recap, outro
-            case postCredits = "post_credits"
+    private static func fetchTMDBExternalIMDb(tmdbID: Int, tv: Bool, token: String) async -> String? {
+        let media = tv ? "tv" : "movie"
+        var components = URLComponents(url: LiveTMDBService.apiBase, resolvingAgainstBaseURL: false)!
+        components.percentEncodedPath = "/3/\(media)/\(tmdbID)/external_ids"
+        guard let url = components.url else { return nil }
+        var request = URLRequest(url: url)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.timeoutInterval = 8
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+                return nil
+            }
+            struct Ext: Decodable { var imdb_id: String? }
+            let decoded = try JSONDecoder().decode(Ext.self, from: data)
+            return IntroDBQueryResolve.normalizeIMDb(decoded.imdb_id)
+        } catch {
+            return nil
         }
-
-        var mediaSegments: [MediaSegment] {
-            [
-                intro.map { MediaSegment(type: "Intro", start: $0.start, end: $0.end) },
-                recap.map { MediaSegment(type: "Recap", start: $0.start, end: $0.end) },
-                outro.map { MediaSegment(type: "Outro", start: $0.start, end: $0.end) },
-                // post_credits → Preview (libellés skip déjà présents dans le player).
-                postCredits.map { MediaSegment(type: "Preview", start: $0.start, end: $0.end) },
-            ].compactMap { $0 }.filter { $0.end > $0.start }
-        }
-    }
-
-    private struct Segment: Decodable {
-        var startSec: Double?
-        var endSec: Double?
-        var startMs: Double?
-        var endMs: Double?
-
-        enum CodingKeys: String, CodingKey {
-            case startSec = "start_sec"
-            case endSec = "end_sec"
-            case startMs = "start_ms"
-            case endMs = "end_ms"
-        }
-
-        var start: Double { startSec ?? ((startMs ?? 0) / 1000) }
-        var end: Double { endSec ?? ((endMs ?? 0) / 1000) }
     }
 }

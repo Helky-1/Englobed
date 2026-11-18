@@ -1,6 +1,5 @@
 build/
-EnglobeD.xcodeproj/
-AIOStreams.xcodeproj/
+*.xcodeproj/
 .DS_Store
 *.ipa
 project.gen.yml

@@ -26,7 +26,7 @@ struct TwitchChatOverlay: View {
                 }
                 .onChange(of: client.messages.count) { _, _ in
                     if let last = client.messages.last?.id {
-                        withAnimation(.easeOut(duration: 0.15)) {
+                        withAnimation(Motion.ease(Motion.fast)) {
                             proxy.scrollTo(last, anchor: .bottom)
                         }
                     }

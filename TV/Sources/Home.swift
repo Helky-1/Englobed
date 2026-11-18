@@ -1,3 +1,4 @@
+import EnglobeDCore
 import IPTVKit
 import StremioKit
 import SwiftUI
@@ -41,20 +42,46 @@ struct HomeView: View {
     @EnvironmentObject private var session: Session
     @EnvironmentObject private var prefs: Preferences
     @EnvironmentObject private var home: HomeStore
+    @EnvironmentObject private var wash: ArtWash
     @Environment(\.openRoute) private var openRoute
     @Environment(\.openPlace) private var openPlace
+    @ObservedObject private var reachability = NetworkReachability.shared
     @State private var choice: VersionChoice?
+    @Namespace private var homeScope
+
+    private var phase: ContentPhase {
+        ScreenContentState.phase(
+            isOffline: !reachability.isOnline,
+            hasContent: home.hasContent,
+            isLoading: home.loading,
+            error: home.error
+        )
+    }
 
     var body: some View {
-        ScrollView { rows }
-            .edgeToEdge()
-            .task { if !home.hasContent { await load(.full) } }
-            // Pop from detail / player: refresh watch rows only — catalogs stay until TTL.
-            .refreshOnReturn { await load(catalogsNeedRefresh ? .full : .libraryOnly) }
-            .reloadOnWatchChange { await load(.libraryOnly) }
-            .playFlow($choice) {
-                NotificationCenter.default.post(name: .watchStateChanged, object: nil)
-            }
+        ContentStateView(
+            phase: phase,
+            errorMessage: home.error,
+            emptyMessage: L("Nothing here yet. Add catalogs to your configuration."),
+            skeletonCount: 8,
+            skeletonStyle: .wide,
+            onRetry: { Task { await load(.full) } }
+        ) {
+            ScrollView { rows }
+                .edgeToEdge()
+                .focusScope(homeScope)
+                .prefersDefaultFocus(true, in: homeScope)
+        }
+        .task {
+            if !home.hasContent { await load(.full) }
+        }
+        // Pop from detail / player: refresh watch rows only — catalogs stay until TTL.
+        .refreshOnReturn { await load(catalogsNeedRefresh ? .full : .libraryOnly) }
+        .reloadOnWatchChange { await load(.libraryOnly) }
+        .playFlow($choice) {
+            NotificationCenter.default.post(name: .watchStateChanged, object: nil)
+        }
+        .environment(\.cardFocused) { wash.show($0) }
     }
 
     /// Re-fetch addon catalogs after 15 minutes; sooner returns keep the cached rows on screen.
@@ -72,10 +99,10 @@ struct HomeView: View {
                 let continuing = merging ? mergeRows(home.resume, home.nextUp) : home.resume
                 if !continuing.isEmpty {
                     // Activity is in the rail, so the row needs no button of its own.
-                    WideRow(title: L("Continue watching"), items: continuing, seriesArtwork: true, play: play) { EmptyView() }
+                    WideRow(title: L("Continue watching"), items: continuing, seriesArtwork: true, rowId: "home.continue", play: play) { EmptyView() }
                 }
                 if !merging && !home.nextUp.isEmpty {
-                    WideRow(title: L("Next up"), items: home.nextUp, seriesArtwork: true, play: play) { EmptyView() }
+                    WideRow(title: L("Next up"), items: home.nextUp, seriesArtwork: true, rowId: "home.nextup", play: play) { EmptyView() }
                 }
                 if !home.channels.isEmpty {
                     LiveRow(channels: home.channels, airing: home.airing, play: playChannel) {
@@ -92,22 +119,9 @@ struct HomeView: View {
                 ForEach(home.libraries) { row in
                     ItemRow(row: row)
                 }
-                if home.loading && !home.hasContent {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, Theme.px(200))
-                }
-                if !home.loading && !home.hasContent {
-                    VStack(spacing: Theme.px(16)) {
-                        Text(home.error ?? L("Nothing here yet. Add catalogs to your configuration."))
-                            .font(Theme.font(Theme.base))
-                            .foregroundStyle(Theme.gray400)
-                        Button(L("Try again")) { Task { await load(.full) } }
-                            .buttonStyle(SoftPillStyle())
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, Theme.px(200))
-                }
             }
             .padding(.bottom, Theme.px(64))
+            .focusSection()
     }
 
     /// Rangée Accueil Live TV : uniquement l’historique des chaînes lancées (`RecentChannels`).
@@ -123,6 +137,7 @@ struct HomeView: View {
         if !store.isReady {
             await store.reload()
         }
+        guard !Task.isCancelled else { return }
         guard store.isReady else {
             home.channels = []
             home.airing = [:]
@@ -201,13 +216,13 @@ struct HomeView: View {
         let generation = home.loadGeneration
         home.error = nil
         let hasContent = home.hasContent
-        // Keep the previous screen while refreshing; spinner only on a cold empty Home.
+        // Keep the previous screen while refreshing; squelettes seulement si vide (pas de spinner plein écran).
         if !hasContent { home.loading = true }
 
         if session.services.installed.isEmpty {
             await session.refreshAddons()
         }
-        guard generation == home.loadGeneration else { return }
+        guard !Task.isCancelled, generation == home.loadGeneration else { return }
         let addons = session.services.installed
 
         if mode == .libraryOnly, hasContent {
@@ -463,8 +478,18 @@ struct WideRow<Action: View>: View {
     var upcoming = false
     /// Backdrop série + logo sur la carte (pas de légende sous la vignette).
     var seriesArtwork = false
+    var rowId: String? = nil
     let play: (Item) -> Void
     @ViewBuilder let action: () -> Action
+    @Namespace private var rowScope
+
+    private var restoredId: String? {
+        guard let rowId else { return nil }
+        let map = (UserDefaults.standard.dictionary(forKey: ShellStateRestore.railFocusKey) as? [String: String]) ?? [:]
+        let id = ShellStateRestore.railFocus(in: map, rowId: rowId)
+        guard let id, items.contains(where: { $0.id == id }) else { return items.first?.id }
+        return id
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(12)) {
@@ -478,16 +503,30 @@ struct WideRow<Action: View>: View {
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: Theme.px(16)) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                        WideCard(item: item, upcoming: upcoming, seriesArtwork: seriesArtwork) { play(item) }
-                            .onAppear {
-                                PosterPrefetch.near(items: items, around: index, wide: true)
+                        WideCard(
+                            item: item,
+                            upcoming: upcoming,
+                            seriesArtwork: seriesArtwork,
+                            onFocused: {
+                                guard let rowId else { return }
+                                let defaults = UserDefaults.standard
+                                var map = (defaults.dictionary(forKey: ShellStateRestore.railFocusKey) as? [String: String]) ?? [:]
+                                map = ShellStateRestore.notingRailFocus(map, rowId: rowId, itemId: item.id)
+                                defaults.set(map, forKey: ShellStateRestore.railFocusKey)
                             }
+                        ) { play(item) }
+                        .railAppear(index: index)
+                        .prefersDefaultFocus(item.id == restoredId, in: rowScope)
+                        .onAppear {
+                            PosterPrefetch.near(items: items, around: index, wide: true)
+                        }
                     }
                 }
                 .pagePadding()
                 .padding(.vertical, Theme.px(8))
             }
             .edgeToEdge()
+            .focusScope(rowScope)
         }
         .focusSection()
     }
@@ -504,6 +543,7 @@ struct WideCard: View {
     /// Not out yet: the air day over the still, and how long until it beside the name.
     var upcoming = false
     var seriesArtwork = false
+    var onFocused: (() -> Void)? = nil
     let action: () -> Void
 
     private var airs: Date? { upcoming ? parseDate(item.premiereDate) : nil }
@@ -529,7 +569,7 @@ struct WideCard: View {
                     artwork
                         .frame(width: cardSize.width, height: cardSize.height)
                         .blur(radius: hidden ? Theme.px(12) : 0, opaque: true)
-                        .animation(.easeOut(duration: 0.3), value: hidden)
+                        .animation(Motion.ease(Motion.base), value: hidden)
                         .overlay(alignment: .topLeading) {
                             if let airs {
                                 Text(airs.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(AppLanguage.locale)))
@@ -558,7 +598,12 @@ struct WideCard: View {
             }
             .buttonStyle(CardStyle())
             .focused($focused)
-            .onChange(of: focused) { _, on in if on { cardFocused(item) } }
+            .onChange(of: focused) { _, on in
+                if on {
+                    cardFocused(item)
+                    onFocused?()
+                }
+            }
             .itemMenu(item)
             if !seriesArtwork {
                 VStack(alignment: .leading, spacing: Theme.px(2)) {
@@ -576,7 +621,7 @@ struct WideCard: View {
                         .foregroundStyle(Theme.gray400)
                         .lineLimit(1)
                         .blur(radius: hidden ? Theme.px(5) : 0)
-                        .animation(.easeOut(duration: 0.3), value: hidden)
+                        .animation(Motion.ease(Motion.base), value: hidden)
                 }
                 .padding(.horizontal, Theme.px(2))
                 .frame(width: cardSize.width, alignment: .leading)
@@ -684,8 +729,9 @@ struct LiveRow<Action: View>: View {
             .focusSection()
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: Theme.px(16)) {
-                    ForEach(channels) { channel in
+                    ForEach(Array(channels.enumerated()), id: \.element.id) { index, channel in
                         ChannelCard(channel: channel, airing: airing[channel.id]) { play(channel) }
+                            .railAppear(index: index)
                     }
                 }
                 .pagePadding()

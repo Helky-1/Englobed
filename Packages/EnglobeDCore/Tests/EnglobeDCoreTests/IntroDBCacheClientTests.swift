@@ -1,0 +1,164 @@
+import Foundation
+import Testing
+@testable import EnglobeDCore
+
+private final class TestClock: @unchecked Sendable {
+    var now: Date
+    init(_ now: Date) { self.now = now }
+}
+
+@Test func cachePositiveAndNegativeTTL() async throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("introdb-ttl-\(UUID().uuidString)", isDirectory: true)
+    let clock = TestClock(Date(timeIntervalSince1970: 1_700_000_000))
+    let cache = IntroDBCache(directory: dir, clock: { clock.now })
+
+    cache.put("tt1", segments: [IntroDBSegment(type: "Intro", start: 1, end: 10)], isEmpty: false, now: clock.now)
+    cache.put("tt2", segments: [], isEmpty: true, now: clock.now)
+
+    #expect(cache.get("tt1", now: clock.now)?.segments.count == 1)
+    #expect(cache.get("tt2", now: clock.now)?.segments.isEmpty == true)
+
+    // 25 h : négatif expiré, positif encore frais.
+    clock.now = clock.now.addingTimeInterval(25 * 60 * 60)
+    #expect(cache.get("tt2", now: clock.now) == nil)
+    #expect(cache.get("tt1", now: clock.now)?.segments.count == 1)
+
+    // 8 jours : positif expiré.
+    clock.now = clock.now.addingTimeInterval(7 * 24 * 60 * 60)
+    #expect(cache.get("tt1", now: clock.now) == nil)
+
+    try? FileManager.default.removeItem(at: dir)
+}
+
+@Test func cacheLRUEviction() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("introdb-lru-\(UUID().uuidString)", isDirectory: true)
+    let clock = TestClock(Date(timeIntervalSince1970: 1_700_000_000))
+    let cache = IntroDBCache(directory: dir, maxDiskBytes: 400, clock: { clock.now })
+
+    let big = [IntroDBSegment(type: "Intro", start: 0, end: 90)]
+    cache.put("a", segments: big, isEmpty: false, now: clock.now)
+    clock.now = clock.now.addingTimeInterval(1)
+    cache.put("b", segments: big, isEmpty: false, now: clock.now)
+    clock.now = clock.now.addingTimeInterval(1)
+    cache.put("c", segments: big, isEmpty: false, now: clock.now)
+
+    // Accès récent à `c` et `b` ; `a` devrait partir si dépassement.
+    _ = cache.get("c", now: clock.now)
+    clock.now = clock.now.addingTimeInterval(1)
+    cache.put("d", segments: big, isEmpty: false, now: clock.now)
+
+    let remaining = ["a", "b", "c", "d"].filter { cache.get($0, now: clock.now) != nil }
+    #expect(remaining.count < 4)
+    try? FileManager.default.removeItem(at: dir)
+}
+
+@Test func fetchDedupesInFlightRequests() async {
+    let mock = IntroDBMockHTTP()
+    mock.artificialDelayMs = 80
+    mock.enqueue { _ in
+        IntroDBMockHTTP.Response(
+            status: 200,
+            data: Data(#"{"intro":{"start_sec":10,"end_sec":90}}"#.utf8)
+        )
+    }
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("introdb-dedup-\(UUID().uuidString)", isDirectory: true)
+    let cache = IntroDBCache(directory: dir)
+    let client = IntroDBClient(http: mock, cache: cache)
+    let query = IntroDBQuery(imdbID: "tt0137523", isMovie: true)
+
+    async let a = client.fetch(query)
+    async let b = client.fetch(query)
+    let (ra, rb) = await (a, b)
+    #expect(ra.segments.count == 1)
+    #expect(rb.segments.count == 1)
+    #expect(mock.requestCount == 1)
+    try? FileManager.default.removeItem(at: dir)
+}
+
+@Test func errorsAreNotCached() async {
+    let mock = IntroDBMockHTTP()
+    mock.enqueue(status: 500, json: "oops")
+    mock.enqueue(status: 500, json: "oops") // retry
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("introdb-err-\(UUID().uuidString)", isDirectory: true)
+    let cache = IntroDBCache(directory: dir)
+    let client = IntroDBClient(http: mock, cache: cache)
+    let query = IntroDBQuery(imdbID: "tt0137523", isMovie: true)
+
+    let first = await client.fetch(query)
+    #expect(first.segments.isEmpty)
+    #expect(cache.get(query.cacheKey) == nil)
+
+    mock.enqueue(status: 200, json: #"{"intro":{"start_sec":1,"end_sec":10}}"#)
+    let second = await client.fetch(query)
+    #expect(second.segments.count == 1)
+    try? FileManager.default.removeItem(at: dir)
+}
+
+@Test func empty404CachedNegatively() async {
+    let mock = IntroDBMockHTTP()
+    mock.enqueue(status: 404, json: "")
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("introdb-404-\(UUID().uuidString)", isDirectory: true)
+    let cache = IntroDBCache(directory: dir)
+    let client = IntroDBClient(http: mock, cache: cache)
+    let query = IntroDBQuery(imdbID: "tt0000001", isMovie: true)
+
+    _ = await client.fetch(query)
+    #expect(mock.requestCount == 1)
+    #expect(cache.get(query.cacheKey)?.segments.isEmpty == true)
+
+    _ = await client.fetch(query)
+    #expect(mock.requestCount == 1) // cache hit
+    let stats = await client.stats()
+    #expect(stats.empty404 == 1)
+    #expect(stats.cacheHits >= 1)
+    try? FileManager.default.removeItem(at: dir)
+}
+
+@Test func retryAfterSetsGlobalCooldown() async {
+    let mock = IntroDBMockHTTP()
+    mock.enqueue { _ in
+        IntroDBMockHTTP.Response(status: 429, data: Data(), headers: ["Retry-After": "2"])
+    }
+    mock.enqueue(status: 200, json: #"{"intro":{"start_sec":1,"end_sec":10}}"#)
+
+    let clock = TestClock(Date(timeIntervalSince1970: 1_700_000_000))
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("introdb-429-\(UUID().uuidString)", isDirectory: true)
+    let cache = IntroDBCache(directory: dir, clock: { clock.now })
+    let client = IntroDBClient(http: mock, cache: cache, clock: { clock.now })
+    await client.setClock { clock.now }
+
+    let query = IntroDBQuery(imdbID: "tt0137523", isMovie: true)
+    let first = await client.fetch(query)
+    #expect(first.segments.isEmpty)
+    #expect(await client.isCoolingDown)
+
+    // Pendant le cooldown : pas de nouvel appel réseau.
+    let cooled = await client.fetch(query)
+    #expect(cooled.segments.isEmpty)
+    #expect(mock.requestCount == 1)
+
+    clock.now = clock.now.addingTimeInterval(3)
+    let after = await client.fetch(query)
+    #expect(after.segments.count == 1)
+    #expect(mock.requestCount == 2)
+
+    let stats = await client.stats()
+    #expect(stats.rateLimited429 == 1)
+    try? FileManager.default.removeItem(at: dir)
+}
+
+@Test func retryOnceOnTimeoutThenSucceeds() async {
+    let mock = IntroDBMockHTTP()
+    mock.enqueue { _ in
+        IntroDBMockHTTP.Response(error: URLError(.timedOut))
+    }
+    mock.enqueue(status: 200, json: #"{"intro":{"start_sec":5,"end_sec":40}}"#)
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("introdb-retry-\(UUID().uuidString)", isDirectory: true)
+    let cache = IntroDBCache(directory: dir)
+    let client = IntroDBClient(http: mock, cache: cache)
+    let query = IntroDBQuery(imdbID: "tt0137523", isMovie: true)
+    let outcome = await client.fetch(query)
+    #expect(outcome.segments.count == 1)
+    #expect(mock.requestCount == 2)
+    try? FileManager.default.removeItem(at: dir)
+}

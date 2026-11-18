@@ -1,3 +1,4 @@
+import EnglobeDCore
 import StremioKit
 import SwiftUI
 
@@ -90,6 +91,7 @@ struct ItemRow: View {
                     ForEach(Array(row.items.enumerated()), id: \.element.id) { index, item in
                         // Posters in a row open into a preview; a grid's would push its columns out.
                         PosterLink(item: item, wide: row.wide, previews: !row.wide)
+                            .railAppear(index: index)
                             .onAppear {
                                 PosterPrefetch.near(
                                     items: row.items,
@@ -199,8 +201,12 @@ struct PosterLink: View {
     }
 
     /// Movies, shows and episodes preview; a collection's card already shows all it has.
+    /// Désactivé en thermal `.serious` / `.critical` (pas de trailer auto).
     private var previewable: Bool {
-        previews && prefs.cardPreviews && (item.type == "Movie" || item.isSeries || item.isEpisode)
+        previews
+            && prefs.cardPreviews
+            && !Motion.thermalRestricted
+            && (item.type == "Movie" || item.isSeries || item.isEpisode)
     }
 
     private var imageURL: URL? {
@@ -266,14 +272,16 @@ struct PosterLink: View {
             .focused($focused)
             .onChange(of: focused) { _, on in
                 if on { cardFocused(item) }
-                if !on { withAnimation(.easeOut(duration: 0.25)) { opened = false } }
+                if !on {
+                    withAnimation(Motion.ease(Motion.base)) { opened = false }
+                }
             }
             // Focus resting on it opens it out, as the web app's TV layout does.
             .task(id: focused) {
                 guard focused, previewable else { return }
                 try? await Task.sleep(for: CardPreviewTiming.rest)
-                guard !Task.isCancelled, focused else { return }
-                withAnimation(.easeOut(duration: 0.3)) { opened = true }
+                guard !Task.isCancelled, focused, !Motion.thermalRestricted else { return }
+                withAnimation(Motion.ease(Motion.base)) { opened = true }
             }
             .itemMenu(item)
             // What the web app's Poster text asks for: the title, the year, both or neither.
@@ -301,6 +309,7 @@ struct PosterLink: View {
 /// An image that fills its frame, with a plain card while it loads or where there is none.
 struct RemoteImage: View {
     let url: URL?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         // Takes exactly the frame it's given and clips the picture to it; a filling image would
@@ -318,7 +327,7 @@ struct RemoteImage: View {
                 }
             }
             .clipped()
-            .animation(.easeOut(duration: 0.2), value: url?.absoluteString)
+            .animation(Motion.ease(reduceMotion ? Motion.fast : Motion.base), value: url?.absoluteString)
     }
 }
 
@@ -498,13 +507,16 @@ struct FavouritesView: View {
 struct SearchView: View {
     @EnvironmentObject private var session: Session
     @EnvironmentObject private var prefs: Preferences
+    @ObservedObject private var reachability = NetworkReachability.shared
     /// A channel picked from the results, which plays live.
     @State private var choice: VersionChoice?
     @State private var term = ""
     @State private var results: [Item] = []
     @State private var searching = false
+    @State private var searchError: String?
     /// How far in from the left the search keeps its content, which the grid keyboard makes wide.
     @State private var leadingInset: CGFloat = 0
+    @Namespace private var searchScope
 
     /// The grid keyboard, down the left side, rather than the full one across the top.
     private var sideKeyboard: Bool { leadingInset > Theme.px(200) }
@@ -517,6 +529,7 @@ struct SearchView: View {
             grid(in: sideKeyboard ? .trailing : .horizontal)
         }
         .searchable(text: $term, prompt: L("Movies and shows"))
+        .focusScope(searchScope)
         .playFlow($choice)
         .task(id: term) { await search() }
     }
@@ -561,36 +574,55 @@ struct SearchView: View {
                     }
                 }
             }
-            if searching { ProgressView() }
-            if !searching && term.count >= 2 && results.isEmpty {
-                Text(L("No results for “%@”.", "\(term)")).font(Theme.font(Theme.base)).foregroundStyle(Theme.gray400)
+            if searching && results.isEmpty {
+                ContentSkeletonGrid(count: 12, style: .poster)
+            } else if !searching && term.count >= 2 && results.isEmpty {
+                ContentStateView(
+                    phase: ScreenContentState.phase(
+                        isOffline: !reachability.isOnline,
+                        hasContent: false,
+                        isLoading: false,
+                        error: searchError
+                    ),
+                    errorMessage: searchError,
+                    emptyMessage: L("No results for “%@”.", "\(term)"),
+                    onRetry: { Task { await search() } }
+                ) { EmptyView() }
             }
         }
         // Edge to edge across, but under the full keyboard, which takes the top of the screen:
         // ignoring that inset or drawing past the scroll view put results behind it. The grid
         // keyboard takes the left instead, so then only the right is ignored.
         .ignoresSafeArea(edges: edges)
+        .focusSection()
     }
 
     private func search() async {
-        guard term.count >= 2 else {
+        let query = term
+        guard query.count >= 2 else {
             results = []
+            searchError = nil
             return
         }
         // Waits for typing to pause.
         try? await Task.sleep(for: .milliseconds(500))
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, term == query else { return }
+        // SWR : ne vide pas les résultats précédents pendant la frappe.
         searching = true
-        defer { searching = false }
+        searchError = nil
+        defer { if term == query { searching = false } }
         if session.services.installed.isEmpty {
             await session.refreshAddons()
         }
-        let metas = await LiveCatalogService().search(query: term, addons: session.services.installed)
-        if !Task.isCancelled {
-            results = StremioLibraryBridge.decorate(
-                metas.map { $0.asItem() },
-                using: session.services.library
-            )
+        guard !Task.isCancelled, term == query else { return }
+        let metas = await LiveCatalogService().search(query: query, addons: session.services.installed)
+        guard !Task.isCancelled, term == query else { return }
+        results = StremioLibraryBridge.decorate(
+            metas.map { $0.asItem() },
+            using: session.services.library
+        )
+        if results.isEmpty && !reachability.isOnline {
+            searchError = L("You're offline. Check the network and try again.")
         }
     }
 }

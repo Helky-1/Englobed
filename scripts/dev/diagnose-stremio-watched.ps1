@@ -8,9 +8,9 @@
   et ce que l’app déduirait comme épisodes « vu ».
 
 .EXAMPLE
-  .\scripts\diagnose-stremio-watched.ps1
-  .\scripts\diagnose-stremio-watched.ps1 -SeriesId tt31510819 -Season 1
-  .\scripts\diagnose-stremio-watched.ps1 -AuthKey "xxxx"
+  .\scripts\dev\diagnose-stremio-watched.ps1
+  .\scripts\dev\diagnose-stremio-watched.ps1 -SeriesId tt31510819 -Season 1
+  .\scripts\dev\diagnose-stremio-watched.ps1 -AuthKey "xxxx"
 #>
 [CmdletBinding()]
 param(

@@ -51,8 +51,9 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      - name: Unit tests (StremioKit + IPTVKit)
+      - name: Unit tests (EnglobeDCore + StremioKit + IPTVKit + TwitchKit)
         run: |
+          swift test --package-path Packages/EnglobeDCore
           swift test --package-path Packages/StremioKit
           swift test --package-path Packages/IPTVKit
           swift test --package-path Packages/TwitchKit

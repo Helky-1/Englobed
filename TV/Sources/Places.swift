@@ -1,3 +1,4 @@
+import EnglobeDCore
 import StremioKit
 import SwiftUI
 
@@ -63,14 +64,18 @@ private struct DayRow: View {
 struct CalendarView: View {
     @EnvironmentObject private var session: Session
     @Environment(\.openRoute) private var openRoute
+    @ObservedObject private var reachability = NetworkReachability.shared
     @State private var month = Calendar.current.date(
         from: Calendar.current.dateComponents([.year, .month], from: Date())
     ) ?? Date()
     @State private var byDay: [Date: [Item]] = [:]
     @State private var loaded = false
+    @State private var loading = false
+    @State private var loadError: String?
     @State private var choice: VersionChoice?
     @State private var selectedDay: Date?
     @FocusState private var focusedDay: Date?
+    @Namespace private var calendarScope
 
     private var calendar: Calendar { Calendar.current }
 
@@ -116,17 +121,28 @@ struct CalendarView: View {
         ZStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: Theme.px(16)) {
                 header
-                if loaded && byDay.isEmpty {
-                    Text(L("Nothing airs this month from your shows or watchlist."))
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray400)
-                        .pagePadding()
+                let phase = ScreenContentState.phase(
+                    isOffline: !reachability.isOnline,
+                    hasContent: !byDay.isEmpty || (loaded && loadError == nil),
+                    isLoading: loading && byDay.isEmpty,
+                    error: loadError
+                )
+                if phase == .loading {
+                    ContentSkeletonGrid(count: 6, style: .wide)
+                } else if phase == .error || phase == .offline || (loaded && byDay.isEmpty) {
+                    ContentStateView(
+                        phase: byDay.isEmpty && loaded && loadError == nil && reachability.isOnline ? .empty : phase,
+                        errorMessage: loadError,
+                        emptyMessage: L("Nothing airs this month from your shows or watchlist."),
+                        onRetry: { Task { await load() } }
+                    ) { EmptyView() }
+                } else {
+                    weekdayHeader
+                    monthGrid
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .opacity(selectedDay == nil ? 1 : 0.35)
+                        .allowsHitTesting(selectedDay == nil)
                 }
-                weekdayHeader
-                monthGrid
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .opacity(selectedDay == nil ? 1 : 0.35)
-                    .allowsHitTesting(selectedDay == nil)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(.bottom, Theme.px(24))
@@ -136,7 +152,8 @@ struct CalendarView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(.easeOut(duration: 0.2), value: selectedDay.map(dayKey))
+        .animation(Motion.ease(Motion.base), value: selectedDay.map(dayKey))
+        .focusScope(calendarScope)
         .task(id: monthKey(month)) { await load() }
         .playFlow($choice)
     }
@@ -323,15 +340,23 @@ struct CalendarView: View {
     }
 
     private func load() async {
-        loaded = false
-        byDay = [:]
+        let monthToken = monthKey(month)
         selectedDay = nil
+        // Nouveau mois (task id) : squelettes OK. Un refresh du même mois garderait byDay — ici l’id change à chaque mois.
+        byDay = [:]
+        loading = true
+        loaded = false
+        loadError = nil
         let bounds = monthBounds
         let items = await StremioLibraryBridge.airingItems(
             from: bounds.from,
             until: bounds.until,
             session: session
         )
+        guard !Task.isCancelled, monthKey(month) == monthToken else {
+            if monthKey(month) == monthToken { loading = false }
+            return
+        }
         let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: month)) ?? month
         let monthEnd = calendar.date(byAdding: .month, value: 1, to: monthStart) ?? monthStart
         var grouped: [Date: [Item]] = [:]
@@ -359,6 +384,10 @@ struct CalendarView: View {
         }
         byDay = grouped
         loaded = true
+        loading = false
+        if grouped.isEmpty && !reachability.isOnline {
+            loadError = L("You're offline. Check the network and try again.")
+        }
         if isCurrentMonth {
             focusedDay = calendar.startOfDay(for: Date())
         } else if let first = grouped.keys.sorted().first {

@@ -1,0 +1,54 @@
+# CLAUDE.md — EnglobeD
+
+Guide pour Claude Code (et tout agent). Aligné avec `.cursor/rules/`.
+
+## Périmètre
+
+- App **Apple TV** native SwiftUI, **tvOS 18+**, Swift 5 (packages swift-tools 6.1)
+- Produit : **Stremio + IPTV + Twitch** uniquement
+- Packages locaux : `StremioKit`, `IPTVKit`, `TwitchKit`, `AetherEngineFeatures` / `AetherEngineHeights`, `EnglobeDCore`
+- Lecteur : AetherEngine ; skip IntroDB (`api.introdb.app`) si activé
+- Strings UI via `L()` ; **ne pas** modifier `TV/Localization` / `scripts/localization` hors demande explicite
+
+## Interdits
+
+- Jellyfin (code, modèles, UI, settings, bridges, commentaires)
+- Features non demandées : scoring streams, MultiView, VOD/séries Xtream, catch-up, favoris IPTV, rappels, Trakt
+- Nouvelles dépendances inutiles
+- Toucher Twitch (`TwitchKit`, `TwitchLiveView`, `TwitchChatOverlay`, `TwitchLinkView`, `TwitchItemBridge`) sauf compilation / crash demandé
+- Logger des secrets (utiliser `AppLog`, qui redacte)
+
+## Un prompt à la fois
+
+- Exécuter **uniquement** le prompt demandé, puis **arrêter** et résumer
+- 2 prompts max si suite directe (ex. 1.1→1.2) ; ne pas anticiper les phases suivantes
+- Nouveau chat pour chaque phase majeure
+- Après un gros diff ou dérive : nouveau chat
+- Ne pas enchaîner le prompt suivant sans OK utilisateur
+
+## Tests (sans Mac / sans Xcode app)
+
+```bash
+swift test --package-path Packages/StremioKit
+swift test --package-path Packages/IPTVKit
+swift test --package-path Packages/TwitchKit
+swift test --package-path Packages/EnglobeDCore
+```
+
+Build IPA (Mac) : `scripts/make-ipa.sh` (XcodeGen → `project.yml`). CI : GitHub Actions / Codemagic.
+
+## Perf IPTV (critique)
+
+Détail : `.cursor/rules/englobed-iptv-perf.mdc`.
+
+- Pas d’EPG complet en mémoire UI ; `LazyVStack` ; index O(1) ; caches bornés
+- Zapping sur sous-ensembles bornés seulement
+- Barrier connexions + rate-limit hôte ; parse M3U hors MainActor
+- Prefetch EPG viewport + backpressure
+
+## Fin de prompt
+
+1. Fichiers modifiés/créés  
+2. Tests ajoutés + résultat attendu `swift test`  
+3. Non vérifié faute de compilation tvOS  
+4. Risques restants  

@@ -8,8 +8,24 @@ import SwiftUI
 final class ArtWash: ObservableObject {
     /// The title whose art the background is, the last one set.
     @Published private(set) var item: Item?
+    /// Suspend crossfades (app background / player plein écran).
+    @Published var animationsEnabled = true
+
+    private var debounceTask: Task<Void, Never>?
 
     func show(_ next: Item) {
+        guard next.id != item?.id else { return }
+        debounceTask?.cancel()
+        debounceTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(Motion.heroDebounceMs))
+            guard !Task.isCancelled, let self else { return }
+            self.item = next
+        }
+    }
+
+    /// Applique immédiatement (fiche détail) — le debounce reste pour le survol de cartes.
+    func showImmediate(_ next: Item) {
+        debounceTask?.cancel()
         guard next.id != item?.id else { return }
         item = next
     }
@@ -20,21 +36,44 @@ struct WashBackground: View {
     @EnvironmentObject private var session: Session
     @EnvironmentObject private var prefs: Preferences
     @EnvironmentObject private var wash: ArtWash
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
+        let animate = wash.animationsEnabled && scenePhase == .active
         ZStack {
             Theme.background
             if prefs.flag("artBackground", false), let item = wash.item {
-                RemoteImage(url: ArtURL.backdrop(item, height: 360)
-                            ?? ArtURL.still(item, height: 360))
-                    .blur(radius: Theme.px(40), opaque: true)
-                    .overlay(Color.black.opacity(0.4))
-                    .id(item.id)
-                    .transition(.opacity)
+                if reduceTransparency {
+                    // Fonds opaques à la place du flou (reduce transparency).
+                    Theme.gray900
+                        .overlay(Color.black.opacity(0.55))
+                        .id(item.id)
+                        .transition(.opacity)
+                } else {
+                    RemoteImage(url: ArtURL.backdrop(item, height: 360)
+                                ?? ArtURL.still(item, height: 360))
+                        // Flou statique (pas animé) — perf Apple TV / projecteur.
+                        .blur(radius: Theme.px(40), opaque: true)
+                        .overlay(Color.black.opacity(0.4))
+                        .id(item.id)
+                        .transition(.opacity)
+                }
             }
         }
-        .animation(.easeOut(duration: 0.6), value: wash.item?.id)
+        .animation(
+            animate ? Motion.heroCrossfade(reduceMotion: reduceMotion) : nil,
+            value: wash.item?.id
+        )
         .ignoresSafeArea()
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active {
+                wash.animationsEnabled = false
+            } else {
+                wash.animationsEnabled = true
+            }
+        }
     }
 }
 
@@ -51,7 +90,7 @@ private struct Washed: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onAppear { wash.show(item) }
-            .onChange(of: item.id) { _, _ in wash.show(item) }
+            .onAppear { wash.showImmediate(item) }
+            .onChange(of: item.id) { _, _ in wash.showImmediate(item) }
     }
 }

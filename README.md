@@ -66,12 +66,34 @@ TV/Sources          → app SwiftUI (Shell, Stremio UI, Live TV, Twitch, Player,
 Packages/StremioKit → API Stremio (auth, addons, catalog, streams, library, TMDB client)
 Packages/IPTVKit    → Xtream / M3U, parsers, EPG XMLTV, anti-ban, catalogue indexé
 Packages/TwitchKit  → Helix, Device Flow, HLS, chat IRC
+Packages/EnglobeDCore → helpers purs (pairing HTTP, limiteurs) testables sans tvOS
 Packages/AetherEngineFeatures  → re-export AetherEngine 7.70.0 (+ Dolby Vision FEL curves)
 Packages/AetherEngineHeights   → même module + TrueHD / DTS:X height (HEIGHT_CHANNELS=on)
 ```
 
 - **Modèle média découplé** : `MediaItem` / bridges Stremio·IPTV·Twitch — plus de `JellyfinClient` ni de modèle serveur Jellyfin.
 - **IPTV** : plusieurs providers fusionnés (ids préfixés), index O(1) par id / catégorie, UI virtualisée (`LazyVStack`), EPG à la demande (viewport + caches bornés), zapping sur workspace ≤ 400 ids, barrier de connexions réelle, parse M3U hors MainActor.
+
+### Pairing (QR local)
+
+`LocalPairingServer` (TV) + `PairingHTTP` / `PairingAttemptLimiter` (`EnglobeDCore`) :
+
+1. Port TCP **éphémère** (OS) + jeton session `k` (6 car.) à usage unique dans le QR `http://host:port/?k=…`
+2. GET formulaire servi seulement avec un `k` valide (jamais injecté depuis le serveur)
+3. `POST /save` : `application/x-www-form-urlencoded`, `k` valide ; jeton consommé après succès
+4. Fenêtre **3 min**, puis `stop` ; corps borné (8 KiB / requête ≤ 16 KiB) ; max 4 connexions ; idle 10 s
+5. Après 5 jetons invalides cumulés → `stop` + erreur
+6. Usages : **TMDB**, **IPTV** (credentials) ; Twitch utilise le **Device Flow** Helix (QR officiel Twitch), pas ce mini-serveur
+
+### Anti-ban IPTV
+
+Implémenté dans `Packages/IPTVKit` (`AntiBan.swift`), verrouillé par tests CI :
+
+- **Barrière** : plafond de flux (`max_connections` Xtream, sinon 1) ; `close()` laisse une **grâce** (~3 s) car les panels gardent souvent la connexion
+- **Triggers** : seule une sélection confirmée ouvre un flux (`focusOrHover` refusé)
+- **Coupe-circuit** par provider : 429 / 509 / 403 ou « max connections » → cooldown (`Retry-After` ou 60 s)
+- **Zapping** : debounce 400 ms + fermer le flux courant avant d’ouvrir
+- Rate-limit hôte (~0,35 s), EPG gate (concurrence bornée), session Xtream réutilisée
 
 ## État fonctionnel
 
@@ -102,8 +124,8 @@ Conçu pour des catalogues de **plusieurs milliers à dizaines de milliers** de 
 
 ## Sécurité
 
-- **Pairing local** (`LocalPairingServer`) : port éphémère, jeton session (`k`) à usage unique dans le QR, `POST /save` refusé sans jeton valide, fenêtre **3 min**, corps borné — pas d’écoute ouverte sans validation
-- Credentials **IPTV / TMDB** : Keychain / store dédié ; pas de log des secrets en clair
+- Voir **Pairing (QR local)** et **Anti-ban IPTV** ci-dessus
+- Credentials **IPTV / TMDB** : Keychain / store dédié ; pas de log des secrets en clair (`AppLog` redacte)
 - **Twitch** : `TWITCH_CLIENT_ID` injecté au build (Info.plist) ; tokens hors dépôt
 - **UpdateCheck** pointe vers `https://github.com/Helky-1/Englobed/releases/latest`
 - Aucun secret de signature dans le dépôt ; IPA **non signée** → Signulous / outil de sideload
@@ -137,6 +159,14 @@ swift test --package-path Packages/TwitchKit
 
 ## Licence
 
-AGPL-3.0 (`LICENSE`). AetherEngine LGPL-3.0, FFmpeg LGPL-2.1+, libdovi / Anime4K MIT, police Inter SIL OFL (`TV/Fonts/OFL.txt`).
+AGPL-3.0 (`LICENSE`) — fork de la partie `TV/` de [aiostreams-ios](https://github.com/wizaarddlabs/aiostreams-ios) (crédit upstream conservé ; l’app **n’embarque plus** de serveur / client AIOStreams).
 
-**Non affilié** à Stremio, Twitch, AetherEngine ou AIOStreams.
+| Composant | Licence |
+| --- | --- |
+| EnglobeD (app TV) | AGPL-3.0 |
+| AetherEngine | LGPL-3.0 |
+| FFmpeg | LGPL-2.1+ |
+| libdovi, Anime4K (Copyright (c) 2019-2021 bloc97) | MIT |
+| Police Inter | SIL Open Font License (`TV/Fonts/OFL.txt`) |
+
+**Non affilié** à Stremio, Twitch ou AetherEngine.

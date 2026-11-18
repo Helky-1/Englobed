@@ -1,4 +1,6 @@
 import AetherEngineFeatures
+import EnglobeDCore
+import IPTVKit
 import StremioKit
 import SwiftUI
 import TwitchKit
@@ -17,6 +19,7 @@ struct PlayerScreen: View {
 
     @EnvironmentObject private var session: Session
     @EnvironmentObject private var prefs: Preferences
+    @Environment(\.scenePhase) private var scenePhase
     @State private var model: PlayerModel?
     /// Échec de démarrage du moteur / flux (avant création du modèle).
     @State private var startupFailure: String?
@@ -24,6 +27,10 @@ struct PlayerScreen: View {
     @State private var zapAnchorId: String?
     /// The episode a version is being found for, to play on in.
     @State private var finding: Item?
+    /// Debounce zapping : seule la dernière sélection ouvre un flux.
+    @State private var zapGeneration: UInt64 = 0
+    @State private var zapDebounceTask: Task<Void, Never>?
+    @State private var pendingZapItem: Item?
 
     var body: some View {
         Group {
@@ -36,25 +43,29 @@ struct PlayerScreen: View {
                 let liveZap = zapAnchorId != nil
                 ZStack {
                     Color.black
-                    VStack(spacing: Theme.px(12)) {
+                    VStack(spacing: Theme.px(16)) {
                         Text(liveZap ? L("This channel didn't play") : L("This version didn't play"))
                             .font(Theme.font(Theme.xl, .semibold))
                         Text(startupFailure)
                             .font(Theme.font(Theme.sm))
                             .foregroundStyle(Theme.gray300)
                             .multilineTextAlignment(.center)
-                        Text(liveZap
-                             ? L("Press Back to leave. You can also change channel with Up or Down.")
-                             : L("Press Back to leave."))
-                            .font(Theme.font(Theme.xs))
-                            .foregroundStyle(Theme.gray400)
+                        HStack(spacing: Theme.px(12)) {
+                            Button(L("Try again")) {
+                                Task { await start(request) }
+                            }
+                            .buttonStyle(SoftPillStyle())
+                            Button(L("Back")) { finish() }
+                                .buttonStyle(SoftPillStyle())
+                        }
+                        .focusSection()
                     }
                     .padding(Theme.px(32))
                     .frame(maxWidth: Theme.px(560))
                     .background(RoundedRectangle(cornerRadius: Theme.px(16)).fill(Color(white: 17 / 255).opacity(0.95)))
                 }
                 .foregroundStyle(.white)
-                .onExitCommand { close() }
+                .onExitCommand { finish() }
                 .onMoveCommand { direction in
                     guard liveZap else { return }
                     switch direction {
@@ -64,7 +75,10 @@ struct PlayerScreen: View {
                     }
                 }
             } else {
+                // Pas d’écran noir sans issue : attente courte puis le timeout du modèle prend le relais.
                 Color.black
+                    .overlay { ProgressView().scaleEffect(1.4) }
+                    .focusable()
             }
         }
         .ignoresSafeArea()
@@ -72,7 +86,12 @@ struct PlayerScreen: View {
             if let finding {
                 HStack(spacing: Theme.px(12)) {
                     ProgressView()
-                    Text(L("Finding a version of %@…", "\(finding.displayTitle)")).font(Theme.font(Theme.base, .medium))
+                    Text(
+                        finding.isChannel || IPTVStore.shared.isChangingChannel
+                            ? L("Changing channel…")
+                            : L("Finding a version of %@…", "\(finding.displayTitle)")
+                    )
+                    .font(Theme.font(Theme.base, .medium))
                 }
                 .padding(.horizontal, Theme.px(20))
                 .padding(.vertical, Theme.px(12))
@@ -89,20 +108,42 @@ struct PlayerScreen: View {
                 await start(request)
             }
         }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .background else { return }
+            let live = model?.request.item.isChannel == true || zapAnchorId != nil || request.item.isChannel
+            guard live else { return }
+            zapDebounceTask?.cancel()
+            pendingZapItem = nil
+            finding = nil
+            // Libère le créneau même si le modèle n’a jamais démarré (échec engine).
+            finish()
+        }
+        .onDisappear {
+            zapDebounceTask?.cancel()
+            if let model, model.request.item.isChannel {
+                model.stop()
+            } else if request.item.isChannel || zapAnchorId != nil {
+                // makePlayRequest a pris le créneau avant start() ; sans modèle, stop() ne court pas.
+                IPTVStore.shared.endPlayback()
+            }
+        }
     }
 
     private func start(_ request: PlayRequest) async {
         // A title in Picture in Picture gives way to this one.
         TVPictureInPicture.shared.stop()
+        startupFailure = nil
+        model?.stop()
+        model = nil
         let engine: AetherEngine
         do {
             engine = try SharedEngine.resolve()
-            startupFailure = nil
         } catch {
             AppLog.warn("player", "engine start failed: \(error)")
             startupFailure = L("The player couldn't start.")
             return
         }
+        if Task.isCancelled { return }
         await ShowPicks.shared.load()
         let base = prefs.trackRules(audioLanguages: request.audioLanguages)
         let tracks = request.isTrailer ? base
@@ -187,8 +228,8 @@ struct PlayerScreen: View {
             type: type, id: id, addons: session.services.installed
         ).filter(\.isPlayableOnTV).sortedForTriage()
         let sources = options.map { $0.asMediaSource() }
-        let group = current.request.source.aiostreams?.bingeGroup
-        let carried = group.flatMap { group in sources.first { $0.aiostreams?.bingeGroup == group } }
+        let group = current.request.source.extra?.bingeGroup
+        let carried = group.flatMap { group in sources.first { $0.extra?.bingeGroup == group } }
             ?? (sources.count == 1 || prefs.nextFallbackFirst ? sources.first : nil)
         guard let source = carried else {
             listVersions(next)
@@ -203,21 +244,52 @@ struct PlayerScreen: View {
     }
 
     private func finish() {
-        model?.stop()
+        if let model {
+            model.stop()
+        } else if request.item.isChannel || zapAnchorId != nil {
+            // Échec avant PlayerModel : le créneau anti-ban reste ouvert jusqu’ici.
+            IPTVStore.shared.endPlayback()
+        }
         close()
     }
 
     /// Suivant / précédent sur la liste de travail bornée (catégorie / récents / fenêtre).
+    /// Debounce 400 ms : seules les presses pendant l’attente mettent à jour la cible ;
+    /// le flux courant n’est fermé qu’au commit (puis ouverture du suivant).
     private func changeChannel(_ step: Int) async {
-        guard finding == nil else { return }
-        let fromId = model?.request.item.id ?? zapAnchorId
+        // Pendant un commit en cours (finding posé, pas de pending), ignorer.
+        if finding != nil, pendingZapItem == nil { return }
+        let fromId = pendingZapItem?.id ?? model?.request.item.id ?? zapAnchorId
         guard let fromId else { return }
-        if let model, !model.request.item.isChannel { return }
+        if pendingZapItem == nil, let model, !model.request.item.isChannel { return }
         guard let next = IPTVStore.shared.zap(from: fromId, step: step) else { return }
+        ZapHistory.note(fromId)
+        pendingZapItem = next
+        zapAnchorId = next.id
+        finding = next
+        startupFailure = nil
+        zapGeneration &+= 1
+        let token = zapGeneration
+        zapDebounceTask?.cancel()
+        zapDebounceTask = Task {
+            let delayMs = UInt64(IPTVZapDebounce.delay * 1000)
+            try? await Task.sleep(for: .milliseconds(delayMs))
+            guard !Task.isCancelled else { return }
+            guard IPTVZapDebounce.shouldOpen(generation: token, latest: zapGeneration) else { return }
+            let target = pendingZapItem
+            pendingZapItem = nil
+            await commitChannelChange(to: target)
+        }
+    }
+
+    /// Ferme le flux courant **avant** d’ouvrir le suivant (grâce barrière + un seul flux).
+    private func commitChannelChange(to next: Item?) async {
+        guard let next else {
+            finding = nil
+            return
+        }
         finding = next
         defer { finding = nil }
-        ZapHistory.note(fromId)
-        zapAnchorId = next.id
         // Libère le créneau anti-ban puis ouvre le suivant — pas de double endPlayback.
         model?.stop()
         model = nil
@@ -268,6 +340,8 @@ private struct PlayerChrome: View {
     /// The first seconds of an offered segment, when its button shows over hidden controls.
     @State private var offerFresh = false
     @State private var freshTask: Task<Void, Never>?
+    /// Segments déjà passés / sautés / timeout 10 s — ne réapparaissent que si seek avant `start`.
+    @State private var consumedSegmentIDs: Set<String> = []
     /// "Skipped intro", after a skip the settings made.
     @State private var notice: String?
     @State private var noticeTask: Task<Void, Never>?
@@ -455,10 +529,12 @@ private struct PlayerChrome: View {
                 .transition(.opacity)
             } else if channelHUD, model.request.item.isChannel, model.failure == nil {
                 ChannelLiveOverlay(channelId: model.request.item.id, item: model.request.item)
+                    .id(model.request.item.id)
                     .padding(.horizontal, Theme.px(32))
                     .padding(.top, Theme.px(36))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .transition(.opacity)
+                    .animation(Motion.ease(Motion.base), value: model.request.item.id)
                     .allowsHitTesting(false)
             }
 
@@ -494,7 +570,11 @@ private struct PlayerChrome: View {
                         }
                         .buttonStyle(SkipStyle())
                         .focused($focus, equals: .skip)
-                        .transition(.opacity)
+                        // Une seule apparition : scale 0.95→1 + fondu (pas de pulsation).
+                        .transition(.asymmetric(
+                            insertion: .opacity.combined(with: .scale(scale: 0.95)),
+                            removal: .opacity
+                        ))
                     }
                 }
                 // Its own focus section, no bigger than what it shows.
@@ -506,8 +586,10 @@ private struct PlayerChrome: View {
         }
         .font(Theme.font(Theme.base))
         .foregroundStyle(.white)
-        .animation(.easeOut(duration: 0.2), value: shown)
-        .animation(.easeOut(duration: 0.2), value: panel)
+        .animation(Motion.ease(Motion.base), value: shown)
+        .animation(Motion.ease(Motion.base), value: panel)
+        .animation(Motion.ease(Motion.base), value: skipShown)
+        .animation(Motion.ease(Motion.base), value: channelHUD)
         .onPlayPauseCommand { input(); model.togglePause(); wake() }
         .onExitCommand {
             if askingStill { close() }
@@ -556,6 +638,23 @@ private struct PlayerChrome: View {
         .onChange(of: inside?.id) { _, _ in enter(inside) }
         // IntroDB peut arriver après le début : re-évaluer le segment courant.
         .onChange(of: model.segments) { _, _ in enter(inside) }
+        .onChange(of: model.position) { _, position in
+            let mapped = model.segments.map { IntroDBSegment(type: $0.type, start: $0.start, end: $0.end) }
+            let next = IntroDBSkipLogic.reclaimConsumed(
+                position: position,
+                segments: mapped,
+                consumed: consumedSegmentIDs
+            )
+            if next != consumedSegmentIDs {
+                consumedSegmentIDs = next
+            }
+        }
+        .onChange(of: model.request.item.id) { _, _ in
+            consumedSegmentIDs = []
+            offer = nil
+            offerFresh = false
+            freshTask?.cancel()
+        }
         .onChange(of: skipShown) { _, showing in
             if showing && !shown { focus = .skip }
             if !showing && focus == .skip { focus = shown ? .play : .surface }
@@ -603,7 +702,7 @@ private struct PlayerChrome: View {
                             .foregroundStyle(Theme.gray300)
                             .lineLimit(1)
                     }
-                    if let filename = model.request.source.aiostreams?.filename, !filename.isEmpty {
+                    if let filename = model.request.source.extra?.filename, !filename.isEmpty {
                         Text(filename)
                             .font(Theme.font(Theme.sm))
                             .foregroundStyle(Theme.gray400)
@@ -829,17 +928,22 @@ private struct PlayerChrome: View {
                 .font(Theme.font(Theme.sm))
                 .foregroundStyle(Theme.gray300)
                 .multilineTextAlignment(.center)
-            if isChannel {
-                Text(L("Press Back to leave. You can also change channel with Up or Down."))
-                    .font(Theme.font(Theme.xs))
-                    .foregroundStyle(Theme.gray400)
+            HStack(spacing: Theme.px(12)) {
                 Button(L("Try again")) {
-                    model.retryLiveLoad()
+                    if isChannel {
+                        model.retryLiveLoad()
+                    } else {
+                        model.retryPlayback()
+                    }
                     wake()
                 }
                 .buttonStyle(SoftPillStyle())
-            } else {
-                Text(L("Press Back to pick another version."))
+                Button(L("Back")) { close() }
+                    .buttonStyle(SoftPillStyle())
+            }
+            .focusSection()
+            if isChannel {
+                Text(L("Press Back to leave. You can also change channel with Up or Down."))
                     .font(Theme.font(Theme.xs))
                     .foregroundStyle(Theme.gray400)
             }
@@ -857,16 +961,39 @@ private struct PlayerChrome: View {
     /// Someone's there: the run of episodes played on by themselves starts over.
     private func input() { UnattendedPlays.count = 0 }
 
-    /// The segment playing now, short of its last second.
+    /// Pas de skip pendant pubs/chargement, live IPTV / Twitch.
+    private var skipAllowed: Bool {
+        !model.isLive
+            && !isTwitchPlayback
+            && !model.waiting
+            && model.started
+            && model.failure == nil
+            && !model.scrubbing
+            && model.scrubTarget == nil
+    }
+
+    private func introID(_ segment: MediaSegment) -> String {
+        IntroDBSegment(type: segment.type, start: segment.start, end: segment.end).id
+    }
+
+    /// The segment playing now, short of its last second (hors segments consommés).
     private var inside: MediaSegment? {
-        let at = model.position
-        return model.segments.first { at >= $0.start && at < $0.end - 1 }
+        guard skipAllowed else { return nil }
+        let mapped = model.segments.map { IntroDBSegment(type: $0.type, start: $0.start, end: $0.end) }
+        guard let hit = IntroDBSkipLogic.visibleSegment(
+            position: model.position,
+            segments: mapped,
+            consumed: consumedSegmentIDs
+        ) else { return nil }
+        return model.segments.first { $0.type == hit.type && abs($0.start - hit.start) < 0.01 }
     }
 
     /// Credits that end the episode, which the next episode's offer takes over from.
     private func endsEpisode(_ segment: MediaSegment) -> Bool {
-        let duration = model.duration
-        return duration > 0 && segment.end >= duration * 0.9 && duration - segment.end <= 30
+        IntroDBSkipLogic.endsEpisode(
+            IntroDBSegment(type: segment.type, start: segment.start, end: segment.end),
+            duration: model.duration
+        )
     }
 
     /// Where the next episode is offered: at the credits when they end the episode, else the
@@ -885,11 +1012,10 @@ private struct PlayerChrome: View {
     private var counting: Bool { upNextShown && prefs.autoplayNext && !model.paused }
 
     private var skipShown: Bool {
-        guard let offer, inside?.id == offer.id else { return false }
+        guard skipAllowed, let offer, inside?.id == offer.id else { return false }
         // The next episode's offer stands in for skipping the credits.
         if offer.type == "Outro" && endsEpisode(offer) && upNextDue && !upNextDismissed { return false }
-        // Intro : bouton proposé pendant tout le segment (même contrôles cachés).
-        if offer.type == "Intro" { return true }
+        // Visible tant que offerFresh (max 10 s) ou contrôles affichés.
         return shown || offerFresh
     }
 
@@ -897,38 +1023,69 @@ private struct PlayerChrome: View {
     private func enter(_ segment: MediaSegment?) {
         freshTask?.cancel()
         offerFresh = false
+        // Segment quitté sans skip → consommé (ne réapparaît pas en avançant).
+        if let previous = offer, segment.map(introID) != introID(previous) {
+            consumedSegmentIDs.insert(introID(previous))
+        }
         offer = nil
-        guard let segment, !model.scrubbing, model.scrubTarget == nil else { return }
+        guard skipAllowed, let segment else { return }
+        let sid = introID(segment)
+        guard !consumedSegmentIDs.contains(sid) else { return }
         switch prefs.segmentAction(segment.type) {
         case "skip":
             // Intro never auto-skips (prefs.segmentAction already remaps); keep as safety net.
             if segment.type == "Intro" {
-                offer = segment
+                presentOffer(segment)
                 return
             }
-            // Credits before the next episode's offer are left to it.
-            if segment.type == "Outro" && endsEpisode(segment) && promptAt != nil { return }
-            model.seek(to: segment.end)
-            show(skippedLabel(segment.type))
-        case "ask":
-            offer = segment
-            // Intro stays visible for the whole segment via skipShown; others flash ~8s.
-            if segment.type == "Intro" { return }
-            offerFresh = true
-            freshTask = Task {
-                try? await Task.sleep(for: .seconds(8))
-                if !Task.isCancelled { offerFresh = false }
+            // Credits before the next episode's offer are left to it (pas de double déclenchement).
+            if segment.type == "Outro" && endsEpisode(segment) && promptAt != nil {
+                consumedSegmentIDs.insert(sid)
+                return
             }
+            consumedSegmentIDs.insert(sid)
+            let target = IntroDBSkipLogic.seekTarget(end: segment.end, duration: model.duration)
+            model.seek(to: target)
+            show(skippedLabel(segment.type))
+            if (segment.type == "Outro" || segment.type == "Preview"), endsEpisode(segment) {
+                // Enchaîne le comportement fin d’épisode existant sans double seek.
+                return
+            }
+        case "ask":
+            presentOffer(segment)
         default:
-            break
+            // "none" : marque consommé pour ne pas réévaluer en boucle.
+            consumedSegmentIDs.insert(sid)
+        }
+    }
+
+    private func presentOffer(_ segment: MediaSegment) {
+        offer = segment
+        offerFresh = true
+        let sid = introID(segment)
+        freshTask = Task {
+            try? await Task.sleep(for: .seconds(IntroDBSkipLogic.offerTimeoutSeconds))
+            guard !Task.isCancelled else { return }
+            offerFresh = false
+            // Timeout 10 s sans usage → consommé (ne réapparaît pas).
+            if offer.map(introID) == sid {
+                consumedSegmentIDs.insert(sid)
+                offer = nil
+            }
         }
     }
 
     private func skip(_ segment: MediaSegment) {
         input()
         offer = nil
-        model.seek(to: segment.end)
+        freshTask?.cancel()
+        consumedSegmentIDs.insert(introID(segment))
+        let target = IntroDBSkipLogic.seekTarget(end: segment.end, duration: model.duration)
+        model.seek(to: target)
         wake()
+        if (segment.type == "Outro" || segment.type == "Preview"), endsEpisode(segment) {
+            // Laisse onChange(finished) / up-next gérer la suite — pas de second déclenchement ici.
+        }
     }
 
     private func show(_ text: String) {
@@ -1114,7 +1271,12 @@ private struct ProgressTrack: View {
             .frame(maxHeight: .infinity)
         }
         .frame(height: Theme.px(16))
-        .animation(.easeOut(duration: 0.15), value: focused)
+        .animation(Motion.ease(Motion.fast), value: focused)
+        // Progression : linéaire court, hors scrub (évite de lutter contre le doigt/focus).
+        .animation(
+            model.scrubTarget == nil ? Motion.linear(Motion.fast) : nil,
+            value: model.position
+        )
     }
 }
 
@@ -1129,8 +1291,7 @@ private struct SkipStyle: ButtonStyle {
                 .frame(height: Theme.px(44))
                 .background(Capsule().fill(focused ? Color.white : Color.black.opacity(0.65)))
                 .overlay(Capsule().stroke(.white.opacity(focused ? 0 : 0.4), lineWidth: Theme.px(1)))
-                .scaleEffect(focused ? 1.05 : 1)
-                .animation(.easeOut(duration: 0.12), value: focused)
+                .focusLift(.button)
                 .opacity(configuration.isPressed ? 0.85 : 1)
         }
     }
@@ -1143,7 +1304,6 @@ private struct BigPlayStyle: ButtonStyle {
     }
 
     private struct Inner<Label: View>: View {
-        @Environment(\.isFocused) private var focused
         let label: Label
 
         var body: some View {
@@ -1152,7 +1312,7 @@ private struct BigPlayStyle: ButtonStyle {
                 .foregroundStyle(.black)
                 .frame(width: Theme.px(52), height: Theme.px(52))
                 .background(Circle().fill(.white))
-                .focusRing(focused)
+                .focusLift(.button)
         }
     }
 }
@@ -1442,6 +1602,8 @@ private struct ChannelLiveOverlay: View {
                 .padding(.top, Theme.px(2))
             }
             .frame(maxWidth: Theme.px(520), alignment: .leading)
+            .transition(.opacity)
+            .animation(Motion.ease(Motion.base), value: channelId)
         }
     }
 }

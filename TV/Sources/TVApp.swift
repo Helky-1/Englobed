@@ -84,6 +84,7 @@ struct WelcomeBackground: View {
 
 /// A link into the app (`englobed://item/<id>`, `englobed://play/<id>`), from Top Shelf. Kept until
 /// the signed-in pages take it, as one can arrive before they're shown.
+/// Parsing : `DeepLinkParse` (EnglobeDCore) — froid et app déjà ouverte via `onOpenURL` + notification.
 enum DeepLink {
     static let opened = Notification.Name("englobed.deepLink")
     private(set) static var pending: URL?
@@ -93,11 +94,9 @@ enum DeepLink {
         NotificationCenter.default.post(name: opened, object: nil)
     }
 
-    /// The link waiting, once: whether to play, and the title's id.
-    static func take() -> (play: Bool, id: String)? {
-        guard let url = pending, url.scheme == "englobed", let host = url.host(),
-              ["item", "play"].contains(host), let id = url.pathComponents.dropFirst().first else { return nil }
-        pending = nil
-        return (host == "play", id)
+    /// URL en attente, une seule fois (cold start ou lien pendant l’exécution).
+    static func takePending() -> URL? {
+        defer { pending = nil }
+        return pending
     }
 }

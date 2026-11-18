@@ -1,4 +1,5 @@
 import Darwin
+import EnglobeDCore
 import Foundation
 import Network
 import Security
@@ -7,10 +8,13 @@ import Security
 ///
 /// Contrat pairing :
 /// 1. `start` ouvre un port TCP éphémère (OS) + jeton session à usage unique (`k`, 6 caractères).
-/// 2. Le QR encode `http://host:port/?k=<jeton>` — le formulaire GET injecte `k` en champ caché.
-/// 3. `POST /save` refuse tout payload sans `k` valide ; le jeton n’est consommé qu’après succès.
+/// 2. Le QR encode `http://host:port/?k=<jeton>` — le formulaire GET n’est servi qu’avec un `k` valide
+///    dans la requête (jamais injecté depuis le serveur).
+/// 3. `POST /save` exige `Content-Type: application/x-www-form-urlencoded` et un `k` valide ;
+///    le jeton n’est consommé qu’après succès.
 /// 4. Fenêtre max `pairingWindow` (3 min), puis `stop` automatique.
 /// 5. Corps borné : `Content-Length` respecté, plafond 8 KiB (requête totale ≤ 16 KiB).
+/// 6. Après 5 jetons invalides cumulés → `stop` + `lastError`.
 @MainActor
 final class LocalPairingServer: ObservableObject {
     enum Kind: String {
@@ -18,9 +22,11 @@ final class LocalPairingServer: ObservableObject {
         case iptv
     }
 
-    static let pairingWindow: TimeInterval = 180
-    private static let maxBodyBytes = 8_192
-    private static let maxRequestBytes = 16_384
+    static let pairingWindow: TimeInterval = PairingHTTP.pairingWindowSeconds
+    private static let maxBodyBytes = PairingHTTP.maxBodyBytes
+    private static let maxRequestBytes = PairingHTTP.maxRequestBytes
+    private static let maxConcurrentConnections = PairingHTTP.maxConcurrentConnections
+    private static let idleTimeoutSeconds = PairingHTTP.idleTimeoutSeconds
 
     @Published private(set) var isRunning = false
     @Published private(set) var pairURL: URL?
@@ -32,6 +38,7 @@ final class LocalPairingServer: ObservableObject {
     private var onToken: ((String) -> Void)?
     /// État partagé avec les callbacks Network (hors MainActor).
     private nonisolated let session = PairingSession()
+    private nonisolated let connectionGate = PairingConnectionGate(max: PairingHTTP.maxConcurrentConnections)
 
     func start(kind: Kind, onToken: @escaping (String) -> Void) {
         stop()
@@ -105,7 +112,7 @@ final class LocalPairingServer: ObservableObject {
     }
 
     private func firstLANAddress() -> String? {
-        var addresses: [String] = []
+        var candidates: [(name: String, address: String)] = []
         var ifaddr: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&ifaddr) == 0, let first = ifaddr else { return nil }
         defer { freeifaddrs(ifaddr) }
@@ -127,12 +134,11 @@ final class LocalPairingServer: ObservableObject {
             )
             if result == 0 {
                 let ip = String(cString: hostname)
-                if ip.hasPrefix("192.168.") || ip.hasPrefix("10.") || ip.hasPrefix("172.") {
-                    addresses.append(ip)
-                }
+                let name = String(cString: interface.pointee.ifa_name)
+                candidates.append((name: name, address: ip))
             }
         }
-        return addresses.first
+        return PrivateLANAddress.preferredAddress(from: candidates)
     }
 
     private nonisolated static func makeSessionToken() -> String {
@@ -146,24 +152,37 @@ final class LocalPairingServer: ObservableObject {
     }
 
     private nonisolated func handleConnection(_ connection: NWConnection) {
+        guard connectionGate.tryEnter() else {
+            connection.cancel()
+            return
+        }
         connection.start(queue: .global(qos: .userInitiated))
-        receiveRequest(connection: connection, buffer: Data())
+        let finisher = PairingConnectionFinisher(gate: connectionGate)
+        let idle = DispatchWorkItem { [weak connection] in
+            connection?.cancel()
+        }
+        finisher.idle = idle
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(
+            deadline: .now() + Self.idleTimeoutSeconds,
+            execute: idle
+        )
+        receiveRequest(connection: connection, buffer: Data(), finisher: finisher)
     }
 
-    private nonisolated func receiveRequest(connection: NWConnection, buffer: Data) {
+    private nonisolated func receiveRequest(connection: NWConnection, buffer: Data, finisher: PairingConnectionFinisher) {
         if buffer.count > Self.maxRequestBytes {
             connection.send(content: Self.http(413, html: Self.errorPage("Requête trop grande")), completion: .contentProcessed { _ in
-                connection.cancel()
+                finisher.finish(connection)
             })
             return
         }
         connection.receive(minimumIncompleteLength: 1, maximumLength: 4_096) { [weak self] data, _, isComplete, error in
             guard let self else {
-                connection.cancel()
+                finisher.finish(connection)
                 return
             }
             if error != nil {
-                connection.cancel()
+                finisher.finish(connection)
                 return
             }
             var next = buffer
@@ -172,27 +191,27 @@ final class LocalPairingServer: ObservableObject {
             }
             if next.count > Self.maxRequestBytes {
                 connection.send(content: Self.http(413, html: Self.errorPage("Requête trop grande")), completion: .contentProcessed { _ in
-                    connection.cancel()
+                    finisher.finish(connection)
                 })
                 return
             }
             guard let headerEnd = Self.headerTerminatorRange(in: next) else {
                 if isComplete {
-                    connection.cancel()
+                    finisher.finish(connection)
                     return
                 }
-                self.receiveRequest(connection: connection, buffer: next)
+                self.receiveRequest(connection: connection, buffer: next, finisher: finisher)
                 return
             }
             let headerData = next.subdata(in: 0..<headerEnd.lowerBound)
             guard let headerText = String(data: headerData, encoding: .utf8) else {
-                connection.cancel()
+                finisher.finish(connection)
                 return
             }
-            let contentLength = Self.contentLength(from: headerText) ?? 0
+            let contentLength = PairingHTTP.contentLength(from: headerText) ?? 0
             if contentLength < 0 || contentLength > Self.maxBodyBytes {
                 connection.send(content: Self.http(413, html: Self.errorPage("Corps trop grand")), completion: .contentProcessed { _ in
-                    connection.cancel()
+                    finisher.finish(connection)
                 })
                 return
             }
@@ -200,10 +219,10 @@ final class LocalPairingServer: ObservableObject {
             let have = next.count - bodyStart
             if have < contentLength {
                 if isComplete {
-                    connection.cancel()
+                    finisher.finish(connection)
                     return
                 }
-                self.receiveRequest(connection: connection, buffer: next)
+                self.receiveRequest(connection: connection, buffer: next, finisher: finisher)
                 return
             }
             let bodyData = contentLength > 0
@@ -212,7 +231,7 @@ final class LocalPairingServer: ObservableObject {
             let bodyText = String(data: bodyData, encoding: .utf8) ?? ""
             let response = self.respond(headers: headerText, body: bodyText)
             connection.send(content: response, completion: .contentProcessed { _ in
-                connection.cancel()
+                finisher.finish(connection)
             })
         }
     }
@@ -222,31 +241,19 @@ final class LocalPairingServer: ObservableObject {
         return data.range(of: needle)
     }
 
-    private nonisolated static func contentLength(from headers: String) -> Int? {
-        for line in headers.split(separator: "\r\n") {
-            let parts = line.split(separator: ":", maxSplits: 1).map {
-                $0.trimmingCharacters(in: .whitespaces)
-            }
-            guard parts.count == 2, parts[0].lowercased() == "content-length" else { continue }
-            return Int(parts[1])
-        }
-        return nil
-    }
-
     private nonisolated func respond(headers: String, body: String) -> Data {
-        let lines = headers.split(separator: "\r\n", omittingEmptySubsequences: false)
-        let first = lines.first.map(String.init) ?? ""
-        let parts = first.split(separator: " ")
-        let method = parts.first.map(String.init) ?? "GET"
-        let pathAndQuery = parts.dropFirst().first.map(String.init) ?? "/"
-        let path = String(pathAndQuery.split(separator: "?").first ?? Substring(pathAndQuery))
-        let queryToken = Self.queryValue("k", in: pathAndQuery)
+        let request = PairingHTTP.parseRequestLine(from: headers)
+        let queryToken = PairingHTTP.queryValue("k", in: request.pathAndQuery)
         let kind = session.kindSnapshot()
 
-        if method == "POST", path.hasPrefix("/save") {
-            let form = Self.parseForm(body)
+        if request.method == "POST", request.path.hasPrefix("/save") {
+            guard PairingHTTP.isFormURLEncoded(contentType: PairingHTTP.contentType(from: headers)) else {
+                return Self.http(415, html: Self.errorPage("Content-Type invalide"))
+            }
+            let form = PairingHTTP.parseForm(body)
             let submitted = (form["k"] ?? queryToken ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             guard session.matches(submitted) else {
+                handleInvalidToken()
                 return Self.http(403, html: Self.errorPage("Session de pairing invalide ou expirée"))
             }
             switch kind {
@@ -274,22 +281,27 @@ final class LocalPairingServer: ObservableObject {
             }
         }
 
-        let displayToken = queryToken ?? session.tokenSnapshot()
-        switch kind {
-        case .tmdb: return Self.http(200, html: Self.tmdbForm(sessionToken: displayToken, error: nil))
-        case .iptv: return Self.http(200, html: Self.iptvForm(sessionToken: displayToken, error: nil))
+        switch PairingHTTP.authorizeGET(queryToken: queryToken, sessionToken: session.tokenSnapshot()) {
+        case .allowForm(let token):
+            switch kind {
+            case .tmdb: return Self.http(200, html: Self.tmdbForm(sessionToken: token, error: nil))
+            case .iptv: return Self.http(200, html: Self.iptvForm(sessionToken: token, error: nil))
+            }
+        case .forbidden(let countAsInvalidToken):
+            if countAsInvalidToken {
+                handleInvalidToken()
+            }
+            return Self.http(403, html: Self.errorPage("Scannez le QR code affiché sur la TV"))
         }
     }
 
-    private nonisolated static func queryValue(_ name: String, in pathAndQuery: String) -> String? {
-        guard let qIndex = pathAndQuery.firstIndex(of: "?") else { return nil }
-        let query = String(pathAndQuery[pathAndQuery.index(after: qIndex)...])
-        for pair in query.split(separator: "&") {
-            let kv = pair.split(separator: "=", maxSplits: 1).map(String.init)
-            guard kv.count == 2, kv[0] == name else { continue }
-            return kv[1].removingPercentEncoding ?? kv[1]
+    private nonisolated func handleInvalidToken() {
+        if session.recordInvalidToken() {
+            Task { @MainActor in
+                self.lastError = L("Trop de tentatives, relancez le pairing")
+                self.stop()
+            }
         }
-        return nil
     }
 
     private nonisolated static func iptvPayload(from form: [String: String]) -> String? {
@@ -319,29 +331,14 @@ final class LocalPairingServer: ObservableObject {
         return raw
     }
 
-    private nonisolated static func parseForm(_ body: String) -> [String: String] {
-        var out: [String: String] = [:]
-        for pair in body.split(separator: "&") {
-            let kv = pair.split(separator: "=", maxSplits: 1).map(String.init)
-            guard kv.count == 2 else { continue }
-            let key = kv[0].removingPercentEncoding ?? kv[0]
-            let value = kv[1].replacingOccurrences(of: "+", with: " ").removingPercentEncoding ?? kv[1]
-            out[key] = value
-        }
-        return out
-    }
-
     private nonisolated static func http(_ status: Int, html: String) -> Data {
-        let reason: String
-        switch status {
-        case 200: reason = "OK"
-        case 400: reason = "Bad Request"
-        case 403: reason = "Forbidden"
-        case 413: reason = "Payload Too Large"
-        default: reason = "Error"
-        }
+        let reason = PairingHTTP.reasonPhrase(for: status)
         let body = Data(html.utf8)
-        let head = "HTTP/1.1 \(status) \(reason)\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(body.count)\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n"
+        var head = "HTTP/1.1 \(status) \(reason)\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(body.count)\r\nConnection: close\r\n"
+        for (name, value) in PairingHTTP.securityHeaders {
+            head += "\(name): \(value)\r\n"
+        }
+        head += "\r\n"
         var data = Data(head.utf8)
         data.append(body)
         return data
@@ -429,16 +426,21 @@ private final class PairingSession: @unchecked Sendable {
     private let lock = NSLock()
     private var token = ""
     private var kind: LocalPairingServer.Kind = .tmdb
+    private var attempts = PairingAttemptLimiter()
 
     func reset(kind: LocalPairingServer.Kind, token: String) {
         lock.withLock {
             self.kind = kind
             self.token = token
+            self.attempts.reset()
         }
     }
 
     func clear() {
-        lock.withLock { token = "" }
+        lock.withLock {
+            token = ""
+            attempts.reset()
+        }
     }
 
     func tokenSnapshot() -> String {
@@ -450,13 +452,69 @@ private final class PairingSession: @unchecked Sendable {
     }
 
     func matches(_ submitted: String) -> Bool {
-        lock.withLock { !submitted.isEmpty && !token.isEmpty && submitted == token }
+        lock.withLock {
+            !submitted.isEmpty && !token.isEmpty && ConstantTime.equal(submitted, token)
+        }
     }
 
     func consume(_ submitted: String) {
         lock.withLock {
-            guard submitted == token else { return }
+            guard ConstantTime.equal(submitted, token) else { return }
             token = ""
         }
+    }
+
+    /// `true` si le plafond d’échecs est atteint.
+    func recordInvalidToken() -> Bool {
+        lock.withLock { attempts.recordInvalidToken() }
+    }
+}
+
+/// Plafond de connexions simultanées (anti-slowloris / flood).
+private final class PairingConnectionGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private let max: Int
+    private var active = 0
+
+    init(max: Int) {
+        self.max = max
+    }
+
+    func tryEnter() -> Bool {
+        lock.withLock {
+            guard active < max else { return false }
+            active += 1
+            return true
+        }
+    }
+
+    func leave() {
+        lock.withLock {
+            active = Swift.max(0, active - 1)
+        }
+    }
+}
+
+/// Garantit un seul `leave` + cancel idle par connexion (timeout / erreur / réponse).
+private final class PairingConnectionFinisher: @unchecked Sendable {
+    private let lock = NSLock()
+    private let gate: PairingConnectionGate
+    private var done = false
+    var idle: DispatchWorkItem?
+
+    init(gate: PairingConnectionGate) {
+        self.gate = gate
+    }
+
+    func finish(_ connection: NWConnection) {
+        let shouldLeave: Bool = lock.withLock {
+            guard !done else { return false }
+            done = true
+            return true
+        }
+        guard shouldLeave else { return }
+        idle?.cancel()
+        gate.leave()
+        connection.cancel()
     }
 }

@@ -1,0 +1,106 @@
+import SwiftUI
+
+extension SettingsView {
+    @ViewBuilder var dataSettings: some View {
+        section(L("Bibliothèque Stremio"), note: L("Cache local de progression et marques « vu » sur cette Apple TV. Le compte cloud n’est pas effacé.")) {
+            row(
+                L("Effacer puis réimporter"),
+                value: libraryReimportBusy ? L("…") : libraryReimportStatus
+            ) {
+                guard !libraryReimportBusy else { return }
+                confirmLibraryReset = true
+            }
+            note(L("Supprime library.json local, vide Continuer / Suivant, puis pull forcé depuis Stremio."))
+            row(L("Voir les logs"), value: librarySessionLogs.isEmpty ? "" : L("%ld lignes", librarySessionLogs.count)) {
+                showLibraryLogs = true
+            }
+            note(L("Journal détaillé : inventaire, chaque série/épisode VU aligné, erreurs meta/bitfield/ancre."))
+        }
+    }
+
+    /// Vide le cache bibliothèque local puis re-pull Stremio, avec logs tag `Library`.
+    @MainActor
+    func reimportStremioLibrary() async {
+        guard !libraryReimportBusy else { return }
+        libraryReimportBusy = true
+        libraryReimportStatus = L("…")
+        librarySessionLogs = []
+        defer { libraryReimportBusy = false }
+
+        func log(_ message: String, warn: Bool = false) {
+            if warn {
+                AppLog.warn("Library", message)
+            } else {
+                AppLog.info("Library", message)
+            }
+            let stamp = ISO8601DateFormatter().string(from: Date())
+            librarySessionLogs.append("\(stamp) \(warn ? "W" : "I") Library: \(AppLog.redact(message))")
+        }
+
+        let beforeBoard = session.services.library.libraryBoard().count
+        let beforeCV = session.services.library.continueWatching().count
+        log("réimport demandé — \(beforeBoard) entrées locales, \(beforeCV) continuer")
+
+        session.services.library.clear()
+        home.resume = []
+        home.nextUp = []
+        TopShelfStore.save(.init(sections: []))
+        log("cache local effacé (library.json + Continuer / Suivant + Top Shelf)")
+
+        do {
+            _ = try await session.services.library.pull(force: true)
+            let boardItems = session.services.library.libraryBoard()
+            let board = boardItems.count
+            let cv = session.services.library.continueWatching().count
+            log("pull OK — \(board) entrées, \(cv) continuer")
+            libraryReimportStatus = L("Diagnostic…")
+            await StremioLibraryBridge.logWatchedImportDiagnostics(
+                items: boardItems,
+                session: session
+            ) { message, warn in
+                log(message, warn: warn)
+            }
+            libraryReimportStatus = L("%ld titres", board)
+            showLibraryLogs = true
+            NotificationCenter.default.post(name: .watchStateChanged, object: nil)
+        } catch {
+            log(error.localizedDescription, warn: true)
+            libraryReimportStatus = L("Échec")
+            showLibraryLogs = true
+        }
+    }
+}
+
+/// Feuille des logs de réimport bibliothèque (session courante ou filtre AppLog).
+struct LibraryReimportLogPanel: View {
+    let text: String
+    let done: () -> Void
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.7).ignoresSafeArea()
+            VStack(alignment: .leading, spacing: Theme.px(16)) {
+                HStack {
+                    Text(L("Logs bibliothèque"))
+                        .font(Theme.font(Theme.xl, .semibold))
+                    Spacer(minLength: 0)
+                    Button(L("Fermer"), action: done)
+                        .buttonStyle(SoftPillStyle())
+                }
+                ScrollView {
+                    Text(text.isEmpty ? L("Aucun log Library pour le moment.") : text)
+                        .font(.system(size: Theme.px(16), weight: .regular, design: .monospaced))
+                        .foregroundStyle(Theme.gray300)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(Theme.px(28))
+            .frame(maxWidth: Theme.px(900), maxHeight: Theme.px(520))
+            .background(
+                RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
+                    .fill(Color(white: 17 / 255))
+            )
+        }
+        .onExitCommand(perform: done)
+    }
+}

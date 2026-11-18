@@ -28,15 +28,15 @@ enum LastVersions {
 
     static func set(_ itemId: String, _ source: MediaSource) {
         store(key, itemId, source.ownId)
-        if let release = source.aiostreams?.release { store(releasesKey, itemId, release) }
+        // Clé historique `playback.lastReleases` (inchangée) — fallback si l’id de version change.
+        if let release = source.extra?.release { store(releasesKey, itemId, release) }
     }
 
-    /// The version last played: by its id, else (as the web app does since server v2.38) the one
-    /// with its release, which keeps when the version's id doesn't.
+    /// The version last played: by its id, else the one with its release when the version id drifted.
     static func find(_ itemId: String, in sources: [MediaSource]) -> MediaSource? {
         if let id = get(itemId), let same = sources.first(where: { $0.ownId == id }) { return same }
         guard let release = (UserDefaults.standard.dictionary(forKey: releasesKey) as? [String: String])?[itemId] else { return nil }
-        return sources.first { $0.aiostreams?.release == release }
+        return sources.first { $0.extra?.release == release }
     }
 
     private static func store(_ name: String, _ itemId: String, _ value: String) {
@@ -97,7 +97,11 @@ struct PlayFlow: ViewModifier {
                 if let finding {
                     HStack(spacing: Theme.px(12)) {
                         ProgressView()
-                        Text(L("Finding a version of %@…", finding.isEpisode ? finding.displayTitle : finding.name ?? L("this")))
+                        Text(
+                            finding.isChannel || IPTVStore.shared.isChangingChannel
+                                ? L("Changing channel…")
+                                : L("Finding a version of %@…", finding.isEpisode ? finding.displayTitle : finding.name ?? L("this"))
+                        )
                             .font(Theme.font(Theme.base, .medium))
                     }
                     .padding(.horizontal, Theme.px(20))
@@ -127,7 +131,12 @@ struct PlayFlow: ViewModifier {
                 playing = model.request
             }
             .onChange(of: choice?.id) { _, _ in
-                guard let choice, straight(choice) else { return }
+                guard let choice else { return }
+                // Prefetch IntroDB dès le choix (avant ouverture du lecteur / collecte des streams).
+                if prefs.introDB, !choice.item.isChannel, !choice.item.isTwitchStream {
+                    IntroDB.prefetch(for: choice.item)
+                }
+                guard straight(choice) else { return }
                 self.choice = nil
                 Task { await playStraight(choice) }
             }
@@ -139,6 +148,9 @@ struct PlayFlow: ViewModifier {
             }) { choice in
                 VersionsView(choice: choice) { request in
                     LastVersions.set(request.item.id, request.source)
+                    if prefs.introDB {
+                        IntroDB.prefetch(for: request.item)
+                    }
                     pendingPlay = request
                     self.choice = nil
                 }
@@ -150,6 +162,7 @@ struct PlayFlow: ViewModifier {
             }
             .fullScreenCover(item: $playing, onDismiss: {
                 restored = nil
+                wash.animationsEnabled = true
                 if let next = listAfterPlayer {
                     listAfterPlayer = nil
                     choice = next
@@ -163,6 +176,10 @@ struct PlayFlow: ViewModifier {
                 })
                 .environmentObject(session)
                 .environmentObject(prefs)
+            }
+            .onChange(of: playing?.id) { _, id in
+                // Pas d’animation de fond sous le player plein écran.
+                wash.animationsEnabled = id == nil
             }
     }
 
