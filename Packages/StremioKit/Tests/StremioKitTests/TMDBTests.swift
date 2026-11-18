@@ -45,6 +45,26 @@ import Testing
     #expect(path == "/en.jpg")
 }
 
+@Test func tmdbPreferredSeasonPosterFromSeasonImagesFixture() {
+    // Extrait doc/réponse `/tv/{id}/season/{n}/images` (id saison 3624) — ne pas prendre le 1er `en`.
+    let path = LiveTMDBService.preferredSeasonPosterPath(from: [
+        (path: "/wgfKiqzuMrFIkU1M68DDDY8kGC1.jpg", language: "en", vote: 5.514),
+        (path: "/wNOdNgqoySuWbQk3F0QZjPKp8X7.jpg", language: "pt", vote: 5.384),
+        (path: "/nzuu9H5De0zL687q2gmXxN9tfEQ.jpg", language: "fr", vote: 5.322),
+        (path: "/ol7cqrxcyfGvYQCcFFwqq3JOskE.jpg", language: "fr", vote: 5.246),
+    ])
+    #expect(path == "/nzuu9H5De0zL687q2gmXxN9tfEQ.jpg")
+}
+
+@Test func tmdbMissingSeasonNumbersFillsHolesOnly() {
+    // Map partielle (ex. S1/S2 OK, S3 null) → seules les absentes partent sur `/season/{n}/images`.
+    let missing = LiveTMDBService.missingSeasonNumbers(
+        seasonNumbers: [0, 1, 2, 3],
+        present: [1, 2]
+    )
+    #expect(missing == [0, 3])
+}
+
 @Test func tmdbSeasonPosterMapUsesDocumentedPosterPath() {
     // Exemple doc TMDB `/tv/1399` — seasons[].poster_path → image.tmdb.org/t/p/w500…
     let map = LiveTMDBService.seasonPosterMap(paths: [

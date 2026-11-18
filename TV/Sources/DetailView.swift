@@ -482,7 +482,7 @@ struct DetailView: View {
         if let fromEnrich = tmdb?.seasonPosterURLs, !fromEnrich.isEmpty {
             paintSeriesShell(meta: meta, library: lib, seriesPoster: seriesPoster, seasonPosters: fromEnrich)
         }
-        // Complète les trous via `/tv/{id}` sans language puis `/season/{n}/images` si besoin.
+        // Complète les trous : `/tv/{id}` puis `/season/{n}/images` (fr→en→null) pour chaque saison manquante.
         let seasonPosters = await session.services.tmdb.seasonPosters(stremioID: meta.tmdbLookupID)
         guard !Task.isCancelled, contentId == item.id else { return }
         if seasonPosters.isEmpty, let err = session.services.tmdb.lastError {

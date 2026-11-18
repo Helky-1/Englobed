@@ -265,20 +265,19 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
     }
 
     public func seasonPosters(stremioID: String) async -> [Int: URL] {
-        // v3 : `seasons[].poster_path` via enrich v4 ; `/season/{n}/images` seulement si le détail n’en a aucun.
-        let cacheKey = "v3:\(stremioID.lowercased())"
-        if let hit = lock.withLock({ seasonPosterMemory[cacheKey] }) { return hit }
+        // `seasons[].poster_path` (enrich) + trous via `/tv/{id}/season/{n}/images` (doc TMDB).
+        // Ne pas court-circuiter dès qu’une entrée existe : sinon S3 null → fallback poster série (= « le même »).
+        let cacheKey = "v4:\(stremioID.lowercased())"
+        if let hit = lock.withLock({ seasonPosterMemory[cacheKey] }), !hit.isEmpty { return hit }
         guard let display = await enrich(stremioID: stremioID, type: "series"),
               let tmdbID = display.tmdbID
         else { return [:] }
 
         var map = display.seasonPosterURLs ?? [:]
-        if !map.isEmpty {
-            lock.withLock { seasonPosterMemory[cacheKey] = map }
+        guard let token = tokenProvider(), !token.isEmpty else {
+            if !map.isEmpty { lock.withLock { seasonPosterMemory[cacheKey] = map } }
             return map
         }
-        // Sans jeton : rien à compléter.
-        guard let token = tokenProvider(), !token.isEmpty else { return map }
 
         do {
             let detail: TVDetail = try await get(
@@ -287,12 +286,12 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
                 token: token
             )
             for (number, url) in Self.seasonPosterMap(from: detail.seasons) {
-                map[number] = url
+                if map[number] == nil { map[number] = url }
             }
-            let missing = (detail.seasons ?? []).compactMap { season -> Int? in
-                guard let number = season.season_number, map[number] == nil else { return nil }
-                return number
-            }
+            let missing = Self.missingSeasonNumbers(
+                seasonNumbers: (detail.seasons ?? []).compactMap(\.season_number),
+                present: Set(map.keys)
+            )
             if !missing.isEmpty {
                 await withTaskGroup(of: (Int, URL?).self) { group in
                     for number in missing {
@@ -315,7 +314,10 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
                     }
                 }
             }
-            lock.withLock { seasonPosterMemory[cacheKey] = map }
+            // Ne pas empoisonner le cache avec [:] (échec réseau / jeton) — sinon toute la session retombe sur le poster série.
+            if !map.isEmpty {
+                lock.withLock { seasonPosterMemory[cacheKey] = map }
+            }
             return map
         } catch {
             recordError(Self.describe(error))
@@ -334,6 +336,11 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
         guard let diskDir else { return }
         try? FileManager.default.removeItem(at: diskDir)
         try? FileManager.default.createDirectory(at: diskDir, withIntermediateDirectories: true)
+    }
+
+    /// Saisons TMDB sans entrée dans la map courante → candidats `/season/{n}/images`.
+    static func missingSeasonNumbers(seasonNumbers: [Int], present: Set<Int>) -> [Int] {
+        seasonNumbers.filter { !present.contains($0) }
     }
 
     /// `https://image.tmdb.org/t/p/w500{poster_path}` pour chaque `seasons[]` avec chemin.
