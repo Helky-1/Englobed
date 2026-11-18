@@ -1,8 +1,7 @@
 import StremioKit
 import SwiftUI
 
-// Calendar and Activity, from the web app's pages/calendar.tsx and pages/history.tsx: what
-// airs in the coming days, and what was watched, each grouped by day.
+// Calendar (grille mensuelle) et Activity (historique groupé par jour).
 
 /// "Today", "Tomorrow", "Yesterday", or the weekday and date.
 private func dayName(_ date: Date) -> String {
@@ -67,10 +66,11 @@ struct CalendarView: View {
     @State private var month = Calendar.current.date(
         from: Calendar.current.dateComponents([.year, .month], from: Date())
     ) ?? Date()
-    @State private var days: [(Date, [Item])] = []
+    @State private var byDay: [Date: [Item]] = [:]
     @State private var loaded = false
     @State private var choice: VersionChoice?
-    @State private var scrollToken = 0
+    @State private var selectedDay: Date?
+    @FocusState private var focusedDay: Date?
 
     private var calendar: Calendar { Calendar.current }
 
@@ -91,51 +91,66 @@ struct CalendarView: View {
         return (from, until)
     }
 
+    /// En-têtes de semaine, alignés sur `firstWeekday` du calendrier.
+    private var weekdaySymbols: [String] {
+        let symbols = calendar.veryShortWeekdaySymbols
+        let first = calendar.firstWeekday - 1
+        return Array(symbols[first...] + symbols[..<first])
+    }
+
+    /// Toujours 6 semaines × 7 jours pour un layout stable sans scroll.
+    private var gridDays: [Date] {
+        let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: month)) ?? month
+        let weekday = calendar.component(.weekday, from: monthStart)
+        let lead = (weekday - calendar.firstWeekday + 7) % 7
+        let gridStart = calendar.date(byAdding: .day, value: -lead, to: monthStart) ?? monthStart
+        return (0..<42).compactMap { calendar.date(byAdding: .day, value: $0, to: gridStart) }
+    }
+
+    private var selectedItems: [Item] {
+        guard let selectedDay else { return [] }
+        return byDay[calendar.startOfDay(for: selectedDay)] ?? []
+    }
+
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: Theme.px(32)) {
-                    PageTitle(text: L("Calendar"))
-                    monthBar
-                    if loaded && days.isEmpty {
-                        Text(L("Nothing airs this month from your shows or watchlist."))
-                            .font(Theme.font(Theme.base))
-                            .foregroundStyle(Theme.gray400)
-                            .pagePadding()
-                            .focusable()
-                    }
-                    if !loaded { ProgressView().frame(maxWidth: .infinity) }
-                    ForEach(days.indices, id: \.self) { index in
-                        let day = days[index].0
-                        let items = days[index].1
-                        DayRow(
-                            title: dayName(day),
-                            detail: L("%ld titles", items.count),
-                            items: items,
-                            upcoming: true
-                        ) { item in
-                            openOrPlay(item)
-                        }
-                        .id(dayKey(day))
-                    }
+        ZStack(alignment: .bottom) {
+            VStack(alignment: .leading, spacing: Theme.px(16)) {
+                header
+                if loaded && byDay.isEmpty {
+                    Text(L("Nothing airs this month from your shows or watchlist."))
+                        .font(Theme.font(Theme.sm))
+                        .foregroundStyle(Theme.gray400)
+                        .pagePadding()
                 }
-                .padding(.bottom, Theme.px(64))
+                weekdayHeader
+                monthGrid
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .opacity(selectedDay == nil ? 1 : 0.35)
+                    .allowsHitTesting(selectedDay == nil)
             }
-            .edgeToEdge()
-            .onChange(of: scrollToken) { _, _ in
-                guard isCurrentMonth, loaded else { return }
-                let today = calendar.startOfDay(for: Date())
-                let target = days.first(where: { $0.0 >= today })?.0 ?? days.last?.0
-                guard let target else { return }
-                DispatchQueue.main.async {
-                    withAnimation(.easeOut(duration: 0.25)) {
-                        proxy.scrollTo(dayKey(target), anchor: .top)
-                    }
-                }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(.bottom, Theme.px(24))
+
+            if let selectedDay {
+                dayPanel(for: selectedDay)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
+        .animation(.easeOut(duration: 0.2), value: selectedDay.map(dayKey))
         .task(id: monthKey(month)) { await load() }
         .playFlow($choice)
+    }
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: Theme.px(16)) {
+            Text(L("Calendar"))
+                .font(Theme.font(Theme.xl3, .bold))
+            Spacer(minLength: Theme.px(16))
+            monthBar
+        }
+        .pagePadding()
+        .padding(.top, Theme.px(40))
+        .focusSection()
     }
 
     private var monthBar: some View {
@@ -162,21 +177,124 @@ struct CalendarView: View {
 
             if !isCurrentMonth {
                 Button(L("Today")) {
-                    month = calendar.date(
-                        from: calendar.dateComponents([.year, .month], from: Date())
-                    ) ?? Date()
+                    goToToday()
                 }
                 .buttonStyle(SoftPillStyle())
             }
+        }
+    }
+
+    private var weekdayHeader: some View {
+        HStack(spacing: Theme.px(8)) {
+            ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
+                Text(symbol.uppercased(with: AppLanguage.locale))
+                    .font(Theme.font(Theme.xs, .semibold))
+                    .foregroundStyle(Theme.gray400)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .pagePadding()
+    }
+
+    private var monthGrid: some View {
+        GeometryReader { geo in
+            let gap = Theme.px(8)
+            let cols = 7
+            let rows = 6
+            let cellW = (geo.size.width - gap * CGFloat(cols - 1)) / CGFloat(cols)
+            let cellH = (geo.size.height - gap * CGFloat(rows - 1)) / CGFloat(rows)
+            let days = gridDays
+
+            VStack(spacing: gap) {
+                ForEach(0..<rows, id: \.self) { row in
+                    HStack(spacing: gap) {
+                        ForEach(0..<cols, id: \.self) { col in
+                            let date = days[row * cols + col]
+                            let inMonth = calendar.isDate(date, equalTo: month, toGranularity: .month)
+                            CalendarDayCell(
+                                date: date,
+                                items: inMonth ? (byDay[calendar.startOfDay(for: date)] ?? []) : [],
+                                inMonth: inMonth,
+                                isToday: calendar.isDateInToday(date)
+                            ) {
+                                selectDay(date)
+                            }
+                            .focused($focusedDay, equals: date)
+                            .frame(width: cellW, height: cellH)
+                        }
+                    }
+                }
+            }
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
         }
         .pagePadding()
         .focusSection()
     }
 
+    private func dayPanel(for day: Date) -> some View {
+        let items = selectedItems
+        return VStack(alignment: .leading, spacing: Theme.px(12)) {
+            HStack(alignment: .firstTextBaseline, spacing: Theme.px(12)) {
+                Text(dayName(day))
+                    .font(Theme.font(Theme.lg, .semibold))
+                Text(L("%ld titles", items.count))
+                    .font(Theme.font(Theme.sm))
+                    .foregroundStyle(Theme.gray400)
+                Spacer()
+                Button(L("Fermer")) { selectedDay = nil }
+                    .buttonStyle(SoftPillStyle())
+            }
+            .pagePadding()
+
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: Theme.px(16)) {
+                    ForEach(items) { item in
+                        WideCard(
+                            item: item,
+                            upcoming: true,
+                            seriesArtwork: item.isSeries && (item.childCount ?? 0) > 1
+                        ) { openOrPlay(item) }
+                    }
+                }
+                .pagePadding()
+                .padding(.vertical, Theme.px(8))
+                .padding(.bottom, Theme.px(24))
+            }
+            .edgeToEdge()
+        }
+        .padding(.top, Theme.px(20))
+        .background(
+            LinearGradient(
+                colors: [Theme.background.opacity(0), Theme.background, Theme.background],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea(edges: .bottom)
+        )
+        .focusSection()
+        .onExitCommand { selectedDay = nil }
+    }
+
+    private func selectDay(_ date: Date) {
+        guard calendar.isDate(date, equalTo: month, toGranularity: .month) else { return }
+        let day = calendar.startOfDay(for: date)
+        guard byDay[day]?.isEmpty == false else { return }
+        selectedDay = day
+    }
+
     private func shiftMonth(_ delta: Int) {
+        selectedDay = nil
         if let next = calendar.date(byAdding: .month, value: delta, to: month) {
             month = calendar.date(from: calendar.dateComponents([.year, .month], from: next)) ?? next
         }
+    }
+
+    private func goToToday() {
+        selectedDay = nil
+        month = calendar.date(
+            from: calendar.dateComponents([.year, .month], from: Date())
+        ) ?? Date()
+        focusedDay = calendar.startOfDay(for: Date())
     }
 
     private func openOrPlay(_ item: Item) {
@@ -206,7 +324,8 @@ struct CalendarView: View {
 
     private func load() async {
         loaded = false
-        days = []
+        byDay = [:]
+        selectedDay = nil
         let bounds = monthBounds
         let items = await StremioLibraryBridge.airingItems(
             from: bounds.from,
@@ -222,14 +341,102 @@ struct CalendarView: View {
             guard day >= monthStart, day < monthEnd else { continue }
             grouped[day, default: []].append(item)
         }
-        days = grouped.keys.sorted().map { day in
-            let sorted = (grouped[day] ?? []).sorted {
+        // Totaux du mois par série : pour détecter un drop complet (tout le mois le même jour).
+        var monthEpisodesBySeries: [String: Int] = [:]
+        for dayItems in grouped.values {
+            for item in dayItems where item.isEpisode {
+                monthEpisodesBySeries[seriesKey(for: item), default: 0] += 1
+            }
+        }
+        for key in grouped.keys {
+            let collapsed = collapseSeriesDrops(
+                grouped[key] ?? [],
+                monthEpisodeCount: monthEpisodesBySeries
+            )
+            grouped[key] = collapsed.sorted {
                 (parseDate($0.premiereDate) ?? .distantPast) < (parseDate($1.premiereDate) ?? .distantPast)
             }
-            return (day, sorted)
         }
+        byDay = grouped
         loaded = true
-        if isCurrentMonth { scrollToken += 1 }
+        if isCurrentMonth {
+            focusedDay = calendar.startOfDay(for: Date())
+        } else if let first = grouped.keys.sorted().first {
+            focusedDay = first
+        }
+    }
+
+    /// Id série stable pour regrouper les épisodes d’un drop.
+    private func seriesKey(for item: Item) -> String {
+        if let seriesId = item.seriesId, !seriesId.isEmpty { return seriesId }
+        return StremioMeta.seriesID(fromEpisodeID: item.id)
+    }
+
+    /// Regroupe les épisodes d’une même série sortis le même jour (drop complet / binge).
+    private func collapseSeriesDrops(
+        _ items: [Item],
+        monthEpisodeCount: [String: Int]
+    ) -> [Item] {
+        var bySeries: [String: [Item]] = [:]
+        for item in items where item.isEpisode {
+            bySeries[seriesKey(for: item), default: []].append(item)
+        }
+
+        var seen = Set<String>()
+        var result: [Item] = []
+        result.reserveCapacity(items.count)
+        for item in items {
+            guard item.isEpisode else {
+                result.append(item)
+                continue
+            }
+            let key = seriesKey(for: item)
+            let dayEps = bySeries[key] ?? [item]
+            if shouldCollapseDrop(dayEps, monthTotal: monthEpisodeCount[key] ?? dayEps.count) {
+                if seen.insert(key).inserted {
+                    result.append(seriesDropItem(from: dayEps))
+                }
+            } else {
+                result.append(item)
+            }
+        }
+        return result
+    }
+
+    /// Drop si ≥ 3 épisodes le même jour, ou si toute la série du mois sort ce jour-là (≥ 2).
+    private func shouldCollapseDrop(_ dayEpisodes: [Item], monthTotal: Int) -> Bool {
+        guard dayEpisodes.count >= 2 else { return false }
+        if dayEpisodes.count >= 3 { return true }
+        return monthTotal == dayEpisodes.count
+    }
+
+    private func seriesDropItem(from episodes: [Item]) -> Item {
+        let first = episodes[0]
+        let key = seriesKey(for: first)
+        var item = Item(id: key, name: first.seriesName ?? first.name, type: "Series")
+        item.seriesId = key
+        item.childCount = episodes.count
+        item.aiostreams = ItemExtension(sharedId: key)
+        item.backdropImageTags = first.parentBackdropImageTags ?? first.backdropImageTags
+        item.parentBackdropImageTags = first.parentBackdropImageTags
+        let library = session.services.library.item(
+            matching: [key, first.seriesId].compactMap { $0 },
+            nameHint: first.seriesName ?? first.name
+        )
+        if let poster = library?.poster, !poster.isEmpty {
+            item.imageTags = ["primary": poster]
+        } else if let primary = first.tag("Primary") {
+            item.imageTags = ["primary": primary]
+        }
+        let earliest = episodes
+            .compactMap { parseDate($0.premiereDate) ?? dayOnlyDate($0.premiereDate) }
+            .min()
+        if let earliest {
+            item.premiereDate = StremioISO8601.string(from: earliest)
+        } else {
+            item.premiereDate = first.premiereDate
+        }
+        return item
     }
 
     private func monthKey(_ date: Date) -> String {
@@ -247,6 +454,91 @@ struct CalendarView: View {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withFullDate]
         return formatter.date(from: String(text.prefix(10)))
+    }
+}
+
+/// Une case du mois : numéro du jour + miniatures des sorties.
+private struct CalendarDayCell: View {
+    let date: Date
+    let items: [Item]
+    let inMonth: Bool
+    let isToday: Bool
+    let action: () -> Void
+
+    private var dayNumber: String {
+        String(Calendar.current.component(.day, from: date))
+    }
+
+    private var previewItems: [Item] { Array(items.prefix(3)) }
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: Theme.px(6)) {
+                HStack(alignment: .center, spacing: Theme.px(6)) {
+                    Text(dayNumber)
+                        .font(Theme.font(isToday ? Theme.base : Theme.sm, isToday ? .bold : .semibold))
+                        .foregroundStyle(isToday ? Color.white : dayNumberColor)
+                        .frame(width: Theme.px(28), height: Theme.px(28))
+                        .background {
+                            if isToday {
+                                Circle().fill(Theme.brand500)
+                            }
+                        }
+                    Spacer(minLength: 0)
+                    if !items.isEmpty {
+                        Text("\(items.count)")
+                            .font(Theme.font(Theme.xs, .semibold))
+                            .foregroundStyle(Theme.gray300)
+                            .padding(.horizontal, Theme.px(6))
+                            .padding(.vertical, Theme.px(2))
+                            .background(Capsule().fill(Color.white.opacity(0.1)))
+                    }
+                }
+
+                if !previewItems.isEmpty {
+                    HStack(spacing: Theme.px(4)) {
+                        ForEach(previewItems) { item in
+                            RemoteImage(url: ArtURL.still(item, height: 120) ?? ArtURL.poster(item, height: 120))
+                                .frame(maxWidth: .infinity)
+                                .aspectRatio(16 / 9, contentMode: .fill)
+                                .clipped()
+                                .clipShape(RoundedRectangle(cornerRadius: Theme.px(4), style: .continuous))
+                        }
+                    }
+                    .frame(maxHeight: .infinity, alignment: .top)
+                } else {
+                    Spacer(minLength: 0)
+                }
+            }
+            .padding(Theme.px(8))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous)
+                    .fill(cellFill)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous)
+                    .stroke(cellStroke, lineWidth: Theme.px(1))
+            )
+            .opacity(inMonth ? 1 : 0.4)
+        }
+        .buttonStyle(CardStyle(radius: Theme.px(10)))
+        .disabled(!inMonth)
+    }
+
+    private var dayNumberColor: Color {
+        inMonth ? Theme.gray200 : Theme.gray500
+    }
+
+    private var cellFill: Color {
+        if !inMonth { return Theme.gray900.opacity(0.35) }
+        if !items.isEmpty { return Color.white.opacity(0.06) }
+        return Theme.gray900
+    }
+
+    private var cellStroke: Color {
+        if isToday { return Theme.brand500.opacity(0.55) }
+        return Color.white.opacity(inMonth ? 0.06 : 0.03)
     }
 }
 

@@ -516,6 +516,12 @@ struct WideCard: View {
 
     private var cardSize: CGSize { seriesArtwork ? Self.seriesSize : Self.size }
 
+    private var wideCardDetail: String {
+        if item.isEpisode { return item.displayTitle }
+        if let count = item.childCount, count > 0 { return L("%ld titles", count) }
+        return item.productionYear.map(String.init) ?? ""
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(8)) {
             Button(action: action) {
@@ -565,7 +571,7 @@ struct WideCard: View {
                             Text(until).font(Theme.font(Theme.xs)).foregroundStyle(Theme.gray400)
                         }
                     }
-                    Text(item.isEpisode ? item.displayTitle : item.productionYear.map(String.init) ?? "")
+                    Text(wideCardDetail)
                         .font(Theme.font(13))
                         .foregroundStyle(Theme.gray400)
                         .lineLimit(1)
@@ -615,7 +621,9 @@ struct WideCard: View {
                 HStack(spacing: Theme.px(8)) {
                     Image(systemName: "play.fill")
                         .font(.system(size: Theme.px(11), weight: .semibold))
-                    if let code = item.episodeCode {
+                    if let count = item.childCount, count > 1 {
+                        Text(L("%ld titles", count)).font(Theme.font(Theme.xs, .semibold))
+                    } else if let code = item.episodeCode {
                         Text(code).font(Theme.font(Theme.xs, .semibold))
                     } else if let year = item.productionYear {
                         Text(String(year)).font(Theme.font(Theme.xs, .semibold))
