@@ -46,35 +46,48 @@ import Testing
 @Test func releaseGraceBlocksReuseUntilClockAdvances() {
     var now = Date(timeIntervalSince1970: 1_000)
     var barrier = IPTVConnectionBarrier(maxConnections: 1, releaseGrace: 3, now: { now })
-    #expect(barrier.open(trigger: .confirmedSelection, now: now))
+    // Mutateurs hors `#expect` (Testing : `$0` immutable).
+    let opened = barrier.open(trigger: .confirmedSelection, now: now)
+    #expect(opened)
     barrier.close(now: now)
     #expect(barrier.activeStreams == 0)
     #expect(barrier.heldSlots(now: now) == 1)
-    #expect(barrier.open(trigger: .confirmedSelection, now: now) == false)
-    #expect(barrier.secondsUntilAvailable(now: now) == 3)
+    let blocked = barrier.open(trigger: .confirmedSelection, now: now)
+    #expect(blocked == false)
+    let until = barrier.secondsUntilAvailable(now: now)
+    #expect(until == 3)
 
     now = now.addingTimeInterval(2.5)
-    #expect(barrier.open(trigger: .confirmedSelection, now: now) == false)
-    #expect(abs((barrier.secondsUntilAvailable(now: now) ?? -1) - 0.5) < 0.001)
+    let stillBlocked = barrier.open(trigger: .confirmedSelection, now: now)
+    #expect(stillBlocked == false)
+    let remaining = barrier.secondsUntilAvailable(now: now)
+    #expect(abs((remaining ?? -1) - 0.5) < 0.001)
 
     now = now.addingTimeInterval(0.5)
-    #expect(barrier.secondsUntilAvailable(now: now) == 0)
-    #expect(barrier.open(trigger: .confirmedSelection, now: now))
+    let ready = barrier.secondsUntilAvailable(now: now)
+    #expect(ready == 0)
+    let reopened = barrier.open(trigger: .confirmedSelection, now: now)
+    #expect(reopened)
     #expect(barrier.activeStreams == 1)
 }
 
 @Test func releaseGraceDoesNotExceedMaxConnections() {
     var now = Date(timeIntervalSince1970: 2_000)
     var barrier = IPTVConnectionBarrier(maxConnections: 1, releaseGrace: 5, now: { now })
-    #expect(barrier.open(trigger: .confirmedSelection, now: now))
+    let opened = barrier.open(trigger: .confirmedSelection, now: now)
+    #expect(opened)
     barrier.close(now: now)
-    #expect(barrier.open(trigger: .confirmedSelection, now: now) == false)
+    let blocked = barrier.open(trigger: .confirmedSelection, now: now)
+    #expect(blocked == false)
     // Un flux encore « tenu » en grâce : secondsUntilAvailable non nil.
-    #expect(barrier.secondsUntilAvailable(now: now) != nil)
+    let held = barrier.secondsUntilAvailable(now: now)
+    #expect(held != nil)
     // Sans grâce restante et sans close supplémentaire : nil seulement si openStreams saturent.
     now = now.addingTimeInterval(5)
-    #expect(barrier.open(trigger: .confirmedSelection, now: now))
-    #expect(barrier.secondsUntilAvailable(now: now) == nil)
+    let reopened = barrier.open(trigger: .confirmedSelection, now: now)
+    #expect(reopened)
+    let saturated = barrier.secondsUntilAvailable(now: now)
+    #expect(saturated == nil)
 }
 
 @Test func xtreamSessionCacheAvoidsReauth() {
