@@ -422,7 +422,7 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
         return URL(string: imageBase + size + cleaned)
     }
 
-    /// Jellyfin-style status for the detail facts line (`Continuing` / `Ended`).
+    /// Statut série pour la ligne de faits fiche (`Continuing` / `Ended`).
     public static func seriesStatus(_ raw: String?) -> String? {
         guard let raw, !raw.isEmpty else { return nil }
         switch raw {

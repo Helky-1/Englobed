@@ -10,7 +10,7 @@ alwaysApply: true
 - **Supprimer** Jellyfin (code, modèles réseau, UI, settings, commentaires, bridges)
 - Party / Playlists / People liés à l’ancien modèle AIOStreams/Jellyfin : supprimer s’ils ne servent plus
 - **Ne pas toucher Twitch** sauf compilation ou correctif crash
-- Garder : AetherEngine, StremioKit, IPTVKit, TwitchKit
+- Garder : AetherEngine, StremioKit, IPTVKit, TwitchKit, **EnglobeDCore**
 - Strings utilisateur via `L()`, français
 - Pas de nouvelles dépendances inutiles
 - Agents : **Cursor** (`.cursor/rules`) et **Claude Code** (`CLAUDE.md`) — mêmes contraintes

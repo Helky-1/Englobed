@@ -66,13 +66,17 @@ TV/Sources          → app SwiftUI (Shell, Stremio UI, Live TV, Twitch, Player,
 Packages/StremioKit → API Stremio (auth, addons, catalog, streams, library, TMDB client)
 Packages/IPTVKit    → Xtream / M3U, parsers, EPG XMLTV, anti-ban, catalogue indexé
 Packages/TwitchKit  → Helix, Device Flow, HLS, chat IRC
-Packages/EnglobeDCore → helpers purs (pairing HTTP, limiteurs) testables sans tvOS
+Packages/EnglobeDCore → logique pure testable : Shell/menu, ContentPhase (SWR), pairing HTTP,
+                        IntroDB (api.introdb.app), deep links, limiteurs
 Packages/AetherEngineFeatures  → re-export AetherEngine 7.70.0 (+ Dolby Vision FEL curves)
 Packages/AetherEngineHeights   → même module + TrueHD / DTS:X height (HEIGHT_CHANNELS=on)
 ```
 
 - **Modèle média découplé** : `MediaItem` / bridges Stremio·IPTV·Twitch — plus de `JellyfinClient` ni de modèle serveur Jellyfin.
+- **Shell / SWR** : onglets visités restent montés ; `ContentPhase` (`EnglobeDCore`) orchestre offline / loading / error / contenu déjà affiché (Home, Discover, Live, Detail).
+- **Settings** : shell dans `Settings.swift` + pages `SettingsView+*.swift` (`SettingsPage`, chrome partagé) ; prefs locales dans `Preferences.swift`.
 - **IPTV** : plusieurs providers fusionnés (ids préfixés), index O(1) par id / catégorie, UI virtualisée (`LazyVStack`), EPG à la demande (viewport + caches bornés), zapping sur workspace ≤ 400 ids, barrier de connexions réelle, parse M3U hors MainActor.
+- **IntroDB** : client / cache / validation dans `EnglobeDCore` ; pont player + diagnostics dans `TV/Sources/IntroDB.swift`.
 
 ### Pairing (QR local)
 
@@ -87,12 +91,14 @@ Packages/AetherEngineHeights   → même module + TrueHD / DTS:X height (HEIGHT_
 
 ### Anti-ban IPTV
 
-Implémenté dans `Packages/IPTVKit` (`AntiBan.swift`), verrouillé par tests CI :
+Implémenté dans `Packages/IPTVKit` (`AntiBan.swift`) + orchestration `IPTVStore` / `PlayerScreen`, verrouillé par tests CI :
 
-- **Barrière** : plafond de flux (`max_connections` Xtream, sinon 1) ; `close()` laisse une **grâce** (~3 s) car les panels gardent souvent la connexion
+- **Barrière** : plafond de flux (`max_connections` Xtream, sinon 1) ; `close()` / `endPlayback()` laisse une **grâce** (~3 s) car les panels gardent souvent la connexion
+- **Attente** : `beginPlayback` attend jusqu’à ~8 s qu’un créneau en grâce se libère (sommeils annulables) plutôt que d’échouer tout de suite
+- **Cycle de vie** : `makePlayRequest` appelle `beginPlayback` ; `PlayerModel.stop` / dismiss erreur / Back libèrent via `endPlayback` même si le moteur n’a jamais démarré
 - **Triggers** : seule une sélection confirmée ouvre un flux (`focusOrHover` refusé)
 - **Coupe-circuit** par provider : 429 / 509 / 403 ou « max connections » → cooldown (`Retry-After` ou 60 s)
-- **Zapping** : debounce 400 ms + fermer le flux courant avant d’ouvrir
+- **Zapping** : debounce 400 ms + fermer le flux courant **avant** d’ouvrir le suivant
 - Rate-limit hôte (~0,35 s), EPG gate (concurrence bornée), session Xtream réutilisée
 
 ## État fonctionnel
@@ -108,7 +114,7 @@ Implémenté dans `Packages/IPTVKit` (`AntiBan.swift`), verrouillé par tests CI
 | **Twitch** — live, chat, qualités (dont 1440p si fourni) | OK |
 | **Player** — AetherEngine, contrôles, anime upscaling (réglage) | OK |
 | **Compte** — pairing TMDB / IPTV / Twitch (PIN session, timeout 3 min) | OK |
-| **CI** — tests StremioKit + IPTVKit (+ TwitchKit sur GHA), IPA non signée | OK |
+| **CI** — tests EnglobeDCore + StremioKit + IPTVKit + TwitchKit, IPA non signée | OK |
 | **UpdateCheck** — `Helky-1/Englobed` releases/latest | OK |
 
 ## IPTV — notes performance
@@ -135,13 +141,14 @@ Conçu pour des catalogues de **plusieurs milliers à dizaines de milliers** de 
 | Voie | Détail |
 | --- | --- |
 | Local | `xcodegen generate` · `scripts/make-ipa.sh` → `build/EnglobeD.ipa` |
-| **GitHub Actions** | workflow `Build IPA` → artefact `EnglobeD-tvOS-ipa` ; `swift test` StremioKit, IPTVKit, TwitchKit |
+| **GitHub Actions** | workflow `Build IPA` → artefact `EnglobeD-tvOS-ipa` ; `swift test` EnglobeDCore, StremioKit, IPTVKit, TwitchKit |
 | **Codemagic** | `codemagic.yaml` workflow `englobed-tvos` ; groupe secrets `englobed` (`TWITCH_CLIENT_ID`) |
 | Signature | **Signulous** (ou équivalent) hors CI — pas de certificats dans le repo |
 
 Tests packages sans Xcode app :
 
 ```bash
+swift test --package-path Packages/EnglobeDCore
 swift test --package-path Packages/StremioKit
 swift test --package-path Packages/IPTVKit
 swift test --package-path Packages/TwitchKit
@@ -169,4 +176,4 @@ AGPL-3.0 (`LICENSE`) — fork de la partie `TV/` de [aiostreams-ios](https://git
 | libdovi, Anime4K (Copyright (c) 2019-2021 bloc97) | MIT |
 | Police Inter | SIL Open Font License (`TV/Fonts/OFL.txt`) |
 
-**Non affilié** à Stremio, Twitch ou AetherEngine.
+**Non affilié** à Stremio, Twitch, AIOStreams ou AetherEngine.

@@ -7,6 +7,8 @@ Guide pour Claude Code (et tout agent). Aligné avec `.cursor/rules/`.
 - App **Apple TV** native SwiftUI, **tvOS 18+**, Swift 5 (packages swift-tools 6.1)
 - Produit : **Stremio + IPTV + Twitch** uniquement
 - Packages locaux : `StremioKit`, `IPTVKit`, `TwitchKit`, `AetherEngineFeatures` / `AetherEngineHeights`, `EnglobeDCore`
+- `EnglobeDCore` : Shell/ContentPhase, pairing HTTP, IntroDB client — **pas** d’UI TV
+- Settings UI : `Settings.swift` + `SettingsView+*.swift` ; ne pas regonfler un monolithe Settings
 - Lecteur : AetherEngine ; skip IntroDB (`api.introdb.app`) si activé
 - Strings UI via `L()` ; **ne pas** modifier `TV/Localization` / `scripts/localization` hors demande explicite
 

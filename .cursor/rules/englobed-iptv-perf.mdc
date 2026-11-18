@@ -1,6 +1,6 @@
 ---
 description: Contraintes perf IPTV — catalogues massifs, EPG, zapping
-globs: "**/IPTVKit/**/*.swift,**/IPTVStore.swift,**/LiveTV.swift,**/IPTVSettings.swift"
+globs: "**/IPTVKit/**/*.swift,**/IPTVStore.swift,**/LiveTV.swift,**/IPTVSettings.swift,**/SettingsView+IPTV.swift,**/PlayerScreen.swift,**/PlayerView.swift"
 alwaysApply: false
 ---
 
@@ -24,6 +24,7 @@ Un provider peut exposer des milliers à dizaines de milliers de chaînes. Mémo
 - EPG à la demande (visible + fenêtre viewport)
 - Caches bornés + backpressure prefetch
 - Zapping sur sous-ensembles bornés seulement (catégorie courante, récents, résultats affichés)
+- Barrier : `beginPlayback` / `endPlayback` appariés — libérer le créneau même si le player n’a pas démarré (échec engine / Back erreur)
 
 ## Cache EPG (état actuel)
 

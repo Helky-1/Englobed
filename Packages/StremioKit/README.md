@@ -12,7 +12,7 @@ Couche réseau / modèles **Stremio** pour EnglobeD (tvOS 18+).
 
 - UI SwiftUI, lecteur, IPTV, Twitch
 - Torrents / magnet (les streams `infoHash` restent côté app, non lus)
-- Jellyfin, Trakt, scoring de streams (IntroDB est côté app / player)
+- Jellyfin, Trakt, scoring de streams (IntroDB : `EnglobeDCore` + pont player TV)
 
 ## Dépendances
 

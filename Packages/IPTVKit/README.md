@@ -7,7 +7,7 @@ Couche **IPTV** (Xtream + M3U + XMLTV) pour EnglobeD — catalogues volumineux s
 - Chargement multi-sources : client Xtream, `PlaylistLoader` / `M3UParser` (parse async hors MainActor)
 - Snapshot catalogue indexé : `channelsById`, ids par catégorie (accès O(1))
 - EPG XMLTV à la demande, caches bornés (`maxCachedEPGChannels`, `maxProgrammesPerChannel`)
-- Anti-ban : `IPTVConnectionBarrier` (sélection confirmée), rate-limit hôte, gate EPG, circuit breaker
+- Anti-ban : `IPTVConnectionBarrier` (sélection confirmée, grâce ~3 s après `close`, attente côté store), rate-limit hôte, gate EPG, circuit breaker
 
 ## Ne fait pas
 
