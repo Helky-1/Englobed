@@ -9,12 +9,12 @@ import Testing
 }
 
 @Test func loadAndSaveRoundTrip() {
-    var strings: [String: String] = [
+    let strings: [String: String] = [
         ShellStateRestore.placeKey: "live",
         ShellStateRestore.iptvCategoryKey: "sports",
         ShellStateRestore.lastChannelKey: "ch-42",
     ]
-    var dicts: [String: [String: String]] = [
+    let dicts: [String: [String: String]] = [
         ShellStateRestore.railFocusKey: ["continue": "tt123"],
     ]
 

@@ -3,9 +3,10 @@ import Testing
 @testable import EnglobeDCore
 
 @Test func visibleSegmentRespectsRangeAndConsumed() {
+    // Ordre prod = tri par `start` (validate) ; `.first` gagne en chevauchement.
     let segs = [
-        IntroDBSegment(type: "Intro", start: 10, end: 90),
         IntroDBSegment(type: "Recap", start: 0, end: 25),
+        IntroDBSegment(type: "Intro", start: 10, end: 90),
     ]
     #expect(IntroDBSkipLogic.visibleSegment(position: 5, segments: segs, consumed: [])?.type == "Recap")
     #expect(IntroDBSkipLogic.visibleSegment(position: 20, segments: segs, consumed: [])?.type == "Recap")

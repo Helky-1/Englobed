@@ -33,7 +33,8 @@ private final class TestClock: @unchecked Sendable {
 @Test func cacheLRUEviction() throws {
     let dir = FileManager.default.temporaryDirectory.appendingPathComponent("introdb-lru-\(UUID().uuidString)", isDirectory: true)
     let clock = TestClock(Date(timeIntervalSince1970: 1_700_000_000))
-    let cache = IntroDBCache(directory: dir, maxDiskBytes: 400, clock: { clock.now })
+    // ~100 o / entrée : 250 force une eviction dès le 4ᵉ put.
+    let cache = IntroDBCache(directory: dir, maxDiskBytes: 250, clock: { clock.now })
 
     let big = [IntroDBSegment(type: "Intro", start: 0, end: 90)]
     cache.put("a", segments: big, isEmpty: false, now: clock.now)
@@ -42,13 +43,14 @@ private final class TestClock: @unchecked Sendable {
     clock.now = clock.now.addingTimeInterval(1)
     cache.put("c", segments: big, isEmpty: false, now: clock.now)
 
-    // Accès récent à `c` et `b` ; `a` devrait partir si dépassement.
+    // Accès récent à `c` ; `a` (plus vieux) devrait partir si dépassement.
     _ = cache.get("c", now: clock.now)
     clock.now = clock.now.addingTimeInterval(1)
     cache.put("d", segments: big, isEmpty: false, now: clock.now)
 
     let remaining = ["a", "b", "c", "d"].filter { cache.get($0, now: clock.now) != nil }
     #expect(remaining.count < 4)
+    #expect(!remaining.contains("a"))
     try? FileManager.default.removeItem(at: dir)
 }
 
