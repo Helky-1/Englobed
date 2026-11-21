@@ -35,7 +35,7 @@ enum IntroDB {
 
     /// Précharge dès le choix film/épisode (avant ouverture lecteur).
     static func prefetch(for item: MediaItem) {
-        guard !item.isChannel, !item.isTwitchStream else { return }
+        guard !item.isChannel, !item.isStremioLive, !item.isTwitchStream else { return }
         Task {
             guard let query = await query(for: item) else { return }
             await client.prefetch(query)

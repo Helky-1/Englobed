@@ -133,7 +133,7 @@ struct PlayFlow: ViewModifier {
             .onChange(of: choice?.id) { _, _ in
                 guard let choice else { return }
                 // Prefetch IntroDB dès le choix (avant ouverture du lecteur / collecte des streams).
-                if prefs.introDB, !choice.item.isChannel, !choice.item.isTwitchStream {
+                if prefs.introDB, !choice.item.isChannel, !choice.item.isStremioLive, !choice.item.isTwitchStream {
                     IntroDB.prefetch(for: choice.item)
                 }
                 guard straight(choice) else { return }

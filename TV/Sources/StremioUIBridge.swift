@@ -57,6 +57,8 @@ extension StremioMeta {
         switch type.lowercased() {
         case "series": return MediaKind.series.rawValue
         case "movie": return MediaKind.movie.rawValue
+        case "tv": return MediaKind.stremioTV.rawValue
+        case "channel": return MediaKind.stremioChannel.rawValue
         default: return type.prefix(1).uppercased() + type.dropFirst()
         }
     }
@@ -87,11 +89,13 @@ extension StremioVideo {
 }
 
 extension MediaItem {
-    /// Type Stremio (`movie` / `series`) à partir du kind d’affichage.
+    /// Type Stremio (`movie` / `series` / `tv` / `channel`) à partir du kind d’affichage.
     var stremioType: String {
         switch kind {
         case .series, .episode: return "series"
         case .movie: return "movie"
+        case .stremioTV: return "tv"
+        case .stremioChannel: return "channel"
         default: return (type ?? "movie").lowercased()
         }
     }

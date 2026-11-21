@@ -34,6 +34,10 @@ enum MediaKind: String, Hashable {
     case episode = "Episode"
     case season = "Season"
     case channel = "TvChannel"
+    /// Stremio live / sports (`type: tv`), distinct de l’IPTV `TvChannel`.
+    case stremioTV = "Tv"
+    /// Stremio `type: channel` (addons live), distinct de l’IPTV `TvChannel`.
+    case stremioChannel = "Channel"
     case program = "Program"
     case twitchStream = "TwitchStream"
     case twitchGame = "TwitchGame"
@@ -47,6 +51,8 @@ enum MediaKind: String, Hashable {
         case "Episode": self = .episode
         case "Season": self = .season
         case "TvChannel": self = .channel
+        case "Tv": self = .stremioTV
+        case "Channel": self = .stremioChannel
         case "Program": self = .program
         case "TwitchStream": self = .twitchStream
         case "TwitchGame": self = .twitchGame
@@ -125,7 +131,10 @@ struct MediaItem: Decodable, Identifiable, Hashable {
     var isSeries: Bool { type == "Series" }
     var isMovie: Bool { type == "Movie" }
     var isFolder: Bool { type == "CollectionFolder" || type == "BoxSet" || type == "Folder" }
+    /// Chaîne IPTV (`TvChannel`) — lecture via IPTVStore, pas les addons Stremio.
     var isChannel: Bool { type == "TvChannel" }
+    /// Live Stremio (`tv` / `channel`) — lecture via streams d’addons (ex. Nuvio Sports).
+    var isStremioLive: Bool { type == "Tv" || type == "Channel" }
 
     var unstarted: Bool {
         isEpisode && userData?.played != true && (userData?.playbackPositionTicks ?? 0) == 0
@@ -161,7 +170,8 @@ struct MediaItem: Decodable, Identifiable, Hashable {
     }
 
     var playable: Bool {
-        isSeries || isChannel || ((type == "Movie" || isEpisode) && locationType != "Virtual")
+        isSeries || isChannel || isStremioLive
+            || ((type == "Movie" || isEpisode) && locationType != "Virtual")
     }
 
     var timeLeft: String? {
