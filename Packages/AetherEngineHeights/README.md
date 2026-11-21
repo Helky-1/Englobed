@@ -14,7 +14,7 @@ Même module `AetherEngineFeatures` que le package Features, avec **canaux haute
 
 ## Dépendances
 
-- AetherEngine `exact: 7.70.0` (mêmes contraintes que Features)
+- AetherEngine `exact: 7.72.0` (mêmes contraintes que Features)
 
 ## Tests
 
