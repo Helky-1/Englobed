@@ -37,6 +37,28 @@ struct TwitchProxyPlaylistTests {
         let usher = URL(string: "https://usher.ttvnw.net/api/channel/hls/x.m3u8")!
         #expect(TwitchProxyConfig.isAllowedPlaylistMasterURL(usher) == false)
         #expect(TwitchProxyConfig.isTwitchAdBearingPlaylistHost("usher.ttvnw.net"))
+        #expect(TwitchProxyConfig.isTwitchAdBearingPlaylistHost("euc12.playlist.ttvnw.net"))
+    }
+
+    @Test func detectsMasterPassthroughToTwitchCDN() {
+        let master = URL(string: "https://eu.luminous.dev/live/gotaga")!
+        let passthrough = """
+        #EXTM3U
+        #EXT-X-STREAM-INF:BANDWIDTH=8000000,RESOLUTION=1920x1080,FRAME-RATE=60
+        https://euc12.playlist.ttvnw.net/v1/playlist/abc.m3u8
+        #EXT-X-STREAM-INF:BANDWIDTH=3000000,RESOLUTION=1280x720,FRAME-RATE=60
+        https://euc12.playlist.ttvnw.net/v1/playlist/def.m3u8
+        """
+        #expect(TwitchProxyConfig.masterPassesThroughTwitchCDN(body: passthrough, masterURL: master))
+
+        let proxied = """
+        #EXTM3U
+        #EXT-X-STREAM-INF:BANDWIDTH=8000000,RESOLUTION=1920x1080,FRAME-RATE=60
+        https://eu.luminous.dev/live/gotaga/1080p60/index-dvr.m3u8
+        #EXT-X-STREAM-INF:BANDWIDTH=3000000,RESOLUTION=1280x720,FRAME-RATE=60
+        relative/720p60/index-dvr.m3u8
+        """
+        #expect(TwitchProxyConfig.masterPassesThroughTwitchCDN(body: proxied, masterURL: master) == false)
     }
 
     @Test func pickBestPrefersHigherLadderThenStickyHost() throws {

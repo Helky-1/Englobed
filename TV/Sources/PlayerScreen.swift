@@ -410,6 +410,11 @@ private struct PlayerChrome: View {
         ZStack {
             VideoSurface(model: model).ignoresSafeArea()
 
+            // Anti-pub Twitch : observe `adBlock` seulement (pas tout le PlayerModel).
+            if isTwitchPlayback {
+                TwitchAdBlockOverlay(state: model.adBlock)
+            }
+
             if isTwitchPlayback, showTwitchChat {
                 HStack {
                     Spacer(minLength: 0)

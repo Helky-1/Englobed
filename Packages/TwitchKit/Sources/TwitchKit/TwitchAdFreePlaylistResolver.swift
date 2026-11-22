@@ -77,6 +77,8 @@ public enum TwitchAdFreePlaylistResolver {
                 return try accepted(candidate)
             case .notFound:
                 break
+            case .passthrough:
+                TwitchProxyConfig.markFailedProxyHost(customURL.host)
             case .failed:
                 TwitchProxyConfig.markFailedProxyHost(customURL.host)
             }
@@ -93,6 +95,8 @@ public enum TwitchAdFreePlaylistResolver {
             return try accepted(candidate)
         case .notFound:
             throw TwitchError.notFound
+        case .passthrough:
+            throw TwitchError.proxyPassthrough
         case .failed:
             throw TwitchError.proxyUnavailable
         }
@@ -131,6 +135,7 @@ public enum TwitchAdFreePlaylistResolver {
     private enum ProbeOutcome: Sendable {
         case success(ProxyPlaylistCandidate)
         case notFound(URL)
+        case passthrough(URL)
         case failed(URL, String)
     }
 
@@ -142,6 +147,7 @@ public enum TwitchAdFreePlaylistResolver {
 
             var successes: [ProxyPlaylistCandidate] = []
             var notFound = 0
+            var passthrough = 0
             var failed = 0
             var completed = 0
 
@@ -159,6 +165,10 @@ public enum TwitchAdFreePlaylistResolver {
                 case .notFound:
                     // 404 = chaîne offline / absente : ne pas blacklister le proxy.
                     notFound += 1
+                case .passthrough(let url):
+                    passthrough += 1
+                    // Passthrough CDN Twitch = pubs possibles : cooldown comme un échec proxy.
+                    TwitchProxyConfig.markFailedProxyHost(url.host)
                 case .failed(let url, _):
                     failed += 1
                     TwitchProxyConfig.markFailedProxyHost(url.host)
@@ -168,8 +178,11 @@ public enum TwitchAdFreePlaylistResolver {
             if let best = pickBestCandidate(successes, preferredHost: preferredHost) {
                 return .success(best)
             }
-            if notFound > 0, failed == 0, notFound == completed {
+            if notFound > 0, failed == 0, passthrough == 0, notFound == completed {
                 return .notFound(urls[0])
+            }
+            if passthrough > 0, successes.isEmpty {
+                return .passthrough(urls[0])
             }
             return .failed(urls[0], "all failed")
         }
@@ -194,6 +207,10 @@ public enum TwitchAdFreePlaylistResolver {
                   body.contains("#EXTM3U")
             else {
                 return .failed(url, "status \(http.statusCode)")
+            }
+            // Proxies community qui se contentent de renvoyer Usher/ttvnw : pas « ad-free ».
+            if TwitchProxyConfig.masterPassesThroughTwitchCDN(body: body, masterURL: url) {
+                return .passthrough(url)
             }
             let height = TwitchHLSMasterParser.maxVideoHeight(body: body, masterURL: url) ?? 0
             return .success(ProxyPlaylistCandidate(url: url, body: body, maxVideoHeight: height))
@@ -222,25 +239,52 @@ public struct TwitchStreamResolver: Sendable {
         self.customTemplate = customTemplate
     }
 
-    public func resolveHLSURL(channelLogin: String) async throws -> URL {
-        try await resolvePlayback(channelLogin: channelLogin).masterURL
+    public func resolveHLSURL(
+        channelLogin: String,
+        oauthToken: String? = nil,
+        adProtection: TwitchAdProtectionMode = .delay
+    ) async throws -> URL {
+        try await resolvePlayback(
+            channelLogin: channelLogin,
+            oauthToken: oauthToken,
+            adProtection: adProtection
+        ).masterURL
     }
 
-    public func resolvePlayback(channelLogin: String) async throws -> TwitchPlaybackOffer {
+    /// Proxy community d’abord ; si passthrough / indisponible → selon `adProtection`.
+    public func resolvePlayback(
+        channelLogin: String,
+        oauthToken: String? = nil,
+        adProtection: TwitchAdProtectionMode = .delay
+    ) async throws -> TwitchPlaybackOffer {
         let login = channelLogin.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !login.isEmpty else { throw TwitchError.notFound }
-        let master = try await TwitchAdFreePlaylistResolver.resolveMaster(
-            for: login,
-            customTemplate: customTemplate
-        )
-        guard TwitchProxyConfig.isAllowedPlaylistMasterURL(master.url) else {
-            throw TwitchError.proxyUnavailable
+
+        do {
+            let master = try await TwitchAdFreePlaylistResolver.resolveMaster(
+                for: login,
+                customTemplate: customTemplate
+            )
+            guard TwitchProxyConfig.isAllowedPlaylistMasterURL(master.url) else {
+                throw TwitchError.proxyUnavailable
+            }
+            let qualities = TwitchHLSMasterParser.parse(body: master.playlistBody, masterURL: master.url)
+            return TwitchPlaybackOffer(
+                masterURL: master.url,
+                qualities: qualities,
+                maxVideoHeight: master.maxVideoHeight,
+                delivery: .communityProxy,
+                httpHeaders: TwitchAdFreePlaylistResolver.streamHeaders
+            )
+        } catch TwitchError.proxyPassthrough, TwitchError.proxyUnavailable {
+            if adProtection.prefersVodDelay,
+               let delayed = try? await TwitchLiveVodResolver.resolvePlayback(channelLogin: login) {
+                return delayed
+            }
+            return try await TwitchUsherPlaylist.resolvePlayback(
+                channelLogin: login,
+                oauthToken: oauthToken
+            )
         }
-        let qualities = TwitchHLSMasterParser.parse(body: master.playlistBody, masterURL: master.url)
-        return TwitchPlaybackOffer(
-            masterURL: master.url,
-            qualities: qualities,
-            maxVideoHeight: master.maxVideoHeight
-        )
     }
 }

@@ -150,6 +150,8 @@ final class PlayerModel: ObservableObject {
     /// Qualités HLS Twitch (Auto + ladder), quand le live en expose.
     @Published private(set) var twitchQualities: [TwitchStreamQuality] = []
     @Published private(set) var selectedTwitchQualityID: String = TwitchStreamQuality.auto.id
+    /// Anti-pub Twitch (Usher) — observer `adBlock`, pas le modèle entier.
+    let adBlock = TwitchAdBlockState()
     /// Segments skip déjà passés / sautés / timeout — gérés ici pour reclaim O(1) hors chrome.
     private var consumedSegmentIDs: Set<String> = []
     /// Temps moteur brut (chaque tick) — le seuil UI de `clock` peut ignorer les micro-deltas.
@@ -222,6 +224,10 @@ final class PlayerModel: ObservableObject {
     private var didPrefetchNextIntro = false
     private var didLogChapterFallback = false
     private var extrasTask: Task<Void, Never>?
+    private var adMonitorTask: Task<Void, Never>?
+    private var volumeBeforeAd: Float?
+    private var twitchAdMonitorURL: URL?
+    private var didSeekTwitchVodDelay = false
 
     init(request: PlayRequest, engine: AetherEngine, tracks: TrackRules = TrackRules(),
          baseTracks: TrackRules = TrackRules(),
@@ -251,6 +257,7 @@ final class PlayerModel: ObservableObject {
         twitchQualities = request.twitchQualities
         selectedTwitchQualityID = request.twitchQualityID ?? TwitchStreamQuality.auto.id
         twitchMasterURL = request.twitchMasterURL
+        twitchAdMonitorURL = request.twitchAdMonitorURL
         observe()
     }
 
@@ -308,6 +315,7 @@ final class PlayerModel: ObservableObject {
             // The last chapter runs to the end, which a later duration moves.
             self.combineSegments()
             self.refreshSkipCursor()
+            self.seekTwitchVodDelayIfNeeded(duration: value)
         }.store(in: &bag)
         engine.$mediaChapters.sink { [weak self] in
             self?.fileChapters = $0
@@ -337,7 +345,7 @@ final class PlayerModel: ObservableObject {
     func start() {
         guard loadTask == nil else { return }
         let resolved = request.source.path.flatMap(URL.init(string:))
-        guard let url = resolved, let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
+        guard let url = resolved, isPlayablePlaybackURL(url) else {
             failure = L("This version has no address to play.")
             return
         }
@@ -367,6 +375,14 @@ final class PlayerModel: ObservableObject {
         guard let url else { return }
         selectedTwitchQualityID = quality.id
         TwitchQualityPreference.save(quality: quality)
+        if request.twitchMayContainAds {
+            if quality.isAuto {
+                twitchAdMonitorURL = twitchQualities.first(where: { !$0.isAuto && !$0.isAudioOnly })?.playlistURL
+                    ?? request.twitchAdMonitorURL
+            } else {
+                twitchAdMonitorURL = quality.playlistURL
+            }
+        }
         AppLog.info("player", "twitch quality \(quality.id) host=\(url.host ?? "?")")
         reloadLive(url: url)
     }
@@ -428,6 +444,8 @@ final class PlayerModel: ObservableObject {
 
     private func beginLoad(url: URL, options: LoadOptions, reportStart: Bool) {
         AppLog.info("player", "load \(request.item.id) source=\(request.source.ownId) host=\(url.host ?? "?")")
+        // Nouveau load : arrêter l’ancien moniteur (reprise après play()).
+        stopTwitchAdMonitor(restoreVolume: true)
         armStartupTimeout()
         loadTask = Task { [weak self] in
             guard let self else { return }
@@ -454,6 +472,7 @@ final class PlayerModel: ObservableObject {
                         self?.emitProgress(immediate: false)
                     }
                 }
+                self.configureTwitchAdProtectionAfterLoad()
             } catch is CancellationError {
             } catch {
                 AppLog.warn("player", "load failed: \(error)")
@@ -979,11 +998,89 @@ final class PlayerModel: ObservableObject {
         loadTask?.cancel()
         startupWatch?.cancel()
         extrasTask?.cancel()
+        stopTwitchAdMonitor(restoreVolume: true)
         IntroDB.cancelInFlight()
         emitProgress(immediate: true)
         bag.removeAll()
         overlay.clear()
         engine.stop()
+    }
+
+    // MARK: Twitch ad protection (VOD-delay / Usher monitor)
+
+    private func isPlayablePlaybackURL(_ url: URL) -> Bool {
+        guard let scheme = url.scheme?.lowercased() else { return false }
+        if scheme == "http" || scheme == "https" { return true }
+        // Master synthétique VOD-delay (variantes HTTPS).
+        return scheme == "file" && request.item.isTwitchStream && request.twitchVodDelaySeconds != nil
+    }
+
+    private func configureTwitchAdProtectionAfterLoad() {
+        if let delay = request.twitchVodDelaySeconds, delay > 0 {
+            stopTwitchAdMonitor(restoreVolume: true)
+            didSeekTwitchVodDelay = false
+            adBlock.setDelayMode(enabled: true, seconds: Int(delay.rounded()))
+            seekTwitchVodDelayIfNeeded(duration: duration)
+            return
+        }
+        adBlock.setDelayMode(enabled: false)
+        startTwitchAdMonitorIfNeeded()
+    }
+
+    private func seekTwitchVodDelayIfNeeded(duration: Double) {
+        guard let delay = request.twitchVodDelaySeconds, delay > 0, !didSeekTwitchVodDelay, !stopped else { return }
+        guard duration >= TwitchLiveVodResolver.minimumVodDurationSeconds else { return }
+        let target = max(0, duration - delay)
+        didSeekTwitchVodDelay = true
+        AppLog.info("player", "twitch vod-delay seek target=\(Int(target))s delay=\(Int(delay))s")
+        seek(to: target)
+    }
+
+    private func startTwitchAdMonitorIfNeeded() {
+        guard request.twitchMayContainAds, let url = twitchAdMonitorURL else {
+            stopTwitchAdMonitor(restoreVolume: true)
+            return
+        }
+        adMonitorTask?.cancel()
+        let headers = request.source.requiredHttpHeaders ?? [:]
+        adMonitorTask = Task { [weak self] in
+            let stream = TwitchAdMonitor.events(mediaPlaylistURL: url, headers: headers)
+            for await result in stream {
+                guard let self, !Task.isCancelled, !self.stopped else { break }
+                self.applyTwitchAdProbe(result)
+            }
+        }
+    }
+
+    private func stopTwitchAdMonitor(restoreVolume: Bool) {
+        adMonitorTask?.cancel()
+        adMonitorTask = nil
+        adBlock.clear()
+        didSeekTwitchVodDelay = false
+        if restoreVolume, let volume = volumeBeforeAd {
+            engine.volume = volume
+            volumeBeforeAd = nil
+        }
+    }
+
+    private func applyTwitchAdProbe(_ result: TwitchAdProbeResult) {
+        let wasBlocking = adBlock.isBlocking
+        adBlock.apply(result)
+        if result.isPlayingAd, !wasBlocking {
+            if volumeBeforeAd == nil {
+                volumeBeforeAd = engine.volume
+            }
+            engine.volume = 0
+            AppLog.info("player", "twitch ad block on roll=\(result.rollType ?? "?")")
+        } else if !result.isPlayingAd, wasBlocking {
+            if let volume = volumeBeforeAd {
+                engine.volume = volume
+                volumeBeforeAd = nil
+            } else {
+                engine.volume = 1
+            }
+            AppLog.info("player", "twitch ad block off")
+        }
     }
 
     /// Relance un titre VOD après erreur / timeout.

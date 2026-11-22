@@ -161,6 +161,11 @@ final class Preferences: ObservableObject {
         didSet { UserDefaults.standard.set(liveMatchDynamicRange, forKey: "live.matchDynamicRange") }
     }
 
+    /// Anti-pub Twitch : `delay` (VOD ~32 s), `mute` (Usher + mute), ou `off`.
+    @Published var twitchAdProtection: String = UserDefaults.standard.string(forKey: "twitch.adProtection") ?? "delay" {
+        didSet { UserDefaults.standard.set(twitchAdProtection, forKey: "twitch.adProtection") }
+    }
+
     /// Milliseconds, -1000 to 1000; positive plays the sound later than the picture.
     @Published var audioDelayMs: Int = UserDefaults.standard.integer(forKey: "audio.delayMs") {
         didSet { UserDefaults.standard.set(audioDelayMs, forKey: "audio.delayMs") }

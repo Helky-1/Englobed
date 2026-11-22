@@ -136,6 +136,12 @@ public enum TwitchProxyConfig {
         return false
     }
 
+    /// Master « proxy » dont les variantes pointent encore vers le CDN Twitch (pubs stitchées possibles).
+    public static func masterPassesThroughTwitchCDN(body: String, masterURL: URL) -> Bool {
+        TwitchHLSMasterParser.parse(body: body, masterURL: masterURL)
+            .contains { isTwitchAdBearingPlaylistHost($0.playlistURL?.host) }
+    }
+
     /// Query items playlist (XtraATV `addQueryParams`).
     public static func playlistQueryItems(existing: [URLQueryItem]?) -> [URLQueryItem] {
         var items = existing ?? []

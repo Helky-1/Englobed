@@ -60,18 +60,55 @@ public struct TwitchStreamQuality: Identifiable, Hashable, Sendable {
     }
 }
 
+/// Origine du master HLS résolu.
+public enum TwitchPlaybackDelivery: String, Sendable, Equatable {
+    /// Proxy community (cible sans pubs stitchées).
+    case communityProxy
+    /// VOD CDN `index-dvr` en retard (~32 s) — anti-pub type Xtra experimental.
+    case vodDelay
+    /// Usher officiel — pubs stitchées possibles jusqu’à détection / bascule.
+    case usher
+}
+
+/// Stratégie anti-pub quand le proxy community échoue (passthrough / indisponible).
+public enum TwitchAdProtectionMode: String, Sendable, CaseIterable, Equatable {
+    /// Proxy puis VOD-delay (~32 s) ; sinon Usher + mute / overlay.
+    case delay
+    /// Proxy puis Usher en direct + détection / mute (sans retard).
+    case mute
+    /// Proxy puis Usher seul — pubs possibles, sans moniteur.
+    case off
+
+    /// Tente le CDN `index-dvr` en retard.
+    public var prefersVodDelay: Bool { self == .delay }
+
+    /// Active le moniteur HLS + mute / overlay sur Usher.
+    public var monitorsAds: Bool { self == .delay || self == .mute }
+}
+
 /// Master HLS résolu + ladder de qualités (source / 1440p / 1080p / …).
 public struct TwitchPlaybackOffer: Sendable {
     public let masterURL: URL
     public let qualities: [TwitchStreamQuality]
     /// Cache de la plus haute hauteur (évite de rescanner si déjà connu au resolve).
     public let maxVideoHeight: Int?
+    public let delivery: TwitchPlaybackDelivery
+    /// Headers à propager à AVPlayer pour ce master.
+    public let httpHeaders: [String: String]
 
-    public init(masterURL: URL, qualities: [TwitchStreamQuality], maxVideoHeight: Int? = nil) {
+    public init(
+        masterURL: URL,
+        qualities: [TwitchStreamQuality],
+        maxVideoHeight: Int? = nil,
+        delivery: TwitchPlaybackDelivery = .communityProxy,
+        httpHeaders: [String: String] = TwitchAdFreePlaylistResolver.streamHeaders
+    ) {
         self.masterURL = masterURL
         self.qualities = qualities
         self.maxVideoHeight = maxVideoHeight
             ?? qualities.filter { !$0.isAudioOnly }.compactMap(\.height).max()
+        self.delivery = delivery
+        self.httpHeaders = httpHeaders
     }
 
     /// Auto + variantes, audio-only en bas.
@@ -85,6 +122,13 @@ public struct TwitchPlaybackOffer: Sendable {
     /// Qualité vidéo la plus haute (hors audio), typiquement source / 1440p.
     public var bestVideoQuality: TwitchStreamQuality? {
         qualities.first(where: { !$0.isAudioOnly })
+    }
+
+    public var mayContainAds: Bool { delivery == .usher }
+
+    /// Retard cible si `delivery == .vodDelay`.
+    public var vodDelayOffsetSeconds: TimeInterval? {
+        delivery == .vodDelay ? TwitchLiveVodResolver.targetOffsetSeconds : nil
     }
 }
 

@@ -2,7 +2,7 @@
 
 import PackageDescription
 
-/// Twitch Helix + Device Flow + HLS proxies + IRC chat (tvOS).
+/// Twitch Helix + Device Flow + HLS proxies / Usher + IRC chat (tvOS).
 let package = Package(
     name: "TwitchKit",
     platforms: [

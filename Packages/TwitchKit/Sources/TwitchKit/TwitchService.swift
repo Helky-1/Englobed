@@ -117,12 +117,32 @@ public actor TwitchService {
         )
     }
 
-    public func resolvePlaybackURL(login: String) async throws -> URL {
-        try await resolver.resolveHLSURL(channelLogin: login)
+    public func resolvePlaybackURL(
+        login: String,
+        adProtection: TwitchAdProtectionMode = .delay
+    ) async throws -> URL {
+        try await resolver.resolveHLSURL(
+            channelLogin: login,
+            oauthToken: optionalOAuthToken(),
+            adProtection: adProtection
+        )
     }
 
-    public func resolvePlayback(login: String) async throws -> TwitchPlaybackOffer {
-        try await resolver.resolvePlayback(channelLogin: login)
+    public func resolvePlayback(
+        login: String,
+        adProtection: TwitchAdProtectionMode = .delay
+    ) async throws -> TwitchPlaybackOffer {
+        try await resolver.resolvePlayback(
+            channelLogin: login,
+            oauthToken: optionalOAuthToken(),
+            adProtection: adProtection
+        )
+    }
+
+    /// Token Helix optionnel pour GQL/Usher (1440p / moins de restrictions si accepté).
+    private func optionalOAuthToken() async -> String? {
+        guard tokens.isLinked else { return nil }
+        return try? await tokens.accessToken(forceRefresh: false)
     }
 
     private func makeHelix() -> TwitchHelixClient {

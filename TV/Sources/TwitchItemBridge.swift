@@ -29,6 +29,9 @@ extension MediaItem {
 }
 
 enum TwitchItemBridge {
+    /// Dernière erreur de démarrage lecture (comme `IPTVStore.lastPlayError`).
+    private(set) static var lastPlayError: String?
+
     static func streamItem(_ stream: TwitchStreamDTO) -> MediaItem {
         var item = MediaItem(
             id: TwitchItemID.stream(login: stream.userLogin),
@@ -63,16 +66,24 @@ enum TwitchItemBridge {
     }
 
     static func makePlayRequest(for item: MediaItem) async -> PlayRequest? {
-        guard let login = item.twitchLogin else { return nil }
+        lastPlayError = nil
+        guard let login = item.twitchLogin else {
+            lastPlayError = L("Ce live Twitch n’a pas pu démarrer.")
+            return nil
+        }
         do {
-            let offer = try await TwitchService.shared.resolvePlayback(login: login)
+            let adProtection = Self.adProtectionMode()
+            let offer = try await TwitchService.shared.resolvePlayback(
+                login: login,
+                adProtection: adProtection
+            )
             let preference = TwitchQualityPreference.load()
             let picked = preference.pick(from: offer)
             var source = MediaSource(
                 id: item.id,
                 name: item.seriesName ?? item.name ?? login,
                 path: picked.url.absoluteString,
-                requiredHttpHeaders: TwitchAdFreePlaylistResolver.streamHeaders,
+                requiredHttpHeaders: offer.httpHeaders,
                 mediaStreams: nil,
                 extra: nil
             )
@@ -81,9 +92,52 @@ enum TwitchItemBridge {
             request.twitchMasterURL = offer.masterURL
             request.twitchQualities = offer.menuQualities
             request.twitchQualityID = picked.qualityID
+            let mayContainAds = adProtection.monitorsAds && offer.mayContainAds
+            request.twitchMayContainAds = mayContainAds
+            request.twitchVodDelaySeconds = adProtection.prefersVodDelay
+                ? offer.vodDelayOffsetSeconds
+                : nil
+            if mayContainAds {
+                // Auto lit le master ; le moniteur a besoin d’une variante media concrète.
+                if picked.qualityID == TwitchStreamQuality.auto.id {
+                    request.twitchAdMonitorURL = offer.bestVideoQuality?.playlistURL
+                } else {
+                    request.twitchAdMonitorURL = picked.url
+                }
+            }
             return request
-        } catch {
+        } catch let error as TwitchError {
+            lastPlayError = userFacingMessage(for: error)
             return nil
+        } catch {
+            lastPlayError = L("Ce live Twitch n’a pas pu démarrer.")
+            return nil
+        }
+    }
+
+    /// Aligné sur `Preferences.twitchAdProtection` (`twitch.adProtection`).
+    private static func adProtectionMode() -> TwitchAdProtectionMode {
+        let raw = UserDefaults.standard.string(forKey: "twitch.adProtection") ?? "delay"
+        return TwitchAdProtectionMode(rawValue: raw) ?? .delay
+    }
+
+    private static func userFacingMessage(for error: TwitchError) -> String {
+        switch error {
+        case .notFound:
+            return L("Cette chaîne Twitch n’est pas en direct.")
+        case .proxyPassthrough, .proxyUnavailable:
+            // Normalement rattrapé par le fallback Usher ; message si Usher échoue aussi.
+            return L("Impossible d’ouvrir ce live Twitch pour le moment.")
+        case .unauthorized, .expired:
+            return L("Session Twitch expirée. Reconnecte ton compte.")
+        case .notConfigured:
+            return L("Twitch n’est pas configuré sur cette Apple TV.")
+        case .rateLimited:
+            return L("Trop de requêtes Twitch. Réessaie dans un instant.")
+        case .cancelled:
+            return L("Annulé.")
+        case .decoding, .httpStatus, .message:
+            return L("Ce live Twitch n’a pas pu démarrer.")
         }
     }
 

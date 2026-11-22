@@ -61,6 +61,20 @@ extension SettingsView {
             row(L("Match dynamic range"), value: prefs.liveMatchDynamicRange ? L("On") : L("Off")) { prefs.liveMatchDynamicRange.toggle() }
             note(L("Off, the TV keeps the mode it's in when a channel starts, so channels start sooner, without the blank of a mode change."))
         }
+        section(L("Twitch"), note: L("Kept on this Apple TV. A community proxy is tried first when available.")) {
+            row(L("Ads"), value: twitchAdProtectionLabel(prefs.twitchAdProtection)) {
+                chooser = Chooser(
+                    title: L("Ads"),
+                    options: [
+                        (L("Delay (~32 s)"), "delay"),
+                        (L("Mute during ads"), "mute"),
+                        (L("Off"), "off"),
+                    ],
+                    current: prefs.twitchAdProtection
+                ) { prefs.twitchAdProtection = $0 }
+            }
+            note(twitchAdProtectionNote(prefs.twitchAdProtection))
+        }
         section(L("Video"), note: nil) {
             row(L("Anime upscaling"), value: prefs.animeUpscaling ? L("On") : L("Off")) {
                 prefs.animeUpscaling.toggle()
@@ -71,5 +85,24 @@ extension SettingsView {
 
     private func rateName(_ rate: Double) -> String {
         rate.formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale))
+    }
+
+    private func twitchAdProtectionLabel(_ raw: String) -> String {
+        switch raw {
+        case "mute": return L("Mute during ads")
+        case "off": return L("Off")
+        default: return L("Delay (~32 s)")
+        }
+    }
+
+    private func twitchAdProtectionNote(_ raw: String) -> String {
+        switch raw {
+        case "mute":
+            return L("Live with no extra delay. Sound is muted and a banner shows while ads are detected.")
+        case "off":
+            return L("Usher playback with no protection — Twitch ads may play through.")
+        default:
+            return L("Avoids stitched ads by playing about 32 seconds behind the live edge.")
+        }
     }
 }

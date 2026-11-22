@@ -97,11 +97,7 @@ struct PlayFlow: ViewModifier {
                 if let finding {
                     HStack(spacing: Theme.px(12)) {
                         ProgressView()
-                        Text(
-                            finding.isChannel || IPTVStore.shared.isChangingChannel
-                                ? L("Changing channel…")
-                                : L("Finding a version of %@…", finding.isEpisode ? finding.displayTitle : finding.name ?? L("this"))
-                        )
+                        Text(findingStatusText(for: finding))
                             .font(Theme.font(Theme.base, .medium))
                     }
                     .padding(.horizontal, Theme.px(20))
@@ -187,6 +183,19 @@ struct PlayFlow: ViewModifier {
         playing = request
     }
 
+    private func findingStatusText(for item: Item) -> String {
+        if item.isTwitchStream {
+            return L("Ouverture du live Twitch…")
+        }
+        if item.isChannel || IPTVStore.shared.isChangingChannel {
+            return L("Changing channel…")
+        }
+        return L(
+            "Finding a version of %@…",
+            item.isEpisode ? item.displayTitle : item.name ?? L("this")
+        )
+    }
+
     /// The version that was playing, else the first when auto-play / Play straight; else the list.
     private func playStraight(_ choice: VersionChoice) async {
         finding = choice.item
@@ -196,7 +205,7 @@ struct PlayFlow: ViewModifier {
             if let request = await TwitchItemBridge.makePlayRequest(for: choice.item) {
                 present(request)
             } else {
-                self.choice = nil
+                playError = TwitchItemBridge.lastPlayError ?? L("Ce live Twitch n’a pas pu démarrer.")
             }
             return
         }
@@ -293,4 +302,10 @@ struct PlayRequest: Identifiable {
     var twitchMasterURL: URL? = nil
     var twitchQualities: [TwitchStreamQuality] = []
     var twitchQualityID: String? = nil
+    /// Usher / CDN officiel : pubs stitchées possibles → moniteur anti-pub.
+    var twitchMayContainAds = false
+    /// Media playlist sondé pour les marqueurs pub (variante concrète, pas le master Auto).
+    var twitchAdMonitorURL: URL? = nil
+    /// Mode VOD-delay : rester ~N secondes derrière le live edge (anti-pub).
+    var twitchVodDelaySeconds: Double? = nil
 }
