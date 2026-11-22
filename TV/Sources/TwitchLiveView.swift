@@ -257,7 +257,7 @@ struct TwitchLiveView: View {
     }
 }
 
-private struct TwitchCard: View {
+struct TwitchCard: View {
     @FocusState private var focused: Bool
     let item: Item
     var portrait = false

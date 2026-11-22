@@ -84,6 +84,47 @@ public actor TwitchService {
         return Array(page.data.filter(\.isLive).prefix(limit))
     }
 
+    /// Recherche chaînes Helix, enrichit les lives via `/helix/streams` (viewer count / thumb).
+    /// Sans compte lié : tableau vide (Helix user token requis ici).
+    public func search(query: String, limit: Int = 20, liveOnly: Bool = false) async throws -> [TwitchStreamDTO] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, isLinked, !needsReauthentication else { return [] }
+        let capped = min(max(limit, 1), 40)
+        let page = try await makeHelix().searchChannels(
+            query: trimmed,
+            first: capped,
+            liveOnly: liveOnly
+        )
+        let channels = Array(page.data.prefix(capped))
+        guard !channels.isEmpty else { return [] }
+
+        let liveLogins = channels.filter(\.isLive).map(\.broadcasterLogin)
+        var byLogin: [String: TwitchStreamDTO] = [:]
+        if !liveLogins.isEmpty {
+            // Helix accepte plusieurs `user_login` ; on découpe par paquets de 100.
+            for chunk in stride(from: 0, to: liveLogins.count, by: 100) {
+                let slice = Array(liveLogins[chunk..<min(chunk + 100, liveLogins.count)])
+                let streams = try await makeHelix().getStreams(first: slice.count, userLogins: slice)
+                for stream in streams.data where stream.isLive {
+                    byLogin[stream.userLogin.lowercased()] = stream
+                }
+            }
+        }
+
+        var merged: [TwitchStreamDTO] = []
+        var seen = Set<String>()
+        for channel in channels {
+            let key = channel.broadcasterLogin.lowercased()
+            guard seen.insert(key).inserted else { continue }
+            if let live = byLogin[key] {
+                merged.append(live)
+            } else if !liveOnly {
+                merged.append(channel.asStreamDTO())
+            }
+        }
+        return merged
+    }
+
     public func recommendedLive(limit: Int = 24) async throws -> [TwitchStreamDTO] {
         let capped = min(max(limit, 1), 40)
         let followedLive = try await followingLive(limit: 100)

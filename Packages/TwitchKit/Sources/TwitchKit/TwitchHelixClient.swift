@@ -79,6 +79,24 @@ public struct TwitchHelixClient: Sendable {
         return user
     }
 
+    /// `GET /helix/search/channels` — login / display name (et catégorie si `liveOnly`).
+    public func searchChannels(
+        query: String,
+        first: Int = 20,
+        after: String? = nil,
+        liveOnly: Bool = false
+    ) async throws -> TwitchHelixPage<TwitchSearchChannelDTO> {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return TwitchHelixPage(data: [], cursor: nil) }
+        var items: [URLQueryItem] = [
+            URLQueryItem(name: "query", value: trimmed),
+            URLQueryItem(name: "first", value: String(clamped(first))),
+            URLQueryItem(name: "live_only", value: liveOnly ? "true" : "false"),
+        ]
+        if let after { items.append(URLQueryItem(name: "after", value: after)) }
+        return try await decodePage(path: "/helix/search/channels", query: items)
+    }
+
     private func decodePage<T: Decodable & Sendable>(
         path: String,
         query: [URLQueryItem]

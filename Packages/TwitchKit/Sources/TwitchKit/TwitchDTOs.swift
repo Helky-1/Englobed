@@ -159,6 +159,36 @@ public struct TwitchStreamDTO: Decodable, Sendable, Equatable {
     public let thumbnailURL: String?
     public let isMature: Bool?
 
+    public init(
+        id: String,
+        userID: String,
+        userLogin: String,
+        userName: String,
+        gameID: String? = nil,
+        gameName: String? = nil,
+        type: String? = "live",
+        title: String,
+        viewerCount: Int? = nil,
+        startedAt: String? = nil,
+        language: String? = nil,
+        thumbnailURL: String? = nil,
+        isMature: Bool? = nil
+    ) {
+        self.id = id
+        self.userID = userID
+        self.userLogin = userLogin
+        self.userName = userName
+        self.gameID = gameID
+        self.gameName = gameName
+        self.type = type
+        self.title = title
+        self.viewerCount = viewerCount
+        self.startedAt = startedAt
+        self.language = language
+        self.thumbnailURL = thumbnailURL
+        self.isMature = isMature
+    }
+
     enum CodingKeys: String, CodingKey {
         case id, type, title, language
         case userID = "user_id"
@@ -213,5 +243,70 @@ public struct TwitchFollowedChannelDTO: Decodable, Sendable, Equatable {
         case broadcasterLogin = "broadcaster_login"
         case broadcasterName = "broadcaster_name"
         case followedAt = "followed_at"
+    }
+}
+
+/// Résultat Helix `GET /helix/search/channels`.
+public struct TwitchSearchChannelDTO: Decodable, Sendable, Equatable {
+    public let id: String
+    public let broadcasterLogin: String
+    public let displayName: String
+    public let gameID: String?
+    public let gameName: String?
+    public let title: String?
+    public let thumbnailURL: String?
+    public let isLive: Bool
+    public let broadcasterLanguage: String?
+    public let startedAt: String?
+    public let tags: [String]?
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, tags
+        case broadcasterLogin = "broadcaster_login"
+        case displayName = "display_name"
+        case gameID = "game_id"
+        case gameName = "game_name"
+        case thumbnailURL = "thumbnail_url"
+        case isLive = "is_live"
+        case broadcasterLanguage = "broadcaster_language"
+        case startedAt = "started_at"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        broadcasterLogin = try c.decode(String.self, forKey: .broadcasterLogin)
+        displayName = try c.decode(String.self, forKey: .displayName)
+        let rawGameID = try c.decodeIfPresent(String.self, forKey: .gameID)
+        gameID = rawGameID.flatMap { $0.isEmpty ? nil : $0 }
+        let rawGameName = try c.decodeIfPresent(String.self, forKey: .gameName)
+        gameName = rawGameName.flatMap { $0.isEmpty ? nil : $0 }
+        let rawTitle = try c.decodeIfPresent(String.self, forKey: .title)
+        title = rawTitle.flatMap { $0.isEmpty ? nil : $0 }
+        thumbnailURL = try c.decodeIfPresent(String.self, forKey: .thumbnailURL)
+        isLive = try c.decodeIfPresent(Bool.self, forKey: .isLive) ?? false
+        broadcasterLanguage = try c.decodeIfPresent(String.self, forKey: .broadcasterLanguage)
+        let rawStarted = try c.decodeIfPresent(String.self, forKey: .startedAt)
+        startedAt = rawStarted.flatMap { $0.isEmpty ? nil : $0 }
+        tags = try c.decodeIfPresent([String].self, forKey: .tags)
+    }
+
+    /// Conversion légère pour l’UI / lecture quand `/helix/streams` n’a pas enrichi le hit.
+    public func asStreamDTO() -> TwitchStreamDTO {
+        TwitchStreamDTO(
+            id: id,
+            userID: id,
+            userLogin: broadcasterLogin,
+            userName: displayName,
+            gameID: gameID,
+            gameName: gameName,
+            type: isLive ? "live" : "",
+            title: title ?? displayName,
+            viewerCount: nil,
+            startedAt: startedAt,
+            language: broadcasterLanguage,
+            thumbnailURL: thumbnailURL,
+            isMature: nil
+        )
     }
 }

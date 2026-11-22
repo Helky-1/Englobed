@@ -1,6 +1,7 @@
 import EnglobeDCore
 import StremioKit
 import SwiftUI
+import TwitchKit
 
 /// Destination navigation : fiche titre ou grille catalogue Stremio.
 enum Route: Hashable {
@@ -557,7 +558,7 @@ struct SearchView: View {
     @EnvironmentObject private var session: Session
     @EnvironmentObject private var prefs: Preferences
     @ObservedObject private var reachability = NetworkReachability.shared
-    /// A channel picked from the results, which plays live.
+    /// Chaîne live (Stremio TV / Twitch) choisie dans les résultats.
     @State private var choice: VersionChoice?
     @State private var term = ""
     @State private var results: [Item] = []
@@ -574,82 +575,33 @@ struct SearchView: View {
         ZStack {
             // Measures the room the keyboard leaves, from a view that keeps to it.
             Color.clear
-                .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.leading } action: { leadingInset = $0 }
-            grid(in: sideKeyboard ? .trailing : .horizontal)
+                .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.leading } action: { newValue in
+                    if leadingInset != newValue { leadingInset = newValue }
+                }
+            SearchResultsGrid(
+                edges: sideKeyboard ? .trailing : .horizontal,
+                results: results,
+                combineSearch: prefs.combineSearch,
+                searching: searching,
+                term: term,
+                isOffline: !reachability.isOnline,
+                searchError: searchError,
+                onPlayLive: { item in
+                    choice = VersionChoice(item: item, startMs: nil, mode: .straight)
+                },
+                onRetry: { Task { await search() } }
+            )
         }
-        .searchable(text: $term, prompt: L("Movies and shows"))
+        .searchable(text: $term, prompt: L("Movies, shows and channels"))
         .focusScope(searchScope)
         .playFlow($choice)
         .task(id: term) { await search() }
     }
 
-    private func grid(in edges: Edge.Set) -> some View {
-        ScrollView {
-            // Live TV channels the search finds (server v2.38), which play rather than open a page.
-            let channels = results.filter(\.isChannel)
-            if !channels.isEmpty {
-                VStack(alignment: .leading, spacing: Theme.px(8)) {
-                    Text(L("Channels")).font(Theme.font(Theme.xl, .semibold)).pagePadding()
-                    ScrollView(.horizontal) {
-                        LazyHStack(alignment: .top, spacing: Theme.px(16)) {
-                            ForEach(channels) { channel in
-                                ChannelCard(channel: channel, airing: nil) {
-                                    RecentChannels.note(channel.id)
-                                    choice = VersionChoice(item: channel, startMs: nil, mode: .straight)
-                                }
-                            }
-                        }
-                        .pagePadding()
-                        .padding(.vertical, Theme.px(8))
-                    }
-                    .scrollClipDisabled()
-                }
-                .focusSection()
-            }
-            if prefs.combineSearch {
-                PosterGrid(items: results.filter { !$0.isChannel }, fitting: true)
-            } else {
-                // A section each, as the web app's search shows them unless they're combined.
-                let movies = results.filter { $0.type == "Movie" }
-                let shows = results.filter(\.isSeries)
-                VStack(alignment: .leading, spacing: Theme.px(8)) {
-                    if !movies.isEmpty {
-                        Text(L("Movies")).font(Theme.font(Theme.xl, .semibold)).pagePadding()
-                        PosterGrid(items: movies, fitting: true)
-                    }
-                    if !shows.isEmpty {
-                        Text(L("Shows")).font(Theme.font(Theme.xl, .semibold)).pagePadding()
-                        PosterGrid(items: shows, fitting: true)
-                    }
-                }
-            }
-            if searching && results.isEmpty {
-                ContentSkeletonGrid(count: 12, style: .poster)
-            } else if !searching && term.count >= 2 && results.isEmpty {
-                ContentStateView(
-                    phase: ScreenContentState.phase(
-                        isOffline: !reachability.isOnline,
-                        hasContent: false,
-                        isLoading: false,
-                        error: searchError
-                    ),
-                    errorMessage: searchError,
-                    emptyMessage: L("No results for “%@”.", "\(term)"),
-                    onRetry: { Task { await search() } }
-                ) { EmptyView() }
-            }
-        }
-        // Edge to edge across, but under the full keyboard, which takes the top of the screen:
-        // ignoring that inset or drawing past the scroll view put results behind it. The grid
-        // keyboard takes the left instead, so then only the right is ignored.
-        .ignoresSafeArea(edges: edges)
-        .focusSection()
-    }
-
     private func search() async {
         let query = term
         guard query.count >= 2 else {
-            results = []
+            if !results.isEmpty { results = [] }
             searchError = nil
             return
         }
@@ -664,14 +616,157 @@ struct SearchView: View {
             await session.refreshAddons()
         }
         guard !Task.isCancelled, term == query else { return }
-        let metas = await LiveCatalogService().search(query: query, addons: session.services.installed)
+
+        async let stremioTask = session.services.catalogs.search(
+            query: query,
+            addons: session.services.installed
+        )
+        async let twitchTask = Self.twitchSearch(query: query)
+
+        let metas = await stremioTask
+        let twitchItems = await twitchTask
         guard !Task.isCancelled, term == query else { return }
-        results = StremioLibraryBridge.decorate(
-            metas.map { $0.asItem() },
+
+        // IPTV volontairement exclu : pas d’appel IPTVStore / catalogue M3U.
+        let stremioItems = StremioLibraryBridge.decorate(
+            metas.map { $0.asItem() }.filter { !$0.isChannel },
             using: session.services.library
         )
+        let merged = stremioItems + twitchItems
+        if results != merged { results = merged }
         if results.isEmpty && !reachability.isOnline {
             searchError = L("You're offline. Check the network and try again.")
+        }
+    }
+
+    /// Helix search si compte lié ; sinon [] (ne bloque pas la recherche addons).
+    private static func twitchSearch(query: String) async -> [Item] {
+        do {
+            let streams = try await TwitchService.shared.search(query: query, limit: 20, liveOnly: false)
+            return streams.map(TwitchItemBridge.streamItem)
+        } catch {
+            return []
+        }
+    }
+}
+
+/// Grille résultats : partition live / Twitch / catalogue une seule fois (frontière d’invalidation).
+private struct SearchResultsGrid: View {
+    let edges: Edge.Set
+    let results: [Item]
+    let combineSearch: Bool
+    let searching: Bool
+    let term: String
+    let isOffline: Bool
+    let searchError: String?
+    let onPlayLive: (Item) -> Void
+    let onRetry: () -> Void
+
+    var body: some View {
+        let live = results.filter(\.isStremioLive)
+        let twitch = results.filter(\.isTwitchStream)
+        let catalog = results.filter { !$0.isStremioLive && !$0.isTwitchStream && !$0.isChannel }
+
+        ScrollView {
+            if !live.isEmpty {
+                SearchLiveRail(items: live, onPlay: onPlayLive)
+            }
+            if !twitch.isEmpty {
+                SearchTwitchRail(items: twitch, onPlay: onPlayLive)
+            }
+            SearchCatalogSection(items: catalog, combineSearch: combineSearch)
+            if searching && results.isEmpty {
+                ContentSkeletonGrid(count: 12, style: .poster)
+            } else if !searching && term.count >= 2 && results.isEmpty {
+                ContentStateView(
+                    phase: ScreenContentState.phase(
+                        isOffline: isOffline,
+                        hasContent: false,
+                        isLoading: false,
+                        error: searchError
+                    ),
+                    errorMessage: searchError,
+                    emptyMessage: L("No results for “%@”.", "\(term)"),
+                    onRetry: onRetry
+                ) { EmptyView() }
+            }
+        }
+        // Edge to edge across, but under the full keyboard, which takes the top of the screen:
+        // ignoring that inset or drawing past the scroll view put results behind it. The grid
+        // keyboard takes the left instead, so then only the right is ignored.
+        .ignoresSafeArea(edges: edges)
+        .focusSection()
+    }
+}
+
+private struct SearchLiveRail: View {
+    let items: [Item]
+    let onPlay: (Item) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.px(8)) {
+            Text(L("Channels")).font(Theme.font(Theme.xl, .semibold)).pagePadding()
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: Theme.px(16)) {
+                    ForEach(items) { channel in
+                        ChannelCard(channel: channel, airing: nil) { onPlay(channel) }
+                    }
+                }
+                .pagePadding()
+                .padding(.vertical, Theme.px(8))
+            }
+            .scrollClipDisabled()
+        }
+        .focusSection()
+    }
+}
+
+private struct SearchTwitchRail: View {
+    let items: [Item]
+    let onPlay: (Item) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.px(8)) {
+            Text(L("Twitch")).font(Theme.font(Theme.xl, .semibold)).pagePadding()
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: Theme.px(16)) {
+                    ForEach(items) { item in
+                        TwitchCard(item: item) { onPlay(item) }
+                    }
+                }
+                .pagePadding()
+                .padding(.vertical, Theme.px(8))
+            }
+            .scrollClipDisabled()
+        }
+        .focusSection()
+    }
+}
+
+private struct SearchCatalogSection: View {
+    let items: [Item]
+    let combineSearch: Bool
+
+    var body: some View {
+        if combineSearch {
+            PosterGrid(items: items, fitting: true)
+        } else {
+            let movies = items.filter { $0.type == "Movie" }
+            let shows = items.filter(\.isSeries)
+            let other = items.filter { $0.type != "Movie" && !$0.isSeries }
+            VStack(alignment: .leading, spacing: Theme.px(8)) {
+                if !movies.isEmpty {
+                    Text(L("Movies")).font(Theme.font(Theme.xl, .semibold)).pagePadding()
+                    PosterGrid(items: movies, fitting: true)
+                }
+                if !shows.isEmpty {
+                    Text(L("Shows")).font(Theme.font(Theme.xl, .semibold)).pagePadding()
+                    PosterGrid(items: shows, fitting: true)
+                }
+                if !other.isEmpty {
+                    PosterGrid(items: other, fitting: true)
+                }
+            }
         }
     }
 }
