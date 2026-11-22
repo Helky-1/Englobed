@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Enrichissement d’affichage FR via TMDB (annexe C). Les ids Stremio restent la référence.
 public struct TMDBDisplay: Hashable, Sendable, Codable {

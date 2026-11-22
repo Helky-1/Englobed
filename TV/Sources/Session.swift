@@ -36,6 +36,8 @@ final class Session: ObservableObject {
             userEmail = defaults.string(forKey: Keys.email)
             userName = userEmail
             stage = .signedIn
+            // Cold start Accueil : manifests disque avant le refresh réseau (TVApp.task).
+            host.hydrateCachedAddons()
         }
     }
 

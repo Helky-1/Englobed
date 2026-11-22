@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Memory + optional disk cache for catalog JSON pages (Home / Discover).
 /// Soft TTL serves fresh; past soft TTL still serves stale (SWR) while a refresh runs.
@@ -97,12 +100,20 @@ private final class CatalogPageCache: @unchecked Sendable {
 }
 
 public struct LiveCatalogService: CatalogService, Sendable {
+    public static let homeFetchConcurrency = 6
+
     private let session: URLSession
     private let timeout: TimeInterval
+    private let homeConcurrency: Int
 
-    public init(session: URLSession = .shared, timeout: TimeInterval = 20) {
+    public init(
+        session: URLSession = .shared,
+        timeout: TimeInterval = 20,
+        homeConcurrency: Int = LiveCatalogService.homeFetchConcurrency
+    ) {
         self.session = session
         self.timeout = timeout
+        self.homeConcurrency = max(1, homeConcurrency)
     }
 
     public func clearCache() {
@@ -120,35 +131,48 @@ public struct LiveCatalogService: CatalogService, Sendable {
     public func homeRowsStream(addons: [InstalledAddon]) -> AsyncStream<(order: Int, row: CatalogRow)> {
         AsyncStream { continuation in
             let task = Task {
+                struct Job: Sendable {
+                    let order: Int
+                    let addon: InstalledAddon
+                    let catalog: AddonCatalog
+                }
+                var jobs: [Job] = []
+                var order = 0
+                for addon in addons {
+                    let catalogs = (addon.manifest.catalogs ?? []).filter { catalog in
+                        catalog.isHomeEligible && catalog.type.caseInsensitiveCompare("tv") != .orderedSame
+                    }
+                    for catalog in catalogs {
+                        jobs.append(Job(order: order, addon: addon, catalog: catalog))
+                        order += 1
+                    }
+                }
+
+                let limit = self.homeConcurrency
                 await withTaskGroup(of: (Int, CatalogRow?).self) { group in
-                    var order = 0
-                    for addon in addons {
-                        let catalogs = (addon.manifest.catalogs ?? []).filter { catalog in
-                            catalog.isHomeEligible && catalog.type.caseInsensitiveCompare("tv") != .orderedSame
-                        }
-                        for catalog in catalogs {
-                            let captured = order
-                            order += 1
-                            group.addTask {
-                                let metas = await self.fetchCatalog(addon: addon, catalog: catalog, search: nil, skip: nil)
-                                guard !metas.isEmpty else { return (captured, nil) }
-                                let title = catalog.name ?? catalog.id
-                                let row = CatalogRow(
-                                    id: "\(addon.id):\(catalog.catalogKey)",
-                                    title: title,
-                                    addonName: addon.manifest.name,
-                                    baseURL: addon.baseURL,
-                                    catalogType: catalog.type,
-                                    catalogID: catalog.id,
-                                    metas: metas
-                                )
-                                return (captured, row)
-                            }
+                    var next = 0
+                    var running = 0
+                    while running < limit, next < jobs.count {
+                        let job = jobs[next]
+                        next += 1
+                        running += 1
+                        group.addTask {
+                            await self.fetchHomeRow(order: job.order, addon: job.addon, catalog: job.catalog)
                         }
                     }
-                    for await (index, row) in group {
+                    while running > 0 {
+                        let (index, row) = await group.next()!
+                        running -= 1
                         if let row {
                             continuation.yield((index, row))
+                        }
+                        if next < jobs.count {
+                            let job = jobs[next]
+                            next += 1
+                            running += 1
+                            group.addTask {
+                                await self.fetchHomeRow(order: job.order, addon: job.addon, catalog: job.catalog)
+                            }
                         }
                     }
                 }
@@ -156,6 +180,22 @@ public struct LiveCatalogService: CatalogService, Sendable {
             }
             continuation.onTermination = { _ in task.cancel() }
         }
+    }
+
+    private func fetchHomeRow(order: Int, addon: InstalledAddon, catalog: AddonCatalog) async -> (Int, CatalogRow?) {
+        let metas = await fetchCatalog(addon: addon, catalog: catalog, search: nil, skip: nil)
+        guard !metas.isEmpty else { return (order, nil) }
+        let title = catalog.name ?? catalog.id
+        let row = CatalogRow(
+            id: "\(addon.id):\(catalog.catalogKey)",
+            title: title,
+            addonName: addon.manifest.name,
+            baseURL: addon.baseURL,
+            catalogType: catalog.type,
+            catalogID: catalog.id,
+            metas: metas
+        )
+        return (order, row)
     }
 
     public func catalogPage(

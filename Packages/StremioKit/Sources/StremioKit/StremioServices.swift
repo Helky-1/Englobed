@@ -12,6 +12,12 @@ public protocol AddonRepository: Sendable {
     /// Refresh installed addons for the account; returns normalized, deduped entries with manifests.
     func refreshAddons(authKey: String) async throws -> [InstalledAddon]
     func cachedAddons() -> [InstalledAddon]
+    /// Restaure la dernière collection + manifests disque sans réseau (peut être vide).
+    func hydrateCachedAddons() -> [InstalledAddon]
+}
+
+public extension AddonRepository {
+    func hydrateCachedAddons() -> [InstalledAddon] { [] }
 }
 
 public struct InstalledAddon: Hashable, Sendable, Identifiable {

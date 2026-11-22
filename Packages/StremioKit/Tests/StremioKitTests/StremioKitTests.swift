@@ -251,3 +251,75 @@ private func fixture(_ name: String) throws -> Data {
     let iso = try JSONDecoder().decode(Box.self, from: Data("{\"d\":\"2024-06-15T18:30:00Z\"}".utf8))
     #expect(Calendar.current.component(.year, from: iso.d.date) == 2024)
 }
+
+@Test func hydrateCachedAddonsFromDiskWithoutNetwork() throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent("englobed-hydrate-\(UUID().uuidString)", isDirectory: true)
+    let manifests = root.appendingPathComponent("manifests", isDirectory: true)
+    try FileManager.default.createDirectory(at: manifests, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+
+    let base = "https://addon.example"
+    let transport = "https://addon.example/manifest.json"
+    let collection: [[String: String]] = [["transport": transport, "base": base]]
+    let collectionData = try JSONSerialization.data(withJSONObject: collection)
+    try collectionData.write(to: root.appendingPathComponent("addon-collection.json"), options: .atomic)
+
+    let manifestData = try fixture("manifest_mixed_resources")
+    let fileName = Data(base.utf8).base64EncodedString()
+        .replacingOccurrences(of: "/", with: "_")
+        .replacingOccurrences(of: "+", with: "-") + ".json"
+    try manifestData.write(to: manifests.appendingPathComponent(fileName), options: .atomic)
+
+    let empty = LiveAddonRepository(cacheDirectory: root.appendingPathComponent("missing"))
+    #expect(empty.hydrateCachedAddons().isEmpty)
+
+    let repo = LiveAddonRepository(cacheDirectory: root)
+    let hydrated = repo.hydrateCachedAddons()
+    #expect(hydrated.count == 1)
+    #expect(hydrated[0].manifest.id == "com.example.addon")
+    #expect(hydrated[0].baseURL == base)
+    #expect(repo.cachedAddons().count == 1)
+}
+
+@Test func dedupeAddonCollectionBases() {
+    let entries = [
+        AddonCollectionEntry(transportUrl: "https://a.example/manifest.json"),
+        AddonCollectionEntry(transportUrl: "https://a.example/manifest.json/"),
+        AddonCollectionEntry(transportUrl: "https://b.example/manifest.json"),
+    ]
+    let bases = LiveAddonRepository.dedupeBases(entries)
+    #expect(bases.count == 2)
+    #expect(bases.map(\.base).contains("https://a.example"))
+    #expect(bases.map(\.base).contains("https://b.example"))
+}
+
+@Test func homeRowsStreamSkipsIneligibleAndHonorsConcurrencyCap() async {
+    #expect(LiveCatalogService.homeFetchConcurrency == 6)
+    #expect(LiveAddonRepository.manifestFetchConcurrency == 6)
+
+    let searchOnly = AddonManifest(
+        id: "com.example.search",
+        name: "SearchOnly",
+        version: "1.0.0",
+        catalogs: [
+            AddonCatalog(
+                type: "movie",
+                id: "search",
+                name: "Search",
+                extra: [AddonExtra(name: "search", isRequired: true)]
+            ),
+            AddonCatalog(type: "tv", id: "live", name: "Live"),
+        ]
+    )
+    let addon = InstalledAddon(
+        transportURL: "https://addon.example/manifest.json",
+        baseURL: "https://addon.example",
+        manifest: searchOnly
+    )
+    let service = LiveCatalogService(homeConcurrency: 2)
+    var yielded = 0
+    for await _ in service.homeRowsStream(addons: [addon]) {
+        yielded += 1
+    }
+    #expect(yielded == 0)
+}

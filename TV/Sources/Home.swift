@@ -219,6 +219,8 @@ struct HomeView: View {
         // Keep the previous screen while refreshing; squelettes seulement si vide (pas de spinner plein écran).
         if !hasContent { home.loading = true }
 
+        // Hydrate disque (Session.init) remplit souvent `installed` : on ne bloque plus le cold start.
+        // Filet si vraiment vide ; coalesce côté StremioServicesHost si TVApp refresh déjà en cours.
         if session.services.installed.isEmpty {
             await session.refreshAddons()
         }
@@ -232,12 +234,13 @@ struct HomeView: View {
 
         guard !addons.isEmpty else {
             home.error = session.services.addonsError ?? L("Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez.")
+            // tvOS focus : ne jamais blanker les rangées déjà à l’écran pendant un refresh.
             if !hasContent { home.libraries = [] }
             home.loading = false
             return
         }
 
-        // Catalogues en parallèle avec la bibliothèque ; rangées affichées dès qu’elles arrivent.
+        // Catalogues concurrence bornée (StremioKit) ; yield → sameRows (évite churn Focus / republish).
         let catalogsTask = Task { @MainActor in
             var pending: [(order: Int, row: HomeRow)] = []
             for await (order, row) in session.services.catalogs.homeRowsStream(addons: addons) {

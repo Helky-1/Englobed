@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 public struct LiveStreamService: StreamService, Sendable {
     private let session: URLSession

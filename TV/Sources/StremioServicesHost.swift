@@ -22,6 +22,9 @@ final class StremioServicesHost: ObservableObject {
     @Published private(set) var addonsLoading = false
     @Published private(set) var addonsError: String?
 
+    /// Une seule refresh in-flight (TVApp ∥ Home / Settings partagent la même Task).
+    private var inFlightRefresh: Task<Void, Never>?
+
     init(
         auth: any StremioAuthService = LiveStremioAuthService(),
         http: StremioHTTPClient = StremioHTTPClient(),
@@ -38,7 +41,30 @@ final class StremioServicesHost: ObservableObject {
         self.tmdb = LiveTMDBService(tokenProvider: { TMDBKeychain.token })
     }
 
+    /// Restaure collection + manifests disque pour débloquer l’Accueil avant le réseau.
+    func hydrateCachedAddons() {
+        let cached = addons.hydrateCachedAddons()
+        guard !cached.isEmpty else { return }
+        adopt(cached)
+        AppLog.info("addons", "hydrated \(allAddons.count) addon(s) from disk, \(installed.count) active")
+    }
+
     func refreshAddons(authKey: String) async {
+        if let existing = inFlightRefresh {
+            await existing.value
+            return
+        }
+        let task = Task { @MainActor in
+            await self.performRefreshAddons(authKey: authKey)
+        }
+        inFlightRefresh = task
+        await task.value
+        if inFlightRefresh == task {
+            inFlightRefresh = nil
+        }
+    }
+
+    private func performRefreshAddons(authKey: String) async {
         addonsLoading = true
         addonsError = nil
         defer { addonsLoading = false }
