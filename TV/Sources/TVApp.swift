@@ -29,11 +29,12 @@ struct EnglobeDTVApp: App {
             .id(prefs.themeKey)
             .environment(\.locale, AppLanguage.locale)
             .environment(\.layoutDirection, AppLanguage.rightToLeft ? .rightToLeft : .leftToRight)
+            // cardChrome lit prefs/wash via @EnvironmentObject → doit être *sous* les injections.
+            .cardChromeEnvironment()
             .environmentObject(session)
             .environmentObject(prefs)
             .environmentObject(wash)
             .environmentObject(homeStore)
-            .cardChromeEnvironment()
             .preferredColorScheme(.dark)
             .task { prefs.loadLocal() }
             .onOpenURL { DeepLink.open($0) }
