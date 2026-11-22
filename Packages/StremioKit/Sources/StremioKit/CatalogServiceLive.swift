@@ -139,9 +139,7 @@ public struct LiveCatalogService: CatalogService, Sendable {
                 var jobs: [Job] = []
                 var order = 0
                 for addon in addons {
-                    let catalogs = (addon.manifest.catalogs ?? []).filter { catalog in
-                        catalog.isHomeEligible && catalog.type.caseInsensitiveCompare("tv") != .orderedSame
-                    }
+                    let catalogs = (addon.manifest.catalogs ?? []).filter(\.isHomeEligible)
                     for catalog in catalogs {
                         jobs.append(Job(order: order, addon: addon, catalog: catalog))
                         order += 1

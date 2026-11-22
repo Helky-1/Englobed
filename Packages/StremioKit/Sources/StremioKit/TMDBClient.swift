@@ -93,9 +93,16 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
     private let lock = NSLock()
     private var memory: [String: TMDBDisplay] = [:]
     private var episodeMemory: [String: [TMDBEpisodeDisplay]] = [:]
-    private var seasonPosterMemory: [String: [Int: URL]] = [:]
+    /// Posters trouvés + saisons déjà résolues (présentes ou absentes confirmées) — évite de figer un trou réseau.
+    private var seasonPosterMemory: [String: SeasonPosterCache] = [:]
     private var lastErrorMessage: String?
     private let diskDir: URL?
+
+    private struct SeasonPosterCache: Sendable {
+        var urls: [Int: URL]
+        /// Numéros pour lesquels on a fini le lookup (URL trouvée ou absence confirmée côté TMDB).
+        var resolved: Set<Int>
+    }
 
     /// Dernière erreur TMDB (jeton manquant, HTTP, décodage) — pour Réglages / logs.
     public var lastError: String? { lock.withLock { lastErrorMessage } }
@@ -172,7 +179,7 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
                 )
                 let images: ImagesResponse = try await get(
                     path: "/3/tv/\(resolvedID)/images",
-                    query: ["include_image_language": "fr,en,null"],
+                    query: Self.imageLanguageQuery,
                     token: token
                 )
                 // `seasons[].poster_path` (doc TV series details) : sans `language`, sinon souvent null.
@@ -208,7 +215,7 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
                 )
                 let images: ImagesResponse = try await get(
                     path: "/3/movie/\(resolvedID)/images",
-                    query: ["include_image_language": "fr,en,null"],
+                    query: Self.imageLanguageQuery,
                     token: token
                 )
                 let display = TMDBDisplay(
@@ -268,17 +275,25 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
     }
 
     public func seasonPosters(stremioID: String) async -> [Int: URL] {
-        // `seasons[].poster_path` (enrich) + trous via `/tv/{id}/season/{n}/images` (doc TMDB).
-        // Ne pas court-circuiter dès qu’une entrée existe : sinon S3 null → fallback poster série (= « le même »).
-        let cacheKey = "v4:\(stremioID.lowercased())"
-        if let hit = lock.withLock({ seasonPosterMemory[cacheKey] }), !hit.isEmpty { return hit }
+        // `seasons[].poster_path` (enrich) + trous via `/images` (doc) puis `/season/{n}` sans language.
+        // Cache : URLs + saisons résolues — un échec réseau ne fige pas un trou pour toute la session.
+        let cacheKey = "v5:\(stremioID.lowercased())"
+        let cached = lock.withLock { seasonPosterMemory[cacheKey] }
         guard let display = await enrich(stremioID: stremioID, type: "series"),
               let tmdbID = display.tmdbID
-        else { return [:] }
+        else { return cached?.urls ?? [:] }
 
-        var map = display.seasonPosterURLs ?? [:]
+        var map = cached?.urls ?? [:]
+        for (number, url) in display.seasonPosterURLs ?? [:] {
+            if map[number] == nil { map[number] = url }
+        }
+        var resolved = cached?.resolved ?? Set(map.keys)
+        resolved.formUnion(map.keys)
+
         guard let token = tokenProvider(), !token.isEmpty else {
-            if !map.isEmpty { lock.withLock { seasonPosterMemory[cacheKey] = map } }
+            if !map.isEmpty {
+                lock.withLock { seasonPosterMemory[cacheKey] = SeasonPosterCache(urls: map, resolved: resolved) }
+            }
             return map
         }
 
@@ -290,41 +305,65 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
             )
             for (number, url) in Self.seasonPosterMap(from: detail.seasons) {
                 if map[number] == nil { map[number] = url }
+                resolved.insert(number)
             }
-            let missing = Self.missingSeasonNumbers(
-                seasonNumbers: (detail.seasons ?? []).compactMap(\.season_number),
-                present: Set(map.keys)
+            let seasonNumbers = (detail.seasons ?? []).compactMap(\.season_number)
+            // Trous : pas d’URL et pas encore confirmés absents (échec réseau → retry).
+            let toFetch = Self.missingSeasonNumbers(
+                seasonNumbers: seasonNumbers.filter { map[$0] == nil },
+                present: resolved
             )
-            if !missing.isEmpty {
-                await withTaskGroup(of: (Int, URL?).self) { group in
-                    for number in missing {
+            if !toFetch.isEmpty {
+                await withTaskGroup(of: (Int, URL?, Bool).self) { group in
+                    for number in toFetch {
                         group.addTask {
-                            do {
-                                let images: ImagesResponse = try await self.get(
-                                    path: "/3/tv/\(tmdbID)/season/\(number)/images",
-                                    query: ["include_image_language": "fr,en,null"],
-                                    token: token
-                                )
-                                let path = Self.preferredSeasonPosterPath(from: images.posters)
-                                return (number, Self.imageURL(path, size: "w500"))
-                            } catch {
-                                return (number, nil)
-                            }
+                            await self.fetchSeasonPoster(tmdbID: tmdbID, season: number, token: token)
                         }
                     }
-                    for await (number, url) in group {
+                    for await (number, url, ok) in group {
                         if let url { map[number] = url }
+                        if ok { resolved.insert(number) }
                     }
                 }
             }
-            // Ne pas empoisonner le cache avec [:] (échec réseau / jeton) — sinon toute la session retombe sur le poster série.
-            if !map.isEmpty {
-                lock.withLock { seasonPosterMemory[cacheKey] = map }
-            }
+            resolved.formUnion(map.keys)
+            lock.withLock { seasonPosterMemory[cacheKey] = SeasonPosterCache(urls: map, resolved: resolved) }
             return map
         } catch {
             recordError(Self.describe(error))
+            if !map.isEmpty {
+                lock.withLock { seasonPosterMemory[cacheKey] = SeasonPosterCache(urls: map, resolved: resolved) }
+            }
             return map
+        }
+    }
+
+    /// `/season/{n}/images` (language + include_image_language) puis `poster_path` via détails sans language.
+    /// `ok == false` : erreur transport — ne pas marquer résolu (retry plus tard).
+    private func fetchSeasonPoster(tmdbID: Int, season: Int, token: String) async -> (Int, URL?, Bool) {
+        do {
+            let images: ImagesResponse = try await get(
+                path: "/3/tv/\(tmdbID)/season/\(season)/images",
+                query: Self.imageLanguageQuery,
+                token: token
+            )
+            let fromImages = Self.preferredSeasonPosterPath(from: images.posters)
+            if let url = Self.imageURL(fromImages, size: "w500") {
+                return (season, url, true)
+            }
+            // Fallback doc : `poster_path` du détail saison sans `language` (souvent rempli quand /images est vide filtré).
+            let detail: SeasonDetail = try await get(
+                path: "/3/tv/\(tmdbID)/season/\(season)",
+                query: [:],
+                token: token
+            )
+            let path = Self.coalesceSeasonPosterPath(
+                imagesPath: nil,
+                detailPosterPath: detail.poster_path
+            )
+            return (season, Self.imageURL(path, size: "w500"), true)
+        } catch {
+            return (season, nil, false)
         }
     }
 
@@ -339,6 +378,19 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
         guard let diskDir else { return }
         try? FileManager.default.removeItem(at: diskDir)
         try? FileManager.default.createDirectory(at: diskDir, withIntermediateDirectories: true)
+    }
+
+    /// Query doc TMDB images : `language` filtre + `include_image_language` pour fr / en / null.
+    static var imageLanguageQuery: [String: String] {
+        ["language": language, "include_image_language": "fr,en,null"]
+    }
+
+    /// Chemin poster saison : résultat `/images` prioritaire, sinon `poster_path` du détail saison.
+    static func coalesceSeasonPosterPath(imagesPath: String?, detailPosterPath: String?) -> String? {
+        let fromImages = imagesPath?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !fromImages.isEmpty { return fromImages }
+        let fromDetail = detailPosterPath?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return fromDetail.isEmpty ? nil : fromDetail
     }
 
     /// Saisons TMDB sans entrée dans la map courante → candidats `/season/{n}/images`.

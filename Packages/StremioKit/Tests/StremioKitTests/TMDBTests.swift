@@ -96,6 +96,65 @@ import Testing
     #expect(map[3] == nil)
 }
 
+@Test func tmdbImageLanguageQueryMatchesDocs() {
+    // Doc : language filtre + include_image_language pour fr/en/null (sinon posters saison souvent vides).
+    let q = LiveTMDBService.imageLanguageQuery
+    #expect(q["language"] == "fr-FR")
+    #expect(q["include_image_language"] == "fr,en,null")
+}
+
+@Test func tmdbSeasonPosterMapMobLand247718() {
+    // Fixture site TMDB `/tv/247718` MobLand — S1/S2 poster_path distincts de l’affiche série.
+    // CDN vérifié 200 (2026-11-22) : image.tmdb.org/t/p/w500{path}
+    let seriesPoster = "/5Xc7WpWsgflfgEMoBlf9TmWhfbH.jpg"
+    let map = LiveTMDBService.seasonPosterMap(paths: [
+        (season: 1, posterPath: "/abeH7n5pcuQcwYcTxG6DTZvXLP1.jpg"),
+        (season: 2, posterPath: "/fTlH5NNTXOP96mElp0DaIStRVvK.jpg"),
+        (season: 3, posterPath: nil), // annoncée, 0 épisode
+    ])
+    #expect(map.count == 2)
+    #expect(map[1]?.absoluteString == "https://image.tmdb.org/t/p/w500/abeH7n5pcuQcwYcTxG6DTZvXLP1.jpg")
+    #expect(map[2]?.absoluteString == "https://image.tmdb.org/t/p/w500/fTlH5NNTXOP96mElp0DaIStRVvK.jpg")
+    #expect(map[3] == nil)
+    #expect(map[1]?.absoluteString != map[2]?.absoluteString)
+    #expect(map[1]?.lastPathComponent != "5Xc7WpWsgflfgEMoBlf9TmWhfbH.jpg")
+    #expect(map[2]?.lastPathComponent != "5Xc7WpWsgflfgEMoBlf9TmWhfbH.jpg")
+    #expect(seriesPoster.hasSuffix("5Xc7WpWsgflfgEMoBlf9TmWhfbH.jpg"))
+}
+
+@Test func tmdbPreferredSeasonPosterMobLandEnglishOnly() {
+    // MobLand S1/S2 : posters catalogue quasi tous `en` (pas de fr sur la page images).
+    // Sans `include_image_language=en,null`, un filtre fr-FR seul → posters[].
+    let path = LiveTMDBService.preferredSeasonPosterPath(from: [
+        (path: "/abeH7n5pcuQcwYcTxG6DTZvXLP1.jpg", language: "en", vote: 5.8),
+        (path: "/other-en.jpg", language: "en", vote: 5.1),
+    ])
+    #expect(path == "/abeH7n5pcuQcwYcTxG6DTZvXLP1.jpg")
+}
+
+@Test func tmdbMobLandMissingSeason3NeedsImagesFallback() {
+    // S3 null sur TV details → doit partir sur `/season/3/images` (ou détail saison).
+    let missing = LiveTMDBService.missingSeasonNumbers(
+        seasonNumbers: [1, 2, 3],
+        present: [1, 2]
+    )
+    #expect(missing == [3])
+}
+
+@Test func tmdbCoalesceSeasonPosterPrefersImagesPath() {
+    #expect(
+        LiveTMDBService.coalesceSeasonPosterPath(imagesPath: "/from-images.jpg", detailPosterPath: "/from-detail.jpg")
+            == "/from-images.jpg"
+    )
+    #expect(
+        LiveTMDBService.coalesceSeasonPosterPath(imagesPath: nil, detailPosterPath: "/from-detail.jpg")
+            == "/from-detail.jpg"
+    )
+    #expect(
+        LiveTMDBService.coalesceSeasonPosterPath(imagesPath: "  ", detailPosterPath: nil) == nil
+    )
+}
+
 @Test func tmdbDisplaySeasonPosterURLsSurviveJSONRoundTrip() throws {
     // Cache disque enrich : [Int: URL] doit survivre encode/decode, sinon DetailView retombe sur l’affiche série.
     let original = TMDBDisplay(

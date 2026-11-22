@@ -308,6 +308,7 @@ private func fixture(_ name: String) throws -> Data {
                 name: "Search",
                 extra: [AddonExtra(name: "search", isRequired: true)]
             ),
+            // Eligible (y compris type tv) : sans serveur mock le fetch renvoie vide → pas de yield.
             AddonCatalog(type: "tv", id: "live", name: "Live"),
         ]
     )
