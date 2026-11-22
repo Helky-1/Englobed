@@ -261,12 +261,14 @@ struct HomeView: View {
             let coalesceMs: UInt64 = 180
             defer { flushTask?.cancel() }
 
+            @MainActor
             func applyLibraries(_ rows: [HomeRow]) {
                 guard generation == home.loadGeneration else { return }
                 if !sameRows(rows, home.libraries) { home.libraries = rows }
                 if home.loading { home.loading = false }
             }
 
+            @MainActor
             func schedulePublish(force: Bool) {
                 let sorted = pending.sorted { $0.order < $1.order }.map(\.row)
                 // Premier paint immédiat ; ensuite coalesce pour éviter le churn Focus.
@@ -277,7 +279,7 @@ struct HomeView: View {
                     return
                 }
                 guard flushTask == nil else { return }
-                flushTask = Task {
+                flushTask = Task { @MainActor in
                     try? await Task.sleep(for: .milliseconds(coalesceMs))
                     guard !Task.isCancelled else { return }
                     applyLibraries(pending.sorted { $0.order < $1.order }.map(\.row))
