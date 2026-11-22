@@ -179,6 +179,7 @@ struct TrailingIconLabel: LabelStyle {
 struct PosterLink: View {
     @Environment(\.cardFocusedAction) private var cardFocused
     @Environment(\.cardChrome) private var chrome
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focused: Bool
     let item: Item
     var wide: Bool = false
@@ -222,39 +223,38 @@ struct PosterLink: View {
         return item.userData?.lastPlayedDate != nil
     }
 
+    private var previewAnimation: Animation {
+        Motion.cardPreview(reduceMotion: reduceMotion)
+    }
+
+    /// Insertion douce (scale léger) ; fermeture en fondu seul — pas de bounce.
+    private var previewTransition: AnyTransition {
+        reduceMotion
+            ? .opacity
+            : .asymmetric(
+                insertion: .opacity.combined(with: .scale(scale: 0.97, anchor: .leading)),
+                removal: .opacity
+              )
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(8)) {
             NavigationLink(value: Route.item(item)) {
                 ZStack(alignment: .topTrailing) {
+                    // Poster reste sous la preview pendant le crossfade (pas de trou noir).
+                    RemoteImage(url: imageURL)
+                        .frame(width: size.width, height: size.height)
+                        .opacity(opened ? 0 : 1)
                     if opened {
                         CardPreview(item: item, size: size)
-                    } else {
-                        RemoteImage(url: imageURL)
-                            .frame(width: size.width, height: size.height)
+                            .transition(previewTransition)
                     }
-                    if item.userData?.played == true {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: Theme.px(18)))
-                            .foregroundStyle(.white, Theme.brand500)
-                            .padding(Theme.px(8))
-                    } else if item.isSeries, seriesInProgress {
-                        if let left = item.userData?.unplayedItemCount, left > 0 {
-                            Text(String(left))
-                                .font(Theme.font(Theme.xs, .semibold))
-                                .padding(.horizontal, Theme.px(8))
-                                .padding(.vertical, Theme.px(2))
-                                .background(Capsule().fill(Theme.brand500))
-                                .padding(Theme.px(8))
-                        } else {
-                            Image(systemName: "play.circle.fill")
-                                .font(.system(size: Theme.px(18)))
-                                .foregroundStyle(.white, Theme.brand500)
-                                .padding(Theme.px(8))
-                        }
-                    }
+                    cardBadges
+                        .opacity(opened ? 0 : 1)
+                        .allowsHitTesting(false)
                 }
                 .overlay(alignment: .bottom) {
-                    if let progress = item.userData?.playedPercentage, progress > 0, item.userData?.played != true {
+                    if !opened, let progress = item.userData?.playedPercentage, progress > 0, item.userData?.played != true {
                         PlaybackProgressBar(progress: progress)
                     }
                 }
@@ -266,7 +266,7 @@ struct PosterLink: View {
             .onChange(of: focused) { _, on in
                 if on { cardFocused(item) }
                 if !on {
-                    withAnimation(Motion.ease(Motion.base)) { opened = false }
+                    withAnimation(previewAnimation) { opened = false }
                 }
             }
             // Focus resting on it opens it out, as the web app's TV layout does.
@@ -274,7 +274,7 @@ struct PosterLink: View {
                 guard focused, previewable else { return }
                 try? await Task.sleep(for: CardPreviewTiming.rest)
                 guard !Task.isCancelled, focused, !Motion.thermalRestricted else { return }
-                withAnimation(Motion.ease(Motion.base)) { opened = true }
+                withAnimation(previewAnimation) { opened = true }
             }
             .itemMenu(item)
             // What the web app's Poster text asks for: the title, the year, both or neither.
@@ -295,6 +295,32 @@ struct PosterLink: View {
             }
             .padding(.horizontal, Theme.px(2))
             .frame(width: size.width, alignment: .leading)
+            .opacity(opened ? 0.55 : 1)
+            .animation(previewAnimation, value: opened)
+        }
+    }
+
+    @ViewBuilder
+    private var cardBadges: some View {
+        if item.userData?.played == true {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: Theme.px(18)))
+                .foregroundStyle(.white, Theme.brand500)
+                .padding(Theme.px(8))
+        } else if item.isSeries, seriesInProgress {
+            if let left = item.userData?.unplayedItemCount, left > 0 {
+                Text(String(left))
+                    .font(Theme.font(Theme.xs, .semibold))
+                    .padding(.horizontal, Theme.px(8))
+                    .padding(.vertical, Theme.px(2))
+                    .background(Capsule().fill(Theme.brand500))
+                    .padding(Theme.px(8))
+            } else {
+                Image(systemName: "play.circle.fill")
+                    .font(.system(size: Theme.px(18)))
+                    .foregroundStyle(.white, Theme.brand500)
+                    .padding(Theme.px(8))
+            }
         }
     }
 }

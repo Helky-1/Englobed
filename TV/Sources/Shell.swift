@@ -70,6 +70,7 @@ struct MainView: View {
     @Namespace private var shellScope
     @Environment(\.resetFocus) private var resetFocus
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Briefly true after a rail choice, so focus leaves the rail for the page; and at launch,
     /// so the app opens with the rail shut and focus on Home.
     @State private var railLocked = true
@@ -153,6 +154,8 @@ struct MainView: View {
                     }
                 }
             }
+            // Fondu croisé entre onglets (pages déjà montées) — pas de slide / scale.
+            .animation(Motion.placeCrossfade(reduceMotion: reduceMotion), value: place)
             // One area the focus can move into from the rail, wherever on the page it lands.
             .focusSection()
             // The page is where focus goes when the shell picks it again, rather than the rail.

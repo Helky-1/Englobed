@@ -33,12 +33,15 @@ enum CardPreviewTrailerGate {
 /// then the trailer over all of it once it plays.
 struct CardPreview: View {
     @Environment(\.cardChrome) private var chrome
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let item: Item
     let size: CGSize
 
     @State private var player: AVPlayer?
     @State private var playing = false
     @State private var trailerToken: UInt64 = 0
+    /// Logo / méta : léger fade-in après l’ouverture (désactivé si reduce motion).
+    @State private var metaShown = false
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
@@ -53,20 +56,32 @@ struct CardPreview: View {
                     .font(Theme.font(Theme.xs))
             }
             .padding(Theme.px(12))
+            .opacity(metaShown ? 1 : 0)
+            .offset(y: metaShown || reduceMotion ? 0 : Theme.px(6))
             if let player {
                 TrailerLayer(player: player)
                     .frame(width: size.width, height: size.height)
                     .opacity(playing ? 1 : 0)
-                    .animation(Motion.ease(Motion.slow), value: playing)
+                    .animation(Motion.ease(reduceMotion ? Motion.fast : Motion.slow), value: playing)
             }
         }
         .frame(width: size.width, height: size.height)
+        .onAppear {
+            guard !reduceMotion else {
+                metaShown = true
+                return
+            }
+            withAnimation(Motion.content(reduceMotion: false).delay(0.05)) {
+                metaShown = true
+            }
+        }
         .task(id: item.id) { await startTrailer() }
         .onDisappear {
             CardPreviewTrailerGate.cancel()
             player?.pause()
             player = nil
             playing = false
+            metaShown = false
         }
     }
 

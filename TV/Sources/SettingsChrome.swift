@@ -58,16 +58,31 @@ struct SettingsTabStyle: ButtonStyle {
     let selected: Bool
 
     func makeBody(configuration: Configuration) -> some View {
-        Focused { focused in
-            configuration.label
-                .foregroundStyle(selected || focused ? Color.white : Theme.gray300)
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous)
-                        .fill(Color.white.opacity(focused ? 0.2 : selected ? 0.1 : 0))
-                )
-                .focusLift(.row, radius: Theme.px(8))
-                .opacity(configuration.isPressed ? 0.8 : 1)
-        }
+        SettingsTabLabel(
+            label: configuration.label,
+            isPressed: configuration.isPressed,
+            selected: selected
+        )
+    }
+}
+
+private struct SettingsTabLabel: View {
+    let label: ButtonStyleConfiguration.Label
+    let isPressed: Bool
+    let selected: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isFocused) private var focused
+
+    var body: some View {
+        label
+            .foregroundStyle(selected || focused ? Color.white : Theme.gray300)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous)
+                    .fill(Color.white.opacity(focused ? 0.2 : selected ? 0.1 : 0))
+            )
+            .focusLift(.row, radius: Theme.px(8))
+            .opacity(isPressed ? 0.8 : 1)
+            .animation(Motion.selection(reduceMotion: reduceMotion), value: selected)
     }
 }
 

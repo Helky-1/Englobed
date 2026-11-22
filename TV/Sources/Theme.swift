@@ -105,8 +105,12 @@ enum Motion {
 
     /// Fondu croisé hero / wash (200–300 ms).
     static let hero: TimeInterval = 0.25
+    /// Changement d’onglet / phase contenu (fondu, pas de slide).
+    static let place: TimeInterval = 0.2
     /// Debounce focus → wash pour éviter le scintillement.
     static let heroDebounceMs: UInt64 = 150
+    /// Délai min. avant squelette — évite un flash sur cache chaud.
+    static let skeletonDelayMs: UInt64 = 180
 
     /// Délai stagger pour l’index visible (0…staggerMax-1) ; au-delà = immédiat.
     static func staggerDelay(for index: Int) -> TimeInterval {
@@ -153,6 +157,21 @@ enum Motion {
     /// Hero / wash crossfade ; `nil` si reduce motion (swap immédiat ou fondu minimal).
     static func heroCrossfade(reduceMotion: Bool) -> Animation? {
         reduceMotion ? ease(fast) : ease(hero)
+    }
+
+    /// Onglet shell / phase ContentState — fondu court (encore plus court si reduce motion).
+    static func placeCrossfade(reduceMotion: Bool) -> Animation {
+        ease(reduceMotion ? fast : place)
+    }
+
+    /// Ouverture / fermeture card preview (élargissement 16:9) — ressort, ou fondu court.
+    static func cardPreview(reduceMotion: Bool) -> Animation {
+        reduceMotion ? ease(fast) : contentSpring
+    }
+
+    /// Sélection SoftPill / segments / onglets settings — snappy, pas de bounce.
+    static func selection(reduceMotion: Bool) -> Animation {
+        ease(reduceMotion ? fast : place)
     }
 }
 
@@ -243,6 +262,33 @@ struct RailAppearModifier: ViewModifier {
     }
 }
 
+/// Reveal hero fiche détail (fondu + léger lift) — pas de matchedGeometry (NavigationStack / TV).
+struct HeroRevealModifier: ViewModifier {
+    var delay: TimeInterval = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var appeared = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(appeared ? 1 : 0)
+            .offset(y: appeared || reduceMotion ? 0 : Theme.px(14))
+            .onAppear {
+                guard scenePhase == .active else {
+                    appeared = true
+                    return
+                }
+                if reduceMotion {
+                    appeared = true
+                    return
+                }
+                withAnimation(Motion.content(reduceMotion: false).delay(delay)) {
+                    appeared = true
+                }
+            }
+    }
+}
+
 /// Rebond ponctuel d’icône (favori / vu) — une fois, pas de pulsation.
 struct IconBounceModifier: ViewModifier {
     let trigger: Bool
@@ -267,6 +313,11 @@ extension View {
 
     func railAppear(index: Int) -> some View {
         modifier(RailAppearModifier(index: index))
+    }
+
+    /// Apparition hero (poster / méta / sections) sur la fiche titre.
+    func heroReveal(delay: TimeInterval = 0) -> some View {
+        modifier(HeroRevealModifier(delay: delay))
     }
 
     func iconBounce(trigger: Bool) -> some View {
@@ -342,21 +393,40 @@ struct SecondaryPillStyle: ButtonStyle {
     }
 }
 
-/// A gray pill for secondary actions (disconnect, clear, cancel).
+/// A gray pill for secondary actions (disconnect, clear, cancel) — et filtres sélectionnables.
 struct SoftPillStyle: ButtonStyle {
     var selected = false
 
     func makeBody(configuration: Configuration) -> some View {
-        Focused { focused in
-            configuration.label
-                .font(Theme.font(15, .medium))
-                .foregroundStyle(selected || focused ? .white : Theme.gray200)
-                .padding(.horizontal, Theme.px(13))
-                .frame(height: Theme.px(32))
-                .background(Capsule().fill(selected ? Color.white.opacity(0.18) : Theme.gray800))
-                .focusLift(.button)
-                .opacity(configuration.isPressed ? 0.8 : 1)
-        }
+        SoftPillLabel(
+            label: configuration.label,
+            isPressed: configuration.isPressed,
+            selected: selected
+        )
+    }
+}
+
+private struct SoftPillLabel: View {
+    let label: ButtonStyleConfiguration.Label
+    let isPressed: Bool
+    let selected: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isFocused) private var focused
+
+    var body: some View {
+        label
+            .font(Theme.font(15, .medium))
+            .foregroundStyle(selected || focused ? Color.white : Theme.gray200)
+            .padding(.horizontal, Theme.px(13))
+            .frame(height: Theme.px(32))
+            .background(Capsule().fill(selected ? Color.white.opacity(0.18) : Theme.gray800))
+            .overlay {
+                Capsule()
+                    .strokeBorder(Color.white.opacity(selected ? 0.28 : 0), lineWidth: Theme.px(1))
+            }
+            .focusLift(.button)
+            .opacity(isPressed ? 0.8 : 1)
+            .animation(Motion.selection(reduceMotion: reduceMotion), value: selected)
     }
 }
 
@@ -365,16 +435,37 @@ struct CircleIconStyle: ButtonStyle {
     var active = false
 
     func makeBody(configuration: Configuration) -> some View {
-        Focused { focused in
-            configuration.label
-                .font(.system(size: Theme.px(18), weight: .medium))
-                .foregroundStyle(.white)
-                .frame(width: Theme.px(40), height: Theme.px(40))
-                .background(Circle().fill(active ? Color.white.opacity(0.18) : (focused ? Color.white.opacity(0.12) : Color.white.opacity(0.06))))
-                .overlay(Circle().stroke(Theme.gray700, lineWidth: Theme.px(1)))
-                .focusLift(.button)
-                .opacity(configuration.isPressed ? 0.8 : 1)
-        }
+        CircleIconLabel(
+            label: configuration.label,
+            isPressed: configuration.isPressed,
+            active: active
+        )
+    }
+}
+
+private struct CircleIconLabel: View {
+    let label: ButtonStyleConfiguration.Label
+    let isPressed: Bool
+    let active: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isFocused) private var focused
+
+    var body: some View {
+        label
+            .font(.system(size: Theme.px(18), weight: .medium))
+            .foregroundStyle(.white)
+            .frame(width: Theme.px(40), height: Theme.px(40))
+            .background(
+                Circle().fill(
+                    active
+                        ? Color.white.opacity(0.18)
+                        : (focused ? Color.white.opacity(0.12) : Color.white.opacity(0.06))
+                )
+            )
+            .overlay(Circle().stroke(Theme.gray700, lineWidth: Theme.px(1)))
+            .focusLift(.button)
+            .opacity(isPressed ? 0.8 : 1)
+            .animation(Motion.selection(reduceMotion: reduceMotion), value: active)
     }
 }
 

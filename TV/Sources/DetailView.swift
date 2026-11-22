@@ -9,6 +9,7 @@ import SwiftUI
 struct DetailView: View {
     @EnvironmentObject private var session: Session
     @EnvironmentObject private var prefs: Preferences
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let item: Item
     /// The trailer playing, or being found.
     @State private var trailer: PlayRequest?
@@ -48,17 +49,21 @@ struct DetailView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
+            // Backdrop immédiat depuis `item` (continuité ArtWash carte → fiche).
             ItemBackdrop(item: shown, overArtwork: prefs.flag("artBackground", false))
-            if detailPhase == .loading {
+            switch detailPhase {
+            case .loading:
                 ContentSkeletonGrid(count: 4, style: .wide)
                     .padding(.top, Theme.px(187))
-            } else if detailPhase == .error || detailPhase == .offline {
+                    .transition(.opacity)
+            case .error, .offline:
                 ContentStateView(
                     phase: detailPhase,
                     errorMessage: loadError ?? L("This title couldn't be found."),
                     onRetry: { Task { await load(forcePull: true) } }
                 ) { EmptyView() }
-            } else {
+                    .transition(.opacity)
+            case .content, .empty:
                 ScrollViewReader { page in
                     ScrollView {
                         VStack(alignment: .leading, spacing: Theme.px(48)) {
@@ -66,10 +71,13 @@ struct DetailView: View {
                             if shown.isSeries {
                                 seasonsSection
                                     .id("seasons")
+                                    .heroReveal(delay: reduceMotion ? 0 : 0.08)
                             }
                             castSection
+                                .heroReveal(delay: reduceMotion ? 0 : 0.12)
                             if !similar.isEmpty {
                                 ItemRow(row: HomeRow(id: "similar", title: L("More like this"), items: similar))
+                                    .heroReveal(delay: reduceMotion ? 0 : 0.16)
                             }
                         }
                         // 26% down a 720-line screen.
@@ -82,8 +90,10 @@ struct DetailView: View {
                         page.scrollTo("seasons", anchor: .top)
                     }
                 }
+                .transition(.opacity)
             }
         }
+        .animation(Motion.placeCrossfade(reduceMotion: reduceMotion), value: detailPhase)
         .focusScope(detailScope)
         // Soft pull : cache library local d’abord ; pas de force cloud à chaque push Navigation.
         .task(id: item.id) { await load(forcePull: false) }
@@ -123,6 +133,7 @@ struct DetailView: View {
                 .clipShape(RoundedRectangle(cornerRadius: Theme.px(12), style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: Theme.px(12), style: .continuous).stroke(.white.opacity(0.1), lineWidth: Theme.px(1)))
                 .shadow(color: .black.opacity(0.6), radius: Theme.px(24), y: Theme.px(12))
+                .heroReveal(delay: 0)
             VStack(alignment: .leading, spacing: Theme.px(16)) {
                 TitleLogo(item: shown, maxHeight: Theme.px(128), maxWidth: Theme.px(416), titleSize: 48)
                 if let tagline = shown.taglines?.first, !tagline.isEmpty {
@@ -151,6 +162,7 @@ struct DetailView: View {
                 actions
             }
             .frame(maxWidth: Theme.px(768), alignment: .leading)
+            .heroReveal(delay: reduceMotion ? 0 : 0.05)
         }
         .pagePadding()
     }
@@ -259,7 +271,10 @@ struct DetailView: View {
             EpisodeRail(episodes: episodes, pendingFocus: $pendingEpisodeFocus) { episode in
                 choice = VersionChoice(item: episode, startMs: episode.resumeMs)
             }
+            .id(season?.id ?? "episodes")
+            .transition(.opacity)
         }
+        .animation(Motion.placeCrossfade(reduceMotion: reduceMotion), value: season?.id)
     }
 
     private func seasonPicker(_ candidate: Item) -> some View {
@@ -287,6 +302,7 @@ struct DetailView: View {
                             )
                     )
                     .opacity(selected ? 1 : 0.72)
+                    .animation(Motion.ease(Motion.fast), value: selected)
             }
             .buttonStyle(CardStyle(radius: Theme.px(10)))
             .id(url?.absoluteString ?? candidate.id)
@@ -296,6 +312,7 @@ struct DetailView: View {
                 .foregroundStyle(selected ? Color.white : Theme.gray200)
                 .lineLimit(1)
                 .frame(width: Self.seasonPosterSize.width)
+                .animation(Motion.ease(Motion.fast), value: selected)
         }
     }
 

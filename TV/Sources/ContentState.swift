@@ -34,25 +34,40 @@ struct ContentStateView<Content: View>: View {
     var skeletonStyle: ContentSkeletonStyle = .poster
     @ViewBuilder var content: () -> Content
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var scope
     @FocusState private var retryFocused: Bool
+    /// Squelette différé : pas de flash si le contenu arrive vite (cache chaud).
+    @State private var skeletonVisible = false
 
     var body: some View {
-        Group {
+        ZStack {
             switch phase {
             case .content:
                 content()
+                    .transition(.opacity)
             case .loading:
-                ContentSkeletonGrid(count: skeletonCount, style: skeletonStyle)
+                if skeletonVisible {
+                    ContentSkeletonGrid(count: skeletonCount, style: skeletonStyle)
+                        .transition(.opacity)
+                }
             case .empty:
                 statusMessage(emptyMessage, showRetry: false)
+                    .transition(.opacity)
             case .error:
                 statusMessage(errorMessage ?? L("Something went wrong."), showRetry: true)
+                    .transition(.opacity)
             case .offline:
                 statusMessage(offlineMessage, showRetry: true)
+                    .transition(.opacity)
             }
         }
+        .animation(Motion.placeCrossfade(reduceMotion: reduceMotion), value: phase)
+        .animation(Motion.ease(Motion.fast), value: skeletonVisible)
         .focusScope(scope)
+        .task(id: phase) {
+            await updateSkeletonVisibility()
+        }
         .onChange(of: phase) { _, new in
             if new == .error || new == .offline {
                 retryFocused = true
@@ -63,6 +78,22 @@ struct ContentStateView<Content: View>: View {
                 retryFocused = true
             }
         }
+    }
+
+    @MainActor
+    private func updateSkeletonVisibility() async {
+        guard phase == .loading else {
+            skeletonVisible = false
+            return
+        }
+        if reduceMotion {
+            skeletonVisible = true
+            return
+        }
+        skeletonVisible = false
+        try? await Task.sleep(for: .milliseconds(Motion.skeletonDelayMs))
+        guard !Task.isCancelled, phase == .loading else { return }
+        skeletonVisible = true
     }
 
     @ViewBuilder

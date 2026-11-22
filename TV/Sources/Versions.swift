@@ -380,6 +380,7 @@ private struct SegmentStyle: ButtonStyle {
 
     private struct Segment<Label: View>: View {
         @Environment(\.isFocused) private var focused
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
         let label: Label
         let selected: Bool
 
@@ -391,6 +392,7 @@ private struct SegmentStyle: ButtonStyle {
                 .frame(height: Theme.px(32))
                 .background(Capsule().fill(selected ? Color.white : (focused ? Color.white.opacity(0.12) : Color.clear)))
                 .focusRing(focused)
+                .animation(Motion.selection(reduceMotion: reduceMotion), value: selected)
         }
     }
 }
