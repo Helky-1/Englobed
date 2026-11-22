@@ -11,6 +11,7 @@ enum TMDBAuth {
         bundle: Bundle = .main,
         environment: [String: String] = ProcessInfo.processInfo.environment
     ) -> String? {
+        // QR/Keychain si présent, sinon secret de build `TMDB_BEARER_TOKEN` (Info.plist / env).
         sanitize(TMDBKeychain.token)
             ?? sanitize(bundle.object(forInfoDictionaryKey: infoPlistKey) as? String)
             ?? sanitize(environment[environmentKey])
@@ -20,6 +21,12 @@ enum TMDBAuth {
 
     /// Jeton collé via QR — effaçable dans Réglages (le secret de build reste).
     static var hasKeychainToken: Bool { sanitize(TMDBKeychain.token) != nil }
+
+    /// True si le jeton actif vient du secret de build (pas seulement du Keychain).
+    static var hasBakedSecret: Bool {
+        sanitize(Bundle.main.object(forInfoDictionaryKey: infoPlistKey) as? String) != nil
+            || sanitize(ProcessInfo.processInfo.environment[environmentKey]) != nil
+    }
 
     static func sanitize(_ value: String?) -> String? {
         guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines),

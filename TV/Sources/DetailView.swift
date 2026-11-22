@@ -408,7 +408,7 @@ struct DetailView: View {
 
         let isSeries = meta.type.caseInsensitiveCompare("series") == .orderedSame
         if isSeries {
-            // Placeholders jusqu’aux posters saison TMDB (pas de fallback affiche série globale).
+            // Structure + focus tout de suite ; posters après TMDB (1 seul paint final).
             paintSeriesShell(meta: meta, library: lib, seasonPosters: [:])
             await loadEpisodesStremio(meta: meta, library: lib, applyTMDB: false)
             guard !Task.isCancelled, contentId == item.id else { return }
@@ -431,16 +431,25 @@ struct DetailView: View {
         full = enriched
 
         guard isSeries else { return }
-        // 1) posters déjà dans enrich (`seasons[].poster_path`)  2) complète via `/season/{n}/images`.
-        var paintedSeasonPosters = tmdb?.seasonPosterURLs ?? [:]
-        if !paintedSeasonPosters.isEmpty {
-            paintSeriesShell(meta: meta, library: lib, seasonPosters: paintedSeasonPosters)
-        }
+        let stremioSeasons = Array(Set(meta.sortedVideos.compactMap(\.season))).sorted()
+        let seriesFallback = tmdb?.posterURL
+            ?? meta.poster.flatMap(URL.init(string:))
         let fetched = await session.services.tmdb.seasonPosters(stremioID: meta.tmdbLookupID)
         guard !Task.isCancelled, contentId == item.id else { return }
-        for (number, url) in fetched {
-            paintedSeasonPosters[number] = url
+        AppLog.info(
+            "tmdb",
+            "posters: stremio=\(stremioSeasons) tmdbKeys=\(fetched.keys.sorted()) "
+                + "fallback=\(seriesFallback?.lastPathComponent ?? "nil") "
+                + "token=\(TMDBAuth.isConfigured ? "ok" : "missing")"
+        )
+        for number in stremioSeasons where fetched[number] == nil {
+            AppLog.info("tmdb", "saison \(number): pas de clé TMDB → fallback série")
         }
+        let paintedSeasonPosters = LiveTMDBService.displaySeasonPosters(
+            tmdbPosters: fetched,
+            stremioSeasonNumbers: stremioSeasons,
+            seriesPoster: seriesFallback
+        )
         if paintedSeasonPosters.isEmpty, let err = session.services.tmdb.lastError {
             AppLog.warn("tmdb", "posters saison: \(err)")
         }
@@ -491,7 +500,7 @@ struct DetailView: View {
             var seasonItem = Item(id: "\(meta.id):season:\(number)", name: L("Season %@", "\(number)"), type: "Season")
             seasonItem.indexNumber = number
             seasonItem.seriesId = meta.id
-            // Poster saison TMDB uniquement (pas de fallback série inventé ici).
+            // Map déjà fusionnée : poster saison TMDB > affiche série (sinon placeholder).
             if let poster = seasonPosters[number]?.absoluteString {
                 seasonItem.imageTags = ["primary": poster]
             }
@@ -691,6 +700,8 @@ private struct SeasonPosterPicker: View {
         VStack(spacing: Theme.px(10)) {
             Button(action: onSelect) {
                 RemoteImage(url: url, targetSize: size)
+                    // Force reload when URL passe de nil → poster (CachedImage.task(id:) suit aussi).
+                    .id(url?.absoluteString ?? "season-poster-empty")
                     .overlay(alignment: .bottomLeading) {
                         WatchedBadge()
                             .padding(Theme.px(8))

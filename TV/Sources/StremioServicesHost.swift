@@ -38,7 +38,9 @@ final class StremioServicesHost: ObservableObject {
         self.streams = LiveStreamService()
         self.subtitles = LiveSubtitleService()
         self.library = LiveLibrarySyncService(client: http, authKeyProvider: authKeyProvider)
-        self.tmdb = LiveTMDBService(tokenProvider: { TMDBAuth.resolvedToken() })
+        let tmdb = LiveTMDBService(tokenProvider: { TMDBAuth.resolvedToken() })
+        tmdb.diagnosticLog = { message in AppLog.info("tmdb", message) }
+        self.tmdb = tmdb
     }
 
     /// Restaure collection + manifests disque pour débloquer l’Accueil avant le réseau.

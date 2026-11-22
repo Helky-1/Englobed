@@ -24,8 +24,8 @@ import Testing
 }
 
 @Test func tmdbImageURL() {
-    let url = LiveTMDBService.imageURL("/abc.jpg", size: "w500")
-    #expect(url?.absoluteString == "https://image.tmdb.org/t/p/w500/abc.jpg")
+    let url = LiveTMDBService.imageURL("/abc.jpg", size: "w342")
+    #expect(url?.absoluteString == "https://image.tmdb.org/t/p/w342/abc.jpg")
 }
 
 @Test func tmdbPreferredSeasonPosterPrefersFrench() {
@@ -37,43 +37,12 @@ import Testing
     #expect(path == "/fr.jpg")
 }
 
-@Test func tmdbPreferredSeasonPosterSkipsSeriesDuplicate() {
-    let series = URL(string: "https://image.tmdb.org/t/p/w500/series.jpg")!
-    let path = LiveTMDBService.preferredSeasonPosterPath(
-        from: [
-            (path: "/series.jpg", language: "fr", vote: 9),
-            (path: "/season-s1.jpg", language: "en", vote: 5),
-        ],
-        excluding: series
-    )
-    #expect(path == "/season-s1.jpg")
-}
-
-@Test func tmdbPreferredSeasonPosterFallsBackWhenOnlySeriesDuplicate() {
-    // Pas d’alternative distincte → garder l’art officiel (évite poster saison vide).
-    let series = URL(string: "https://image.tmdb.org/t/p/w500/series.jpg")!
-    let path = LiveTMDBService.preferredSeasonPosterPath(
-        from: [
-            (path: "/series.jpg", language: "en", vote: 8),
-        ],
-        excluding: series
-    )
+@Test func tmdbPreferredSeasonPosterKeepsSeriesIdenticalArt() {
+    // Doublon série conservé — un trou est pire qu’un doublon.
+    let path = LiveTMDBService.preferredSeasonPosterPath(from: [
+        (path: "/series.jpg", language: "en", vote: 8),
+    ])
     #expect(path == "/series.jpg")
-}
-
-@Test func tmdbRemovingSeriesDuplicatePostersDropsGlobalArt() {
-    let series = URL(string: "https://image.tmdb.org/t/p/w500/5Xc7WpWsgflfgEMoBlf9TmWhfbH.jpg")!
-    let map: [Int: URL] = [
-        1: URL(string: "https://image.tmdb.org/t/p/w500/abeH7n5pcuQcwYcTxG6DTZvXLP1.jpg")!,
-        2: series,
-        3: URL(string: "https://image.tmdb.org/t/p/original/5Xc7WpWsgflfgEMoBlf9TmWhfbH.jpg")!,
-    ]
-    let cleaned = LiveTMDBService.removingSeriesDuplicatePosters(map, seriesPoster: series)
-    #expect(cleaned.count == 1)
-    #expect(cleaned[1]?.lastPathComponent == "abeH7n5pcuQcwYcTxG6DTZvXLP1.jpg")
-    #expect(cleaned[2] == nil)
-    #expect(cleaned[3] == nil)
-    #expect(LiveTMDBService.isSamePoster(series, map[3]) == true)
 }
 
 @Test func tmdbPreferredSeasonPosterFallsBackToEnglish() {
@@ -85,7 +54,6 @@ import Testing
 }
 
 @Test func tmdbPreferredSeasonPosterFromSeasonImagesFixture() {
-    // Extrait doc/réponse `/tv/{id}/season/{n}/images` (id saison 3624) — ne pas prendre le 1er `en`.
     let path = LiveTMDBService.preferredSeasonPosterPath(from: [
         (path: "/wgfKiqzuMrFIkU1M68DDDY8kGC1.jpg", language: "en", vote: 5.514),
         (path: "/wNOdNgqoySuWbQk3F0QZjPKp8X7.jpg", language: "pt", vote: 5.384),
@@ -95,8 +63,17 @@ import Testing
     #expect(path == "/nzuu9H5De0zL687q2gmXxN9tfEQ.jpg")
 }
 
-@Test func tmdbMissingSeasonNumbersSkipsAlreadyResolved() {
-    // Saisons déjà passées par `/images` (resolved) ne sont pas re-fetchées.
+@Test func tmdbSeasonsMissingPosterIncludesNullPaths() {
+    let missing = LiveTMDBService.seasonsMissingPoster(paths: [
+        (season: 0, posterPath: "/specials.jpg"),
+        (season: 1, posterPath: nil),
+        (season: 2, posterPath: "  "),
+        (season: 3, posterPath: "/s3.jpg"),
+    ])
+    #expect(missing == [1, 2])
+}
+
+@Test func tmdbMissingSeasonNumbersSkipsPresent() {
     let missing = LiveTMDBService.missingSeasonNumbers(
         seasonNumbers: [0, 1, 2, 3],
         present: [1, 2]
@@ -104,94 +81,84 @@ import Testing
     #expect(missing == [0, 3])
 }
 
-@Test func tmdbSeasonPosterMapUsesDocumentedPosterPath() {
-    // Exemple doc TMDB `/tv/1399` — seasons[].poster_path → image.tmdb.org/t/p/w500…
+@Test func tmdbSeasonPosterMapUsesW342() {
     let map = LiveTMDBService.seasonPosterMap(paths: [
         (season: 0, posterPath: "/kMTcwNRfFKCZ0O2OaBZS0nZ2AIe.jpg"),
         (season: 1, posterPath: "/wgfKiqzuMrFIkU1M68DDDY8kGC1.jpg"),
-        (season: 2, posterPath: "/9xfNkPwDOqyeUvfNhs1XlWA0esP.jpg"),
-        (season: 8, posterPath: "/3OcQhbrecf4F4pYss2gSirTGPvD.jpg"),
         (season: 9, posterPath: nil),
     ])
-    #expect(map.count == 4)
-    #expect(map[1]?.absoluteString == "https://image.tmdb.org/t/p/w500/wgfKiqzuMrFIkU1M68DDDY8kGC1.jpg")
-    #expect(map[8]?.absoluteString == "https://image.tmdb.org/t/p/w500/3OcQhbrecf4F4pYss2gSirTGPvD.jpg")
+    #expect(map.count == 2)
+    #expect(map[0]?.absoluteString == "https://image.tmdb.org/t/p/w342/kMTcwNRfFKCZ0O2OaBZS0nZ2AIe.jpg")
+    #expect(map[1]?.absoluteString == "https://image.tmdb.org/t/p/w342/wgfKiqzuMrFIkU1M68DDDY8kGC1.jpg")
     #expect(map[9] == nil)
 }
 
-@Test func tmdbSeasonPosterMapRingsOfPower84773() {
-    // Fixture `/tv/84773` (The Rings of Power) — seasons[].poster_path (réponse TV details).
-    // CDN vérifié 200 : image.tmdb.org/t/p/w500{path}
+@Test func tmdbSeasonPosterMapHandlesSeasonZero() {
     let map = LiveTMDBService.seasonPosterMap(paths: [
-        (season: 0, posterPath: "/friNlTnLbsg38DRnUYLfKLdLBJE.jpg"),
-        (season: 1, posterPath: "/umRaUV2ku9MMtEunMQt3uCO1OgE.jpg"),
-        (season: 2, posterPath: "/yNcPTNvcWbWifW0XvQtbrThA0nt.jpg"),
-        (season: 3, posterPath: nil), // peut être null selon fraîcheur catalogue
+        (season: 0, posterPath: "/specials.jpg"),
+        (season: 1, posterPath: "/s1.jpg"),
     ])
-    #expect(map.count == 3)
-    #expect(map[0]?.absoluteString == "https://image.tmdb.org/t/p/w500/friNlTnLbsg38DRnUYLfKLdLBJE.jpg")
-    #expect(map[1]?.absoluteString == "https://image.tmdb.org/t/p/w500/umRaUV2ku9MMtEunMQt3uCO1OgE.jpg")
-    #expect(map[2]?.absoluteString == "https://image.tmdb.org/t/p/w500/yNcPTNvcWbWifW0XvQtbrThA0nt.jpg")
-    #expect(map[3] == nil)
+    #expect(map[0]?.lastPathComponent == "specials.jpg")
+    #expect(map[1]?.lastPathComponent == "s1.jpg")
 }
 
-@Test func tmdbSeasonImagesQueryOmitsLanguage() {
-    // Doc `/tv/.../season/.../images` : `language` filtre → ne pas l’envoyer (toutes les images).
+@Test func tmdbSeasonImagesQueryIncludesImageLanguage() {
     let q = LiveTMDBService.seasonImagesQuery
-    #expect(q.isEmpty)
     #expect(q["language"] == nil)
-    #expect(q["include_image_language"] == nil)
+    #expect(q["include_image_language"] == "fr,en,null")
 }
 
 @Test func tmdbSeriesImageQueryHasNoLanguageFilter() {
-    // Série/film : include_image_language seul (pas de `language` qui restreint).
     let q = LiveTMDBService.seriesImageQuery
     #expect(q["language"] == nil)
     #expect(q["include_image_language"] == "fr,en,null")
 }
 
-@Test func tmdbSeasonPosterMapMobLand247718() {
-    // Fixture site TMDB `/tv/247718` MobLand — S1/S2 poster_path distincts de l’affiche série.
-    // CDN vérifié 200 (2026-11-22) : image.tmdb.org/t/p/w500{path}
-    let seriesPoster = "/5Xc7WpWsgflfgEMoBlf9TmWhfbH.jpg"
-    let map = LiveTMDBService.seasonPosterMap(paths: [
-        (season: 1, posterPath: "/abeH7n5pcuQcwYcTxG6DTZvXLP1.jpg"),
-        (season: 2, posterPath: "/fTlH5NNTXOP96mElp0DaIStRVvK.jpg"),
-        (season: 3, posterPath: nil), // annoncée, 0 épisode
-    ])
-    #expect(map.count == 2)
-    #expect(map[1]?.absoluteString == "https://image.tmdb.org/t/p/w500/abeH7n5pcuQcwYcTxG6DTZvXLP1.jpg")
-    #expect(map[2]?.absoluteString == "https://image.tmdb.org/t/p/w500/fTlH5NNTXOP96mElp0DaIStRVvK.jpg")
-    #expect(map[3] == nil)
-    #expect(map[1]?.absoluteString != map[2]?.absoluteString)
-    #expect(map[1]?.lastPathComponent != "5Xc7WpWsgflfgEMoBlf9TmWhfbH.jpg")
-    #expect(map[2]?.lastPathComponent != "5Xc7WpWsgflfgEMoBlf9TmWhfbH.jpg")
-    #expect(seriesPoster.hasSuffix("5Xc7WpWsgflfgEMoBlf9TmWhfbH.jpg"))
+@Test func tmdbResolveSeasonPosterFallsBackToSeasonDetail() {
+    // poster_path null côté TV details → /images vide → détail saison.
+    let path = LiveTMDBService.resolveSeasonPosterPath(
+        imagesPosters: [],
+        seasonDetailPosterPath: "/from-season-detail.jpg"
+    )
+    #expect(path == "/from-season-detail.jpg")
 }
 
-@Test func tmdbPreferredSeasonPosterMobLandEnglishOnly() {
-    // MobLand S1/S2 : posters catalogue quasi tous `en` (pas de fr sur la page images).
-    // Sans `include_image_language=en,null`, un filtre fr-FR seul → posters[].
-    let path = LiveTMDBService.preferredSeasonPosterPath(from: [
-        (path: "/abeH7n5pcuQcwYcTxG6DTZvXLP1.jpg", language: "en", vote: 5.8),
-        (path: "/other-en.jpg", language: "en", vote: 5.1),
-    ])
-    #expect(path == "/abeH7n5pcuQcwYcTxG6DTZvXLP1.jpg")
+@Test func tmdbResolveSeasonPosterPrefersImagesOverDetail() {
+    let path = LiveTMDBService.resolveSeasonPosterPath(
+        imagesPosters: [
+            (path: "/from-images.jpg", language: "en", vote: 5),
+        ],
+        seasonDetailPosterPath: "/from-season-detail.jpg"
+    )
+    #expect(path == "/from-images.jpg")
 }
 
-@Test func tmdbMobLandAllSeasonsNeedImagesUntilResolved() {
-    // Première visite : resolved vide → S1/S2/S3 partent toutes sur `/season/{n}/images` (sans language).
-    let first = LiveTMDBService.missingSeasonNumbers(
-        seasonNumbers: [1, 2, 3],
-        present: []
+@Test func tmdbDisplaySeasonPostersFallsBackToSeries() {
+    let series = URL(string: "https://image.tmdb.org/t/p/w500/series.jpg")!
+    let s1 = URL(string: "https://image.tmdb.org/t/p/w342/s1.jpg")!
+    let map = LiveTMDBService.displaySeasonPosters(
+        tmdbPosters: [1: s1],
+        stremioSeasonNumbers: [0, 1, 2],
+        seriesPoster: series
     )
-    #expect(first == [1, 2, 3])
-    // Après résolution S1/S2 : seul S3 (ou toute nouvelle) reste à fetcher.
-    let next = LiveTMDBService.missingSeasonNumbers(
-        seasonNumbers: [1, 2, 3],
-        present: [1, 2]
+    #expect(map[0] == series)
+    #expect(map[1] == s1)
+    #expect(map[2] == series)
+}
+
+@Test func tmdbDisplaySeasonPostersKeepsSeriesIdenticalSeasonArt() {
+    let series = URL(string: "https://image.tmdb.org/t/p/w500/same.jpg")!
+    let map = LiveTMDBService.displaySeasonPosters(
+        tmdbPosters: [1: series],
+        stremioSeasonNumbers: [1],
+        seriesPoster: series
     )
-    #expect(next == [3])
+    #expect(map[1] == series)
+}
+
+@Test func tmdbShouldNotCacheSeasonPostersAfterNetworkFailure() {
+    #expect(LiveTMDBService.shouldPersistSeasonPosterCache(transportFailures: 0) == true)
+    #expect(LiveTMDBService.shouldPersistSeasonPosterCache(transportFailures: 1) == false)
 }
 
 @Test func tmdbCoalesceSeasonPosterPrefersImagesPath() {
@@ -209,13 +176,12 @@ import Testing
 }
 
 @Test func tmdbDisplaySeasonPosterURLsSurviveJSONRoundTrip() throws {
-    // Cache disque enrich : [Int: URL] doit survivre encode/decode, sinon DetailView retombe sur l’affiche série.
     let original = TMDBDisplay(
         title: "The Rings of Power",
         tmdbID: 84773,
         seasonPosterURLs: [
-            1: URL(string: "https://image.tmdb.org/t/p/w500/umRaUV2ku9MMtEunMQt3uCO1OgE.jpg")!,
-            2: URL(string: "https://image.tmdb.org/t/p/w500/yNcPTNvcWbWifW0XvQtbrThA0nt.jpg")!,
+            1: URL(string: "https://image.tmdb.org/t/p/w342/umRaUV2ku9MMtEunMQt3uCO1OgE.jpg")!,
+            2: URL(string: "https://image.tmdb.org/t/p/w342/yNcPTNvcWbWifW0XvQtbrThA0nt.jpg")!,
         ]
     )
     let data = try JSONEncoder().encode(original)
