@@ -128,12 +128,12 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
         let key: String
         let tmdbID: Int?
 
-        // Préfixe v4 : posters saison depuis `/tv/{id}` sans `language` (v3 lisait fr-FR, souvent sans poster_path).
+        // Préfixe v6 : invalide caches v4/v5 (sans tmdbID / season posters, ou /images filtré par language).
         if let direct = Self.tmdbID(from: stremioID) {
-            key = "v4:\(mediaType):tmdb:\(direct)"
+            key = "v6:\(mediaType):tmdb:\(direct)"
             tmdbID = direct
         } else if let imdb = Self.imdbID(from: stremioID) {
-            key = "v4:\(mediaType):\(imdb)"
+            key = "v6:\(mediaType):\(imdb)"
             tmdbID = nil
         } else {
             recordError("Identifiant non supporté (\(stremioID))")
@@ -179,7 +179,7 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
                 )
                 let images: ImagesResponse = try await get(
                     path: "/3/tv/\(resolvedID)/images",
-                    query: Self.imageLanguageQuery,
+                    query: Self.seriesImageQuery,
                     token: token
                 )
                 // `seasons[].poster_path` (doc TV series details) : sans `language`, sinon souvent null.
@@ -215,7 +215,7 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
                 )
                 let images: ImagesResponse = try await get(
                     path: "/3/movie/\(resolvedID)/images",
-                    query: Self.imageLanguageQuery,
+                    query: Self.seriesImageQuery,
                     token: token
                 )
                 let display = TMDBDisplay(
@@ -275,20 +275,27 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
     }
 
     public func seasonPosters(stremioID: String) async -> [Int: URL] {
-        // `seasons[].poster_path` (enrich) + trous via `/images` (doc) puis `/season/{n}` sans language.
-        // Cache : URLs + saisons résolues — un échec réseau ne fige pas un trou pour toute la session.
-        let cacheKey = "v5:\(stremioID.lowercased())"
+        // `seasons[].poster_path` (sans language) + trous via `/season/{n}/images` **sans** `language`
+        // (doc TMDB : `language` filtre ; sans param → toutes les images).
+        let cacheKey = "v6:\(stremioID.lowercased())"
         let cached = lock.withLock { seasonPosterMemory[cacheKey] }
-        guard let display = await enrich(stremioID: stremioID, type: "series"),
-              let tmdbID = display.tmdbID
-        else { return cached?.urls ?? [:] }
+
+        // Ne pas dépendre uniquement de `enrich.tmdbID` (caches disque anciens → nil → map vide).
+        let display = await enrich(stremioID: stremioID, type: "series")
+        let tmdbID: Int?
+        if let id = display?.tmdbID {
+            tmdbID = id
+        } else {
+            tmdbID = await resolveTMDBID(stremioID: stremioID, mediaType: "tv")
+        }
+        guard let tmdbID else { return cached?.urls ?? display?.seasonPosterURLs ?? [:] }
 
         var map = cached?.urls ?? [:]
-        for (number, url) in display.seasonPosterURLs ?? [:] {
+        for (number, url) in display?.seasonPosterURLs ?? [:] {
             if map[number] == nil { map[number] = url }
         }
-        var resolved = cached?.resolved ?? Set(map.keys)
-        resolved.formUnion(map.keys)
+        // `resolved` = saisons déjà passées par `/images` (ou absence confirmée), pas seulement poster_path.
+        var resolved = cached?.resolved ?? []
 
         guard let token = tokenProvider(), !token.isEmpty else {
             if !map.isEmpty {
@@ -303,16 +310,14 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
                 query: [:],
                 token: token
             )
+            // Base immédiate : `seasons[].poster_path` sans language.
             for (number, url) in Self.seasonPosterMap(from: detail.seasons) {
                 if map[number] == nil { map[number] = url }
-                resolved.insert(number)
             }
             let seasonNumbers = (detail.seasons ?? []).compactMap(\.season_number)
-            // Trous : pas d’URL et pas encore confirmés absents (échec réseau → retry).
-            let toFetch = Self.missingSeasonNumbers(
-                seasonNumbers: seasonNumbers.filter { map[$0] == nil },
-                present: resolved
-            )
+            // Doc : `/season/{n}/images` sans language pour chaque saison pas encore résolue.
+            // (Ne pas se contenter de poster_path : /images est la source posters de saison.)
+            let toFetch = Self.missingSeasonNumbers(seasonNumbers: seasonNumbers, present: resolved)
             if !toFetch.isEmpty {
                 await withTaskGroup(of: (Int, URL?, Bool).self) { group in
                     for number in toFetch {
@@ -321,13 +326,14 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
                         }
                     }
                     for await (number, url, ok) in group {
+                        // /images gagne sur poster_path (choix fr→en→null côté client).
                         if let url { map[number] = url }
                         if ok { resolved.insert(number) }
                     }
                 }
             }
-            resolved.formUnion(map.keys)
             lock.withLock { seasonPosterMemory[cacheKey] = SeasonPosterCache(urls: map, resolved: resolved) }
+            clearError()
             return map
         } catch {
             recordError(Self.describe(error))
@@ -338,20 +344,20 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
         }
     }
 
-    /// `/season/{n}/images` (language + include_image_language) puis `poster_path` via détails sans language.
+    /// `/season/{n}/images` **sans** `language` (toutes les images), puis `poster_path` détail sans language.
     /// `ok == false` : erreur transport — ne pas marquer résolu (retry plus tard).
     private func fetchSeasonPoster(tmdbID: Int, season: Int, token: String) async -> (Int, URL?, Bool) {
         do {
             let images: ImagesResponse = try await get(
                 path: "/3/tv/\(tmdbID)/season/\(season)/images",
-                query: Self.imageLanguageQuery,
+                query: Self.seasonImagesQuery,
                 token: token
             )
             let fromImages = Self.preferredSeasonPosterPath(from: images.posters)
             if let url = Self.imageURL(fromImages, size: "w500") {
                 return (season, url, true)
             }
-            // Fallback doc : `poster_path` du détail saison sans `language` (souvent rempli quand /images est vide filtré).
+            // Fallback : `poster_path` du détail saison sans `language`.
             let detail: SeasonDetail = try await get(
                 path: "/3/tv/\(tmdbID)/season/\(season)",
                 query: [:],
@@ -364,6 +370,25 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
             return (season, Self.imageURL(path, size: "w500"), true)
         } catch {
             return (season, nil, false)
+        }
+    }
+
+    /// Résout l’id numérique TMDB même si le cache enrich est incomplet.
+    private func resolveTMDBID(stremioID: String, mediaType: String) async -> Int? {
+        if let direct = Self.tmdbID(from: stremioID) { return direct }
+        guard let imdb = Self.imdbID(from: stremioID),
+              let token = tokenProvider(), !token.isEmpty
+        else { return nil }
+        do {
+            let find: FindResponse = try await get(
+                path: "/3/find/\(imdb)",
+                query: ["external_source": "imdb_id", "language": Self.language],
+                token: token
+            )
+            return mediaType == "tv" ? find.tv_results?.first?.id : find.movie_results?.first?.id
+        } catch {
+            recordError(Self.describe(error))
+            return nil
         }
     }
 
@@ -380,10 +405,17 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
         try? FileManager.default.createDirectory(at: diskDir, withIntermediateDirectories: true)
     }
 
-    /// Query doc TMDB images : `language` filtre + `include_image_language` pour fr / en / null.
-    static var imageLanguageQuery: [String: String] {
-        ["language": language, "include_image_language": "fr,en,null"]
+    /// Images série/film : `include_image_language` sans s’appuyer sur un filtre `language` strict.
+    /// (Les logos/posters FR+EN+null ; pas de `language` seul qui vide le tableau.)
+    static var seriesImageQuery: [String: String] {
+        ["include_image_language": "fr,en,null"]
     }
+
+    /// Doc `/tv/{id}/season/{n}/images` : **aucun** `language` → toutes les images (sinon filtre).
+    static var seasonImagesQuery: [String: String] { [:] }
+
+    /// Ancien nom — redirige vers la query série (rétrocompat tests).
+    static var imageLanguageQuery: [String: String] { seriesImageQuery }
 
     /// Chemin poster saison : résultat `/images` prioritaire, sinon `poster_path` du détail saison.
     static func coalesceSeasonPosterPath(imagesPath: String?, detailPosterPath: String?) -> String? {
@@ -526,7 +558,10 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
     private func get<T: Decodable>(path: String, query: [String: String], token: String) async throws -> T {
         var components = URLComponents(url: Self.apiBase, resolvingAgainstBaseURL: false)!
         components.percentEncodedPath = path
-        components.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) }
+        // Pas de `?` parasite : query vide → nil (important pour `/season/.../images` sans language).
+        components.queryItems = query.isEmpty
+            ? nil
+            : query.map { URLQueryItem(name: $0.key, value: $0.value) }
         guard let url = components.url else { throw StremioAPIError(message: "URL TMDB invalide") }
         var request = URLRequest(url: url)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")

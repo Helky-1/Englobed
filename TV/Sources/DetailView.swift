@@ -456,16 +456,21 @@ struct DetailView: View {
         guard isSeries else { return }
         let seriesPoster = enriched.tag("Primary") ?? meta.poster ?? tmdb?.posterURL?.absoluteString
         // Affiche d’abord `seasons[].poster_path` déjà dans enrich (doc TV series details).
-        if let fromEnrich = tmdb?.seasonPosterURLs, !fromEnrich.isEmpty {
-            paintSeriesShell(meta: meta, library: lib, seriesPoster: seriesPoster, seasonPosters: fromEnrich)
+        var paintedSeasonPosters = tmdb?.seasonPosterURLs ?? [:]
+        if !paintedSeasonPosters.isEmpty {
+            paintSeriesShell(meta: meta, library: lib, seriesPoster: seriesPoster, seasonPosters: paintedSeasonPosters)
         }
-        // Complète les trous : `/tv/{id}` puis `/season/{n}/images` (fr→en→null) pour chaque saison manquante.
-        let seasonPosters = await session.services.tmdb.seasonPosters(stremioID: meta.tmdbLookupID)
+        // Complète les trous : `/tv/{id}` puis `/season/{n}/images` **sans** language (doc TMDB).
+        let fetched = await session.services.tmdb.seasonPosters(stremioID: meta.tmdbLookupID)
         guard !Task.isCancelled, contentId == item.id else { return }
-        if seasonPosters.isEmpty, let err = session.services.tmdb.lastError {
+        // Fusion : ne jamais écraser des posters enrich avec une map vide (échec réseau / cache).
+        for (number, url) in fetched {
+            paintedSeasonPosters[number] = url
+        }
+        if paintedSeasonPosters.isEmpty, let err = session.services.tmdb.lastError {
             AppLog.warn("tmdb", "posters saison: \(err)")
         }
-        paintSeriesShell(meta: meta, library: lib, seriesPoster: seriesPoster, seasonPosters: seasonPosters)
+        paintSeriesShell(meta: meta, library: lib, seriesPoster: seriesPoster, seasonPosters: paintedSeasonPosters)
         await loadEpisodesStremio(meta: meta, library: lib, applyTMDB: true)
     }
 

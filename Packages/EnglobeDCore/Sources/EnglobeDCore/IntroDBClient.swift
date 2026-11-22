@@ -61,6 +61,13 @@ public actor IntroDBClient {
 
     public func resetStats() { statsStorage = IntroDBStats() }
 
+    /// Vide cache mémoire/disque IntroDB + résolutions IMDb en mémoire.
+    public func clearCache() {
+        cache.clear()
+        imdbResolution.removeAll()
+        cancelInFlight()
+    }
+
     public var isCoolingDown: Bool {
         if let until = cooldownUntil, clock() < until { return true }
         return false

@@ -2,6 +2,16 @@ import SwiftUI
 
 extension SettingsView {
     @ViewBuilder var dataSettings: some View {
+        section(L("Cache application"), note: L("Images, catalogues, métadonnées TMDB, IntroDB et EPG. Ne touche pas au compte ni à la bibliothèque.")) {
+            row(
+                L("Vider le cache"),
+                value: clearCachesBusy ? L("…") : clearCachesStatus
+            ) {
+                guard !clearCachesBusy else { return }
+                confirmClearCaches = true
+            }
+            note(L("Utile après un bug d’affiche / posters saisons, ou pour forcer un rechargement réseau."))
+        }
         section(L("Bibliothèque Stremio"), note: L("Cache local de progression et marques « vu » sur cette Apple TV. Le compte cloud n’est pas effacé.")) {
             row(
                 L("Effacer puis réimporter"),
@@ -16,6 +26,50 @@ extension SettingsView {
             }
             note(L("Journal détaillé : inventaire, chaque série/épisode VU aligné, erreurs meta/bitfield/ancre."))
         }
+    }
+
+    /// Purge caches perf (images, catalogues, TMDB, IntroDB, IPTV) — pas library / auth / prefs.
+    @MainActor
+    func clearAllAppCaches() async {
+        guard !clearCachesBusy else { return }
+        clearCachesBusy = true
+        clearCachesStatus = L("…")
+        defer { clearCachesBusy = false }
+
+        ImageMemoryCache.clear()
+        services.metas.clearCache()
+        await IntroDB.clearCache()
+        URLCache.shared.removeAllCachedResponses()
+
+        // Disque : tout `Caches/EnglobeD/*` sauf la bibliothèque locale.
+        if let root = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("EnglobeD", isDirectory: true)
+        {
+            let keep = Set(["library"])
+            if let children = try? FileManager.default.contentsOfDirectory(
+                at: root,
+                includingPropertiesForKeys: [.isDirectoryKey],
+                options: [.skipsHiddenFiles]
+            ) {
+                for url in children where !keep.contains(url.lastPathComponent) {
+                    try? FileManager.default.removeItem(at: url)
+                }
+            }
+        }
+
+        // Recréer dossiers + mémoires après wipe disque, puis IPTV (reload).
+        services.tmdb.clearCache()
+        services.catalogs.clearCache()
+        IPTVStore.shared.clearCaches()
+
+        // Accueil : forcer un rechargement catalogues (snapshot vidé).
+        home.catalogsLoadedAt = nil
+        home.libraries = []
+        home.loading = true
+
+        clearCachesStatus = L("OK")
+        AppLog.info("cache", "purge complète (hors bibliothèque)")
+        NotificationCenter.default.post(name: .watchStateChanged, object: nil)
     }
 
     /// Vide le cache bibliothèque local puis re-pull Stremio, avec logs tag `Library`.

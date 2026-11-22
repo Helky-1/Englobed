@@ -127,13 +127,15 @@ enum ImageMemoryCache {
         return cache
     }()
 
+    private static let urlCache = URLCache(
+        memoryCapacity: 32 * 1024 * 1024,
+        diskCapacity: 256 * 1024 * 1024,
+        diskPath: "EnglobeD/images"
+    )
+
     private static let session: URLSession = {
         let config = URLSessionConfiguration.default
-        config.urlCache = URLCache(
-            memoryCapacity: 32 * 1024 * 1024,
-            diskCapacity: 256 * 1024 * 1024,
-            diskPath: "EnglobeD/images"
-        )
+        config.urlCache = urlCache
         config.requestCachePolicy = .returnCacheDataElseLoad
         return URLSession(configuration: config)
     }()
@@ -213,6 +215,11 @@ enum ImageMemoryCache {
     @MainActor
     static func clear() {
         cache.removeAllObjects()
+        urlCache.removeAllCachedResponses()
+        inflightLock.lock()
+        for (_, task) in inflight { task.cancel() }
+        inflight.removeAll()
+        inflightLock.unlock()
     }
 
     private static func fetchAndDecode(_ url: URL, maxPixelSize: CGFloat) async -> UIImage? {

@@ -63,6 +63,11 @@ enum IntroDB {
         await client.stats().summary
     }
 
+    /// Vide le cache IntroDB (mémoire + disque).
+    static func clearCache() async {
+        await client.clearCache()
+    }
+
     // MARK: - Query / IMDb
 
     static func query(for item: MediaItem) async -> IntroDBQuery? {

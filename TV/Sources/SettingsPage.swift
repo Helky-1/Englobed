@@ -28,7 +28,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .interface: return L("Language, home, grids and episodes")
         case .theme: return L("Colours and background")
         case .account: return L("Who you are signed in as")
-        case .data: return L("Cache bibliothèque et réimport Stremio")
+        case .data: return L("Cache app, bibliothèque et réimport Stremio")
         case .about: return L("Versions and links")
         }
     }

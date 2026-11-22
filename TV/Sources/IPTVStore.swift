@@ -123,6 +123,24 @@ final class IPTVStore: ObservableObject {
     /// Compat ancien nom.
     func credentialsChanged() { providersChanged() }
 
+    /// Vide caches EPG / catalogue IPTV (mémoire + disque) sans toucher aux fournisseurs.
+    func clearCaches() {
+        epgSliceCache.clear()
+        lastHydratedSliceFingerprint = nil
+        epgSliceDirty = false
+        epgByChannel = [:]
+        IPTVEPGSignal.shared.bump()
+        if let root = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first {
+            for name in ["EnglobeD/iptv-epg", "EnglobeD/iptv-catalog"] {
+                let dir = root.appendingPathComponent(name, isDirectory: true)
+                try? FileManager.default.removeItem(at: dir)
+            }
+        }
+        if configured {
+            Task { await reload(force: true) }
+        }
+    }
+
     /// Recharge le catalogue. Coalescé : pas de double load concurrent ; `force` conserve l’UI
     /// pendant le refresh (pas de tear-down) sauf changement de providers.
     func reload(force: Bool = false) async {

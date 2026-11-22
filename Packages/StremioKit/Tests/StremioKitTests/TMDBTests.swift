@@ -56,8 +56,8 @@ import Testing
     #expect(path == "/nzuu9H5De0zL687q2gmXxN9tfEQ.jpg")
 }
 
-@Test func tmdbMissingSeasonNumbersFillsHolesOnly() {
-    // Map partielle (ex. S1/S2 OK, S3 null) → seules les absentes partent sur `/season/{n}/images`.
+@Test func tmdbMissingSeasonNumbersSkipsAlreadyResolved() {
+    // Saisons déjà passées par `/images` (resolved) ne sont pas re-fetchées.
     let missing = LiveTMDBService.missingSeasonNumbers(
         seasonNumbers: [0, 1, 2, 3],
         present: [1, 2]
@@ -96,10 +96,18 @@ import Testing
     #expect(map[3] == nil)
 }
 
-@Test func tmdbImageLanguageQueryMatchesDocs() {
-    // Doc : language filtre + include_image_language pour fr/en/null (sinon posters saison souvent vides).
-    let q = LiveTMDBService.imageLanguageQuery
-    #expect(q["language"] == "fr-FR")
+@Test func tmdbSeasonImagesQueryOmitsLanguage() {
+    // Doc `/tv/.../season/.../images` : `language` filtre → ne pas l’envoyer (toutes les images).
+    let q = LiveTMDBService.seasonImagesQuery
+    #expect(q.isEmpty)
+    #expect(q["language"] == nil)
+    #expect(q["include_image_language"] == nil)
+}
+
+@Test func tmdbSeriesImageQueryHasNoLanguageFilter() {
+    // Série/film : include_image_language seul (pas de `language` qui restreint).
+    let q = LiveTMDBService.seriesImageQuery
+    #expect(q["language"] == nil)
     #expect(q["include_image_language"] == "fr,en,null")
 }
 
@@ -132,13 +140,19 @@ import Testing
     #expect(path == "/abeH7n5pcuQcwYcTxG6DTZvXLP1.jpg")
 }
 
-@Test func tmdbMobLandMissingSeason3NeedsImagesFallback() {
-    // S3 null sur TV details → doit partir sur `/season/3/images` (ou détail saison).
-    let missing = LiveTMDBService.missingSeasonNumbers(
+@Test func tmdbMobLandAllSeasonsNeedImagesUntilResolved() {
+    // Première visite : resolved vide → S1/S2/S3 partent toutes sur `/season/{n}/images` (sans language).
+    let first = LiveTMDBService.missingSeasonNumbers(
+        seasonNumbers: [1, 2, 3],
+        present: []
+    )
+    #expect(first == [1, 2, 3])
+    // Après résolution S1/S2 : seul S3 (ou toute nouvelle) reste à fetcher.
+    let next = LiveTMDBService.missingSeasonNumbers(
         seasonNumbers: [1, 2, 3],
         present: [1, 2]
     )
-    #expect(missing == [3])
+    #expect(next == [3])
 }
 
 @Test func tmdbCoalesceSeasonPosterPrefersImagesPath() {
