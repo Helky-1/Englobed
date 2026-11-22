@@ -94,7 +94,7 @@ struct ItemRow: View, Equatable {
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: Theme.px(16)) {
                     ForEach(Array(row.items.enumerated()), id: \.element.id) { index, item in
-                        // Posters in a row open into a preview; a grid's would push its columns out.
+                        // Preview 16:9 élargit le slot du rail (décale les voisines). Pas en grille.
                         // Pas de railAppear ici : concurrence focus / scroll Home avec beaucoup d’addons.
                         PosterLink(item: item, wide: row.wide, previews: !row.wide)
                             .onAppear {
@@ -198,13 +198,16 @@ struct PosterLink: View {
     }
 
     private var stillWide: Bool { wide || item.isEpisode }
-    /// Frame layout fixe dans le rail — la preview s’affiche en overlay (pas de relayout LazyHStack).
     private var posterSize: CGSize {
         let width = Self.width(chrome.posterSize)
         return stillWide ? WideCard.size : CGSize(width: width, height: width * 1.5)
     }
+    /// Preview 16:9 — même hauteur que le poster, largeur élargie pour pousser le rail.
     private var previewSize: CGSize {
         CGSize(width: posterSize.height * 16 / 9, height: posterSize.height)
+    }
+    private var layoutSize: CGSize {
+        opened ? previewSize : posterSize
     }
 
     /// Movies, shows and episodes preview; a collection's card already shows all it has.
@@ -247,34 +250,32 @@ struct PosterLink: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(8)) {
             NavigationLink(value: Route.item(item)) {
-                ZStack(alignment: .topTrailing) {
-                    RemoteImage(url: imageURL, targetSize: posterSize)
-                        .frame(width: posterSize.width, height: posterSize.height)
-                        .opacity(opened ? 0 : 1)
-                    cardBadges
-                        .opacity(opened ? 0 : 1)
-                        .allowsHitTesting(false)
-                }
-                .overlay(alignment: .bottom) {
-                    if !opened, let progress = item.userData?.playedPercentage, progress > 0, item.userData?.played != true {
-                        PlaybackProgressBar(progress: progress)
+                ZStack(alignment: .topLeading) {
+                    ZStack(alignment: .topTrailing) {
+                        RemoteImage(url: imageURL, targetSize: posterSize)
+                            .frame(width: posterSize.width, height: posterSize.height)
+                        cardBadges
+                            .allowsHitTesting(false)
                     }
-                }
-                .frame(width: posterSize.width, height: posterSize.height)
-                .clipShape(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous))
-                // Preview 16:9 en overlay : le LazyHStack garde le frame poster (pas de hitch layout).
-                .overlay(alignment: .leading) {
+                    .overlay(alignment: .bottom) {
+                        if let progress = item.userData?.playedPercentage, progress > 0, item.userData?.played != true {
+                            PlaybackProgressBar(progress: progress)
+                        }
+                    }
+                    .frame(width: posterSize.width, height: posterSize.height)
+                    .opacity(opened ? 0 : 1)
+
                     if opened {
                         CardPreview(item: item, size: previewSize)
                             .frame(width: previewSize.width, height: previewSize.height)
-                            .clipShape(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous))
                             .transition(previewTransition)
                     }
                 }
+                .frame(width: layoutSize.width, height: layoutSize.height, alignment: .leading)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous))
             }
             .buttonStyle(CardStyle())
             .focused($focused)
-            .zIndex(opened ? 1 : 0)
             .onChange(of: focused) { _, on in
                 if on { cardFocused(item) }
                 if !on {
@@ -306,10 +307,12 @@ struct PosterLink: View {
                 }
             }
             .padding(.horizontal, Theme.px(2))
-            .frame(width: posterSize.width, alignment: .leading)
+            .frame(width: layoutSize.width, alignment: .leading)
             .opacity(opened ? 0.55 : 1)
             .animation(previewAnimation, value: opened)
         }
+        // Au-dessus des voisines pendant l’élargissement + focusLift.
+        .zIndex(opened ? 1 : 0)
     }
 
     @ViewBuilder
