@@ -49,6 +49,18 @@ import Testing
     #expect(path == "/season-s1.jpg")
 }
 
+@Test func tmdbPreferredSeasonPosterFallsBackWhenOnlySeriesDuplicate() {
+    // Pas d’alternative distincte → garder l’art officiel (évite poster saison vide).
+    let series = URL(string: "https://image.tmdb.org/t/p/w500/series.jpg")!
+    let path = LiveTMDBService.preferredSeasonPosterPath(
+        from: [
+            (path: "/series.jpg", language: "en", vote: 8),
+        ],
+        excluding: series
+    )
+    #expect(path == "/series.jpg")
+}
+
 @Test func tmdbRemovingSeriesDuplicatePostersDropsGlobalArt() {
     let series = URL(string: "https://image.tmdb.org/t/p/w500/5Xc7WpWsgflfgEMoBlf9TmWhfbH.jpg")!
     let map: [Int: URL] = [

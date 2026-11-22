@@ -2,6 +2,34 @@ import StremioKit
 import SwiftUI
 import UIKit
 
+/// Jeton TMDB : Keychain (QR) prioritaire, sinon secret de build `TMDB_BEARER_TOKEN` (Info.plist / env).
+enum TMDBAuth {
+    static let infoPlistKey = "TMDBBearerToken"
+    static let environmentKey = "TMDB_BEARER_TOKEN"
+
+    static func resolvedToken(
+        bundle: Bundle = .main,
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> String? {
+        sanitize(TMDBKeychain.token)
+            ?? sanitize(bundle.object(forInfoDictionaryKey: infoPlistKey) as? String)
+            ?? sanitize(environment[environmentKey])
+    }
+
+    static var isConfigured: Bool { resolvedToken() != nil }
+
+    /// Jeton collé via QR — effaçable dans Réglages (le secret de build reste).
+    static var hasKeychainToken: Bool { sanitize(TMDBKeychain.token) != nil }
+
+    static func sanitize(_ value: String?) -> String? {
+        guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !trimmed.isEmpty,
+              !trimmed.contains("$(")
+        else { return nil }
+        return trimmed
+    }
+}
+
 enum TMDBKeychain {
     static let key = "tmdb.bearer"
 
@@ -16,7 +44,7 @@ enum TMDBKeychain {
         }
     }
 
-    static var isConfigured: Bool { !(token ?? "").isEmpty }
+    static var isConfigured: Bool { TMDBAuth.isConfigured }
 }
 
 struct TMDBPairingPanel: View {

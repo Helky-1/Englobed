@@ -59,6 +59,9 @@ jobs:
           swift test --package-path Packages/TwitchKit
 
       - name: Build unsigned tvOS IPA
+        env:
+          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          TMDB_BEARER_TOKEN: ${{ secrets.TMDB_BEARER_TOKEN }}
         run: scripts/make-ipa.sh
 
       - uses: actions/upload-artifact@v4

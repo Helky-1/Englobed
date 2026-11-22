@@ -21,11 +21,11 @@ extension SettingsView {
             }
             fact(L("TMDB"), tmdbConfigured ? L("Configuré") : L("Non configuré"))
             row(L("Configurer TMDB (QR)"), value: "") { pairingTMDB = true }
-            if tmdbConfigured {
+            if TMDBAuth.hasKeychainToken {
                 Button(L("Effacer le jeton TMDB")) {
                     TMDBKeychain.token = nil
                     services.tmdb.clearCache()
-                    tmdbConfigured = false
+                    tmdbConfigured = TMDBAuth.isConfigured
                 }
                 .buttonStyle(SoftPillStyle())
             }

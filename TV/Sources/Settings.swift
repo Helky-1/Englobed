@@ -12,7 +12,7 @@ struct SettingsView: View {
     /// A newer release than this copy, which a sideloaded copy doesn't update to by itself.
     @State var newer: String?
     @State var pairingTMDB = false
-    @State var tmdbConfigured = TMDBKeychain.isConfigured
+    @State var tmdbConfigured = TMDBAuth.isConfigured
     @State var pairingIPTV = false
     @State var editingIPTVProviderId: String? = nil
     @State var pairingTwitch = false
@@ -63,7 +63,10 @@ struct SettingsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .focusScope(settingsScope)
         .ignoresSafeArea()
-        .onAppear { tab = page }
+        .onAppear {
+            tab = page
+            tmdbConfigured = TMDBAuth.isConfigured
+        }
         .task { newer = await UpdateCheck.newer() }
         .fullScreenCover(isPresented: $pairingTMDB) {
             ZStack {

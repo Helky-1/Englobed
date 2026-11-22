@@ -10,7 +10,7 @@ Captures : [`docs/screenshots/`](docs/screenshots/) · détail packages : [`Pack
 
 - macOS + **Xcode 27+** (toolchain AetherEngine 7.70 ; CI Codemagic `27.2`)
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`)
-- Pour Twitch en local / CI : variable d’environnement `TWITCH_CLIENT_ID` (jamais commitée)
+- Pour Twitch / TMDB en local / CI : `TWITCH_CLIENT_ID` et `TMDB_BEARER_TOKEN` (jamais commités)
 
 ## Build local (IPA non signée)
 
@@ -131,7 +131,8 @@ Conçu pour des catalogues de **plusieurs milliers à dizaines de milliers** de 
 ## Sécurité
 
 - Voir **Pairing (QR local)** et **Anti-ban IPTV** ci-dessus
-- Credentials **IPTV / TMDB** : Keychain / store dédié ; pas de log des secrets en clair (`AppLog` redacte)
+- Credentials **IPTV** : Keychain / store dédié ; pas de log des secrets en clair (`AppLog` redacte)
+- **TMDB** : `TMDB_BEARER_TOKEN` injecté au build (Info.plist) ; override possible via QR / Keychain
 - **Twitch** : `TWITCH_CLIENT_ID` injecté au build (Info.plist) ; tokens hors dépôt
 - **UpdateCheck** pointe vers `https://github.com/Helky-1/Englobed/releases/latest`
 - Aucun secret de signature dans le dépôt ; IPA **non signée** → Signulous / outil de sideload
@@ -142,7 +143,7 @@ Conçu pour des catalogues de **plusieurs milliers à dizaines de milliers** de 
 | --- | --- |
 | Local | `xcodegen generate` · `scripts/make-ipa.sh` → `build/EnglobeD.ipa` |
 | **GitHub Actions** | workflow `Build IPA` → artefact `EnglobeD-tvOS-ipa` ; `swift test` EnglobeDCore, StremioKit, IPTVKit, TwitchKit |
-| **Codemagic** | `codemagic.yaml` workflow `englobed-tvos` ; groupe secrets `englobed` (`TWITCH_CLIENT_ID`) |
+| **Codemagic** | `codemagic.yaml` workflow `englobed-tvos` ; groupe secrets `englobed` (`TWITCH_CLIENT_ID`, `TMDB_BEARER_TOKEN`) |
 | Signature | **Signulous** (ou équivalent) hors CI — pas de certificats dans le repo |
 
 Tests packages sans Xcode app :

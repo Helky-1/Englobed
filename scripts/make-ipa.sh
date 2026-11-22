@@ -44,12 +44,18 @@ BUNDLE_ID="${BUNDLE_ID:-com.englobed.tv}"
 export BUNDLE_ID
 echo "bundle id $BUNDLE_ID"
 
-# Codemagic group `englobed` (or local env) → Info.plist TwitchClientID via build setting.
+# Codemagic group `englobed` (or local env) → Info.plist via build settings.
 TWITCH_CLIENT_ID="${TWITCH_CLIENT_ID:-}"
 if [ -n "$TWITCH_CLIENT_ID" ]; then
   echo "Twitch Client ID present ($(printf '%s' "$TWITCH_CLIENT_ID" | wc -c | tr -d ' ') chars)"
 else
   echo "warning: TWITCH_CLIENT_ID unset — Twitch Device Flow will show as not configured" >&2
+fi
+TMDB_BEARER_TOKEN="${TMDB_BEARER_TOKEN:-}"
+if [ -n "$TMDB_BEARER_TOKEN" ]; then
+  echo "TMDB bearer present ($(printf '%s' "$TMDB_BEARER_TOKEN" | wc -c | tr -d ' ') chars)"
+else
+  echo "warning: TMDB_BEARER_TOKEN unset — season posters / FR enrich need QR or secret" >&2
 fi
 
 if [ "${HEIGHT_CHANNELS:-off}" = on ]; then
@@ -90,6 +96,9 @@ xcodebuild_args=(
 if [ -n "$TWITCH_CLIENT_ID" ]; then
   xcodebuild_args+=(TWITCH_CLIENT_ID="$TWITCH_CLIENT_ID")
 fi
+if [ -n "$TMDB_BEARER_TOKEN" ]; then
+  xcodebuild_args+=(TMDB_BEARER_TOKEN="$TMDB_BEARER_TOKEN")
+fi
 xcodebuild "${xcodebuild_args[@]}"
 
 app="$derived/Build/Products/$products/$scheme.app"
@@ -112,6 +121,17 @@ if [ -n "$TWITCH_CLIENT_ID" ]; then
   echo "TwitchClientID baked into Info.plist"
 elif [ -z "$baked_twitch" ] || [ "$baked_twitch" = '$(TWITCH_CLIENT_ID)' ] || [ "$baked_twitch" = 'YOUR_TWITCH_CLIENT_ID' ]; then
   echo "warning: Info.plist has no usable TwitchClientID" >&2
+fi
+
+baked_tmdb=$(/usr/libexec/PlistBuddy -c "Print :TMDBBearerToken" "$plist" 2>/dev/null || true)
+if [ -n "$TMDB_BEARER_TOKEN" ]; then
+  if [ "$baked_tmdb" != "$TMDB_BEARER_TOKEN" ]; then
+    echo "TMDBBearerToken not baked into Info.plist (got '${baked_tmdb:-missing}')" >&2
+    exit 1
+  fi
+  echo "TMDBBearerToken baked into Info.plist"
+elif [ -z "$baked_tmdb" ] || [ "$baked_tmdb" = '$(TMDB_BEARER_TOKEN)' ]; then
+  echo "warning: Info.plist has no usable TMDBBearerToken" >&2
 fi
 
 # Top Shelf app group needs an ad-hoc signature so sideload tools keep the entitlement.

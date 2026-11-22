@@ -6,7 +6,7 @@ import TwitchKit
 final class TwitchAdBlockState: ObservableObject {
     @Published private(set) var isBlocking = false
     @Published private(set) var rollType: String?
-    /// Mode VOD-delay actif (badge latence, pas d’écran noir).
+    /// Mode VOD-delay actif (pas d’écran noir pub ; badge latence masqué en UI).
     @Published private(set) var isDelayMode = false
     @Published private(set) var delaySeconds: Int = 32
 
@@ -42,39 +42,29 @@ struct TwitchAdBlockOverlay: View {
     @ObservedObject var state: TwitchAdBlockState
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            Group {
-                if state.isBlocking {
-                    ZStack {
-                        Color.black
-                        VStack(spacing: Theme.px(12)) {
-                            Text(adTitle)
-                                .font(Theme.font(Theme.lg, .semibold))
-                                .foregroundStyle(.white)
-                            Text(L("Le live reprend automatiquement."))
-                                .font(Theme.font(Theme.base, .medium))
-                                .foregroundStyle(.white.opacity(0.72))
-                        }
-                        .padding(Theme.px(32))
-                        .accessibilityElement(children: .combine)
-                        .accessibilityLabel(adTitle)
+        Group {
+            if state.isBlocking {
+                ZStack {
+                    Color.black
+                    VStack(spacing: Theme.px(12)) {
+                        Text(adTitle)
+                            .font(Theme.font(Theme.lg, .semibold))
+                            .foregroundStyle(.white)
+                        Text(L("Le live reprend automatiquement."))
+                            .font(Theme.font(Theme.base, .medium))
+                            .foregroundStyle(.white.opacity(0.72))
                     }
-                    .ignoresSafeArea()
-                    .transition(.opacity)
-                    .allowsHitTesting(false)
+                    .padding(Theme.px(32))
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(adTitle)
                 }
-            }
-            .animation(.easeInOut(duration: 0.2), value: state.isBlocking)
-
-            if state.isDelayMode, !state.isBlocking {
-                TwitchVodDelayBadge(seconds: state.delaySeconds)
-                    .padding(.top, Theme.px(48))
-                    .padding(.trailing, Theme.px(48))
-                    .transition(.opacity)
-                    .allowsHitTesting(false)
+                .ignoresSafeArea()
+                .transition(.opacity)
+                .allowsHitTesting(false)
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: state.isDelayMode)
+        .animation(.easeInOut(duration: 0.2), value: state.isBlocking)
+        // Badge « Live −N s » volontairement masqué : le mode delay reste actif via `isDelayMode`.
     }
 
     private var adTitle: String {
@@ -86,20 +76,5 @@ struct TwitchAdBlockOverlay: View {
         default:
             return L("Publicité Twitch…")
         }
-    }
-}
-
-/// Pastille discrète : lecture ~N s derrière le live (anti-pub VOD-delay).
-private struct TwitchVodDelayBadge: View {
-    let seconds: Int
-
-    var body: some View {
-        Text(L("Live −%d s", seconds))
-            .font(Theme.font(Theme.sm, .semibold))
-            .foregroundStyle(.white)
-            .padding(.horizontal, Theme.px(14))
-            .padding(.vertical, Theme.px(8))
-            .background(Capsule().fill(Color.black.opacity(0.72)))
-            .accessibilityLabel(L("Lecture retardée de %d secondes pour éviter les publicités", seconds))
     }
 }

@@ -408,7 +408,7 @@ struct DetailView: View {
 
         let isSeries = meta.type.caseInsensitiveCompare("series") == .orderedSame
         if isSeries {
-            // Pas de fallback affiche série : placeholders jusqu’aux posters saison TMDB.
+            // Placeholders jusqu’aux posters saison TMDB (pas de fallback affiche série globale).
             paintSeriesShell(meta: meta, library: lib, seasonPosters: [:])
             await loadEpisodesStremio(meta: meta, library: lib, applyTMDB: false)
             guard !Task.isCancelled, contentId == item.id else { return }
@@ -431,28 +431,16 @@ struct DetailView: View {
         full = enriched
 
         guard isSeries else { return }
-        let seriesPosterURL = tmdb?.posterURL
-            ?? (enriched.tag("Primary") ?? meta.poster).flatMap(URL.init(string:))
-        // Affiche d’abord `seasons[].poster_path` déjà dans enrich (doc TV series details),
-        // en écartant les chemins identiques à l’affiche série.
-        var paintedSeasonPosters = LiveTMDBService.removingSeriesDuplicatePosters(
-            tmdb?.seasonPosterURLs ?? [:],
-            seriesPoster: seriesPosterURL
-        )
+        // 1) posters déjà dans enrich (`seasons[].poster_path`)  2) complète via `/season/{n}/images`.
+        var paintedSeasonPosters = tmdb?.seasonPosterURLs ?? [:]
         if !paintedSeasonPosters.isEmpty {
             paintSeriesShell(meta: meta, library: lib, seasonPosters: paintedSeasonPosters)
         }
-        // Complète les trous : `/tv/{id}` puis `/season/{n}/images` **sans** language (doc TMDB).
         let fetched = await session.services.tmdb.seasonPosters(stremioID: meta.tmdbLookupID)
         guard !Task.isCancelled, contentId == item.id else { return }
-        // Fusion : ne jamais écraser des posters enrich avec une map vide (échec réseau / cache).
         for (number, url) in fetched {
             paintedSeasonPosters[number] = url
         }
-        paintedSeasonPosters = LiveTMDBService.removingSeriesDuplicatePosters(
-            paintedSeasonPosters,
-            seriesPoster: seriesPosterURL
-        )
         if paintedSeasonPosters.isEmpty, let err = session.services.tmdb.lastError {
             AppLog.warn("tmdb", "posters saison: \(err)")
         }
@@ -503,7 +491,7 @@ struct DetailView: View {
             var seasonItem = Item(id: "\(meta.id):season:\(number)", name: L("Season %@", "\(number)"), type: "Season")
             seasonItem.indexNumber = number
             seasonItem.seriesId = meta.id
-            // Poster saison TMDB uniquement — jamais l’affiche série (sinon toutes les saisons identiques).
+            // Poster saison TMDB uniquement (pas de fallback série inventé ici).
             if let poster = seasonPosters[number]?.absoluteString {
                 seasonItem.imageTags = ["primary": poster]
             }
@@ -702,8 +690,7 @@ private struct SeasonPosterPicker: View {
         let url = ArtURL.poster(candidate, height: Int(size.height * 2))
         VStack(spacing: Theme.px(10)) {
             Button(action: onSelect) {
-                RemoteImage(url: url)
-                    .frame(width: size.width, height: size.height)
+                RemoteImage(url: url, targetSize: size)
                     .overlay(alignment: .bottomLeading) {
                         WatchedBadge()
                             .padding(Theme.px(8))
