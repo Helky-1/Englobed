@@ -39,8 +39,8 @@ struct CachedImage<Content: View>: View {
             .opacity(fadeOpacity)
             .animation(Motion.ease(reduceMotion ? Motion.fast : Motion.base), value: fadeIn)
             // Hit mémoire synchrone (remount / prefetch) : visible tout de suite, sans attendre `.task`.
-            .onChange(of: memoryHitKey) { _, hit in
-                if hit {
+            .onChange(of: memoryHitKey) { _, key in
+                if key.hasPrefix("hit:") {
                     if !fadeIn { fadeIn = true }
                 } else {
                     fadeIn = false

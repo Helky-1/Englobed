@@ -38,6 +38,7 @@ struct CardChromeSettings: Equatable {
         self.blurSpoilers = blurSpoilers
     }
 
+    @MainActor
     init(prefs: Preferences) {
         posterSize = prefs.posterSize
         posterLines = prefs.posterLines
@@ -58,6 +59,7 @@ struct CardFocusedAction: Equatable {
         self.wash = wash
     }
 
+    @MainActor
     func callAsFunction(_ item: Item) {
         wash?.show(item)
     }
