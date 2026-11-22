@@ -22,6 +22,11 @@ struct StremioCatalogRef: Hashable, Identifiable {
     var baseURL: String
     var catalogType: String
     var catalogID: String
+
+    /// Catalogues Stremio `type: tv` (Live Now, etc.) : cartes paysage comme Stremio TV.
+    var usesWidePosters: Bool {
+        catalogType.caseInsensitiveCompare("tv") == .orderedSame
+    }
 }
 
 extension View {
@@ -407,9 +412,11 @@ struct PosterGrid: View {
     var onLast: (() -> Void)? = nil
     /// As many columns as fit, rather than six, for a page that may be narrower than the screen.
     var fitting = false
+    /// Catalogues `tv` : grille de cartes paysage (même rail que la Home).
+    var wide = false
 
     private var columns: [GridItem] {
-        let size = PosterLink.width(chrome.posterSize)
+        let size = wide ? WideCard.size.width : PosterLink.width(chrome.posterSize)
         if fitting { return [GridItem(.adaptive(minimum: size, maximum: size), spacing: Theme.px(16))] }
         // Six across at the usual size; as many as the page held at it otherwise.
         let count = Int((Theme.px(168) * 6 + Theme.px(16) * 5 + Theme.px(16)) / (size + Theme.px(16)))
@@ -423,9 +430,9 @@ struct PosterGrid: View {
             spacing: Theme.px(28)
         ) {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                PosterLink(item: item)
+                PosterLink(item: item, wide: wide, previews: !wide)
                     .onAppear {
-                        PosterPrefetch.near(items: items, around: index, wide: false)
+                        PosterPrefetch.near(items: items, around: index, wide: wide)
                         if item.id == items.last?.id { onLast?() }
                     }
             }
@@ -464,7 +471,7 @@ struct CatalogBrowseView: View {
     var body: some View {
         ScrollView {
             PageTitle(text: catalog.title)
-            PosterGrid(items: items) { Task { await more() } }
+            PosterGrid(items: items, wide: catalog.usesWidePosters) { Task { await more() } }
             if loading { ProgressView().padding() }
             if !loading && started && items.isEmpty {
                 Text(L("Nothing in this library.")).foregroundStyle(Theme.gray400)

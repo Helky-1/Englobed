@@ -289,6 +289,13 @@ struct HomeView: View {
 
             for await (order, row) in session.services.catalogs.homeRowsStream(addons: addons) {
                 guard generation == home.loadGeneration else { return pending }
+                let catalog = StremioCatalogRef(
+                    id: row.id,
+                    title: "\(row.title) · \(row.addonName)",
+                    baseURL: row.baseURL,
+                    catalogType: row.catalogType,
+                    catalogID: row.catalogID
+                )
                 let homeRow = HomeRow(
                     id: row.id,
                     title: "\(row.title) · \(row.addonName)",
@@ -296,13 +303,9 @@ struct HomeView: View {
                         row.metas.map { $0.asItem() },
                         using: session.services.library
                     ),
-                    catalog: StremioCatalogRef(
-                        id: row.id,
-                        title: "\(row.title) · \(row.addonName)",
-                        baseURL: row.baseURL,
-                        catalogType: row.catalogType,
-                        catalogID: row.catalogID
-                    )
+                    catalog: catalog,
+                    // Uniquement les catalogues addon `type: tv` (Live Now, etc.) — pas movie/series.
+                    wide: catalog.usesWidePosters
                 )
                 if let existing = pending.firstIndex(where: { $0.order == order }) {
                     pending[existing] = (order, homeRow)
@@ -451,7 +454,7 @@ struct HomeView: View {
     /// mark included: nothing the screen would show differently.
     private func sameRows(_ a: [HomeRow], _ b: [HomeRow]) -> Bool {
         a.count == b.count && zip(a, b).allSatisfy { x, y in
-            x.id == y.id && x.title == y.title && x.items == y.items
+            x.id == y.id && x.title == y.title && x.items == y.items && x.wide == y.wide
         }
     }
 }

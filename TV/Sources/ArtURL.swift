@@ -12,7 +12,9 @@ enum ArtURL {
     }
 
     static func still(_ item: MediaItem, height: Int = 540) -> URL? {
-        if item.isEpisode || item.isTwitch, let absolute = http(item.tag("Primary")) {
+        // Épisodes / Twitch / Stremio `tv`|`channel` : le primary est déjà le still paysage.
+        if item.isEpisode || item.isTwitch || item.isStremioLive,
+           let absolute = http(item.tag("Primary")) {
             return absolute
         }
         return http(item.tag("Thumb"))
