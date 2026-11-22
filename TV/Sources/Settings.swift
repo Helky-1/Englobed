@@ -21,7 +21,6 @@ struct SettingsView: View {
     @State var twitchName = TwitchTokenManager.shared.load()?.displayName
         ?? TwitchTokenManager.shared.load()?.login
     @State var confirmLibraryReset = false
-    @State var confirmClearCaches = false
     @State var libraryReimportBusy = false
     @State var libraryReimportStatus = ""
     @State var clearCachesStatus = ""
@@ -132,6 +131,8 @@ struct SettingsView: View {
             LibraryReimportLogPanel(text: libraryLogText) { showLibraryLogs = false }
                 .presentationBackground(.clear)
         }
+        // Un seul `.alert` : un second sur la même vue est souvent ignoré sur tvOS
+        // (le bouton « Vider le cache » ne montrait alors aucune confirmation).
         .alert(L("Effacer et réimporter ?"), isPresented: $confirmLibraryReset) {
             Button(L("Annuler"), role: .cancel) {}
             Button(L("Effacer et réimporter"), role: .destructive) {
@@ -139,14 +140,6 @@ struct SettingsView: View {
             }
         } message: {
             Text(L("Vide la progression locale sur cette Apple TV, puis recharge la bibliothèque depuis votre compte Stremio."))
-        }
-        .alert(L("Vider le cache ?"), isPresented: $confirmClearCaches) {
-            Button(L("Annuler"), role: .cancel) {}
-            Button(L("Vider le cache"), role: .destructive) {
-                Task { await clearAllAppCaches() }
-            }
-        } message: {
-            Text(L("Supprime images, catalogues, métadonnées, TMDB, IntroDB et EPG IPTV sur cette Apple TV. Compte, préférences et bibliothèque restent intacts."))
         }
     }
 

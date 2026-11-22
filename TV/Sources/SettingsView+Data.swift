@@ -8,7 +8,8 @@ extension SettingsView {
                 value: clearCachesBusy ? L("…") : clearCachesStatus
             ) {
                 guard !clearCachesBusy else { return }
-                confirmClearCaches = true
+                // Purge directe : pas d’alert (un 2ᵉ `.alert` sur SettingsView était silencieux sur tvOS).
+                Task { await clearAllAppCaches() }
             }
             note(L("Utile après un bug d’affiche / posters saisons, ou pour forcer un rechargement réseau."))
         }
