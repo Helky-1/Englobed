@@ -107,8 +107,8 @@ enum Motion {
     static let hero: TimeInterval = 0.25
     /// Changement d’onglet / phase contenu (fondu, pas de slide).
     static let place: TimeInterval = 0.2
-    /// Debounce focus → wash pour éviter le scintillement.
-    static let heroDebounceMs: UInt64 = 150
+    /// Debounce focus → wash — assez long pour ne pas blur à chaque tick focus TV.
+    static let heroDebounceMs: UInt64 = 350
     /// Délai min. avant squelette — évite un flash sur cache chaud.
     static let skeletonDelayMs: UInt64 = 180
 

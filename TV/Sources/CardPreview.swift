@@ -46,8 +46,11 @@ struct CardPreview: View {
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             // Backdrop à hauteur réelle (pas 2×) — moins de decode / mémoire au focus.
-            RemoteImage(url: ArtURL.backdrop(item, height: Int(size.height))
-                        ?? ArtURL.still(item, height: Int(size.height)))
+            RemoteImage(
+                url: ArtURL.backdrop(item, height: Int(size.height))
+                    ?? ArtURL.still(item, height: Int(size.height)),
+                targetSize: size
+            )
                 .frame(width: size.width, height: size.height)
             LinearGradient(colors: [.black.opacity(0.85), .clear], startPoint: .bottom, endPoint: .center)
             VStack(alignment: .leading, spacing: Theme.px(4)) {

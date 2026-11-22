@@ -95,7 +95,21 @@ struct HomeView: View {
             skeletonCount: 8,
             skeletonStyle: .wide
         ) {
-            ScrollView { rows }
+            ScrollView {
+                HomeRowsStack(
+                    merging: prefs.flag("mergeNextUp", false),
+                    resume: home.resume,
+                    nextUp: home.nextUp,
+                    channels: home.channels,
+                    airing: home.airing,
+                    upcoming: home.upcoming,
+                    libraries: home.libraries,
+                    play: play,
+                    playChannel: playChannel,
+                    openShow: openShow,
+                    openLive: { openPlace(.live) }
+                )
+            }
                 .edgeToEdge()
                 .focusScope(homeScope)
                 .prefersDefaultFocus(true, in: homeScope)
@@ -122,40 +136,6 @@ struct HomeView: View {
     private var catalogsNeedRefresh: Bool {
         guard let at = home.catalogsLoadedAt else { return home.libraries.isEmpty }
         return Date().timeIntervalSince(at) > 15 * 60
-    }
-
-    private var rows: some View {
-            LazyVStack(alignment: .leading, spacing: Theme.px(40)) {
-                Color.clear.frame(height: Theme.px(16))
-                // With "Merge continue watching and next up" on, one row holds both, as the web app's.
-                // Stremio : cartes Logo & Artwork comme EngloB Up Next / Continue Watching.
-                let merging = prefs.flag("mergeNextUp", false)
-                let continuing = merging ? mergeRows(home.resume, home.nextUp) : home.resume
-                if !continuing.isEmpty {
-                    // Activity is in the rail, so the row needs no button of its own.
-                    WideRow(title: L("Continue watching"), items: continuing, seriesArtwork: true, rowId: "home.continue", play: play) { EmptyView() }
-                }
-                if !merging && !home.nextUp.isEmpty {
-                    WideRow(title: L("Next up"), items: home.nextUp, seriesArtwork: true, rowId: "home.nextup", play: play) { EmptyView() }
-                }
-                if !home.channels.isEmpty {
-                    LiveRow(channels: home.channels, airing: home.airing, play: playChannel) {
-                        Button { openPlace(.live) } label: {
-                            Label(L("All channels"), systemImage: "play.tv")
-                        }
-                        .buttonStyle(SoftPillStyle())
-                    }
-                }
-                if !home.upcoming.isEmpty {
-                    // Nothing to play yet, so a card opens its show.
-                    WideRow(title: L("Upcoming"), items: home.upcoming, upcoming: true, play: openShow) { EmptyView() }
-                }
-                ForEach(home.libraries) { row in
-                    ItemRow(row: row)
-                }
-            }
-            .padding(.bottom, Theme.px(64))
-            .focusSection()
     }
 
     /// Rangée Accueil Live TV : uniquement l’historique des chaînes lancées (`RecentChannels`).
@@ -274,9 +254,37 @@ struct HomeView: View {
             return
         }
 
-        // Catalogues concurrence bornée (StremioKit) ; yield → sameRows (évite churn Focus / republish).
+        // Catalogues concurrence bornée ; publish coalescé (~180 ms) pour éviter le churn Focus.
         let catalogsTask = Task { @MainActor in
             var pending: [(order: Int, row: HomeRow)] = []
+            var flushTask: Task<Void, Never>?
+            let coalesceMs: UInt64 = 180
+            defer { flushTask?.cancel() }
+
+            func applyLibraries(_ rows: [HomeRow]) {
+                guard generation == home.loadGeneration else { return }
+                if !sameRows(rows, home.libraries) { home.libraries = rows }
+                if home.loading { home.loading = false }
+            }
+
+            func schedulePublish(force: Bool) {
+                let sorted = pending.sorted { $0.order < $1.order }.map(\.row)
+                // Premier paint immédiat ; ensuite coalesce pour éviter le churn Focus.
+                if force || home.libraries.isEmpty {
+                    flushTask?.cancel()
+                    flushTask = nil
+                    applyLibraries(sorted)
+                    return
+                }
+                guard flushTask == nil else { return }
+                flushTask = Task {
+                    try? await Task.sleep(for: .milliseconds(coalesceMs))
+                    guard !Task.isCancelled else { return }
+                    applyLibraries(pending.sorted { $0.order < $1.order }.map(\.row))
+                    flushTask = nil
+                }
+            }
+
             for await (order, row) in session.services.catalogs.homeRowsStream(addons: addons) {
                 guard generation == home.loadGeneration else { return pending }
                 let homeRow = HomeRow(
@@ -299,10 +307,9 @@ struct HomeView: View {
                 } else {
                     pending.append((order, homeRow))
                 }
-                let sorted = pending.sorted { $0.order < $1.order }.map(\.row)
-                if !sameRows(sorted, home.libraries) { home.libraries = sorted }
-                if home.loading { home.loading = false }
+                schedulePublish(force: false)
             }
+            schedulePublish(force: true)
             return pending
         }
         defer {
@@ -310,7 +317,8 @@ struct HomeView: View {
             if generation == home.loadGeneration { home.loading = false }
         }
 
-        await refreshLibraryDerived(generation: generation)
+        // Library rows d’abord ; badges catalogues une fois le stream terminé (évite 2× rewrite).
+        await refreshLibraryDerived(generation: generation, stampCatalogs: false)
         guard generation == home.loadGeneration else { return }
 
         let pending = await catalogsTask.value
@@ -318,6 +326,7 @@ struct HomeView: View {
         let finalRows = pending.sorted { $0.order < $1.order }.map(\.row)
         if !sameRows(finalRows, home.libraries) { home.libraries = finalRows }
         home.catalogsLoadedAt = Date()
+        await stampLibraryBadges()
         if finalRows.isEmpty && home.resume.isEmpty && home.nextUp.isEmpty {
             home.error = L("Nothing here yet. Add catalogs to your configuration.")
         }
@@ -445,6 +454,53 @@ struct HomeView: View {
     }
 }
 
+/// Stack Accueil isolée — valeurs passées (pas tout `HomeStore`) pour limiter l’invalidation.
+private struct HomeRowsStack: View {
+    let merging: Bool
+    let resume: [Item]
+    let nextUp: [Item]
+    let channels: [Item]
+    let airing: [String: Item]
+    let upcoming: [Item]
+    let libraries: [HomeRow]
+    let play: (Item) -> Void
+    let playChannel: (Item) -> Void
+    let openShow: (Item) -> Void
+    let openLive: () -> Void
+
+    var body: some View {
+        LazyVStack(alignment: .leading, spacing: Theme.px(40)) {
+            Color.clear.frame(height: Theme.px(16))
+            // With "Merge continue watching and next up" on, one row holds both, as the web app's.
+            // Stremio : cartes Logo & Artwork comme EngloB Up Next / Continue Watching.
+            let continuing = merging ? mergeRows(resume, nextUp) : resume
+            if !continuing.isEmpty {
+                WideRow(title: L("Continue watching"), items: continuing, seriesArtwork: true, rowId: "home.continue", play: play) { EmptyView() }
+            }
+            if !merging && !nextUp.isEmpty {
+                WideRow(title: L("Next up"), items: nextUp, seriesArtwork: true, rowId: "home.nextup", play: play) { EmptyView() }
+            }
+            if !channels.isEmpty {
+                LiveRow(channels: channels, airing: airing, play: playChannel) {
+                    Button(action: openLive) {
+                        Label(L("All channels"), systemImage: "play.tv")
+                    }
+                    .buttonStyle(SoftPillStyle())
+                }
+            }
+            if !upcoming.isEmpty {
+                WideRow(title: L("Upcoming"), items: upcoming, upcoming: true, play: openShow) { EmptyView() }
+            }
+            ForEach(libraries) { row in
+                ItemRow(row: row)
+                    .equatable()
+            }
+        }
+        .padding(.bottom, Theme.px(64))
+        .focusSection()
+    }
+}
+
 /// A title's logo artwork where it has one; its name in large type otherwise.
 struct TitleLogo: View {
     let item: Item
@@ -546,7 +602,6 @@ struct WideRow<Action: View>: View {
                                 RailFocusMemory.note(rowId: rowId, itemId: item.id)
                             }
                         ) { play(item) }
-                        .railAppear(index: index)
                         .prefersDefaultFocus(item.id == restoredId, in: rowScope)
                         .onAppear {
                             PosterPrefetch.near(items: items, around: index, wide: true)
@@ -657,7 +712,8 @@ struct WideCard: View {
         RemoteImage(
             url: seriesArtwork
                 ? ArtURL.seriesArtwork(item, height: Int(cardSize.height * 2))
-                : ArtURL.still(item, height: Int(cardSize.height * 2))
+                : ArtURL.still(item, height: Int(cardSize.height * 2)),
+            targetSize: cardSize
         )
     }
 
@@ -753,9 +809,8 @@ struct LiveRow<Action: View>: View {
             .focusSection()
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: Theme.px(16)) {
-                    ForEach(Array(channels.enumerated()), id: \.element.id) { index, channel in
+                    ForEach(channels) { channel in
                         ChannelCard(channel: channel, airing: airing[channel.id]) { play(channel) }
-                            .railAppear(index: index)
                     }
                 }
                 .pagePadding()

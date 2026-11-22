@@ -7,7 +7,8 @@ public struct LiveStreamService: StreamService, Sendable {
     private let session: URLSession
     private let timeout: TimeInterval
 
-    public init(session: URLSession = .shared, timeout: TimeInterval = 25) {
+    /// Timeout par addon : Nuvio Sports hard-deadline ~15s + marge réseau.
+    public init(session: URLSession = .shared, timeout: TimeInterval = 35) {
         self.session = session
         self.timeout = timeout
     }
@@ -50,16 +51,22 @@ public struct LiveStreamService: StreamService, Sendable {
         guard let url = AddonURLBuilder.stream(base: addon.baseURL, type: type, id: id) else { return [] }
         var request = URLRequest(url: url)
         request.timeoutInterval = timeout
+        // Beaucoup d’addons (Nuvio inclus) attendent un UA client Stremio-like.
+        if request.value(forHTTPHeaderField: "User-Agent") == nil {
+            request.setValue("Stremio", forHTTPHeaderField: "User-Agent")
+        }
         do {
             let (data, response) = try await session.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard (200..<300).contains(status) else { return [] }
             let streams = try JSONDecoder().decode(StreamsResponse.self, from: data).streams
-            // Ignore externalUrl / ytId for the playable list; keep torrent-only for greyed UI.
-            return streams.compactMap { stream -> StreamOption? in
-                if stream.ytId != nil || stream.externalUrl != nil { return nil }
-                if !stream.isHTTPPlayable && stream.infoHash == nil { return nil }
-                return StreamOption(addonID: addon.id, addonName: addon.manifest.name, stream: stream)
+            // Aucune exclusion : url, externalUrl, ytId, infoHash — tout est listé.
+            return streams.map { raw in
+                StreamOption(
+                    addonID: addon.id,
+                    addonName: addon.manifest.name,
+                    stream: raw.resolvingPlayback(baseURL: addon.baseURL)
+                )
             }
         } catch {
             return []

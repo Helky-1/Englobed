@@ -97,6 +97,36 @@ private func fixture(_ name: String) throws -> Data {
     #expect(StreamList.deduplicated(dup).count == options.count)
 }
 
+/// Nuvio Live Sports : aucun flux exclu — Direct HLS + externalUrl (donate, /watch?url=).
+@Test func nuvioSportsStreamsKeepDirectHTTP() throws {
+    let streams = try JSONDecoder().decode(StreamsResponse.self, from: try fixture("nuvio-sports-streams")).streams
+    #expect(streams.count >= 2)
+    let resolved = streams.map { $0.resolvingPlayback(baseURL: "https://nuviosports.xyz") }
+    #expect(resolved.count == streams.count)
+    #expect(resolved.filter(\.isHTTPPlayable).count == streams.count)
+    #expect(resolved.contains { $0.playbackURL?.contains("manifest.m3u8") == true })
+
+    let donate = StremioStream(name: "Support", externalUrl: "https://nuviosports.xyz/donate")
+        .resolvingPlayback(baseURL: "https://nuviosports.xyz")
+    #expect(donate.isHTTPPlayable)
+    #expect(donate.playbackURL == "https://nuviosports.xyz/donate")
+
+    let wrapped = StremioStream(
+        name: "Web",
+        externalUrl: "/watch?url=" + "https://cdn.example/live.m3u8".addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)!
+    )
+    let unwrapped = wrapped.resolvingPlayback(baseURL: "https://nuviosports.xyz")
+    #expect(unwrapped.isHTTPPlayable)
+    #expect(unwrapped.playbackURL == "https://cdn.example/live.m3u8")
+}
+
+@Test func nuvioSportsManifestSupportsTVStreamIds() throws {
+    let manifest = try JSONDecoder().decode(AddonManifest.self, from: try fixture("nuvio-sports-manifest"))
+    #expect(manifest.supports(resource: "stream", type: "tv", id: "nuvio_sport_ts_match"))
+    #expect(!manifest.supports(resource: "stream", type: "movie", id: "nuvio_sport_ts_match"))
+    #expect(!manifest.supports(resource: "stream", type: "tv", id: "tt1234567"))
+}
+
 @Test func subtitlesKeepOnlyHTTP() throws {
     let subs = try JSONDecoder().decode(SubtitlesResponse.self, from: try fixture("subtitles")).subtitles
     let http = subs.filter(\.isHTTP)

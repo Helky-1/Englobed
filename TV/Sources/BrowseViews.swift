@@ -69,7 +69,7 @@ struct PageTitle: View {
 
 // MARK: - Home
 
-struct HomeRow: Identifiable {
+struct HomeRow: Identifiable, Equatable {
     let id: String
     let title: String
     let items: [Item]
@@ -78,8 +78,13 @@ struct HomeRow: Identifiable {
     var wide = false
 }
 
-struct ItemRow: View {
+/// Rangée catalogue — `Equatable` + `.equatable()` pour skipper le body si seule une autre rangée change.
+struct ItemRow: View, Equatable {
     let row: HomeRow
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.row == rhs.row
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(12)) {
@@ -90,8 +95,8 @@ struct ItemRow: View {
                 LazyHStack(alignment: .top, spacing: Theme.px(16)) {
                     ForEach(Array(row.items.enumerated()), id: \.element.id) { index, item in
                         // Posters in a row open into a preview; a grid's would push its columns out.
+                        // Pas de railAppear ici : concurrence focus / scroll Home avec beaucoup d’addons.
                         PosterLink(item: item, wide: row.wide, previews: !row.wide)
-                            .railAppear(index: index)
                             .onAppear {
                                 PosterPrefetch.near(
                                     items: row.items,
@@ -193,11 +198,13 @@ struct PosterLink: View {
     }
 
     private var stillWide: Bool { wide || item.isEpisode }
-    private var size: CGSize {
+    /// Frame layout fixe dans le rail — la preview s’affiche en overlay (pas de relayout LazyHStack).
+    private var posterSize: CGSize {
         let width = Self.width(chrome.posterSize)
-        let base = stillWide ? WideCard.size : CGSize(width: width, height: width * 1.5)
-        // Opened, the card is as tall as the poster and as wide as a 16:9 picture that tall.
-        return opened ? CGSize(width: base.height * 16 / 9, height: base.height) : base
+        return stillWide ? WideCard.size : CGSize(width: width, height: width * 1.5)
+    }
+    private var previewSize: CGSize {
+        CGSize(width: posterSize.height * 16 / 9, height: posterSize.height)
     }
 
     /// Movies, shows and episodes preview; a collection's card already shows all it has.
@@ -211,8 +218,8 @@ struct PosterLink: View {
 
     private var imageURL: URL? {
         stillWide
-            ? ArtURL.still(item, height: Int(size.height * 2))
-            : ArtURL.poster(item, height: Int(size.height * 2))
+            ? ArtURL.still(item, height: Int(posterSize.height * 2))
+            : ArtURL.poster(item, height: Int(posterSize.height * 2))
     }
 
     /// Série commencée mais pas entièrement vue (vs checkmark = terminée).
@@ -241,14 +248,9 @@ struct PosterLink: View {
         VStack(alignment: .leading, spacing: Theme.px(8)) {
             NavigationLink(value: Route.item(item)) {
                 ZStack(alignment: .topTrailing) {
-                    // Poster reste sous la preview pendant le crossfade (pas de trou noir).
-                    RemoteImage(url: imageURL)
-                        .frame(width: size.width, height: size.height)
+                    RemoteImage(url: imageURL, targetSize: posterSize)
+                        .frame(width: posterSize.width, height: posterSize.height)
                         .opacity(opened ? 0 : 1)
-                    if opened {
-                        CardPreview(item: item, size: size)
-                            .transition(previewTransition)
-                    }
                     cardBadges
                         .opacity(opened ? 0 : 1)
                         .allowsHitTesting(false)
@@ -258,11 +260,21 @@ struct PosterLink: View {
                         PlaybackProgressBar(progress: progress)
                     }
                 }
-                .frame(width: size.width, height: size.height)
+                .frame(width: posterSize.width, height: posterSize.height)
                 .clipShape(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous))
+                // Preview 16:9 en overlay : le LazyHStack garde le frame poster (pas de hitch layout).
+                .overlay(alignment: .leading) {
+                    if opened {
+                        CardPreview(item: item, size: previewSize)
+                            .frame(width: previewSize.width, height: previewSize.height)
+                            .clipShape(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous))
+                            .transition(previewTransition)
+                    }
+                }
             }
             .buttonStyle(CardStyle())
             .focused($focused)
+            .zIndex(opened ? 1 : 0)
             .onChange(of: focused) { _, on in
                 if on { cardFocused(item) }
                 if !on {
@@ -294,7 +306,7 @@ struct PosterLink: View {
                 }
             }
             .padding(.horizontal, Theme.px(2))
-            .frame(width: size.width, alignment: .leading)
+            .frame(width: posterSize.width, alignment: .leading)
             .opacity(opened ? 0.55 : 1)
             .animation(previewAnimation, value: opened)
         }
@@ -328,27 +340,40 @@ struct PosterLink: View {
 /// An image that fills its frame, with a plain card while it loads or where there is none.
 struct RemoteImage: View {
     let url: URL?
+    /// Taille connue (posters / stills Home) — évite un `GeometryReader` par cellule.
+    var targetSize: CGSize? = nil
 
     var body: some View {
         // Takes exactly the frame it's given and clips the picture to it; a filling image would
         // otherwise spill past its frame over whatever is around it.
         // Taille lue ici (pas d’écran global) → downsample ImageIO via `displayScale` dans CachedImage.
         // Un seul fondu : celui de CachedImage (pas d’animation URL / transition en double).
-        Color.clear
-            .overlay {
-                GeometryReader { geometry in
-                    CachedImage(url: url, targetSize: geometry.size) { phase in
-                        switch phase {
-                        case .success(let image):
-                            image.resizable().aspectRatio(contentMode: .fill)
-                        default:
-                            Rectangle().fill(Theme.gray900)
-                        }
+        if let targetSize, targetSize.width > 0, targetSize.height > 0 {
+            imageContent(size: targetSize)
+                .frame(width: targetSize.width, height: targetSize.height)
+                .clipped()
+        } else {
+            Color.clear
+                .overlay {
+                    GeometryReader { geometry in
+                        imageContent(size: geometry.size)
+                            .frame(width: geometry.size.width, height: geometry.size.height)
                     }
-                    .frame(width: geometry.size.width, height: geometry.size.height)
                 }
+                .clipped()
+        }
+    }
+
+    @ViewBuilder
+    private func imageContent(size: CGSize) -> some View {
+        CachedImage(url: url, targetSize: size) { phase in
+            switch phase {
+            case .success(let image):
+                image.resizable().aspectRatio(contentMode: .fill)
+            default:
+                Rectangle().fill(Theme.gray900)
             }
-            .clipped()
+        }
     }
 }
 

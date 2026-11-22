@@ -106,17 +106,89 @@ public struct StremioStream: Codable, Hashable, Sendable {
             .max(by: { $0.count < $1.count }) ?? name ?? title ?? description ?? "Stream"
     }
 
-    public var isHTTPPlayable: Bool {
-        guard let url, let scheme = URL(string: url)?.scheme?.lowercased() else { return false }
-        return scheme == "http" || scheme == "https"
+    /// URL HTTP(S) pour lecture / affichage : `url`, puis média déballé (`/watch?url=`), puis `externalUrl` brut.
+    public var playbackURL: String? {
+        if Self.isHTTPURLString(url) {
+            return url?.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        if let unwrapped = Self.unwrapMediaURL(externalUrl) {
+            return unwrapped
+        }
+        if Self.isHTTPURLString(externalUrl) {
+            return externalUrl?.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return nil
     }
 
+    public var isHTTPPlayable: Bool { playbackURL != nil }
+
     public var isTorrentOnly: Bool {
-        !isHTTPPlayable && infoHash != nil && ytId == nil && externalUrl == nil
+        !isHTTPPlayable && infoHash != nil && (ytId == nil || ytId?.isEmpty == true)
     }
 
     public var requestHeaders: [String: String] {
         behaviorHints?.proxyHeaders?.request ?? [:]
+    }
+
+    /// `http://` / `https://` même si `URL(string:)` échoue sur une query trop exotique.
+    public static func isHTTPURLString(_ raw: String?) -> Bool {
+        guard let raw else { return false }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        let lower = trimmed.lowercased()
+        if lower.hasPrefix("https://") || lower.hasPrefix("http://") { return true }
+        guard let scheme = URL(string: trimmed)?.scheme?.lowercased() else { return false }
+        return scheme == "http" || scheme == "https"
+    }
+
+    /// Déballe un lien web Nuvio/Stremio (`/watch?url=…`, `?embed=…`) vers une URL média http(s).
+    /// `base` résout les chemins relatifs (`/watch?…`) contre la base addon.
+    public static func unwrapMediaURL(_ raw: String?, base: String? = nil) -> String? {
+        guard var candidate = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !candidate.isEmpty else {
+            return nil
+        }
+        if candidate.hasPrefix("/"), let base, !base.isEmpty {
+            let root = StremioPathEncoding.normalizeTransportURL(base)
+            candidate = root + candidate
+        }
+        guard isHTTPURLString(candidate) else { return nil }
+        if let comps = URLComponents(string: candidate) {
+            let path = comps.path.lowercased()
+            if path.contains("/watch") || path.hasSuffix("/watch") {
+                if let encoded = comps.queryItems?.first(where: {
+                    $0.name.caseInsensitiveCompare("url") == .orderedSame
+                        || $0.name.caseInsensitiveCompare("embed") == .orderedSame
+                })?.value {
+                    let decoded = encoded.removingPercentEncoding ?? encoded
+                    if isHTTPURLString(decoded) { return decoded.trimmingCharacters(in: .whitespacesAndNewlines) }
+                }
+            }
+        }
+        let lower = candidate.lowercased()
+        if lower.contains(".m3u8") || lower.contains(".mp4") || lower.contains(".mpd") {
+            return candidate
+        }
+        return nil
+    }
+
+    /// Promeut `externalUrl` (média déballé ou lien http brut, y compris relatif) vers `url`.
+    public func resolvingPlayback(baseURL: String? = nil) -> StremioStream {
+        if Self.isHTTPURLString(url) { return self }
+        if let media = Self.unwrapMediaURL(externalUrl, base: baseURL) {
+            var copy = self
+            copy.url = media
+            return copy
+        }
+        guard var candidate = externalUrl?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !candidate.isEmpty
+        else { return self }
+        if candidate.hasPrefix("/"), let base = baseURL, !base.isEmpty {
+            candidate = StremioPathEncoding.normalizeTransportURL(base) + candidate
+        }
+        guard Self.isHTTPURLString(candidate) else { return self }
+        var copy = self
+        copy.url = candidate
+        return copy
     }
 }
 
@@ -131,7 +203,7 @@ public struct StreamOption: Hashable, Sendable, Identifiable {
     public var stream: StremioStream
 
     public var id: String {
-        "\(addonID)|\(stream.url ?? stream.infoHash ?? "")|\(stream.displayLabel)"
+        "\(addonID)|\(stream.playbackURL ?? stream.url ?? stream.infoHash ?? "")|\(stream.displayLabel)"
     }
 
     public init(addonID: String, addonName: String, stream: StremioStream) {
@@ -141,7 +213,7 @@ public struct StreamOption: Hashable, Sendable, Identifiable {
     }
 
     public var dedupeKey: String {
-        "\(addonID.lowercased())|\(stream.url ?? "")|\(stream.displayLabel)"
+        "\(addonID.lowercased())|\(stream.playbackURL ?? stream.url ?? "")|\(stream.displayLabel)"
     }
 }
 

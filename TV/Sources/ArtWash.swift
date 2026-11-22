@@ -141,11 +141,16 @@ struct WashBackground: View {
                         .id(item.id)
                         .transition(.opacity)
                 } else {
-                    RemoteImage(url: ArtURL.backdrop(item, height: 360)
-                                ?? ArtURL.still(item, height: 360))
+                    RemoteImage(
+                        url: ArtURL.backdrop(item, height: 360)
+                            ?? ArtURL.still(item, height: 360),
+                        targetSize: CGSize(width: Theme.px(640), height: Theme.px(360))
+                    )
                         // Flou statique (pas animé) — perf Apple TV / projecteur.
                         .blur(radius: Theme.px(40), opaque: true)
                         .overlay(Color.black.opacity(0.4))
+                        // Un calque GPU : évite de re-rasterizer le blur à chaque frame focus.
+                        .drawingGroup(opaque: true)
                         .id(item.id)
                         .transition(.opacity)
                 }
