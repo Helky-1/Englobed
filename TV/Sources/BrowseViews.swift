@@ -409,11 +409,12 @@ private struct RefreshOnReturn: ViewModifier {
 struct PosterGrid: View {
     @Environment(\.cardChrome) private var chrome
     let items: [Item]
-    var onLast: (() -> Void)? = nil
     /// As many columns as fit, rather than six, for a page that may be narrower than the screen.
     var fitting = false
     /// Catalogues `tv` : grille de cartes paysage (même rail que la Home).
     var wide = false
+    /// En dernier pour le trailing closure (`PosterGrid(items:…, wide:…) { … }`).
+    var onLast: (() -> Void)? = nil
 
     private var columns: [GridItem] {
         let size = wide ? WideCard.size.width : PosterLink.width(chrome.posterSize)
