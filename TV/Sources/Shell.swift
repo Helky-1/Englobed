@@ -143,6 +143,9 @@ struct MainView: View {
                                 .routes()
                                 .toolbar(.hidden, for: .navigationBar)
                         }
+                        // Pages déjà visitées restent montées (pas de reload Home) mais
+                        // `isShellPlaceActive` gèle tasks / timers des onglets cachés.
+                        .environment(\.isShellPlaceActive, place == item)
                         .opacity(place == item ? 1 : 0)
                         .allowsHitTesting(place == item)
                         .accessibilityHidden(place != item)

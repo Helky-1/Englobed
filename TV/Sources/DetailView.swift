@@ -26,8 +26,7 @@ struct DetailView: View {
     @State private var loadError: String?
     @ObservedObject private var reachability = NetworkReachability.shared
     @FocusState private var playFocused: Bool
-    /// Episode card to focus after returning from playback (thumbnail, title, overview).
-    @FocusState private var focusedEpisodeID: String?
+    /// Episode card to focus after returning from playback — le `@FocusState` vit dans `EpisodeRail`.
     @State private var pendingEpisodeFocus: String?
     @Namespace private var detailScope
     /// Anti double-ouverture player.
@@ -79,15 +78,8 @@ struct DetailView: View {
                     }
                     .edgeToEdge()
                     .onChange(of: pendingEpisodeFocus) { _, id in
-                        guard let id else { return }
+                        guard id != nil else { return }
                         page.scrollTo("seasons", anchor: .top)
-                        // Layout first, then focus so the episode card exists under LazyHStack.
-                        Task { @MainActor in
-                            try? await Task.sleep(for: .milliseconds(80))
-                            guard !Task.isCancelled else { return }
-                            focusedEpisodeID = id
-                            pendingEpisodeFocus = nil
-                        }
                     }
                 }
             }
@@ -165,28 +157,19 @@ struct DetailView: View {
 
     /// `2024 • PG-13 • 2h 47m • ★ 8.4`, the rating boxed.
     private var facts: some View {
-        var parts: [AnyView] = []
-        if let year = shown.productionYear { parts.append(AnyView(Text(String(year)))) }
+        var chips: [MetaChip] = []
+        if let year = shown.productionYear { chips.append(.text(String(year))) }
         if let rating = shown.officialRating, !rating.isEmpty {
-            parts.append(AnyView(
-                Text(rating)
-                    .font(Theme.font(Theme.xs))
-                    .padding(.horizontal, Theme.px(6))
-                    .padding(.vertical, Theme.px(1))
-                    .overlay(RoundedRectangle(cornerRadius: Theme.px(4)).stroke(.white.opacity(0.3), lineWidth: Theme.px(1)))
-            ))
+            chips.append(.ratingBadge(rating))
         }
-        if !shown.isSeries, let runtime = shown.runtimeText { parts.append(AnyView(Text(runtime))) }
+        if !shown.isSeries, let runtime = shown.runtimeText { chips.append(.text(runtime)) }
         if shown.isSeries, let status = shown.status, status == "Continuing" || status == "Ended" {
-            parts.append(AnyView(Text(status == "Ended" ? L("Ended") : L("Continuing"))))
+            chips.append(.text(status == "Ended" ? L("Ended") : L("Continuing")))
         }
         if let score = shown.communityRating, score > 0 {
-            parts.append(AnyView(HStack(spacing: Theme.px(4)) {
-                Image(systemName: "star.fill").foregroundStyle(Theme.star).font(.system(size: Theme.px(12)))
-                Text(String(format: "%.1f", score))
-            }))
+            chips.append(.star(score))
         }
-        return MetaLine(parts: parts)
+        return MetaLine(chips: chips)
             .font(Theme.font(Theme.sm))
             .foregroundStyle(Theme.gray200)
     }
@@ -273,31 +256,8 @@ struct DetailView: View {
                 seasonPicker(only)
                     .pagePadding()
             }
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: Theme.px(16)) {
-                        ForEach(episodes) { episode in
-                            EpisodeCard(focusedID: $focusedEpisodeID, episode: episode) {
-                                choice = VersionChoice(item: episode, startMs: episode.resumeMs)
-                            }
-                            .id(episode.id)
-                        }
-                    }
-                    .pagePadding()
-                    .padding(.vertical, Theme.px(8))
-                }
-                .edgeToEdge()
-                .focusSection()
-                .onChange(of: pendingEpisodeFocus) { _, id in
-                    guard let id else { return }
-                    proxy.scrollTo(id, anchor: .leading)
-                }
-                .onChange(of: focusedEpisodeID) { _, id in
-                    guard let id else { return }
-                    withAnimation(Motion.ease(Motion.base)) {
-                        proxy.scrollTo(id, anchor: .leading)
-                    }
-                }
+            EpisodeRail(episodes: episodes, pendingFocus: $pendingEpisodeFocus) { episode in
+                choice = VersionChoice(item: episode, startMs: episode.resumeMs)
             }
         }
     }
@@ -820,11 +780,53 @@ private struct WatchedBadge: View {
     }
 }
 
+/// Rail d’épisodes isolé — `@FocusState` local (ne reconstruit pas toute la fiche Detail).
+private struct EpisodeRail: View {
+    let episodes: [Item]
+    @Binding var pendingFocus: String?
+    let onPlay: (Item) -> Void
+    @FocusState private var focusedEpisodeID: String?
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: Theme.px(16)) {
+                    ForEach(episodes) { episode in
+                        EpisodeCard(focusedID: $focusedEpisodeID, episode: episode) {
+                            onPlay(episode)
+                        }
+                        .id(episode.id)
+                    }
+                }
+                .pagePadding()
+                .padding(.vertical, Theme.px(8))
+            }
+            .edgeToEdge()
+            .focusSection()
+            .onChange(of: pendingFocus) { _, id in
+                guard let id else { return }
+                proxy.scrollTo(id, anchor: .leading)
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(80))
+                    guard !Task.isCancelled else { return }
+                    focusedEpisodeID = id
+                    pendingFocus = nil
+                }
+            }
+            .onChange(of: focusedEpisodeID) { _, id in
+                guard let id else { return }
+                withAnimation(Motion.ease(Motion.base)) {
+                    proxy.scrollTo(id, anchor: .leading)
+                }
+            }
+        }
+    }
+}
+
 /// An episode in the row: its still with how far it got, its number and name, length and score,
 /// and its synopsis. Unreleased episodes show their air date (Home Upcoming style).
 struct EpisodeCard: View {
-    @EnvironmentObject private var session: Session
-    @EnvironmentObject private var prefs: Preferences
+    @Environment(\.cardChrome) private var chrome
     var focusedID: FocusState<String?>.Binding
     let episode: Item
     let action: () -> Void
@@ -832,7 +834,7 @@ struct EpisodeCard: View {
     private var focused: Bool { focusedID.wrappedValue == episode.id }
 
     /// Spoiler blur: an episode not started, until it has focus.
-    private var hidden: Bool { prefs.blurSpoilers && episode.unstarted && !focused }
+    private var hidden: Bool { chrome.blurSpoilers && episode.unstarted && !focused }
 
     /// Date de sortie si l’épisode n’est pas encore diffusé.
     private var upcomingAirDate: Date? {
@@ -849,13 +851,7 @@ struct EpisodeCard: View {
                         .blur(radius: hidden ? Theme.px(12) : 0, opaque: true)
                         .animation(Motion.ease(Motion.base), value: hidden)
                     if let progress = episode.userData?.playedPercentage, progress > 0, episode.userData?.played != true {
-                        GeometryReader { geometry in
-                            ZStack(alignment: .leading) {
-                                Rectangle().fill(.white.opacity(0.25))
-                                Rectangle().fill(Theme.brand500).frame(width: geometry.size.width * progress / 100)
-                            }
-                        }
-                        .frame(height: Theme.px(4))
+                        PlaybackProgressBar(progress: progress)
                     }
                 }
                 .overlay(alignment: .topLeading) {

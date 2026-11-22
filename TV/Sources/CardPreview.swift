@@ -32,8 +32,7 @@ enum CardPreviewTrailerGate {
 /// The opened card: the backdrop with the logo or title and the year, rating and genres over it,
 /// then the trailer over all of it once it plays.
 struct CardPreview: View {
-    @EnvironmentObject private var session: Session
-    @EnvironmentObject private var prefs: Preferences
+    @Environment(\.cardChrome) private var chrome
     let item: Item
     let size: CGSize
 
@@ -73,7 +72,7 @@ struct CardPreview: View {
 
     /// The title's first trailer, after a moment, muted unless Trailer sound is on.
     private func startTrailer() async {
-        guard prefs.cardTrailers, !Motion.thermalRestricted else { return }
+        guard chrome.cardTrailers, !Motion.thermalRestricted else { return }
         let token = CardPreviewTrailerGate.begin()
         trailerToken = token
         try? await Task.sleep(for: CardPreviewTiming.trailer)
@@ -81,7 +80,7 @@ struct CardPreview: View {
         guard let url = await trailerURL(item.remoteTrailers ?? []) else { return }
         guard CardPreviewTrailerGate.isCurrent(token) else { return }
         let next = AVPlayer(url: url)
-        next.isMuted = !prefs.trailerSound
+        next.isMuted = !chrome.trailerSound
         next.play()
         player = next
         // Shown once frames are coming, so the artwork doesn't blink to black first.

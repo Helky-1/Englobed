@@ -412,19 +412,89 @@ struct RowStyle: ButtonStyle {
     }
 }
 
+/// Puce méta typée — évite `AnyView` (diff SwiftUI opaque).
+enum MetaChip: Hashable, Identifiable {
+    case text(String)
+    case ratingBadge(String)
+    case star(Double)
+
+    var id: String {
+        switch self {
+        case .text(let value): return "t:\(value)"
+        case .ratingBadge(let value): return "r:\(value)"
+        case .star(let value): return "s:\(value)"
+        }
+    }
+}
+
 /// Dots between a title's facts: `2025 • ★ 8.3 • Drama, Crime`.
 struct MetaLine: View {
-    let parts: [AnyView]
+    let chips: [MetaChip]
 
     var body: some View {
         HStack(spacing: Theme.px(10)) {
-            ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
-                if index > 0 {
-                    Circle().fill(Theme.gray500).frame(width: Theme.px(4), height: Theme.px(4))
+            // Une racine par chip (dot + label) — évite un nombre variable de vues dans le ForEach.
+            ForEach(Array(chips.enumerated()), id: \.element.id) { index, chip in
+                HStack(spacing: Theme.px(10)) {
+                    if index > 0 {
+                        Circle().fill(Theme.gray500).frame(width: Theme.px(4), height: Theme.px(4))
+                    }
+                    chipView(chip)
                 }
-                part
             }
         }
+    }
+
+    @ViewBuilder
+    private func chipView(_ chip: MetaChip) -> some View {
+        switch chip {
+        case .text(let value):
+            Text(value)
+        case .ratingBadge(let value):
+            Text(value)
+                .font(Theme.font(Theme.xs))
+                .padding(.horizontal, Theme.px(6))
+                .padding(.vertical, Theme.px(1))
+                .overlay(RoundedRectangle(cornerRadius: Theme.px(4)).stroke(.white.opacity(0.3), lineWidth: Theme.px(1)))
+        case .star(let score):
+            HStack(spacing: Theme.px(4)) {
+                Image(systemName: "star.fill").foregroundStyle(Theme.star).font(.system(size: Theme.px(12)))
+                Text(String(format: "%.1f", score))
+            }
+        }
+    }
+}
+
+/// Barre de progression 0…100 — `scaleEffect` (pas de `GeometryReader` par cellule).
+struct PlaybackProgressBar: View {
+    /// Pourcentage 0…100.
+    var progress: Double
+    var height: CGFloat = Theme.px(4)
+    var capsule = false
+
+    private var fraction: CGFloat {
+        CGFloat(min(max(progress / 100, 0), 1))
+    }
+
+    var body: some View {
+        Group {
+            if capsule {
+                Capsule().fill(.white.opacity(0.15))
+                    .overlay(alignment: .leading) {
+                        Capsule().fill(Theme.brand500)
+                            .scaleEffect(x: fraction, y: 1, anchor: .leading)
+                    }
+                    .clipShape(Capsule())
+            } else {
+                Rectangle().fill(.white.opacity(0.25))
+                    .overlay(alignment: .leading) {
+                        Rectangle().fill(Theme.brand500)
+                            .scaleEffect(x: fraction, y: 1, anchor: .leading)
+                    }
+                    .clipped()
+            }
+        }
+        .frame(height: height)
     }
 }
 

@@ -4,6 +4,94 @@ import SwiftUI
 // app's background is the art of the title you're on, blurred and darkened, fading from one title to
 // the next. The hero's title sets it on Home, a title's page on its page, and the version list.
 
+/// Réglages carte / poster — valeurs Equatable injectées, pas tout `Preferences`.
+struct CardChromeSettings: Equatable {
+    var posterSize: String
+    var posterLines: Set<String>
+    var cardPreviews: Bool
+    var cardTrailers: Bool
+    var trailerSound: Bool
+    var blurSpoilers: Bool
+
+    static let defaults = CardChromeSettings(
+        posterSize: "medium",
+        posterLines: ["title", "year"],
+        cardPreviews: true,
+        cardTrailers: true,
+        trailerSound: true,
+        blurSpoilers: false
+    )
+
+    init(
+        posterSize: String,
+        posterLines: Set<String>,
+        cardPreviews: Bool,
+        cardTrailers: Bool,
+        trailerSound: Bool,
+        blurSpoilers: Bool
+    ) {
+        self.posterSize = posterSize
+        self.posterLines = posterLines
+        self.cardPreviews = cardPreviews
+        self.cardTrailers = cardTrailers
+        self.trailerSound = trailerSound
+        self.blurSpoilers = blurSpoilers
+    }
+
+    init(prefs: Preferences) {
+        posterSize = prefs.posterSize
+        posterLines = prefs.posterLines
+        cardPreviews = prefs.cardPreviews
+        cardTrailers = prefs.cardTrailers
+        trailerSound = prefs.trailerSound
+        blurSpoilers = prefs.blurSpoilers
+    }
+}
+
+/// Focus carte → ArtWash sans closure dans l’environnement (évite invalidation large).
+struct CardFocusedAction: Equatable {
+    static let noop = CardFocusedAction()
+
+    private weak var wash: ArtWash?
+
+    init(wash: ArtWash? = nil) {
+        self.wash = wash
+    }
+
+    func callAsFunction(_ item: Item) {
+        wash?.show(item)
+    }
+
+    static func == (lhs: CardFocusedAction, rhs: CardFocusedAction) -> Bool {
+        lhs.wash === rhs.wash
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var cardChrome: CardChromeSettings = .defaults
+    @Entry var cardFocusedAction: CardFocusedAction = .noop
+    /// Onglet shell visible — les pages montées mais cachées gèlent leurs tâches lourdes.
+    @Entry var isShellPlaceActive: Bool = true
+}
+
+/// Pousse `cardChrome` + `cardFocusedAction` depuis les stores racine (une seule fois par changement utile).
+private struct CardChromeInjector: ViewModifier {
+    @EnvironmentObject private var prefs: Preferences
+    @EnvironmentObject private var wash: ArtWash
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.cardChrome, CardChromeSettings(prefs: prefs))
+            .environment(\.cardFocusedAction, CardFocusedAction(wash: wash))
+    }
+}
+
+extension View {
+    func cardChromeEnvironment() -> some View {
+        modifier(CardChromeInjector())
+    }
+}
+
 @MainActor
 final class ArtWash: ObservableObject {
     /// The title whose art the background is, the last one set.
@@ -33,7 +121,6 @@ final class ArtWash: ObservableObject {
 
 /// The background behind every page: the wash where it's on and set, else the page colour.
 struct WashBackground: View {
-    @EnvironmentObject private var session: Session
     @EnvironmentObject private var prefs: Preferences
     @EnvironmentObject private var wash: ArtWash
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

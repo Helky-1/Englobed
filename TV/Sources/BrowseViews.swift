@@ -177,10 +177,9 @@ struct TrailingIconLabel: LabelStyle {
 /// A title's poster, 168 × 252, with its name and year under it, as the web app's TV rows show;
 /// with `wide`, a still instead.
 struct PosterLink: View {
-    @Environment(\.cardFocused) private var cardFocused
+    @Environment(\.cardFocusedAction) private var cardFocused
+    @Environment(\.cardChrome) private var chrome
     @FocusState private var focused: Bool
-    @EnvironmentObject private var session: Session
-    @EnvironmentObject private var prefs: Preferences
     let item: Item
     var wide: Bool = false
     /// Opens into a card preview when focus rests on it (Settings > Interface > Card previews).
@@ -194,7 +193,7 @@ struct PosterLink: View {
 
     private var stillWide: Bool { wide || item.isEpisode }
     private var size: CGSize {
-        let width = Self.width(prefs.posterSize)
+        let width = Self.width(chrome.posterSize)
         let base = stillWide ? WideCard.size : CGSize(width: width, height: width * 1.5)
         // Opened, the card is as tall as the poster and as wide as a 16:9 picture that tall.
         return opened ? CGSize(width: base.height * 16 / 9, height: base.height) : base
@@ -204,7 +203,7 @@ struct PosterLink: View {
     /// Désactivé en thermal `.serious` / `.critical` (pas de trailer auto).
     private var previewable: Bool {
         previews
-            && prefs.cardPreviews
+            && chrome.cardPreviews
             && !Motion.thermalRestricted
             && (item.type == "Movie" || item.isSeries || item.isEpisode)
     }
@@ -256,13 +255,7 @@ struct PosterLink: View {
                 }
                 .overlay(alignment: .bottom) {
                     if let progress = item.userData?.playedPercentage, progress > 0, item.userData?.played != true {
-                        GeometryReader { geometry in
-                            ZStack(alignment: .leading) {
-                                Rectangle().fill(.white.opacity(0.25))
-                                Rectangle().fill(Theme.brand500).frame(width: geometry.size.width * progress / 100)
-                            }
-                        }
-                        .frame(height: Theme.px(4))
+                        PlaybackProgressBar(progress: progress)
                     }
                 }
                 .frame(width: size.width, height: size.height)
@@ -285,7 +278,7 @@ struct PosterLink: View {
             }
             .itemMenu(item)
             // What the web app's Poster text asks for: the title, the year, both or neither.
-            let lines = stillWide ? ["title", "year"] : prefs.posterLines
+            let lines: Set<String> = stillWide ? ["title", "year"] : chrome.posterLines
             VStack(alignment: .leading, spacing: Theme.px(2)) {
                 if lines.contains("title") {
                     Text(item.isEpisode ? (item.seriesName ?? item.displayTitle) : (item.name ?? ""))
@@ -309,25 +302,27 @@ struct PosterLink: View {
 /// An image that fills its frame, with a plain card while it loads or where there is none.
 struct RemoteImage: View {
     let url: URL?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         // Takes exactly the frame it's given and clips the picture to it; a filling image would
         // otherwise spill past its frame over whatever is around it.
+        // Taille lue ici (pas d’écran global) → downsample ImageIO via `displayScale` dans CachedImage.
+        // Un seul fondu : celui de CachedImage (pas d’animation URL / transition en double).
         Color.clear
             .overlay {
-                CachedImage(url: url) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image.resizable().aspectRatio(contentMode: .fill)
-                            .transition(.opacity)
-                    default:
-                        Rectangle().fill(Theme.gray900)
+                GeometryReader { geometry in
+                    CachedImage(url: url, targetSize: geometry.size) { phase in
+                        switch phase {
+                        case .success(let image):
+                            image.resizable().aspectRatio(contentMode: .fill)
+                        default:
+                            Rectangle().fill(Theme.gray900)
+                        }
                     }
+                    .frame(width: geometry.size.width, height: geometry.size.height)
                 }
             }
             .clipped()
-            .animation(Motion.ease(reduceMotion ? Motion.fast : Motion.base), value: url?.absoluteString)
     }
 }
 
@@ -352,14 +347,14 @@ private struct RefreshOnReturn: ViewModifier {
 
 /// Posters in rows of six, which a page of items shows.
 struct PosterGrid: View {
-    @EnvironmentObject private var prefs: Preferences
+    @Environment(\.cardChrome) private var chrome
     let items: [Item]
     var onLast: (() -> Void)? = nil
     /// As many columns as fit, rather than six, for a page that may be narrower than the screen.
     var fitting = false
 
     private var columns: [GridItem] {
-        let size = PosterLink.width(prefs.posterSize)
+        let size = PosterLink.width(chrome.posterSize)
         if fitting { return [GridItem(.adaptive(minimum: size, maximum: size), spacing: Theme.px(16))] }
         // Six across at the usual size; as many as the page held at it otherwise.
         let count = Int((Theme.px(168) * 6 + Theme.px(16) * 5 + Theme.px(16)) / (size + Theme.px(16)))

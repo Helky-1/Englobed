@@ -29,21 +29,87 @@ enum SharedEngine {
     }
 }
 
+/// Horloge lecture isolée — seule la barre / labels s’abonnent (pas toute la chrome à ~4 Hz).
+@MainActor
+final class PlayerClock: ObservableObject {
+    @Published private(set) var position: Double = 0
+    @Published private(set) var duration: Double = 0
+    @Published private(set) var buffered: Double = 0
+
+    func setPosition(_ time: Double, force: Bool = false, minDelta: Double = 0.2) {
+        if force || abs(position - time) >= minDelta {
+            position = time
+        }
+    }
+
+    func setDuration(_ value: Double) {
+        if duration != value { duration = value }
+    }
+
+    func setBuffered(_ value: Double, minDelta: Double = 0.5) {
+        if abs(buffered - value) >= minDelta { buffered = value }
+    }
+}
+
+/// Scrub / preview isolés — ticks 200 ms et `CGImage` hors du `objectWillChange` de `PlayerModel`.
+@MainActor
+final class PlayerScrubState: ObservableObject {
+    @Published private(set) var target: Double?
+    @Published private(set) var preview: CGImage?
+    @Published private(set) var speed = 0
+
+    func setTarget(_ value: Double?) {
+        if target != value { target = value }
+    }
+
+    func setPreview(_ image: CGImage?) {
+        preview = image
+    }
+
+    func setSpeed(_ value: Int) {
+        if speed != value { speed = value }
+    }
+
+    func clear() {
+        target = nil
+        preview = nil
+        speed = 0
+    }
+}
+
 /// Plays one request and reports it to the server as the web app's `PlaybackReporter` does.
 @MainActor
 final class PlayerModel: ObservableObject {
+    /// Progression / durée / buffer — observer `clock`, pas le modèle entier.
+    let clock = PlayerClock()
+    /// Cible scrub + vignette — observer `scrubState` pendant un scrub uniquement.
+    let scrubState = PlayerScrubState()
+
     @Published private(set) var paused = false
     /// The title has played: until then the shared engine can still hold the last one's length
     /// and position, which the next episode's offer mustn't read.
-    @Published private(set) var started = false
-    @Published private(set) var waiting = true
-    @Published private(set) var position: Double = 0
-    @Published private(set) var duration: Double = 0
+    @Published private(set) var started = false {
+        didSet { if started != oldValue { refreshSkipCursor() } }
+    }
+    @Published private(set) var waiting = true {
+        didSet { if waiting != oldValue { refreshSkipCursor() } }
+    }
+    /// Lecture seule via `clock` — non `@Published` pour ne pas invalider la chrome à chaque tick.
+    var position: Double {
+        get { clock.position }
+        set { clock.setPosition(newValue, force: true) }
+    }
+    var duration: Double {
+        get { clock.duration }
+        set { clock.setDuration(newValue) }
+    }
     @Published private(set) var audioTracks: [TrackInfo] = []
     @Published private(set) var subtitleTracks: [TrackInfo] = []
     @Published private(set) var activeAudio: Int?
     @Published private(set) var activeSubtitle: Int?
-    @Published private(set) var failure: String?
+    @Published private(set) var failure: String? {
+        didSet { if failure != oldValue { refreshSkipCursor() } }
+    }
     @Published private(set) var finished = false
     /// The file's chapters, or the server's where the file has none, with pictures where there are.
     @Published private(set) var chapters: [PlayerChapter] = []
@@ -53,13 +119,28 @@ final class PlayerModel: ObservableObject {
     private var trickplay: (sheet: TrickplaySheet, width: Int)?
     private var sheets: [Int: CGImage] = [:]
     /// How far ahead of the start the stream is held, in seconds.
-    @Published private(set) var buffered: Double = 0
+    var buffered: Double {
+        get { clock.buffered }
+        set { clock.setBuffered(newValue, minDelta: 0) }
+    }
     @Published private(set) var speed: Double = 1
     @Published private(set) var fit: Fit = .fit
     /// Intros, recaps et génériques : chapitres fichier et/ou IntroDB.
-    @Published private(set) var segments: [MediaSegment] = []
+    @Published private(set) var segments: [MediaSegment] = [] {
+        didSet { refreshSkipCursor() }
+    }
+    /// Segment skip visible (milestone) — change seulement à l’entrée / sortie de zone.
+    @Published private(set) var activeSkipSegment: MediaSegment?
+    /// Seuil « up next » atteint — booléen stable, pas un tick d’horloge.
+    @Published private(set) var upNextEligible = false
+    /// Scrub en cours (début/fin seulement) — la chrome s’en sert sans suivre chaque `target`.
+    @Published private(set) var isScrubbing = false {
+        didSet { if isScrubbing != oldValue { refreshSkipCursor() } }
+    }
     /// The episode after this one, which the up next offer plays.
-    @Published private(set) var nextEpisode: Item?
+    @Published private(set) var nextEpisode: Item? {
+        didSet { refreshSkipCursor() }
+    }
     /// What the pause screen says about the title, read where the item came without it.
     @Published private(set) var overview: String?
     /// Seconds the subtitles are shown later (negative: earlier) than the file says.
@@ -69,6 +150,13 @@ final class PlayerModel: ObservableObject {
     /// Qualités HLS Twitch (Auto + ladder), quand le live en expose.
     @Published private(set) var twitchQualities: [TwitchStreamQuality] = []
     @Published private(set) var selectedTwitchQualityID: String = TwitchStreamQuality.auto.id
+    /// Segments skip déjà passés / sautés / timeout — gérés ici pour reclaim O(1) hors chrome.
+    private var consumedSegmentIDs: Set<String> = []
+    /// Temps moteur brut (chaque tick) — le seuil UI de `clock` peut ignorer les micro-deltas.
+    private var rawPosition: Double = 0
+    /// Offre up-next : `"off"` | `"credits"` | lead avant la fin.
+    private let nextPrompt: String
+    private let nextLead: Double
 
     func setSubtitleDelay(_ seconds: Double) {
         subtitleDelay = (seconds * 10).rounded() / 10
@@ -141,7 +229,8 @@ final class PlayerModel: ObservableObject {
          audioDelay: Double = 0,
          liveDisplay: (rate: Bool, range: Bool) = (true, true),
          look: SubtitleLook = SubtitleLook(), speakers: SpatialSpeakerLayout? = .l714, animeUpscaling: Bool = false,
-         rules: PlayerRules = PlayerRules()) {
+         rules: PlayerRules = PlayerRules(),
+         nextPrompt: String = "off", nextLead: Double = 30) {
         self.request = request
         self.engine = engine
         isLive = request.source.isInfiniteStream == true || request.item.isChannel
@@ -154,6 +243,8 @@ final class PlayerModel: ObservableObject {
         self.speakers = speakers
         self.animeUpscaling = animeUpscaling
         self.rules = rules
+        self.nextPrompt = nextPrompt
+        self.nextLead = nextLead
         overlay = SubtitleOverlayView()
         overlay.look = look
         baseLook = look
@@ -205,14 +296,18 @@ final class PlayerModel: ObservableObject {
             .throttle(for: .milliseconds(250), scheduler: RunLoop.main, latest: true)
             .sink { [weak self] time in
                 guard let self else { return }
-                self.position = time
+                self.rawPosition = time
+                self.clock.setPosition(time)
+                self.refreshSkipCursor()
                 self.maybePrefetchNextIntro()
             }
             .store(in: &bag)
-        engine.$duration.sink { [weak self] in
-            self?.duration = $0
+        engine.$duration.sink { [weak self] value in
+            guard let self else { return }
+            self.clock.setDuration(value)
             // The last chapter runs to the end, which a later duration moves.
-            self?.combineSegments()
+            self.combineSegments()
+            self.refreshSkipCursor()
         }.store(in: &bag)
         engine.$mediaChapters.sink { [weak self] in
             self?.fileChapters = $0
@@ -220,7 +315,9 @@ final class PlayerModel: ObservableObject {
         }.store(in: &bag)
         engine.clock.$bufferedPosition
             .throttle(for: .seconds(1), scheduler: RunLoop.main, latest: true)
-            .sink { [weak self] in self?.buffered = $0 }
+            .sink { [weak self] value in
+                self?.clock.setBuffered(value)
+            }
             .store(in: &bag)
         engine.$audioTracks.sink { [weak self] in self?.audioTracks = $0 }.store(in: &bag)
         engine.$subtitleTracks.sink { [weak self] in self?.subtitleTracks = $0 }.store(in: &bag)
@@ -456,6 +553,87 @@ final class PlayerModel: ObservableObject {
         IntroDB.prefetchNext(nextEpisode)
     }
 
+    /// Skip autorisé pour le curseur milestone (miroir des gardes chrome, sans prefs UI).
+    private var skipCursorAllowed: Bool {
+        !isLive
+            && !request.item.isTwitchStream
+            && !waiting
+            && started
+            && failure == nil
+            && !isScrubbing
+    }
+
+    /// Recalcule segment skip + up-next seulement quand le résultat change.
+    private func refreshSkipCursor() {
+        let at = rawPosition
+        let mapped = segments.map { IntroDBSegment(type: $0.type, start: $0.start, end: $0.end) }
+        let reclaimed = IntroDBSkipLogic.reclaimConsumed(
+            position: at,
+            segments: mapped,
+            consumed: consumedSegmentIDs
+        )
+        if reclaimed != consumedSegmentIDs {
+            consumedSegmentIDs = reclaimed
+        }
+
+        let nextActive: MediaSegment?
+        if skipCursorAllowed,
+           let hit = IntroDBSkipLogic.visibleSegment(
+               position: at,
+               segments: mapped,
+               consumed: consumedSegmentIDs
+           ) {
+            nextActive = segments.first { $0.type == hit.type && abs($0.start - hit.start) < 0.01 }
+        } else {
+            nextActive = nil
+        }
+        if nextActive?.id != activeSkipSegment?.id {
+            activeSkipSegment = nextActive
+        }
+
+        let eligible = computeUpNextEligible(at: at)
+        if eligible != upNextEligible {
+            upNextEligible = eligible
+        }
+    }
+
+    private func computeUpNextEligible(at position: Double) -> Bool {
+        guard started, nextEpisode != nil, duration >= 40, nextPrompt != "off" else { return false }
+        let threshold: Double
+        if nextPrompt == "credits",
+           let credits = segments.first(where: {
+               $0.type == "Outro" && IntroDBSkipLogic.endsEpisode(
+                   IntroDBSegment(type: $0.type, start: $0.start, end: $0.end),
+                   duration: duration
+               )
+           }) {
+            threshold = credits.start
+        } else {
+            threshold = duration - nextLead
+        }
+        return position >= threshold
+    }
+
+    func consumeSkipSegment(_ id: String) {
+        guard consumedSegmentIDs.insert(id).inserted else { return }
+        refreshSkipCursor()
+    }
+
+    func resetSkipConsumption() {
+        consumedSegmentIDs = []
+        activeSkipSegment = nil
+        upNextEligible = false
+        refreshSkipCursor()
+    }
+
+    /// Cible scrub courante (nil hors scrub) — lit `scrubState`, pas un `@Published` modèle.
+    var scrubTarget: Double? { scrubState.target }
+
+    /// Vignette scrub — hors chrome ; lire via `scrubState`.
+    var preview: CGImage? { scrubState.preview }
+
+    var scrubSpeed: Int { scrubState.speed }
+
     /// The file's chapters where it has them, else the server's (as the web app uses them since v0.15.0).
     private func mergeChapters() {
         if fileChapters.isEmpty {
@@ -570,21 +748,26 @@ final class PlayerModel: ObservableObject {
 
     // MARK: Holding left or right
 
-    /// Where a held left or right, or a swipe, has scrubbed to, while it lasts.
-    @Published private(set) var scrubTarget: Double? {
-        didSet {
-            if let scrubTarget { wantPreview(scrubTarget) } else if oldValue != nil { endPreviews() }
-        }
-    }
-    /// A frame from where the scrub would land, shown over the bar.
-    @Published private(set) var preview: CGImage?
     private var previewBusy = false
     private var previewWanted: Double?
+    private var scrubTask: Task<Void, Never>?
+    private var scrubDirection = 0
+    var scrubbing: Bool { scrubTask != nil || isScrubbing }
+
+    private func updateScrubTarget(_ value: Double?) {
+        let previous = scrubState.target
+        scrubState.setTarget(value)
+        if let value {
+            wantPreview(value)
+        } else if previous != nil {
+            endPreviews()
+        }
+    }
 
     /// The scrub is over: its frame goes, and the engine closes the decoders that made the frames,
     /// which on a 4K title cost 100 to 160 MB each.
     private func endPreviews() {
-        preview = nil
+        scrubState.setPreview(nil)
         let engine = engine
         Task { await engine.releaseScrubPreviewDecoders() }
     }
@@ -600,16 +783,11 @@ final class PlayerModel: ObservableObject {
             guard let self else { return }
             let image = await self.picture(at: seconds)
             self.previewBusy = false
-            guard self.scrubTarget != nil else { return }
-            if let image { self.preview = image }
+            guard self.scrubState.target != nil else { return }
+            if let image { self.scrubState.setPreview(image) }
             if let wanted = self.previewWanted, wanted != seconds { self.wantPreview(wanted) }
         }
     }
-    /// How many times faster than playback the scrub moves, for its badge; negative backwards.
-    @Published private(set) var scrubSpeed = 0
-    private var scrubTask: Task<Void, Never>?
-    private var scrubDirection = 0
-    var scrubbing: Bool { scrubTask != nil }
 
     /// Scrubs while left or right is held, faster the longer it's held: 10x, then 30x after
     /// 1.5 s, 60x after 3 s and 120x from 5 s. Letting go seeks there once.
@@ -618,16 +796,17 @@ final class PlayerModel: ObservableObject {
         if scrubTask != nil && scrubDirection == direction { return }
         scrubTask?.cancel()
         scrubDirection = direction
-        scrubTarget = scrubTarget ?? position
+        isScrubbing = true
+        updateScrubTarget(scrubState.target ?? position)
         let tick = 0.2
         scrubTask = Task { [weak self] in
             var held = 0.0
             while !Task.isCancelled {
                 guard let self else { return }
                 let rate: Double = held < 1.5 ? 10 : held < 3 ? 30 : held < 5 ? 60 : 120
-                self.scrubSpeed = direction * Int(rate)
-                let next = (self.scrubTarget ?? self.position) + Double(direction) * rate * tick
-                self.scrubTarget = min(max(next, 0), max(self.duration - 1, 0))
+                self.scrubState.setSpeed(direction * Int(rate))
+                let next = (self.scrubState.target ?? self.position) + Double(direction) * rate * tick
+                self.updateScrubTarget(min(max(next, 0), max(self.duration - 1, 0)))
                 held += tick
                 try? await Task.sleep(for: .milliseconds(Int(tick * 1000)))
             }
@@ -638,9 +817,10 @@ final class PlayerModel: ObservableObject {
         scrubTask?.cancel()
         scrubTask = nil
         scrubDirection = 0
-        if let target = scrubTarget { seek(to: target) }
-        scrubTarget = nil
-        scrubSpeed = 0
+        if let target = scrubState.target { seek(to: target) }
+        updateScrubTarget(nil)
+        scrubState.setSpeed(0)
+        isScrubbing = false
     }
 
     // MARK: Swiping while paused
@@ -650,26 +830,30 @@ final class PlayerModel: ObservableObject {
     /// A swipe across the remote while paused: the whole surface is a quarter of the video,
     /// and never less than two minutes, so a few quick swipes cross any of it.
     func startSwipe() {
-        swipeFrom = scrubTarget ?? position
-        scrubTarget = swipeFrom
+        isScrubbing = true
+        swipeFrom = scrubState.target ?? position
+        updateScrubTarget(swipeFrom)
     }
 
     func swipe(_ share: Double) {
         guard let swipeFrom else { return }
         let span = max(duration / 4, 120)
-        scrubTarget = min(max(swipeFrom + share * span, 0), max(duration - 1, 0))
+        updateScrubTarget(min(max(swipeFrom + share * span, 0), max(duration - 1, 0)))
     }
 
     /// Lifting the finger seeks there once; playback stays paused.
     func endSwipe() {
         swipeFrom = nil
-        if let target = scrubTarget { seek(to: target) }
-        scrubTarget = nil
+        if let target = scrubState.target { seek(to: target) }
+        updateScrubTarget(nil)
+        isScrubbing = false
     }
 
     func seek(to seconds: Double) {
         let target = min(max(seconds, 0), max(duration - 1, 0))
-        position = target
+        rawPosition = target
+        clock.setPosition(target, force: true)
+        refreshSkipCursor()
         Task { await engine.seek(to: target) }
     }
 

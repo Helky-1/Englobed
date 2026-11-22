@@ -38,13 +38,41 @@ private enum HomeLoadMode {
     case libraryOnly
 }
 
+/// Debounce écritures `railFocus` — un focus carte ne frappe plus UserDefaults à chaque tick.
+@MainActor
+enum RailFocusMemory {
+    private static var pending: [String: String] = [:]
+    private static var flushTask: Task<Void, Never>?
+
+    static func note(rowId: String, itemId: String) {
+        pending[rowId] = itemId
+        flushTask?.cancel()
+        flushTask = Task {
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            flush()
+        }
+    }
+
+    static func flush() {
+        guard !pending.isEmpty else { return }
+        let defaults = UserDefaults.standard
+        var map = (defaults.dictionary(forKey: ShellStateRestore.railFocusKey) as? [String: String]) ?? [:]
+        for (rowId, itemId) in pending {
+            map = ShellStateRestore.notingRailFocus(map, rowId: rowId, itemId: itemId)
+        }
+        pending.removeAll()
+        defaults.set(map, forKey: ShellStateRestore.railFocusKey)
+    }
+}
+
 struct HomeView: View {
     @EnvironmentObject private var session: Session
     @EnvironmentObject private var prefs: Preferences
     @EnvironmentObject private var home: HomeStore
-    @EnvironmentObject private var wash: ArtWash
     @Environment(\.openRoute) private var openRoute
     @Environment(\.openPlace) private var openPlace
+    @Environment(\.isShellPlaceActive) private var isActive
     @ObservedObject private var reachability = NetworkReachability.shared
     @State private var choice: VersionChoice?
     @Namespace private var homeScope
@@ -72,16 +100,22 @@ struct HomeView: View {
                 .focusScope(homeScope)
                 .prefersDefaultFocus(true, in: homeScope)
         }
-        .task {
+        .task(id: isActive) {
+            guard isActive else { return }
             if !home.hasContent { await load(.full) }
         }
         // Pop from detail / player: refresh watch rows only — catalogs stay until TTL.
-        .refreshOnReturn { await load(catalogsNeedRefresh ? .full : .libraryOnly) }
-        .reloadOnWatchChange { await load(.libraryOnly) }
+        .refreshOnReturn {
+            guard isActive else { return }
+            await load(catalogsNeedRefresh ? .full : .libraryOnly)
+        }
+        .reloadOnWatchChange {
+            guard isActive else { return }
+            await load(.libraryOnly)
+        }
         .playFlow($choice) {
             NotificationCenter.default.post(name: .watchStateChanged, object: nil)
         }
-        .environment(\.cardFocused) { wash.show($0) }
     }
 
     /// Re-fetch addon catalogs after 15 minutes; sooner returns keep the cached rows on screen.
@@ -449,22 +483,19 @@ struct HeroMeta: View {
     let item: Item
 
     var body: some View {
-        var parts: [AnyView] = []
+        var chips: [MetaChip] = []
         if item.isEpisode {
-            parts.append(AnyView(Text(item.displayTitle)))
+            chips.append(.text(item.displayTitle))
         } else if let year = item.productionYear {
-            parts.append(AnyView(Text(String(year))))
+            chips.append(.text(String(year)))
         }
         if let score = item.communityRating, score > 0 {
-            parts.append(AnyView(HStack(spacing: Theme.px(4)) {
-                Image(systemName: "star.fill").foregroundStyle(Theme.star).font(.system(size: Theme.px(12)))
-                Text(String(format: "%.1f", score))
-            }))
+            chips.append(.star(score))
         }
         if let genres = item.genres, !genres.isEmpty {
-            parts.append(AnyView(Text(genres.prefix(3).joined(separator: ", "))))
+            chips.append(.text(genres.prefix(3).joined(separator: ", ")))
         }
-        return MetaLine(parts: parts)
+        return MetaLine(chips: chips)
             .font(Theme.font(Theme.sm))
             .foregroundStyle(Theme.gray200)
     }
@@ -512,10 +543,7 @@ struct WideRow<Action: View>: View {
                             seriesArtwork: seriesArtwork,
                             onFocused: {
                                 guard let rowId else { return }
-                                let defaults = UserDefaults.standard
-                                var map = (defaults.dictionary(forKey: ShellStateRestore.railFocusKey) as? [String: String]) ?? [:]
-                                map = ShellStateRestore.notingRailFocus(map, rowId: rowId, itemId: item.id)
-                                defaults.set(map, forKey: ShellStateRestore.railFocusKey)
+                                RailFocusMemory.note(rowId: rowId, itemId: item.id)
                             }
                         ) { play(item) }
                         .railAppear(index: index)
@@ -538,9 +566,8 @@ struct WideRow<Action: View>: View {
 /// A 304 × 171 still with how far it got, its name and time left, and the episode or year under it.
 /// Avec `seriesArtwork` : format EngloB Up Next (fond série, logo, chip SxxExx, barre de progression).
 struct WideCard: View {
-    @Environment(\.cardFocused) private var cardFocused
-    @EnvironmentObject private var session: Session
-    @EnvironmentObject private var prefs: Preferences
+    @Environment(\.cardFocusedAction) private var cardFocused
+    @Environment(\.cardChrome) private var chrome
     @FocusState private var focused: Bool
     let item: Item
     /// Not out yet: the air day over the still, and how long until it beside the name.
@@ -551,7 +578,7 @@ struct WideCard: View {
 
     private var airs: Date? { upcoming ? parseDate(item.premiereDate) : nil }
     /// Spoiler blur: an episode not started, until it has focus.
-    private var hidden: Bool { prefs.blurSpoilers && item.unstarted && !focused && !seriesArtwork }
+    private var hidden: Bool { chrome.blurSpoilers && item.unstarted && !focused && !seriesArtwork }
 
     static let size = CGSize(width: Theme.px(304), height: Theme.px(171))
     /// Un peu plus haut que 16:9 pour laisser la bande logo / chip (EngloB ~0.80 width scale).
@@ -587,13 +614,7 @@ struct WideCard: View {
                         seriesChrome
                     }
                     if let progress = item.userData?.playedPercentage, progress > 0, item.userData?.played != true {
-                        GeometryReader { geometry in
-                            ZStack(alignment: .leading) {
-                                Rectangle().fill(.white.opacity(0.25))
-                                Rectangle().fill(Theme.brand500).frame(width: geometry.size.width * progress / 100)
-                            }
-                        }
-                        .frame(height: Theme.px(4))
+                        PlaybackProgressBar(progress: progress)
                     }
                 }
                 .frame(width: cardSize.width, height: cardSize.height)
@@ -769,14 +790,9 @@ struct ChannelCard: View {
                     }
                     .frame(width: WideCard.size.width, height: WideCard.size.height)
                     if let programme {
-                        GeometryReader { geometry in
-                            ZStack(alignment: .leading) {
-                                Rectangle().fill(.white.opacity(0.25))
-                                Rectangle().fill(Theme.brand500)
-                                    .frame(width: geometry.size.width * airedShare(from: programme.start, to: programme.end, now: Date()))
-                            }
-                        }
-                        .frame(height: Theme.px(4))
+                        PlaybackProgressBar(
+                            progress: airedShare(from: programme.start, to: programme.end, now: Date()) * 100
+                        )
                     }
                 }
                 .frame(width: WideCard.size.width, height: WideCard.size.height)
@@ -802,14 +818,3 @@ struct ChannelCard: View {
     }
 }
 
-/// Told which card has focus.
-private struct CardFocusedKey: EnvironmentKey {
-    static let defaultValue: (Item) -> Void = { _ in }
-}
-
-extension EnvironmentValues {
-    var cardFocused: (Item) -> Void {
-        get { self[CardFocusedKey.self] }
-        set { self[CardFocusedKey.self] = newValue }
-    }
-}

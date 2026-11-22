@@ -29,6 +29,13 @@ func parseDate(_ text: String?) -> Date? {
     return isoParser.date(from: trimmed)
 }
 
+/// Groupe Activity par jour — id stable (pas l’offset dans la liste).
+private struct ActivityDayGroup: Identifiable {
+    let id: String
+    let day: Date?
+    let items: [Item]
+}
+
 /// A day's heading and its row of stills.
 private struct DayRow: View {
     let title: String
@@ -80,7 +87,7 @@ struct ActivityView: View {
     @State private var choice: VersionChoice?
 
     /// Days in order; within a day, one card a show, its latest episode.
-    private var days: [(Date?, [Item])] {
+    private var days: [ActivityDayGroup] {
         var order: [Date?] = []
         var byDay: [Date?: [Item]] = [:]
         var seen: [Date?: Set<String>] = [:]
@@ -91,7 +98,13 @@ struct ActivityView: View {
             let key = entry.item.isEpisode ? (entry.item.seriesId ?? entry.item.id) : entry.item.id
             if seen[day, default: []].insert(key).inserted { byDay[day]?.append(entry.item) }
         }
-        return order.map { ($0, byDay[$0] ?? []) }
+        return order.map { day in
+            ActivityDayGroup(
+                id: day.map { String(Int($0.timeIntervalSince1970)) } ?? "earlier",
+                day: day,
+                items: byDay[day] ?? []
+            )
+        }
     }
 
     var body: some View {
@@ -105,8 +118,8 @@ struct ActivityView: View {
                         .focusable()
                 }
                 if !loaded { ProgressView().frame(maxWidth: .infinity) }
-                ForEach(Array(days.enumerated()), id: \.offset) { index, day in
-                    DayRow(title: day.0.map(dayName) ?? L("Earlier"), detail: nil, items: day.1) { item in
+                ForEach(days) { group in
+                    DayRow(title: group.day.map(dayName) ?? L("Earlier"), detail: nil, items: group.items) { item in
                         Task {
                             if let next = await playChoice(for: item, session: session) {
                                 choice = next
@@ -121,7 +134,7 @@ struct ActivityView: View {
                             }
                         }
                     }
-                    .onAppear { if index == days.count - 1 { Task { await more() } } }
+                    .onAppear { if group.id == days.last?.id { Task { await more() } } }
                 }
                 if loading && loaded { ProgressView().frame(maxWidth: .infinity) }
             }

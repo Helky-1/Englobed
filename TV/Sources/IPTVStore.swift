@@ -3,6 +3,17 @@ import Foundation
 import IPTVKit
 import SwiftUI
 
+/// Signal EPG isolé — les tuiles / rangées guide s’y abonnent sans rebuild catalogue.
+@MainActor
+final class IPTVEPGSignal: ObservableObject {
+    static let shared = IPTVEPGSignal()
+    @Published private(set) var revision: UInt64 = 0
+
+    func bump() {
+        revision &+= 1
+    }
+}
+
 /// Catalogue IPTV multi-providers.
 ///
 /// Stratégie d’index (mémoire Apple TV) :
@@ -10,6 +21,7 @@ import SwiftUI
 /// - `channelsByCategoryId` : O(1) catégorie → `[channelId]` (pas de `filter` O(n) ni copie géante au rendu).
 /// - `orderedIds` : parcours « all » par ids uniquement.
 /// L’UI observe `catalogRevision` / métadonnées légères — jamais un `@Published` du tableau chaînes.
+/// Prefetch EPG bump `IPTVEPGSignal` (pas `catalogRevision`) pour éviter de reconstruire l’index ids.
 ///
 /// Politique d’ID : voir `IPTVChannel` (Xtream `stream_id`, M3U `tvg-id` / hash, puis `providerId:`).
 @MainActor
@@ -23,7 +35,7 @@ final class IPTVStore: ObservableObject {
     /// Erreurs isolées par provider (les autres continuent).
     @Published private(set) var providerErrors: [String: String] = [:]
     @Published private(set) var configured = IPTVProviderStore.isConfigured
-    /// Incrémente à chaque merge — l’UI observe sans recopier le catalogue.
+    /// Incrémente à chaque merge **catalogue** — pas à chaque prefetch EPG.
     @Published private(set) var catalogRevision: UInt64 = 0
 
     private var services: [String: IPTVCatalogService] = [:]
@@ -288,7 +300,7 @@ final class IPTVStore: ObservableObject {
                 }
             }
             if didChange {
-                catalogRevision &+= 1
+                IPTVEPGSignal.shared.bump()
             }
         }
     }
@@ -372,7 +384,7 @@ final class IPTVStore: ObservableObject {
             }
         }
         if didChange {
-            catalogRevision &+= 1
+            IPTVEPGSignal.shared.bump()
         }
     }
 
@@ -876,7 +888,7 @@ final class IPTVStore: ObservableObject {
         )
         if merged != epgByChannel {
             epgByChannel = merged
-            catalogRevision &+= 1
+            IPTVEPGSignal.shared.bump()
         }
         lastHydratedSliceFingerprint = fingerprint
         epgSliceDirty = false

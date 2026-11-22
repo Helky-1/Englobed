@@ -15,9 +15,63 @@ enum RecentChannels {
     }
 }
 
+/// Prefetch EPG hors `@State` de la page — `busy` seul est publié (bandeau), pas chaque slice viewport.
+@MainActor
+final class LiveEPGPrefetchController: ObservableObject {
+    @Published private(set) var busy = false
+
+    private var pending: (ids: [String], limit: Int)?
+    private var running = false
+    private var lastKey: String?
+
+    func request(ids: [String], limit: Int) {
+        guard !ids.isEmpty else { return }
+        let key = "\(ids.first ?? "")|\(ids.last ?? "")|\(ids.count)|\(limit)"
+        pending = (ids, limit)
+        if key == lastKey, running || busy { return }
+        lastKey = key
+        guard !running else { return }
+        Task { await drain() }
+    }
+
+    private func drain() async {
+        running = true
+        busy = true
+        defer {
+            running = false
+            busy = false
+        }
+        while let next = pending {
+            pending = nil
+            await IPTVStore.shared.prefetchEPG(for: next.ids, limit: next.limit)
+        }
+    }
+}
+
+/// Viewport guide sans `@State` Set — mute la classe ne reconstruit pas le LazyVStack.
+private final class GuideViewportTracker {
+    private var visibleIndices: Set<Int> = []
+    private var lastRange: (lo: Int, hi: Int)?
+
+    func note(_ index: Int, appearing: Bool) -> (lo: Int, hi: Int, direction: Int)? {
+        if appearing {
+            visibleIndices.insert(index)
+        } else {
+            visibleIndices.remove(index)
+        }
+        guard let lo = visibleIndices.min(), let hi = visibleIndices.max() else {
+            lastRange = nil
+            return nil
+        }
+        if lastRange?.lo == lo, lastRange?.hi == hi { return nil }
+        let direction = (lastRange.map { lo >= $0.lo } ?? true) ? 1 : -1
+        lastRange = (lo, hi)
+        return (lo, hi, direction)
+    }
+}
+
 /// Logo de chaîne (URL absolue), sinon numéro ou initiales.
 struct ChannelLogo: View {
-    @EnvironmentObject private var session: Session
     let channel: Item
 
     var body: some View {
@@ -54,10 +108,11 @@ struct ChannelLogo: View {
 // Live TV IPTV (Xtream / M3U) : liste now/next ou guide fenêtré. Sélection confirmée uniquement.
 
 struct LiveTVView: View {
-    @EnvironmentObject private var prefs: Preferences
     @ObservedObject private var iptv = IPTVStore.shared
     @ObservedObject private var reachability = NetworkReachability.shared
+    @StateObject private var epgPrefetch = LiveEPGPrefetchController()
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.isShellPlaceActive) private var isActive
 
     @State private var group = UserDefaults.standard.string(forKey: ShellStateRestore.iptvCategoryKey)
         ?? IPTVCatalogService.allCategoryId
@@ -66,11 +121,7 @@ struct LiveTVView: View {
         UserDefaults.standard.object(forKey: "live.guideHours") as? Int
     )
     @State private var guideDayOffset = 0
-    @State private var now = Date()
     @State private var choice: VersionChoice?
-    @State private var epgBusy = false
-    @State private var prefetchRunning = false
-    @State private var pendingPrefetch: (ids: [String], limit: Int)?
     /// Index O(1) dans `channelIds` — évite `Array(enumerated())` à chaque body.
     @State private var channelIndexById: [String: Int] = [:]
     @FocusState private var focusedChannelId: String?
@@ -82,8 +133,8 @@ struct LiveTVView: View {
     private var preferredChannelId: String? {
         let last = UserDefaults.standard.string(forKey: ShellStateRestore.lastChannelKey)
             ?? RecentChannels.ids.first
-        guard let last, channelIds.contains(last) else { return channelIds.first }
-        return last
+        if let last, channelIndexById[last] != nil { return last }
+        return channelIds.first
     }
 
     private var livePhase: ContentPhase {
@@ -124,8 +175,12 @@ struct LiveTVView: View {
         .focusScope(liveScope)
         .playFlow($choice)
         // Coalescé dans IPTVStore : no-op si déjà chargé (évite double load avec Shell).
-        .task { await iptv.reload(force: false) }
-        .task(id: group) {
+        .task(id: isActive) {
+            guard isActive else { return }
+            await iptv.reload(force: false)
+        }
+        .task(id: "\(group)|\(isActive)") {
+            guard isActive else { return }
             UserDefaults.standard.set(group, forKey: ShellStateRestore.iptvCategoryKey)
             guideDayOffset = 0
             iptv.invalidateZapWorkspace()
@@ -136,20 +191,15 @@ struct LiveTVView: View {
             focusedChannelId = preferredChannelId
         }
         .onChange(of: iptv.catalogRevision) { _, _ in
+            // Catalogue seulement — le prefetch EPG ne bump plus cette révision.
             rebuildChannelIndex(iptv.orderedChannelIds(categoryId: group))
-        }
-        .task {
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(30))
-                now = Date()
-            }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background || phase == .inactive {
                 iptv.flushEPGSliceToDisk()
                 return
             }
-            guard phase == .active else { return }
+            guard phase == .active, isActive else { return }
             // TTL + visibles/récents uniquement — pas de guide complet.
             Task {
                 await iptv.refreshEPG(foregroundResume: true)
@@ -194,7 +244,6 @@ struct LiveTVView: View {
                     channelIds: channelIds,
                     indexById: channelIndexById,
                     window: guideWindow,
-                    now: now,
                     playId: play(id:),
                     onViewport: handleGuideViewport
                 )
@@ -256,28 +305,20 @@ struct LiveTVView: View {
                         .gridCellColumns(4)
                     } else {
                         ForEach(channelIds, id: \.self) { id in
-                            if let channel = iptv.channel(id: id) {
-                                let pair = iptv.nowAndNext(for: id, at: now)
-                                let item = channel.asItem(now: pair.now)
-                                ChannelNowRow(
-                                    channel: item,
-                                    nextTitle: pair.next?.title,
-                                    now: now
-                                ) {
-                                    play(item)
-                                }
-                                .focused($focusedChannelId, equals: id)
-                                .prefersDefaultFocus(id == preferredChannelId, in: liveScope)
-                                .onAppear {
-                                    guard let index = channelIndexById[id] else { return }
-                                    requestEPGPrefetch(
-                                        around: index,
-                                        ahead: 32,
-                                        behind: 8,
-                                        limit: 2
-                                    )
-                                    prefetchLogos(around: index, ahead: 32, behind: 8)
-                                }
+                            ChannelNowTile(channelId: id) {
+                                play(id: id)
+                            }
+                            .focused($focusedChannelId, equals: id)
+                            .prefersDefaultFocus(id == preferredChannelId, in: liveScope)
+                            .onAppear {
+                                guard let index = channelIndexById[id] else { return }
+                                requestEPGPrefetch(
+                                    around: index,
+                                    ahead: 32,
+                                    behind: 8,
+                                    limit: 2
+                                )
+                                prefetchLogos(around: index, ahead: 32, behind: 8)
                             }
                         }
                     }
@@ -353,9 +394,9 @@ struct LiveTVView: View {
                 Label(L("Refresh"), systemImage: "arrow.clockwise")
             }
             .buttonStyle(SoftPillStyle())
-            .disabled(iptv.loading || epgBusy)
+            .disabled(iptv.loading || epgPrefetch.busy)
 
-            if epgBusy {
+            if epgPrefetch.busy {
                 ProgressView()
             }
             Spacer()
@@ -364,6 +405,10 @@ struct LiveTVView: View {
     }
 
     private var guideWindow: (start: Date, end: Date) {
+        guideWindow(at: Date())
+    }
+
+    private func guideWindow(at now: Date) -> (start: Date, end: Date) {
         let calendar = Calendar.current
         let minute = calendar.component(.minute, from: now)
         let aligned = calendar.date(byAdding: .minute, value: -(minute % 30) - 30, to: now) ?? now
@@ -390,7 +435,7 @@ struct LiveTVView: View {
 
     private func play(id: String) {
         guard let channel = iptv.channel(id: id) else { return }
-        let pair = iptv.nowAndNext(for: id, at: now)
+        let pair = iptv.nowAndNext(for: id, at: Date())
         play(channel.asItem(now: pair.now))
     }
 
@@ -416,10 +461,7 @@ struct LiveTVView: View {
         if onlyIfUnderCovered, iptv.hasEPGCoverage(for: slice, minProgrammes: limit) {
             return
         }
-        pendingPrefetch = (slice, limit)
-        if !prefetchRunning {
-            await drainPrefetchQueue()
-        }
+        epgPrefetch.request(ids: slice, limit: limit)
     }
 
     private func prefetchLogos(around index: Int, ahead: Int, behind: Int) {
@@ -456,24 +498,7 @@ struct LiveTVView: View {
         let lo = max(0, index - behind)
         let hi = min(ids.count, max(endIndex ?? index, index) + ahead)
         guard lo < hi else { return }
-        let slice = Array(ids[lo..<hi])
-        pendingPrefetch = (slice, limit)
-        guard !prefetchRunning else { return }
-        Task { await drainPrefetchQueue() }
-    }
-
-    /// Une seule passe réseau à la fois ; garde la dernière demande (backpressure).
-    private func drainPrefetchQueue() async {
-        prefetchRunning = true
-        epgBusy = true
-        defer {
-            prefetchRunning = false
-            epgBusy = false
-        }
-        while let next = pendingPrefetch {
-            pendingPrefetch = nil
-            await iptv.prefetchEPG(for: next.ids, limit: next.limit)
-        }
+        epgPrefetch.request(ids: Array(ids[lo..<hi]), limit: limit)
     }
 
     private static func clampedHours(_ raw: Int?) -> Int {
@@ -489,61 +514,67 @@ struct LiveTVView: View {
     }()
 }
 
-/// Tuile compacte pour la grille Live TV (4 colonnes) — logo, nom, programme en cours.
-struct ChannelNowRow: View {
-    let channel: Item
-    let nextTitle: String?
-    let now: Date
+/// Tuile compacte — observe l’EPG + TimelineView local (pas le timer parent).
+struct ChannelNowTile: View {
+    @ObservedObject private var epg = IPTVEPGSignal.shared
+    let channelId: String
     let play: () -> Void
 
     var body: some View {
-        Button(action: play) {
-            VStack(alignment: .leading, spacing: Theme.px(8)) {
-                ChannelLogo(channel: channel)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: Theme.px(64))
-                Text(channel.name ?? "")
-                    .font(Theme.font(Theme.sm, .semibold))
-                    .lineLimit(1)
-                Text(channel.currentProgram?.name ?? L("Live"))
-                    .font(Theme.font(Theme.xs))
-                    .foregroundStyle(Theme.gray300)
-                    .lineLimit(1)
-                GeometryReader { geometry in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(.white.opacity(0.15))
-                        Capsule().fill(Theme.brand500)
-                            .frame(
-                                width: geometry.size.width * airedShare(
-                                    from: channel.currentProgram?.starts,
-                                    to: channel.currentProgram?.ends,
-                                    now: now
-                                )
-                            )
+        let _ = epg.revision
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            let now = context.date
+            let channel = IPTVStore.shared.channel(id: channelId)
+            let pair = IPTVStore.shared.nowAndNext(for: channelId, at: now)
+            let item = channel?.asItem(now: pair.now)
+            Button(action: play) {
+                VStack(alignment: .leading, spacing: Theme.px(8)) {
+                    if let item {
+                        ChannelLogo(channel: item)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: Theme.px(64))
+                    } else {
+                        RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous)
+                            .fill(Theme.gray800)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: Theme.px(64))
                     }
+                    Text(channel?.name ?? "")
+                        .font(Theme.font(Theme.sm, .semibold))
+                        .lineLimit(1)
+                    Text(pair.now?.title ?? L("Live"))
+                        .font(Theme.font(Theme.xs))
+                        .foregroundStyle(Theme.gray300)
+                        .lineLimit(1)
+                    PlaybackProgressBar(
+                        progress: airedShare(
+                            from: pair.now?.start,
+                            to: pair.now?.end,
+                            now: now
+                        ) * 100,
+                        height: Theme.px(3),
+                        capsule: true
+                    )
                 }
-                .frame(height: Theme.px(3))
+                .padding(Theme.px(10))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: Theme.px(12), style: .continuous)
+                        .fill(Theme.gray900.opacity(0.55))
+                )
             }
-            .padding(Theme.px(10))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.px(12), style: .continuous)
-                    .fill(Theme.gray900.opacity(0.55))
-            )
+            .buttonStyle(CardStyle(radius: Theme.px(12)))
+            .accessibilityHint(pair.next.map { L("Next: %@", $0.title) } ?? "")
         }
-        .buttonStyle(CardStyle(radius: Theme.px(12)))
-        // nextTitle conservé pour call sites / EPG futur — non affiché (densité grille).
-        .accessibilityHint(nextTitle.map { L("Next: %@", $0) } ?? "")
     }
 }
 
-/// Guide fenêtré : LazyVStack, EPG O(1) par id au rendu de la rangée visible uniquement.
+/// Guide fenêtré : scroll **vertical** + LazyVStack ; piste horaire large dans chaque rangée.
+/// Pas d’`@ObservedObject` store ici — seules les rangées écoutent `IPTVEPGSignal`.
 struct GuideView: View {
-    @ObservedObject private var iptv = IPTVStore.shared
     let channelIds: [String]
     let indexById: [String: Int]
     let window: (start: Date, end: Date)
-    let now: Date
     let playId: (String) -> Void
     let onViewport: (_ first: Int, _ last: Int, _ direction: Int) -> Void
 
@@ -551,28 +582,23 @@ struct GuideView: View {
     private let labelWidth = Theme.px(200)
     private var hourWidth: CGFloat { Theme.px(220) }
 
-    @State private var visibleIndices: Set<Int> = []
-    @State private var lastReportedLo = 0
+    /// Classe `@State` : mute sans invalider le body.
+    @State private var viewportTracker = GuideViewportTracker()
 
     private var totalWidth: CGFloat {
         let hours = window.end.timeIntervalSince(window.start) / 3600
         return hourWidth * CGFloat(max(hours, 1))
     }
 
-    private var nowInWindow: Bool {
-        now >= window.start && now <= window.end
-    }
-
     var body: some View {
-        ScrollView([.horizontal, .vertical]) {
+        // Vertical seul → LazyVStack virtualise vraiment.
+        ScrollView(.vertical) {
             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                 Section {
                     ForEach(channelIds, id: \.self) { id in
                         GuideChannelRow(
                             channelId: id,
                             window: window,
-                            now: now,
-                            nowInWindow: nowInWindow,
                             rowHeight: rowHeight,
                             labelWidth: labelWidth,
                             hourWidth: hourWidth,
@@ -581,43 +607,40 @@ struct GuideView: View {
                         )
                         .onAppear {
                             guard let index = indexById[id] else { return }
-                            noteVisible(index, appearing: true)
+                            if let report = viewportTracker.note(index, appearing: true) {
+                                onViewport(report.lo, report.hi, report.direction)
+                            }
                         }
                         .onDisappear {
                             guard let index = indexById[id] else { return }
-                            noteVisible(index, appearing: false)
+                            if let report = viewportTracker.note(index, appearing: false) {
+                                onViewport(report.lo, report.hi, report.direction)
+                            }
                         }
                     }
                 } header: {
-                    timelineHeader
-                        .background(Theme.gray900.opacity(0.96))
+                    GuideTimelineHeader(
+                        window: window,
+                        labelWidth: labelWidth,
+                        hourWidth: hourWidth,
+                        totalWidth: totalWidth
+                    )
+                    .background(Theme.gray900.opacity(0.96))
                 }
             }
             .pagePadding()
             .padding(.bottom, Theme.px(40))
+            .frame(minWidth: labelWidth + totalWidth, alignment: .leading)
         }
     }
+}
 
-    private var timelineHeader: some View {
-        HStack(spacing: 0) {
-            Color.clear.frame(width: labelWidth, height: Theme.px(32))
-            ZStack(alignment: .topLeading) {
-                HStack(spacing: 0) {
-                    ForEach(hourTicks, id: \.self) { tick in
-                        Text(Self.timeLabel.string(from: tick))
-                            .font(Theme.font(13, .medium))
-                            .foregroundStyle(Theme.gray400)
-                            .frame(width: tickWidth, alignment: .leading)
-                    }
-                }
-                if nowInWindow {
-                    nowMarker
-                }
-            }
-            .frame(width: totalWidth, alignment: .leading)
-        }
-        .padding(.bottom, Theme.px(8))
-    }
+/// En-tête horaires + marqueur « maintenant » via TimelineView (pas de `now` parent).
+private struct GuideTimelineHeader: View {
+    let window: (start: Date, end: Date)
+    let labelWidth: CGFloat
+    let hourWidth: CGFloat
+    let totalWidth: CGFloat
 
     private var tickStepHours: Double {
         window.end.timeIntervalSince(window.start) >= 18 * 3600 ? 2 : 1
@@ -627,8 +650,44 @@ struct GuideView: View {
         hourWidth * CGFloat(tickStepHours)
     }
 
-    private var nowMarker: some View {
-        let x = xOffset(for: now)
+    private var hourTicks: [Date] {
+        var ticks: [Date] = []
+        var cursor = window.start
+        let step = tickStepHours * 3600
+        while cursor < window.end {
+            ticks.append(cursor)
+            cursor = cursor.addingTimeInterval(step)
+        }
+        return ticks
+    }
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            let now = context.date
+            let nowInWindow = now >= window.start && now <= window.end
+            HStack(spacing: 0) {
+                Color.clear.frame(width: labelWidth, height: Theme.px(32))
+                ZStack(alignment: .topLeading) {
+                    HStack(spacing: 0) {
+                        ForEach(hourTicks, id: \.self) { tick in
+                            Text(Self.timeLabel.string(from: tick))
+                                .font(Theme.font(13, .medium))
+                                .foregroundStyle(Theme.gray400)
+                                .frame(width: tickWidth, alignment: .leading)
+                        }
+                    }
+                    if nowInWindow {
+                        nowMarker(at: now)
+                    }
+                }
+                .frame(width: totalWidth, alignment: .leading)
+            }
+            .padding(.bottom, Theme.px(8))
+        }
+    }
+
+    private func nowMarker(at now: Date) -> some View {
+        let x = CGFloat(now.timeIntervalSince(window.start) / 3600) * hourWidth
         return VStack(spacing: 2) {
             Text(L("Now"))
                 .font(Theme.font(11, .semibold))
@@ -643,34 +702,6 @@ struct GuideView: View {
         .allowsHitTesting(false)
     }
 
-    private var hourTicks: [Date] {
-        var ticks: [Date] = []
-        var cursor = window.start
-        let step = tickStepHours * 3600
-        while cursor < window.end {
-            ticks.append(cursor)
-            cursor = cursor.addingTimeInterval(step)
-        }
-        return ticks
-    }
-
-    private func xOffset(for date: Date) -> CGFloat {
-        let hours = date.timeIntervalSince(window.start) / 3600
-        return CGFloat(hours) * hourWidth
-    }
-
-    private func noteVisible(_ index: Int, appearing: Bool) {
-        if appearing {
-            visibleIndices.insert(index)
-        } else {
-            visibleIndices.remove(index)
-        }
-        guard let lo = visibleIndices.min(), let hi = visibleIndices.max() else { return }
-        let direction = lo >= lastReportedLo ? 1 : -1
-        lastReportedLo = lo
-        onViewport(lo, hi, direction)
-    }
-
     private static let timeLabel: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = .autoupdatingCurrent
@@ -679,13 +710,11 @@ struct GuideView: View {
     }()
 }
 
-/// Rangée guide : lookup O(1) store, pas de copie de catalogue, placeholder si EPG absent.
+/// Rangée guide : EPG via `IPTVEPGSignal` uniquement (pas tout `IPTVStore`).
 private struct GuideChannelRow: View {
-    @ObservedObject private var iptv = IPTVStore.shared
+    @ObservedObject private var epg = IPTVEPGSignal.shared
     let channelId: String
     let window: (start: Date, end: Date)
-    let now: Date
-    let nowInWindow: Bool
     let rowHeight: CGFloat
     let labelWidth: CGFloat
     let hourWidth: CGFloat
@@ -693,23 +722,31 @@ private struct GuideChannelRow: View {
     let playId: (String) -> Void
 
     var body: some View {
-        let _ = iptv.catalogRevision
-        HStack(alignment: .top, spacing: 0) {
-            channelLabel
-            ZStack(alignment: .leading) {
-                guideLane
-                if nowInWindow {
-                    nowLine
+        let _ = epg.revision
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            let now = context.date
+            let nowInWindow = now >= window.start && now <= window.end
+            HStack(alignment: .top, spacing: 0) {
+                channelLabel(at: now)
+                ZStack(alignment: .leading) {
+                    guideLane(at: now)
+                    if nowInWindow {
+                        Rectangle()
+                            .fill(Color.red.opacity(0.85))
+                            .frame(width: 2, height: rowHeight)
+                            .offset(x: xOffset(for: now))
+                            .allowsHitTesting(false)
+                    }
                 }
+                .frame(width: totalWidth, height: rowHeight)
             }
-            .frame(width: totalWidth, height: rowHeight)
         }
     }
 
     @ViewBuilder
-    private var channelLabel: some View {
-        if let channel = iptv.channel(id: channelId) {
-            let pair = iptv.nowAndNext(for: channelId, at: now)
+    private func channelLabel(at now: Date) -> some View {
+        if let channel = IPTVStore.shared.channel(id: channelId) {
+            let pair = IPTVStore.shared.nowAndNext(for: channelId, at: now)
             let item = channel.asItem(now: pair.now)
             Button { playId(channelId) } label: {
                 HStack(spacing: Theme.px(10)) {
@@ -735,16 +772,8 @@ private struct GuideChannelRow: View {
         }
     }
 
-    private var nowLine: some View {
-        Rectangle()
-            .fill(Color.red.opacity(0.85))
-            .frame(width: 2, height: rowHeight)
-            .offset(x: xOffset(for: now))
-            .allowsHitTesting(false)
-    }
-
     @ViewBuilder
-    private var guideLane: some View {
+    private func guideLane(at now: Date) -> some View {
         let programmes = programmesInWindow
         ZStack(alignment: .leading) {
             Rectangle().fill(Theme.gray900.opacity(0.35))
@@ -756,21 +785,20 @@ private struct GuideChannelRow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 ForEach(programmes, id: \.id) { entry in
-                    programmeCell(entry)
+                    programmeCell(entry, now: now)
                 }
             }
         }
         .clipped()
     }
 
-    /// Filtre local sur la petite liste cachée — pas de rebuild catalogue.
     private var programmesInWindow: [IPTVEPGEntry] {
-        iptv.epgEntries(for: channelId).filter { entry in
+        IPTVStore.shared.epgEntries(for: channelId).filter { entry in
             entry.end > window.start && entry.start < window.end
         }
     }
 
-    private func programmeCell(_ entry: IPTVEPGEntry) -> some View {
+    private func programmeCell(_ entry: IPTVEPGEntry, now: Date) -> some View {
         let start = max(entry.start, window.start)
         let end = min(entry.end, window.end)
         let x = xOffset(for: start)

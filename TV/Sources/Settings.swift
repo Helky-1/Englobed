@@ -7,6 +7,7 @@ struct SettingsView: View {
     @EnvironmentObject var services: StremioServicesHost
     @EnvironmentObject var prefs: Preferences
     @EnvironmentObject var home: HomeStore
+    // Non-`private` : lus/écrits depuis `SettingsView+*.swift` (autre fichier → `private` impossible).
     @State var chooser: Chooser?
     /// A newer release than this copy, which a sideloaded copy doesn't update to by itself.
     @State var newer: String?
@@ -233,13 +234,12 @@ struct SettingsView: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 Group(subviews: content()) { subviews in
-                    ForEach(subviews.indices, id: \.self) { index in
-                        if index > 0 && !subviews[index].containerValues.settingsNote {
-                            Rectangle()
-                                .fill(Color(white: 55 / 255).opacity(0.4))
-                                .frame(height: Theme.px(2))
-                        }
-                        subviews[index]
+                    // Id = identité Subview (pas l’index) ; une seule vue racine par élément (séparateur inclus).
+                    ForEach(Array(subviews.enumerated()), id: \.element.id) { index, subview in
+                        SettingsSectionRow(
+                            showSeparator: index > 0 && !subview.containerValues.settingsNote,
+                            subview: subview
+                        )
                     }
                 }
             }
@@ -332,6 +332,23 @@ struct SettingsView: View {
             options: items.enumerated().map { ("\($0.offset + 1). \($0.element.label)", $0.element.value) },
             current: items.first?.value ?? ""
         ) { first in save([first] + items.map(\.value).filter { $0 != first }) }
+    }
+}
+
+/// Une rangée Settings : séparateur optionnel + subview — racine unique pour le `ForEach` (unary).
+private struct SettingsSectionRow: View {
+    let showSeparator: Bool
+    let subview: Subview
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if showSeparator {
+                Rectangle()
+                    .fill(Color(white: 55 / 255).opacity(0.4))
+                    .frame(height: Theme.px(2))
+            }
+            subview
+        }
     }
 }
 

@@ -22,6 +22,7 @@ private struct DiscoverCatalogChoice: Identifiable, Hashable {
 /// Page Découvrir : type → catalogue → filtre addon → filtres `extra` du manifeste → grille paginée.
 struct DiscoverView: View {
     @EnvironmentObject private var session: Session
+    @Environment(\.isShellPlaceActive) private var isActive
 
     @State private var types: [String] = []
     @State private var catalogs: [DiscoverCatalogChoice] = []
@@ -108,7 +109,10 @@ struct DiscoverView: View {
         }
         .edgeToEdge()
         .focusScope(discoverScope)
-        .task { await bootstrap() }
+        .task(id: isActive) {
+            guard isActive else { return }
+            await bootstrap()
+        }
         .onChange(of: selectedType) { _, _ in
             selectedAddonID = nil
             selectDefaultCatalog()
@@ -121,8 +125,8 @@ struct DiscoverView: View {
         .onChange(of: selectedCatalogID) { _, _ in
             applyDefaultExtras()
         }
-        .task(id: querySignature) {
-            guard selectedCatalogID != nil else { return }
+        .task(id: "\(querySignature)|\(isActive)") {
+            guard isActive, selectedCatalogID != nil else { return }
             await reload()
         }
     }

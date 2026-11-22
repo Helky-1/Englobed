@@ -33,6 +33,7 @@ struct EnglobeDTVApp: App {
             .environmentObject(prefs)
             .environmentObject(wash)
             .environmentObject(homeStore)
+            .cardChromeEnvironment()
             .preferredColorScheme(.dark)
             .task { prefs.loadLocal() }
             .onOpenURL { DeepLink.open($0) }

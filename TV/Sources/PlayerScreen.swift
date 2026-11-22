@@ -160,7 +160,9 @@ struct PlayerScreen: View {
             look: prefs.subtitleLook,
             speakers: prefs.speakers,
             animeUpscaling: prefs.animeUpscaling,
-            rules: prefs.playerRules
+            rules: prefs.playerRules,
+            nextPrompt: prefs.nextPrompt,
+            nextLead: prefs.nextLead
         )
         player.scrubPreviews = prefs.seekPreviews
         if session.authKey != nil, !request.isTrailer {
@@ -340,8 +342,6 @@ private struct PlayerChrome: View {
     /// The first seconds of an offered segment, when its button shows over hidden controls.
     @State private var offerFresh = false
     @State private var freshTask: Task<Void, Never>?
-    /// Segments déjà passés / sautés / timeout 10 s — ne réapparaissent que si seek avant `start`.
-    @State private var consumedSegmentIDs: Set<String> = []
     /// "Skipped intro", after a skip the settings made.
     @State private var notice: String?
     @State private var noticeTask: Task<Void, Never>?
@@ -635,22 +635,10 @@ private struct PlayerChrome: View {
             returnToSeriesDetail()
             close()
         }
-        .onChange(of: inside?.id) { _, _ in enter(inside) }
-        // IntroDB peut arriver après le début : re-évaluer le segment courant.
-        .onChange(of: model.segments) { _, _ in enter(inside) }
-        .onChange(of: model.position) { _, position in
-            let mapped = model.segments.map { IntroDBSegment(type: $0.type, start: $0.start, end: $0.end) }
-            let next = IntroDBSkipLogic.reclaimConsumed(
-                position: position,
-                segments: mapped,
-                consumed: consumedSegmentIDs
-            )
-            if next != consumedSegmentIDs {
-                consumedSegmentIDs = next
-            }
-        }
+        // Milestone skip (pas le tick horloge) : entrée / sortie de segment uniquement.
+        .onChange(of: model.activeSkipSegment?.id) { _, _ in enter(model.activeSkipSegment) }
         .onChange(of: model.request.item.id) { _, _ in
-            consumedSegmentIDs = []
+            model.resetSkipConsumption()
             offer = nil
             offerFresh = false
             freshTask?.cancel()
@@ -757,7 +745,12 @@ private struct PlayerChrome: View {
                 // A live source has no timeline to move along.
                 Capsule().fill(Theme.brand500).frame(height: Theme.px(4))
             } else {
-            ProgressTrack(model: model, focused: focus == .bar)
+            ProgressTrack(
+                clock: model.clock,
+                scrub: model.scrubState,
+                chapters: model.chapters,
+                focused: focus == .bar
+            )
                 .focusable(shown && panel == nil)
                 .focused($focus, equals: .bar)
                 .onMoveCommand { direction in
@@ -772,7 +765,9 @@ private struct PlayerChrome: View {
                 }
                 .onTapGesture { model.togglePause(); wake() }
                 // Floats over the bar, so the controls stay where they are while it shows.
-                .overlay(alignment: .bottomLeading) { scrubPreview }
+                .overlay(alignment: .bottomLeading) {
+                    ScrubPreviewOverlay(clock: model.clock, scrub: model.scrubState)
+                }
             }
             HStack(spacing: Theme.px(8)) {
                 Button { model.togglePause() } label: {
@@ -818,15 +813,11 @@ private struct PlayerChrome: View {
                     Button { model.skip(step) } label: { Image(systemName: "goforward.\(prefs.seekStep)") }
                         .buttonStyle(ControlIconStyle())
                         .focused($focus, equals: .forward)
-                    HStack(spacing: 0) {
-                        let at = model.scrubTarget ?? model.position
-                        Text(clock(at))
-                        // The time left, or the whole length, as the setting asks.
-                        Text(prefs.showTimeLeft ? " / -" + clock(max(model.duration - at, 0)) : " / " + clock(model.duration))
-                            .foregroundStyle(Theme.gray400)
-                    }
-                    .font(Theme.font(17, .medium))
-                    .monospacedDigit()
+                    PlaybackTimeLabel(
+                        clock: model.clock,
+                        scrub: model.scrubState,
+                        showTimeLeft: prefs.showTimeLeft
+                    )
                     .padding(.leading, Theme.px(12))
                 }
                 Spacer()
@@ -872,51 +863,6 @@ private struct PlayerChrome: View {
         .background(
             LinearGradient(colors: [.black.opacity(0.9), .black.opacity(0.5), .clear], startPoint: .bottom, endPoint: .top)
         )
-    }
-
-    private static let previewWidth = Theme.px(240)
-    private static let previewHeight = Theme.px(210)
-
-    /// While scrubbing: a frame from where it would land, its time, and the speed, over that point of
-    /// the bar. The frame comes in as the engine makes it; until then the time and speed show alone.
-    @ViewBuilder private var scrubPreview: some View {
-        if let target = model.scrubTarget {
-            GeometryReader { geometry in
-                let width = geometry.size.width
-                let at = model.duration > 0 ? CGFloat(min(max(target / model.duration, 0), 1)) * width : 0
-                let x = min(max(at - Self.previewWidth / 2, 0), max(width - Self.previewWidth, 0))
-                VStack(spacing: Theme.px(6)) {
-                    if let image = model.preview {
-                        Image(decorative: image, scale: 1)
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .frame(width: Self.previewWidth, height: Self.previewWidth * 9 / 16)
-                            .background(Color.black)
-                            .clipShape(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous)
-                                .stroke(.white.opacity(0.6), lineWidth: Theme.px(1.5)))
-                    }
-                    HStack(spacing: Theme.px(8)) {
-                        Text(clock(target)).monospacedDigit()
-                        if model.scrubSpeed != 0 {
-                            HStack(spacing: Theme.px(4)) {
-                                Image(systemName: model.scrubSpeed > 0 ? "forward.fill" : "backward.fill")
-                                Text(verbatim: "\(abs(model.scrubSpeed))×").monospacedDigit()
-                            }
-                            .foregroundStyle(Theme.gray200)
-                        }
-                    }
-                    .font(Theme.font(Theme.base, .semibold))
-                    .padding(.horizontal, Theme.px(12))
-                    .padding(.vertical, Theme.px(5))
-                    .background(Capsule().fill(.black.opacity(0.7)))
-                }
-                .frame(width: Self.previewWidth, height: Self.previewHeight, alignment: .bottom)
-                .offset(x: x, y: -Self.previewHeight - Theme.px(8))
-            }
-            .allowsHitTesting(false)
-            .transition(.opacity)
-        }
     }
 
     private func failureCard(_ failure: String) -> some View {
@@ -968,24 +914,11 @@ private struct PlayerChrome: View {
             && !model.waiting
             && model.started
             && model.failure == nil
-            && !model.scrubbing
-            && model.scrubTarget == nil
+            && !model.isScrubbing
     }
 
     private func introID(_ segment: MediaSegment) -> String {
         IntroDBSegment(type: segment.type, start: segment.start, end: segment.end).id
-    }
-
-    /// The segment playing now, short of its last second (hors segments consommés).
-    private var inside: MediaSegment? {
-        guard skipAllowed else { return nil }
-        let mapped = model.segments.map { IntroDBSegment(type: $0.type, start: $0.start, end: $0.end) }
-        guard let hit = IntroDBSkipLogic.visibleSegment(
-            position: model.position,
-            segments: mapped,
-            consumed: consumedSegmentIDs
-        ) else { return nil }
-        return model.segments.first { $0.type == hit.type && abs($0.start - hit.start) < 0.01 }
     }
 
     /// Credits that end the episode, which the next episode's offer takes over from.
@@ -996,23 +929,13 @@ private struct PlayerChrome: View {
         )
     }
 
-    /// Where the next episode is offered: at the credits when they end the episode, else the
-    /// chosen lead before the end. None for a short video, or with the offer off.
-    private var promptAt: Double? {
-        guard model.nextEpisode != nil, model.duration >= 40, prefs.nextPrompt != "off" else { return nil }
-        if prefs.nextPrompt == "credits",
-           let credits = model.segments.first(where: { $0.type == "Outro" && endsEpisode($0) }) {
-            return credits.start
-        }
-        return model.duration - prefs.nextLead
-    }
-
-    private var upNextDue: Bool { model.started && (promptAt.map { model.position >= $0 } ?? false) }
+    /// Offre up-next active (seuil calculé dans `PlayerModel`, pas à chaque tick chrome).
+    private var upNextDue: Bool { model.upNextEligible }
     private var upNextShown: Bool { upNextDue && !upNextDismissed && !askingStill && !playingOn && finding == nil }
     private var counting: Bool { upNextShown && prefs.autoplayNext && !model.paused }
 
     private var skipShown: Bool {
-        guard skipAllowed, let offer, inside?.id == offer.id else { return false }
+        guard skipAllowed, let offer, model.activeSkipSegment?.id == offer.id else { return false }
         // The next episode's offer stands in for skipping the credits.
         if offer.type == "Outro" && endsEpisode(offer) && upNextDue && !upNextDismissed { return false }
         // Visible tant que offerFresh (max 10 s) ou contrôles affichés.
@@ -1025,12 +948,11 @@ private struct PlayerChrome: View {
         offerFresh = false
         // Segment quitté sans skip → consommé (ne réapparaît pas en avançant).
         if let previous = offer, segment.map(introID) != introID(previous) {
-            consumedSegmentIDs.insert(introID(previous))
+            model.consumeSkipSegment(introID(previous))
         }
         offer = nil
         guard skipAllowed, let segment else { return }
         let sid = introID(segment)
-        guard !consumedSegmentIDs.contains(sid) else { return }
         switch prefs.segmentAction(segment.type) {
         case "skip":
             // Intro never auto-skips (prefs.segmentAction already remaps); keep as safety net.
@@ -1039,11 +961,12 @@ private struct PlayerChrome: View {
                 return
             }
             // Credits before the next episode's offer are left to it (pas de double déclenchement).
-            if segment.type == "Outro" && endsEpisode(segment) && promptAt != nil {
-                consumedSegmentIDs.insert(sid)
+            if segment.type == "Outro" && endsEpisode(segment),
+               model.nextEpisode != nil, prefs.nextPrompt != "off" {
+                model.consumeSkipSegment(sid)
                 return
             }
-            consumedSegmentIDs.insert(sid)
+            model.consumeSkipSegment(sid)
             let target = IntroDBSkipLogic.seekTarget(end: segment.end, duration: model.duration)
             model.seek(to: target)
             show(skippedLabel(segment.type))
@@ -1055,7 +978,7 @@ private struct PlayerChrome: View {
             presentOffer(segment)
         default:
             // "none" : marque consommé pour ne pas réévaluer en boucle.
-            consumedSegmentIDs.insert(sid)
+            model.consumeSkipSegment(sid)
         }
     }
 
@@ -1069,7 +992,7 @@ private struct PlayerChrome: View {
             offerFresh = false
             // Timeout 10 s sans usage → consommé (ne réapparaît pas).
             if offer.map(introID) == sid {
-                consumedSegmentIDs.insert(sid)
+                model.consumeSkipSegment(sid)
                 offer = nil
             }
         }
@@ -1079,7 +1002,7 @@ private struct PlayerChrome: View {
         input()
         offer = nil
         freshTask?.cancel()
-        consumedSegmentIDs.insert(introID(segment))
+        model.consumeSkipSegment(introID(segment))
         let target = IntroDBSkipLogic.seekTarget(end: segment.end, duration: model.duration)
         model.seek(to: target)
         wake()
@@ -1207,7 +1130,7 @@ private struct PlayerChrome: View {
         hideTask = Task {
             try? await Task.sleep(for: .seconds(5))
             guard !Task.isCancelled, !model.paused, panel == nil, model.failure == nil,
-                  model.scrubTarget == nil else { return }
+                  !model.isScrubbing else { return }
             hide()
         }
     }
@@ -1232,30 +1155,54 @@ private struct PlayerChrome: View {
         wake()
     }
 
-    private func clock(_ seconds: Double) -> String {
-        let total = Int(seconds.isFinite ? max(seconds, 0) : 0)
-        return total >= 3600
-            ? String(format: "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60)
-            : String(format: "%d:%02d", total / 60, total % 60)
+}
+
+private func playerClockLabel(_ seconds: Double) -> String {
+    let total = Int(seconds.isFinite ? max(seconds, 0) : 0)
+    return total >= 3600
+        ? String(format: "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60)
+        : String(format: "%d:%02d", total / 60, total % 60)
+}
+
+/// Labels temps — abonnés à l’horloge / scrub seulement.
+private struct PlaybackTimeLabel: View {
+    @ObservedObject var clock: PlayerClock
+    @ObservedObject var scrub: PlayerScrubState
+    let showTimeLeft: Bool
+
+    var body: some View {
+        let at = scrub.target ?? clock.position
+        HStack(spacing: 0) {
+            Text(playerClockLabel(at))
+            Text(showTimeLeft
+                 ? " / -" + playerClockLabel(max(clock.duration - at, 0))
+                 : " / " + playerClockLabel(clock.duration))
+                .foregroundStyle(Theme.gray400)
+        }
+        .font(Theme.font(17, .medium))
+        .monospacedDigit()
     }
 }
 
 /// The bar across the bottom: played in the accent, held ahead lighter, gaps at chapter starts.
 private struct ProgressTrack: View {
-    @ObservedObject var model: PlayerModel
+    @ObservedObject var clock: PlayerClock
+    @ObservedObject var scrub: PlayerScrubState
+    let chapters: [PlayerChapter]
     let focused: Bool
 
     var body: some View {
         GeometryReader { geometry in
             let width = geometry.size.width
             let share = { (seconds: Double) -> CGFloat in
-                model.duration > 0 ? CGFloat(min(max(seconds / model.duration, 0), 1)) * width : 0
+                clock.duration > 0 ? CGFloat(min(max(seconds / clock.duration, 0), 1)) * width : 0
             }
+            let playhead = scrub.target ?? clock.position
             ZStack(alignment: .leading) {
                 Capsule().fill(.white.opacity(0.2))
-                Capsule().fill(.white.opacity(0.35)).frame(width: share(model.buffered))
-                Capsule().fill(Theme.ring).frame(width: share(model.scrubTarget ?? model.position))
-                ForEach(model.chapters.dropFirst(), id: \.id) { chapter in
+                Capsule().fill(.white.opacity(0.35)).frame(width: share(clock.buffered))
+                Capsule().fill(Theme.ring).frame(width: share(playhead))
+                ForEach(chapters.dropFirst(), id: \.id) { chapter in
                     Rectangle()
                         .fill(Color.black)
                         .frame(width: Theme.px(3))
@@ -1264,8 +1211,8 @@ private struct ProgressTrack: View {
                 Circle()
                     .fill(.white)
                     .frame(width: Theme.px(14), height: Theme.px(14))
-                    .offset(x: share(model.scrubTarget ?? model.position) - Theme.px(7))
-                    .opacity(focused || model.scrubTarget != nil ? 1 : 0)
+                    .offset(x: share(playhead) - Theme.px(7))
+                    .opacity(focused || scrub.target != nil ? 1 : 0)
             }
             .frame(height: focused ? Theme.px(8) : Theme.px(4))
             .frame(maxHeight: .infinity)
@@ -1274,9 +1221,58 @@ private struct ProgressTrack: View {
         .animation(Motion.ease(Motion.fast), value: focused)
         // Progression : linéaire court, hors scrub (évite de lutter contre le doigt/focus).
         .animation(
-            model.scrubTarget == nil ? Motion.linear(Motion.fast) : nil,
-            value: model.position
+            scrub.target == nil ? Motion.linear(Motion.fast) : nil,
+            value: clock.position
         )
+    }
+}
+
+/// Vignette scrub isolée — ne reconstruit pas toute la chrome quand `preview` arrive.
+private struct ScrubPreviewOverlay: View {
+    @ObservedObject var clock: PlayerClock
+    @ObservedObject var scrub: PlayerScrubState
+
+    private static let previewWidth = Theme.px(240)
+    private static let previewHeight = Theme.px(210)
+
+    var body: some View {
+        if let target = scrub.target {
+            GeometryReader { geometry in
+                let width = geometry.size.width
+                let at = clock.duration > 0 ? CGFloat(min(max(target / clock.duration, 0), 1)) * width : 0
+                let x = min(max(at - Self.previewWidth / 2, 0), max(width - Self.previewWidth, 0))
+                VStack(spacing: Theme.px(6)) {
+                    if let image = scrub.preview {
+                        Image(decorative: image, scale: 1)
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .frame(width: Self.previewWidth, height: Self.previewWidth * 9 / 16)
+                            .background(Color.black)
+                            .clipShape(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous)
+                                .stroke(.white.opacity(0.6), lineWidth: Theme.px(1.5)))
+                    }
+                    HStack(spacing: Theme.px(8)) {
+                        Text(playerClockLabel(target)).monospacedDigit()
+                        if scrub.speed != 0 {
+                            HStack(spacing: Theme.px(4)) {
+                                Image(systemName: scrub.speed > 0 ? "forward.fill" : "backward.fill")
+                                Text(verbatim: "\(abs(scrub.speed))×").monospacedDigit()
+                            }
+                            .foregroundStyle(Theme.gray200)
+                        }
+                    }
+                    .font(Theme.font(Theme.base, .semibold))
+                    .padding(.horizontal, Theme.px(12))
+                    .padding(.vertical, Theme.px(5))
+                    .background(Capsule().fill(.black.opacity(0.7)))
+                }
+                .frame(width: Self.previewWidth, height: Self.previewHeight, alignment: .bottom)
+                .offset(x: x, y: -Self.previewHeight - Theme.px(8))
+            }
+            .allowsHitTesting(false)
+            .transition(.opacity)
+        }
     }
 }
 

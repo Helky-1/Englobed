@@ -1,3 +1,4 @@
+import ImageIO
 import SwiftUI
 import UIKit
 
@@ -8,79 +9,61 @@ enum CachedImagePhase {
     case failure
 }
 
-/// Notifie les `CachedImage` visibles quand le prefetch remplit le cache sans leur `.task`.
-@MainActor
-final class ImageMemoryCacheBus: ObservableObject {
-    static let shared = ImageMemoryCacheBus()
-    @Published private(set) var revision: UInt64 = 0
-    private var coalesceScheduled = false
-
-    /// Coalescé sur le prochain tour de run loop — évite N republish pendant un prefetch.
-    func noteStore() {
-        guard !coalesceScheduled else { return }
-        coalesceScheduled = true
-        Task { @MainActor in
-            coalesceScheduled = false
-            revision &+= 1
-        }
-    }
-}
-
 /// Drop-in replacement for `AsyncImage` that keeps decoded bitmaps across remounts.
+/// Prefetch wake-up : notification **par URL** (pas de bus `revision` global).
 struct CachedImage<Content: View>: View {
     let url: URL?
+    /// Taille d’affichage en points ; `nil` → plafond TV par défaut.
+    var targetSize: CGSize? = nil
     @ViewBuilder let content: (CachedImagePhase) -> Content
+
     @State private var phase: CachedImagePhase = .empty
     @State private var fadeIn = false
-    @ObservedObject private var cacheBus = ImageMemoryCacheBus.shared
+    @Environment(\.displayScale) private var displayScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Prefer a synchronous memory hit so remounted views never flash the placeholder.
-    /// `cacheBus.revision` force un re-read après prefetch (sinon phase reste `.empty`).
+    /// Hit mémoire synchrone pour éviter le flash au remount ; sinon `phase`.
     private var displayPhase: CachedImagePhase {
-        _ = cacheBus.revision
         if let url, let cached = ImageMemoryCache.image(for: url) {
             return .success(Image(uiImage: cached))
         }
         return phase
     }
 
+    private var maxPixelSize: CGFloat {
+        ImageMemoryCache.maxPixelSize(for: targetSize, scale: displayScale)
+    }
+
     var body: some View {
         content(displayPhase)
             .opacity(fadeOpacity)
             .animation(Motion.ease(reduceMotion ? Motion.fast : Motion.base), value: fadeIn)
-            .onChange(of: displayPhaseKey) { _, key in
-                // Hit mémoire : visible tout de suite ; chargement réseau : fondu une fois.
-                if key.hasPrefix("ok:") {
+            // Hit mémoire synchrone (remount / prefetch) : visible tout de suite, sans attendre `.task`.
+            .onChange(of: memoryHitKey) { _, hit in
+                if hit {
                     if !fadeIn { fadeIn = true }
                 } else {
                     fadeIn = false
                 }
             }
-            .task(id: url?.absoluteString) {
-                fadeIn = false
-                guard let url else {
-                    phase = .failure
-                    return
-                }
-                if let cached = ImageMemoryCache.image(for: url) {
-                    phase = .success(Image(uiImage: cached))
-                    fadeIn = true
-                    return
-                }
-                phase = .empty
-                if let image = await ImageMemoryCache.load(url) {
-                    guard !Task.isCancelled else { return }
-                    phase = .success(Image(uiImage: image))
-                    fadeIn = true
-                } else if let cached = ImageMemoryCache.image(for: url) {
-                    // Prefetch a pu gagner la course pendant l’échec / annulation.
-                    phase = .success(Image(uiImage: cached))
-                    fadeIn = true
-                } else {
-                    phase = .failure
-                }
+            .task(id: taskKey) {
+                await load()
             }
+            .onReceive(ImageMemoryCache.didStore) { note in
+                guard let ready = note.object as? URL, ready == url else { return }
+                guard let cached = ImageMemoryCache.image(for: ready) else { return }
+                applySuccess(cached, animated: phase.isEmpty)
+            }
+    }
+
+    /// Présence cache pour l’URL courante — distinct du fondu réseau (`fadeIn`).
+    private var memoryHitKey: String {
+        guard let url, ImageMemoryCache.image(for: url) != nil else { return "miss" }
+        return "hit:\(url.absoluteString)"
+    }
+
+    private var taskKey: String {
+        "\(url?.absoluteString ?? "")|\(Int(maxPixelSize))"
     }
 
     private var fadeOpacity: Double {
@@ -90,19 +73,53 @@ struct CachedImage<Content: View>: View {
         }
     }
 
-    private var displayPhaseKey: String {
-        switch displayPhase {
-        case .empty: return "empty"
-        case .failure: return "fail"
-        case .success: return "ok:\(url?.absoluteString ?? "")"
+    @MainActor
+    private func load() async {
+        fadeIn = false
+        guard let url else {
+            phase = .failure
+            return
         }
+        if let cached = ImageMemoryCache.image(for: url) {
+            applySuccess(cached, animated: false)
+            return
+        }
+        phase = .empty
+        if let image = await ImageMemoryCache.load(url, maxPixelSize: maxPixelSize) {
+            guard !Task.isCancelled else { return }
+            applySuccess(image, animated: true)
+        } else if let cached = ImageMemoryCache.image(for: url) {
+            applySuccess(cached, animated: true)
+        } else {
+            phase = .failure
+        }
+    }
+
+    @MainActor
+    private func applySuccess(_ image: UIImage, animated: Bool) {
+        phase = .success(Image(uiImage: image))
+        if animated {
+            if !fadeIn { fadeIn = true }
+        } else {
+            fadeIn = true
+        }
+    }
+}
+
+private extension CachedImagePhase {
+    var isEmpty: Bool {
+        if case .empty = self { return true }
+        return false
     }
 }
 
 /// In-memory decoded bitmaps for posters / stills. URLSession still hits HTTP cache; this avoids
 /// re-decoding and the gray AsyncImage placeholder flash when rows remount.
-/// Network + `UIImage(data:)` run off the main actor; only cache publish hops to MainActor.
+/// Network + ImageIO downsample run off the main actor; only cache publish hops to MainActor.
 enum ImageMemoryCache {
+    /// Plafond pixels (grand côté) pour les prefetch / appels sans taille de vue.
+    static let defaultMaxPixelSize: CGFloat = 960
+
     private static let cache: NSCache<NSURL, UIImage> = {
         let cache = NSCache<NSURL, UIImage>()
         cache.countLimit = 250
@@ -121,30 +138,51 @@ enum ImageMemoryCache {
         return URLSession(configuration: config)
     }()
 
+    private static let inflightLock = NSLock()
+    private static var inflight: [NSURL: Task<UIImage?, Never>] = [:]
+
+    /// Émis après un `store` — les vues filtrent sur leur URL (pas de revision globale).
+    static var didStore: NotificationCenter.Publisher {
+        NotificationCenter.default.publisher(for: .englobeDImageMemoryCached)
+    }
+
     /// NSCache is thread-safe; safe to read from any actor for sync SwiftUI hits.
     static func image(for url: URL) -> UIImage? {
         cache.object(forKey: url as NSURL)
+    }
+
+    static func maxPixelSize(for targetSize: CGSize?, scale: CGFloat) -> CGFloat {
+        let scale = max(scale, 1)
+        guard let targetSize else { return defaultMaxPixelSize }
+        let points = max(targetSize.width, targetSize.height)
+        guard points > 0 else { return defaultMaxPixelSize }
+        return min(max(points * scale, 64), defaultMaxPixelSize)
     }
 
     @MainActor
     static func store(_ image: UIImage, for url: URL) {
         let cost = image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0
         cache.setObject(image, forKey: url as NSURL, cost: cost)
-        ImageMemoryCacheBus.shared.noteStore()
+        NotificationCenter.default.post(name: .englobeDImageMemoryCached, object: url)
     }
 
-    static func load(_ url: URL) async -> UIImage? {
+    static func load(_ url: URL, maxPixelSize: CGFloat = defaultMaxPixelSize) async -> UIImage? {
         if let cached = image(for: url) { return cached }
-        let decoded: UIImage? = await Task.detached(priority: .userInitiated) {
-            do {
-                let (data, response) = try await session.data(from: url)
-                let status = (response as? HTTPURLResponse)?.statusCode ?? 200
-                guard (200..<300).contains(status) else { return nil }
-                return UIImage(data: data)
-            } catch {
-                return nil
+        let key = url as NSURL
+        let task: Task<UIImage?, Never> = {
+            inflightLock.lock()
+            defer { inflightLock.unlock() }
+            if let existing = inflight[key] { return existing }
+            let created = Task.detached(priority: .userInitiated) {
+                await fetchAndDecode(url, maxPixelSize: maxPixelSize)
             }
-        }.value
+            inflight[key] = created
+            return created
+        }()
+        let decoded = await task.value
+        inflightLock.lock()
+        inflight.removeValue(forKey: key)
+        inflightLock.unlock()
         guard let decoded else { return nil }
         if let raced = image(for: url) { return raced }
         await store(decoded, for: url)
@@ -153,7 +191,7 @@ enum ImageMemoryCache {
 
     /// Prefetch borné (viewport IPTV) — ignore les hits mémoire ; concurrence limitée.
     /// Decode reste hors MainActor via `load`.
-    static func prefetch(_ urls: [URL], maxConcurrent: Int = 4) {
+    static func prefetch(_ urls: [URL], maxConcurrent: Int = 4, maxPixelSize: CGFloat = defaultMaxPixelSize) {
         let pending = urls.filter { image(for: $0) == nil }
         guard !pending.isEmpty else { return }
         let cap = max(1, min(maxConcurrent, pending.count))
@@ -164,7 +202,7 @@ enum ImageMemoryCache {
                         _ = await group.next()
                     }
                     group.addTask {
-                        _ = await load(url)
+                        _ = await load(url, maxPixelSize: maxPixelSize)
                     }
                 }
                 await group.waitForAll()
@@ -176,4 +214,38 @@ enum ImageMemoryCache {
     static func clear() {
         cache.removeAllObjects()
     }
+
+    private static func fetchAndDecode(_ url: URL, maxPixelSize: CGFloat) async -> UIImage? {
+        do {
+            let (data, response) = try await session.data(from: url)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 200
+            guard (200..<300).contains(status) else { return nil }
+            return downsample(data: data, maxPixelSize: maxPixelSize)
+        } catch {
+            return nil
+        }
+    }
+
+    /// ImageIO thumbnail — évite de décoder le bitmap pleine résolution en mémoire.
+    private static func downsample(data: Data, maxPixelSize: CGFloat) -> UIImage? {
+        let sourceOptions: [CFString: Any] = [kCGImageSourceShouldCache: false]
+        guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions as CFDictionary) else {
+            return UIImage(data: data)
+        }
+        let pixelCap = max(maxPixelSize, 64)
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: pixelCap,
+            kCGImageSourceShouldCacheImmediately: true,
+        ]
+        if let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) {
+            return UIImage(cgImage: cgImage)
+        }
+        return UIImage(data: data)
+    }
+}
+
+extension Notification.Name {
+    fileprivate static let englobeDImageMemoryCached = Notification.Name("EnglobeD.imageMemoryCached")
 }
