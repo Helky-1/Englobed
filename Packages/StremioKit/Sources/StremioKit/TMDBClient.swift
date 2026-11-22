@@ -128,12 +128,12 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
         let key: String
         let tmdbID: Int?
 
-        // Préfixe v6 : invalide caches v4/v5 (sans tmdbID / season posters, ou /images filtré par language).
+        // Préfixe v7 : invalide caches v4–v6 (fallback affiche série, /images filtré, ou dupe série).
         if let direct = Self.tmdbID(from: stremioID) {
-            key = "v6:\(mediaType):tmdb:\(direct)"
+            key = "v7:\(mediaType):tmdb:\(direct)"
             tmdbID = direct
         } else if let imdb = Self.imdbID(from: stremioID) {
-            key = "v6:\(mediaType):\(imdb)"
+            key = "v7:\(mediaType):\(imdb)"
             tmdbID = nil
         } else {
             recordError("Identifiant non supporté (\(stremioID))")
@@ -188,13 +188,21 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
                     query: [:],
                     token: token
                 )
-                let seasonPosters = Self.seasonPosterMap(from: seasonsDetail.seasons)
+                let seriesPosterURL = Self.imageURL(
+                    detail.poster_path ?? images.posters?.first?.file_path,
+                    size: "w500"
+                )
+                // Écarte `seasons[].poster_path` identique à l’affiche série (sinon UI « toutes pareilles »).
+                let seasonPosters = Self.removingSeriesDuplicatePosters(
+                    Self.seasonPosterMap(from: seasonsDetail.seasons),
+                    seriesPoster: seriesPosterURL
+                )
                 let display = TMDBDisplay(
                     title: nonEmpty(detail.name),
                     overview: nonEmpty(detail.overview),
                     tagline: nonEmpty(detail.tagline),
                     status: Self.seriesStatus(detail.status),
-                    posterURL: Self.imageURL(detail.poster_path ?? images.posters?.first?.file_path, size: "w500"),
+                    posterURL: seriesPosterURL,
                     backdropURL: Self.imageURL(detail.backdrop_path ?? images.backdrops?.first?.file_path, size: "w1280"),
                     logoURL: Self.imageURL(images.logos?.first?.file_path, size: "w500"),
                     year: detail.first_air_date.flatMap { Int($0.prefix(4)) },
@@ -277,7 +285,8 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
     public func seasonPosters(stremioID: String) async -> [Int: URL] {
         // `seasons[].poster_path` (sans language) + trous via `/season/{n}/images` **sans** `language`
         // (doc TMDB : `language` filtre ; sans param → toutes les images).
-        let cacheKey = "v6:\(stremioID.lowercased())"
+        // v7 : ne plus garder / servir un poster_path identique à l’affiche série.
+        let cacheKey = "v7:\(stremioID.lowercased())"
         let cached = lock.withLock { seasonPosterMemory[cacheKey] }
 
         // Ne pas dépendre uniquement de `enrich.tmdbID` (caches disque anciens → nil → map vide).
@@ -288,11 +297,22 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
         } else {
             tmdbID = await resolveTMDBID(stremioID: stremioID, mediaType: "tv")
         }
-        guard let tmdbID else { return cached?.urls ?? display?.seasonPosterURLs ?? [:] }
+        guard let tmdbID else {
+            return Self.removingSeriesDuplicatePosters(
+                cached?.urls ?? display?.seasonPosterURLs ?? [:],
+                seriesPoster: display?.posterURL
+            )
+        }
 
-        var map = cached?.urls ?? [:]
+        var seriesPoster = display?.posterURL
+        var map = Self.removingSeriesDuplicatePosters(
+            cached?.urls ?? [:],
+            seriesPoster: seriesPoster
+        )
         for (number, url) in display?.seasonPosterURLs ?? [:] {
-            if map[number] == nil { map[number] = url }
+            if map[number] == nil, !Self.isSamePoster(url, seriesPoster) {
+                map[number] = url
+            }
         }
         // `resolved` = saisons déjà passées par `/images` (ou absence confirmée), pas seulement poster_path.
         var resolved = cached?.resolved ?? []
@@ -310,33 +330,44 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
                 query: [:],
                 token: token
             )
-            // Base immédiate : `seasons[].poster_path` sans language.
+            let resolvedSeriesPoster = Self.imageURL(detail.poster_path, size: "w500") ?? seriesPoster
+            seriesPoster = resolvedSeriesPoster
+            // Base immédiate : `seasons[].poster_path` sans language, hors doublon série.
             for (number, url) in Self.seasonPosterMap(from: detail.seasons) {
-                if map[number] == nil { map[number] = url }
+                if map[number] == nil, !Self.isSamePoster(url, resolvedSeriesPoster) {
+                    map[number] = url
+                }
             }
             let seasonNumbers = (detail.seasons ?? []).compactMap(\.season_number)
             // Doc : `/season/{n}/images` sans language pour chaque saison pas encore résolue.
-            // (Ne pas se contenter de poster_path : /images est la source posters de saison.)
+            // (v7 vide `resolved` → 1ʳᵉ visite fetch tout ; saisons sans art distinct ne re-fetchent pas.)
             let toFetch = Self.missingSeasonNumbers(seasonNumbers: seasonNumbers, present: resolved)
             if !toFetch.isEmpty {
                 await withTaskGroup(of: (Int, URL?, Bool).self) { group in
                     for number in toFetch {
                         group.addTask {
-                            await self.fetchSeasonPoster(tmdbID: tmdbID, season: number, token: token)
+                            await self.fetchSeasonPoster(
+                                tmdbID: tmdbID,
+                                season: number,
+                                token: token,
+                                seriesPoster: resolvedSeriesPoster
+                            )
                         }
                     }
                     for await (number, url, ok) in group {
-                        // /images gagne sur poster_path (choix fr→en→null côté client).
+                        // /images (distinct) gagne ; nil ne doit pas effacer un poster_path saison déjà bon.
                         if let url { map[number] = url }
                         if ok { resolved.insert(number) }
                     }
                 }
             }
+            map = Self.removingSeriesDuplicatePosters(map, seriesPoster: seriesPoster)
             lock.withLock { seasonPosterMemory[cacheKey] = SeasonPosterCache(urls: map, resolved: resolved) }
             clearError()
             return map
         } catch {
             recordError(Self.describe(error))
+            map = Self.removingSeriesDuplicatePosters(map, seriesPoster: seriesPoster)
             if !map.isEmpty {
                 lock.withLock { seasonPosterMemory[cacheKey] = SeasonPosterCache(urls: map, resolved: resolved) }
             }
@@ -345,16 +376,23 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
     }
 
     /// `/season/{n}/images` **sans** `language` (toutes les images), puis `poster_path` détail sans language.
-    /// `ok == false` : erreur transport — ne pas marquer résolu (retry plus tard).
-    private func fetchSeasonPoster(tmdbID: Int, season: Int, token: String) async -> (Int, URL?, Bool) {
+    /// Ignore un résultat identique à l’affiche série. `ok == false` : erreur transport — ne pas marquer résolu.
+    private func fetchSeasonPoster(
+        tmdbID: Int,
+        season: Int,
+        token: String,
+        seriesPoster: URL?
+    ) async -> (Int, URL?, Bool) {
         do {
             let images: ImagesResponse = try await get(
                 path: "/3/tv/\(tmdbID)/season/\(season)/images",
                 query: Self.seasonImagesQuery,
                 token: token
             )
-            let fromImages = Self.preferredSeasonPosterPath(from: images.posters)
-            if let url = Self.imageURL(fromImages, size: "w500") {
+            if let path = Self.preferredSeasonPosterPath(
+                from: images.posters,
+                excluding: seriesPoster
+            ), let url = Self.imageURL(path, size: "w500") {
                 return (season, url, true)
             }
             // Fallback : `poster_path` du détail saison sans `language`.
@@ -367,7 +405,11 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
                 imagesPath: nil,
                 detailPosterPath: detail.poster_path
             )
-            return (season, Self.imageURL(path, size: "w500"), true)
+            let url = Self.imageURL(path, size: "w500")
+            if Self.isSamePoster(url, seriesPoster) {
+                return (season, nil, true)
+            }
+            return (season, url, true)
         } catch {
             return (season, nil, false)
         }
@@ -448,8 +490,13 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
     }
 
     /// fr → en → null → autres, puis `vote_average` décroissant.
-    static func preferredSeasonPosterPath(from posters: [(path: String?, language: String?, vote: Double?)]) -> String? {
+    /// `excluding` : ignore les chemins identiques à l’affiche série (sinon saisons « toutes pareilles »).
+    static func preferredSeasonPosterPath(
+        from posters: [(path: String?, language: String?, vote: Double?)],
+        excluding seriesPoster: URL? = nil
+    ) -> String? {
         guard !posters.isEmpty else { return nil }
+        let excludedKey = posterFileKey(seriesPoster?.absoluteString)
         func languageRank(_ iso: String?) -> Int {
             switch iso {
             case "fr": return 0
@@ -461,7 +508,9 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
         return posters
             .filter { hit in
                 let path = hit.path?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                return !path.isEmpty
+                guard !path.isEmpty else { return false }
+                if let excludedKey, posterFileKey(path) == excludedKey { return false }
+                return true
             }
             .sorted { a, b in
                 let ra = languageRank(a.language)
@@ -473,10 +522,45 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
             .path
     }
 
-    private static func preferredSeasonPosterPath(from posters: [ImageHit]?) -> String? {
-        preferredSeasonPosterPath(from: (posters ?? []).map {
-            (path: $0.file_path, language: $0.iso_639_1, vote: $0.vote_average)
-        })
+    private static func preferredSeasonPosterPath(
+        from posters: [ImageHit]?,
+        excluding seriesPoster: URL? = nil
+    ) -> String? {
+        preferredSeasonPosterPath(
+            from: (posters ?? []).map {
+                (path: $0.file_path, language: $0.iso_639_1, vote: $0.vote_average)
+            },
+            excluding: seriesPoster
+        )
+    }
+
+    /// Retire les entrées dont le fichier image est le même que l’affiche série.
+    public static func removingSeriesDuplicatePosters(
+        _ map: [Int: URL],
+        seriesPoster: URL?
+    ) -> [Int: URL] {
+        guard seriesPoster != nil else { return map }
+        return map.filter { !isSamePoster($0.value, seriesPoster) }
+    }
+
+    /// Compare par nom de fichier CDN (`…/w500/abc.jpg` ↔ `/abc.jpg`).
+    public static func isSamePoster(_ a: URL?, _ b: URL?) -> Bool {
+        guard let ka = posterFileKey(a?.absoluteString),
+              let kb = posterFileKey(b?.absoluteString) else { return false }
+        return ka == kb
+    }
+
+    static func posterFileKey(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        if let url = URL(string: trimmed), let host = url.host, host.contains("image.tmdb.org") {
+            let file = url.lastPathComponent
+            return file.isEmpty ? nil : file.lowercased()
+        }
+        let path = trimmed.hasPrefix("/") ? trimmed : "/" + trimmed
+        let file = URL(fileURLWithPath: path).lastPathComponent
+        return file.isEmpty ? nil : file.lowercased()
     }
 
     private func recordError(_ message: String) {

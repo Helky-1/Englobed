@@ -37,6 +37,33 @@ import Testing
     #expect(path == "/fr.jpg")
 }
 
+@Test func tmdbPreferredSeasonPosterSkipsSeriesDuplicate() {
+    let series = URL(string: "https://image.tmdb.org/t/p/w500/series.jpg")!
+    let path = LiveTMDBService.preferredSeasonPosterPath(
+        from: [
+            (path: "/series.jpg", language: "fr", vote: 9),
+            (path: "/season-s1.jpg", language: "en", vote: 5),
+        ],
+        excluding: series
+    )
+    #expect(path == "/season-s1.jpg")
+}
+
+@Test func tmdbRemovingSeriesDuplicatePostersDropsGlobalArt() {
+    let series = URL(string: "https://image.tmdb.org/t/p/w500/5Xc7WpWsgflfgEMoBlf9TmWhfbH.jpg")!
+    let map: [Int: URL] = [
+        1: URL(string: "https://image.tmdb.org/t/p/w500/abeH7n5pcuQcwYcTxG6DTZvXLP1.jpg")!,
+        2: series,
+        3: URL(string: "https://image.tmdb.org/t/p/original/5Xc7WpWsgflfgEMoBlf9TmWhfbH.jpg")!,
+    ]
+    let cleaned = LiveTMDBService.removingSeriesDuplicatePosters(map, seriesPoster: series)
+    #expect(cleaned.count == 1)
+    #expect(cleaned[1]?.lastPathComponent == "abeH7n5pcuQcwYcTxG6DTZvXLP1.jpg")
+    #expect(cleaned[2] == nil)
+    #expect(cleaned[3] == nil)
+    #expect(LiveTMDBService.isSamePoster(series, map[3]) == true)
+}
+
 @Test func tmdbPreferredSeasonPosterFallsBackToEnglish() {
     let path = LiveTMDBService.preferredSeasonPosterPath(from: [
         (path: "/de.jpg", language: "de", vote: 8),

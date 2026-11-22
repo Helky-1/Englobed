@@ -255,8 +255,16 @@ struct DetailView: View {
             if seasons.count > 1 {
                 ScrollView(.horizontal) {
                     HStack(alignment: .top, spacing: Theme.px(12)) {
+                        // Identité stable = `Item.id` saison (jamais l’URL poster : mutable / partageable).
                         ForEach(seasons) { candidate in
-                            seasonPicker(candidate)
+                            SeasonPosterPicker(
+                                candidate: candidate,
+                                selected: candidate.id == season?.id,
+                                size: Self.seasonPosterSize
+                            ) {
+                                season = candidate
+                                Task { await loadEpisodes() }
+                            }
                         }
                     }
                     .pagePadding()
@@ -265,8 +273,15 @@ struct DetailView: View {
                 .edgeToEdge()
                 .focusSection()
             } else if let only = seasons.first {
-                seasonPicker(only)
-                    .pagePadding()
+                SeasonPosterPicker(
+                    candidate: only,
+                    selected: true,
+                    size: Self.seasonPosterSize
+                ) {
+                    season = only
+                    Task { await loadEpisodes() }
+                }
+                .pagePadding()
             }
             EpisodeRail(episodes: episodes, pendingFocus: $pendingEpisodeFocus) { episode in
                 choice = VersionChoice(item: episode, startMs: episode.resumeMs)
@@ -275,45 +290,6 @@ struct DetailView: View {
             .transition(.opacity)
         }
         .animation(Motion.placeCrossfade(reduceMotion: reduceMotion), value: season?.id)
-    }
-
-    private func seasonPicker(_ candidate: Item) -> some View {
-        let selected = candidate.id == season?.id
-        let url = ArtURL.poster(candidate, height: Int(Self.seasonPosterSize.height * 2))
-        return VStack(spacing: Theme.px(10)) {
-            Button {
-                season = candidate
-                Task { await loadEpisodes() }
-            } label: {
-                RemoteImage(url: url)
-                    .frame(width: Self.seasonPosterSize.width, height: Self.seasonPosterSize.height)
-                    .overlay(alignment: .bottomLeading) {
-                        if candidate.userData?.played == true {
-                            WatchedBadge()
-                                .padding(Theme.px(8))
-                        }
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous)
-                            .stroke(
-                                selected ? Color.white.opacity(0.85) : Color.white.opacity(0.12),
-                                lineWidth: Theme.px(selected ? 2 : 1)
-                            )
-                    )
-                    .opacity(selected ? 1 : 0.72)
-                    .animation(Motion.ease(Motion.fast), value: selected)
-            }
-            .buttonStyle(CardStyle(radius: Theme.px(10)))
-            .id(url?.absoluteString ?? candidate.id)
-
-            Text(candidate.name ?? L("Season"))
-                .font(Theme.font(Theme.sm, selected ? .semibold : .medium))
-                .foregroundStyle(selected ? Color.white : Theme.gray200)
-                .lineLimit(1)
-                .frame(width: Self.seasonPosterSize.width)
-                .animation(Motion.ease(Motion.fast), value: selected)
-        }
     }
 
     // MARK: Cast
@@ -432,7 +408,8 @@ struct DetailView: View {
 
         let isSeries = meta.type.caseInsensitiveCompare("series") == .orderedSame
         if isSeries {
-            paintSeriesShell(meta: meta, library: lib, seriesPoster: painted.tag("Primary") ?? meta.poster, seasonPosters: [:])
+            // Pas de fallback affiche série : placeholders jusqu’aux posters saison TMDB.
+            paintSeriesShell(meta: meta, library: lib, seasonPosters: [:])
             await loadEpisodesStremio(meta: meta, library: lib, applyTMDB: false)
             guard !Task.isCancelled, contentId == item.id else { return }
             focusNextEpisodeIfNeeded()
@@ -454,11 +431,16 @@ struct DetailView: View {
         full = enriched
 
         guard isSeries else { return }
-        let seriesPoster = enriched.tag("Primary") ?? meta.poster ?? tmdb?.posterURL?.absoluteString
-        // Affiche d’abord `seasons[].poster_path` déjà dans enrich (doc TV series details).
-        var paintedSeasonPosters = tmdb?.seasonPosterURLs ?? [:]
+        let seriesPosterURL = tmdb?.posterURL
+            ?? (enriched.tag("Primary") ?? meta.poster).flatMap(URL.init(string:))
+        // Affiche d’abord `seasons[].poster_path` déjà dans enrich (doc TV series details),
+        // en écartant les chemins identiques à l’affiche série.
+        var paintedSeasonPosters = LiveTMDBService.removingSeriesDuplicatePosters(
+            tmdb?.seasonPosterURLs ?? [:],
+            seriesPoster: seriesPosterURL
+        )
         if !paintedSeasonPosters.isEmpty {
-            paintSeriesShell(meta: meta, library: lib, seriesPoster: seriesPoster, seasonPosters: paintedSeasonPosters)
+            paintSeriesShell(meta: meta, library: lib, seasonPosters: paintedSeasonPosters)
         }
         // Complète les trous : `/tv/{id}` puis `/season/{n}/images` **sans** language (doc TMDB).
         let fetched = await session.services.tmdb.seasonPosters(stremioID: meta.tmdbLookupID)
@@ -467,10 +449,14 @@ struct DetailView: View {
         for (number, url) in fetched {
             paintedSeasonPosters[number] = url
         }
+        paintedSeasonPosters = LiveTMDBService.removingSeriesDuplicatePosters(
+            paintedSeasonPosters,
+            seriesPoster: seriesPosterURL
+        )
         if paintedSeasonPosters.isEmpty, let err = session.services.tmdb.lastError {
             AppLog.warn("tmdb", "posters saison: \(err)")
         }
-        paintSeriesShell(meta: meta, library: lib, seriesPoster: seriesPoster, seasonPosters: paintedSeasonPosters)
+        paintSeriesShell(meta: meta, library: lib, seasonPosters: paintedSeasonPosters)
         await loadEpisodesStremio(meta: meta, library: lib, applyTMDB: true)
     }
 
@@ -509,7 +495,6 @@ struct DetailView: View {
     private func paintSeriesShell(
         meta: StremioMeta,
         library: StremioKit.LibraryItem?,
-        seriesPoster: String?,
         seasonPosters: [Int: URL]
     ) {
         let videos = meta.sortedVideos
@@ -518,8 +503,8 @@ struct DetailView: View {
             var seasonItem = Item(id: "\(meta.id):season:\(number)", name: L("Season %@", "\(number)"), type: "Season")
             seasonItem.indexNumber = number
             seasonItem.seriesId = meta.id
-            // Poster saison TMDB, sinon affiche série.
-            if let poster = seasonPosters[number]?.absoluteString ?? seriesPoster {
+            // Poster saison TMDB uniquement — jamais l’affiche série (sinon toutes les saisons identiques).
+            if let poster = seasonPosters[number]?.absoluteString {
                 seasonItem.imageTags = ["primary": poster]
             }
             if StremioLibraryBridge.isSeasonFullyWatched(from: meta, season: number, library: library) {
@@ -703,6 +688,47 @@ struct DetailView: View {
         return seconds >= 3600
             ? String(format: "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
             : String(format: "%d:%02d", seconds / 60, seconds % 60)
+    }
+}
+
+/// Picker saison : frontière d’invalidation (sélection / poster) hors du body `DetailView`.
+private struct SeasonPosterPicker: View {
+    let candidate: Item
+    let selected: Bool
+    let size: CGSize
+    let onSelect: () -> Void
+
+    var body: some View {
+        let url = ArtURL.poster(candidate, height: Int(size.height * 2))
+        VStack(spacing: Theme.px(10)) {
+            Button(action: onSelect) {
+                RemoteImage(url: url)
+                    .frame(width: size.width, height: size.height)
+                    .overlay(alignment: .bottomLeading) {
+                        WatchedBadge()
+                            .padding(Theme.px(8))
+                            .opacity(candidate.userData?.played == true ? 1 : 0)
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous)
+                            .stroke(
+                                selected ? Color.white.opacity(0.85) : Color.white.opacity(0.12),
+                                lineWidth: Theme.px(selected ? 2 : 1)
+                            )
+                    )
+                    .opacity(selected ? 1 : 0.72)
+                    .animation(Motion.ease(Motion.fast), value: selected)
+            }
+            .buttonStyle(CardStyle(radius: Theme.px(10)))
+
+            Text(candidate.name ?? L("Season"))
+                .font(Theme.font(Theme.sm, selected ? .semibold : .medium))
+                .foregroundStyle(selected ? Color.white : Theme.gray200)
+                .lineLimit(1)
+                .frame(width: size.width)
+                .animation(Motion.ease(Motion.fast), value: selected)
+        }
     }
 }
 
