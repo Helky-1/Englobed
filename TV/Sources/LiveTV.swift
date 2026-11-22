@@ -73,12 +73,14 @@ private final class GuideViewportTracker {
 /// Logo de chaîne (URL absolue), sinon numéro ou initiales.
 struct ChannelLogo: View {
     let channel: Item
+    /// Taille d’affichage pour downsample ImageIO (évite bitmaps plein écran en grille).
+    var targetSize: CGSize = CGSize(width: Theme.px(160), height: Theme.px(90))
 
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous).fill(Theme.gray800)
             if let url = logoURL {
-                CachedImage(url: url) { phase in
+                CachedImage(url: url, targetSize: targetSize) { phase in
                     switch phase {
                     case .success(let image):
                         image.resizable().scaledToFit().padding(Theme.px(6))
@@ -234,174 +236,62 @@ struct LiveTVView: View {
                 .pagePadding()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .focusable()
-        } else if guide && !channelIds.isEmpty {
-            VStack(alignment: .leading, spacing: Theme.px(20)) {
-                controls
-                    .pagePadding()
-                loadProgressBanner
-                    .pagePadding()
-                GuideView(
-                    channelIds: channelIds,
-                    indexById: channelIndexById,
-                    window: guideWindow,
-                    playId: play(id:),
-                    onViewport: handleGuideViewport
-                )
-            }
-            .padding(.bottom, Theme.px(24))
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else {
-            listPage
-        }
-    }
-
-    @ViewBuilder
-    private var loadProgressBanner: some View {
-        if let progress = iptv.loadProgress, progress.total > 0 {
-            HStack(spacing: Theme.px(12)) {
-                ProgressView()
-                Text(
-                    L(
-                        "Chargement IPTV %ld/%ld%@",
-                        progress.finished,
-                        progress.total,
-                        progress.currentName.map { " · \($0)" } ?? ""
-                    )
+            // Barre d’outils hors ScrollView / LazyVGrid : même `pagePadding` en liste et
+            // en guide — évite le saut horizontal au toggle EPG (header de Section ≠ pagePadding).
+            VStack(alignment: .leading, spacing: Theme.px(20)) {
+                LiveTVControlsBar(
+                    categories: categories,
+                    group: $group,
+                    guide: $guide,
+                    guideHours: $guideHours,
+                    guideDayOffset: $guideDayOffset,
+                    guideHourOptions: Self.guideHourOptions,
+                    guideDayCaption: guideDayCaption,
+                    refreshDisabled: iptv.loading || epgPrefetch.busy,
+                    prefetchBusy: epgPrefetch.busy,
+                    onRefresh: { Task { await refreshCatalogAndEPG() } }
                 )
-                .font(Theme.font(Theme.sm))
-                .foregroundStyle(Theme.gray400)
-                Spacer(minLength: 0)
+                .pagePadding()
+                LiveTVLoadBanner(
+                    progress: iptv.loadProgress,
+                    hasProviderErrors: !iptv.providerErrors.isEmpty && !channelIds.isEmpty
+                )
+                .pagePadding()
+                if guide, !channelIds.isEmpty {
+                    GuideView(
+                        channelIds: channelIds,
+                        indexById: channelIndexById,
+                        window: guideWindow,
+                        playId: play(id:),
+                        onViewport: handleGuideViewport
+                    )
+                    .padding(.bottom, Theme.px(24))
+                } else {
+                    LiveTVChannelGrid(
+                        phase: livePhase,
+                        channelIds: channelIds,
+                        errorMessage: iptv.error,
+                        indexById: channelIndexById,
+                        preferredChannelId: preferredChannelId,
+                        liveScope: liveScope,
+                        focusedChannelId: $focusedChannelId,
+                        onPlay: play(id:),
+                        onTileAppear: { index in
+                            requestEPGPrefetch(
+                                around: index,
+                                ahead: 32,
+                                behind: 8,
+                                limit: 2
+                            )
+                            prefetchLogos(around: index, ahead: 32, behind: 8)
+                        },
+                        onRetry: { Task { await refreshCatalogAndEPG() } }
+                    )
+                }
             }
-        } else if !iptv.providerErrors.isEmpty, !channelIds.isEmpty {
-            Text(L("Certains fournisseurs IPTV ont échoué ; le reste du catalogue est disponible."))
-                .font(Theme.font(Theme.sm))
-                .foregroundStyle(Theme.gray400)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-    }
-
-    /// 4 colonnes flexibles (~3–4 tuiles visibles selon la largeur utile Apple TV).
-    private var listColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: Theme.px(12)), count: 4)
-    }
-
-    private var listPage: some View {
-        ScrollView {
-            // LazyVGrid direct sous ScrollView : virtualisation réelle (pas de VStack parent
-            // qui forcerait le layout de toutes les tuiles).
-            LazyVGrid(columns: listColumns, alignment: .leading, spacing: Theme.px(12)) {
-                Section {
-                    if livePhase == .loading {
-                        ContentSkeletonGrid(count: 8, style: .channel)
-                            .gridCellColumns(4)
-                    } else if livePhase == .error || livePhase == .offline || channelIds.isEmpty {
-                        ContentStateView(
-                            phase: channelIds.isEmpty && iptv.error == nil && reachability.isOnline
-                                ? .empty
-                                : livePhase,
-                            errorMessage: iptv.error,
-                            emptyMessage: L("No channels in this group."),
-                            onRetry: { Task { await refreshCatalogAndEPG() } }
-                        ) { EmptyView() }
-                        .gridCellColumns(4)
-                    } else {
-                        ForEach(channelIds, id: \.self) { id in
-                            ChannelNowTile(channelId: id) {
-                                play(id: id)
-                            }
-                            .focused($focusedChannelId, equals: id)
-                            .prefersDefaultFocus(id == preferredChannelId, in: liveScope)
-                            .onAppear {
-                                guard let index = channelIndexById[id] else { return }
-                                requestEPGPrefetch(
-                                    around: index,
-                                    ahead: 32,
-                                    behind: 8,
-                                    limit: 2
-                                )
-                                prefetchLogos(around: index, ahead: 32, behind: 8)
-                            }
-                        }
-                    }
-                } header: {
-                    VStack(alignment: .leading, spacing: Theme.px(16)) {
-                        controls
-                        loadProgressBanner
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.bottom, Theme.px(4))
-                }
-            }
-            .padding(.leading, pageInset)
-            .padding(.trailing, pageMargin)
-            .padding(.bottom, Theme.px(48))
-        }
-    }
-
-    private var controls: some View {
-        HStack(spacing: Theme.px(12)) {
-            Menu {
-                ForEach(categories) { category in
-                    Button(category.name) { group = category.id }
-                }
-            } label: {
-                Label(categories.first { $0.id == group }?.name ?? L("All channels"), systemImage: "line.3.horizontal.decrease.circle")
-            }
-            .buttonStyle(SoftPillStyle())
-
-            Button {
-                guide.toggle()
-            } label: {
-                Label(guide ? L("List") : L("Guide"), systemImage: guide ? "list.bullet" : "calendar")
-            }
-            .buttonStyle(SoftPillStyle(selected: guide))
-
-            if guide {
-                Menu {
-                    ForEach(Self.guideHourOptions, id: \.self) { hours in
-                        Button(L("%ld h", hours)) { guideHours = hours }
-                    }
-                } label: {
-                    Label(L("%ld h", guideHours), systemImage: "clock")
-                }
-                .buttonStyle(SoftPillStyle())
-
-                Button {
-                    guideDayOffset = max(0, guideDayOffset - 1)
-                } label: {
-                    Label(L("Previous day"), systemImage: "chevron.left")
-                }
-                .buttonStyle(SoftPillStyle())
-                .disabled(guideDayOffset == 0)
-
-                Button {
-                    guideDayOffset += 1
-                } label: {
-                    Label(L("Next day"), systemImage: "chevron.right")
-                }
-                .buttonStyle(SoftPillStyle())
-
-                if guideDayOffset > 0 {
-                    Text(guideDayCaption)
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray400)
-                        .lineLimit(1)
-                }
-            }
-
-            Button {
-                Task { await refreshCatalogAndEPG() }
-            } label: {
-                Label(L("Refresh"), systemImage: "arrow.clockwise")
-            }
-            .buttonStyle(SoftPillStyle())
-            .disabled(iptv.loading || epgPrefetch.busy)
-
-            if epgPrefetch.busy {
-                ProgressView()
-            }
-            Spacer()
-        }
-        .focusSection()
     }
 
     private var guideWindow: (start: Date, end: Date) {
@@ -514,57 +404,285 @@ struct LiveTVView: View {
     }()
 }
 
-/// Tuile compacte — observe l’EPG + TimelineView local (pas le timer parent).
+/// Barre catégorie / Guide / EPG — inputs étroits (pas tout `IPTVStore`).
+private struct LiveTVControlsBar: View {
+    let categories: [IPTVCategory]
+    @Binding var group: String
+    @Binding var guide: Bool
+    @Binding var guideHours: Int
+    @Binding var guideDayOffset: Int
+    let guideHourOptions: [Int]
+    let guideDayCaption: String
+    let refreshDisabled: Bool
+    let prefetchBusy: Bool
+    let onRefresh: () -> Void
+
+    var body: some View {
+        HStack(spacing: Theme.px(12)) {
+            Menu {
+                ForEach(categories) { category in
+                    Button(category.name) { group = category.id }
+                }
+            } label: {
+                Label(
+                    categories.first { $0.id == group }?.name ?? L("All channels"),
+                    systemImage: "line.3.horizontal.decrease.circle"
+                )
+            }
+            .buttonStyle(SoftPillStyle())
+
+            Button {
+                guide.toggle()
+            } label: {
+                Label(guide ? L("List") : L("Guide"), systemImage: guide ? "list.bullet" : "calendar")
+            }
+            .buttonStyle(SoftPillStyle(selected: guide))
+
+            if guide {
+                // `Group` aplatit dans le HStack (évite un TupleView opaque / spacing cassé).
+                Group {
+                    Menu {
+                        ForEach(guideHourOptions, id: \.self) { hours in
+                            Button(L("%ld h", hours)) { guideHours = hours }
+                        }
+                    } label: {
+                        Label(L("%ld h", guideHours), systemImage: "clock")
+                    }
+                    .buttonStyle(SoftPillStyle())
+
+                    Button {
+                        guideDayOffset = max(0, guideDayOffset - 1)
+                    } label: {
+                        Label(L("Previous day"), systemImage: "chevron.left")
+                    }
+                    .buttonStyle(SoftPillStyle())
+                    .disabled(guideDayOffset == 0)
+
+                    Button {
+                        guideDayOffset += 1
+                    } label: {
+                        Label(L("Next day"), systemImage: "chevron.right")
+                    }
+                    .buttonStyle(SoftPillStyle())
+
+                    // Empreinte stable : pas de retrait/insertion de vue quand le jour change.
+                    Text(guideDayOffset > 0 ? guideDayCaption : " ")
+                        .font(Theme.font(Theme.sm))
+                        .foregroundStyle(Theme.gray400)
+                        .lineLimit(1)
+                        .opacity(guideDayOffset > 0 ? 1 : 0)
+                        .accessibilityHidden(guideDayOffset == 0)
+                }
+            }
+
+            Spacer(minLength: 0)
+
+            Button(action: onRefresh) {
+                Label(L("Refresh"), systemImage: "arrow.clockwise")
+            }
+            .buttonStyle(SoftPillStyle())
+            .disabled(refreshDisabled)
+
+            if prefetchBusy {
+                ProgressView()
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .focusSection()
+    }
+}
+
+/// Bandeau chargement / erreurs fournisseurs — isolé du body Live TV.
+private struct LiveTVLoadBanner: View {
+    let progress: IPTVLoadProgress?
+    let hasProviderErrors: Bool
+
+    var body: some View {
+        if let progress, progress.total > 0 {
+            HStack(spacing: Theme.px(12)) {
+                ProgressView()
+                Text(
+                    L(
+                        "Chargement IPTV %ld/%ld%@",
+                        progress.finished,
+                        progress.total,
+                        progress.currentName.map { " · \($0)" } ?? ""
+                    )
+                )
+                .font(Theme.font(Theme.sm))
+                .foregroundStyle(Theme.gray400)
+                Spacer(minLength: 0)
+            }
+        } else if hasProviderErrors {
+            Text(L("Certains fournisseurs IPTV ont échoué ; le reste du catalogue est disponible."))
+                .font(Theme.font(Theme.sm))
+                .foregroundStyle(Theme.gray400)
+        }
+    }
+}
+
+/// Grille 4 colonnes — LazyVGrid direct sous ScrollView (virtualisation).
+private struct LiveTVChannelGrid: View {
+    let phase: ContentPhase
+    let channelIds: [String]
+    let errorMessage: String?
+    let indexById: [String: Int]
+    let preferredChannelId: String?
+    let liveScope: Namespace.ID
+    @FocusState.Binding var focusedChannelId: String?
+    let onPlay: (String) -> Void
+    let onTileAppear: (Int) -> Void
+    let onRetry: () -> Void
+
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: Theme.px(16)), count: 4)
+    }
+
+    var body: some View {
+        ScrollView {
+            LazyVGrid(columns: columns, alignment: .center, spacing: Theme.px(20)) {
+                switch phase {
+                case .loading:
+                    ForEach(0..<8, id: \.self) { _ in
+                        ChannelGridSkeletonCell()
+                            .redacted(reason: .placeholder)
+                            .opacity(0.55)
+                            .accessibilityHidden(true)
+                            .allowsHitTesting(false)
+                    }
+                case .error, .offline:
+                    ContentStateView(
+                        phase: phase,
+                        errorMessage: errorMessage,
+                        emptyMessage: L("No channels in this group."),
+                        onRetry: onRetry
+                    ) { EmptyView() }
+                    .gridCellColumns(4)
+                case .empty:
+                    ContentStateView(
+                        phase: .empty,
+                        emptyMessage: L("No channels in this group."),
+                        onRetry: onRetry
+                    ) { EmptyView() }
+                    .gridCellColumns(4)
+                case .content:
+                    ForEach(channelIds, id: \.self) { id in
+                        ChannelNowTile(channelId: id) {
+                            onPlay(id)
+                        }
+                        .focused($focusedChannelId, equals: id)
+                        .prefersDefaultFocus(id == preferredChannelId, in: liveScope)
+                        .onAppear {
+                            guard let index = indexById[id] else { return }
+                            onTileAppear(index)
+                        }
+                    }
+                }
+            }
+            .padding(.leading, pageInset)
+            .padding(.trailing, pageMargin)
+            .padding(.bottom, Theme.px(48))
+        }
+    }
+}
+
+/// Squelette d’une tuile grille — même empreinte que `ChannelNowTile` (évite le saut de layout).
+private struct ChannelGridSkeletonCell: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.px(8)) {
+            RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous)
+                .fill(Theme.gray800)
+                .frame(maxWidth: .infinity)
+                .frame(height: Theme.px(64))
+            RoundedRectangle(cornerRadius: Theme.px(4), style: .continuous)
+                .fill(Theme.gray800)
+                .frame(height: Theme.px(14))
+            RoundedRectangle(cornerRadius: Theme.px(4), style: .continuous)
+                .fill(Theme.gray800)
+                .frame(width: Theme.px(120), height: Theme.px(12))
+            Capsule()
+                .fill(Theme.gray800)
+                .frame(height: Theme.px(3))
+        }
+        .padding(Theme.px(10))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.px(12), style: .continuous)
+                .fill(Theme.gray900.opacity(0.55))
+        )
+    }
+}
+
+/// Tuile compacte — EPG via signal local ; horloge dans une sous-vue (pas autour du Button).
 struct ChannelNowTile: View {
     @ObservedObject private var epg = IPTVEPGSignal.shared
     let channelId: String
     let play: () -> Void
 
+    private static let logoSize = CGSize(width: Theme.px(200), height: Theme.px(64))
+
     var body: some View {
         let _ = epg.revision
-        TimelineView(.periodic(from: .now, by: 30)) { context in
-            let now = context.date
-            let channel = IPTVStore.shared.channel(id: channelId)
-            let pair = IPTVStore.shared.nowAndNext(for: channelId, at: now)
-            let item = channel?.asItem(now: pair.now)
-            Button(action: play) {
-                VStack(alignment: .leading, spacing: Theme.px(8)) {
+        let channel = IPTVStore.shared.channel(id: channelId)
+        let pair = IPTVStore.shared.nowAndNext(for: channelId, at: Date())
+        let item = channel?.asItem(now: pair.now)
+        Button(action: play) {
+            VStack(alignment: .leading, spacing: Theme.px(8)) {
+                // Racine unique — nombre de vues constant (skill ForEach / tuile).
+                ZStack {
                     if let item {
-                        ChannelLogo(channel: item)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: Theme.px(64))
+                        ChannelLogo(channel: item, targetSize: Self.logoSize)
                     } else {
                         RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous)
                             .fill(Theme.gray800)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: Theme.px(64))
                     }
-                    Text(channel?.name ?? "")
-                        .font(Theme.font(Theme.sm, .semibold))
-                        .lineLimit(1)
-                    Text(pair.now?.title ?? L("Live"))
-                        .font(Theme.font(Theme.xs))
-                        .foregroundStyle(Theme.gray300)
-                        .lineLimit(1)
-                    PlaybackProgressBar(
-                        progress: airedShare(
-                            from: pair.now?.start,
-                            to: pair.now?.end,
-                            now: now
-                        ) * 100,
-                        height: Theme.px(3),
-                        capsule: true
-                    )
                 }
-                .padding(Theme.px(10))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.px(12), style: .continuous)
-                        .fill(Theme.gray900.opacity(0.55))
+                .frame(maxWidth: .infinity)
+                .frame(height: Self.logoSize.height)
+                Text(channel?.name ?? "")
+                    .font(Theme.font(Theme.sm, .semibold))
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                // Horloge + barre : invalidation bornée (pas de remount Button / focus).
+                ChannelNowTileEPG(channelId: channelId)
+            }
+            .padding(Theme.px(10))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.px(12), style: .continuous)
+                    .fill(Theme.gray900.opacity(0.55))
+            )
+        }
+        .buttonStyle(CardStyle(radius: Theme.px(12)))
+        .accessibilityHint(pair.next.map { L("Next: %@", $0.title) } ?? "")
+    }
+}
+
+/// Programme en cours + progression — `TimelineView` isolé sous la tuile.
+/// (L’EPG bump invalide le parent `ChannelNowTile` ; pas de 2ᵉ `@ObservedObject` ici.)
+private struct ChannelNowTileEPG: View {
+    let channelId: String
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            let now = context.date
+            let pair = IPTVStore.shared.nowAndNext(for: channelId, at: now)
+            VStack(alignment: .leading, spacing: Theme.px(8)) {
+                Text(pair.now?.title ?? L("Live"))
+                    .font(Theme.font(Theme.xs))
+                    .foregroundStyle(Theme.gray300)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                PlaybackProgressBar(
+                    progress: airedShare(
+                        from: pair.now?.start,
+                        to: pair.now?.end,
+                        now: now
+                    ) * 100,
+                    height: Theme.px(3),
+                    capsule: true
                 )
             }
-            .buttonStyle(CardStyle(radius: Theme.px(12)))
-            .accessibilityHint(pair.next.map { L("Next: %@", $0.title) } ?? "")
         }
     }
 }
@@ -750,7 +868,10 @@ private struct GuideChannelRow: View {
             let item = channel.asItem(now: pair.now)
             Button { playId(channelId) } label: {
                 HStack(spacing: Theme.px(10)) {
-                    ChannelLogo(channel: item)
+                    ChannelLogo(
+                        channel: item,
+                        targetSize: CGSize(width: Theme.px(72), height: Theme.px(40))
+                    )
                         .frame(width: Theme.px(72), height: Theme.px(40))
                     VStack(alignment: .leading, spacing: Theme.px(2)) {
                         Text(channel.name)

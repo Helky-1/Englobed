@@ -474,10 +474,12 @@ struct CardStyle: ButtonStyle {
     var radius: CGFloat = Theme.px(8)
 
     func makeBody(configuration: Configuration) -> some View {
-        Focused { _ in
+        Focused { focused in
             configuration.label
                 .focusLift(.card, radius: radius)
                 .opacity(configuration.isPressed ? 0.85 : 1)
+                // Au-dessus des voisines pendant le focusLift (grilles LazyVGrid serrées).
+                .zIndex(focused ? 1 : 0)
         }
     }
 }

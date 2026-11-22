@@ -39,6 +39,8 @@ struct CachedImage<Content: View>: View {
             .opacity(fadeOpacity)
             .animation(Motion.ease(reduceMotion ? Motion.fast : Motion.base), value: fadeIn)
             // Hit mémoire synchrone (remount / prefetch) : visible tout de suite, sans attendre `.task`.
+            // `onChange` ne tire pas sur la valeur initiale — sync explicite à l’apparition.
+            .onAppear { syncMemoryFade() }
             .onChange(of: memoryHitKey) { _, key in
                 if key.hasPrefix("hit:") {
                     if !fadeIn { fadeIn = true }
@@ -66,24 +68,39 @@ struct CachedImage<Content: View>: View {
         "\(url?.absoluteString ?? "")|\(Int(maxPixelSize))"
     }
 
+    private var hasMemoryHit: Bool {
+        guard let url else { return false }
+        return ImageMemoryCache.image(for: url) != nil
+    }
+
     private var fadeOpacity: Double {
         switch displayPhase {
-        case .success: return fadeIn ? 1 : 0
-        default: return 1
+        case .success:
+            // LazyVGrid remount : bitmap déjà en NSCache → opaque dès la 1ʳᵉ frame
+            // (sinon `fadeIn == false` laisse une tuile vide jusqu’au `.task`).
+            return (fadeIn || hasMemoryHit) ? 1 : 0
+        default:
+            return 1
         }
+    }
+
+    private func syncMemoryFade() {
+        if hasMemoryHit, !fadeIn { fadeIn = true }
     }
 
     @MainActor
     private func load() async {
-        fadeIn = false
         guard let url else {
+            fadeIn = false
             phase = .failure
             return
         }
+        // Hit mémoire : ne pas forcer `fadeIn = false` (évite un frame transparent en grille).
         if let cached = ImageMemoryCache.image(for: url) {
             applySuccess(cached, animated: false)
             return
         }
+        fadeIn = false
         phase = .empty
         if let image = await ImageMemoryCache.load(url, maxPixelSize: maxPixelSize) {
             guard !Task.isCancelled else { return }
