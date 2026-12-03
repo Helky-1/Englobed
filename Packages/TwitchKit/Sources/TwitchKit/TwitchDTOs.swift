@@ -204,12 +204,20 @@ public struct TwitchStreamDTO: Decodable, Sendable, Equatable {
 
     public var isLive: Bool { (type ?? "live") == "live" }
 
-    public func thumbnail(width: Int = 640, height: Int = 360) -> URL? {
+    public func thumbnail(width: Int = 640, height: Int = 360, cacheBust: String? = nil) -> URL? {
         guard let template = thumbnailURL else { return nil }
         let filled = template
             .replacingOccurrences(of: "{width}", with: "\(width)")
             .replacingOccurrences(of: "{height}", with: "\(height)")
-        return URL(string: filled)
+        guard var components = URLComponents(string: filled) else { return URL(string: filled) }
+        // L’URL Twitch preview est stable ; un query `t` force le rechargement image (mémoire + HTTP).
+        if let cacheBust, !cacheBust.isEmpty {
+            var items = components.queryItems ?? []
+            items.removeAll { $0.name == "t" }
+            items.append(URLQueryItem(name: "t", value: cacheBust))
+            components.queryItems = items
+        }
+        return components.url
     }
 }
 

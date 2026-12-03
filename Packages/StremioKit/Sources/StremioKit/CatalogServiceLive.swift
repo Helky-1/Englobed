@@ -262,27 +262,30 @@ public struct LiveCatalogService: CatalogService, Sendable {
         case .fresh(let metas):
             return metas
         case .stale(let metas):
-            // Stale-while-revalidate : servir tout de suite, rafraîchir en arrière-plan.
-            Task { await self.refreshNetwork(url: url) }
+            // Soft TTL dépassé : attendre le réseau pour que Home / Discover publient
+            // les metas à jour (un refresh fire-and-forget ne remontait jamais l’UI).
+            if let refreshed = await refreshNetwork(url: url) {
+                return refreshed
+            }
             return metas
         case nil:
-            return await refreshNetwork(url: url)
+            return await refreshNetwork(url: url) ?? []
         }
     }
 
-    @discardableResult
-    private func refreshNetwork(url: URL) async -> [StremioMeta] {
+    /// `nil` = échec réseau / HTTP ; tableau vide = catalogue valide sans meta.
+    private func refreshNetwork(url: URL) async -> [StremioMeta]? {
         var request = URLRequest(url: url)
         request.timeoutInterval = timeout
         do {
             let (data, response) = try await session.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            guard (200..<300).contains(status) else { return [] }
+            guard (200..<300).contains(status) else { return nil }
             let metas = try JSONDecoder().decode(CatalogResponse.self, from: data).metas
             CatalogPageCache.shared.set(url, metas: metas)
             return metas
         } catch {
-            return []
+            return nil
         }
     }
 }

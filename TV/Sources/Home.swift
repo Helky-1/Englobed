@@ -73,6 +73,7 @@ struct HomeView: View {
     @Environment(\.openRoute) private var openRoute
     @Environment(\.openPlace) private var openPlace
     @Environment(\.isShellPlaceActive) private var isActive
+    @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var reachability = NetworkReachability.shared
     @State private var choice: VersionChoice?
     @Namespace private var homeScope
@@ -114,9 +115,14 @@ struct HomeView: View {
                 .focusScope(homeScope)
                 .prefersDefaultFocus(true, in: homeScope)
         }
+        // Shell garde Home monté (opacity) : `isActive` / scenePhase, pas seulement onAppear.
         .task(id: isActive) {
             guard isActive else { return }
-            if !home.hasContent { await load(.full) }
+            await refreshVisibleHome()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active, isActive else { return }
+            Task { await refreshVisibleHome() }
         }
         // Pop from detail / player: refresh watch rows only — catalogs stay until TTL.
         .refreshOnReturn {
@@ -136,6 +142,13 @@ struct HomeView: View {
     private var catalogsNeedRefresh: Bool {
         guard let at = home.catalogsLoadedAt else { return home.libraries.isEmpty }
         return Date().timeIntervalSince(at) > 15 * 60
+    }
+
+    /// Retour onglet / foreground : catalogues si TTL dépassé, sinon rien (évite un pull à chaque focus).
+    private func refreshVisibleHome() async {
+        if !home.hasContent || catalogsNeedRefresh {
+            await load(.full)
+        }
     }
 
     /// Rangée Accueil Live TV : uniquement l’historique des chaînes lancées (`RecentChannels`).

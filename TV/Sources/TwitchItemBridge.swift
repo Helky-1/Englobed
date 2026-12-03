@@ -43,7 +43,9 @@ enum TwitchItemBridge {
             .compactMap { $0 }
             .filter { !$0.isEmpty }
             .joined(separator: " · ")
-        if let thumb = stream.thumbnail(width: 640, height: 360)?.absoluteString {
+        // Preview CDN stable → bust à chaque rebuild (Helix reload ~60s) pour rafraîchir le frame.
+        let bust = "\(stream.id)-\(Int(Date().timeIntervalSince1970))"
+        if let thumb = stream.thumbnail(width: 640, height: 360, cacheBust: bust)?.absoluteString {
             item.imageTags = ["primary": thumb]
             item.backdropImageTags = [thumb]
         }
