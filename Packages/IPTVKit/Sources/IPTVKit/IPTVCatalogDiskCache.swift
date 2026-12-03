@@ -19,6 +19,7 @@ public struct IPTVCatalogDiskCache: Sendable {
         var kind: IPTVSourceKind
         var maxConnections: Int
         var providerId: String
+        var accountStatus: IPTVAccountStatus?
     }
 
     public init(
@@ -64,7 +65,8 @@ public struct IPTVCatalogDiskCache: Sendable {
             epgByChannel: [:],
             kind: payload.kind,
             maxConnections: payload.maxConnections,
-            providerId: payload.providerId
+            providerId: payload.providerId,
+            accountStatus: payload.accountStatus
         )
     }
 
@@ -77,7 +79,8 @@ public struct IPTVCatalogDiskCache: Sendable {
             channelIdsByCategory: snapshot.channelIdsByCategory,
             kind: snapshot.kind,
             maxConnections: snapshot.maxConnections,
-            providerId: snapshot.providerId
+            providerId: snapshot.providerId,
+            accountStatus: snapshot.accountStatus
         )
         guard let data = try? JSONEncoder().encode(payload) else { return }
         try? data.write(to: dataFileURL, options: .atomic)

@@ -852,14 +852,22 @@ struct ChannelCard: View {
         return nil
     }
 
+    private var providerBadge: String? {
+        channel.isChannel ? IPTVStore.shared.providerBadge(for: channel.id) : nil
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(8)) {
             Button(action: action) {
                 ZStack(alignment: .bottom) {
-                    ZStack {
+                    ZStack(alignment: .topTrailing) {
                         Theme.gray900
                         ChannelLogo(channel: channel)
                             .frame(width: Theme.px(160), height: Theme.px(90))
+                        if let providerBadge {
+                            IPTVProviderBadge(title: providerBadge)
+                                .padding(Theme.px(6))
+                        }
                     }
                     .frame(width: WideCard.size.width, height: WideCard.size.height)
                     if let programme {
@@ -888,6 +896,21 @@ struct ChannelCard: View {
             .padding(.horizontal, Theme.px(2))
             .frame(width: WideCard.size.width, alignment: .leading)
         }
+    }
+}
+
+/// Pastille multi-source (nom provider) — visible seulement si ≥2 IPTV enabled.
+struct IPTVProviderBadge: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(Theme.font(10, .semibold))
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .padding(.horizontal, Theme.px(6))
+            .padding(.vertical, Theme.px(3))
+            .background(Capsule().fill(.black.opacity(0.55)))
     }
 }
 

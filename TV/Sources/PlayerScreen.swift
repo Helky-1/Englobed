@@ -35,10 +35,16 @@ struct PlayerScreen: View {
     var body: some View {
         Group {
             if let model {
-                PlayerChrome(model: model, close: finish, playNext: { next in Task { await playOn(next) } }, finding: finding,
-                             changeChannel: { step in Task { await changeChannel(step) } })
-                    // A new title starts the controls over.
-                    .id(model.request.id)
+                PlayerChrome(
+                    model: model,
+                    close: finish,
+                    playNext: { next in Task { await playOn(next) } },
+                    finding: finding,
+                    changeChannel: { step in Task { await changeChannel(step) } },
+                    selectChannel: { id, categoryId in Task { await selectChannel(id, categoryId: categoryId) } }
+                )
+                    // VOD : nouvel id remonte le chrome. IPTV : id stable pour garder le browser ouvert au zap.
+                    .id(model.request.item.isChannel ? "iptv-live-player" : model.request.id)
             } else if let startupFailure {
                 let liveZap = zapAnchorId != nil
                 ZStack {
@@ -266,6 +272,24 @@ struct PlayerScreen: View {
         if pendingZapItem == nil, let model, !model.request.item.isChannel { return }
         guard let next = IPTVStore.shared.zap(from: fromId, step: step) else { return }
         ZapHistory.note(fromId)
+        queueChannelChange(to: next)
+    }
+
+    /// Sélection explicite depuis le browser in-player (overlay reste ouvert).
+    private func selectChannel(_ id: String, categoryId: String) async {
+        UserDefaults.standard.set(categoryId, forKey: ShellStateRestore.iptvCategoryKey)
+        IPTVStore.shared.invalidateZapWorkspace()
+        if finding != nil, pendingZapItem == nil { return }
+        let fromId = pendingZapItem?.id ?? model?.request.item.id ?? zapAnchorId
+        if fromId == id { return }
+        guard let channel = IPTVStore.shared.channel(id: id) else { return }
+        let pair = IPTVStore.shared.nowAndNext(for: id)
+        let next = channel.asItem(now: pair.now)
+        if let fromId { ZapHistory.note(fromId) }
+        queueChannelChange(to: next)
+    }
+
+    private func queueChannelChange(to next: Item) {
         pendingZapItem = next
         zapAnchorId = next.id
         finding = next
@@ -329,6 +353,8 @@ private struct PlayerChrome: View {
     let finding: Item?
     /// Up or down on a channel's video: the next or previous channel.
     var changeChannel: (Int) -> Void = { _ in }
+    /// Sélection depuis le browser in-player (id + catégorie active).
+    var selectChannel: (String, String) -> Void = { _, _ in }
     /// The stats over the video's corner.
     @State private var stats = false
     /// Select was held for faster playback, so its letting go isn't a press.
@@ -358,6 +384,8 @@ private struct PlayerChrome: View {
     /// HUD canal après zapping (contrôles cachés) — léger, auto-masqué.
     @State private var channelHUD = false
     @State private var channelHUDTask: Task<Void, Never>?
+    /// Browser chaînes in-player (pad gauche) — ↑↓ naviguent la liste, pas le zap.
+    @State private var channelBrowserOpen = false
     @StateObject private var twitchChat = TwitchChatClient()
     @State private var showTwitchChat = false
 
@@ -482,18 +510,21 @@ private struct PlayerChrome: View {
             // Takes the remote while the controls are hidden.
             Color.clear
                 .contentShape(Rectangle())
-                .focusable(!shown && panel == nil)
+                .focusable(!shown && panel == nil && !channelBrowserOpen)
                 .focused($focus, equals: .surface)
                 .onMoveCommand { direction in
                     input()
                     switch direction {
-                    // Live, there's nothing to skip through: a press only shows the controls.
+                    // IPTV : pad gauche → browser chaînes (pas de skip live).
+                    case .left where model.request.item.isChannel:
+                        openChannelBrowser()
+                    // Autre live (Twitch / Stremio) : gauche / droite révèlent les contrôles.
                     case .left where model.isLive, .right where model.isLive: reveal(.play)
                     case .left: if !moved(-1) { model.skip(-step) }; if prefs.showOnPauseAndSkip { reveal(.bar) }
                     case .right: if !moved(1) { model.skip(step) }; if prefs.showOnPauseAndSkip { reveal(.bar) }
-                    // On a channel, up and down change channel, as a TV's remote does.
-                    case .up where model.request.item.isChannel: changeChannel(-1)
-                    case .down where model.request.item.isChannel: changeChannel(1)
+                    // Zap ↑↓ seulement si le browser est fermé (sinon focus dans la liste).
+                    case .up where model.request.item.isChannel && !channelBrowserOpen: changeChannel(-1)
+                    case .down where model.request.item.isChannel && !channelBrowserOpen: changeChannel(1)
                     default: reveal(.play)
                     }
                 }
@@ -502,6 +533,17 @@ private struct PlayerChrome: View {
                     input()
                     reveal(.play)
                 }
+
+            if channelBrowserOpen, model.request.item.isChannel {
+                PlayerChannelBrowser(
+                    currentChannelId: model.request.item.id,
+                    pendingChannelId: finding?.id,
+                    onSelect: { id, categoryId in selectChannel(id, categoryId) },
+                    onClose: { closeChannelBrowser() }
+                )
+                .transition(.move(edge: .leading).combined(with: .opacity))
+                .zIndex(30)
+            }
 
             if let rate = model.heldRate {
                 Label(L("%@×", rate.formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale))),
@@ -597,7 +639,8 @@ private struct PlayerChrome: View {
         .animation(Motion.ease(Motion.base), value: channelHUD)
         .onPlayPauseCommand { input(); model.togglePause(); wake() }
         .onExitCommand {
-            if askingStill { close() }
+            if channelBrowserOpen { closeChannelBrowser() }
+            else if askingStill { close() }
             else if panel != nil { closePanel() }
             else if upNextShown && (focus == .next || !shown) {
                 upNextDismissed = true
@@ -609,15 +652,22 @@ private struct PlayerChrome: View {
             else if shown && model.failure == nil { hide() }
             else { close() }
         }
-        .onAppear { focus = .play; wake() }
+        .animation(Motion.ease(Motion.base), value: channelBrowserOpen)
         .onAppear {
             showTwitchChat = prefs.flag("twitchChat", false)
             if isTwitchPlayback, showTwitchChat, let login = model.request.item.twitchLogin {
                 twitchChat.connect(channel: login)
             }
             if model.request.item.isChannel {
+                // Contrôles masqués d’emblée → pad gauche ouvre le browser sans Menu préalable.
+                hideTask?.cancel()
+                shown = false
+                focus = .surface
                 flashChannelHUD()
                 Task { await IPTVStore.shared.prefetchEPG(for: [model.request.item.id], limit: 2) }
+            } else {
+                focus = .play
+                wake()
             }
         }
         .onChange(of: model.request.item.id) { _, _ in
@@ -1118,6 +1168,7 @@ private struct PlayerChrome: View {
 
     /// Shows the controls, focusing `target` where given.
     private func reveal(_ target: PlayerFocus?) {
+        if channelBrowserOpen { closeChannelBrowser() }
         shown = true
         if let target { focus = target }
         wake()
@@ -1132,12 +1183,28 @@ private struct PlayerChrome: View {
     /// Hides the controls a few seconds after the last press, while the video plays.
     private func wake() {
         hideTask?.cancel()
+        guard !channelBrowserOpen else { return }
         hideTask = Task {
             try? await Task.sleep(for: .seconds(5))
             guard !Task.isCancelled, !model.paused, panel == nil, model.failure == nil,
-                  !model.isScrubbing else { return }
+                  !model.isScrubbing, !channelBrowserOpen else { return }
             hide()
         }
+    }
+
+    private func openChannelBrowser() {
+        guard model.request.item.isChannel else { return }
+        hideTask?.cancel()
+        shown = false
+        panel = nil
+        channelHUD = false
+        channelBrowserOpen = true
+    }
+
+    private func closeChannelBrowser() {
+        channelBrowserOpen = false
+        focus = .surface
+        flashChannelHUD()
     }
 
     private func open(_ which: PlayerPanel) {

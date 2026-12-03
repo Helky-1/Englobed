@@ -2,7 +2,7 @@ import IPTVKit
 import SwiftUI
 
 extension SettingsView {
-    /// Une ligne fournisseur IPTV : activer / réordonner / éditer / supprimer.
+    /// Une ligne fournisseur IPTV : activer / réordonner / éditer / supprimer + infos compte.
     @ViewBuilder
     func iptvProviderRow(_ provider: IPTVProvider, index: Int, total: Int) -> some View {
         VStack(alignment: .leading, spacing: Theme.px(4)) {
@@ -59,6 +59,10 @@ extension SettingsView {
             }
             .padding(.horizontal, Theme.px(12))
             .frame(minHeight: Theme.px(56))
+
+            IPTVProviderAccountFacts(provider: provider)
+                .padding(.horizontal, Theme.px(12))
+
             HStack(spacing: Theme.px(12)) {
                 Button(L("Modifier (QR)")) {
                     editingIPTVProviderId = provider.id
@@ -75,6 +79,62 @@ extension SettingsView {
             }
             .padding(.horizontal, Theme.px(12))
             .padding(.bottom, Theme.px(8))
+        }
+    }
+}
+
+/// Expiry / max conn / status — se rafraîchit avec `catalogRevision` du store.
+private struct IPTVProviderAccountFacts: View {
+    @ObservedObject private var iptv = IPTVStore.shared
+    let provider: IPTVProvider
+
+    private static let expiryFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = .autoupdatingCurrent
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .none
+        return formatter
+    }()
+
+    var body: some View {
+        let _ = iptv.catalogRevision
+        let status = iptv.accountStatus(for: provider.id)
+        let maxConn = iptv.maxConnections(for: provider.id)
+        let error = iptv.providerErrors[provider.id]
+
+        VStack(alignment: .leading, spacing: Theme.px(2)) {
+            if provider.credentials.kind == .xtream {
+                if let maxConn {
+                    Text(L("Max connections: %ld", maxConn))
+                        .font(Theme.font(Theme.sm))
+                        .foregroundStyle(Theme.gray400)
+                }
+                if let expires = status?.expiresAt {
+                    Text(L("Expires: %@", Self.expiryFormatter.string(from: expires)))
+                        .font(Theme.font(Theme.sm))
+                        .foregroundStyle(expires < Date() ? Theme.brand500 : Theme.gray400)
+                } else if status != nil || maxConn != nil {
+                    Text(L("Expires: —"))
+                        .font(Theme.font(Theme.sm))
+                        .foregroundStyle(Theme.gray500)
+                }
+                if let accountStatus = status?.status, !accountStatus.isEmpty {
+                    Text(L("Status: %@", accountStatus))
+                        .font(Theme.font(Theme.sm))
+                        .foregroundStyle(Theme.gray400)
+                }
+                if let active = status?.activeConnections {
+                    Text(L("Active connections: %ld", active))
+                        .font(Theme.font(Theme.sm))
+                        .foregroundStyle(Theme.gray400)
+                }
+            }
+            if let error, !error.isEmpty {
+                Text(error)
+                    .font(Theme.font(Theme.sm))
+                    .foregroundStyle(Theme.brand500)
+                    .lineLimit(2)
+            }
         }
     }
 }

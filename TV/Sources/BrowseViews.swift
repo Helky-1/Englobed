@@ -630,21 +630,38 @@ struct SearchView: View {
             addons: session.services.installed
         )
         async let twitchTask = Self.twitchSearch(query: query)
+        async let iptvTask = Self.iptvSearch(query: query)
 
         let metas = await stremioTask
         let twitchItems = await twitchTask
+        let iptvItems = await iptvTask
         guard !Task.isCancelled, term == query else { return }
 
-        // IPTV volontairement exclu : pas d’appel IPTVStore / catalogue M3U.
         let stremioItems = StremioLibraryBridge.decorate(
             metas.map { $0.asItem() }.filter { !$0.isChannel },
             using: session.services.library
         )
-        let merged = stremioItems + twitchItems
+        // IPTV (`TvChannel`) en tête : lookup store local, puis Stremio live / Twitch / catalogue.
+        let merged = iptvItems + stremioItems + twitchItems
         if results != merged { results = merged }
-        if results.isEmpty && !reachability.isOnline {
+        if results.isEmpty && !reachability.isOnline && iptvItems.isEmpty {
             searchError = L("You're offline. Check the network and try again.")
         }
+    }
+
+    /// Catalogue IPTV local (M3U / Xtream déjà chargé) — ne bloque pas Stremio / Twitch.
+    private static func iptvSearch(query: String) async -> [Item] {
+        let store = IPTVStore.shared
+        guard store.configured else { return [] }
+        if !store.isReady {
+            await store.reload(force: false)
+        }
+        guard store.isReady else { return [] }
+        let items = store.searchChannels(matching: query, limit: 40)
+        if !items.isEmpty {
+            ImageMemoryCache.prefetch(store.logoURLs(for: items.map(\.id)))
+        }
+        return items
     }
 
     /// Helix search si compte lié ; sinon [] (ne bloque pas la recherche addons).
@@ -671,11 +688,15 @@ private struct SearchResultsGrid: View {
     let onRetry: () -> Void
 
     var body: some View {
+        let iptv = results.filter(\.isChannel)
         let live = results.filter(\.isStremioLive)
         let twitch = results.filter(\.isTwitchStream)
         let catalog = results.filter { !$0.isStremioLive && !$0.isTwitchStream && !$0.isChannel }
 
         ScrollView {
+            if !iptv.isEmpty {
+                SearchIPTVRail(items: iptv, onPlay: onPlayLive)
+            }
             if !live.isEmpty {
                 SearchLiveRail(items: live, onPlay: onPlayLive)
             }
@@ -703,6 +724,28 @@ private struct SearchResultsGrid: View {
         // ignoring that inset or drawing past the scroll view put results behind it. The grid
         // keyboard takes the left instead, so then only the right is ignored.
         .ignoresSafeArea(edges: edges)
+        .focusSection()
+    }
+}
+
+private struct SearchIPTVRail: View {
+    let items: [Item]
+    let onPlay: (Item) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.px(8)) {
+            Text(L("Live TV")).font(Theme.font(Theme.xl, .semibold)).pagePadding()
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: Theme.px(16)) {
+                    ForEach(items) { channel in
+                        ChannelCard(channel: channel, airing: nil) { onPlay(channel) }
+                    }
+                }
+                .pagePadding()
+                .padding(.vertical, Theme.px(8))
+            }
+            .scrollClipDisabled()
+        }
         .focusSection()
     }
 }

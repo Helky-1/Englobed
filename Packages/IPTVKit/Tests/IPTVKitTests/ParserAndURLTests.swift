@@ -262,3 +262,41 @@ import Testing
     #expect(decoded.credentials.kind == .m3u)
     #expect(decoded.isReady)
 }
+
+@Test func accountStatusParsesXtreamUserInfo() {
+    let status = IPTVAccountStatus.fromXtreamUserInfo(
+        maxConnectionsRaw: "3",
+        activeConnectionsRaw: "1",
+        status: "Active",
+        expDateRaw: "1893456000"
+    )
+    #expect(status.maxConnections == 3)
+    #expect(status.activeConnections == 1)
+    #expect(status.status == "Active")
+    #expect(status.expiresAt == Date(timeIntervalSince1970: 1_893_456_000))
+
+    let unlimited = IPTVAccountStatus.fromXtreamUserInfo(
+        maxConnectionsRaw: nil,
+        activeConnectionsRaw: nil,
+        status: "  ",
+        expDateRaw: "0"
+    )
+    #expect(unlimited.maxConnections == 1)
+    #expect(unlimited.activeConnections == nil)
+    #expect(unlimited.status == nil)
+    #expect(unlimited.expiresAt == nil)
+}
+
+@Test func snapshotKeepsAccountStatusWhenNamespaced() {
+    let account = IPTVAccountStatus(maxConnections: 4, status: "Active")
+    let snap = IPTVCatalogSnapshot(
+        categories: [],
+        channels: [IPTVChannel(id: "1", name: "A")],
+        kind: .xtream,
+        maxConnections: 4,
+        accountStatus: account
+    )
+    let named = snap.namespaced(forProvider: "p1", displayName: "Alpha")
+    #expect(named.accountStatus == account)
+    #expect(named.maxConnections == 4)
+}

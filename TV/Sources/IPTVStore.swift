@@ -44,6 +44,8 @@ final class IPTVStore: ObservableObject {
     private var circuitBreakers: [String: IPTVCircuitBreaker] = [:]
     private var providerKinds: [String: IPTVSourceKind] = [:]
     private var maxConnectionsByProvider: [String: Int] = [:]
+    /// Compte Xtream par provider (expiry / status) — pas de secrets.
+    private var accountStatusByProvider: [String: IPTVAccountStatus] = [:]
     private var loadTask: Task<Void, Never>?
     /// Si un refresh forcé arrive pendant un load, enchaîner une seule passe `force` après.
     private var pendingForceReload = false
@@ -527,6 +529,44 @@ final class IPTVStore: ObservableObject {
         channelsById[id]
     }
 
+    /// Infos compte Xtream (après load) — `nil` si M3U / pas encore chargé.
+    func accountStatus(for providerId: String) -> IPTVAccountStatus? {
+        accountStatusByProvider[providerId]
+    }
+
+    /// Plafond connexions connu (Xtream ou barrière).
+    func maxConnections(for providerId: String) -> Int? {
+        if let status = accountStatusByProvider[providerId] {
+            return status.maxConnections
+        }
+        return maxConnectionsByProvider[providerId]
+    }
+
+    /// Badge multi-source : nom provider si ≥2 enabled, sinon `nil`.
+    func providerBadge(for channelId: String) -> String? {
+        guard IPTVProviderStore.enabledProviders.count > 1,
+              let providerId = channelsById[channelId]?.providerId,
+              !providerId.isEmpty else { return nil }
+        return IPTVProviderStore.provider(id: providerId)?.name
+    }
+
+    /// Recherche locale bornée (nom) — scan linéaire early-exit, jamais de republish catalogue.
+    /// EPG now uniquement si déjà en cache (pas de fetch).
+    func searchChannels(matching query: String, limit: Int = 40) -> [MediaItem] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard needle.count >= 2, !channelsById.isEmpty else { return [] }
+        let cap = max(1, min(limit, Self.maxZapWorkingSet))
+        var out: [MediaItem] = []
+        out.reserveCapacity(min(cap, 40))
+        for id in orderedIds {
+            guard let channel = channelsById[id] else { continue }
+            guard channel.name.localizedCaseInsensitiveContains(needle) else { continue }
+            out.append(channel.asMediaItem(now: nowAndNext(for: id).now))
+            if out.count >= cap { break }
+        }
+        return out
+    }
+
     func nowAndNext(for channelId: String, at date: Date = Date()) -> (now: IPTVEPGEntry?, next: IPTVEPGEntry?) {
         let list = epgByChannel[channelId] ?? []
         let now = list.first { $0.isAiring(at: date) }
@@ -681,6 +721,7 @@ final class IPTVStore: ObservableObject {
         categories = []
         providerKinds = [:]
         maxConnectionsByProvider = [:]
+        accountStatusByProvider = [:]
         services = [:]
         zapWorkspace = nil
         if !keepBarriersIfPlaying || activePlaybackProviderId == nil {
@@ -807,6 +848,13 @@ final class IPTVStore: ObservableObject {
 
         let maxConn = snapshot.maxConnections
         maxConnectionsByProvider[provider.id] = maxConn
+        if let account = snapshot.accountStatus {
+            accountStatusByProvider[provider.id] = account
+        } else if snapshot.kind == .xtream {
+            accountStatusByProvider[provider.id] = IPTVAccountStatus(maxConnections: maxConn)
+        } else {
+            accountStatusByProvider.removeValue(forKey: provider.id)
+        }
         if resetBarrier, activePlaybackProviderId != provider.id {
             barriers[provider.id] = IPTVConnectionBarrier(maxConnections: maxConn)
         } else if var existing = barriers[provider.id] {
@@ -829,6 +877,9 @@ final class IPTVStore: ObservableObject {
         }
         orderedIds.removeAll { removedSet.contains($0) }
         rebuildOrderedIndex()
+        accountStatusByProvider.removeValue(forKey: providerId)
+        maxConnectionsByProvider.removeValue(forKey: providerId)
+        providerKinds.removeValue(forKey: providerId)
         if let cats = categoriesByProvider.removeValue(forKey: providerId) {
             for cat in cats {
                 channelsByCategoryId.removeValue(forKey: cat.id)

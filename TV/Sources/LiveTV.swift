@@ -126,7 +126,7 @@ struct LiveTVView: View {
     @State private var choice: VersionChoice?
     /// Index O(1) dans `channelIds` — évite `Array(enumerated())` à chaque body.
     @State private var channelIndexById: [String: Int] = [:]
-    @FocusState private var focusedChannelId: String?
+    /// Scope page ; focus chaînes / rail vivent dans leurs enfants (B2).
     @Namespace private var liveScope
     @State private var lastPlayAt: TimeInterval?
 
@@ -189,8 +189,6 @@ struct LiveTVView: View {
             rebuildChannelIndex(iptv.orderedChannelIds(categoryId: group))
             // EPG retenu cross-catégorie : skip si le viewport a déjà assez de programmes.
             await seedEPGPrefetch(onlyIfUnderCovered: true)
-            if Task.isCancelled { return }
-            focusedChannelId = preferredChannelId
         }
         .onChange(of: iptv.catalogRevision) { _, _ in
             // Catalogue seulement — le prefetch EPG ne bump plus cette révision.
@@ -237,61 +235,73 @@ struct LiveTVView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .focusable()
         } else {
-            // Barre d’outils hors ScrollView / LazyVGrid : même `pagePadding` en liste et
-            // en guide — évite le saut horizontal au toggle EPG (header de Section ≠ pagePadding).
-            VStack(alignment: .leading, spacing: Theme.px(20)) {
-                LiveTVControlsBar(
-                    categories: categories,
-                    group: $group,
-                    guide: $guide,
-                    guideHours: $guideHours,
-                    guideDayOffset: $guideDayOffset,
-                    guideHourOptions: Self.guideHourOptions,
-                    guideDayCaption: guideDayCaption,
-                    refreshDisabled: iptv.loading || epgPrefetch.busy,
-                    prefetchBusy: epgPrefetch.busy,
-                    onRefresh: { Task { await refreshCatalogAndEPG() } }
-                )
-                .pagePadding()
-                LiveTVLoadBanner(
-                    progress: iptv.loadProgress,
-                    hasProviderErrors: !iptv.providerErrors.isEmpty && !channelIds.isEmpty
-                )
-                .pagePadding()
-                if guide, !channelIds.isEmpty {
-                    GuideView(
-                        channelIds: channelIds,
-                        indexById: channelIndexById,
-                        window: guideWindow,
-                        playId: play(id:),
-                        onViewport: handleGuideViewport
-                    )
-                    .padding(.bottom, Theme.px(24))
-                } else {
-                    LiveTVChannelGrid(
-                        phase: livePhase,
-                        channelIds: channelIds,
-                        errorMessage: iptv.error,
-                        indexById: channelIndexById,
-                        preferredChannelId: preferredChannelId,
-                        liveScope: liveScope,
-                        focusedChannelId: $focusedChannelId,
-                        onPlay: play(id:),
-                        onTileAppear: { index in
-                            requestEPGPrefetch(
-                                around: index,
-                                ahead: 32,
-                                behind: 8,
-                                limit: 2
-                            )
-                            prefetchLogos(around: index, ahead: 32, behind: 8)
-                        },
-                        onRetry: { Task { await refreshCatalogAndEPG() } }
-                    )
-                }
+            // Sidebar + panneau : rail focusScope propre ; guide/grille Equatable (↑↓ rail ≠ rebuild).
+            HStack(alignment: .top, spacing: 0) {
+                LiveTVCategoryRail(categories: categories, group: $group)
+                liveTVMainPanel
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
+    }
+
+    /// Contrôles + grille / guide — hors rail ; contenu lourd isolé via `.equatable()`.
+    @ViewBuilder
+    private var liveTVMainPanel: some View {
+        VStack(alignment: .leading, spacing: Theme.px(20)) {
+            LiveTVControlsBar(
+                guide: $guide,
+                guideHours: $guideHours,
+                guideDayOffset: $guideDayOffset,
+                guideHourOptions: Self.guideHourOptions,
+                guideDayCaption: guideDayCaption,
+                refreshDisabled: iptv.loading || epgPrefetch.busy,
+                prefetchBusy: epgPrefetch.busy,
+                onRefresh: { Task { await refreshCatalogAndEPG() } }
+            )
+            .padding(.leading, Theme.px(12))
+            .padding(.trailing, pageMargin)
+
+            LiveTVLoadBanner(
+                progress: iptv.loadProgress,
+                hasProviderErrors: !iptv.providerErrors.isEmpty && !channelIds.isEmpty
+            )
+            .padding(.leading, Theme.px(12))
+            .padding(.trailing, pageMargin)
+
+            if guide, !channelIds.isEmpty {
+                GuideView(
+                    channelIds: channelIds,
+                    indexById: channelIndexById,
+                    window: guideWindow,
+                    playId: play(id:),
+                    onViewport: handleGuideViewport
+                )
+                .equatable()
+                .padding(.bottom, Theme.px(24))
+            } else {
+                LiveTVChannelGrid(
+                    phase: livePhase,
+                    channelIds: channelIds,
+                    errorMessage: iptv.error,
+                    indexById: channelIndexById,
+                    preferredChannelId: preferredChannelId,
+                    onPlay: play(id:),
+                    onTileAppear: { index in
+                        requestEPGPrefetch(
+                            around: index,
+                            ahead: 32,
+                            behind: 8,
+                            limit: 2
+                        )
+                        prefetchLogos(around: index, ahead: 32, behind: 8)
+                    },
+                    onRetry: { Task { await refreshCatalogAndEPG() } }
+                )
+                .equatable()
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .focusSection()
     }
 
     private var guideWindow: (start: Date, end: Date) {
@@ -319,7 +329,6 @@ struct LiveTVView: View {
         guard gate.accepted else { return }
         lastPlayAt = gate.nextStamp
         RecentChannels.note(channel.id)
-        focusedChannelId = channel.id
         choice = VersionChoice(item: channel, startMs: nil, mode: .straight)
     }
 
@@ -404,10 +413,75 @@ struct LiveTVView: View {
     }()
 }
 
-/// Barre catégorie / Guide / EPG — inputs étroits (pas tout `IPTVStore`).
-private struct LiveTVControlsBar: View {
+/// Rail vertical catégories — `focusScope` enfant : ↑↓ ne traverse pas le panneau guide/grille.
+/// Sélection catégorie = OK uniquement (pas au seul focus).
+private struct LiveTVCategoryRail: View {
     let categories: [IPTVCategory]
     @Binding var group: String
+    @Namespace private var railScope
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: Theme.px(6)) {
+                Text(L("Categories"))
+                    .font(Theme.font(Theme.sm, .semibold))
+                    .foregroundStyle(Theme.gray400)
+                    .padding(.horizontal, Theme.px(14))
+                    .padding(.bottom, Theme.px(4))
+
+                ForEach(categories) { category in
+                    Button {
+                        group = category.id
+                    } label: {
+                        Text(category.name)
+                            .font(Theme.font(Theme.base, .semibold))
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, Theme.px(14))
+                            .padding(.vertical, Theme.px(12))
+                    }
+                    .buttonStyle(LiveTVCategoryRowStyle(selected: category.id == group))
+                }
+            }
+            .padding(.vertical, Theme.px(8))
+            .padding(.leading, pageInset)
+            .padding(.trailing, Theme.px(8))
+        }
+        .frame(width: Theme.px(240), maxHeight: .infinity, alignment: .top)
+        .background(Theme.gray900.opacity(0.35))
+        .focusScope(railScope)
+        .focusSection()
+    }
+}
+
+/// Rangée rail — fond blanc au focus, teinte si catégorie active hors focus.
+private struct LiveTVCategoryRowStyle: ButtonStyle {
+    var selected: Bool = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        Inner(label: configuration.label, selected: selected)
+    }
+
+    private struct Inner<Label: View>: View {
+        @Environment(\.isFocused) private var focused
+        let label: Label
+        let selected: Bool
+
+        var body: some View {
+            label
+                .foregroundStyle(focused ? Color.black : Color.white)
+                .background(
+                    RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous)
+                        .fill(focused ? Color.white : (selected ? Color.white.opacity(0.12) : Color.clear))
+                )
+                .scaleEffect(focused ? 1.02 : 1)
+                .animation(.easeOut(duration: 0.15), value: focused)
+        }
+    }
+}
+
+/// Barre Guide / EPG / Refresh — catégories déplacées dans `LiveTVCategoryRail`.
+private struct LiveTVControlsBar: View {
     @Binding var guide: Bool
     @Binding var guideHours: Int
     @Binding var guideDayOffset: Int
@@ -419,18 +493,6 @@ private struct LiveTVControlsBar: View {
 
     var body: some View {
         HStack(spacing: Theme.px(12)) {
-            Menu {
-                ForEach(categories) { category in
-                    Button(category.name) { group = category.id }
-                }
-            } label: {
-                Label(
-                    categories.first { $0.id == group }?.name ?? L("All channels"),
-                    systemImage: "line.3.horizontal.decrease.circle"
-                )
-            }
-            .buttonStyle(SoftPillStyle())
-
             Button {
                 guide.toggle()
             } label: {
@@ -521,18 +583,27 @@ private struct LiveTVLoadBanner: View {
     }
 }
 
-/// Grille 4 colonnes — LazyVGrid direct sous ScrollView (virtualisation).
-private struct LiveTVChannelGrid: View {
+/// Grille 4 colonnes — focus + scope locaux ; `Equatable` skippe le body si le parent invalide (rail ↑↓ / busy).
+private struct LiveTVChannelGrid: View, Equatable {
     let phase: ContentPhase
     let channelIds: [String]
     let errorMessage: String?
     let indexById: [String: Int]
     let preferredChannelId: String?
-    let liveScope: Namespace.ID
-    @FocusState.Binding var focusedChannelId: String?
     let onPlay: (String) -> Void
     let onTileAppear: (Int) -> Void
     let onRetry: () -> Void
+
+    @FocusState private var focusedChannelId: String?
+    @Namespace private var gridScope
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.phase == rhs.phase
+            && lhs.channelIds == rhs.channelIds
+            && lhs.errorMessage == rhs.errorMessage
+            && lhs.preferredChannelId == rhs.preferredChannelId
+            && lhs.indexById == rhs.indexById
+    }
 
     private var columns: [GridItem] {
         Array(repeating: GridItem(.flexible(), spacing: Theme.px(16)), count: 4)
@@ -571,7 +642,7 @@ private struct LiveTVChannelGrid: View {
                             onPlay(id)
                         }
                         .focused($focusedChannelId, equals: id)
-                        .prefersDefaultFocus(id == preferredChannelId, in: liveScope)
+                        .prefersDefaultFocus(id == preferredChannelId, in: gridScope)
                         .onAppear {
                             guard let index = indexById[id] else { return }
                             onTileAppear(index)
@@ -579,10 +650,19 @@ private struct LiveTVChannelGrid: View {
                     }
                 }
             }
-            .padding(.leading, pageInset)
+            .padding(.leading, Theme.px(12))
             .padding(.trailing, pageMargin)
             .padding(.bottom, Theme.px(48))
         }
+        .focusScope(gridScope)
+        .focusSection()
+        .onAppear { restoreFocus() }
+        .onChange(of: channelIds) { _, _ in restoreFocus() }
+        .onChange(of: preferredChannelId) { _, _ in restoreFocus() }
+    }
+
+    private func restoreFocus() {
+        focusedChannelId = preferredChannelId ?? channelIds.first
     }
 }
 
@@ -626,19 +706,25 @@ struct ChannelNowTile: View {
         let channel = IPTVStore.shared.channel(id: channelId)
         let pair = IPTVStore.shared.nowAndNext(for: channelId, at: Date())
         let item = channel?.asItem(now: pair.now)
+        let badge = IPTVStore.shared.providerBadge(for: channelId)
         Button(action: play) {
             VStack(alignment: .leading, spacing: Theme.px(8)) {
                 // Racine unique — nombre de vues constant (skill ForEach / tuile).
-                ZStack {
-                    if let item {
-                        ChannelLogo(channel: item, targetSize: Self.logoSize)
-                    } else {
-                        RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous)
-                            .fill(Theme.gray800)
+                ZStack(alignment: .topTrailing) {
+                    ZStack {
+                        if let item {
+                            ChannelLogo(channel: item, targetSize: Self.logoSize)
+                        } else {
+                            RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous)
+                                .fill(Theme.gray800)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: Self.logoSize.height)
+                    if let badge {
+                        IPTVProviderBadge(title: badge)
                     }
                 }
-                .frame(maxWidth: .infinity)
-                .frame(height: Self.logoSize.height)
                 Text(channel?.name ?? "")
                     .font(Theme.font(Theme.sm, .semibold))
                     .lineLimit(1)
@@ -687,21 +773,239 @@ private struct ChannelNowTileEPG: View {
     }
 }
 
-/// Guide fenêtré : scroll **vertical** + LazyVStack ; piste horaire large dans chaque rangée.
-/// Pas d’`@ObservedObject` store ici — seules les rangées écoutent `IPTVEPGSignal`.
-struct GuideView: View {
+/// Programme focusé dans le guide (snapshot léger — pas d’objet store publié).
+private struct GuideFocusedProgram: Equatable {
+    let id: String
+    let title: String
+    let start: Date
+    let end: Date
+    let summary: String?
+}
+
+/// Sélection OK cellule → fiche détail (Identifiable pour `fullScreenCover`).
+private struct GuideProgramSelection: Identifiable, Hashable {
+    var id: String { entry.id }
+    let channelId: String
+    let channelName: String
+    let entry: IPTVEPGEntry
+}
+
+/// Pont focus guide → hero : `@Published` lu seulement par le bandeau (pas la grille).
+@MainActor
+private final class GuideFocusBridge: ObservableObject {
+    @Published var channelId: String?
+    @Published var program: GuideFocusedProgram?
+
+    func focusChannel(_ id: String) {
+        if channelId != id { channelId = id }
+        if program != nil { program = nil }
+    }
+
+    func focusProgram(channelId: String, entry: IPTVEPGEntry) {
+        if self.channelId != channelId { self.channelId = channelId }
+        let next = GuideFocusedProgram(
+            id: entry.id,
+            title: entry.title,
+            start: entry.start,
+            end: entry.end,
+            summary: entry.summary
+        )
+        if program != next { program = next }
+    }
+}
+
+/// Guide fenêtré : hero info-only + scroll vertical LazyVStack.
+/// Focus bridge : ↑↓ met à jour le bandeau sans reconstruire la grille (`.equatable()` enfant).
+struct GuideView: View, Equatable {
     let channelIds: [String]
     let indexById: [String: Int]
     let window: (start: Date, end: Date)
     let playId: (String) -> Void
     let onViewport: (_ first: Int, _ last: Int, _ direction: Int) -> Void
 
+    @StateObject private var focusBridge = GuideFocusBridge()
+    @State private var programDetail: GuideProgramSelection?
+    @State private var playAfterDismiss: String?
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.channelIds == rhs.channelIds
+            && lhs.window.start == rhs.window.start
+            && lhs.window.end == rhs.window.end
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.px(12)) {
+            GuideHeroBanner(focus: focusBridge, fallbackChannelId: channelIds.first)
+                .padding(.leading, Theme.px(12))
+                .padding(.trailing, pageMargin)
+
+            GuideChannelStack(
+                channelIds: channelIds,
+                indexById: indexById,
+                window: window,
+                playId: playId,
+                onOpenProgram: { programDetail = $0 },
+                onViewport: onViewport,
+                focusBridge: focusBridge
+            )
+            .equatable()
+        }
+        .onAppear {
+            if focusBridge.channelId == nil {
+                focusBridge.channelId = channelIds.first
+            }
+        }
+        .onChange(of: channelIds) { _, ids in
+            if let current = focusBridge.channelId, ids.contains(current) { return }
+            focusBridge.channelId = ids.first
+            focusBridge.program = nil
+        }
+        .fullScreenCover(item: $programDetail, onDismiss: {
+            if let id = playAfterDismiss {
+                playAfterDismiss = nil
+                playId(id)
+            }
+        }) { detail in
+            GuideProgramDetailView(
+                detail: detail,
+                onPlay: {
+                    playAfterDismiss = detail.channelId
+                    programDetail = nil
+                },
+                onClose: { programDetail = nil }
+            )
+        }
+    }
+}
+
+/// Bandeau now/next/progress — info seule, **pas** de preview vidéo / 2ᵉ connexion.
+/// Si une cellule programme est focusée : titre / horaires / extrait synopsis de cette cellule.
+private struct GuideHeroBanner: View {
+    @ObservedObject var focus: GuideFocusBridge
+    @ObservedObject private var epg = IPTVEPGSignal.shared
+    let fallbackChannelId: String?
+
+    private var channelId: String? { focus.channelId ?? fallbackChannelId }
+    private static let logoSize = CGSize(width: Theme.px(160), height: Theme.px(90))
+
+    var body: some View {
+        let _ = epg.revision
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            let now = context.date
+            let id = channelId
+            let channel = id.flatMap { IPTVStore.shared.channel(id: $0) }
+            let pair = id.map { IPTVStore.shared.nowAndNext(for: $0, at: now) }
+            let focused = focus.program
+            let item = channel.map { $0.asItem(now: pair?.now) }
+            let programmeTitle: String = {
+                if let focused { return focused.title }
+                return pair?.now?.title ?? L("Live")
+            }()
+            let timeCaption: String = {
+                if let focused {
+                    return Self.timeRange.string(from: focused.start) + " – " + Self.timeRange.string(from: focused.end)
+                }
+                guard let entry = pair?.now else { return " " }
+                return Self.timeRange.string(from: entry.start) + " – " + Self.timeRange.string(from: entry.end)
+            }()
+            let progressStart = focused?.start ?? pair?.now?.start
+            let progressEnd = focused?.end ?? pair?.now?.end
+            let showTimes = focused != nil || pair?.now != nil
+            let footer: String = {
+                if let summary = focused?.summary?.trimmingCharacters(in: .whitespacesAndNewlines), !summary.isEmpty {
+                    return summary
+                }
+                if focused != nil { return " " }
+                return pair?.next.map { L("Next: %@", $0.title) } ?? " "
+            }()
+            let footerVisible = focused?.summary?.isEmpty == false
+                || (focused == nil && pair?.next != nil)
+
+            HStack(alignment: .center, spacing: Theme.px(20)) {
+                ZStack {
+                    if let item {
+                        ChannelLogo(channel: item, targetSize: Self.logoSize)
+                    } else {
+                        RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous)
+                            .fill(Theme.gray800)
+                    }
+                }
+                .frame(width: Self.logoSize.width, height: Self.logoSize.height)
+
+                VStack(alignment: .leading, spacing: Theme.px(6)) {
+                    Text(channel?.name ?? " ")
+                        .font(Theme.font(Theme.xl, .semibold))
+                        .lineLimit(1)
+
+                    Text(focused == nil ? L("Now: %@", programmeTitle) : programmeTitle)
+                        .font(Theme.font(Theme.base))
+                        .foregroundStyle(Theme.gray200)
+                        .lineLimit(1)
+
+                    Text(timeCaption)
+                        .font(Theme.font(Theme.sm))
+                        .foregroundStyle(Theme.gray400)
+                        .opacity(showTimes ? 1 : 0)
+
+                    PlaybackProgressBar(
+                        progress: airedShare(
+                            from: progressStart,
+                            to: progressEnd,
+                            now: now
+                        ) * 100,
+                        height: Theme.px(4),
+                        capsule: true
+                    )
+                    .frame(maxWidth: Theme.px(420))
+                    .opacity(showTimes ? 1 : 0.35)
+
+                    Text(footer)
+                        .font(Theme.font(Theme.sm))
+                        .foregroundStyle(Theme.gray400)
+                        .lineLimit(2)
+                        .opacity(footerVisible ? 1 : 0)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.vertical, Theme.px(10))
+            .padding(.horizontal, Theme.px(4))
+            .frame(maxWidth: .infinity, minHeight: Theme.px(110), alignment: .leading)
+            .animation(Motion.ease(Motion.fast), value: id)
+            .animation(Motion.ease(Motion.fast), value: focused?.id)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private static let timeRange: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = .autoupdatingCurrent
+        formatter.dateFormat = "HH:mm"
+        return formatter
+    }()
+}
+
+/// Grille guide isolée — `Equatable` ignore le pont focus (écritures seules depuis les rangées).
+/// En-tête timeline épinglé (pane horaires) ; colonne chaînes contrastée à gauche.
+private struct GuideChannelStack: View, Equatable {
+    let channelIds: [String]
+    let indexById: [String: Int]
+    let window: (start: Date, end: Date)
+    let playId: (String) -> Void
+    let onOpenProgram: (GuideProgramSelection) -> Void
+    let onViewport: (_ first: Int, _ last: Int, _ direction: Int) -> Void
+    let focusBridge: GuideFocusBridge
+
     private let rowHeight = Theme.px(72)
     private let labelWidth = Theme.px(200)
     private var hourWidth: CGFloat { Theme.px(220) }
 
-    /// Classe `@State` : mute sans invalider le body.
     @State private var viewportTracker = GuideViewportTracker()
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.channelIds == rhs.channelIds
+            && lhs.window.start == rhs.window.start
+            && lhs.window.end == rhs.window.end
+    }
 
     private var totalWidth: CGFloat {
         let hours = window.end.timeIntervalSince(window.start) / 3600
@@ -709,7 +1013,6 @@ struct GuideView: View {
     }
 
     var body: some View {
-        // Vertical seul → LazyVStack virtualise vraiment.
         ScrollView(.vertical) {
             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                 Section {
@@ -721,7 +1024,12 @@ struct GuideView: View {
                             labelWidth: labelWidth,
                             hourWidth: hourWidth,
                             totalWidth: totalWidth,
-                            playId: playId
+                            playId: playId,
+                            onOpenProgram: onOpenProgram,
+                            onFocusChannel: { focusBridge.focusChannel(id) },
+                            onFocusProgram: { entry in
+                                focusBridge.focusProgram(channelId: id, entry: entry)
+                            }
                         )
                         .onAppear {
                             guard let index = indexById[id] else { return }
@@ -746,7 +1054,8 @@ struct GuideView: View {
                     .background(Theme.gray900.opacity(0.96))
                 }
             }
-            .pagePadding()
+            .padding(.leading, Theme.px(12))
+            .padding(.trailing, pageMargin)
             .padding(.bottom, Theme.px(40))
             .frame(minWidth: labelWidth + totalWidth, alignment: .leading)
         }
@@ -784,7 +1093,11 @@ private struct GuideTimelineHeader: View {
             let now = context.date
             let nowInWindow = now >= window.start && now <= window.end
             HStack(spacing: 0) {
-                Color.clear.frame(width: labelWidth, height: Theme.px(32))
+                // Coin pane chaînes — aligné sur la colonne labels des rangées.
+                Color.clear
+                    .frame(width: labelWidth, height: Theme.px(32))
+                    .padding(.trailing, Theme.px(8))
+                    .background(Theme.gray900.opacity(0.55))
                 ZStack(alignment: .topLeading) {
                     HStack(spacing: 0) {
                         ForEach(hourTicks, id: \.self) { tick in
@@ -828,7 +1141,20 @@ private struct GuideTimelineHeader: View {
     }()
 }
 
+/// Signale le focus d’un bouton guide vers le bandeau hero (sans FocusState parent).
+private struct GuideFocusReporter: ViewModifier {
+    @Environment(\.isFocused) private var focused
+    let onFocused: () -> Void
+
+    func body(content: Content) -> some View {
+        content.onChange(of: focused) { _, on in
+            if on { onFocused() }
+        }
+    }
+}
+
 /// Rangée guide : EPG via `IPTVEPGSignal` uniquement (pas tout `IPTVStore`).
+/// Label OK = lecture ; cellule programme OK = fiche (synopsis) puis Play.
 private struct GuideChannelRow: View {
     @ObservedObject private var epg = IPTVEPGSignal.shared
     let channelId: String
@@ -838,6 +1164,9 @@ private struct GuideChannelRow: View {
     let hourWidth: CGFloat
     let totalWidth: CGFloat
     let playId: (String) -> Void
+    let onOpenProgram: (GuideProgramSelection) -> Void
+    let onFocusChannel: () -> Void
+    let onFocusProgram: (IPTVEPGEntry) -> Void
 
     var body: some View {
         let _ = epg.revision
@@ -846,6 +1175,7 @@ private struct GuideChannelRow: View {
             let nowInWindow = now >= window.start && now <= window.end
             HStack(alignment: .top, spacing: 0) {
                 channelLabel(at: now)
+                    .background(Theme.gray900.opacity(0.55))
                 ZStack(alignment: .leading) {
                     guideLane(at: now)
                     if nowInWindow {
@@ -888,6 +1218,7 @@ private struct GuideChannelRow: View {
                 .padding(.trailing, Theme.px(8))
             }
             .buttonStyle(CardStyle())
+            .modifier(GuideFocusReporter(onFocused: onFocusChannel))
         } else {
             Color.clear.frame(width: labelWidth, height: rowHeight)
         }
@@ -925,7 +1256,12 @@ private struct GuideChannelRow: View {
         let x = xOffset(for: start)
         let width = max(Theme.px(48), CGFloat(end.timeIntervalSince(start) / 3600) * hourWidth - Theme.px(4))
         let isLive = entry.isAiring(at: now)
-        return Button { playId(channelId) } label: {
+        return Button {
+            let name = IPTVStore.shared.channel(id: channelId)?.name ?? ""
+            onOpenProgram(
+                GuideProgramSelection(channelId: channelId, channelName: name, entry: entry)
+            )
+        } label: {
             Text(entry.title)
                 .font(Theme.font(13, .medium))
                 .lineLimit(2)
@@ -946,6 +1282,7 @@ private struct GuideChannelRow: View {
                 }
         }
         .buttonStyle(CardStyle())
+        .modifier(GuideFocusReporter(onFocused: { onFocusProgram(entry) }))
         .offset(x: x)
     }
 
@@ -953,4 +1290,96 @@ private struct GuideChannelRow: View {
         let hours = date.timeIntervalSince(window.start) / 3600
         return CGFloat(hours) * hourWidth
     }
+}
+
+/// Fiche programme EPG — synopsis si présent ; Play = zap live (pas de catch-up).
+private struct GuideProgramDetailView: View {
+    let detail: GuideProgramSelection
+    let onPlay: () -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            let now = context.date
+            let entry = detail.entry
+            let isLive = entry.isAiring(at: now)
+            let synopsis = entry.summary?
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let hasSynopsis = !(synopsis ?? "").isEmpty
+
+            ZStack {
+                Theme.gray900.ignoresSafeArea()
+                VStack(alignment: .leading, spacing: Theme.px(24)) {
+                    VStack(alignment: .leading, spacing: Theme.px(10)) {
+                        Text(detail.channelName)
+                            .font(Theme.font(Theme.sm, .semibold))
+                            .foregroundStyle(Theme.gray400)
+                            .lineLimit(1)
+
+                        HStack(alignment: .firstTextBaseline, spacing: Theme.px(12)) {
+                            Text(entry.title)
+                                .font(Theme.font(Theme.xl2, .semibold))
+                                .lineLimit(3)
+                            if isLive {
+                                Text(L("Now"))
+                                    .font(Theme.font(Theme.sm, .semibold))
+                                    .foregroundStyle(Theme.brand500)
+                                    .padding(.horizontal, Theme.px(10))
+                                    .padding(.vertical, Theme.px(4))
+                                    .background(
+                                        Capsule().fill(Theme.brand500.opacity(0.2))
+                                    )
+                            }
+                        }
+
+                        Text(
+                            Self.timeRange.string(from: entry.start)
+                                + " – "
+                                + Self.timeRange.string(from: entry.end)
+                        )
+                        .font(Theme.font(Theme.base))
+                        .foregroundStyle(Theme.gray300)
+
+                        PlaybackProgressBar(
+                            progress: airedShare(from: entry.start, to: entry.end, now: now) * 100,
+                            height: Theme.px(4),
+                            capsule: true
+                        )
+                        .frame(maxWidth: Theme.px(520))
+                        .opacity(isLive ? 1 : 0.25)
+                    }
+
+                    ScrollView {
+                        Text(
+                            hasSynopsis
+                                ? (synopsis ?? "")
+                                : L("No description for this programme.")
+                        )
+                            .font(Theme.font(Theme.base))
+                            .foregroundStyle(hasSynopsis ? Theme.gray200 : Theme.gray500)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(maxHeight: Theme.px(360))
+
+                    HStack(spacing: Theme.px(20)) {
+                        Button(L("Play"), action: onPlay)
+                            .buttonStyle(.borderedProminent)
+                        Button(L("Back"), action: onClose)
+                            .buttonStyle(.bordered)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, Theme.px(80))
+                .padding(.vertical, Theme.px(60))
+                .frame(maxWidth: Theme.px(980), alignment: .leading)
+            }
+        }
+    }
+
+    private static let timeRange: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = .autoupdatingCurrent
+        formatter.dateFormat = "HH:mm"
+        return formatter
+    }()
 }

@@ -833,6 +833,14 @@ private struct EpisodeRail: View {
     let onPlay: (Item) -> Void
     @FocusState private var focusedEpisodeID: String?
 
+    /// Marge viewport gauche : place pour `focusLift` + anneau. Contrairement à `pagePadding`,
+    /// elle ne défile pas — un `scrollTo(..., .leading)` ne colle plus la still au rail.
+    private static var leadingFocusMargin: CGFloat {
+        let scaleBleed = WideCard.size.width * (Motion.cardFocusScale - 1) / 2
+        let ringBleed = Theme.ringOffset + Theme.ringWidth
+        return max(pageInset, scaleBleed + ringBleed)
+    }
+
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
@@ -844,9 +852,11 @@ private struct EpisodeRail: View {
                         .id(episode.id)
                     }
                 }
-                .pagePadding()
                 .padding(.vertical, Theme.px(8))
             }
+            // Marges scroll stables (pas de padding contenu) : le focus scale reste hors du menu.
+            .contentMargins(.leading, Self.leadingFocusMargin, for: .scrollContent)
+            .contentMargins(.trailing, pageMargin, for: .scrollContent)
             .edgeToEdge()
             .focusSection()
             .onChange(of: pendingFocus) { _, id in
@@ -859,12 +869,8 @@ private struct EpisodeRail: View {
                     pendingFocus = nil
                 }
             }
-            .onChange(of: focusedEpisodeID) { _, id in
-                guard let id else { return }
-                withAnimation(Motion.ease(Motion.base)) {
-                    proxy.scrollTo(id, anchor: .leading)
-                }
-            }
+            // Pas de scrollTo à chaque focus : collait l’épisode au bord gauche et faisait
+            // déborder l’image (scale 1.06) sur le menu. tvOS ramène déjà la carte visible.
         }
     }
 }

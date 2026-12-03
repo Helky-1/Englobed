@@ -11,6 +11,8 @@ public struct IPTVCatalogSnapshot: Sendable {
     /// Plafond Xtream `max_connections` (sinon 1).
     public var maxConnections: Int
     public var providerId: String
+    /// Compte Xtream (expiry / status / cons) — `nil` pour M3U ou cache ancien.
+    public var accountStatus: IPTVAccountStatus?
 
     public init(
         categories: [IPTVCategory],
@@ -19,7 +21,8 @@ public struct IPTVCatalogSnapshot: Sendable {
         epgByChannel: [String: [IPTVEPGEntry]] = [:],
         kind: IPTVSourceKind,
         maxConnections: Int = 1,
-        providerId: String = ""
+        providerId: String = "",
+        accountStatus: IPTVAccountStatus? = nil
     ) {
         self.categories = categories
         self.channels = channels
@@ -28,6 +31,7 @@ public struct IPTVCatalogSnapshot: Sendable {
         self.kind = kind
         self.maxConnections = max(1, maxConnections)
         self.providerId = providerId
+        self.accountStatus = accountStatus
     }
 
     public static func buildCategoryIndex(channels: [IPTVChannel]) -> [String: [String]] {
@@ -98,7 +102,8 @@ public struct IPTVCatalogSnapshot: Sendable {
             epgByChannel: epg,
             kind: kind,
             maxConnections: maxConnections,
-            providerId: providerId
+            providerId: providerId,
+            accountStatus: accountStatus
         )
     }
 }
@@ -327,13 +332,20 @@ public actor IPTVCatalogService {
         let auth = try await xtream.authenticate(force: true)
         let categories = try await xtream.liveCategories()
         let channels = try await xtream.liveStreams(categoryId: nil)
-        let maxConn = Int(auth.user_info?.max_connections ?? "") ?? 1
+        let info = auth.user_info
+        let account = IPTVAccountStatus.fromXtreamUserInfo(
+            maxConnectionsRaw: info?.max_connections,
+            activeConnectionsRaw: info?.active_cons,
+            status: info?.status,
+            expDateRaw: info?.exp_date
+        )
         return IPTVCatalogSnapshot(
             categories: categories,
             channels: channels,
             epgByChannel: [:],
             kind: .xtream,
-            maxConnections: maxConn
+            maxConnections: account.maxConnections,
+            accountStatus: account
         )
     }
 

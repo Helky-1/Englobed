@@ -5,6 +5,53 @@ public enum IPTVSourceKind: String, Codable, Sendable, Equatable {
     case m3u
 }
 
+/// Infos compte Xtream exposées en UI (pas de secrets).
+public struct IPTVAccountStatus: Sendable, Equatable, Codable {
+    public var maxConnections: Int
+    public var activeConnections: Int?
+    public var status: String?
+    /// `exp_date` Unix ; `nil` = inconnu / illimité / M3U.
+    public var expiresAt: Date?
+
+    public init(
+        maxConnections: Int = 1,
+        activeConnections: Int? = nil,
+        status: String? = nil,
+        expiresAt: Date? = nil
+    ) {
+        self.maxConnections = max(1, maxConnections)
+        self.activeConnections = activeConnections
+        self.status = status
+        self.expiresAt = expiresAt
+    }
+
+    /// Parse `user_info` Xtream (`max_connections`, `exp_date`, `status`, `active_cons`).
+    public static func fromXtreamUserInfo(
+        maxConnectionsRaw: String?,
+        activeConnectionsRaw: String?,
+        status: String?,
+        expDateRaw: String?
+    ) -> IPTVAccountStatus {
+        let maxConn = Int(maxConnectionsRaw ?? "") ?? 1
+        let active = Int(activeConnectionsRaw ?? "")
+        let expires: Date? = {
+            guard let raw = expDateRaw?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !raw.isEmpty,
+                  raw != "0",
+                  let ts = TimeInterval(raw),
+                  ts > 0 else { return nil }
+            return Date(timeIntervalSince1970: ts)
+        }()
+        let trimmedStatus = status?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return IPTVAccountStatus(
+            maxConnections: maxConn,
+            activeConnections: active,
+            status: (trimmedStatus?.isEmpty == false) ? trimmedStatus : nil,
+            expiresAt: expires
+        )
+    }
+}
+
 /// Identifiants IPTV (Keychain côté app). Jamais loggés en clair.
 public struct IPTVCredentials: Codable, Sendable, Equatable {
     public var kind: IPTVSourceKind
