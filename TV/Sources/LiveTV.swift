@@ -447,7 +447,8 @@ private struct LiveTVCategoryRail: View {
             .padding(.leading, pageInset)
             .padding(.trailing, Theme.px(8))
         }
-        .frame(width: Theme.px(240), maxHeight: .infinity, alignment: .top)
+        .frame(width: Theme.px(240), alignment: .top)
+        .frame(maxHeight: .infinity)
         .background(Theme.gray900.opacity(0.35))
         .focusScope(railScope)
         .focusSection()

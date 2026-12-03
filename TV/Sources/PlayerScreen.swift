@@ -44,7 +44,7 @@ struct PlayerScreen: View {
                     selectChannel: { id, categoryId in Task { await selectChannel(id, categoryId: categoryId) } }
                 )
                     // VOD : nouvel id remonte le chrome. IPTV : id stable pour garder le browser ouvert au zap.
-                    .id(model.request.item.isChannel ? "iptv-live-player" : model.request.id)
+                    .id(model.request.item.isChannel ? "iptv-live-player" : model.request.id.uuidString)
             } else if let startupFailure {
                 let liveZap = zapAnchorId != nil
                 ZStack {
