@@ -762,10 +762,16 @@ final class PlayerModel: ObservableObject {
         startupWatch?.cancel()
         startupWatch = nil
         guard failure == nil else { return }
-        let reopened = !started && await IPTVStore.shared.retryAfterMaxConnectionsIfNeeded(
-            channelId: request.item.id,
-            message: message
-        )
+        // `&&` prend un autoclosure : `await` ne peut pas y figurer.
+        let reopened: Bool
+        if started {
+            reopened = false
+        } else {
+            reopened = await IPTVStore.shared.retryAfterMaxConnectionsIfNeeded(
+                channelId: request.item.id,
+                message: message
+            )
+        }
         if Task.isCancelled || stopped {
             // `retry` a pu reprendre un créneau après le `endPlayback` de Back.
             if reopened { IPTVStore.shared.endPlayback() }

@@ -84,6 +84,7 @@ private struct ZapBannerSnapshot {
 
     var hasGuide: Bool { nowTitle != nil }
 
+    @MainActor
     static func live(channelId: String, itemChannelNumber: String?, now: Date) -> ZapBannerSnapshot {
         let store = IPTVStore.shared
         guard let channel = store.channel(id: channelId) else {
@@ -106,6 +107,18 @@ private struct ZapBannerSnapshot {
         let number = Self.numberLabel(channelId: channelId, preferred: itemChannelNumber)
         var logo = channel.asItem(now: pair.now)
         logo.channelNumber = number
+        let previous: ZapNeighborSnapshot?
+        if let previousChannel = neighbors.previous {
+            previous = Self.neighbor(previousChannel, at: now)
+        } else {
+            previous = nil
+        }
+        let nextNeighbor: ZapNeighborSnapshot?
+        if let nextChannel = neighbors.next {
+            nextNeighbor = Self.neighbor(nextChannel, at: now)
+        } else {
+            nextNeighbor = nil
+        }
         return ZapBannerSnapshot(
             number: number,
             name: channel.name,
@@ -116,11 +129,12 @@ private struct ZapBannerSnapshot {
             nowEnd: pair.now?.end,
             nextTitle: pair.next?.title,
             nextStart: pair.next?.start,
-            previous: neighbors.previous.map { Self.neighbor($0, at: now) },
-            next: neighbors.next.map { Self.neighbor($0, at: now) }
+            previous: previous,
+            next: nextNeighbor
         )
     }
 
+    @MainActor
     private static func neighbor(_ channel: IPTVChannel, at date: Date) -> ZapNeighborSnapshot {
         let nowTitle = IPTVStore.shared.nowAndNext(for: channel.id, at: date).now?.title
         let number = numberLabel(channelId: channel.id, preferred: nil)
@@ -135,6 +149,7 @@ private struct ZapBannerSnapshot {
     }
 
     /// `channelNumber` de l’`Item` s’il est renseigné, sinon la position catalogue. Jamais un numéro inventé.
+    @MainActor
     private static func numberLabel(channelId: String, preferred: String?) -> String? {
         if let preferred {
             let trimmed = preferred.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -144,6 +159,7 @@ private struct ZapBannerSnapshot {
     }
 
     /// Pastille seulement si le moteur connaît vraiment l’info (badge multi-fournisseur).
+    @MainActor
     private static func badges(for channelId: String) -> [String] {
         guard let badge = IPTVStore.shared.providerBadge(for: channelId)?
             .trimmingCharacters(in: .whitespacesAndNewlines),
