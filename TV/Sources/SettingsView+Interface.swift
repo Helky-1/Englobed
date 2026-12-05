@@ -3,6 +3,12 @@ import SwiftUI
 extension SettingsView {
     @ViewBuilder var interfaceSettings: some View {
         section(nil, note: nil) {
+            toggle(
+                L("Mode Allégé"),
+                key: "interface.lightMode",
+                fallback: false,
+                help: SettingsHelpModel.copy("interface.lightMode")
+            )
             row(L("Navigation"), value: prefs.tvNavigation == "top" ? L("Top bar") : L("Rail")) {
                 chooser = Chooser(title: L("Navigation"), options: [(L("Rail"), "rail"), (L("Top bar"), "top")],
                                   current: prefs.tvNavigation) { prefs.tvNavigation = $0 }

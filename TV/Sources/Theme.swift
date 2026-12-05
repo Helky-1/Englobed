@@ -1,3 +1,4 @@
+import EnglobeDCore
 import SwiftUI
 import UIKit
 
@@ -13,9 +14,17 @@ enum Theme {
     /// The docked rail's width, which pages start beside and the hero's art runs under; nothing
     /// with the tabs across the top (Navigation: Top bar).
     /// With the top bar, a margin, so pages line up with its logo rather than meeting the screen's edge.
-    static var railInset: CGFloat { UserDefaults.standard.string(forKey: "interface.tvNavigation") == "top" ? px(32) : px(80) }
+    /// Mis en cache — pas de `UserDefaults` dans le `body` ; invalider via `refreshNavigationInsets()`.
+    static var railInset: CGFloat { navigationIsTop ? px(32) : px(80) }
     /// The tabs' height across the top, which pages start below.
-    static var topBarInset: CGFloat { UserDefaults.standard.string(forKey: "interface.tvNavigation") == "top" ? px(64) : 0 }
+    static var topBarInset: CGFloat { navigationIsTop ? px(64) : 0 }
+
+    private static var navigationIsTop: Bool = UserDefaults.standard.string(forKey: "interface.tvNavigation") == "top"
+
+    /// Appeler quand `interface.tvNavigation` change (Preferences).
+    static func refreshNavigationInsets() {
+        navigationIsTop = UserDefaults.standard.string(forKey: "interface.tvNavigation") == "top"
+    }
 
     /// The page's colour; the theme's background where the web app's theme set one.
     static var background: Color { custom.background ?? Color(red: 7 / 255, green: 7 / 255, blue: 7 / 255) }
@@ -72,14 +81,55 @@ enum Theme {
         return .custom(name, fixedSize: px(size))
     }
 
-    // Tailwind's text sizes, which the web app's components use.
-    static let xs: CGFloat = 12
-    static let sm: CGFloat = 14
+    // Tailwind's text sizes → points après `font` (`px` × 1,5).
+    // xs = 22 pt, sm = 24 pt (plancher lisibilité TV).
+    static let xs: CGFloat = 14.7
+    static let sm: CGFloat = 16
     static let base: CGFloat = 16
     static let lg: CGFloat = 18
     static let xl: CGFloat = 20
     static let xl2: CGFloat = 24
     static let xl3: CGFloat = 30
+}
+
+// MARK: - Profil de coût (miroir du calcul unique dans Preferences)
+
+/// Lu par le cache d’images, le prefetch EPG et `Motion`, qui n’ont pas l’environnement SwiftUI.
+enum PerformanceRuntime {
+    static var profile = PerformanceProfile.make(light: false, thermalSerious: false, reduceMotion: false)
+}
+
+private struct PerformanceProfileKey: EnvironmentKey {
+    static let defaultValue = PerformanceProfile.make(light: false, thermalSerious: false, reduceMotion: false)
+}
+
+extension EnvironmentValues {
+    var performanceProfile: PerformanceProfile {
+        get { self[PerformanceProfileKey.self] }
+        set { self[PerformanceProfileKey.self] = newValue }
+    }
+}
+
+/// Pousse le profil calculé par Preferences. Ne vide aucun cache et ne relance aucun réseau.
+struct PerformanceProfileBinder: ViewModifier {
+    @EnvironmentObject private var prefs: Preferences
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var thermalTick = 0
+
+    func body(content: Content) -> some View {
+        let profile = prefs.performanceProfile(reduceMotion: reduceMotion)
+        let _ = thermalTick
+        content
+            .environment(\.performanceProfile, profile)
+            .onAppear { PerformanceRuntime.profile = profile }
+            .onChange(of: profile) { _, next in
+                PerformanceRuntime.profile = next
+            }
+            .onReceive(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)) { _ in
+                thermalTick &+= 1
+                PerformanceRuntime.profile = prefs.performanceProfile(reduceMotion: reduceMotion)
+            }
+    }
 }
 
 // MARK: - Motion (vidéoprojecteur : pas de boucle, pas de parallaxe, pas de particules)
@@ -101,7 +151,8 @@ enum Motion {
     static let buttonFocusScale: CGFloat = 1.05
 
     static let staggerStep: TimeInterval = 0.035
-    static let staggerMax = 8
+    /// 8 par défaut ; 0 en mode Allégé ou Reduce Motion (profil calculé dans Preferences).
+    static var staggerMax: Int { PerformanceRuntime.profile.staggerMax }
 
     /// Fondu croisé hero / wash (200–300 ms).
     static let hero: TimeInterval = 0.25
@@ -154,9 +205,10 @@ enum Motion {
         reduceMotion ? ease(base) : contentSpring
     }
 
-    /// Hero / wash crossfade ; `nil` si reduce motion (swap immédiat ou fondu minimal).
+    /// Hero / wash crossfade. Durée lue sur le profil (≤ `fast` si allégé ou Reduce Motion).
     static func heroCrossfade(reduceMotion: Bool) -> Animation? {
-        reduceMotion ? ease(fast) : ease(hero)
+        let seconds = PerformanceRuntime.profile.crossfadeSeconds
+        return ease(reduceMotion ? min(seconds, fast) : seconds)
     }
 
     /// Onglet shell / phase ContentState — fondu court (encore plus court si reduce motion).
@@ -242,16 +294,17 @@ struct RailAppearModifier: ViewModifier {
     @State private var appeared = false
 
     func body(content: Content) -> some View {
-        let delay = reduceMotion || scenePhase != .active ? 0 : Motion.staggerDelay(for: index)
+        let instant = reduceMotion || scenePhase != .active || Motion.staggerMax == 0
+        let delay = instant ? 0 : Motion.staggerDelay(for: index)
         content
             .opacity(appeared ? 1 : 0)
-            .offset(y: appeared || reduceMotion ? 0 : Theme.px(10))
+            .offset(y: appeared || instant ? 0 : Theme.px(10))
             .onAppear {
                 guard scenePhase == .active else {
                     appeared = true
                     return
                 }
-                if delay <= 0 || reduceMotion {
+                if delay <= 0 || instant {
                     appeared = true
                     return
                 }
@@ -365,10 +418,10 @@ struct PrimaryPillStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         Focused { _ in
             configuration.label
-                .font(Theme.font(15, .medium))
+                .font(Theme.font(Theme.sm, .medium))
                 .foregroundStyle(.black)
                 .padding(.horizontal, Theme.px(20))
-                .frame(height: Theme.px(40))
+                .frame(height: Theme.px(44))
                 .background(Capsule().fill(.white))
                 .focusLift(.button)
                 .opacity(configuration.isPressed ? 0.8 : 1)
@@ -381,10 +434,10 @@ struct SecondaryPillStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         Focused { focused in
             configuration.label
-                .font(Theme.font(15, .medium))
+                .font(Theme.font(Theme.sm, .medium))
                 .foregroundStyle(.white)
                 .padding(.horizontal, Theme.px(18))
-                .frame(height: Theme.px(40))
+                .frame(height: Theme.px(44))
                 .background(Capsule().fill(focused ? Color.white.opacity(0.12) : Color.black.opacity(0.25)))
                 .overlay(Capsule().stroke(Theme.gray700, lineWidth: Theme.px(1)))
                 .focusLift(.button)
@@ -415,10 +468,10 @@ private struct SoftPillLabel: View {
 
     var body: some View {
         label
-            .font(Theme.font(15, .medium))
+            .font(Theme.font(Theme.sm, .medium))
             .foregroundStyle(selected || focused ? Color.white : Theme.gray200)
             .padding(.horizontal, Theme.px(13))
-            .frame(height: Theme.px(32))
+            .frame(height: Theme.px(36))
             .background(Capsule().fill(selected ? Color.white.opacity(0.18) : Theme.gray800))
             .overlay {
                 Capsule()
@@ -433,12 +486,15 @@ private struct SoftPillLabel: View {
 /// A round outlined icon button, as a title's actions are.
 struct CircleIconStyle: ButtonStyle {
     var active = false
+    /// Libellé 24 pt sous l’icône au focus (accessibilité TV).
+    var caption: String? = nil
 
     func makeBody(configuration: Configuration) -> some View {
         CircleIconLabel(
             label: configuration.label,
             isPressed: configuration.isPressed,
-            active: active
+            active: active,
+            caption: caption
         )
     }
 }
@@ -447,25 +503,51 @@ private struct CircleIconLabel: View {
     let label: ButtonStyleConfiguration.Label
     let isPressed: Bool
     let active: Bool
+    let caption: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isFocused) private var focused
 
     var body: some View {
-        label
-            .font(.system(size: Theme.px(18), weight: .medium))
-            .foregroundStyle(.white)
-            .frame(width: Theme.px(40), height: Theme.px(40))
-            .background(
-                Circle().fill(
-                    active
-                        ? Color.white.opacity(0.18)
-                        : (focused ? Color.white.opacity(0.12) : Color.white.opacity(0.06))
+        VStack(spacing: Theme.px(6)) {
+            label
+                .font(.system(size: Theme.px(18), weight: .medium))
+                .foregroundStyle(.white)
+                .frame(width: Theme.px(40), height: Theme.px(40))
+                .background(
+                    Circle().fill(
+                        active
+                            ? Color.white.opacity(0.18)
+                            : (focused ? Color.white.opacity(0.12) : Color.white.opacity(0.06))
+                    )
                 )
-            )
-            .overlay(Circle().stroke(Theme.gray700, lineWidth: Theme.px(1)))
-            .focusLift(.button)
-            .opacity(isPressed ? 0.8 : 1)
-            .animation(Motion.selection(reduceMotion: reduceMotion), value: active)
+                .overlay(Circle().stroke(Theme.gray700, lineWidth: Theme.px(1)))
+                .focusLift(.button)
+            if let caption {
+                Text(caption)
+                    .font(Theme.font(Theme.sm, .medium))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .opacity(focused ? 1 : 0)
+                    .accessibilityHidden(true)
+            }
+        }
+        .opacity(isPressed ? 0.8 : 1)
+        .animation(Motion.selection(reduceMotion: reduceMotion), value: active)
+        .animation(Motion.focus(reduceMotion: reduceMotion), value: focused)
+        .modifier(OptionalAccessibilityLabel(caption))
+    }
+}
+
+private struct OptionalAccessibilityLabel: ViewModifier {
+    let caption: String?
+    init(_ caption: String?) { self.caption = caption }
+
+    func body(content: Content) -> some View {
+        if let caption {
+            content.accessibilityLabel(Text(caption))
+        } else {
+            content
+        }
     }
 }
 
@@ -487,6 +569,8 @@ struct CardStyle: ButtonStyle {
 /// A row in a list or sheet: a soft fill when focused, ringed.
 struct RowStyle: ButtonStyle {
     var radius: CGFloat = Theme.px(12)
+    /// Focus de la rangée (aide réglages). `nil` = comportement inchangé.
+    var onFocus: ((Bool) -> Void)? = nil
 
     func makeBody(configuration: Configuration) -> some View {
         Focused { focused in
@@ -501,6 +585,8 @@ struct RowStyle: ButtonStyle {
                 )
                 .focusLift(.row, radius: radius)
                 .opacity(configuration.isPressed ? 0.85 : 1)
+                .onAppear { if focused { onFocus?(true) } }
+                .onChange(of: focused) { _, on in onFocus?(on) }
         }
     }
 }
@@ -588,6 +674,8 @@ struct PlaybackProgressBar: View {
             }
         }
         .frame(height: height)
+        .accessibilityElement()
+        .accessibilityValue(Text("\(Int((fraction * 100).rounded())) %"))
     }
 }
 

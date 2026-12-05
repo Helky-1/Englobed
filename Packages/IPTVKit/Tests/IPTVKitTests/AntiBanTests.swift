@@ -148,6 +148,7 @@ private final class TestClock: @unchecked Sendable {
 
     backoff.recordFailure(now: start)
     #expect(backoff.notBefore == start.addingTimeInterval(5 * 60))
+    #expect(backoff.retryMinutesRemaining(now: start.addingTimeInterval(60)) == 4)
     #expect(backoff.shouldSkip(now: start.addingTimeInterval(60), force: false))
     #expect(backoff.shouldSkip(now: start.addingTimeInterval(60), force: true) == false)
 

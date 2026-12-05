@@ -30,6 +30,7 @@ import Testing
     #expect(ZapPhaseLabel.text(for: .releasing(secondsLeft: 2)) == "Libération de la connexion…")
     #expect(ZapPhaseLabel.text(for: .connecting) == "Connexion…")
     #expect(ZapPhaseLabel.text(for: .buffering) == "Mise en mémoire tampon…")
+    #expect(ZapPhaseLabel.text(for: .reconnecting(attempt: 2, total: 4)) == "Reconnexion…")
 }
 
 @Test func zapNeighborIndicesWrap() {

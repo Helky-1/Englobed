@@ -74,6 +74,7 @@ struct HomeView: View {
     @Environment(\.openPlace) private var openPlace
     @Environment(\.isShellPlaceActive) private var isActive
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.displayScale) private var displayScale
     @ObservedObject private var reachability = NetworkReachability.shared
     @State private var choice: VersionChoice?
     @Namespace private var homeScope
@@ -195,8 +196,16 @@ struct HomeView: View {
             }, uniquingKeysWith: { first, _ in first })
         }
         rebuildRow()
-        ImageMemoryCache.prefetch(store.logoURLs(for: sliceIds))
+        let logoPixels = ImageMemoryCache.maxPixelSize(
+            for: CGSize(width: Theme.px(160), height: Theme.px(90)),
+            scale: displayScale
+        )
+        async let logos: Void = ImageMemoryCache.prefetch(
+            store.logoURLs(for: sliceIds),
+            maxPixelSize: logoPixels
+        )
         await store.prefetchEPG(for: sliceIds)
+        _ = await logos
         rebuildRow()
     }
 
@@ -486,12 +495,26 @@ private struct HomeRowsStack: View {
     let openShow: (Item) -> Void
     let openLive: () -> Void
 
+    private var heroItems: [Item] {
+        let continuing = merging ? mergeRows(resume, nextUp) : resume
+        var seen = Set<String>()
+        var out: [Item] = []
+        for item in continuing + libraries.flatMap(\.items) {
+            guard seen.insert(item.id).inserted else { continue }
+            out.append(item)
+            if out.count >= HeroPagination.maxSlides { break }
+        }
+        return out
+    }
+
     var body: some View {
         LazyVStack(alignment: .leading, spacing: Theme.px(40)) {
             Color.clear.frame(height: Theme.px(16))
-            // With "Merge continue watching and next up" on, one row holds both, as the web app's.
-            // Stremio : cartes Logo & Artwork comme EngloB Up Next / Continue Watching.
             let continuing = merging ? mergeRows(resume, nextUp) : resume
+            if !heroItems.isEmpty {
+                HomeHeroCarousel(items: heroItems, play: play, openShow: openShow)
+            }
+            // Pas de bouton « Activity » ici — le rail / Continuer à regarder suffit.
             if !continuing.isEmpty {
                 WideRow(title: L("Continue watching"), items: continuing, seriesArtwork: true, rowId: "home.continue", play: play) { EmptyView() }
             }
@@ -499,6 +522,12 @@ private struct HomeRowsStack: View {
                 WideRow(title: L("Next up"), items: nextUp, seriesArtwork: true, rowId: "home.nextup", play: play) { EmptyView() }
             }
             if !channels.isEmpty {
+                HomeNowOnChannelsRow(channels: channels, play: playChannel) {
+                    Button(action: openLive) {
+                        Label(L("All channels"), systemImage: "play.tv")
+                    }
+                    .buttonStyle(SoftPillStyle())
+                }
                 LiveRow(channels: channels, airing: airing, play: playChannel) {
                     Button(action: openLive) {
                         Label(L("All channels"), systemImage: "play.tv")
@@ -516,6 +545,178 @@ private struct HomeRowsStack: View {
         }
         .padding(.bottom, Theme.px(64))
         .focusSection()
+    }
+}
+
+/// Héros Accueil : compteur « N / M » (plus de points), rotation suspendue au focus d’un bouton.
+private struct HomeHeroCarousel: View {
+    let items: [Item]
+    let play: (Item) -> Void
+    let openShow: (Item) -> Void
+
+    @State private var index = 0
+    @State private var heroButtonFocused = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isShellPlaceActive) private var isActive
+    @Environment(\.performanceProfile) private var performance
+    @Environment(\.scenePhase) private var scenePhase
+    @FocusState private var playFocused: Bool
+    @FocusState private var infoFocused: Bool
+
+    private var current: Item { items[min(index, items.count - 1)] }
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            RemoteImage(
+                url: ArtURL.backdrop(current, height: 720) ?? ArtURL.still(current, height: 720),
+                targetSize: CGSize(width: Theme.px(1280), height: Theme.px(480))
+            )
+            .frame(maxWidth: .infinity)
+            .frame(height: Theme.px(420))
+            .clipped()
+            LinearGradient(
+                colors: [.clear, Theme.background.opacity(0.85), Theme.background],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            VStack(alignment: .leading, spacing: Theme.px(16)) {
+                TitleLogo(
+                    item: current,
+                    maxHeight: Theme.px(72),
+                    maxWidth: Theme.px(520),
+                    titleSize: Theme.xl2
+                )
+                HeroMeta(item: current)
+                HStack(spacing: Theme.px(12)) {
+                    Button {
+                        play(current)
+                    } label: {
+                        Label(L("Play"), systemImage: "play.fill")
+                    }
+                    .buttonStyle(PrimaryPillStyle())
+                    .focused($playFocused)
+                    Button {
+                        openShow(current)
+                    } label: {
+                        Text(L("More info"))
+                    }
+                    .buttonStyle(SecondaryPillStyle())
+                    .focused($infoFocused)
+                    if let label = HeroPagination.label(index: index, count: items.count) {
+                        Text(label)
+                            .font(Theme.font(Theme.sm, .semibold))
+                            .foregroundStyle(Theme.gray300)
+                            .monospacedDigit()
+                            .padding(.leading, Theme.px(8))
+                            .accessibilityLabel(Text(label))
+                    }
+                }
+                .focusSection()
+            }
+            .pagePadding()
+            .padding(.bottom, Theme.px(28))
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: Theme.px(420))
+        .clipped()
+        .animation(Motion.heroCrossfade(reduceMotion: reduceMotion), value: current.id)
+        .onChange(of: playFocused) { _, on in heroButtonFocused = on || infoFocused }
+        .onChange(of: infoFocused) { _, on in heroButtonFocused = on || playFocused }
+        .task(id: "\(items.count)|\(isActive)|\(heroButtonFocused)|\(scenePhase)|\(performance.heroAutoAdvance)") {
+            await rotateIfNeeded()
+        }
+    }
+
+    private func rotateIfNeeded() async {
+        guard isActive, scenePhase == .active, items.count > 1, performance.heroAutoAdvance else { return }
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(8))
+            guard !Task.isCancelled else { return }
+            if heroButtonFocused { continue }
+            index = HeroPagination.nextIndex(current: index, count: items.count)
+        }
+    }
+}
+
+/// Rangée « En ce moment sur vos chaînes » — `nowAndNext` O(1), pas de fetch dans `body`.
+private struct HomeNowOnChannelsRow<Action: View>: View {
+    let channels: [Item]
+    let play: (Item) -> Void
+    @ViewBuilder let action: () -> Action
+    @ObservedObject private var epg = IPTVEPGSignal.shared
+
+    var body: some View {
+        let _ = epg.revision
+        VStack(alignment: .leading, spacing: Theme.px(12)) {
+            HStack {
+                Text(L("En ce moment sur vos chaînes")).font(Theme.font(Theme.xl, .semibold))
+                Spacer()
+                action()
+            }
+            .pagePadding()
+            .focusSection()
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: Theme.px(16)) {
+                    ForEach(channels) { channel in
+                        HomeNowChannelCard(channel: channel) { play(channel) }
+                    }
+                }
+                .pagePadding()
+                .padding(.vertical, Theme.px(8))
+            }
+            .edgeToEdge()
+        }
+        .focusSection()
+    }
+}
+
+private struct HomeNowChannelCard: View {
+    let channel: Item
+    let action: () -> Void
+
+    private static let size = CGSize(width: Theme.px(280), height: Theme.px(120))
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            let now = context.date
+            let pair = IPTVStore.shared.nowAndNext(for: channel.id, at: now)
+            let remaining = pair.now.map { ZapProgress.remainingMinutes(end: $0.end, now: now) }
+            Button(action: action) {
+                HStack(spacing: Theme.px(12)) {
+                    ChannelLogo(channel: channel, targetSize: CGSize(width: Theme.px(96), height: Theme.px(54)))
+                        .frame(width: Theme.px(96), height: Theme.px(54))
+                    VStack(alignment: .leading, spacing: Theme.px(6)) {
+                        Text(channel.name ?? "")
+                            .font(Theme.font(Theme.sm, .semibold))
+                            .lineLimit(1)
+                        Text(pair.now?.title ?? L("Live"))
+                            .font(Theme.font(Theme.xs))
+                            .foregroundStyle(Theme.gray300)
+                            .lineLimit(1)
+                        PlaybackProgressBar(
+                            progress: airedShare(from: pair.now?.start, to: pair.now?.end, now: now) * 100,
+                            height: Theme.px(3),
+                            capsule: true
+                        )
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(Theme.px(12))
+                .frame(width: Self.size.width, height: Self.size.height, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: Theme.px(12), style: .continuous)
+                        .fill(Theme.gray900.opacity(0.7))
+                )
+            }
+            .buttonStyle(CardStyle(radius: Theme.px(12)))
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Text([
+                channel.channelNumber.map { L("Chaîne %@", $0) },
+                channel.name,
+                pair.now?.title,
+                remaining.map { L("reste %ld minutes", $0) },
+            ].compactMap { $0 }.joined(separator: ", ")))
+        }
     }
 }
 
@@ -706,17 +907,21 @@ struct WideCard: View {
                 VStack(alignment: .leading, spacing: Theme.px(2)) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(item.isEpisode ? (item.seriesName ?? "") : (item.name ?? ""))
-                            .font(Theme.font(15, .semibold))
+                            .font(Theme.font(Theme.sm, .semibold))
                             .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                         Spacer(minLength: Theme.px(8))
                         if let until = airs.map(untilLabel) ?? item.timeLeft {
                             Text(until).font(Theme.font(Theme.xs)).foregroundStyle(Theme.gray400)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
                         }
                     }
                     Text(wideCardDetail)
-                        .font(Theme.font(13))
+                        .font(Theme.font(Theme.xs))
                         .foregroundStyle(Theme.gray400)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                         .blur(radius: hidden ? Theme.px(5) : 0)
                         .animation(Motion.ease(Motion.base), value: hidden)
                 }
@@ -724,6 +929,23 @@ struct WideCard: View {
                 .frame(width: cardSize.width, alignment: .leading)
             }
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(wideCardAccessibilityLabel))
+    }
+
+    private var wideCardAccessibilityLabel: String {
+        var parts: [String] = []
+        if item.isEpisode {
+            if let series = item.seriesName, !series.isEmpty { parts.append(series) }
+            parts.append(item.displayTitle)
+        } else if let name = item.name, !name.isEmpty {
+            parts.append(name)
+        }
+        if let until = airs.map(untilLabel) ?? item.timeLeft { parts.append(until) }
+        if let progress = item.userData?.playedPercentage, progress > 0, item.userData?.played != true {
+            parts.append("\(Int(progress.rounded())) %")
+        }
+        return parts.joined(separator: ", ")
     }
 
     private var artwork: some View {
@@ -862,7 +1084,7 @@ struct ChannelCard: View {
                 ZStack(alignment: .bottom) {
                     ZStack(alignment: .topTrailing) {
                         Theme.gray900
-                        ChannelLogo(channel: channel)
+                        ChannelLogo(channel: channel, targetSize: CGSize(width: Theme.px(160), height: Theme.px(90)))
                             .frame(width: Theme.px(160), height: Theme.px(90))
                         if let providerBadge {
                             IPTVProviderBadge(title: providerBadge)
@@ -887,15 +1109,29 @@ struct ChannelCard: View {
                     }
                     Text(channel.name ?? "").lineLimit(1)
                 }
-                .font(Theme.font(15, .semibold))
+                .font(Theme.font(Theme.sm, .semibold))
                 Text(programme?.name ?? L("Live"))
-                    .font(Theme.font(13))
+                    .font(Theme.font(Theme.xs))
                     .foregroundStyle(Theme.gray400)
                     .lineLimit(1)
             }
             .padding(.horizontal, Theme.px(2))
             .frame(width: WideCard.size.width, alignment: .leading)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(channelCardAccessibilityLabel))
+    }
+
+    private var channelCardAccessibilityLabel: String {
+        var parts: [String] = []
+        if let number = channel.channelNumber { parts.append(L("Chaîne %@", number)) }
+        if let name = channel.name, !name.isEmpty { parts.append(name) }
+        if let programmeName = programme?.name, !programmeName.isEmpty { parts.append(programmeName) }
+        if let end = programme?.end {
+            let remaining = ZapProgress.remainingMinutes(end: end, now: Date())
+            if remaining > 0 { parts.append(L("reste %ld minutes", remaining)) }
+        }
+        return parts.joined(separator: ", ")
     }
 }
 
@@ -905,7 +1141,7 @@ struct IPTVProviderBadge: View {
 
     var body: some View {
         Text(title)
-            .font(Theme.font(10, .semibold))
+            .font(Theme.font(Theme.xs, .semibold))
             .foregroundStyle(.white)
             .lineLimit(1)
             .padding(.horizontal, Theme.px(6))

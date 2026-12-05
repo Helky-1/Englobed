@@ -1,4 +1,3 @@
-import IPTVKit
 import StremioKit
 import SwiftUI
 import TwitchKit
@@ -33,30 +32,6 @@ extension SettingsView {
                 note(tmdbError)
             }
             note(L("Métadonnées d’affichage en français uniquement. Les ids Stremio restent la référence pour lecture et sync."))
-            fact(
-                L("IPTV"),
-                iptvProviders.isEmpty
-                    ? L("Non configuré")
-                    : L("%ld fournisseur(s)", iptvProviders.count)
-            )
-            row(L("Ajouter un fournisseur IPTV (QR)"), value: "") {
-                editingIPTVProviderId = nil
-                pairingIPTV = true
-            }
-            ForEach(Array(iptvProviders.enumerated()), id: \.element.id) { index, provider in
-                iptvProviderRow(provider, index: index, total: iptvProviders.count)
-            }
-            if !iptvProviders.isEmpty {
-                Button(L("Tout effacer (IPTV)")) {
-                    IPTVProviderStore.providers = []
-                    iptvProviders = []
-                    IPTVStore.shared.providersChanged()
-                }
-                .buttonStyle(SoftPillStyle())
-            }
-            note(L("Plusieurs fournisseurs Xtream / M3U : chaînes et lecture live depuis Live TV. Un échec n’empêche pas les autres."))
-            iptvStreamFormatRow()
-            iptvUserAgentRow()
             fact(L("Twitch"), twitchLinked ? (twitchName ?? L("Linked")) : L("Not linked"))
             row(L("Connect Twitch (QR)"), value: "") { pairingTwitch = true }
             if twitchLinked {

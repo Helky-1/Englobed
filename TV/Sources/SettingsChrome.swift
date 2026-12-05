@@ -1,3 +1,4 @@
+import EnglobeDCore
 import SwiftUI
 
 /// A setting's choices, shown in a panel over the page.
@@ -133,3 +134,127 @@ struct ChooserPanel: View {
         .onExitCommand(perform: done)
     }
 }
+
+/// Aide déjà passée par `L()` (clé = texte français).
+struct LocalizedHelp: Equatable {
+    var key: String
+    var title: String
+    var explanation: String
+    var example: String?
+}
+
+struct HelpEntry: Equatable {
+    var key: String
+    var title: String
+    var value: String
+    var explanation: String
+    var example: String?
+}
+
+@MainActor
+final class SettingsHelpModel: ObservableObject {
+    @Published private(set) var current: HelpEntry?
+    private var task: Task<Void, Never>?
+
+    func report(focused: Bool, help: LocalizedHelp, value: String) {
+        let entry = HelpEntry(
+            key: help.key,
+            title: help.title,
+            value: value,
+            explanation: help.explanation,
+            example: help.example
+        )
+        task?.cancel()
+        task = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(120))
+            guard !Task.isCancelled, let self else { return }
+            if focused {
+                self.current = entry
+            } else if self.current?.key == entry.key {
+                self.current = nil
+            }
+        }
+    }
+
+    func clear() {
+        task?.cancel()
+        task = nil
+        current = nil
+    }
+
+    static func copy(_ key: String) -> LocalizedHelp? {
+        guard let entry = SettingsHelpCatalog.entry(for: key) else { return nil }
+        return LocalizedHelp(
+            key: entry.key,
+            title: L(entry.title),
+            explanation: L(entry.explanation),
+            example: entry.example.map { L($0) }
+        )
+    }
+}
+
+/// Panneau fixe à droite. Fondu court, pas de glissement. Ne défile pas.
+struct SettingsHelpPanel: View {
+    let entry: HelpEntry?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.px(16)) {
+            if let entry {
+                Text(entry.title)
+                    .font(Theme.font(Theme.xl, .semibold))
+                    .foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !entry.value.isEmpty {
+                    Text(entry.value)
+                        .font(Theme.font(Theme.base, .medium))
+                        .foregroundStyle(Theme.gray400)
+                        .lineLimit(2)
+                }
+                Text(entry.explanation)
+                    .font(Theme.font(Theme.sm))
+                    .foregroundStyle(Theme.gray300)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let example = entry.example, !example.isEmpty {
+                    Text(example)
+                        .font(Theme.font(Theme.sm))
+                        .foregroundStyle(Theme.gray400)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                Text(L("Sélectionnez un réglage pour lire l’aide."))
+                    .font(Theme.font(Theme.sm))
+                    .foregroundStyle(Theme.gray400)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(Theme.px(20))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.px(14), style: .continuous)
+                .fill(Color(red: 3 / 255, green: 7 / 255, blue: 18 / 255).opacity(0.7))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.px(14), style: .continuous)
+                .stroke(Color.white.opacity(0.1), lineWidth: Theme.px(1))
+        )
+        .animation(reduceMotion ? nil : Motion.ease(Motion.fast), value: entry?.key)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+#if DEBUG
+#Preview("Panneau d’aide") {
+    SettingsHelpPanel(entry: HelpEntry(
+        key: "iptv.liveStability",
+        title: "Stabilité du direct",
+        value: "Stable",
+        explanation: "Stable laisse plus de marge de lecture : moins de coupures, mais le direct arrive un peu plus tard. Équilibré garde les valeurs du lecteur.",
+        example: "Exemple : Stable si une chaîne coupe souvent."
+    ))
+    .frame(width: 520, height: 420)
+    .padding()
+    .background(Theme.background)
+}
+#endif

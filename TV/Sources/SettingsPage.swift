@@ -2,10 +2,17 @@ import SwiftUI
 
 /// The settings' pages, as the web app's settings tabs, in its Watching and App groups.
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case playback, audio, subtitles, interface, theme, account, data, about
+    case playback, audio, subtitles, interface, theme, account, iptv, data, about
 
     var id: String { rawValue }
     var watching: Bool { self == .playback || self == .audio || self == .subtitles }
+    /// Pages dont le panneau d’aide à droite est réservé (largeur fixe).
+    var showsHelp: Bool {
+        switch self {
+        case .interface, .iptv, .data: return true
+        default: return false
+        }
+    }
 
     var name: String {
         switch self {
@@ -15,6 +22,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .interface: return L("Interface")
         case .theme: return L("Theme")
         case .account: return L("Account")
+        case .iptv: return L("IPTV")
         case .data: return L("Données")
         case .about: return L("About")
         }
@@ -28,6 +36,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .interface: return L("Language, home, grids and episodes")
         case .theme: return L("Colours and background")
         case .account: return L("Who you are signed in as")
+        case .iptv: return L("Fournisseurs, format du flux, stabilité")
         case .data: return L("Cache app, bibliothèque et réimport Stremio")
         case .about: return L("Versions and links")
         }
@@ -41,6 +50,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .interface: return "square.grid.2x2"
         case .theme: return "paintpalette"
         case .account: return "person"
+        case .iptv: return "play.tv"
         case .data: return "externaldrive"
         case .about: return "info.circle"
         }

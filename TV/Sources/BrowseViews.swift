@@ -191,6 +191,7 @@ struct PosterLink: View {
     @Environment(\.cardFocusedAction) private var cardFocused
     @Environment(\.cardChrome) private var chrome
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.performanceProfile) private var performance
     @FocusState private var focused: Bool
     let item: Item
     var wide: Bool = false
@@ -221,7 +222,7 @@ struct PosterLink: View {
     private var previewable: Bool {
         previews
             && chrome.cardPreviews
-            && !Motion.thermalRestricted
+            && performance.cardPreviews
             && (item.type == "Movie" || item.isSeries || item.isEpisode)
     }
 
@@ -292,24 +293,25 @@ struct PosterLink: View {
             .task(id: focused) {
                 guard focused, previewable else { return }
                 try? await Task.sleep(for: CardPreviewTiming.rest)
-                guard !Task.isCancelled, focused, !Motion.thermalRestricted else { return }
+                guard !Task.isCancelled, focused, PerformanceRuntime.profile.cardPreviews else { return }
                 withAnimation(previewAnimation) { opened = true }
             }
             .itemMenu(item)
             // What the web app's Poster text asks for: the title, the year, both or neither.
-            let lines: Set<String> = stillWide ? ["title", "year"] : chrome.posterLines
             VStack(alignment: .leading, spacing: Theme.px(2)) {
-                if lines.contains("title") {
+                if posterLines.contains("title") {
                     Text(item.isEpisode ? (item.seriesName ?? item.displayTitle) : (item.name ?? ""))
                         .font(Theme.font(Theme.sm, .medium))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
                 let second = item.isEpisode ? item.displayTitle : item.productionYear.map(String.init)
-                if lines.contains("year"), let second {
+                if posterLines.contains("year"), let second {
                     Text(second)
                         .font(Theme.font(Theme.xs))
                         .foregroundStyle(Theme.gray400)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
             }
             .padding(.horizontal, Theme.px(2))
@@ -319,6 +321,30 @@ struct PosterLink: View {
         }
         // Au-dessus des voisines pendant l’élargissement + focusLift.
         .zIndex(opened ? 1 : 0)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(posterAccessibilityLabel))
+    }
+
+    private var posterLines: Set<String> {
+        stillWide ? ["title", "year"] : chrome.posterLines
+    }
+
+    private var posterAccessibilityLabel: String {
+        var parts: [String] = []
+        if posterLines.contains("title") {
+            parts.append(item.isEpisode ? (item.seriesName ?? item.displayTitle) : (item.name ?? ""))
+        }
+        if posterLines.contains("year") {
+            if item.isEpisode {
+                parts.append(item.displayTitle)
+            } else if let year = item.productionYear {
+                parts.append(String(year))
+            }
+        }
+        if let progress = item.userData?.playedPercentage, progress > 0, item.userData?.played != true {
+            parts.append("\(Int(progress.rounded())) %")
+        }
+        return parts.filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     @ViewBuilder
@@ -408,6 +434,7 @@ private struct RefreshOnReturn: ViewModifier {
 /// Posters in rows of six, which a page of items shows.
 struct PosterGrid: View {
     @Environment(\.cardChrome) private var chrome
+    @Environment(\.isShellPlaceActive) private var placeActive
     let items: [Item]
     /// As many columns as fit, rather than six, for a page that may be narrower than the screen.
     var fitting = false
@@ -440,11 +467,17 @@ struct PosterGrid: View {
         }
         .pagePadding()
         .padding(.vertical, Theme.px(16))
+        .onChange(of: placeActive) { _, active in
+            if !active { PosterPrefetch.cancel() }
+        }
+        .onDisappear { PosterPrefetch.cancel() }
     }
 }
 
 /// Prefetch posters voisins (viewport) — même idée que logos IPTV.
 enum PosterPrefetch {
+    private static var task: Task<Void, Never>?
+
     static func near(items: [Item], around index: Int, wide: Bool, window: Int = 4) {
         guard !items.isEmpty, index >= 0, index < items.count else { return }
         let lo = max(0, index - 1)
@@ -456,7 +489,15 @@ enum PosterPrefetch {
             }
             return ArtURL.poster(item, height: height)
         }
-        ImageMemoryCache.prefetch(urls, maxConcurrent: 4)
+        task?.cancel()
+        task = Task {
+            await ImageMemoryCache.prefetch(urls, maxConcurrent: 4)
+        }
+    }
+
+    static func cancel() {
+        task?.cancel()
+        task = nil
     }
 }
 
@@ -575,6 +616,9 @@ struct SearchView: View {
     /// How far in from the left the search keeps its content, which the grid keyboard makes wide.
     @State private var leadingInset: CGFloat = 0
     @Namespace private var searchScope
+    @Environment(\.displayScale) private var displayScale
+    @Environment(\.isShellPlaceActive) private var placeActive
+    @State private var logoPrefetchTask: Task<Void, Never>?
 
     /// The grid keyboard, down the left side, rather than the full one across the top.
     private var sideKeyboard: Bool { leadingInset > Theme.px(200) }
@@ -604,9 +648,19 @@ struct SearchView: View {
         .focusScope(searchScope)
         .playFlow($choice)
         .task(id: term) { await search() }
+        .onChange(of: placeActive) { _, active in
+            if !active { cancelLogoPrefetch() }
+        }
+        .onDisappear { cancelLogoPrefetch() }
+    }
+
+    private func cancelLogoPrefetch() {
+        logoPrefetchTask?.cancel()
+        logoPrefetchTask = nil
     }
 
     private func search() async {
+        cancelLogoPrefetch()
         let query = term
         guard query.count >= 2 else {
             if !results.isEmpty { results = [] }
@@ -647,6 +701,15 @@ struct SearchView: View {
         if results.isEmpty && !reachability.isOnline && iptvItems.isEmpty {
             searchError = L("You're offline. Check the network and try again.")
         }
+        guard !Task.isCancelled, placeActive, !iptvItems.isEmpty else { return }
+        let pixels = ImageMemoryCache.maxPixelSize(
+            for: CGSize(width: Theme.px(160), height: Theme.px(90)),
+            scale: displayScale
+        )
+        let urls = IPTVStore.shared.logoURLs(for: iptvItems.map(\.id))
+        logoPrefetchTask = Task {
+            await ImageMemoryCache.prefetch(urls, maxPixelSize: pixels)
+        }
     }
 
     /// Catalogue IPTV local (M3U / Xtream déjà chargé) — ne bloque pas Stremio / Twitch.
@@ -657,11 +720,7 @@ struct SearchView: View {
             await store.reload(force: false)
         }
         guard store.isReady else { return [] }
-        let items = store.searchChannels(matching: query, limit: 40)
-        if !items.isEmpty {
-            ImageMemoryCache.prefetch(store.logoURLs(for: items.map(\.id)))
-        }
-        return items
+        return store.searchChannels(matching: query, limit: 40)
     }
 
     /// Helix search si compte lié ; sinon [] (ne bloque pas la recherche addons).

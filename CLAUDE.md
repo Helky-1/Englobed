@@ -7,9 +7,9 @@ Guide pour Claude Code (et tout agent). Aligné avec `.cursor/rules/`.
 - App **Apple TV** native SwiftUI, **tvOS 18+**, Swift 5 (packages swift-tools 6.1)
 - Produit : **Stremio + IPTV + Twitch** uniquement
 - Packages locaux : `StremioKit`, `IPTVKit`, `TwitchKit`, `AetherEngineFeatures` / `AetherEngineHeights`, `EnglobeDCore`
-- `EnglobeDCore` : Shell/ContentPhase, pairing HTTP, IntroDB client — **pas** d’UI TV
+- `EnglobeDCore` : Shell/ContentPhase, pairing HTTP, IntroDB, live reconnect/stabilité, `PerformanceProfile`, aide Settings, Zap/EPG helpers — **pas** d’UI TV
 - Settings UI : `Settings.swift` + `SettingsView+*.swift` ; ne pas regonfler un monolithe Settings
-- Lecteur : AetherEngine ; skip IntroDB (`api.introdb.app`) si activé
+- Lecteur : AetherEngine ; skip IntroDB (`api.introdb.app`) si activé ; stabilité live via `LiveStabilityProfile`
 - Strings UI via `L()` ; **ne pas** modifier `TV/Localization` / `scripts/localization` hors demande explicite
 
 ## Interdits
@@ -43,10 +43,12 @@ Build IPA (Mac) : `scripts/make-ipa.sh` (XcodeGen → `project.yml`). CI : GitHu
 
 Détail : `.cursor/rules/englobed-iptv-perf.mdc`.
 
-- Pas d’EPG complet en mémoire UI ; `LazyVStack` ; index O(1) ; caches bornés
+- Pas d’EPG complet en mémoire UI ; `LazyVStack` ; index O(1) + fingerprint ; caches bornés
+- Catalogue SWR disque (TTL 6 h, plist) ; skip apply si fingerprint identique
 - Zapping sur sous-ensembles bornés seulement
-- Barrier connexions + rate-limit hôte ; parse M3U hors MainActor
-- Prefetch EPG viewport + backpressure
+- Barrier connexions + rate-limit hôte ; parse M3U **en flux** hors MainActor
+- Prefetch EPG viewport + backpressure ; concurrency bornée en Mode Allégé
+- Images : `ImageFetchPolicy` (paliers ≤ 512 ; Allégé → 256)
 
 ## Fin de prompt
 

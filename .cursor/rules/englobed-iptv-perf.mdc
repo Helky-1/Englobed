@@ -1,6 +1,6 @@
 ---
 description: Contraintes perf IPTV — catalogues massifs, EPG, zapping
-globs: "**/IPTVKit/**/*.swift,**/IPTVStore.swift,**/LiveTV.swift,**/IPTVSettings.swift,**/SettingsView+IPTV.swift,**/PlayerScreen.swift,**/PlayerView.swift"
+globs: "**/IPTVKit/**/*.swift,**/IPTVStore.swift,**/LiveTV.swift,**/IPTVSettings.swift,**/SettingsView+IPTV.swift,**/PlayerScreen.swift,**/PlayerView.swift,**/ImageCache.swift"
 alwaysApply: false
 ---
 
@@ -16,23 +16,41 @@ Un provider peut exposer des milliers à dizaines de milliers de chaînes. Mémo
 - Recopies de tableaux géants à chaque render
 - Zapping sur « toutes les chaînes » si le catalogue est énorme
 - Re-télécharger XMLTV à chaque changement de catégorie
+- Charger une playlist M3U entière en `String` si un parse fichier / flux existe
 
 ## Obligatoire
 
 - `LazyVStack` / virtualisation
-- Index O(1) par id
+- Index O(1) par id (`IPTVIndex`) ; skip apply si `IPTVCatalogContentFingerprint` inchangé
+- Catalogue **SWR** : TTL disque 6 h, codec plist préféré ; périmé → servir + revalidation fond
 - EPG à la demande (visible + fenêtre viewport)
-- Caches bornés + backpressure prefetch
+- Caches bornés + backpressure prefetch ; concurrency EPG via `PerformanceProfile.epgPrefetchConcurrency`
 - Zapping sur sous-ensembles bornés seulement (catégorie courante, récents, résultats affichés)
 - Barrier : `beginPlayback` / `endPlayback` appariés — libérer le créneau même si le player n’a pas démarré (échec engine / Back erreur)
+- Parse M3U en flux (`parse(contentsOf:)`) / download → fichier temp
+- Images : `ImageFetchPolicy` (paliers, négatif, gate hôte) — plafond 512 ; Mode Allégé → 256
+
+## Cache catalogue (état actuel)
+
+- `IPTVCatalogDiskCache` : TTL **6 h**, `propertyListBinary` (+ migration JSON), `loadStaleOrAny` / `isFresh`
+- **Ne purge pas** le fichier périmé (SWR) ; `channelIdsByCategory` recalculé (non persisté)
+- Signposts Instruments : `IPTVSignpost` (`launch`, `catalog.load`, `catalog.apply`)
 
 ## Cache EPG (état actuel)
 
 - Service : XMLTV brut 1× / TTL (mémoire + `Caches/EnglobeD/iptv-epg/*.xmltv`), index local, jointure viewport
 - Store : `epgByChannel` borné (400 × 16), `retainOthers` cross-catégorie ; tranche `store-slice.json` pour cold start
 - Prefetch : skip si couverture programmes suffisante ; `catalogRevision` seulement si changement
+- États rangée UI : `EPGRowState` (loading / noMatch / downloadFailed)
 
-## Logos
+## Logos / images
 
 - Normaliser via `IPTVLogoURL` (relatif, `//host`, guillemets, espaces)
 - Prefetch viewport via `ImageMemoryCache` (URLCache disque `EnglobeD/images` déjà actif)
+- Politique : `ImageFetchPolicy` — paliers `[64,128,256,512]`, TTL négatif 10 min, max 4/hôte, disque 7 j + `X-EnglobeD-Stored-At`
+
+## Live / zapping
+
+- Reconnexion mid-stream : `LiveReconnectPolicy` (sans `endPlayback` tant que `.retry`)
+- Stabilité : `LiveStabilityProfile` → `liveJoinProfile` / `liveEdgeCushionSeconds`
+- Phase bandeau : `ZapPhase` (dont `.reconnecting`)

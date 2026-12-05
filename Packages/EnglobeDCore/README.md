@@ -8,7 +8,16 @@ Logique **pure / testable** partagée par l’app TV — sans UI SwiftUI ni dép
 - **Contenu** : `ContentPhase` / `ContentPhaseResolver` (SWR : offline / loading / error / ready)
 - **Pairing local** : `PairingHTTP`, `PairingAttemptLimiter`, `PrivateLANAddress`, `ConstantTime`
 - **IntroDB** : client HTTP `api.introdb.app`, cache, validation, skip logic (le pont player reste dans `TV/Sources/IntroDB.swift`)
-- **Playback** : helpers de démarrage (`PlaybackStartup`) découplés du chrome TV
+- **Playback** : helpers de démarrage (`PlaybackStartup`, `LiveStartupPlan`, `IPTVFormatFallback`) découplés du chrome TV
+- **Live IPTV** :
+  - `LiveReconnectPolicy` — reprise mid-stream (4 essais 1/2/4/8 s, reset après 30 s stables, ban → abandon)
+  - `LiveStabilityProfile` / `LiveEngineValues` — profils `fast` / `balanced` / `stable` → options moteur
+  - `ZapProgress` / `ZapPhase` (dont `.reconnecting`) / `ZapNeighbors`
+  - `EPGRowState` — états rangée guide (loading / unavailable / loaded)
+- **UI coût / accessibilité** :
+  - `PerformanceProfile` — Mode Allégé / thermique / reduceMotion (blur, héros, previews, stagger, `imageMaxPixel` 512→256, concurrency EPG)
+  - `SettingsHelpCatalog` — textes d’aide réglages (`iptv.*`, `interface.lightMode`, `app.cache`)
+  - `HeroPagination`, `VersionHeadline`, `ChannelLogoTint`, `ContrastRatio` (WCAG)
 
 ## Ne fait pas
 

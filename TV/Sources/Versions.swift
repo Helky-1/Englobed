@@ -1,3 +1,4 @@
+import EnglobeDCore
 import StremioKit
 import SwiftUI
 
@@ -9,7 +10,7 @@ struct VersionsView: View {
     let choice: VersionChoice
     let play: (PlayRequest) -> Void
 
-    @State private var options: [StreamOption] = []
+    @State private var rows: [VersionRow] = []
     @State private var selectedAddonID: String?
     @State private var finished = false
     @State private var error: String?
@@ -19,23 +20,22 @@ struct VersionsView: View {
 
     private var item: Item { choice.item }
     private var resumeMs: Double? { (choice.startMs ?? 0) > 0 ? choice.startMs : nil }
-    private var sources: [MediaSource] { options.map { $0.asMediaSource() } }
 
     /// Onglets : uniquement les addons qui ont déjà au moins un résultat (jamais vide).
     private var addons: [(id: String, name: String)] {
         var seen = Set<String>()
         var list: [(id: String, name: String)] = []
-        for option in options {
-            if seen.insert(option.addonID).inserted {
-                list.append((option.addonID, option.addonName))
+        for row in rows {
+            if seen.insert(row.addonID).inserted {
+                list.append((row.addonID, row.addonName))
             }
         }
         return list
     }
 
-    private var filteredOptions: [StreamOption] {
-        guard let selectedAddonID else { return options }
-        return options.filter { $0.addonID == selectedAddonID }
+    private var filteredRows: [VersionRow] {
+        guard let selectedAddonID else { return rows }
+        return rows.filter { $0.addonID == selectedAddonID }
     }
 
     var body: some View {
@@ -64,9 +64,9 @@ struct VersionsView: View {
         .foregroundStyle(.white)
         .task { await load(refresh: false) }
         .onChange(of: selectedAddonID) { _, _ in
-            focusedVersion = filteredOptions.first?.id
+            focusedVersion = filteredRows.first?.id
         }
-        .onChange(of: options.count) { _, _ in
+        .onChange(of: rows.count) { _, _ in
             if let selectedAddonID, !addons.contains(where: { $0.id == selectedAddonID }) {
                 self.selectedAddonID = nil
             }
@@ -103,7 +103,7 @@ struct VersionsView: View {
             }
             HStack(spacing: Theme.px(8)) {
                 Text(finished
-                     ? L("%ld versions", filteredOptions.count)
+                     ? L("%ld versions", filteredRows.count)
                      : L("Finding versions"))
                     .font(Theme.font(Theme.sm))
                     .foregroundStyle(Theme.gray400)
@@ -115,7 +115,7 @@ struct VersionsView: View {
                     Image(systemName: "arrow.triangle.2.circlepath")
                 }
                 .buttonStyle(CircleIconStyle())
-                .disabled(!finished && error == nil && options.isEmpty)
+                .disabled(!finished && error == nil && rows.isEmpty)
             }
             .focusSection()
             if let resumeMs {
@@ -161,34 +161,40 @@ struct VersionsView: View {
     }
 
     @ViewBuilder private var list: some View {
-        let shown = filteredOptions
+        let shown = filteredRows
         let hideAddonName = selectedAddonID != nil
         if !shown.isEmpty {
             ScrollView {
-                LazyVStack(spacing: Theme.px(8)) {
-                    ForEach(shown) { option in
-                        Button {
-                            Task { await open(option) }
-                        } label: {
-                            VersionCard(
-                                option: option,
-                                opening: opening == option.id,
-                                showsAddonName: !hideAddonName
-                            )
+                LazyVStack(spacing: Theme.px(6)) {
+                    ForEach(shown) { row in
+                        if row.isPlayable {
+                            Button {
+                                Task { await open(row.option) }
+                            } label: {
+                                VersionCard(
+                                    row: row,
+                                    opening: opening == row.id,
+                                    showsAddonName: !hideAddonName,
+                                    highlighted: focusedVersion == row.id
+                                )
+                            }
+                            .buttonStyle(VersionCardStyle())
+                            .disabled(opening != nil)
+                            .focused($focusedVersion, equals: row.id)
+                        } else {
+                            VersionCard(row: row, opening: false, showsAddonName: !hideAddonName, highlighted: false)
+                                .focusable(false)
+                                .accessibilityHidden(false)
                         }
-                        .buttonStyle(VersionCardStyle())
-                        .disabled(opening != nil || !option.isPlayableOnTV)
-                        .opacity(option.isPlayableOnTV ? 1 : 0.45)
-                        .focused($focusedVersion, equals: option.id)
                     }
                 }
                 .padding(.horizontal, Theme.px(20))
-                .padding(.vertical, Theme.px(12))
+                .padding(.vertical, Theme.px(8))
             }
             .scrollClipDisabled()
             .focusSection()
-            .onAppear { focusedVersion = shown.first?.id }
-        } else if selectedAddonID != nil, !options.isEmpty {
+            .onAppear { focusedVersion = shown.first(where: \.isPlayable)?.id ?? shown.first?.id }
+        } else if selectedAddonID != nil, !rows.isEmpty {
             VStack(spacing: Theme.px(16)) {
                 Text(finished
                      ? L("No playable versions found. Only streams with a link play: use debrid or Usenet.")
@@ -227,7 +233,7 @@ struct VersionsView: View {
     private func load(refresh: Bool) async {
         error = nil
         if refresh {
-            options = []
+            rows = []
             selectedAddonID = nil
             finished = false
         }
@@ -246,20 +252,26 @@ struct VersionsView: View {
         let service = session.services.streams
 
         var seen = Set<String>()
+        var built: [VersionRow] = rows
+        for row in built {
+            seen.insert(row.option.dedupeKey)
+        }
         for await option in service.streams(type: type, id: id, addons: installed) {
             if seen.insert(option.dedupeKey).inserted {
-                options.append(option)
-                options = options.sortedForTriage()
+                built.append(VersionRow.make(option))
+                built.sort { StreamTriage.compare($0.option, $1.option) }
+                rows = built
             }
         }
-        options = options.sortedForTriage()
+        built.sort { StreamTriage.compare($0.option, $1.option) }
+        rows = built
         if let selectedAddonID, !addons.contains(where: { $0.id == selectedAddonID }) {
             self.selectedAddonID = nil
         }
         finished = true
 
         if !refresh, choice.mode != .list {
-            let playable = options.filter(\.isPlayableOnTV)
+            let playable = rows.map(\.option).filter(\.isPlayableOnTV)
             if playable.count == 1, let only = playable.first {
                 await open(only)
             }
@@ -289,65 +301,140 @@ struct VersionsView: View {
     }
 }
 
+struct VersionChip: Hashable {
+    var text: String
+    var symbol: String
+}
+
+/// Construit une fois dans `VersionsView.load`. Le `body` ne relit pas `parsedMeta`.
+struct VersionRow: Hashable, Identifiable {
+    var id: String
+    var option: StreamOption
+    var addonID: String
+    var headline: String
+    var chips: [VersionChip]
+    var addonName: String
+    var addonDetail: String?
+    var fileDetail: String?
+    var isPlayable: Bool
+    var isTorrent: Bool
+    var accessibilityText: String
+
+    static func make(_ option: StreamOption) -> VersionRow {
+        let meta = StreamTriage.meta(for: option)
+        let resolution = meta.resolution.badge
+        let hdr: String? = switch meta.hdr {
+        case .dolbyVision: "Dolby Vision"
+        case .hdr: meta.hdr.badge
+        case .none: nil
+        }
+        let quality = meta.quality.badge
+        let fallback = option.stream.displayLabel
+        let headline = VersionHeadline.make(
+            resolutionBadge: resolution,
+            hdrBadge: hdr,
+            qualityBadge: quality,
+            fallback: fallback
+        )
+        var chips: [VersionChip] = []
+        if VersionHeadline.qualityRemainsChip(hdrBadge: hdr), let quality, !quality.isEmpty {
+            chips.append(VersionChip(text: quality, symbol: "tag"))
+        }
+        if let codec = meta.encode.badge, !codec.isEmpty {
+            chips.append(VersionChip(text: codec, symbol: "film"))
+        }
+        let rawDetail = option.stream.description ?? option.stream.title
+        let addonDetail: String? = {
+            guard let rawDetail, !rawDetail.isEmpty, rawDetail != fallback, !option.stream.isTorrentOnly else { return nil }
+            return rawDetail
+        }()
+        let fileDetail: String? = headline == fallback ? nil : fallback
+        var spoken = [headline.replacingOccurrences(of: " · ", with: " ")]
+        spoken.append(contentsOf: chips.map(\.text))
+        spoken.append("addon \(option.addonName)")
+        spoken.append(option.isPlayableOnTV ? L("lisible") : L("non lisible"))
+        return VersionRow(
+            id: option.id,
+            option: option,
+            addonID: option.addonID,
+            headline: headline,
+            chips: chips,
+            addonName: option.addonName,
+            addonDetail: addonDetail,
+            fileDetail: fileDetail,
+            isPlayable: option.isPlayableOnTV,
+            isTorrent: option.stream.isTorrentOnly,
+            accessibilityText: spoken.joined(separator: ", ")
+        )
+    }
+}
+
 private struct VersionCard: View {
-    @Environment(\.isFocused) private var focused
-    let option: StreamOption
+    let row: VersionRow
     let opening: Bool
     var showsAddonName = true
-
-    private var badges: [String] { option.parsedMeta.badges }
+    /// Focus réel du bouton (le label n’hérite pas toujours `isFocused` sur tvOS).
+    var highlighted = false
 
     var body: some View {
-        HStack(alignment: .top, spacing: Theme.px(12)) {
+        HStack(alignment: .top, spacing: Theme.px(10)) {
             ZStack {
-                Circle().fill(focused ? Color.white : Color.white.opacity(0.1))
+                Circle().fill(row.isPlayable && highlighted ? Color.white : Color.white.opacity(0.1))
                 if opening {
                     ProgressView().scaleEffect(0.6)
                 } else {
-                    Image(systemName: option.isPlayableOnTV ? "play.fill" : "xmark")
+                    Image(systemName: row.isTorrent ? "xmark.circle" : (row.isPlayable ? "play.fill" : "xmark.circle"))
                         .font(.system(size: Theme.px(14)))
-                        .foregroundStyle(focused ? Color.black : Color.white)
+                        .foregroundStyle(iconColor)
                 }
             }
-            .frame(width: Theme.px(36), height: Theme.px(36))
-            VStack(alignment: .leading, spacing: Theme.px(4)) {
+            .frame(width: Theme.px(32), height: Theme.px(32))
+            VStack(alignment: .leading, spacing: Theme.px(2)) {
+                Text(row.headline)
+                    .font(Theme.font(Theme.xl, .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if !row.chips.isEmpty {
+                    FlowBadges(chips: row.chips)
+                }
                 if showsAddonName {
-                    Text(option.addonName)
-                        .font(Theme.font(Theme.sm, .semibold))
+                    Text(row.addonName)
+                        .font(Theme.font(Theme.sm))
                         .foregroundStyle(Theme.gray400)
+                        .lineLimit(1)
                 }
-                Text(option.stream.displayLabel)
-                    .font(Theme.font(Theme.base, .medium))
-                    .multilineTextAlignment(.leading)
-                if !badges.isEmpty {
-                    HStack(spacing: Theme.px(6)) {
-                        ForEach(badges, id: \.self) { badge in
-                            Text(badge)
-                                .font(Theme.font(Theme.xs, .semibold))
-                                .foregroundStyle(Theme.gray200)
-                                .padding(.horizontal, Theme.px(8))
-                                .padding(.vertical, Theme.px(2))
-                                .background(Capsule().fill(Color.white.opacity(0.08)))
-                        }
-                    }
+                if let fileDetail = row.fileDetail {
+                    Text(fileDetail)
+                        .font(Theme.font(Theme.sm))
+                        .foregroundStyle(Theme.gray400)
+                        .lineLimit(1)
                 }
-                if option.stream.isTorrentOnly {
+                if row.isTorrent {
                     Text(L("Torrent : non lisible sur Apple TV"))
                         .font(Theme.font(Theme.sm))
                         .foregroundStyle(Theme.gray300)
-                } else if let description = option.stream.description ?? option.stream.title,
-                          description != option.stream.displayLabel, !description.isEmpty {
-                    Text(description)
+                        .lineLimit(2)
+                } else if let detail = row.addonDetail {
+                    Text(detail)
                         .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray300)
+                        .foregroundStyle(Theme.gray400)
+                        .lineLimit(highlighted ? 4 : 2)
                         .multilineTextAlignment(.leading)
-                        .lineSpacing(Theme.px(2))
                 }
             }
             Spacer(minLength: 0)
         }
-        .padding(Theme.px(12))
+        .padding(.horizontal, Theme.px(10))
+        .padding(.vertical, Theme.px(8))
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(row.accessibilityText))
+    }
+
+    /// Torrent : gris clair sur fond sombre, sans opacité qui casserait le contraste.
+    private var iconColor: Color {
+        if row.isPlayable { return highlighted ? Color.black : Color.white }
+        return Theme.gray300
     }
 }
 
@@ -388,14 +475,87 @@ private struct SegmentStyle: ButtonStyle {
             label
                 .font(Theme.font(Theme.sm, .medium))
                 .foregroundStyle(selected ? Color.black : Color.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
                 .frame(maxWidth: .infinity)
-                .frame(height: Theme.px(32))
+                .frame(height: Theme.px(36))
                 .background(Capsule().fill(selected ? Color.white : (focused ? Color.white.opacity(0.12) : Color.clear)))
                 .focusRing(focused)
                 .animation(Motion.selection(reduceMotion: reduceMotion), value: selected)
         }
     }
 }
+
+/// Pastilles de version — empilement horizontal avec retour à la ligne (pas de GeometryReader).
+private struct FlowBadges: View {
+    let chips: [VersionChip]
+
+    var body: some View {
+        let rows = stride(from: 0, to: chips.count, by: 3).map { start in
+            Array(chips[start..<min(start + 3, chips.count)])
+        }
+        VStack(alignment: .leading, spacing: Theme.px(4)) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                HStack(spacing: Theme.px(6)) {
+                    ForEach(Array(row.enumerated()), id: \.offset) { _, chip in
+                        HStack(spacing: Theme.px(4)) {
+                            Image(systemName: chip.symbol)
+                            Text(chip.text)
+                        }
+                        .font(Theme.font(Theme.xs, .semibold))
+                        .foregroundStyle(Theme.gray200)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .padding(.horizontal, Theme.px(8))
+                        .padding(.vertical, Theme.px(3))
+                        .background(Capsule().fill(Color.white.opacity(0.08)))
+                    }
+                }
+            }
+        }
+    }
+}
+
+#if DEBUG
+#Preview("Version 4K DV") {
+    VersionCard(row: VersionRow.make(previewOption(
+        name: "Torrentio",
+        title: "Film.2160p.WEB-DL.DV.HEVC",
+        url: "https://example.invalid/a.mkv"
+    )), opening: false)
+    .padding()
+    .background(Color(white: 17 / 255))
+}
+
+#Preview("Version sans méta") {
+    VersionCard(row: VersionRow.make(previewOption(
+        name: "Addon",
+        title: "release-sans-meta",
+        url: "https://example.invalid/b.mkv"
+    )), opening: false)
+    .padding()
+    .background(Color(white: 17 / 255))
+}
+
+#Preview("Torrent seul") {
+    VersionCard(row: VersionRow.make(previewOption(
+        name: "Torrent",
+        title: "Film.1080p.WEB-DL",
+        url: nil,
+        infoHash: "abc"
+    )), opening: false)
+    .padding()
+    .background(Color(white: 17 / 255))
+}
+
+private func previewOption(name: String, title: String, url: String?, infoHash: String? = nil) -> StreamOption {
+    StreamOption(
+        addonID: name,
+        addonName: name,
+        stream: StremioStream(url: url, title: title, name: name, infoHash: infoHash)
+    )
+}
+#endif
 
 @MainActor
 enum VersionSearches {

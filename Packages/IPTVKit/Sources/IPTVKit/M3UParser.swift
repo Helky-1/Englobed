@@ -1,92 +1,75 @@
 import CryptoKit
 import Foundation
 
-/// Parseur M3U / M3U Plus minimal (EXTINF + URL).
+/// Résultat d’un parse M3U. `tvgURL` vient de l’en-tête seulement (pas le texte intégral).
+public struct M3UParseResult: Sendable {
+    public var channels: [IPTVChannel]
+    /// `url-tvg` ou `x-tvg-url` dans les 20 premières lignes.
+    public var tvgURL: URL?
+
+    public init(channels: [IPTVChannel], tvgURL: URL? = nil) {
+        self.channels = channels
+        self.tvgURL = tvgURL
+    }
+}
+
+/// Parse fichier, avec le pic du tampon d’entrée (tests mémoire).
+struct M3UFileParse: Sendable {
+    var channels: [IPTVChannel]
+    var tvgURL: URL?
+    /// Octets d’entrée retenus au plus fort (tampon de lecture, pas le fichier).
+    var peakInputBytes: Int
+}
+
+/// Parseur M3U / M3U Plus (EXTINF + URL), en flux sur les octets.
 ///
 /// Politique d’ID (alignée Xtream) : stable entre rechargements — `tvg-id`, sinon `m3u-<sha256[0..8](url\\nnom)>`.
 /// Jamais l’index de ligne. Doublons → `#2`, `#3`… ; `epgChannelId` = tvg-id brut.
 public enum M3UParser {
-    /// Regex précompilées pour les attributs EXTINF / en-tête (évite recompilation × N chaînes).
-    private static let attributeRegexes: [String: (dq: NSRegularExpression, sq: NSRegularExpression)] = {
-        let keys = ["tvg-logo", "group-title", "tvg-id", "url-tvg", "x-tvg-url"]
-        var map: [String: (dq: NSRegularExpression, sq: NSRegularExpression)] = [:]
-        for key in keys {
-            let dq = try? NSRegularExpression(pattern: "\(key)=\"([^\"]*)\"")
-            let sq = try? NSRegularExpression(pattern: "\(key)='([^']*)'")
-            if let dq, let sq {
-                map[key] = (dq, sq)
-            }
-        }
-        return map
-    }()
+    /// Lecture fichier : un chunk, pas le playlist entier.
+    static let readBufferBytes = 64 * 1024
 
     /// URL guide XMLTV depuis l’en-tête (`url-tvg` ou ancien `x-tvg-url`).
     public static func tvgURL(from text: String) -> URL? {
-        for line in text.split(whereSeparator: \.isNewline).prefix(20) {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            guard trimmed.hasPrefix("#EXTM3U") || trimmed.lowercased().contains("url-tvg")
-                    || trimmed.lowercased().contains("x-tvg-url") else { continue }
-            if let value = attribute("url-tvg", in: String(trimmed))
-                ?? attribute("x-tvg-url", in: String(trimmed)),
-               let url = URL(string: value) {
-                return url
-            }
-        }
-        return nil
+        parse(data: Data(text.utf8)).tvgURL
     }
 
     /// Parse hors du thread appelant (typiquement hors MainActor) pour catalogues 10k–20k.
     public static func parseAsync(_ text: String) async -> [IPTVChannel] {
-        await Task.detached(priority: .userInitiated) {
-            parse(text)
+        let data = Data(text.utf8)
+        return await Task.detached(priority: .userInitiated) {
+            parse(data: data).channels
         }.value
     }
 
     public static func parse(_ text: String) -> [IPTVChannel] {
-        let normalized = text
-            .replacingOccurrences(of: "\r\n", with: "\n")
-            .replacingOccurrences(of: "\r", with: "\n")
-        let lines = normalized.split(separator: "\n", omittingEmptySubsequences: false)
+        parse(data: Data(text.utf8)).channels
+    }
 
-        var channels: [IPTVChannel] = []
-        channels.reserveCapacity(min(normalized.count / 64, 32_768))
-        var pendingName = "Channel"
-        var pendingLogo: URL?
-        var pendingGroup: String?
-        var pendingTvgId: String?
-        var usedIds = Set<String>()
+    public static func parse(contentsOf url: URL) throws -> M3UParseResult {
+        let parsed = try parseFile(at: url)
+        return M3UParseResult(channels: parsed.channels, tvgURL: parsed.tvgURL)
+    }
 
-        for raw in lines {
-            let line = raw.trimmingCharacters(in: .whitespaces)
-            if line.hasPrefix("#EXTINF:") {
-                pendingName = displayName(from: line)
-                pendingLogo = IPTVLogoURL.resolve(attribute("tvg-logo", in: line))
-                pendingGroup = attribute("group-title", in: line)
-                pendingTvgId = attribute("tvg-id", in: line)
-                continue
-            }
-            if line.isEmpty || line.hasPrefix("#") { continue }
-            guard let url = URL(string: line) else { continue }
-            // Id stable : tvg-id s’il est présent, sinon hash court (URL flux + nom). Jamais l’index.
-            // Doublons (même tvg-id ou même hash) → suffixe #2, #3… ; epgChannelId reste le tvg-id brut.
-            let id = uniqueChannelId(tvgId: pendingTvgId, name: pendingName, streamURL: url, used: &usedIds)
-            channels.append(
-                IPTVChannel(
-                    id: id,
-                    name: pendingName,
-                    logoURL: pendingLogo,
-                    categoryId: pendingGroup,
-                    groupTitle: pendingGroup,
-                    streamURL: url,
-                    epgChannelId: pendingTvgId
-                )
-            )
-            pendingName = "Channel"
-            pendingLogo = nil
-            pendingGroup = nil
-            pendingTvgId = nil
+    static func parseFile(at url: URL) throws -> M3UFileParse {
+        let byteCount = fileByteCount(url)
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        var buffer = LineBuffer()
+        let accumulator = Accumulator(byteCount: byteCount)
+        var first = true
+        while true {
+            guard let chunk = try handle.read(upToCount: readBufferBytes), !chunk.isEmpty else { break }
+            feed(chunk, first: &first, buffer: &buffer, accumulator: &accumulator, endOfInput: false)
         }
-        return channels
+        feed(Data(), first: &first, buffer: &buffer, accumulator: &accumulator, endOfInput: true)
+        return accumulator.snapshot()
+    }
+
+    static func reservedChannelCapacity(byteCount: Int) -> Int {
+        guard byteCount > 0 else { return 16 }
+        // ~120 octets par entrée (EXTINF + URL). Plafond si le fichier est du bruit.
+        return min(max(byteCount / 120, 16), 250_000)
     }
 
     public static func groups(from channels: [IPTVChannel]) -> [IPTVCategory] {
@@ -103,8 +86,86 @@ public enum M3UParser {
         return order.compactMap { seen[$0] }
     }
 
+    // MARK: - Flux
+
+    private static func parse(data: Data) -> M3UFileParse {
+        var buffer = LineBuffer()
+        let accumulator = Accumulator(byteCount: data.count)
+        var first = true
+        var offset = data.startIndex
+        while offset < data.endIndex {
+            let end = data.index(offset, offsetBy: readBufferBytes, limitedBy: data.endIndex) ?? data.endIndex
+            feed(Data(data[offset..<end]), first: &first, buffer: &buffer, accumulator: &accumulator, endOfInput: false)
+            offset = end
+        }
+        feed(Data(), first: &first, buffer: &buffer, accumulator: &accumulator, endOfInput: true)
+        return accumulator.snapshot()
+    }
+
+    private static func feed(
+        _ chunk: Data,
+        first: inout Bool,
+        buffer: inout LineBuffer,
+        accumulator: Accumulator,
+        endOfInput: Bool
+    ) {
+        if !chunk.isEmpty {
+            let piece = first ? withoutUTF8BOM(chunk) : chunk
+            first = false
+            buffer.append(piece)
+            accumulator.noteBuffer(buffer.count)
+            buffer.drain(last: false) { accumulator.consume($0) }
+            accumulator.noteBuffer(buffer.count)
+        }
+        if endOfInput {
+            buffer.finish { accumulator.consume($0) }
+            accumulator.noteBuffer(buffer.count)
+        }
+    }
+
+    private static func fileByteCount(_ url: URL) -> Int {
+        let values = try? url.resourceValues(forKeys: [.fileSizeKey])
+        if let size = values?.fileSize { return size }
+        guard let raw = try? FileManager.default.attributesOfItem(atPath: url.path)[.size] else { return 0 }
+        if let number = raw as? NSNumber { return number.intValue }
+        if let int = raw as? Int { return int }
+        return 0
+    }
+
+    private static func withoutUTF8BOM(_ data: Data) -> Data {
+        let bom: [UInt8] = [0xEF, 0xBB, 0xBF]
+        guard data.starts(with: bom) else { return data }
+        return Data(data.dropFirst(bom.count))
+    }
+
+    fileprivate static func trimSpaces(_ raw: ArraySlice<UInt8>) -> ArraySlice<UInt8> {
+        var lower = raw.startIndex
+        var upper = raw.endIndex
+        while lower < upper, isASCIISpace(raw[lower]) {
+            lower = raw.index(after: lower)
+        }
+        while upper > lower {
+            let previous = raw.index(before: upper)
+            if !isASCIISpace(raw[previous]) { break }
+            upper = previous
+        }
+        return raw[lower..<upper]
+    }
+
+    private static func isASCIISpace(_ byte: UInt8) -> Bool {
+        byte == 0x20 || byte == 0x09
+    }
+
+    fileprivate static func decodeLine(_ bytes: ArraySlice<UInt8>) -> String {
+        if bytes.isEmpty { return "" }
+        if let utf8 = String(bytes: bytes, encoding: .utf8) {
+            return utf8
+        }
+        return String(bytes: bytes, encoding: .isoLatin1) ?? ""
+    }
+
     /// Base id + dédoublonnage local à la playlist.
-    private static func uniqueChannelId(
+    fileprivate static func uniqueChannelId(
         tvgId: String?,
         name: String,
         streamURL: URL,
@@ -129,34 +190,172 @@ public enum M3UParser {
         return id
     }
 
-    private static func displayName(from extinf: String) -> String {
-        if let comma = extinf.lastIndex(of: ",") {
-            let name = String(extinf[extinf.index(after: comma)...]).trimmingCharacters(in: .whitespaces)
-            if !name.isEmpty { return name }
-        }
-        return "Channel"
+    fileprivate static func displayName(from extinf: String) -> String {
+        guard let comma = extinf.lastIndex(of: ",") else { return "Channel" }
+        let name = trimASCII(extinf[extinf.index(after: comma)...])
+        return name.isEmpty ? "Channel" : name
     }
 
-    private static func attribute(_ key: String, in line: String) -> String? {
-        let range = NSRange(line.startIndex..<line.endIndex, in: line)
-        if let pair = attributeRegexes[key] {
-            for regex in [pair.dq, pair.sq] {
-                if let match = regex.firstMatch(in: line, range: range), match.numberOfRanges > 1,
-                   let capture = Range(match.range(at: 1), in: line) {
-                    let value = String(line[capture])
-                    return value.isEmpty ? nil : value
-                }
-            }
-            return nil
+    private static func trimASCII(_ text: Substring) -> String {
+        var lower = text.startIndex
+        var upper = text.endIndex
+        while lower < upper, text[lower] == " " || text[lower] == "\t" {
+            lower = text.index(after: lower)
         }
-        // Repli rare (clé hors table précompilée).
-        for pattern in ["\(key)=\"([^\"]*)\"", "\(key)='([^']*)'"] {
-            guard let regex = try? NSRegularExpression(pattern: pattern) else { continue }
-            guard let match = regex.firstMatch(in: line, range: range), match.numberOfRanges > 1,
-                  let capture = Range(match.range(at: 1), in: line) else { continue }
-            let value = String(line[capture])
+        while upper > lower {
+            let previous = text.index(before: upper)
+            if text[previous] != " " && text[previous] != "\t" { break }
+            upper = previous
+        }
+        return String(text[lower..<upper])
+    }
+
+    /// `key="value"` puis `key='value'`. Valeur vide → nil, sans essayer l’autre quote.
+    fileprivate static func attribute(_ key: String, in line: String) -> String? {
+        if let value = quotedValue(key, quote: "\"", in: line) {
+            return value.isEmpty ? nil : value
+        }
+        if let value = quotedValue(key, quote: "'", in: line) {
             return value.isEmpty ? nil : value
         }
         return nil
+    }
+
+    private static func quotedValue(_ key: String, quote: Character, in line: String) -> String? {
+        let token = key + "=" + String(quote)
+        guard let range = line.range(of: token) else { return nil }
+        let start = range.upperBound
+        guard let end = line[start...].firstIndex(of: quote) else { return nil }
+        return String(line[start..<end])
+    }
+}
+
+private struct LineBuffer {
+    var bytes: [UInt8] = []
+
+    var count: Int { bytes.count }
+
+    mutating func append(_ data: Data) {
+        guard !data.isEmpty else { return }
+        bytes.reserveCapacity(bytes.count + data.count)
+        bytes.append(contentsOf: data)
+    }
+
+    mutating func drain(last: Bool, emit: (ArraySlice<UInt8>) -> Void) {
+        var start = 0
+        var index = 0
+        while index < bytes.count {
+            let byte = bytes[index]
+            if byte == 0x0A {
+                let end = (index > start && bytes[index - 1] == 0x0D) ? index - 1 : index
+                emit(bytes[start..<end])
+                index += 1
+                start = index
+            } else if byte == 0x0D {
+                if index + 1 == bytes.count, !last {
+                    break
+                }
+                emit(bytes[start..<index])
+                if index + 1 < bytes.count, bytes[index + 1] == 0x0A {
+                    index += 2
+                } else {
+                    index += 1
+                }
+                start = index
+            } else {
+                index += 1
+            }
+        }
+        if start > 0 {
+            bytes.removeFirst(start)
+        }
+    }
+
+    mutating func finish(emit: (ArraySlice<UInt8>) -> Void) {
+        drain(last: true, emit: emit)
+        if !bytes.isEmpty {
+            emit(bytes[bytes.startIndex..<bytes.endIndex])
+            bytes.removeAll(keepingCapacity: false)
+        }
+    }
+}
+
+private final class Accumulator {
+    var channels: [IPTVChannel]
+    var usedIds: Set<String>
+    var pendingName = "Channel"
+    var pendingLogo: URL?
+    var pendingGroup: String?
+    var pendingTvgId: String?
+    var tvgURL: URL?
+    var headerLines = 0
+    var peakInputBytes = 0
+
+    init(byteCount: Int) {
+        let capacity = M3UParser.reservedChannelCapacity(byteCount: byteCount)
+        channels = []
+        channels.reserveCapacity(capacity)
+        usedIds = []
+        usedIds.reserveCapacity(capacity)
+    }
+
+    func noteBuffer(_ count: Int) {
+        if count > peakInputBytes { peakInputBytes = count }
+    }
+
+    func consume(_ raw: ArraySlice<UInt8>) {
+        let line = M3UParser.decodeLine(M3UParser.trimSpaces(raw))
+        if headerLines < 20 {
+            headerLines += 1
+            if tvgURL == nil, let url = headerURL(in: line) {
+                tvgURL = url
+            }
+        }
+        if line.hasPrefix("#EXTINF:") {
+            pendingName = M3UParser.displayName(from: line)
+            pendingLogo = IPTVLogoURL.resolve(M3UParser.attribute("tvg-logo", in: line))
+            pendingGroup = M3UParser.attribute("group-title", in: line)
+            pendingTvgId = M3UParser.attribute("tvg-id", in: line)
+            return
+        }
+        if line.isEmpty || line.hasPrefix("#") { return }
+        guard let url = URL(string: line) else { return }
+        let id = M3UParser.uniqueChannelId(
+            tvgId: pendingTvgId,
+            name: pendingName,
+            streamURL: url,
+            used: &usedIds
+        )
+        channels.append(
+            IPTVChannel(
+                id: id,
+                name: pendingName,
+                logoURL: pendingLogo,
+                categoryId: pendingGroup,
+                groupTitle: pendingGroup,
+                streamURL: url,
+                epgChannelId: pendingTvgId
+            )
+        )
+        pendingName = "Channel"
+        pendingLogo = nil
+        pendingGroup = nil
+        pendingTvgId = nil
+    }
+
+    func snapshot() -> M3UFileParse {
+        M3UFileParse(channels: channels, tvgURL: tvgURL, peakInputBytes: peakInputBytes)
+    }
+
+    private func headerURL(in line: String) -> URL? {
+        guard !line.isEmpty else { return nil }
+        let lowered = line.lowercased()
+        guard line.hasPrefix("#EXTM3U") || lowered.contains("url-tvg") || lowered.contains("x-tvg-url") else {
+            return nil
+        }
+        guard let value = M3UParser.attribute("url-tvg", in: line) ?? M3UParser.attribute("x-tvg-url", in: line) else {
+            return nil
+        }
+        return URL(string: value)
     }
 }

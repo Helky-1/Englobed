@@ -98,6 +98,8 @@ final class IPTVStore: ObservableObject {
     /// Catégories / canaux groupés par provider (pour unload ciblé).
     private var idsByProvider: [String: [String]] = [:]
     private var categoriesByProvider: [String: [IPTVCategory]] = [:]
+    /// Empreinte contenu déjà appliquée par provider — skip apply + bump si identique.
+    private var providerContentFingerprints: [String: IPTVCatalogContentFingerprint] = [:]
 
     /// Liste de zapping bornée + index O(1) (catégorie / récents / fenêtre — jamais tout le provider).
     private var zapWorkspace: ZapWorkspace?
@@ -117,6 +119,9 @@ final class IPTVStore: ObservableObject {
     private static let zapWindowRadius = 80
 
     var isReady: Bool { configured && !channelsById.isEmpty }
+
+    /// Nombre total de chaînes en mémoire (pas de `@Published` dédié).
+    var channelCount: Int { channelsById.count }
 
     /// Compat anciens call sites (Home / LiveTV) — vue légère, sans republier le tableau géant.
     var snapshot: IPTVCatalogSnapshot? {
@@ -186,7 +191,7 @@ final class IPTVStore: ObservableObject {
             epgSliceCache.clear()
             lastHydratedSliceFingerprint = nil
             epgSliceDirty = false
-            error = L("Configurez un fournisseur IPTV dans Réglages → Compte.")
+            error = L("Configurez un fournisseur IPTV dans Réglages → IPTV.")
             loadProgress = nil
             loading = false
             return
@@ -224,32 +229,52 @@ final class IPTVStore: ObservableObject {
         loadProgress = IPTVLoadProgress(finished: 0, total: total, currentName: nil)
 
         let task = Task { @MainActor in
-            // First paint : snapshot disque (sans EPG) avant d’attendre le réseau.
+            let launchState = IPTVSignpost.begin("launch")
+            defer { IPTVSignpost.end("launch", launchState) }
+
+            let annotate = providers.count > 1
+            for provider in providers {
+                if services[provider.id] == nil || runForce {
+                    services[provider.id] = makeCatalogService(for: provider)
+                }
+            }
+
+            // First paint : hydratation disque en parallèle (sans attendre le réseau).
             if !runForce {
-                let annotate = providers.count > 1
-                for provider in providers {
-                    if services[provider.id] == nil {
-                        services[provider.id] = makeCatalogService(for: provider)
+                struct WarmPaint: Sendable {
+                    var provider: IPTVProvider
+                    var snapshot: IPTVCatalogSnapshot
+                }
+                await withTaskGroup(of: WarmPaint?.self) { group in
+                    for provider in providers {
+                        let service = services[provider.id]!
+                        group.addTask {
+                            guard let warm = await service.hydrateFromDisk() else { return nil }
+                            let namespaced = warm.namespaced(
+                                forProvider: provider.id,
+                                displayName: provider.name,
+                                annotateCategories: annotate
+                            )
+                            return WarmPaint(provider: provider, snapshot: namespaced)
+                        }
                     }
-                    if let warm = await services[provider.id]!.hydrateFromDisk() {
-                        let namespaced = warm.namespaced(
-                            forProvider: provider.id,
-                            displayName: provider.name,
-                            annotateCategories: annotate
+                    for await paint in group {
+                        guard let paint else { continue }
+                        await applyProviderSnapshot(
+                            provider: paint.provider,
+                            snapshot: paint.snapshot,
+                            resetBarrier: false
                         )
-                        applyProviderSnapshot(provider: provider, snapshot: namespaced, resetBarrier: false)
                     }
                 }
             }
 
+            // `load` : disque frais → pas de réseau ; sinon SWR / réseau.
+            var pendingRevalidate: [IPTVProvider] = []
             await withTaskGroup(of: ProviderLoadResult.self) { group in
                 for provider in providers {
-                    if services[provider.id] == nil || runForce {
-                        services[provider.id] = makeCatalogService(for: provider)
-                    }
                     let service = services[provider.id]!
                     let providerCapture = provider
-                    let annotate = providers.count > 1
                     let forceCapture = runForce
                     group.addTask {
                         do {
@@ -259,7 +284,8 @@ final class IPTVStore: ObservableObject {
                                 displayName: providerCapture.name,
                                 annotateCategories: annotate
                             )
-                            return .success(providerCapture, namespaced)
+                            let pending = await service.hasPendingRevalidation
+                            return .success(providerCapture, namespaced, pending)
                         } catch {
                             let message = (error as? LocalizedError)?.errorDescription
                                 ?? error.localizedDescription
@@ -272,8 +298,13 @@ final class IPTVStore: ObservableObject {
                 for await result in group {
                     finished += 1
                     switch result {
-                    case let .success(provider, snap):
-                        applyProviderSnapshot(provider: provider, snapshot: snap, resetBarrier: runForce)
+                    case let .success(provider, snap, pending):
+                        await applyProviderSnapshot(
+                            provider: provider,
+                            snapshot: snap,
+                            resetBarrier: runForce
+                        )
+                        if pending { pendingRevalidate.append(provider) }
                         loadProgress = IPTVLoadProgress(
                             finished: finished,
                             total: total,
@@ -289,17 +320,38 @@ final class IPTVStore: ObservableObject {
                     }
                 }
             }
+
             if channelsById.isEmpty {
                 let joined = providerErrors.values.joined(separator: " · ")
                 error = joined.isEmpty
                     ? L("Aucun catalogue IPTV disponible.")
                     : joined
             } else {
-                // Catalogue partiel OK : erreurs provider visibles via `providerErrors`, pas bloquantes.
                 error = nil
             }
             loading = false
             loadProgress = nil
+
+            // Revalidation SWR : n’attend pas pour libérer `loading` ; apply si empreinte change.
+            for provider in pendingRevalidate {
+                let service = services[provider.id]
+                let name = provider.name
+                let id = provider.id
+                Task { @MainActor in
+                    guard let service,
+                          let updated = await service.awaitBackgroundRevalidation() else { return }
+                    let namespaced = updated.namespaced(
+                        forProvider: id,
+                        displayName: name,
+                        annotateCategories: annotate
+                    )
+                    await self.applyProviderSnapshot(
+                        provider: provider,
+                        snapshot: namespaced,
+                        resetBarrier: false
+                    )
+                }
+            }
         }
         loadTask = task
         await task.value
@@ -375,6 +427,27 @@ final class IPTVStore: ObservableObject {
         return channelIds.filter { (epgByChannel[$0]?.count ?? 0) < need }
     }
 
+    /// Minutes restantes du backoff XMLTV (max parmi les fournisseurs). `nil` si aucun.
+    func xmltvRetryMinutesRemaining(now: Date = Date()) -> Int? {
+        let minutes = services.values.compactMap { $0.xmltvRetryMinutesRemaining(now: now) }
+        return minutes.max()
+    }
+
+    /// État guide pour une rangée (pure via `EPGRowState.decide`) — pas de fetch.
+    func epgRowState(
+        for channelId: String,
+        minProgrammes: Int = 1,
+        isPrefetching: Bool,
+        now: Date = Date()
+    ) -> EPGRowState {
+        let hasProgrammes = (epgByChannel[channelId]?.count ?? 0) >= max(1, minProgrammes)
+        return EPGRowState.decide(
+            hasProgrammes: hasProgrammes,
+            isPrefetching: isPrefetching && !hasProgrammes,
+            downloadFailedRetryMinutes: xmltvRetryMinutesRemaining(now: now)
+        )
+    }
+
     /// EPG à la demande pour un sous-ensemble (viewport / récents). `limit` borné par `maxProgrammesPerChannel`.
     /// Skip si le viewport a déjà assez de programmes ; ne bump `catalogRevision` que si le cache change.
     func prefetchEPG(for channelIds: [String], limit: Int = 2) async {
@@ -400,38 +473,41 @@ final class IPTVStore: ObservableObject {
         guard !byProvider.isEmpty else { return }
 
         var didChange = false
-        await withTaskGroup(of: [String: [IPTVEPGEntry]].self) { group in
-            for (providerId, globalIds) in byProvider {
-                guard let service = services[providerId] else { continue }
-                let pairs: [(local: String, global: String)] = globalIds.compactMap { gid in
-                    guard let ch = channelsById[gid] else { return nil }
-                    return (ch.apiStreamId, gid)
-                }
-                let localIds = Array(Set(pairs.map(\.local)))
-                let limitCapture = programmeLimit
-                group.addTask {
-                    let map = await service.prefetchShortEPG(for: localIds, limit: limitCapture)
-                    var remapped: [String: [IPTVEPGEntry]] = [:]
-                    // Plusieurs globals peuvent partager le même stream_id API (doublons #2…).
-                    for (localId, globalId) in pairs {
-                        guard let list = map[localId], !list.isEmpty else { continue }
-                        remapped[globalId] = list.map { entry in
-                            IPTVEPGEntry(
-                                id: entry.id,
-                                channelId: globalId,
-                                title: entry.title,
-                                start: entry.start,
-                                end: entry.end,
-                                summary: entry.summary
-                            )
-                        }
+        let batches = Self.epgProviderBatches(Array(byProvider), cap: PerformanceRuntime.profile.epgPrefetchConcurrency)
+        for batch in batches {
+            await withTaskGroup(of: [String: [IPTVEPGEntry]].self) { group in
+                for (providerId, globalIds) in batch {
+                    guard let service = services[providerId] else { continue }
+                    let pairs: [(local: String, global: String)] = globalIds.compactMap { gid in
+                        guard let ch = channelsById[gid] else { return nil }
+                        return (ch.apiStreamId, gid)
                     }
-                    return remapped
+                    let localIds = Array(Set(pairs.map(\.local)))
+                    let limitCapture = programmeLimit
+                    group.addTask {
+                        let map = await service.prefetchShortEPG(for: localIds, limit: limitCapture)
+                        var remapped: [String: [IPTVEPGEntry]] = [:]
+                        // Plusieurs globals peuvent partager le même stream_id API (doublons #2…).
+                        for (localId, globalId) in pairs {
+                            guard let list = map[localId], !list.isEmpty else { continue }
+                            remapped[globalId] = list.map { entry in
+                                IPTVEPGEntry(
+                                    id: entry.id,
+                                    channelId: globalId,
+                                    title: entry.title,
+                                    start: entry.start,
+                                    end: entry.end,
+                                    summary: entry.summary
+                                )
+                            }
+                        }
+                        return remapped
+                    }
                 }
-            }
-            for await chunk in group {
-                if mergeEPG(chunk, prefer: prefer) {
-                    didChange = true
+                for await chunk in group {
+                    if mergeEPG(chunk, prefer: prefer) {
+                        didChange = true
+                    }
                 }
             }
         }
@@ -686,8 +762,74 @@ final class IPTVStore: ObservableObject {
         if !liveDidFallback { liveFallbackClaimed = false }
     }
 
+    /// Préférence format live (pour `LiveReconnectPolicy`) — pas de secret.
+    var liveReconnectPreference: LiveReconnectPolicy.Format {
+        switch IPTVStreamFormatPreference.current {
+        case .auto: return .auto
+        case .ts: return .ts
+        case .hls: return .hls
+        }
+    }
+
+    /// Ban / max-connections (429, 509, 403…) — pas de reprise mid-stream.
+    func isStreamBanSignal(_ message: String) -> Bool {
+        IPTVStreamBanSignal.classify(message: message) != nil
+    }
+
+    /// URL de reprise sur le **créneau déjà tenu** (pas de second `open` / `beginPlayback`).
+    func reconnectPlaybackURL(channelId: String, format: LiveReconnectPolicy.Format) async -> URL? {
+        guard lease.holdsSlot else { return nil }
+        guard let channel = channel(id: channelId) else { return nil }
+        let providerId = channel.providerId.isEmpty
+            ? (activePlaybackProviderId ?? "")
+            : channel.providerId
+        guard !providerId.isEmpty, let service = services[providerId] else { return nil }
+        let concrete: IPTVStreamFormat = (format == .hls) ? .hls : .ts
+        do {
+            let url = try await service.playbackURL(for: channel, format: concrete)
+            liveFormat = concrete
+            if concrete == .hls {
+                liveDidFallback = true
+                liveFallbackClaimed = true
+            }
+            logZap("url", fields: "host=\(url.host ?? "?") format=\(concrete.rawValue) reconnect=1")
+            return url
+        } catch {
+            AppLog.warn("iptv", "reconnect URL failed: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
     func channel(id: String) -> IPTVChannel? {
         channelsById[id]
+    }
+
+    /// Chaînes déjà indexées pour ce fournisseur (O(1), pas d’appel réseau).
+    func channelCount(for providerId: String) -> Int {
+        idsByProvider[providerId]?.count ?? 0
+    }
+
+    /// `true` si le coupe-circuit lecture bloque encore. Lecture locale, pas de réseau.
+    func playbackBreakerIsOpen(providerId: String) async -> Bool {
+        await circuitBreaker(for: providerId).allowRequest() == false
+    }
+
+    /// Découpe les fournisseurs. `cap >= count` (ou `Int.max`) = un seul lot, comme avant.
+    private static func epgProviderBatches(
+        _ providers: [(key: String, value: [String])],
+        cap: Int
+    ) -> [[(key: String, value: [String])]] {
+        guard !providers.isEmpty else { return [] }
+        if cap >= providers.count { return [providers] }
+        let size = max(1, cap)
+        var batches: [[(key: String, value: [String])]] = []
+        var index = 0
+        while index < providers.count {
+            let end = min(index + size, providers.count)
+            batches.append(Array(providers[index..<end]))
+            index = end
+        }
+        return batches
     }
 
     /// Infos compte Xtream (après load) — `nil` si M3U / pas encore chargé.
@@ -999,8 +1141,13 @@ final class IPTVStore: ObservableObject {
     }
 
     private enum ProviderLoadResult: Sendable {
-        case success(IPTVProvider, IPTVCatalogSnapshot)
+        case success(IPTVProvider, IPTVCatalogSnapshot, Bool)
         case failure(IPTVProvider, String)
+    }
+
+    /// Construction d’index hors MainActor (tests + apply).
+    nonisolated static func buildIndex(snapshot: IPTVCatalogSnapshot) -> IPTVIndex {
+        IPTVIndex.build(snapshot: snapshot)
     }
 
     private func epgPreferChannelIds() -> [String] {
@@ -1023,6 +1170,7 @@ final class IPTVStore: ObservableObject {
         accountStatusByProvider = [:]
         services = [:]
         zapWorkspace = nil
+        providerContentFingerprints = [:]
         if !keepBarriersIfPlaying || activePlaybackProviderId == nil {
             barriers = [:]
             circuitBreakers = [:]
@@ -1121,6 +1269,7 @@ final class IPTVStore: ObservableObject {
         return Array(built.uniqued().prefix(maxZapWorkingSet))
     }
 
+    /// Un seul passage orderedIds → orderedIndexById (plus de double rebuild apply/remove).
     private func rebuildOrderedIndex() {
         var map: [String: Int] = [:]
         map.reserveCapacity(orderedIds.count)
@@ -1131,31 +1280,69 @@ final class IPTVStore: ObservableObject {
         zapWorkspace = nil
     }
 
+    private func rebuildOrderedIdsFromProviders() {
+        var merged: [String] = []
+        merged.reserveCapacity(channelsById.count)
+        let providers = IPTVProviderStore.enabledProviders
+        var seen = Set<String>()
+        for provider in providers {
+            for id in idsByProvider[provider.id] ?? [] where seen.insert(id).inserted {
+                merged.append(id)
+            }
+        }
+        for (providerId, ids) in idsByProvider where !providers.contains(where: { $0.id == providerId }) {
+            for id in ids where seen.insert(id).inserted {
+                merged.append(id)
+            }
+        }
+        orderedIds = merged
+        rebuildOrderedIndex()
+    }
+
     private func applyProviderSnapshot(
         provider: IPTVProvider,
         snapshot: IPTVCatalogSnapshot,
         resetBarrier: Bool
-    ) {
-        removeProviderChannels(providerId: provider.id)
-
-        var newOrdered: [String] = []
-        newOrdered.reserveCapacity(snapshot.channels.count)
-        for channel in snapshot.channels {
-            channelsById[channel.id] = channel
-            newOrdered.append(channel.id)
-            if let cat = channel.categoryId {
-                channelsByCategoryId[cat, default: []].append(channel.id)
-            }
+    ) async {
+        let fingerprint = IPTVCatalogContentFingerprint.make(snapshot: snapshot)
+        if providerContentFingerprints[provider.id] == fingerprint {
+            applyProviderRuntimeMeta(provider: provider, snapshot: snapshot, resetBarrier: resetBarrier)
+            return
         }
-        idsByProvider[provider.id] = newOrdered
-        orderedIds.append(contentsOf: newOrdered)
-        rebuildOrderedIndex()
-        categoriesByProvider[provider.id] = snapshot.categories
+
+        let index = await Task.detached(priority: .userInitiated) {
+            IPTVStore.buildIndex(snapshot: snapshot)
+        }.value
+
+        let applyState = IPTVSignpost.begin("catalog.apply")
+        defer { IPTVSignpost.end("catalog.apply", applyState) }
+
+        // Un seul échange MainActor : retire sans rebuild, fusionne l’index, un rebuild global.
+        removeProviderChannels(providerId: provider.id, rebuildOrder: false)
+
+        for (id, channel) in index.channelsById {
+            channelsById[id] = channel
+        }
+        for (cat, ids) in index.channelsByCategoryId {
+            channelsByCategoryId[cat] = ids
+        }
+        idsByProvider[provider.id] = index.orderedIds
+        categoriesByProvider[provider.id] = index.categories
+        rebuildOrderedIdsFromProviders()
         rebuildCategories()
 
         _ = mergeEPG(snapshot.epgByChannel, prefer: epgPreferChannelIds())
-        providerKinds[provider.id] = snapshot.kind
+        applyProviderRuntimeMeta(provider: provider, snapshot: snapshot, resetBarrier: resetBarrier)
+        providerContentFingerprints[provider.id] = fingerprint
+        catalogRevision &+= 1
+    }
 
+    private func applyProviderRuntimeMeta(
+        provider: IPTVProvider,
+        snapshot: IPTVCatalogSnapshot,
+        resetBarrier: Bool
+    ) {
+        providerKinds[provider.id] = snapshot.kind
         let maxConn = snapshot.maxConnections
         maxConnectionsByProvider[provider.id] = maxConn
         if let account = snapshot.accountStatus {
@@ -1173,20 +1360,16 @@ final class IPTVStore: ObservableObject {
         } else {
             barriers[provider.id] = IPTVConnectionBarrier(maxConnections: maxConn)
         }
-
-        catalogRevision &+= 1
     }
 
-    private func removeProviderChannels(providerId: String) {
+    private func removeProviderChannels(providerId: String, rebuildOrder: Bool = true) {
         let removed = idsByProvider.removeValue(forKey: providerId) ?? []
         let removedSet = Set(removed)
         for id in removed {
             channelsById.removeValue(forKey: id)
             epgByChannel.removeValue(forKey: id)
-            orderedIndexById.removeValue(forKey: id)
         }
-        orderedIds.removeAll { removedSet.contains($0) }
-        rebuildOrderedIndex()
+        providerContentFingerprints.removeValue(forKey: providerId)
         accountStatusByProvider.removeValue(forKey: providerId)
         maxConnectionsByProvider.removeValue(forKey: providerId)
         providerKinds.removeValue(forKey: providerId)
@@ -1196,6 +1379,10 @@ final class IPTVStore: ObservableObject {
             }
         }
         channelsByCategoryId = channelsByCategoryId.filter { key, _ in !key.hasPrefix("\(providerId):") }
+        if rebuildOrder {
+            orderedIds.removeAll { removedSet.contains($0) }
+            rebuildOrderedIndex()
+        }
     }
 
     private func rebuildCategories() {
@@ -1320,6 +1507,11 @@ enum ZapHistory {
 
     static var ids: [String] {
         UserDefaults.standard.stringArray(forKey: key) ?? []
+    }
+
+    /// Dernière chaîne autre que `current`. Pas de nouvelle persistance.
+    static func previousId(excluding current: String) -> String? {
+        ids.first { $0 != current }
     }
 
     static func note(_ id: String) {

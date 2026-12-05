@@ -14,7 +14,7 @@ extension SettingsView {
                         .lineLimit(1)
                     Text(addon.manifest.id)
                         .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray500)
+                        .foregroundStyle(Theme.gray400)
                         .lineLimit(1)
                 }
                 Spacer(minLength: Theme.px(8))

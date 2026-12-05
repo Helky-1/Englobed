@@ -45,10 +45,10 @@ open EnglobeD.xcodeproj
 | Domaine | Contenu |
 | --- | --- |
 | **Stremio** | Connexion QR, addons / manifests, catalogues, recherche, calendrier, bibliothèque, continuer à regarder, next up, streams HTTP, sous-titres addons, sync library |
-| **IPTV** | Multi-providers **Xtream / M3U**, live, guide EPG fenêtré, zapping borné, anti-ban (barrier + rate limit) |
+| **IPTV** | Multi-providers **Xtream / M3U**, live, guide EPG fenêtré, zapping borné, anti-ban, SWR catalogue, reconnexion / stabilité live |
 | **Twitch** | Device Flow (QR), Following / Recommended / Trending / Categories, lecture live, choix de qualité, chat IRC |
 | **Lecteur** | AetherEngine (HTTP), contrôles tvOS, skip IntroDB + chapitres, anime upscaling optionnel |
-| **Compte / réglages** | Prefs locales, TMDB (affichage FR via QR), ordre / off addons locaux, Top Shelf |
+| **Compte / réglages** | Prefs locales, Mode Allégé, aide Settings, TMDB (affichage FR via QR), ordre / off addons locaux, Top Shelf |
 
 ### Hors scope (non objectifs)
 
@@ -67,15 +67,16 @@ Packages/StremioKit → API Stremio (auth, addons, catalog, streams, library, TM
 Packages/IPTVKit    → Xtream / M3U, parsers, EPG XMLTV, anti-ban, catalogue indexé
 Packages/TwitchKit  → Helix, Device Flow, HLS, chat IRC
 Packages/EnglobeDCore → logique pure testable : Shell/menu, ContentPhase (SWR), pairing HTTP,
-                        IntroDB (api.introdb.app), deep links, limiteurs
+                        IntroDB (api.introdb.app), deep links, live reconnect / stabilité,
+                        PerformanceProfile (Mode Allégé), aide Settings, ZapPhase, EPGRowState
 Packages/AetherEngineFeatures  → re-export AetherEngine 7.78.0 (+ Dolby Vision FEL curves)
 Packages/AetherEngineHeights   → même module + TrueHD / DTS:X height (HEIGHT_CHANNELS=on)
 ```
 
 - **Modèle média découplé** : `MediaItem` / bridges Stremio·IPTV·Twitch — plus de `JellyfinClient` ni de modèle serveur Jellyfin.
 - **Shell / SWR** : onglets visités restent montés ; `ContentPhase` (`EnglobeDCore`) orchestre offline / loading / error / contenu déjà affiché (Home, Discover, Live, Detail).
-- **Settings** : shell dans `Settings.swift` + pages `SettingsView+*.swift` (`SettingsPage`, chrome partagé) ; prefs locales dans `Preferences.swift`.
-- **IPTV** : plusieurs providers fusionnés (ids préfixés), index O(1) par id / catégorie, UI virtualisée (`LazyVStack`), EPG à la demande (viewport + caches bornés), zapping sur workspace ≤ 400 ids, barrier de connexions réelle, parse M3U hors MainActor.
+- **Settings** : shell dans `Settings.swift` + pages `SettingsView+*.swift` (`SettingsPage`, chrome + panneau d’aide focus) ; prefs locales dans `Preferences.swift` (Mode Allégé, stabilité du direct IPTV).
+- **IPTV** : plusieurs providers fusionnés (ids préfixés), index O(1) + fingerprint (skip apply si inchangé), catalogue **SWR** disque (TTL 6 h, plist), UI virtualisée (`LazyVStack`), EPG à la demande (viewport + caches bornés), zapping borné, barrier réelle, parse M3U **en flux** hors MainActor, reconnexion mid-stream, profils stabilité live.
 - **IntroDB** : client / cache / validation dans `EnglobeDCore` ; pont player + diagnostics dans `TV/Sources/IntroDB.swift`.
 
 ### Pairing (QR local)
@@ -110,7 +111,9 @@ Implémenté dans `Packages/IPTVKit` (`AntiBan.swift`) + orchestration `IPTVStor
 | **Stremio** — streams HTTP + sous-titres addons ; torrents grisés | OK |
 | **Stremio** — fin d’épisode → retour fiche (auto-next optionnel, off par défaut) | OK |
 | **IPTV** — multi-providers Xtream / M3U, grille now/next, guide EPG, zapping | OK |
-| **IPTV** — indexation, virtualisation, EPG viewport, barrier, parser M3U async | OK |
+| **IPTV** — index + SWR disque, virtualisation, EPG viewport, barrier, M3U stream | OK |
+| **IPTV** — reconnexion mid-stream, stabilité du direct, états rangée EPG | OK |
+| **UI** — Mode Allégé (`PerformanceProfile`), aide Settings au focus | OK |
 | **Twitch** — live, chat, qualités (dont 1440p si fourni) | OK |
 | **Player** — AetherEngine, contrôles, anime upscaling (réglage) | OK |
 | **Compte** — pairing TMDB / IPTV / Twitch (PIN session, timeout 3 min) | OK |
@@ -122,11 +125,14 @@ Implémenté dans `Packages/IPTVKit` (`AntiBan.swift`) + orchestration `IPTVStor
 Conçu pour des catalogues de **plusieurs milliers à dizaines de milliers** de chaînes sur Apple TV (mémoire limitée) :
 
 - Listes / guide : **LazyVStack** + ids uniquement au rendu (pas de copie d’objets chaîne à chaque body)
-- Index **O(1)** `id → chaîne` et `catégorie → [id]`
-- **Pas** d’EPG complet en mémoire ni au démarrage ; prefetch viewport + backpressure ; caches bornés (ex. ≤ 400 chaînes EPG, ≤ 16 programmes / chaîne)
+- Index **O(1)** `id → chaîne` et `catégorie → [id]` ; `IPTVCatalogContentFingerprint` évite de re-publier un snapshot identique
+- Catalogue **SWR** : cache disque TTL **6 h** (codec plist) ; périmé → contenu servi + revalidation fond
+- **Pas** d’EPG complet en mémoire ni au démarrage ; prefetch viewport + backpressure ; caches bornés (ex. ≤ 400 chaînes EPG, ≤ 16 programmes / chaîne) ; concurrency EPG plafonnée en Mode Allégé
 - Zapping sur **sous-ensembles bornés** (catégorie / récents / fenêtre), jamais « toutes les chaînes » non plafonnées
 - **Barrier** de connexions (ouverture sur sélection confirmée seulement) + rate-limit hôte
-- Parse **M3U** via `parseAsync` (`Task.detached`), hors MainActor
+- Parse **M3U en flux** (`parse(contentsOf:)`, chunks 64 KiB) hors MainActor ; download → fichier temp (pas de playlist entière en `String`)
+- Images : `ImageFetchPolicy` — paliers 64/128/256/**512**, cache négatif, max 4 requêtes/hôte ; Mode Allégé → plafond **256** px
+- Live : `LiveReconnectPolicy` (reprise sans `endPlayback` tant que retry) ; `LiveStabilityProfile` (`fast` / `balanced` / `stable`)
 
 ## Sécurité
 

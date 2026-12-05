@@ -33,6 +33,7 @@ struct EnglobeDTVApp: App {
             .cardChromeEnvironment()
             .environmentObject(session)
             .environmentObject(prefs)
+            .modifier(PerformanceProfileBinder())
             .environmentObject(wash)
             .environmentObject(homeStore)
             .preferredColorScheme(.dark)

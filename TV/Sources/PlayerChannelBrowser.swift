@@ -17,6 +17,8 @@ struct PlayerChannelBrowser: View {
     @State private var channelIndexById: [String: Int] = [:]
     @FocusState private var focusedChannelId: String?
     @Namespace private var browserScope
+    @Environment(\.displayScale) private var displayScale
+    @State private var logoPrefetchTask: Task<Void, Never>?
 
     private var categories: [IPTVCategory] {
         var list: [IPTVCategory] = [
@@ -63,14 +65,19 @@ struct PlayerChannelBrowser: View {
             resolveInitialGroup()
             rebuildIndex(channelIds)
             focusedChannelId = preferredFocusId
-            Task { await seedEPG() }
+        }
+        .task(id: group) {
+            await seedEPG()
+        }
+        .onDisappear {
+            logoPrefetchTask?.cancel()
+            logoPrefetchTask = nil
         }
         .onChange(of: group) { _, _ in
             UserDefaults.standard.set(group, forKey: ShellStateRestore.iptvCategoryKey)
             IPTVStore.shared.invalidateZapWorkspace()
             rebuildIndex(channelIds)
             focusedChannelId = preferredFocusId
-            Task { await seedEPG() }
         }
         .onChange(of: iptv.catalogRevision) { _, _ in
             rebuildIndex(channelIds)
@@ -212,8 +219,13 @@ struct PlayerChannelBrowser: View {
     private func seedEPG() async {
         let slice = Array(channelIds.prefix(48))
         guard !slice.isEmpty else { return }
-        ImageMemoryCache.prefetch(iptv.logoURLs(for: slice))
+        let pixels = logoPixels
+        async let logos: Void = ImageMemoryCache.prefetch(
+            iptv.logoURLs(for: slice),
+            maxPixelSize: pixels
+        )
         await iptv.prefetchEPG(for: slice, limit: 2)
+        _ = await logos
     }
 
     private func prefetchAround(_ index: Int) {
@@ -223,8 +235,25 @@ struct PlayerChannelBrowser: View {
         let hi = min(ids.count, index + 32)
         guard lo < hi else { return }
         let slice = Array(ids[lo..<hi])
-        ImageMemoryCache.prefetch(iptv.logoURLs(for: slice))
+        scheduleLogoPrefetch(slice)
         Task { await iptv.prefetchEPG(for: slice, limit: 2) }
+    }
+
+    private var logoPixels: CGFloat {
+        ImageMemoryCache.maxPixelSize(
+            for: CGSize(width: Theme.px(96), height: Theme.px(54)),
+            scale: displayScale
+        )
+    }
+
+    private func scheduleLogoPrefetch(_ ids: [String]) {
+        logoPrefetchTask?.cancel()
+        let urls = iptv.logoURLs(for: ids)
+        let pixels = logoPixels
+        let task = Task {
+            await ImageMemoryCache.prefetch(urls, maxPixelSize: pixels)
+        }
+        logoPrefetchTask = task
     }
 }
 
@@ -269,10 +298,7 @@ private struct BrowserChannelRow: View {
                                 .background(Capsule().fill(Theme.brand500.opacity(0.9)))
                         }
                     }
-                    Text(pair.now?.title ?? L("Live"))
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray300)
-                        .lineLimit(1)
+                    BrowserChannelEPG(channelId: channelId, fallbackTitle: pair.now?.title)
                 }
                 Spacer(minLength: 0)
             }
@@ -281,7 +307,48 @@ private struct BrowserChannelRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(BrowserRowStyle(selected: isPlaying))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text([
+            channel?.name,
+            pair.now?.title,
+        ].compactMap { $0 }.joined(separator: ", ")))
         .accessibilityHint(pair.next.map { L("Next: %@", $0.title) } ?? "")
+    }
+}
+
+private struct BrowserChannelEPG: View {
+    @ObservedObject private var epg = IPTVEPGSignal.shared
+    let channelId: String
+    let fallbackTitle: String?
+
+    var body: some View {
+        let _ = epg.revision
+        let state = IPTVStore.shared.epgRowState(
+            for: channelId,
+            minProgrammes: 1,
+            isPrefetching: false
+        )
+        switch state {
+        case .loading:
+            RoundedRectangle(cornerRadius: Theme.px(4), style: .continuous)
+                .fill(Theme.gray800)
+                .frame(height: Theme.px(14))
+        case .unavailable(.noMatch):
+            Text(L("Pas de guide pour cette chaîne"))
+                .font(Theme.font(Theme.sm))
+                .foregroundStyle(Theme.gray400)
+                .lineLimit(1)
+        case .unavailable(.downloadFailed(let minutes)):
+            Text(L("Guide indisponible, nouvel essai dans %ld min", minutes))
+                .font(Theme.font(Theme.sm))
+                .foregroundStyle(Theme.gray400)
+                .lineLimit(1)
+        case .loaded:
+            Text(fallbackTitle ?? L("Live"))
+                .font(Theme.font(Theme.sm))
+                .foregroundStyle(Theme.gray300)
+                .lineLimit(1)
+        }
     }
 }
 

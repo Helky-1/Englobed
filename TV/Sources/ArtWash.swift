@@ -127,6 +127,7 @@ struct WashBackground: View {
     @EnvironmentObject private var wash: ArtWash
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.performanceProfile) private var performance
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -141,18 +142,26 @@ struct WashBackground: View {
                         .id(item.id)
                         .transition(.opacity)
                 } else {
-                    RemoteImage(
+                    let art = RemoteImage(
                         url: ArtURL.backdrop(item, height: 360)
                             ?? ArtURL.still(item, height: 360),
                         targetSize: CGSize(width: Theme.px(640), height: Theme.px(360))
                     )
-                        // Flou statique (pas animé) — perf Apple TV / projecteur.
-                        .blur(radius: Theme.px(40), opaque: true)
-                        .overlay(Color.black.opacity(0.4))
-                        // Un calque GPU : évite de re-rasterizer le blur à chaque frame focus.
-                        .drawingGroup(opaque: true)
-                        .id(item.id)
-                        .transition(.opacity)
+                    if performance.washBlur {
+                        art
+                            // Flou statique (pas animé) — perf Apple TV / projecteur.
+                            .blur(radius: Theme.px(40), opaque: true)
+                            .overlay(Color.black.opacity(0.4))
+                            // Un calque GPU : évite de re-rasterizer le blur à chaque frame focus.
+                            .drawingGroup(opaque: true)
+                            .id(item.id)
+                            .transition(.opacity)
+                    } else {
+                        art
+                            .overlay(Color.black.opacity(0.4))
+                            .id(item.id)
+                            .transition(.opacity)
+                    }
                 }
             }
         }

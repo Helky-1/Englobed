@@ -213,6 +213,7 @@ struct ZapBanner: View {
 
     @ObservedObject private var phases = ZapPhaseModel.shared
     @ObservedObject private var epg = IPTVEPGSignal.shared
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         let _ = epg.revision
@@ -235,42 +236,37 @@ struct ZapBanner: View {
         .task(id: channelId) {
             let neighbors = IPTVStore.shared.peekNeighbors(from: channelId)
             let ids = [neighbors.previous?.id, neighbors.next?.id].compactMap { $0 }
-            ImageMemoryCache.prefetch(
+            await ImageMemoryCache.prefetch(
                 IPTVStore.shared.logoURLs(for: ids),
-                maxPixelSize: 160
+                maxPixelSize: ImageMemoryCache.maxPixelSize(
+                    for: ZapBannerMetrics.neighborLogo,
+                    scale: displayScale
+                )
             )
         }
     }
 }
 
+/// Métriques bandeau — tailles CSS via `Theme.px` (rendu inchangé : anciens points ÷ scale).
 private enum ZapBannerMetrics {
-    static let marginH: CGFloat = 64
-    static let marginBottom: CGFloat = 56
-    static let bannerRadius: CGFloat = 32
-    static let padV: CGFloat = 36
-    static let padH: CGFloat = 48
-    static let columnGap: CGFloat = 44
-    static let numberWidth: CGFloat = 150
-    static let logo = CGSize(width: 208, height: 117)
-    static let logoRadius: CGFloat = 20
-    static let neighborWidth: CGFloat = 560
-    static let neighborLogo = CGSize(width: 76, height: 44)
-    static let neighborBottom: CGFloat = 400
-    static let neighborRadius: CGFloat = 20
-    static let trackHeight: CGFloat = 10
-    static let remainingWidth: CGFloat = 210
+    static let marginH = Theme.px(64 / Theme.scale)
+    static let marginBottom = Theme.px(56 / Theme.scale)
+    static let bannerRadius = Theme.px(32 / Theme.scale)
+    static let padV = Theme.px(36 / Theme.scale)
+    static let padH = Theme.px(48 / Theme.scale)
+    static let columnGap = Theme.px(44 / Theme.scale)
+    static let numberWidth = Theme.px(150 / Theme.scale)
+    static let logo = CGSize(width: Theme.px(208 / Theme.scale), height: Theme.px(117 / Theme.scale))
+    static let logoRadius = Theme.px(20 / Theme.scale)
+    static let neighborWidth = Theme.px(560 / Theme.scale)
+    static let neighborLogo = CGSize(width: Theme.px(76 / Theme.scale), height: Theme.px(44 / Theme.scale))
+    static let neighborBottom = Theme.px(400 / Theme.scale)
+    static let neighborRadius = Theme.px(20 / Theme.scale)
+    static let trackHeight = Theme.px(10 / Theme.scale)
+    static let remainingWidth = Theme.px(210 / Theme.scale)
 
-    static func font(_ size: CGFloat, _ weight: Theme.Weight = .regular) -> Font {
-        let name: String
-        switch weight {
-        case .regular: name = "Inter-Regular"
-        case .medium: name = "Inter-Medium"
-        case .semibold: name = "Inter-SemiBold"
-        case .bold: name = "Inter-Bold"
-        case .extrabold: name = "Inter-ExtraBold"
-        }
-        return .custom(name, fixedSize: size)
-    }
+    /// Anciennes tailles en points → CSS pour `Theme.font` (× 1,5 = même rendu).
+    static func css(_ pointSize: CGFloat) -> CGFloat { pointSize / Theme.scale }
 }
 
 private struct ZapBannerLayout: View {
@@ -345,11 +341,11 @@ private struct ZapBannerLayout: View {
     private var numberColumn: some View {
         VStack(spacing: 0) {
             Text(L("CH"))
-                .font(ZapBannerMetrics.font(24, .bold))
+                .font(Theme.font(ZapBannerMetrics.css(24), .bold))
                 .tracking(2.4)
                 .foregroundStyle(Theme.brand500)
             Text(content.number ?? "")
-                .font(ZapBannerMetrics.font(112, .extrabold))
+                .font(Theme.font(ZapBannerMetrics.css(112), .extrabold))
                 .foregroundStyle(.white)
                 .minimumScaleFactor(0.35)
                 .lineLimit(1)
@@ -362,12 +358,12 @@ private struct ZapBannerLayout: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 12) {
                 Text(content.name)
-                    .font(ZapBannerMetrics.font(30, .semibold))
+                    .font(Theme.font(ZapBannerMetrics.css(30), .semibold))
                     .foregroundStyle(Theme.gray200)
                     .lineLimit(1)
                 ForEach(content.badges, id: \.self) { badge in
                     Text(badge)
-                        .font(ZapBannerMetrics.font(24, .semibold))
+                        .font(Theme.font(ZapBannerMetrics.css(24), .semibold))
                         .foregroundStyle(.white)
                         .lineLimit(1)
                         .padding(.horizontal, 12)
@@ -377,7 +373,7 @@ private struct ZapBannerLayout: View {
             }
             if content.hasGuide, let title = content.nowTitle {
                 Text(title)
-                    .font(ZapBannerMetrics.font(56, .bold))
+                    .font(Theme.font(ZapBannerMetrics.css(56), .bold))
                     .foregroundStyle(.white)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
@@ -390,7 +386,7 @@ private struct ZapBannerLayout: View {
                 }
             } else {
                 Text(L("Guide indisponible"))
-                    .font(ZapBannerMetrics.font(56))
+                    .font(Theme.font(ZapBannerMetrics.css(56)))
                     .italic()
                     .foregroundStyle(Theme.gray300)
                     .lineLimit(2)
@@ -405,19 +401,20 @@ private struct ZapBannerLayout: View {
         let remaining = ZapBannerFormat.remainingMinutes(end: end, now: now)
         return HStack(spacing: 14) {
             Text(ZapBannerFormat.clock(start))
-                .font(ZapBannerMetrics.font(26))
+                .font(Theme.font(ZapBannerMetrics.css(26)))
                 .foregroundStyle(Theme.gray300)
                 .monospacedDigit()
             ZapTrack(fraction: fraction)
             Text(ZapBannerFormat.clock(end))
-                .font(ZapBannerMetrics.font(26))
+                .font(Theme.font(ZapBannerMetrics.css(26)))
                 .foregroundStyle(Theme.gray300)
                 .monospacedDigit()
             Text(L("Reste %ld min", remaining))
-                .font(ZapBannerMetrics.font(26, .bold))
+                .font(Theme.font(ZapBannerMetrics.css(26), .bold))
                 .foregroundStyle(.white)
                 .monospacedDigit()
                 .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .frame(width: ZapBannerMetrics.remainingWidth, alignment: .trailing)
         }
     }
@@ -425,13 +422,14 @@ private struct ZapBannerLayout: View {
     private func nextLine(title: String, start: Date?) -> some View {
         HStack(spacing: 14) {
             Text(L("À SUIVRE"))
-                .font(ZapBannerMetrics.font(24, .bold))
+                .font(Theme.font(ZapBannerMetrics.css(24), .bold))
                 .tracking(2.4)
                 .foregroundStyle(Theme.brand500)
             Text(nextDetail(title: title, start: start))
-                .font(ZapBannerMetrics.font(30))
+                .font(Theme.font(ZapBannerMetrics.css(30)))
                 .foregroundStyle(Theme.gray200)
                 .lineLimit(1)
+                .minimumScaleFactor(0.75)
         }
     }
 
@@ -502,7 +500,7 @@ private struct ZapStatusPill: View {
                 .fill(Theme.brand500)
                 .frame(width: 14, height: 14)
             Text(title)
-                .font(ZapBannerMetrics.font(28, .semibold))
+                .font(Theme.font(ZapBannerMetrics.css(28), .semibold))
                 .foregroundStyle(Theme.brand500)
                 .lineLimit(1)
         }
@@ -521,12 +519,12 @@ private struct ZapNeighborCard: View {
     var body: some View {
         HStack(spacing: 16) {
             Text(upcoming ? "▼" : "▲")
-                .font(ZapBannerMetrics.font(28, .semibold))
+                .font(Theme.font(ZapBannerMetrics.css(28), .semibold))
                 .foregroundStyle(Theme.gray300)
                 .frame(width: 32)
             if let number = neighbor.number {
                 Text(number)
-                    .font(ZapBannerMetrics.font(30, .bold))
+                    .font(Theme.font(ZapBannerMetrics.css(30), .bold))
                     .foregroundStyle(Theme.gray300)
                     .monospacedDigit()
                     .lineLimit(1)
@@ -538,14 +536,16 @@ private struct ZapNeighborCard: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(neighbor.name)
-                    .font(ZapBannerMetrics.font(26, .semibold))
+                    .font(Theme.font(ZapBannerMetrics.css(26), .semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 if let program = neighbor.program, !program.isEmpty {
                     Text(program)
-                        .font(ZapBannerMetrics.font(24))
+                        .font(Theme.font(ZapBannerMetrics.css(24)))
                         .foregroundStyle(Theme.gray300)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
             }
             Spacer(minLength: 0)
@@ -557,6 +557,128 @@ private struct ZapNeighborCard: View {
             RoundedRectangle(cornerRadius: ZapBannerMetrics.neighborRadius, style: .continuous)
                 .fill(Theme.background.opacity(0.88))
         )
+    }
+}
+
+struct LivePlaybackSnapshot: Equatable {
+    var number: String?
+    var name: String
+    var logo: Item
+    var nowTitle: String?
+    var nowStart: Date?
+    var nowEnd: Date?
+    var nextTitle: String?
+    var nextStart: Date?
+
+    var hasGuide: Bool {
+        guard let nowTitle, !nowTitle.isEmpty, nowStart != nil, nowEnd != nil else { return false }
+        return true
+    }
+
+    @MainActor
+    static func live(channelId: String, itemChannelNumber: String?, now: Date) -> LivePlaybackSnapshot {
+        let store = IPTVStore.shared
+        let channel = store.channel(id: channelId)
+        let pair = store.nowAndNext(for: channelId, at: now)
+        let preferred = itemChannelNumber?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let number = (preferred?.isEmpty == false ? preferred : nil)
+            ?? store.catalogChannelNumber(for: channelId).map(String.init)
+        let name = channel?.name ?? ""
+        var logo = channel?.asItem(now: pair.now) ?? Item(id: channelId, name: name, type: "TvChannel")
+        logo.channelNumber = number
+        return LivePlaybackSnapshot(
+            number: number,
+            name: name,
+            logo: logo,
+            nowTitle: pair.now?.title,
+            nowStart: pair.now?.start,
+            nowEnd: pair.now?.end,
+            nextTitle: pair.next?.title,
+            nextStart: pair.next?.start
+        )
+    }
+}
+
+/// Barre inférieure du direct IPTV. Pas d’observation du catalogue : signal EPG + `nowAndNext` O(1).
+struct LivePlaybackBar: View {
+    let channelId: String
+    var itemChannelNumber: String? = nil
+    var previewSnapshot: LivePlaybackSnapshot? = nil
+
+    @ObservedObject private var epg = IPTVEPGSignal.shared
+
+    var body: some View {
+        let _ = epg.revision
+        if let previewSnapshot {
+            LivePlaybackBarLayout(snapshot: previewSnapshot, now: Date())
+        } else {
+            TimelineView(.periodic(from: .now, by: 15)) { timeline in
+                LivePlaybackBarLayout(
+                    snapshot: LivePlaybackSnapshot.live(
+                        channelId: channelId,
+                        itemChannelNumber: itemChannelNumber,
+                        now: timeline.date
+                    ),
+                    now: timeline.date
+                )
+            }
+        }
+    }
+}
+
+private struct LivePlaybackBarLayout: View {
+    let snapshot: LivePlaybackSnapshot
+    let now: Date
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.px(6)) {
+            HStack(spacing: Theme.px(12)) {
+                HStack(spacing: Theme.px(6)) {
+                    Image(systemName: "antenna.radiowaves.left.and.right")
+                    Text(L("EN DIRECT"))
+                }
+                .font(Theme.font(Theme.sm, .bold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, Theme.px(10))
+                .padding(.vertical, Theme.px(4))
+                .background(Capsule().fill(Color.red.opacity(0.9)))
+                .accessibilityLabel(Text(L("EN DIRECT")))
+                ChannelLogo(channel: snapshot.logo, targetSize: CGSize(width: 56, height: 32))
+                if let number = snapshot.number, !number.isEmpty {
+                    Text(number)
+                        .font(Theme.font(Theme.sm, .semibold))
+                        .lineLimit(1)
+                }
+                Text(snapshot.name)
+                    .font(Theme.font(Theme.sm, .medium))
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            if snapshot.hasGuide, let title = snapshot.nowTitle, let start = snapshot.nowStart, let end = snapshot.nowEnd {
+                Text(title)
+                    .font(Theme.font(Theme.xl, .semibold))
+                    .lineLimit(1)
+                let fraction = ZapBannerFormat.fraction(start: start, end: end, now: now)
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.25))
+                    Capsule().fill(Theme.brand500)
+                        .scaleEffect(x: CGFloat(min(max(fraction, 0), 1)), y: 1, anchor: .leading)
+                }
+                .frame(height: 6)
+                .frame(maxWidth: .infinity)
+                .accessibilityLabel(Text(L("Reste %ld min", ZapBannerFormat.remainingMinutes(end: end, now: now))))
+                Text(L("Reste %ld min", ZapBannerFormat.remainingMinutes(end: end, now: now)))
+                    .font(Theme.font(Theme.sm))
+                    .foregroundStyle(Theme.gray300)
+                if let nextTitle = snapshot.nextTitle, !nextTitle.isEmpty, let nextStart = snapshot.nextStart {
+                    Text(L("À SUIVRE %@ · %@", ZapBannerFormat.clock(nextStart), nextTitle))
+                        .font(Theme.font(Theme.sm))
+                        .foregroundStyle(Theme.gray300)
+                        .lineLimit(1)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -652,6 +774,42 @@ private enum ZapBannerPreviewData {
         phase: .idle,
         now: ZapBannerPreviewData.now
     )
+    .background(Color.black)
+}
+
+#Preview("Barre live avec EPG") {
+    LivePlaybackBar(
+        channelId: "preview",
+        previewSnapshot: LivePlaybackSnapshot(
+            number: "12",
+            name: "Info Plus",
+            logo: ZapBannerPreviewData.item("12", "Info Plus"),
+            nowTitle: "Le journal de 20 heures",
+            nowStart: ZapBannerPreviewData.now.addingTimeInterval(-20 * 60),
+            nowEnd: ZapBannerPreviewData.now.addingTimeInterval(25 * 60),
+            nextTitle: "Météo",
+            nextStart: ZapBannerPreviewData.now.addingTimeInterval(25 * 60)
+        )
+    )
+    .padding()
+    .background(Color.black)
+}
+
+#Preview("Barre live sans EPG") {
+    LivePlaybackBar(
+        channelId: "preview",
+        previewSnapshot: LivePlaybackSnapshot(
+            number: "4",
+            name: "TF1",
+            logo: ZapBannerPreviewData.item("4", "TF1"),
+            nowTitle: nil,
+            nowStart: nil,
+            nowEnd: nil,
+            nextTitle: nil,
+            nextStart: nil
+        )
+    )
+    .padding()
     .background(Color.black)
 }
 #endif

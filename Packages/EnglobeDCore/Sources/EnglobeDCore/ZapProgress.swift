@@ -6,6 +6,8 @@ public enum ZapPhase: Equatable, Sendable {
     case releasing(secondsLeft: Int)
     case connecting
     case buffering
+    /// Reprise après coupure live (tentative courante / plafond).
+    case reconnecting(attempt: Int, total: Int)
 }
 
 /// Progression EPG du programme en cours — pure, sans horloge UI.
@@ -39,6 +41,8 @@ public enum ZapPhaseLabel: Sendable {
             return "Connexion…"
         case .buffering:
             return "Mise en mémoire tampon…"
+        case .reconnecting:
+            return "Reconnexion…"
         }
     }
 }

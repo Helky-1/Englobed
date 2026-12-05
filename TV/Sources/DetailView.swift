@@ -144,7 +144,7 @@ struct DetailView: View {
                     HStack(spacing: Theme.px(6)) {
                         ForEach(genres.prefix(6), id: \.self) { genre in
                             Text(DisplayGenre.label(genre))
-                                .font(Theme.font(13, .semibold))
+                                .font(Theme.font(Theme.xs, .semibold))
                                 .padding(.horizontal, Theme.px(10))
                                 .padding(.vertical, Theme.px(3))
                                 .background(Capsule().fill(.white.opacity(0.1)))
@@ -216,7 +216,8 @@ struct DetailView: View {
                     } label: {
                         Image(systemName: "arrow.counterclockwise")
                     }
-                    .buttonStyle(CircleIconStyle())
+                    .buttonStyle(CircleIconStyle(caption: L("Restart")))
+                    .accessibilityLabel(L("Restart"))
                 }
             }
             if shown.remoteTrailers?.contains(where: { $0.url != nil }) == true {
@@ -225,7 +226,8 @@ struct DetailView: View {
                 } label: {
                     if findingTrailer { ProgressView() } else { Image(systemName: "film") }
                 }
-                .buttonStyle(CircleIconStyle())
+                .buttonStyle(CircleIconStyle(caption: L("Trailer")))
+                .accessibilityLabel(L("Trailer"))
                 .disabled(findingTrailer)
             }
             Button {
@@ -233,14 +235,22 @@ struct DetailView: View {
             } label: {
                 Image(systemName: "checkmark")
             }
-            .buttonStyle(CircleIconStyle(active: shown.userData?.played == true))
+            .buttonStyle(CircleIconStyle(
+                active: shown.userData?.played == true,
+                caption: L("Watched")
+            ))
+            .accessibilityLabel(L("Watched"))
             .iconBounce(trigger: shown.userData?.played == true)
             Button {
                 Task { await setFavourite(!(shown.userData?.isFavorite ?? false)) }
             } label: {
                 Image(systemName: shown.userData?.isFavorite == true ? "heart.fill" : "heart")
             }
-            .buttonStyle(CircleIconStyle(active: shown.userData?.isFavorite == true))
+            .buttonStyle(CircleIconStyle(
+                active: shown.userData?.isFavorite == true,
+                caption: L("Favorite")
+            ))
+            .accessibilityLabel(L("Favorite"))
             .iconBounce(trigger: shown.userData?.isFavorite == true)
         }
         .focusSection()
@@ -930,8 +940,9 @@ struct EpisodeCard: View {
             .itemMenu(episode, onPage: true)
             VStack(alignment: .leading, spacing: Theme.px(3)) {
                 Text([episode.indexNumber.map { "\($0)." }, episode.name].compactMap { $0 }.joined(separator: " "))
-                    .font(Theme.font(15, .semibold))
+                    .font(Theme.font(Theme.sm, .semibold))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                     .blur(radius: hidden ? Theme.px(5) : 0)
                     .animation(Motion.ease(Motion.base), value: hidden)
                 HStack(spacing: Theme.px(8)) {
@@ -951,11 +962,14 @@ struct EpisodeCard: View {
                 }
                 .font(Theme.font(Theme.xs))
                 .foregroundStyle(Theme.gray400)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
                 if let overview = episode.overview, !overview.isEmpty {
                     Text(overview)
-                        .font(Theme.font(13))
+                        .font(Theme.font(Theme.xs))
                         .foregroundStyle(Theme.gray400)
                         .lineLimit(3)
+                        .minimumScaleFactor(0.9)
                         .blur(radius: hidden ? Theme.px(5) : 0)
                         .animation(Motion.ease(Motion.base), value: hidden)
                 }
@@ -963,6 +977,7 @@ struct EpisodeCard: View {
             .padding(.horizontal, Theme.px(2))
             .frame(width: WideCard.size.width, alignment: .leading)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -988,16 +1003,19 @@ struct PersonCard: View {
             Text(person.name ?? "")
                 .font(Theme.font(Theme.xs, .medium))
                 .lineLimit(2)
+                .minimumScaleFactor(0.85)
                 .multilineTextAlignment(.center)
             if let role = person.role, !role.isEmpty {
                 Text(role)
                     .font(Theme.font(Theme.xs))
                     .foregroundStyle(Theme.gray400)
                     .lineLimit(2)
+                    .minimumScaleFactor(0.85)
                     .multilineTextAlignment(.center)
             }
         }
-        .frame(width: Theme.px(112))
+        .frame(width: Theme.px(120))
+        .accessibilityElement(children: .combine)
     }
 
     private var initials: String {

@@ -1,4 +1,5 @@
 import AetherEngineFeatures
+import EnglobeDCore
 import SwiftUI
 
 // Préférences locales EnglobeD (Stremio / IPTV / Twitch), UserDefaults.
@@ -148,7 +149,10 @@ final class Preferences: ObservableObject {
     /// The TV's navigation: `rail`, the docked rail down the side, or `top`, tabs across the top,
     /// as the web app's TV navigation setting offers (kept on this Apple TV).
     @Published var tvNavigation: String = UserDefaults.standard.string(forKey: "interface.tvNavigation") ?? "rail" {
-        didSet { UserDefaults.standard.set(tvNavigation, forKey: "interface.tvNavigation") }
+        didSet {
+            UserDefaults.standard.set(tvNavigation, forKey: "interface.tvNavigation")
+            Theme.refreshNavigationInsets()
+        }
     }
 
     /// Live TV: whether a channel switches the TV to its frame rate, and to its dynamic range, as
@@ -294,6 +298,24 @@ final class Preferences: ObservableObject {
     /// Where the app opens, as the web app's start page setting: kept on this Apple TV.
     @Published var startPage: String = UserDefaults.standard.string(forKey: "app.startPage") ?? "home" {
         didSet { UserDefaults.standard.set(startPage, forKey: "app.startPage") }
+    }
+
+    /// Profil de coût UI. Seul endroit qui le construit.
+    /// `thermalSerious` reprend `Motion.thermalRestricted` (sérieux ou critique).
+    func performanceProfile(reduceMotion: Bool) -> PerformanceProfile {
+        PerformanceProfile.make(
+            light: flag("interface.lightMode", false),
+            thermalSerious: Self.thermalIsSerious,
+            reduceMotion: reduceMotion
+        )
+    }
+
+    /// Même seuil que `Motion.thermalRestricted` : sérieux et critique.
+    static var thermalIsSerious: Bool {
+        switch ProcessInfo.processInfo.thermalState {
+        case .serious, .critical: return true
+        default: return false
+        }
     }
 
     /// `auto` follows the Apple TV; `12` or `24` as chosen. Synced, as the web app's `timeFormat`.

@@ -15,10 +15,12 @@ enum RecentChannels {
     }
 }
 
-/// Prefetch EPG hors `@State` de la page — `busy` seul est publié (bandeau), pas chaque slice viewport.
+/// Prefetch EPG hors `@State` de la page — `busy` + couverture viewport (bandeau), pas chaque slice.
 @MainActor
 final class LiveEPGPrefetchController: ObservableObject {
     @Published private(set) var busy = false
+    @Published private(set) var coveredCount = 0
+    @Published private(set) var targetCount = 0
 
     private var pending: (ids: [String], limit: Int)?
     private var running = false
@@ -28,6 +30,8 @@ final class LiveEPGPrefetchController: ObservableObject {
         guard !ids.isEmpty else { return }
         let key = "\(ids.first ?? "")|\(ids.last ?? "")|\(ids.count)|\(limit)"
         pending = (ids, limit)
+        targetCount = ids.count
+        coveredCount = ids.count - IPTVStore.shared.missingEPGIds(in: ids, minProgrammes: limit).count
         if key == lastKey, running || busy { return }
         lastKey = key
         guard !running else { return }
@@ -43,7 +47,10 @@ final class LiveEPGPrefetchController: ObservableObject {
         }
         while let next = pending {
             pending = nil
+            targetCount = next.ids.count
             await IPTVStore.shared.prefetchEPG(for: next.ids, limit: next.limit)
+            coveredCount = next.ids.count
+                - IPTVStore.shared.missingEPGIds(in: next.ids, minProgrammes: next.limit).count
         }
     }
 }
@@ -70,7 +77,7 @@ private final class GuideViewportTracker {
     }
 }
 
-/// Logo de chaîne (URL absolue), sinon numéro ou initiales.
+/// Logo de chaîne (URL absolue), sinon tuile teintée + initiales (cadre fixe).
 struct ChannelLogo: View {
     let channel: Item
     /// Taille d’affichage pour downsample ImageIO (évite bitmaps plein écran en grille).
@@ -78,21 +85,20 @@ struct ChannelLogo: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous).fill(Theme.gray800)
+            fallbackTile
             if let url = logoURL {
                 CachedImage(url: url, targetSize: targetSize) { phase in
                     switch phase {
                     case .success(let image):
                         image.resizable().scaledToFit().padding(Theme.px(6))
                     case .failure, .empty:
-                        // Fallback pendant le chargement — évite une tuile vide jusqu’au remount.
-                        fallback
+                        Color.clear
                     }
                 }
-            } else {
-                fallback
             }
         }
+        .frame(width: targetSize.width, height: targetSize.height)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous))
     }
 
     private var logoURL: URL? {
@@ -100,10 +106,18 @@ struct ChannelLogo: View {
             ?? IPTVLogoURL.resolve(channel.tag("Primary"))
     }
 
-    private var fallback: some View {
-        Text(channel.channelNumber ?? String((channel.name ?? "?").prefix(2)))
-            .font(Theme.font(Theme.base, .semibold))
-            .foregroundStyle(Theme.gray300)
+    private var fallbackTile: some View {
+        let name = channel.name ?? ""
+        let hue = ChannelLogoTint.hue(forName: name)
+        let initials = channel.channelNumber
+            ?? String(name.split(separator: " ").prefix(2).compactMap(\.first)).uppercased()
+        return ZStack {
+            RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous)
+                .fill(Color(hue: hue, saturation: 0.42, brightness: 0.28))
+            Text(initials.isEmpty ? "?" : String(initials.prefix(3)))
+                .font(Theme.font(Theme.base, .semibold))
+                .foregroundStyle(Theme.gray200)
+        }
     }
 }
 
@@ -115,6 +129,7 @@ struct LiveTVView: View {
     @StateObject private var epgPrefetch = LiveEPGPrefetchController()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.isShellPlaceActive) private var isActive
+    @Environment(\.displayScale) private var displayScale
 
     @State private var group = UserDefaults.standard.string(forKey: ShellStateRestore.iptvCategoryKey)
         ?? IPTVCatalogService.allCategoryId
@@ -129,6 +144,9 @@ struct LiveTVView: View {
     /// Scope page ; focus chaînes / rail vivent dans leurs enfants (B2).
     @Namespace private var liveScope
     @State private var lastPlayAt: TimeInterval?
+    /// Logos hors écran. Annulé quand Live TV n’est plus l’onglet visible.
+    @State private var logoPrefetchTask: Task<Void, Never>?
+    @State private var pairingIPTV = false
 
     private static let guideHourOptions = [6, 12, 24]
 
@@ -219,21 +237,36 @@ struct LiveTVView: View {
         .onChange(of: guideDayOffset) { _, _ in
             Task { await seedEPGPrefetch(onlyIfUnderCovered: true) }
         }
+        .onChange(of: isActive) { _, active in
+            if !active { cancelLogoPrefetch() }
+        }
+        .onDisappear { cancelLogoPrefetch() }
         .refreshable {
             await refreshCatalogAndEPG()
+        }
+        .fullScreenCover(isPresented: $pairingIPTV) {
+            ZStack {
+                Color.black.opacity(0.7).ignoresSafeArea()
+                IPTVPairingPanel(editingProviderId: nil) {
+                    IPTVStore.shared.providersChanged()
+                    pairingIPTV = false
+                }
+                .background(
+                    RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
+                        .fill(Color(white: 17 / 255))
+                )
+            }
+            .onExitCommand { pairingIPTV = false }
+            .presentationBackground(.clear)
         }
     }
 
     @ViewBuilder
     private var iptvContent: some View {
         if !iptv.configured {
-            Text(L("L’IPTV (Xtream / M3U) : ajoutez un fournisseur dans Réglages → Compte."))
-                .font(Theme.font(Theme.base))
-                .foregroundStyle(Theme.gray400)
-                .frame(maxWidth: Theme.px(560), alignment: .leading)
+            LiveTVEmptyProviderCard(onAdd: { pairingIPTV = true })
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .pagePadding()
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .focusable()
         } else {
             // Sidebar + panneau : rail focusScope propre ; guide/grille Equatable (↑↓ rail ≠ rebuild).
             HStack(alignment: .top, spacing: 0) {
@@ -264,8 +297,14 @@ struct LiveTVView: View {
             .padding(.leading, Theme.px(12))
             .padding(.trailing, pageMargin)
 
-            LiveTVLoadBanner(
+            LiveTVStatusHeader(
+                channelCount: channelIds.isEmpty ? iptv.channelCount : channelIds.count,
+                allChannelsCount: iptv.channelCount,
                 progress: iptv.loadProgress,
+                prefetchBusy: epgPrefetch.busy,
+                guideCovered: epgPrefetch.coveredCount,
+                guideTotal: epgPrefetch.targetCount,
+                catalogRefreshing: iptv.loading && !channelIds.isEmpty,
                 hasProviderErrors: !iptv.providerErrors.isEmpty && !channelIds.isEmpty
             )
             .padding(.leading, Theme.px(12))
@@ -276,8 +315,10 @@ struct LiveTVView: View {
                     channelIds: channelIds,
                     indexById: channelIndexById,
                     window: guideWindow,
+                    prefetchBusy: epgPrefetch.busy,
                     playId: play(id:),
-                    onViewport: handleGuideViewport
+                    onViewport: handleGuideViewport,
+                    onRetryGuide: { Task { await iptv.refreshEPG(force: true) } }
                 )
                 .equatable()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -289,6 +330,7 @@ struct LiveTVView: View {
                     errorMessage: iptv.error,
                     indexById: channelIndexById,
                     preferredChannelId: preferredChannelId,
+                    prefetchBusy: epgPrefetch.busy,
                     onPlay: play(id:),
                     onTileAppear: { index in
                         requestEPGPrefetch(
@@ -297,9 +339,15 @@ struct LiveTVView: View {
                             behind: 8,
                             limit: 2
                         )
-                        prefetchLogos(around: index, ahead: 32, behind: 8)
+                        prefetchLogos(
+                            around: index,
+                            ahead: 32,
+                            behind: 8,
+                            targetSize: CGSize(width: Theme.px(200), height: Theme.px(64))
+                        )
                     },
-                    onRetry: { Task { await refreshCatalogAndEPG() } }
+                    onRetry: { Task { await refreshCatalogAndEPG() } },
+                    onRetryGuide: { Task { await iptv.refreshEPG(force: true) } }
                 )
                 .equatable()
             }
@@ -360,20 +408,42 @@ struct LiveTVView: View {
         guard !ids.isEmpty else { return }
         let limit = guide ? IPTVCatalogService.maxProgrammesPerChannel : 2
         let slice = Array(ids.prefix(guide ? 28 : 48))
-        ImageMemoryCache.prefetch(iptv.logoURLs(for: slice))
+        let logoSide = guide
+            ? CGSize(width: Theme.px(72), height: Theme.px(40))
+            : CGSize(width: Theme.px(200), height: Theme.px(64))
+        scheduleLogoPrefetch(iptv.logoURLs(for: slice), targetSize: logoSide)
         if onlyIfUnderCovered, iptv.hasEPGCoverage(for: slice, minProgrammes: limit) {
             return
         }
         epgPrefetch.request(ids: slice, limit: limit)
     }
 
-    private func prefetchLogos(around index: Int, ahead: Int, behind: Int) {
+    private func prefetchLogos(around index: Int, ahead: Int, behind: Int, targetSize: CGSize) {
         let ids = channelIds
         guard !ids.isEmpty else { return }
         let lo = max(0, index - behind)
         let hi = min(ids.count, index + ahead)
         guard lo < hi else { return }
-        ImageMemoryCache.prefetch(iptv.logoURLs(for: Array(ids[lo..<hi])))
+        scheduleLogoPrefetch(iptv.logoURLs(for: Array(ids[lo..<hi])), targetSize: targetSize)
+    }
+
+    private func scheduleLogoPrefetch(_ urls: [URL], targetSize: CGSize) {
+        guard isActive else { return }
+        logoPrefetchTask?.cancel()
+        let pixels = ImageMemoryCache.maxPixelSize(for: targetSize, scale: displayScale)
+        let task = Task {
+            await ImageMemoryCache.prefetch(urls, maxPixelSize: pixels)
+        }
+        logoPrefetchTask = task
+        if !isActive {
+            task.cancel()
+            logoPrefetchTask = nil
+        }
+    }
+
+    private func cancelLogoPrefetch() {
+        logoPrefetchTask?.cancel()
+        logoPrefetchTask = nil
     }
 
     private func handleGuideViewport(first: Int, last: Int, direction: Int) {
@@ -386,7 +456,12 @@ struct LiveTVView: View {
             behind: behind,
             limit: IPTVCatalogService.maxProgrammesPerChannel
         )
-        prefetchLogos(around: first, ahead: ahead, behind: behind)
+        prefetchLogos(
+            around: first,
+            ahead: ahead,
+            behind: behind,
+            targetSize: CGSize(width: Theme.px(72), height: Theme.px(40))
+        )
     }
 
     private func requestEPGPrefetch(
@@ -562,32 +637,90 @@ private struct LiveTVControlsBar: View {
     }
 }
 
-/// Bandeau chargement / erreurs fournisseurs — isolé du body Live TV.
-private struct LiveTVLoadBanner: View {
+/// En-tête statut catalogue / guide — pas de spinner plein écran si le disque est déjà affiché.
+private struct LiveTVStatusHeader: View {
+    let channelCount: Int
+    let allChannelsCount: Int
     let progress: IPTVLoadProgress?
+    let prefetchBusy: Bool
+    let guideCovered: Int
+    let guideTotal: Int
+    let catalogRefreshing: Bool
     let hasProviderErrors: Bool
 
     var body: some View {
-        if let progress, progress.total > 0 {
+        VStack(alignment: .leading, spacing: Theme.px(8)) {
             HStack(spacing: Theme.px(12)) {
-                ProgressView()
-                Text(
-                    L(
-                        "Chargement IPTV %ld/%ld%@",
-                        progress.finished,
-                        progress.total,
-                        progress.currentName.map { " · \($0)" } ?? ""
-                    )
-                )
-                .font(Theme.font(Theme.sm))
-                .foregroundStyle(Theme.gray400)
+                Text(statusLine)
+                    .font(Theme.font(Theme.sm))
+                    .foregroundStyle(Theme.gray300)
+                    .lineLimit(1)
+                if catalogRefreshing {
+                    Text(L("Mise à jour…"))
+                        .font(Theme.font(Theme.xs, .semibold))
+                        .foregroundStyle(Theme.gray200)
+                        .padding(.horizontal, Theme.px(10))
+                        .padding(.vertical, Theme.px(4))
+                        .background(Capsule().fill(Color.white.opacity(0.12)))
+                }
                 Spacer(minLength: 0)
             }
-        } else if hasProviderErrors {
-            Text(L("Certains fournisseurs IPTV ont échoué ; le reste du catalogue est disponible."))
-                .font(Theme.font(Theme.sm))
-                .foregroundStyle(Theme.gray400)
+            if hasProviderErrors {
+                Text(L("Certains fournisseurs IPTV ont échoué ; le reste du catalogue est disponible."))
+                    .font(Theme.font(Theme.sm))
+                    .foregroundStyle(Theme.gray400)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var statusLine: String {
+        let count = max(channelCount, allChannelsCount)
+        var parts: [String] = [L("%ld chaînes", count)]
+        if let progress, progress.total > 0, !catalogRefreshing {
+            parts.append(L("Chargement IPTV %ld/%ld", progress.finished, progress.total))
+        }
+        if prefetchBusy, guideTotal > 0 {
+            parts.append(L("guide en cours (%ld/%ld)", guideCovered, guideTotal))
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// Carte centrée quand aucun fournisseur IPTV n’est configuré.
+private struct LiveTVEmptyProviderCard: View {
+    let onAdd: () -> Void
+    @Namespace private var scope
+    @FocusState private var addFocused: Bool
+
+    var body: some View {
+        VStack(spacing: Theme.px(20)) {
+            Image(systemName: "tv.badge.plus")
+                .font(.system(size: Theme.px(48), weight: .medium))
+                .foregroundStyle(Theme.gray300)
+            Text(L("Ajoutez votre fournisseur IPTV"))
+                .font(Theme.font(Theme.xl, .semibold))
+                .multilineTextAlignment(.center)
+            Text(L("Scannez un QR depuis Réglages → IPTV pour connecter Xtream ou une playlist M3U. Les chaînes apparaîtront ici."))
+                .font(Theme.font(Theme.base))
+                .foregroundStyle(Theme.gray400)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: Theme.px(520))
+            Button(L("Ajouter un fournisseur"), action: onAdd)
+                .buttonStyle(PrimaryPillStyle())
+                .focused($addFocused)
+                .prefersDefaultFocus(true, in: scope)
+        }
+        .padding(Theme.px(40))
+        .frame(maxWidth: Theme.px(640))
+        .background(
+            RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
+                .fill(Theme.gray900.opacity(0.85))
+        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .focusScope(scope)
+        .onAppear { addFocused = true }
     }
 }
 
@@ -598,9 +731,11 @@ private struct LiveTVChannelGrid: View, Equatable {
     let errorMessage: String?
     let indexById: [String: Int]
     let preferredChannelId: String?
+    let prefetchBusy: Bool
     let onPlay: (String) -> Void
     let onTileAppear: (Int) -> Void
     let onRetry: () -> Void
+    let onRetryGuide: () -> Void
 
     @FocusState private var focusedChannelId: String?
     @Namespace private var gridScope
@@ -611,6 +746,7 @@ private struct LiveTVChannelGrid: View, Equatable {
             && lhs.errorMessage == rhs.errorMessage
             && lhs.preferredChannelId == rhs.preferredChannelId
             && lhs.indexById == rhs.indexById
+            && lhs.prefetchBusy == rhs.prefetchBusy
     }
 
     private var columns: [GridItem] {
@@ -646,7 +782,11 @@ private struct LiveTVChannelGrid: View, Equatable {
                     .gridCellColumns(4)
                 case .content:
                     ForEach(channelIds, id: \.self) { id in
-                        ChannelNowTile(channelId: id) {
+                        ChannelNowTile(
+                            channelId: id,
+                            prefetchBusy: prefetchBusy,
+                            onRetryGuide: onRetryGuide
+                        ) {
                             onPlay(id)
                         }
                         .focused($focusedChannelId, equals: id)
@@ -705,6 +845,8 @@ private struct ChannelGridSkeletonCell: View {
 struct ChannelNowTile: View {
     @ObservedObject private var epg = IPTVEPGSignal.shared
     let channelId: String
+    var prefetchBusy: Bool = false
+    var onRetryGuide: (() -> Void)? = nil
     let play: () -> Void
 
     private static let logoSize = CGSize(width: Theme.px(200), height: Theme.px(64))
@@ -715,9 +857,9 @@ struct ChannelNowTile: View {
         let pair = IPTVStore.shared.nowAndNext(for: channelId, at: Date())
         let item = channel?.asItem(now: pair.now)
         let badge = IPTVStore.shared.providerBadge(for: channelId)
+        let remaining = pair.now.map { ZapProgress.remainingMinutes(end: $0.end, now: Date()) }
         Button(action: play) {
             VStack(alignment: .leading, spacing: Theme.px(8)) {
-                // Racine unique — nombre de vues constant (skill ForEach / tuile).
                 ZStack(alignment: .topTrailing) {
                     ZStack {
                         if let item {
@@ -725,6 +867,7 @@ struct ChannelNowTile: View {
                         } else {
                             RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous)
                                 .fill(Theme.gray800)
+                                .frame(width: Self.logoSize.width, height: Self.logoSize.height)
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -736,9 +879,13 @@ struct ChannelNowTile: View {
                 Text(channel?.name ?? "")
                     .font(Theme.font(Theme.sm, .semibold))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                // Horloge + barre : invalidation bornée (pas de remount Button / focus).
-                ChannelNowTileEPG(channelId: channelId)
+                ChannelNowTileEPG(
+                    channelId: channelId,
+                    prefetchBusy: prefetchBusy,
+                    onRetryGuide: onRetryGuide
+                )
             }
             .padding(Theme.px(10))
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -748,34 +895,108 @@ struct ChannelNowTile: View {
             )
         }
         .buttonStyle(CardStyle(radius: Theme.px(12)))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(channelAccessibilityLabel(
+            number: item?.channelNumber,
+            name: channel?.name,
+            programme: pair.now?.title,
+            remainingMinutes: remaining
+        ))
         .accessibilityHint(pair.next.map { L("Next: %@", $0.title) } ?? "")
     }
 }
 
+private func channelAccessibilityLabel(
+    number: String?,
+    name: String?,
+    programme: String?,
+    remainingMinutes: Int?
+) -> String {
+    var parts: [String] = []
+    if let number { parts.append(L("Chaîne %@", number)) }
+    if let name, !name.isEmpty { parts.append(name) }
+    if let programme, !programme.isEmpty { parts.append(programme) }
+    if let remainingMinutes, remainingMinutes > 0 {
+        parts.append(L("reste %ld minutes", remainingMinutes))
+    }
+    return parts.joined(separator: ", ")
+}
+
 /// Programme en cours + progression — `TimelineView` isolé sous la tuile.
-/// (L’EPG bump invalide le parent `ChannelNowTile` ; pas de 2ᵉ `@ObservedObject` ici.)
 private struct ChannelNowTileEPG: View {
     let channelId: String
+    let prefetchBusy: Bool
+    var onRetryGuide: (() -> Void)? = nil
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
             let now = context.date
-            let pair = IPTVStore.shared.nowAndNext(for: channelId, at: now)
-            VStack(alignment: .leading, spacing: Theme.px(8)) {
-                Text(pair.now?.title ?? L("Live"))
+            let state = IPTVStore.shared.epgRowState(
+                for: channelId,
+                minProgrammes: 1,
+                isPrefetching: prefetchBusy,
+                now: now
+            )
+            EPGRowStatusView(state: state, nowChannelId: channelId, at: now, onRetry: onRetryGuide)
+        }
+    }
+}
+
+/// Rendu des 3 états guide (squelette / message / programme).
+struct EPGRowStatusView: View {
+    let state: EPGRowState
+    var nowChannelId: String? = nil
+    var at: Date = Date()
+    var onRetry: (() -> Void)? = nil
+
+    var body: some View {
+        switch state {
+        case .loading:
+            VStack(alignment: .leading, spacing: Theme.px(6)) {
+                RoundedRectangle(cornerRadius: Theme.px(4), style: .continuous)
+                    .fill(Theme.gray800)
+                    .frame(height: Theme.px(14))
+                RoundedRectangle(cornerRadius: Theme.px(4), style: .continuous)
+                    .fill(Theme.gray800)
+                    .frame(width: Theme.px(120), height: Theme.px(12))
+            }
+            .accessibilityLabel(L("Chargement du guide"))
+        case .unavailable(.noMatch):
+            Text(L("Pas de guide pour cette chaîne"))
+                .font(Theme.font(Theme.xs))
+                .foregroundStyle(Theme.gray400)
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        case .unavailable(.downloadFailed(let minutes)):
+            VStack(alignment: .leading, spacing: Theme.px(6)) {
+                Text(L("Guide indisponible, nouvel essai dans %ld min", minutes))
                     .font(Theme.font(Theme.xs))
-                    .foregroundStyle(Theme.gray300)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                PlaybackProgressBar(
-                    progress: airedShare(
-                        from: pair.now?.start,
-                        to: pair.now?.end,
-                        now: now
-                    ) * 100,
-                    height: Theme.px(3),
-                    capsule: true
-                )
+                    .foregroundStyle(Theme.gray400)
+                    .lineLimit(2)
+                if let onRetry {
+                    Button(L("Réessayer"), action: onRetry)
+                        .buttonStyle(SoftPillStyle())
+                }
+            }
+        case .loaded:
+            if let id = nowChannelId {
+                let pair = IPTVStore.shared.nowAndNext(for: id, at: at)
+                VStack(alignment: .leading, spacing: Theme.px(8)) {
+                    Text(pair.now?.title ?? L("Live"))
+                        .font(Theme.font(Theme.xs))
+                        .foregroundStyle(Theme.gray300)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    PlaybackProgressBar(
+                        progress: airedShare(
+                            from: pair.now?.start,
+                            to: pair.now?.end,
+                            now: at
+                        ) * 100,
+                        height: Theme.px(3),
+                        capsule: true
+                    )
+                }
             }
         }
     }
@@ -828,8 +1049,10 @@ struct GuideView: View, Equatable {
     let channelIds: [String]
     let indexById: [String: Int]
     let window: (start: Date, end: Date)
+    var prefetchBusy: Bool = false
     let playId: (String) -> Void
     let onViewport: (_ first: Int, _ last: Int, _ direction: Int) -> Void
+    var onRetryGuide: (() -> Void)? = nil
 
     @StateObject private var focusBridge = GuideFocusBridge()
     @State private var programDetail: GuideProgramSelection?
@@ -839,6 +1062,7 @@ struct GuideView: View, Equatable {
         lhs.channelIds == rhs.channelIds
             && lhs.window.start == rhs.window.start
             && lhs.window.end == rhs.window.end
+            && lhs.prefetchBusy == rhs.prefetchBusy
     }
 
     var body: some View {
@@ -851,9 +1075,11 @@ struct GuideView: View, Equatable {
                 channelIds: channelIds,
                 indexById: indexById,
                 window: window,
+                prefetchBusy: prefetchBusy,
                 playId: playId,
                 onOpenProgram: { programDetail = $0 },
                 onViewport: onViewport,
+                onRetryGuide: onRetryGuide,
                 focusBridge: focusBridge
             )
             .equatable()
@@ -1001,9 +1227,11 @@ private struct GuideChannelStack: View, Equatable {
     let channelIds: [String]
     let indexById: [String: Int]
     let window: (start: Date, end: Date)
+    let prefetchBusy: Bool
     let playId: (String) -> Void
     let onOpenProgram: (GuideProgramSelection) -> Void
     let onViewport: (_ first: Int, _ last: Int, _ direction: Int) -> Void
+    var onRetryGuide: (() -> Void)? = nil
     let focusBridge: GuideFocusBridge
 
     private let rowHeight = Theme.px(72)
@@ -1016,6 +1244,7 @@ private struct GuideChannelStack: View, Equatable {
         lhs.channelIds == rhs.channelIds
             && lhs.window.start == rhs.window.start
             && lhs.window.end == rhs.window.end
+            && lhs.prefetchBusy == rhs.prefetchBusy
     }
 
     private var windowHours: CGFloat {
@@ -1037,8 +1266,10 @@ private struct GuideChannelStack: View, Equatable {
                                 labelWidth: labelWidth,
                                 hourWidth: hourWidth,
                                 totalWidth: totalWidth,
+                                prefetchBusy: prefetchBusy,
                                 playId: playId,
                                 onOpenProgram: onOpenProgram,
+                                onRetryGuide: onRetryGuide,
                                 onFocusChannel: { focusBridge.focusChannel(id) },
                                 onFocusProgram: { entry in
                                     focusBridge.focusProgram(channelId: id, entry: entry)
@@ -1132,7 +1363,7 @@ private struct GuideTimelineHeader: View {
                     HStack(spacing: 0) {
                         ForEach(hourTicks, id: \.self) { tick in
                             Text(Self.timeLabel.string(from: tick))
-                                .font(Theme.font(13, .medium))
+                                .font(Theme.font(Theme.xs, .medium))
                                 .foregroundStyle(Theme.gray400)
                                 .frame(width: tickWidth, alignment: .leading)
                         }
@@ -1151,7 +1382,7 @@ private struct GuideTimelineHeader: View {
         let x = CGFloat(now.timeIntervalSince(window.start) / 3600) * hourWidth
         return VStack(spacing: 2) {
             Text(L("Now"))
-                .font(Theme.font(11, .semibold))
+                .font(Theme.font(Theme.xs, .semibold))
                 .foregroundStyle(Color.red)
                 .padding(.horizontal, Theme.px(4))
                 .background(Capsule().fill(Color.red.opacity(0.18)))
@@ -1193,8 +1424,10 @@ private struct GuideChannelRow: View {
     let labelWidth: CGFloat
     let hourWidth: CGFloat
     let totalWidth: CGFloat
+    var prefetchBusy: Bool = false
     let playId: (String) -> Void
     let onOpenProgram: (GuideProgramSelection) -> Void
+    var onRetryGuide: (() -> Void)? = nil
     let onFocusChannel: () -> Void
     let onFocusProgram: (IPTVEPGEntry) -> Void
 
@@ -1239,7 +1472,7 @@ private struct GuideChannelRow: View {
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Text(L("Now: %@", pair.now?.title ?? L("Live")))
-                            .font(Theme.font(11))
+                            .font(Theme.font(Theme.xs))
                             .foregroundStyle(Theme.gray400)
                             .lineLimit(1)
                     }
@@ -1257,12 +1490,19 @@ private struct GuideChannelRow: View {
     @ViewBuilder
     private func guideLane(at now: Date) -> some View {
         let programmes = programmesInWindow
+        let state = IPTVStore.shared.epgRowState(
+            for: channelId,
+            minProgrammes: 1,
+            isPrefetching: prefetchBusy,
+            now: now
+        )
         ZStack(alignment: .leading) {
             Rectangle().fill(Theme.gray900.opacity(0.35))
             if programmes.isEmpty {
-                Text(L("No guide for this channel"))
-                    .font(Theme.font(13))
-                    .foregroundStyle(Theme.gray500)
+                EPGRowStatusView(
+                    state: state == .loaded ? .unavailable(.noMatch) : state,
+                    onRetry: onRetryGuide
+                )
                     .padding(.horizontal, Theme.px(10))
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
@@ -1293,7 +1533,7 @@ private struct GuideChannelRow: View {
             )
         } label: {
             Text(entry.title)
-                .font(Theme.font(13, .medium))
+                .font(Theme.font(Theme.xs, .medium))
                 .lineLimit(2)
                 .padding(.horizontal, Theme.px(8))
                 .frame(width: width, height: rowHeight - Theme.px(8), alignment: .leading)
@@ -1304,7 +1544,7 @@ private struct GuideChannelRow: View {
                 .overlay(alignment: .topLeading) {
                     if isLive {
                         Text(L("Now"))
-                            .font(Theme.font(10, .semibold))
+                            .font(Theme.font(Theme.xs, .semibold))
                             .foregroundStyle(Theme.brand500)
                             .padding(.leading, Theme.px(8))
                             .padding(.top, Theme.px(2))
@@ -1386,7 +1626,7 @@ private struct GuideProgramDetailView: View {
                                 : L("No description for this programme.")
                         )
                             .font(Theme.font(Theme.base))
-                            .foregroundStyle(hasSynopsis ? Theme.gray200 : Theme.gray500)
+                            .foregroundStyle(hasSynopsis ? Theme.gray200 : Theme.gray400)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .frame(maxHeight: Theme.px(360))
@@ -1413,3 +1653,31 @@ private struct GuideProgramDetailView: View {
         return formatter
     }()
 }
+
+#if DEBUG
+#Preview("Guide — chargement") {
+    EPGRowStatusView(state: .loading)
+        .padding()
+        .frame(width: 400)
+        .background(Theme.background)
+}
+
+#Preview("Guide — sans guide") {
+    EPGRowStatusView(state: .unavailable(.noMatch))
+        .padding()
+        .frame(width: 400)
+        .background(Theme.background)
+}
+
+#Preview("Guide — échec") {
+    EPGRowStatusView(state: .unavailable(.downloadFailed(retryInMinutes: 5)), onRetry: {})
+        .padding()
+        .frame(width: 400)
+        .background(Theme.background)
+}
+
+#Preview("Sans fournisseur") {
+    LiveTVEmptyProviderCard(onAdd: {})
+        .background(Theme.background)
+}
+#endif

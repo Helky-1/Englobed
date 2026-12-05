@@ -1,0 +1,30 @@
+import Foundation
+import os
+
+/// Intervalles Instruments : `launch`, `catalog.load`, `catalog.apply`.
+public enum IPTVSignpost: Sendable {
+    public static let subsystem = "app.englobed.iptv"
+    public static let category = "catalog"
+
+    private static let signposter = OSSignposter(subsystem: subsystem, category: category)
+
+    public static func begin(_ name: StaticString) -> OSSignpostIntervalState {
+        signposter.beginInterval(name, id: signposter.makeSignpostID())
+    }
+
+    public static func end(_ name: StaticString, _ state: OSSignpostIntervalState) {
+        signposter.endInterval(name, state)
+    }
+
+    public static func interval<T>(_ name: StaticString, _ body: () async throws -> T) async rethrows -> T {
+        let state = begin(name)
+        defer { end(name, state) }
+        return try await body()
+    }
+
+    public static func intervalSync<T>(_ name: StaticString, _ body: () throws -> T) rethrows -> T {
+        let state = begin(name)
+        defer { end(name, state) }
+        return try body()
+    }
+}

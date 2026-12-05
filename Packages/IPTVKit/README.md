@@ -4,10 +4,18 @@ Couche **IPTV** (Xtream + M3U + XMLTV) pour EnglobeD — catalogues volumineux s
 
 ## Rôle
 
-- Chargement multi-sources : client Xtream, `PlaylistLoader` / `M3UParser` (parse async hors MainActor)
-- Snapshot catalogue indexé : `channelsById`, ids par catégorie (accès O(1))
-- EPG XMLTV à la demande, caches bornés (`maxCachedEPGChannels`, `maxProgrammesPerChannel`)
+- Chargement multi-sources : client Xtream, `PlaylistLoader` / `M3UParser`
+  - Parse M3U **en flux** (`parse(contentsOf:)`, chunks 64 KiB) → `M3UParseResult{channels, tvgURL}`
+  - `PlaylistLoader.loadPlaylist` : `URLSession.download` + parse fichier temp (pas de `String` playlist entière)
+  - `parse` / `parseAsync` (texte) conservés, délégués au parseur Data
+- Snapshot + index : `IPTVCatalogSnapshot`, `IPTVIndex.build(snapshot:)` hors MainActor  
+  (`channelsById`, `channelsByCategoryId`, `orderedIds`, `orderedIndexById`, `IPTVCatalogContentFingerprint`)
+- Catalogue **SWR** (`IPTVCatalog`) : disque frais (TTL **6 h**) sans réseau ; périmé → sert le disque + revalidation fond ;  
+  codec disque préféré **propertyListBinary** (`IPTVCatalogDiskCache`)
+- EPG XMLTV à la demande, caches bornés (`maxCachedEPGChannels`, `maxProgrammesPerChannel`), backoff retry
 - Anti-ban : `IPTVConnectionBarrier` (sélection confirmée, grâce ~3 s après `close`, attente côté store), rate-limit hôte, gate EPG, circuit breaker
+- Images : `ImageFetchPolicy` (paliers 64/128/256/512, négatif 10 min, max 4/hôte, disque 7 j) — appliqué par `ImageMemoryCache` (TV)
+- Observabilité : `IPTVSignpost` (Instruments `app.englobed.iptv` / `catalog`)
 
 ## Ne fait pas
 
@@ -25,4 +33,4 @@ Aucune dépendance SPM externe.
 swift test --package-path Packages/IPTVKit
 ```
 
-Couvre parsers, URLs Xtream/M3U et invariants anti-ban (`AntiBanTests`).
+Couvre parsers (dont flux M3U), index / fingerprint / cache SWR, `ImageFetchPolicy`, URLs Xtream/M3U et invariants anti-ban (`AntiBanTests`).

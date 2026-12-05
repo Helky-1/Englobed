@@ -5,7 +5,8 @@ extension SettingsView {
         section(L("Cache application"), note: L("Images, catalogues, métadonnées TMDB, IntroDB et EPG. Ne touche pas au compte ni à la bibliothèque.")) {
             row(
                 L("Vider le cache"),
-                value: clearCachesBusy ? L("…") : clearCachesStatus
+                value: clearCachesBusy ? L("…") : clearCachesStatus,
+                help: SettingsHelpModel.copy("app.cache")
             ) {
                 guard !clearCachesBusy else { return }
                 // Purge directe : pas d’alert (un 2ᵉ `.alert` sur SettingsView était silencieux sur tvOS).

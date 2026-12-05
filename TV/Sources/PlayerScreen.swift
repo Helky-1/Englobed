@@ -50,6 +50,7 @@ struct PlayerScreen: View {
                     playNext: { next in Task { await playOn(next) } },
                     finding: finding,
                     changeChannel: { step in Task { await changeChannel(step) } },
+                    previousChannel: { zapPreviousChannel() },
                     selectChannel: { id, categoryId in Task { await selectChannel(id, categoryId: categoryId) } },
                     zapBannerChannelId: zapBannerShown ? zapBannerChannelId : nil,
                     zapBannerItemNumber: zapBannerItemNumber
@@ -325,6 +326,19 @@ struct PlayerScreen: View {
         queueChannelChange(to: next)
     }
 
+    /// Dernière chaîne de `ZapHistory`, même debounce 400 ms que Haut/Bas (un seul créneau).
+    private func zapPreviousChannel() {
+        if finding != nil, pendingZapItem == nil { return }
+        let fromId = pendingZapItem?.id ?? model?.request.item.id ?? zapAnchorId
+        guard let fromId else { return }
+        if pendingZapItem == nil, let model, !model.request.item.isChannel { return }
+        guard let previousId = ZapHistory.previousId(excluding: fromId),
+              let channel = IPTVStore.shared.channel(id: previousId) else { return }
+        let next = channel.asItem(now: IPTVStore.shared.nowAndNext(for: previousId).now)
+        ZapHistory.note(fromId)
+        queueChannelChange(to: next)
+    }
+
     /// Sélection explicite depuis le browser in-player (le browser se ferme côté chrome).
     private func selectChannel(_ id: String, categoryId: String) async {
         UserDefaults.standard.set(categoryId, forKey: ShellStateRestore.iptvCategoryKey)
@@ -541,7 +555,7 @@ private struct ZapBannerLifetime: View {
 }
 
 private enum PlayerFocus: Hashable {
-    case surface, bar, play, back, forward, tracks, audio, chapters, skip, next, keepWatching, stop, sync, episodes, stats, quality
+    case surface, bar, play, previous, back, forward, tracks, audio, chapters, skip, next, keepWatching, stop, sync, episodes, stats, quality
 }
 
 private enum PlayerPanel: Hashable {
@@ -555,6 +569,8 @@ private struct PlayerChrome: View {
     let finding: Item?
     /// Up or down on a channel's video: the next or previous channel.
     var changeChannel: (Int) -> Void = { _ in }
+    /// Dernière chaîne de l’historique, même chemin debouncé que Haut/Bas.
+    var previousChannel: () -> Void = {}
     /// Sélection depuis le browser in-player (id + catégorie active).
     var selectChannel: (String, String) -> Void = { _, _ in }
     /// Bandeau de zapping. `nil` = masqué. Dessiné sous le browser (zIndex 30) et les panneaux.
@@ -1011,9 +1027,25 @@ private struct PlayerChrome: View {
 
     // MARK: Bottom
 
+    /// Direct IPTV (jamais Twitch) : barre programme à la place du trait live.
+    private var iptvLiveChrome: Bool {
+        model.isLive && model.request.item.isChannel && !model.request.item.isTwitchStream
+    }
+
+    private var previousChannelID: String? {
+        guard iptvLiveChrome else { return nil }
+        guard let id = ZapHistory.previousId(excluding: model.request.item.id) else { return nil }
+        return IPTVStore.shared.channel(id: id) == nil ? nil : id
+    }
+
     private var bottomBar: some View {
         VStack(spacing: Theme.px(14)) {
-            if model.isLive {
+            if iptvLiveChrome {
+                LivePlaybackBar(
+                    channelId: model.request.item.id,
+                    itemChannelNumber: model.request.item.channelNumber
+                )
+            } else if model.isLive {
                 // A live source has no timeline to move along.
                 Capsule().fill(Theme.brand500).frame(height: Theme.px(4))
             } else {
@@ -1045,15 +1077,26 @@ private struct PlayerChrome: View {
                 Button { model.togglePause() } label: {
                     Image(systemName: model.paused ? "play.fill" : "pause.fill")
                 }
-                .buttonStyle(BigPlayStyle())
+                .buttonStyle(BigPlayStyle(caption: iptvLiveChrome ? (model.paused ? L("Lecture") : L("Pause")) : nil))
                 .focused($focus, equals: .play)
-                if model.isLive {
+                .accessibilityLabel(Text(model.paused ? L("Lecture") : L("Pause")))
+                if previousChannelID != nil {
+                    Button { previousChannel() } label: {
+                        Image(systemName: "arrow.uturn.backward")
+                    }
+                    .buttonStyle(ControlIconStyle(caption: L("Chaîne précédente")))
+                    .focused($focus, equals: .previous)
+                    .frame(minWidth: 66, minHeight: 66)
+                    .accessibilityLabel(Text(L("Chaîne précédente")))
+                }
+                if model.isLive, !iptvLiveChrome {
                     Text(L("LIVE"))
                         .font(Theme.font(Theme.sm, .bold))
                         .padding(.horizontal, Theme.px(10))
                         .padding(.vertical, Theme.px(4))
                         .background(Capsule().fill(Color.red.opacity(0.85)))
                         .padding(.leading, Theme.px(12))
+                        .accessibilityLabel(Text(L("EN DIRECT")))
                     if isTwitchPlayback {
                         if model.twitchQualities.count > 1 {
                             Button { open(.quality) } label: {
@@ -1075,15 +1118,16 @@ private struct PlayerChrome: View {
                         } label: {
                             Image(systemName: showTwitchChat ? "bubble.left.and.bubble.right.fill" : "bubble.left.and.bubble.right")
                         }
-                        .buttonStyle(ControlIconStyle())
+                        .buttonStyle(ControlIconStyle(caption: L("Chat")))
                         .padding(.leading, Theme.px(8))
+                        .accessibilityLabel(Text(L("Chat")))
                     }
-                } else {
+                } else if !model.isLive {
                     Button { model.skip(-step) } label: { Image(systemName: "gobackward.\(prefs.seekStep)") }
-                        .buttonStyle(ControlIconStyle())
+                        .buttonStyle(ControlIconStyle(caption: L("Back")))
                         .focused($focus, equals: .back)
                     Button { model.skip(step) } label: { Image(systemName: "goforward.\(prefs.seekStep)") }
-                        .buttonStyle(ControlIconStyle())
+                        .buttonStyle(ControlIconStyle(caption: L("Forward")))
                         .focused($focus, equals: .forward)
                     PlaybackTimeLabel(
                         clock: model.clock,
@@ -1095,29 +1139,29 @@ private struct PlayerChrome: View {
                 Spacer()
                 if model.request.item.isEpisode {
                     Button { open(.episodes) } label: { Image(systemName: "list.and.film") }
-                        .buttonStyle(ControlIconStyle())
+                        .buttonStyle(ControlIconStyle(caption: L("Episodes")))
                         .focused($focus, equals: .episodes)
                 }
                 // Audio and subtitles each have their own button, so a long subtitle list doesn't
                 // bury the audio tracks.
                 Button { open(.audio) } label: { Image(systemName: "speaker.wave.2") }
-                    .buttonStyle(ControlIconStyle())
+                    .buttonStyle(ControlIconStyle(caption: L("Audio")))
                     .focused($focus, equals: .audio)
                 Button { open(.tracks) } label: { Image(systemName: "captions.bubble") }
-                    .buttonStyle(ControlIconStyle())
+                    .buttonStyle(ControlIconStyle(caption: L("Subtitles")))
                     .focused($focus, equals: .tracks)
                 if !model.isLive {
                     Button { open(.sync) } label: { Image(systemName: "timer") }
-                        .buttonStyle(ControlIconStyle())
+                        .buttonStyle(ControlIconStyle(caption: L("Sync")))
                         .focused($focus, equals: .sync)
                 }
                 if !model.chapters.isEmpty {
                     Button { open(.chapters) } label: { Image(systemName: "list.bullet") }
-                        .buttonStyle(ControlIconStyle())
+                        .buttonStyle(ControlIconStyle(caption: L("Chapters")))
                         .focused($focus, equals: .chapters)
                 }
                 Button { stats.toggle() } label: { Image(systemName: stats ? "chart.bar.fill" : "chart.bar") }
-                    .buttonStyle(ControlIconStyle())
+                    .buttonStyle(ControlIconStyle(caption: L("Stats")))
                     .focused($focus, equals: .stats)
             }
             .focusSection()
@@ -1521,6 +1565,19 @@ private struct ProgressTrack: View {
             scrub.target == nil ? Motion.linear(Motion.fast) : nil,
             value: clock.position
         )
+        .accessibilityElement()
+        .accessibilityValue(Text(progressAccessibilityValue))
+    }
+
+    private var progressAccessibilityValue: String {
+        let playhead = scrub.target ?? clock.position
+        let percent: Int
+        if clock.duration > 0 {
+            percent = Int((min(max(playhead / clock.duration, 0), 1) * 100).rounded())
+        } else {
+            percent = 0
+        }
+        return "\(percent) %"
     }
 }
 
@@ -1592,41 +1649,82 @@ private struct SkipStyle: ButtonStyle {
 
 /// The big white play button.
 private struct BigPlayStyle: ButtonStyle {
+    var caption: String? = nil
+
     func makeBody(configuration: Configuration) -> some View {
-        Inner(label: configuration.label)
-    }
-
-    private struct Inner<Label: View>: View {
-        let label: Label
-
-        var body: some View {
-            label
-                .font(.system(size: Theme.px(20), weight: .bold))
-                .foregroundStyle(.black)
-                .frame(width: Theme.px(52), height: Theme.px(52))
-                .background(Circle().fill(.white))
-                .focusLift(.button)
-        }
-    }
-}
-
-/// A bare icon in the control row, lit and ringed when focused.
-private struct ControlIconStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        Inner(label: configuration.label)
+        Inner(label: configuration.label, caption: caption)
     }
 
     private struct Inner<Label: View>: View {
         @Environment(\.isFocused) private var focused
         let label: Label
+        let caption: String?
 
         var body: some View {
-            label
-                .font(.system(size: Theme.px(22), weight: .regular))
-                .foregroundStyle(focused ? Color.white : Color.white.opacity(0.85))
-                .frame(width: Theme.px(44), height: Theme.px(44))
-                .background(Circle().fill(focused ? Color.white.opacity(0.16) : .clear))
-                .focusRing(focused)
+            VStack(spacing: Theme.px(4)) {
+                label
+                    .font(.system(size: Theme.px(20), weight: .bold))
+                    .foregroundStyle(.black)
+                    .frame(width: Theme.px(52), height: Theme.px(52))
+                    .background(Circle().fill(.white))
+                    .focusLift(.button)
+                if let caption {
+                    Text(caption)
+                        .font(Theme.font(Theme.sm, .medium))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .opacity(focused ? 1 : 0)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+    }
+}
+
+/// A bare icon in the control row, lit and ringed when focused ; libellé 24 pt au focus.
+private struct ControlIconStyle: ButtonStyle {
+    var caption: String? = nil
+
+    func makeBody(configuration: Configuration) -> some View {
+        Inner(label: configuration.label, caption: caption)
+    }
+
+    private struct Inner<Label: View>: View {
+        @Environment(\.isFocused) private var focused
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        let label: Label
+        let caption: String?
+
+        var body: some View {
+            VStack(spacing: Theme.px(4)) {
+                label
+                    .font(.system(size: Theme.px(22), weight: .regular))
+                    .foregroundStyle(focused ? Color.white : Color.white.opacity(0.85))
+                    .frame(width: Theme.px(44), height: Theme.px(44))
+                    .background(Circle().fill(focused ? Color.white.opacity(0.16) : .clear))
+                    .focusRing(focused)
+                if let caption {
+                    Text(caption)
+                        .font(Theme.font(Theme.sm, .medium))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .opacity(focused ? 1 : 0)
+                        .accessibilityHidden(true)
+                }
+            }
+            .animation(Motion.focus(reduceMotion: reduceMotion), value: focused)
+            .modifier(PlayerControlA11yLabel(caption: caption))
+        }
+    }
+}
+
+private struct PlayerControlA11yLabel: ViewModifier {
+    let caption: String?
+    func body(content: Content) -> some View {
+        if let caption {
+            content.accessibilityLabel(Text(caption))
+        } else {
+            content
         }
     }
 }
@@ -1897,8 +1995,8 @@ private struct ChannelLiveOverlay: View {
                     .lineLimit(1)
                 if let nextTitle {
                     Text(L("Next: %@", nextTitle))
-                        .font(Theme.font(13))
-                        .foregroundStyle(Theme.gray500)
+                        .font(Theme.font(Theme.xs))
+                        .foregroundStyle(Theme.gray400)
                         .lineLimit(1)
                 }
                 GeometryReader { geometry in

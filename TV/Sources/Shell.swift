@@ -228,13 +228,12 @@ struct MainView: View {
                     .allowsHitTesting(false)
             }
 
-            // The open rail's shade over the page beside it: solid under the names, so the page's
-            // own text can't show through them, then fading out across the page.
+            // Rail ouvert : fond opaque à 92 % sous les libellés (pas de superposition sur le héros).
             LinearGradient(
                 stops: [
-                    .init(color: .black, location: 0),
-                    .init(color: .black, location: Self.solidShade / Theme.px(576)),
-                    .init(color: .black.opacity(0.7), location: 0.75),
+                    .init(color: Theme.background.opacity(0.92), location: 0),
+                    .init(color: Theme.background.opacity(0.92), location: Self.solidShade / Theme.px(576)),
+                    .init(color: Theme.background.opacity(0.55), location: 0.75),
                     .init(color: .clear, location: 1),
                 ],
                 startPoint: .start,
@@ -678,7 +677,7 @@ struct ComingSoonView: View {
         VStack(alignment: .leading, spacing: Theme.px(12)) {
             Text(title).font(Theme.font(Theme.xl3, .bold))
             Text(text).font(Theme.font(Theme.base)).foregroundStyle(Theme.gray400)
-            Text(L("Coming in a later build.")).font(Theme.font(Theme.sm)).foregroundStyle(Theme.gray500)
+            Text(L("Coming in a later build.")).font(Theme.font(Theme.sm)).foregroundStyle(Theme.gray400)
         }
         .padding(Theme.px(40))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

@@ -27,6 +27,8 @@ struct SettingsView: View {
     @State var clearCachesBusy = false
     @State var showLibraryLogs = false
     @State var librarySessionLogs: [String] = []
+    @State var showIPTVJournal = false
+    @StateObject var helpModel = SettingsHelpModel()
 
     @State private var page: SettingsPage
     @FocusState private var tab: SettingsPage?
@@ -49,13 +51,19 @@ struct SettingsView: View {
                         header(page)
                         pageContent(page)
                     }
-                    .padding(.trailing, pageMargin)
+                    .padding(.trailing, page.showsHelp ? Theme.px(16) : pageMargin)
                     .padding(.bottom, Theme.px(64))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .contentMargins(.top, Theme.px(8), for: .scrollContent)
                 .id(page)
                 .focusSection()
+                if page.showsHelp {
+                    SettingsHelpPanel(entry: helpModel.current)
+                        .frame(width: 520)
+                        .padding(.trailing, pageMargin)
+                        .transition(.opacity)
+                }
             }
             .padding(.leading, pageInset)
         }
@@ -66,6 +74,7 @@ struct SettingsView: View {
             tab = page
             tmdbConfigured = TMDBAuth.isConfigured
         }
+        .onChange(of: page) { _, _ in helpModel.clear() }
         .task { newer = await UpdateCheck.newer() }
         .fullScreenCover(isPresented: $pairingTMDB) {
             ZStack {
@@ -131,6 +140,10 @@ struct SettingsView: View {
             LibraryReimportLogPanel(text: libraryLogText) { showLibraryLogs = false }
                 .presentationBackground(.clear)
         }
+        .fullScreenCover(isPresented: $showIPTVJournal) {
+            IPTVJournalPanel { showIPTVJournal = false }
+                .presentationBackground(.clear)
+        }
         // Un seul `.alert` : un second sur la même vue est souvent ignoré sur tvOS
         // (le bouton « Vider le cache » ne montrait alors aucune confirmation).
         .alert(L("Effacer et réimporter ?"), isPresented: $confirmLibraryReset) {
@@ -161,6 +174,7 @@ struct SettingsView: View {
         case .interface: interfaceSettings
         case .theme: themeSettings
         case .account: accountSettings
+        case .iptv: iptvSettings
         case .data: dataSettings
         case .about: aboutSettings
         }
@@ -256,18 +270,22 @@ struct SettingsView: View {
         .focusSection()
     }
 
-    func row(_ title: String, value: String, action: @escaping () -> Void) -> some View {
+    func row(_ title: String, value: String, help: LocalizedHelp? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: Theme.px(16)) {
                 Text(title).font(Theme.font(Theme.base, .medium))
                 Spacer(minLength: Theme.px(16))
                 Text(value).font(Theme.font(Theme.base)).foregroundStyle(Theme.gray400).lineLimit(1)
-                Image(systemName: "chevron.right").font(.system(size: Theme.px(12), weight: .semibold)).foregroundStyle(Theme.gray500)
+                Image(systemName: "chevron.right").font(.system(size: Theme.px(12), weight: .semibold)).foregroundStyle(Theme.gray400)
             }
             .padding(.horizontal, Theme.px(12))
             .frame(minHeight: Theme.px(52))
         }
-        .buttonStyle(RowStyle(radius: Theme.px(10)))
+        .buttonStyle(RowStyle(radius: Theme.px(10), onFocus: help.map { item in
+            { focused in
+                helpModel.report(focused: focused, help: item, value: value)
+            }
+        }))
     }
 
     func fact(_ label: String, _ value: String) -> some View {
@@ -289,9 +307,9 @@ struct SettingsView: View {
         }
     }
 
-    func toggle(_ title: String, key: String, fallback: Bool) -> some View {
+    func toggle(_ title: String, key: String, fallback: Bool, help: LocalizedHelp? = nil) -> some View {
         let on = prefs.flag(key, fallback)
-        return row(title, value: on ? L("On") : L("Off")) {
+        return row(title, value: on ? L("On") : L("Off"), help: help) {
             prefs.set(key, on ? "0" : "1", fallback: fallback ? "1" : "0")
         }
     }

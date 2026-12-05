@@ -373,6 +373,14 @@ struct IPTVEPGRetryBackoff: Sendable, Equatable {
         guard let notBefore else { return false }
         return now < notBefore
     }
+
+    /// Minutes restantes avant le prochain essai XMLTV (arrondi supérieur). `nil` si pas en backoff.
+    func retryMinutesRemaining(now: Date = Date()) -> Int? {
+        guard let notBefore else { return nil }
+        let seconds = notBefore.timeIntervalSince(now)
+        guard seconds > 0 else { return nil }
+        return Int((seconds / 60).rounded(.up))
+    }
 }
 
 /// Session Xtream : ne pas se réauthentifier à chaque appel.

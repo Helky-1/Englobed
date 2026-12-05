@@ -139,7 +139,8 @@ public actor IPTVCatalogService {
     private var epgPolicy = IPTVEPGCachePolicy()
     private var retryBackoff = IPTVEPGRetryBackoff()
     private var cached: IPTVCatalogSnapshot?
-    private var playlistText: String?
+    /// `url-tvg` lu dans l’en-tête M3U. Pas le texte de la playlist.
+    private var playlistTvgURL: URL?
     /// Index programmes par id XMLTV (minuscules), après un seul parse filtré.
     private var xmltvByEPGId: [String: [IPTVEPGEntry]]?
     /// Annuaire `<channel>` / display-name du dernier guide parsé.
@@ -156,6 +157,8 @@ public actor IPTVCatalogService {
     private var matchKeyByChannelId: [String: String?] = [:]
     /// Index O(1) id / apiStreamId → chaîne (catalogue courant).
     private var channelsByLookupId: [String: IPTVChannel] = [:]
+    /// Revalidation SWR en cours (périmé → réseau hors chemin critique).
+    private var revalidateTask: Task<IPTVCatalogSnapshot?, Never>?
 
     public init(
         credentials: IPTVCredentials,
@@ -189,41 +192,113 @@ public actor IPTVCatalogService {
     }
 
     /// Snapshot disque (sans EPG) pour first paint UI — n’écrit pas `cached` (le réseau peut suivre).
+    /// Accepte aussi un snapshot périmé (SWR) pour peindre tout de suite.
     public func hydrateFromDisk() -> IPTVCatalogSnapshot? {
         if let cached { return cached }
-        return catalogDiskCache.loadIfFresh()
+        return catalogDiskCache.loadIfFresh() ?? catalogDiskCache.loadStaleOrAny()
     }
 
+    /// `true` si une revalidation réseau tourne encore après un `load` SWR.
+    public var hasPendingRevalidation: Bool {
+        revalidateTask != nil
+    }
+
+    /// Attend la revalidation SWR (si aucune, `nil` tout de suite).
+    public func awaitBackgroundRevalidation() async -> IPTVCatalogSnapshot? {
+        guard let revalidateTask else { return nil }
+        let value = await revalidateTask.value
+        self.revalidateTask = nil
+        return value
+    }
+
+    /// Stale-while-revalidate :
+    /// - disque **frais** (TTL, même empreinte credentials) → **pas** de réseau ;
+    /// - disque périmé → sert le disque puis revalide en arrière-plan ;
+    /// - `force:true` → inchangé (clear + réseau).
     public func load(force: Bool = false) async throws -> IPTVCatalogSnapshot {
-        if !force, let cached { return cached }
-        if force {
-            clearEPGMemoryAndDisk()
-            catalogDiskCache.clear()
-        }
-        do {
-            let snapshot: IPTVCatalogSnapshot
-            switch credentials.kind {
-            case .xtream:
-                // Pas d’EPG mondial au démarrage — uniquement catégories / chaînes.
-                snapshot = try await loadXtream()
-            case .m3u:
-                // Idem M3U : catalogue seul ; EPG via prefetch / refresh borné.
-                snapshot = try await loadM3U()
+        try await IPTVSignpost.interval("catalog.load") {
+            if !force, let cached {
+                AppLog.info("iptv", "catalog load path=memory")
+                return cached
             }
-            storeCatalog(snapshot)
-            // Persiste sans EPG (tranche EPG ailleurs).
-            var forDisk = snapshot
-            forDisk.epgByChannel = [:]
-            catalogDiskCache.save(forDisk)
-            return snapshot
-        } catch {
-            if let cached { return cached }
-            if let disk = catalogDiskCache.loadIfFresh() {
-                storeCatalog(disk)
-                return disk
+            if force {
+                revalidateTask?.cancel()
+                revalidateTask = nil
+                clearEPGMemoryAndDisk()
+                catalogDiskCache.clear()
             }
-            throw error
+
+            if !force, let fresh = catalogDiskCache.loadIfFresh() {
+                storeCatalog(fresh)
+                AppLog.info("iptv", "catalog load path=disk")
+                return fresh
+            }
+
+            if !force, let stale = catalogDiskCache.loadStaleOrAny() {
+                storeCatalog(stale)
+                AppLog.info("iptv", "catalog load path=disk-stale")
+                scheduleBackgroundRevalidation()
+                return stale
+            }
+
+            do {
+                let snapshot = try await fetchCatalogFromNetwork()
+                storeCatalog(snapshot)
+                persistCatalogWithoutEPG(snapshot)
+                AppLog.info("iptv", "catalog load path=network")
+                return snapshot
+            } catch {
+                if let cached {
+                    AppLog.info("iptv", "catalog load path=failure-memory")
+                    return cached
+                }
+                if let disk = catalogDiskCache.loadStaleOrAny() {
+                    storeCatalog(disk)
+                    AppLog.info("iptv", "catalog load path=failure-disk")
+                    return disk
+                }
+                AppLog.info("iptv", "catalog load path=failure")
+                throw error
+            }
         }
+    }
+
+    private func scheduleBackgroundRevalidation() {
+        revalidateTask?.cancel()
+        revalidateTask = Task {
+            do {
+                let snapshot = try await self.fetchCatalogFromNetwork()
+                guard !Task.isCancelled else { return nil }
+                await self.commitRevalidatedCatalog(snapshot)
+                return snapshot
+            } catch {
+                AppLog.info("iptv", "catalog load path=revalidate-failure")
+                return nil
+            }
+        }
+    }
+
+    private func commitRevalidatedCatalog(_ snapshot: IPTVCatalogSnapshot) {
+        storeCatalog(snapshot)
+        persistCatalogWithoutEPG(snapshot)
+        AppLog.info("iptv", "catalog load path=network-revalidate")
+    }
+
+    private func fetchCatalogFromNetwork() async throws -> IPTVCatalogSnapshot {
+        switch credentials.kind {
+        case .xtream:
+            // Pas d’EPG mondial au démarrage — uniquement catégories / chaînes.
+            return try await loadXtream()
+        case .m3u:
+            // Idem M3U : catalogue seul ; EPG via prefetch / refresh borné.
+            return try await loadM3U()
+        }
+    }
+
+    private func persistCatalogWithoutEPG(_ snapshot: IPTVCatalogSnapshot) {
+        var forDisk = snapshot
+        forDisk.epgByChannel = [:]
+        catalogDiskCache.save(forDisk)
     }
 
     /// Rafraîchit le guide si le cache est périmé. `preferChannelIds` = visibles + récents (ids locaux).
@@ -380,8 +455,8 @@ public actor IPTVCatalogService {
     }
 
     private func loadM3U() async throws -> IPTVCatalogSnapshot {
-        let loaded = try await playlist.loadText(credentials: credentials)
-        playlistText = loaded.text
+        let loaded = try await playlist.loadPlaylist(credentials: credentials)
+        playlistTvgURL = loaded.tvgURL
         let categories = M3UParser.groups(from: loaded.channels)
         return IPTVCatalogSnapshot(
             categories: categories,
@@ -448,6 +523,11 @@ public actor IPTVCatalogService {
         )
     }
 
+    /// Minutes restantes du backoff XMLTV (`nil` si aucun échec en cours).
+    public func xmltvRetryMinutesRemaining(now: Date = Date()) -> Int? {
+        retryBackoff.retryMinutesRemaining(now: now)
+    }
+
     /// Tous les appelants concurrents attendent le même `Task`. Seul ce Task commit l’index.
     private func ensureXMLTVIndex(force: Bool = false) async -> [String: [IPTVEPGEntry]]? {
         let now = Date()
@@ -486,7 +566,7 @@ public actor IPTVCatalogService {
             let downloaded = await Self.downloadXMLTVFile(
                 kind: credentials.kind,
                 credentials: credentials,
-                playlistText: playlistText,
+                playlistTvgURL: playlistTvgURL,
                 session: session,
                 rateLimiter: rateLimiter,
                 breaker: breaker,
@@ -764,7 +844,7 @@ public actor IPTVCatalogService {
     private static func downloadXMLTVFile(
         kind: IPTVSourceKind,
         credentials: IPTVCredentials,
-        playlistText: String?,
+        playlistTvgURL: URL?,
         session: URLSession,
         rateLimiter: IPTVHostRateLimiter,
         breaker: IPTVCircuitBreaker,
@@ -776,7 +856,7 @@ public actor IPTVCatalogService {
         case .xtream:
             guard xtream != nil else { return nil }
         case .m3u:
-            guard m3uXMLTVURL(credentials: credentials, playlistText: playlistText) != nil else { return nil }
+            guard m3uXMLTVURL(credentials: credentials, playlistTvgURL: playlistTvgURL) != nil else { return nil }
         }
         await epgGate.acquire()
         let saved: URL?
@@ -786,7 +866,7 @@ public actor IPTVCatalogService {
         case .m3u:
             saved = await downloadM3UXMLTV(
                 credentials: credentials,
-                playlistText: playlistText,
+                playlistTvgURL: playlistTvgURL,
                 session: session,
                 rateLimiter: rateLimiter,
                 breaker: breaker,
@@ -809,13 +889,13 @@ public actor IPTVCatalogService {
 
     private static func downloadM3UXMLTV(
         credentials: IPTVCredentials,
-        playlistText: String?,
+        playlistTvgURL: URL?,
         session: URLSession,
         rateLimiter: IPTVHostRateLimiter,
         breaker: IPTVCircuitBreaker,
         destination: URL
     ) async -> URL? {
-        guard let url = m3uXMLTVURL(credentials: credentials, playlistText: playlistText) else { return nil }
+        guard let url = m3uXMLTVURL(credentials: credentials, playlistTvgURL: playlistTvgURL) else { return nil }
         do {
             guard await breaker.allowRequest() else { return nil }
             await rateLimiter.waitIfNeeded(host: url.host ?? "iptv")
@@ -843,14 +923,11 @@ public actor IPTVCatalogService {
         }
     }
 
-    private static func m3uXMLTVURL(credentials: IPTVCredentials, playlistText: String?) -> URL? {
+    private static func m3uXMLTVURL(credentials: IPTVCredentials, playlistTvgURL: URL?) -> URL? {
         if let raw = credentials.epgURL?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty {
             return URL(string: raw)
         }
-        if let playlistText {
-            return M3UParser.tvgURL(from: playlistText)
-        }
-        return nil
+        return playlistTvgURL
     }
 }
 

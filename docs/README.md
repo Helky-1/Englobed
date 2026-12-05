@@ -4,7 +4,7 @@ Captures d’écran Apple TV sous [`screenshots/`](screenshots/) — aperçu UI 
 
 **Périmètre produit documenté :** Stremio + IPTV + Twitch uniquement (lecteur AetherEngine, skip IntroDB via `api.introdb.app`). Pas de Jellyfin, Party, MultiView, VOD Xtream, catch-up, favoris IPTV, Trakt, etc.
 
-La doc contributeur / architecture / build / anti-ban IPTV est dans le [README racine](../README.md). Contraintes agents : [`CLAUDE.md`](../CLAUDE.md) et [`.cursor/rules/`](../.cursor/rules/). Packages : [`StremioKit`](../Packages/StremioKit/), [`IPTVKit`](../Packages/IPTVKit/), [`TwitchKit`](../Packages/TwitchKit/), [`EnglobeDCore`](../Packages/EnglobeDCore/).
+La doc contributeur / architecture / build / anti-ban IPTV / perf (SWR catalogue, M3U stream, Mode Allégé, reconnexion live) est dans le [README racine](../README.md). Contraintes agents : [`CLAUDE.md`](../CLAUDE.md) et [`.cursor/rules/`](../.cursor/rules/) (dont `englobed-iptv-perf.mdc`). Packages : [`StremioKit`](../Packages/StremioKit/), [`IPTVKit`](../Packages/IPTVKit/), [`TwitchKit`](../Packages/TwitchKit/), [`EnglobeDCore`](../Packages/EnglobeDCore/).
 
 ## Scripts dev
 
