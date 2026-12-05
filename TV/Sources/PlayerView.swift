@@ -78,6 +78,13 @@ final class PlayerScrubState: ObservableObject {
 }
 
 /// Plays one request and reports it to the server as the web app's `PlaybackReporter` does.
+///
+/// AetherEngine 7.78.0 : `LoadOptions` live = `isLive`, `dvrWindowSeconds`, `liveJoinProfile`,
+/// `liveEdgeCushionSeconds`, `nativeRemoteHLS`, `httpHeaders`, `displayCriteriaOwner`, désentrelacement.
+/// `stop(resetDisplayCriteria:finalTeardown:)` → `.idle`, ferme session/réseau ; `false` garde HDMI.
+/// `load` appelle `stopInternal` avant la nouvelle source. Après `stop`/`load` : buffering/1ʳᵉ image à false.
+/// Pipeline : `$videoRoute` (remoteBypass/loopback/software). Live-only (`dvrWindowSeconds=nil`) = fenêtre
+/// glissante avec éviction (pas de soft-reload app). Pas d’API d’éviction live séparée hors ces options.
 @MainActor
 final class PlayerModel: ObservableObject {
     /// Progression / durée / buffer — observer `clock`, pas le modèle entier.
@@ -184,7 +191,8 @@ final class PlayerModel: ObservableObject {
 
     let engine: AetherEngine
     let overlay: SubtitleOverlayView
-    let request: PlayRequest
+    /// Remplacé au zap doux (`switchLiveChannel`) sans recreer le modèle ni la `VideoSurface`.
+    @Published private(set) var request: PlayRequest
     /// A channel or another source with no end: played at its live edge, with no seeking.
     let isLive: Bool
     private var bag = Set<AnyCancellable>()
@@ -221,11 +229,17 @@ final class PlayerModel: ObservableObject {
     private let liveDisplay: (rate: Bool, range: Bool)
     /// Display criteria this player wrote itself, which it clears as it stops.
     private var wroteCriteria = false
+    /// Derniers critères écrits par l’hôte (évite une renégociation HDMI inutile au zap).
+    private var lastHostDisplayCriteria: DisplayCriteriaSnapshot?
     /// The audio stream picked before the load, where the server describes the streams.
     private var audioStreamIndex: Int32?
     private let speakers: SpatialSpeakerLayout?
     private let animeUpscaling: Bool
     private let rules: PlayerRules
+    /// Plan de démarrage (ShowPicks / Stremio / anime) — tout faux pour une chaîne IPTV.
+    private var startupPlan: LiveStartupPlan
+    /// User-Agent IPTV optionnel (`iptv.userAgent`, vide = défaut moteur).
+    private var iptvUserAgent: String
     /// Segments IntroDB (ou legacy serveur), avant fusion avec les chapitres du fichier.
     private var serverSegments: [MediaSegment] = []
     private var twitchMasterURL: URL?
@@ -241,6 +255,8 @@ final class PlayerModel: ObservableObject {
     private var volumeBeforeAd: Float?
     private var twitchAdMonitorURL: URL?
     private var didSeekTwitchVodDelay = false
+    /// Zap doux en cours : ignore un `.ended` / reset HDMI entre deux chaînes.
+    private var switchingLiveChannel = false
 
     init(request: PlayRequest, engine: AetherEngine, tracks: TrackRules = TrackRules(),
          baseTracks: TrackRules = TrackRules(),
@@ -249,7 +265,9 @@ final class PlayerModel: ObservableObject {
          liveDisplay: (rate: Bool, range: Bool) = (true, true),
          look: SubtitleLook = SubtitleLook(), speakers: SpatialSpeakerLayout? = .l714, animeUpscaling: Bool = false,
          rules: PlayerRules = PlayerRules(),
-         nextPrompt: String = "off", nextLead: Double = 30) {
+         nextPrompt: String = "off", nextLead: Double = 30,
+         startupPlan: LiveStartupPlan? = nil,
+         iptvUserAgent: String = "") {
         self.request = request
         self.engine = engine
         isLive = request.source.isInfiniteStream == true || request.item.isChannel
@@ -264,6 +282,13 @@ final class PlayerModel: ObservableObject {
         self.rules = rules
         self.nextPrompt = nextPrompt
         self.nextLead = nextLead
+        self.startupPlan = startupPlan ?? LiveStartupPlan.make(
+            isChannel: request.item.isChannel,
+            isTrailer: request.isTrailer,
+            hasStremioAuth: false,
+            animeUpscaling: animeUpscaling
+        )
+        self.iptvUserAgent = iptvUserAgent
         overlay = SubtitleOverlayView()
         overlay.look = look
         baseLook = look
@@ -272,6 +297,11 @@ final class PlayerModel: ObservableObject {
         twitchMasterURL = request.twitchMasterURL
         twitchAdMonitorURL = request.twitchAdMonitorURL
         observe()
+    }
+
+    /// Zap doux applicable : modèle live IPTV encore actif (pas après `stop()` final).
+    var canSwitchLiveChannel: Bool {
+        !stopped && request.item.isChannel && isLive
     }
 
     private func observe() {
@@ -293,9 +323,16 @@ final class PlayerModel: ObservableObject {
                     if self.request.item.isChannel {
                         ZapPhaseModel.shared.set(.idle)
                         IPTVStore.shared.notePlaybackSuccess(channelId: self.request.item.id)
+                        IPTVStore.shared.logZap(
+                            "playing",
+                            fields: "pipeline=\(self.engine.videoRoute.rawValue)"
+                        )
                         if !self.didLogFirstFrame, self.engine.hasFirstFrameReadyForDisplay {
                             self.didLogFirstFrame = true
-                            IPTVStore.shared.logZap("first-frame")
+                            IPTVStore.shared.logZap(
+                                "first-frame",
+                                fields: "pipeline=\(self.engine.videoRoute.rawValue)"
+                            )
                             IPTVStore.shared.endZapTrace()
                         }
                     }
@@ -305,7 +342,7 @@ final class PlayerModel: ObservableObject {
                     guard self.committedGeneration > 0,
                           self.loadGeneration == self.committedGeneration else { return }
                     // Live : `finished` → close → `stop()` → `endPlayback()` (un seul endroit).
-                    if !self.reloadingQuality { self.finished = true }
+                    if !self.reloadingQuality, !self.switchingLiveChannel { self.finished = true }
                 case .error(let message):
                     guard self.committedGeneration > 0,
                           self.loadGeneration == self.committedGeneration else { return }
@@ -338,7 +375,10 @@ final class PlayerModel: ObservableObject {
                 }
                 if ready, self.started, self.isLive, !self.didLogFirstFrame, self.loadGeneration > 0 {
                     self.didLogFirstFrame = true
-                    IPTVStore.shared.logZap("first-frame")
+                    IPTVStore.shared.logZap(
+                        "first-frame",
+                        fields: "pipeline=\(self.engine.videoRoute.rawValue)"
+                    )
                     IPTVStore.shared.endZapTrace()
                 }
             }
@@ -401,8 +441,80 @@ final class PlayerModel: ObservableObject {
         overview = request.item.overview
         // IntroDB en parallèle du load — ne retarde jamais le démarrage du flux.
         extrasTask?.cancel()
-        extrasTask = Task { [weak self] in await self?.loadExtras() }
+        if startupPlan.loadExtras {
+            extrasTask = Task { [weak self] in await self?.loadExtras() }
+        }
         beginLoad(url: url, options: options, reportStart: true)
+    }
+
+    /// Ferme le flux live sans détruire le modèle / la vue / les abonnements, ni remettre HDMI à `nil`.
+    /// Appeler **avant** `endPlayback` puis `makePlayRequest` (ordre barrière anti-ban).
+    func prepareLiveChannelSwitch() {
+        guard canSwitchLiveChannel else { return }
+        switchingLiveChannel = true
+        recoveryTask?.cancel()
+        loadTask?.cancel()
+        startupWatch?.cancel()
+        startupWatch = nil
+        progressTimer?.invalidate()
+        progressTimer = nil
+        extrasTask?.cancel()
+        stopTwitchAdMonitor(restoreVolume: true)
+        // Invalide la génération courante avant `stop` : le `.ended` ne ferme pas l’écran.
+        loadGeneration &+= 1
+        committedGeneration = 0
+        // Handoff : ferme la session/réseau, garde HDMI + host/vue liés pour le prochain `load`.
+        // (`finalTeardown` reste false — défaut = `resetDisplayCriteria` — pour ne pas détruire la surface.)
+        engine.stop(resetDisplayCriteria: false)
+        IPTVStore.shared.endPlayback()
+        IPTVStore.shared.logZap("closed", fields: "soft=1")
+        started = false
+        failure = nil
+        finished = false
+        waiting = true
+        didLogFirstFrame = false
+        recoveryGeneration = nil
+        audioTracks = []
+        subtitleTracks = []
+        activeAudio = nil
+        activeSubtitle = nil
+        overlay.clear()
+    }
+
+    /// Reprend sur une nouvelle chaîne en réutilisant moteur, vue et `bag` (créneau déjà tenu).
+    func switchLiveChannel(to request: PlayRequest) {
+        guard !stopped, request.item.isChannel else {
+            switchingLiveChannel = false
+            return
+        }
+        let resolved = request.source.path.flatMap(URL.init(string:))
+        guard let url = resolved, isPlayablePlaybackURL(url) else {
+            markChannelSwitchFailed(L("This channel didn't play."))
+            return
+        }
+        self.request = request
+        overview = request.item.overview
+        startupPlan = LiveStartupPlan.make(
+            isChannel: true, isTrailer: false, hasStremioAuth: false, animeUpscaling: animeUpscaling
+        )
+        iptvUserAgent = Self.storedIPTVUserAgent()
+        let options = makeLoadOptions()
+        liveLoadOptions = options
+        switchingLiveChannel = false
+        beginLoad(url: url, options: options, reportStart: false)
+    }
+
+    /// Échec après `prepareLiveChannelSwitch` (URL / barrière) — garde le modèle pour un prochain zap.
+    func markChannelSwitchFailed(_ message: String) {
+        switchingLiveChannel = false
+        failure = message
+        waiting = false
+        started = false
+    }
+
+    private static func storedIPTVUserAgent() -> String {
+        let custom = UserDefaults.standard.dictionary(forKey: "englobed.prefs.custom") as? [String: String]
+        return custom?["iptv.userAgent"] ?? ""
     }
 
     /// Libellé court de la qualité Twitch courante (barre + panneau).
@@ -433,7 +545,13 @@ final class PlayerModel: ObservableObject {
 
     private func makeLoadOptions() -> LoadOptions {
         var options = LoadOptions()
-        options.httpHeaders = request.source.requiredHttpHeaders ?? [:]
+        var headers = request.source.requiredHttpHeaders ?? [:]
+        // User-Agent optionnel IPTV uniquement (vide = comportement moteur actuel).
+        if request.item.isChannel {
+            let agent = iptvUserAgent.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !agent.isEmpty { headers["User-Agent"] = agent }
+        }
+        options.httpHeaders = headers
         // The engine writes the display criteria itself, following the Apple TV's Match Content setting.
         options.matchContentEnabled = Self.window?.avDisplayManager.isDisplayCriteriaMatchingEnabled ?? true
         // Serves Dolby Vision profile 8 as profile 5 on a TV without Dolby Vision; ignored on one with it.
@@ -460,6 +578,8 @@ final class PlayerModel: ObservableObject {
         options.objectAudioRendering = speakers.map { .render($0) } ?? .off
         options.isLive = isLive
         if isLive {
+            // Live-only : fenêtre glissante + éviction moteur (pas de DVR / soft-reload app).
+            options.dvrWindowSeconds = nil
             // With either match off, the app writes the TV's mode itself, or leaves it as it is.
             if !(liveDisplay.rate && liveDisplay.range) { options.displayCriteriaOwner = .host }
         }
@@ -503,12 +623,18 @@ final class PlayerModel: ObservableObject {
             var loadOptions = options
             do {
                 // Anime upscaling, decided before the load so the first frame is already upscaled.
-                if self.animeUpscaling, !self.request.isTrailer, await self.isAnime() {
+                if self.startupPlan.checkAnime, await self.isAnime() {
                     loadOptions.upscalesLowResolutionVideo = true
                     loadOptions.upscaleScaler = .lineArt
                     AppLog.info("player", "anime upscaling on")
                 }
                 guard !Task.isCancelled, generation == self.loadGeneration else { return }
+                if self.request.item.isChannel {
+                    IPTVStore.shared.logZap(
+                        "engine-load",
+                        fields: "host=\(url.host ?? "?") pipeline-pending=1"
+                    )
+                }
                 let start = self.isLive ? nil : self.request.startMs.map { $0 / 1000 }
                 try await self.engine.load(url: url, startPosition: start, options: loadOptions,
                                            audioSourceStreamIndex: self.audioStreamIndex)
@@ -896,10 +1022,15 @@ final class PlayerModel: ObservableObject {
 
     /// Switches the TV to the channel's frame rate or its dynamic range, whichever Live TV matches,
     /// keeping the other as the TV has it. The engine writes both together, so this writes them.
+    /// N’écrit que si fréquence ou plage dynamique diffèrent (zap doux).
     private func matchLiveDisplay() {
         guard let manager = Self.window?.avDisplayManager, manager.isDisplayCriteriaMatchingEnabled else { return }
         let width = Int32(max(engine.sourceVideoWidth, 16)), height = Int32(max(engine.sourceVideoHeight, 16))
         let hdr = liveDisplay.range && engine.sourceVideoFormat != .sdr
+        let screenRate = Float(Self.window?.screen.maximumFramesPerSecond ?? 60)
+        let rate = liveDisplay.rate ? Float(engine.sourceVideoFrameRate ?? Double(screenRate)) : screenRate
+        let next = DisplayCriteriaSnapshot(frameRate: Double(rate), isHDR: hdr)
+        guard DisplayCriteriaPolicy.shouldWrite(current: lastHostDisplayCriteria, next: next) else { return }
         var extensions: [CFString: Any] = [
             kCMFormatDescriptionExtension_ColorPrimaries: hdr ? kCMFormatDescriptionColorPrimaries_ITU_R_2020 : kCMFormatDescriptionColorPrimaries_ITU_R_709_2,
             kCMFormatDescriptionExtension_YCbCrMatrix: hdr ? kCMFormatDescriptionYCbCrMatrix_ITU_R_2020 : kCMFormatDescriptionYCbCrMatrix_ITU_R_709_2,
@@ -914,10 +1045,9 @@ final class PlayerModel: ObservableObject {
                                        width: width, height: height, extensions: extensions as CFDictionary,
                                        formatDescriptionOut: &description)
         guard let description else { return }
-        let current = Float(Self.window?.screen.maximumFramesPerSecond ?? 60)
-        let rate = liveDisplay.rate ? Float(engine.sourceVideoFrameRate ?? Double(current)) : current
         manager.preferredDisplayCriteria = AVDisplayCriteria(refreshRate: rate, formatDescription: description)
         wroteCriteria = true
+        lastHostDisplayCriteria = next
     }
 
     // MARK: Holding left or right
@@ -1145,15 +1275,21 @@ final class PlayerModel: ObservableObject {
 
     /// Arrête la lecture et libère l’engine. Idempotent (pas de double `endPlayback`).
     /// Après un timeout live, le créneau est déjà rendu : ce `endPlayback` est un no-op.
+    /// Remet `preferredDisplayCriteria` à `nil` uniquement ici (sortie lecteur), pas entre chaînes.
     func stop() {
         guard !stopped else { return }
         stopped = true
+        switchingLiveChannel = false
         // Avant `endPlayback` : un sleep « max connections » ne doit pas rouvrir après Back.
         recoveryTask?.cancel()
         loadTask?.cancel()
         startupWatch?.cancel()
         if isLive { IPTVStore.shared.endPlayback() }
-        if wroteCriteria { Self.window?.avDisplayManager.preferredDisplayCriteria = nil }
+        if wroteCriteria {
+            Self.window?.avDisplayManager.preferredDisplayCriteria = nil
+            wroteCriteria = false
+            lastHostDisplayCriteria = nil
+        }
         progressTimer?.invalidate()
         extrasTask?.cancel()
         stopTwitchAdMonitor(restoreVolume: true)
@@ -1161,7 +1297,7 @@ final class PlayerModel: ObservableObject {
         emitProgress(immediate: true)
         bag.removeAll()
         overlay.clear()
-        engine.stop()
+        engine.stop(resetDisplayCriteria: true, finalTeardown: true)
     }
 
     // MARK: Twitch ad protection (VOD-delay / Usher monitor)

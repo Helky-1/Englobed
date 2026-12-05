@@ -15,7 +15,7 @@ settings:
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
 packages:
-  # AetherEngine 7.72.0 with Dolby Vision FEL (curve fold). Exact pin — do not float.
+  # AetherEngine 7.78.0 with Dolby Vision FEL (curve fold). Exact pin — do not float.
   AetherEngineFeatures:
     path: Packages/AetherEngineFeatures
   EnglobeDCore:

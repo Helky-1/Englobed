@@ -56,6 +56,7 @@ extension SettingsView {
             }
             note(L("Plusieurs fournisseurs Xtream / M3U : chaînes et lecture live depuis Live TV. Un échec n’empêche pas les autres."))
             iptvStreamFormatRow()
+            iptvUserAgentRow()
             fact(L("Twitch"), twitchLinked ? (twitchName ?? L("Linked")) : L("Not linked"))
             row(L("Connect Twitch (QR)"), value: "") { pairingTwitch = true }
             if twitchLinked {

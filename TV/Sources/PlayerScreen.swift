@@ -183,9 +183,18 @@ struct PlayerScreen: View {
             return
         }
         if Task.isCancelled { return }
-        await ShowPicks.shared.load()
+        let plan = LiveStartupPlan.make(
+            isChannel: request.item.isChannel,
+            isTrailer: request.isTrailer,
+            hasStremioAuth: session.authKey != nil,
+            animeUpscaling: prefs.animeUpscaling
+        )
+        if plan.loadShowPicks {
+            await ShowPicks.shared.load()
+        }
         let base = prefs.trackRules(audioLanguages: request.audioLanguages)
-        let tracks = request.isTrailer ? base
+        let tracks = request.isTrailer || request.item.isChannel
+            ? base
             : ShowPicks.shared.rules(base, for: request.item, rememberAudio: prefs.rememberAudio, rememberSubtitles: prefs.rememberSubtitles)
         let player = PlayerModel(
             request: request,
@@ -201,10 +210,12 @@ struct PlayerScreen: View {
             animeUpscaling: prefs.animeUpscaling,
             rules: prefs.playerRules,
             nextPrompt: prefs.nextPrompt,
-            nextLead: prefs.nextLead
+            nextLead: prefs.nextLead,
+            startupPlan: plan,
+            iptvUserAgent: prefs.text("iptv.userAgent", "")
         )
         player.scrubPreviews = prefs.seekPreviews
-        if session.authKey != nil, !request.isTrailer {
+        if plan.loadEpisodeIDs {
             let item = request.item
             let library = session.services.library
             let markUnaired = prefs.markUnaired
@@ -235,7 +246,7 @@ struct PlayerScreen: View {
         zapAnchorId = request.item.isChannel ? request.item.id : nil
         player.start()
         // Sous-titres addons en arrière-plan après le démarrage (timeout 2,5 s / addon).
-        if session.authKey != nil, !request.isTrailer {
+        if plan.loadStremioSubtitles {
             Task { await loadStremioSubtitles(into: player, for: request.item) }
         }
     }
@@ -328,6 +339,8 @@ struct PlayerScreen: View {
         finding = next
         startupFailure = nil
         presentZapBanner(for: next)
+        IPTVStore.shared.markZapStart()
+        IPTVStore.shared.logZap("press")
         zapGeneration &+= 1
         let token = zapGeneration
         zapDebounceTask?.cancel()
@@ -351,19 +364,31 @@ struct PlayerScreen: View {
         }
         finding = next
         defer { finding = nil }
-        // Libère le créneau anti-ban puis ouvre le suivant — pas de double endPlayback.
-        IPTVStore.shared.markZapStart()
+        startupFailure = nil
+        // EPG ponctuel pour l’overlay (now/next) — sous-ensemble voisin, pas le guide mondial.
+        Task {
+            await IPTVStore.shared.prefetchEPG(for: [next.id], limit: 2)
+        }
+        // Zap doux : même PlayerModel / VideoSurface / bag ; HDMI non remis à nil.
+        if let live = model, live.canSwitchLiveChannel {
+            live.prepareLiveChannelSwitch()
+            guard let request = await IPTVStore.shared.makePlayRequest(for: next) else {
+                dismissZapBanner(animated: false)
+                live.markChannelSwitchFailed(
+                    IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
+                )
+                return
+            }
+            live.switchLiveChannel(to: request)
+            return
+        }
+        // Repli : première lecture / modèle hors service → stop + nouveau modèle.
         model?.stop()
         model = nil
-        startupFailure = nil
         guard let request = await IPTVStore.shared.makePlayRequest(for: next) else {
             dismissZapBanner(animated: false)
             startupFailure = IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
             return
-        }
-        // EPG ponctuel pour l’overlay (now/next) — sous-ensemble voisin, pas le guide mondial.
-        Task {
-            await IPTVStore.shared.prefetchEPG(for: [next.id], limit: 2)
         }
         await start(request)
     }
@@ -806,6 +831,9 @@ private struct PlayerChrome: View {
         }
         .onChange(of: model.request.item.id) { _, _ in
             guard model.request.item.isChannel else { return }
+            // Panneaux liés au flux précédent (pistes / stats) — reset à chaque zap.
+            panel = nil
+            stats = false
             flashChannelHUD()
         }
         .onDisappear {
@@ -1086,6 +1114,14 @@ private struct PlayerChrome: View {
         .padding(Theme.px(32))
         .frame(maxWidth: Theme.px(560))
         .background(RoundedRectangle(cornerRadius: Theme.px(16)).fill(Color(white: 17 / 255).opacity(0.95)))
+        .onMoveCommand { direction in
+            guard isChannel else { return }
+            switch direction {
+            case .up: changeChannel(-1)
+            case .down: changeChannel(1)
+            default: break
+            }
+        }
     }
 
     /// The seek step the settings choose, in seconds.

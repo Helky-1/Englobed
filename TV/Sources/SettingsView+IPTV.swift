@@ -87,6 +87,12 @@ extension SettingsView {
     func iptvStreamFormatRow() -> some View {
         IPTVStreamFormatSetting()
     }
+
+    /// User-Agent HTTP optionnel pour les chaînes IPTV (vide = défaut moteur).
+    @ViewBuilder
+    func iptvUserAgentRow() -> some View {
+        IPTVUserAgentSetting()
+    }
 }
 
 /// Picker simple. Les libellés passent par `L()` sans toucher au catalogue de localisation.
@@ -111,6 +117,30 @@ private struct IPTVStreamFormatSetting: View {
         .padding(.vertical, Theme.px(8))
         .onChange(of: format) { _, newValue in
             IPTVStreamFormatPreference.current = newValue
+        }
+    }
+}
+
+/// Champ texte optionnel. Vide = aucun en-tête User-Agent ajouté.
+private struct IPTVUserAgentSetting: View {
+    @EnvironmentObject private var prefs: Preferences
+    @State private var agent = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.px(8)) {
+            Text(L("User-Agent IPTV"))
+                .font(Theme.font(Theme.base, .medium))
+            TextField(L("User-Agent (optionnel)"), text: $agent)
+                .font(Theme.font(Theme.sm))
+            Text(L("Laissé vide, le lecteur garde l’agent par défaut. Appliqué aux chaînes IPTV uniquement."))
+                .font(Theme.font(Theme.sm))
+                .foregroundStyle(Theme.gray400)
+        }
+        .padding(.horizontal, Theme.px(12))
+        .padding(.vertical, Theme.px(8))
+        .onAppear { agent = prefs.text("iptv.userAgent", "") }
+        .onChange(of: agent) { _, newValue in
+            prefs.set("iptv.userAgent", newValue.isEmpty ? nil : newValue, fallback: "")
         }
     }
 }
