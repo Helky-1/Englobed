@@ -98,7 +98,8 @@ import zlib
 
     #expect(cache["1"] == "tf1.fr")
     #expect(cache["2"] == "tf1.fr")
-    #expect(cache["9"] == nil)
+    // [String: String?] : clé présente et valeur nil. `== nil` testerait l’absence de clé.
+    #expect(cache["9"] == .some(nil))
     #expect(cache.keys.contains("9"))
 
     // Unmatched mémorisé : second passage ne scanne / ne réessaie pas.
