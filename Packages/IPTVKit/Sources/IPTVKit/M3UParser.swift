@@ -60,9 +60,9 @@ public enum M3UParser {
         var first = true
         while true {
             guard let chunk = try handle.read(upToCount: readBufferBytes), !chunk.isEmpty else { break }
-            feed(chunk, first: &first, buffer: &buffer, accumulator: &accumulator, endOfInput: false)
+            feed(chunk, first: &first, buffer: &buffer, accumulator: accumulator, endOfInput: false)
         }
-        feed(Data(), first: &first, buffer: &buffer, accumulator: &accumulator, endOfInput: true)
+        feed(Data(), first: &first, buffer: &buffer, accumulator: accumulator, endOfInput: true)
         return accumulator.snapshot()
     }
 
@@ -95,10 +95,10 @@ public enum M3UParser {
         var offset = data.startIndex
         while offset < data.endIndex {
             let end = data.index(offset, offsetBy: readBufferBytes, limitedBy: data.endIndex) ?? data.endIndex
-            feed(Data(data[offset..<end]), first: &first, buffer: &buffer, accumulator: &accumulator, endOfInput: false)
+            feed(Data(data[offset..<end]), first: &first, buffer: &buffer, accumulator: accumulator, endOfInput: false)
             offset = end
         }
-        feed(Data(), first: &first, buffer: &buffer, accumulator: &accumulator, endOfInput: true)
+        feed(Data(), first: &first, buffer: &buffer, accumulator: accumulator, endOfInput: true)
         return accumulator.snapshot()
     }
 
