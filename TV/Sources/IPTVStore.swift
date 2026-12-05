@@ -55,6 +55,8 @@ final class IPTVStore: ObservableObject {
     @Published private(set) var catalogRevision: UInt64 = 0
 
     private var services: [String: IPTVCatalogService] = [:]
+    /// Miroir MainActor des échéances backoff XMLTV (max des providers) — UI sync.
+    private var xmltvRetryNotBefore: Date?
     private var barriers: [String: IPTVConnectionBarrier] = [:]
     /// Coupe-circuit lecture / ban (429, 509, 403, max connections). Jamais alimenté par l’EPG.
     private var circuitBreakers: [String: IPTVCircuitBreaker] = [:]
@@ -407,6 +409,7 @@ final class IPTVStore: ObservableObject {
                 IPTVEPGSignal.shared.bump()
             }
         }
+        await syncXMLTVRetryMirror()
     }
 
     /// Logos des chaînes (URL déjà normalisées au parse) — pour prefetch viewport.
@@ -428,9 +431,22 @@ final class IPTVStore: ObservableObject {
     }
 
     /// Minutes restantes du backoff XMLTV (max parmi les fournisseurs). `nil` si aucun.
+    /// Lit le miroir MainActor (rafraîchi après `refreshEPG` / `prefetchEPG`).
     func xmltvRetryMinutesRemaining(now: Date = Date()) -> Int? {
-        let minutes = services.values.compactMap { $0.xmltvRetryMinutesRemaining(now: now) }
-        return minutes.max()
+        guard let notBefore = xmltvRetryNotBefore else { return nil }
+        let seconds = notBefore.timeIntervalSince(now)
+        guard seconds > 0 else { return nil }
+        return Int((seconds / 60).rounded(.up))
+    }
+
+    private func syncXMLTVRetryMirror() async {
+        var deadlines: [Date] = []
+        for service in services.values {
+            if let deadline = await service.xmltvRetryNotBefore() {
+                deadlines.append(deadline)
+            }
+        }
+        xmltvRetryNotBefore = deadlines.max()
     }
 
     /// État guide pour une rangée (pure via `EPGRowState.decide`) — pas de fetch.
@@ -514,6 +530,7 @@ final class IPTVStore: ObservableObject {
         if didChange {
             IPTVEPGSignal.shared.bump()
         }
+        await syncXMLTVRetryMirror()
     }
 
     /// Réserve un créneau anti-ban. Si le plafond est tenu par la **grâce** post-`close`,
@@ -1169,6 +1186,7 @@ final class IPTVStore: ObservableObject {
         maxConnectionsByProvider = [:]
         accountStatusByProvider = [:]
         services = [:]
+        xmltvRetryNotBefore = nil
         zapWorkspace = nil
         providerContentFingerprints = [:]
         if !keepBarriersIfPlaying || activePlaybackProviderId == nil {

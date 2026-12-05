@@ -417,7 +417,7 @@ private final class LeaveToken {
 /// Au plus 4 téléchargements simultanés par hôte. Le créneau est transféré au waiter suivant.
 private actor ImageHostGate {
     private var inFlight: [String: Int] = [:]
-    private var waiters: [String: [Waiter]] = []
+    private var waiters: [String: [Waiter]] = [:]
 
     private struct Waiter {
         let id: UUID

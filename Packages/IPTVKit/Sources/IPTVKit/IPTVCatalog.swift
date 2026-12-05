@@ -523,6 +523,11 @@ public actor IPTVCatalogService {
         )
     }
 
+    /// Échéance du backoff XMLTV (`nil` si aucun échec en cours).
+    public func xmltvRetryNotBefore() -> Date? {
+        retryBackoff.notBefore
+    }
+
     /// Minutes restantes du backoff XMLTV (`nil` si aucun échec en cours).
     public func xmltvRetryMinutesRemaining(now: Date = Date()) -> Int? {
         retryBackoff.retryMinutesRemaining(now: now)
