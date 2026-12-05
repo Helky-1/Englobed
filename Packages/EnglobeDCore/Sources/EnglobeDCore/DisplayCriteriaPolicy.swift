@@ -13,9 +13,16 @@ public struct DisplayCriteriaSnapshot: Equatable, Sendable {
 
 /// Décide si `preferredDisplayCriteria` doit être réécrit entre deux chaînes.
 public enum DisplayCriteriaPolicy: Sendable {
-    /// `current == nil` → première écriture. Même fréquence + même plage → `false`.
-    public static func shouldWrite(current: DisplayCriteriaSnapshot?, next: DisplayCriteriaSnapshot) -> Bool {
+    /// `current == nil` → première écriture.
+    /// `stickySession` + critères déjà posés → jamais de rewrite (évite logo HDR / blank HDMI au zap).
+    /// Sinon : rewrite seulement si fréquence ou plage dynamique diffèrent.
+    public static func shouldWrite(
+        current: DisplayCriteriaSnapshot?,
+        next: DisplayCriteriaSnapshot,
+        stickySession: Bool = false
+    ) -> Bool {
         guard let current else { return true }
+        if stickySession { return false }
         if abs(current.frameRate - next.frameRate) > 0.01 { return true }
         if current.isHDR != next.isHDR { return true }
         return false

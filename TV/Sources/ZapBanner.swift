@@ -85,7 +85,14 @@ private struct ZapBannerSnapshot {
     var hasGuide: Bool { nowTitle != nil }
 
     @MainActor
-    static func live(channelId: String, itemChannelNumber: String?, now: Date) -> ZapBannerSnapshot {
+    static func live(
+        channelId: String,
+        itemChannelNumber: String?,
+        now: Date,
+        liveWidth: Int = 0,
+        liveHeight: Int = 0,
+        liveCodec: String? = nil
+    ) -> ZapBannerSnapshot {
         let store = IPTVStore.shared
         guard let channel = store.channel(id: channelId) else {
             return ZapBannerSnapshot(
@@ -122,7 +129,13 @@ private struct ZapBannerSnapshot {
         return ZapBannerSnapshot(
             number: number,
             name: channel.name,
-            badges: Self.badges(for: channelId),
+            badges: Self.badges(
+                for: channelId,
+                channelName: channel.name,
+                liveWidth: liveWidth,
+                liveHeight: liveHeight,
+                liveCodec: liveCodec
+            ),
             logo: logo,
             nowTitle: pair.now?.title,
             nowStart: pair.now?.start,
@@ -158,13 +171,27 @@ private struct ZapBannerSnapshot {
         return IPTVStore.shared.catalogChannelNumber(for: channelId).map(String.init)
     }
 
-    /// Pastille seulement si le moteur connaît vraiment l’info (badge multi-fournisseur).
+    /// Flux (4K / 1080p / codec) puis pastille fournisseur si connue.
     @MainActor
-    private static func badges(for channelId: String) -> [String] {
-        guard let badge = IPTVStore.shared.providerBadge(for: channelId)?
+    private static func badges(
+        for channelId: String,
+        channelName: String,
+        liveWidth: Int,
+        liveHeight: Int,
+        liveCodec: String?
+    ) -> [String] {
+        var list = IPTVStreamLabels.badges(
+            channelName: channelName,
+            width: liveWidth,
+            height: liveHeight,
+            codecName: liveCodec
+        )
+        if let badge = IPTVStore.shared.providerBadge(for: channelId)?
             .trimmingCharacters(in: .whitespacesAndNewlines),
-              !badge.isEmpty else { return [] }
-        return [badge]
+           !badge.isEmpty {
+            list.append(badge)
+        }
+        return list
     }
 }
 
@@ -179,18 +206,27 @@ private struct ZapNeighborSnapshot {
 struct ZapBanner: View {
     let channelId: String
     var itemChannelNumber: String? = nil
+    /// Dimensions / codec du flux en cours (0 tant que le moteur n’a pas reporté).
+    var liveWidth: Int = 0
+    var liveHeight: Int = 0
+    var liveCodec: String? = nil
 
     @ObservedObject private var phases = ZapPhaseModel.shared
     @ObservedObject private var epg = IPTVEPGSignal.shared
 
     var body: some View {
         let _ = epg.revision
+        // Pendant un zap, les dims moteur peuvent encore être celles de la chaîne précédente.
+        let liveReady = phases.phase == .idle && !IPTVStore.shared.isChangingChannel
         TimelineView(.periodic(from: .now, by: 15)) { timeline in
             ZapBannerLayout(
                 content: ZapBannerSnapshot.live(
                     channelId: channelId,
                     itemChannelNumber: itemChannelNumber,
-                    now: timeline.date
+                    now: timeline.date,
+                    liveWidth: liveReady ? liveWidth : 0,
+                    liveHeight: liveReady ? liveHeight : 0,
+                    liveCodec: liveReady ? liveCodec : nil
                 ),
                 phase: phases.phase,
                 now: timeline.date

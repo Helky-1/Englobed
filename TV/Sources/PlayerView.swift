@@ -5,6 +5,7 @@ import EnglobeDCore
 import StremioKit
 import SwiftUI
 import TwitchKit
+import UIKit
 
 /// One engine for the app's life, as AetherEngine is built to be reused across titles.
 @MainActor
@@ -231,6 +232,10 @@ final class PlayerModel: ObservableObject {
     private var wroteCriteria = false
     /// Derniers critères écrits par l’hôte (évite une renégociation HDMI inutile au zap).
     private var lastHostDisplayCriteria: DisplayCriteriaSnapshot?
+    /// Dernière image capturée avant `engine.stop` au zap — masque le trou noir jusqu’à la 1ʳᵉ frame.
+    @Published private(set) var zapFreezeImage: UIImage?
+    /// Vue vidéo liée par `VideoSurface` (snapshot freeze).
+    weak var boundVideoView: UIView?
     /// The audio stream picked before the load, where the server describes the streams.
     private var audioStreamIndex: Int32?
     private let speakers: SpatialSpeakerLayout?
@@ -335,6 +340,9 @@ final class PlayerModel: ObservableObject {
                             )
                             IPTVStore.shared.endZapTrace()
                         }
+                        if self.engine.hasFirstFrameReadyForDisplay {
+                            self.clearZapFreezeFrame()
+                        }
                     }
                 case .paused: self.setPaused(true)
                 case .ended:
@@ -380,6 +388,9 @@ final class PlayerModel: ObservableObject {
                         fields: "pipeline=\(self.engine.videoRoute.rawValue)"
                     )
                     IPTVStore.shared.endZapTrace()
+                }
+                if ready, self.loadGeneration > 0 {
+                    self.clearZapFreezeFrame()
                 }
             }
             .store(in: &bag)
@@ -463,6 +474,8 @@ final class PlayerModel: ObservableObject {
         // Invalide la génération courante avant `stop` : le `.ended` ne ferme pas l’écran.
         loadGeneration &+= 1
         committedGeneration = 0
+        // Masque la surface noire pendant le trou stop → 1ʳᵉ frame.
+        captureZapFreezeFrame()
         // Handoff : ferme la session/réseau, garde HDMI + host/vue liés pour le prochain `load`.
         // (`finalTeardown` reste false — défaut = `resetDisplayCriteria` — pour ne pas détruire la surface.)
         engine.stop(resetDisplayCriteria: false)
@@ -479,6 +492,35 @@ final class PlayerModel: ObservableObject {
         activeAudio = nil
         activeSubtitle = nil
         overlay.clear()
+    }
+
+    /// Snapshot opaque de la dernière image affichée (best-effort ; no-op si la vue est vide).
+    private func captureZapFreezeFrame() {
+        guard let view = boundVideoView, view.bounds.width > 1, view.bounds.height > 1 else { return }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = view.window?.screen.scale ?? 1
+        format.opaque = true
+        let renderer = UIGraphicsImageRenderer(bounds: view.bounds, format: format)
+        let image = renderer.image { _ in
+            view.drawHierarchy(in: view.bounds, afterScreenUpdates: false)
+        }
+        guard image.size.width > 1, image.size.height > 1 else { return }
+        zapFreezeImage = image
+        // Appliquer tout de suite (avant `engine.stop`) — SwiftUI peut peindre trop tard.
+        applyZapFreezeToBoundView(image)
+    }
+
+    func clearZapFreezeFrame() {
+        guard zapFreezeImage != nil else { return }
+        zapFreezeImage = nil
+        applyZapFreezeToBoundView(nil)
+    }
+
+    private func applyZapFreezeToBoundView(_ image: UIImage?) {
+        guard let video = boundVideoView,
+              let freeze = video.superview?.viewWithTag(1002) as? UIImageView else { return }
+        freeze.image = image
+        freeze.isHidden = image == nil
     }
 
     /// Reprend sur une nouvelle chaîne en réutilisant moteur, vue et `bag` (créneau déjà tenu).
@@ -510,6 +552,7 @@ final class PlayerModel: ObservableObject {
         failure = message
         waiting = false
         started = false
+        clearZapFreezeFrame()
     }
 
     private static func storedIPTVUserAgent() -> String {
@@ -580,8 +623,8 @@ final class PlayerModel: ObservableObject {
         if isLive {
             // Live-only : fenêtre glissante + éviction moteur (pas de DVR / soft-reload app).
             options.dvrWindowSeconds = nil
-            // With either match off, the app writes the TV's mode itself, or leaves it as it is.
-            if !(liveDisplay.rate && liveDisplay.range) { options.displayCriteriaOwner = .host }
+            // Host sticky : l’app pose HDMI une fois, puis ne renégocie plus au zap (pas de logo HDR).
+            options.displayCriteriaOwner = .host
         }
         // Twitch Enhanced Broadcasting (Gotaga, etc.) sert du HLS fMP4 (`#EXT-X-MAP` + `.mp4`).
         // L’ingest live d’AetherEngine ne gère que du MPEG-TS → `unsupportedSegmentFormat`.
@@ -640,7 +683,10 @@ final class PlayerModel: ObservableObject {
                                            audioSourceStreamIndex: self.audioStreamIndex)
                 guard !Task.isCancelled, generation == self.loadGeneration else { return }
                 self.committedGeneration = generation
-                if self.isLive, self.liveDisplay.rate != self.liveDisplay.range { self.matchLiveDisplay() }
+                // Première écriture seulement (sticky) si Match frame rate et/ou dynamic range.
+                if self.isLive, self.liveDisplay.rate || self.liveDisplay.range {
+                    self.matchLiveDisplay()
+                }
                 self.engine.play()
                 self.preferFrenchAudioIfAvailable()
                 self.emitProgress(immediate: false)
@@ -1026,9 +1072,8 @@ final class PlayerModel: ObservableObject {
         engine.togglePlayPause()
     }
 
-    /// Switches the TV to the channel's frame rate or its dynamic range, whichever Live TV matches,
-    /// keeping the other as the TV has it. The engine writes both together, so this writes them.
-    /// N’écrit que si fréquence ou plage dynamique diffèrent (zap doux).
+    /// Pose les critères HDMI pour le live (frame rate / plage). Sticky session : une seule
+    /// écriture par entrée lecteur — les zaps suivants ne renégocient plus (pas de logo HDR).
     private func matchLiveDisplay() {
         guard let manager = Self.window?.avDisplayManager, manager.isDisplayCriteriaMatchingEnabled else { return }
         let width = Int32(max(engine.sourceVideoWidth, 16)), height = Int32(max(engine.sourceVideoHeight, 16))
@@ -1036,7 +1081,13 @@ final class PlayerModel: ObservableObject {
         let screenRate = Float(Self.window?.screen.maximumFramesPerSecond ?? 60)
         let rate = liveDisplay.rate ? Float(engine.sourceVideoFrameRate ?? Double(screenRate)) : screenRate
         let next = DisplayCriteriaSnapshot(frameRate: Double(rate), isHDR: hdr)
-        guard DisplayCriteriaPolicy.shouldWrite(current: lastHostDisplayCriteria, next: next) else { return }
+        // Sticky dès qu’un mode a déjà été posé pour cette session live.
+        let sticky = lastHostDisplayCriteria != nil
+        guard DisplayCriteriaPolicy.shouldWrite(
+            current: lastHostDisplayCriteria,
+            next: next,
+            stickySession: sticky
+        ) else { return }
         var extensions: [CFString: Any] = [
             kCMFormatDescriptionExtension_ColorPrimaries: hdr ? kCMFormatDescriptionColorPrimaries_ITU_R_2020 : kCMFormatDescriptionColorPrimaries_ITU_R_709_2,
             kCMFormatDescriptionExtension_YCbCrMatrix: hdr ? kCMFormatDescriptionYCbCrMatrix_ITU_R_2020 : kCMFormatDescriptionYCbCrMatrix_ITU_R_709_2,
@@ -1296,6 +1347,7 @@ final class PlayerModel: ObservableObject {
             wroteCriteria = false
             lastHostDisplayCriteria = nil
         }
+        clearZapFreezeFrame()
         progressTimer?.invalidate()
         extrasTask?.cancel()
         stopTwitchAdMonitor(restoreVolume: true)
@@ -1440,21 +1492,39 @@ final class PlayerModel: ObservableObject {
 /// The engine's picture with the subtitles over it.
 struct VideoSurface: UIViewRepresentable {
     let model: PlayerModel
+    /// Passé explicitement pour forcer `updateUIView` quand le freeze change.
+    var freezeImage: UIImage?
 
     func makeUIView(context: Context) -> UIView {
         let container = UIView()
         container.backgroundColor = .black
         let video = AetherPlayerView()
-        for view in [video, model.overlay] as [UIView] {
+        video.tag = 1001
+        let freeze = UIImageView()
+        freeze.tag = 1002
+        freeze.contentMode = .scaleAspectFit
+        freeze.isHidden = true
+        freeze.isUserInteractionEnabled = false
+        for view in [video, freeze, model.overlay] as [UIView] {
             view.frame = container.bounds
             view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
             container.addSubview(view)
         }
+        model.boundVideoView = video
         model.engine.bind(view: video)
         return container
     }
 
-    func updateUIView(_ uiView: UIView, context: Context) {}
+    func updateUIView(_ uiView: UIView, context: Context) {
+        guard let freeze = uiView.viewWithTag(1002) as? UIImageView else { return }
+        if let image = freezeImage {
+            freeze.image = image
+            freeze.isHidden = false
+        } else {
+            freeze.image = nil
+            freeze.isHidden = true
+        }
+    }
 }
 
 

@@ -143,6 +143,7 @@ struct PlayerChannelBrowser: View {
                                 isPlaying: id == playingId
                             ) {
                                 onSelect(id, group)
+                                onClose()
                             }
                             .focused($focusedChannelId, equals: id)
                             .prefersDefaultFocus(id == preferredFocusId, in: browserScope)

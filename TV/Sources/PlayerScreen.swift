@@ -31,6 +31,9 @@ struct PlayerScreen: View {
     @State private var zapGeneration: UInt64 = 0
     @State private var zapDebounceTask: Task<Void, Never>?
     @State private var pendingZapItem: Item?
+    /// URL résolue pendant le debounce (sans créneau) — prête au commit.
+    @State private var pendingZapRequest: PlayRequest?
+    @State private var zapPrefetchTask: Task<Void, Never>?
     /// Bandeau visible dès l’appui, y compris pendant le debounce et le trou sans `PlayerModel`.
     @State private var zapBannerChannelId: String?
     @State private var zapBannerItemNumber: String?
@@ -150,7 +153,9 @@ struct PlayerScreen: View {
             let live = model?.request.item.isChannel == true || zapAnchorId != nil || request.item.isChannel
             guard live else { return }
             zapDebounceTask?.cancel()
+            zapPrefetchTask?.cancel()
             pendingZapItem = nil
+            pendingZapRequest = nil
             finding = nil
             dismissZapBanner(animated: false)
             // Libère le créneau même si le modèle n’a jamais démarré (échec engine).
@@ -158,6 +163,7 @@ struct PlayerScreen: View {
         }
         .onDisappear {
             zapDebounceTask?.cancel()
+            zapPrefetchTask?.cancel()
             if let model, model.request.item.isChannel {
                 model.stop()
             } else if request.item.isChannel || zapAnchorId != nil {
@@ -319,7 +325,7 @@ struct PlayerScreen: View {
         queueChannelChange(to: next)
     }
 
-    /// Sélection explicite depuis le browser in-player (overlay reste ouvert).
+    /// Sélection explicite depuis le browser in-player (le browser se ferme côté chrome).
     private func selectChannel(_ id: String, categoryId: String) async {
         UserDefaults.standard.set(categoryId, forKey: ShellStateRestore.iptvCategoryKey)
         IPTVStore.shared.invalidateZapWorkspace()
@@ -335,6 +341,7 @@ struct PlayerScreen: View {
 
     private func queueChannelChange(to next: Item) {
         pendingZapItem = next
+        pendingZapRequest = nil
         zapAnchorId = next.id
         finding = next
         startupFailure = nil
@@ -344,19 +351,35 @@ struct PlayerScreen: View {
         zapGeneration &+= 1
         let token = zapGeneration
         zapDebounceTask?.cancel()
+        zapPrefetchTask?.cancel()
+        // Prefetch URL sans créneau pendant le debounce (barrière intacte sur le flux courant).
+        zapPrefetchTask = Task {
+            let resolved = await IPTVStore.shared.resolvePlayRequest(for: next)
+            guard !Task.isCancelled else { return }
+            guard IPTVZapDebounce.shouldOpen(generation: token, latest: zapGeneration) else { return }
+            if let resolved, resolved.item.id == next.id {
+                pendingZapRequest = resolved
+            }
+        }
         zapDebounceTask = Task {
             let delayMs = UInt64(IPTVZapDebounce.delay * 1000)
             try? await Task.sleep(for: .milliseconds(delayMs))
             guard !Task.isCancelled else { return }
             guard IPTVZapDebounce.shouldOpen(generation: token, latest: zapGeneration) else { return }
+            // Laisse une chance au prefetch encore en cours (souvent déjà fini).
+            if pendingZapRequest == nil, let prefetch = zapPrefetchTask {
+                await prefetch.value
+            }
             let target = pendingZapItem
+            let prefetched = pendingZapRequest
             pendingZapItem = nil
-            await commitChannelChange(to: target)
+            pendingZapRequest = nil
+            await commitChannelChange(to: target, prefetched: prefetched)
         }
     }
 
     /// Ferme le flux courant **avant** d’ouvrir le suivant (grâce barrière + un seul flux).
-    private func commitChannelChange(to next: Item?) async {
+    private func commitChannelChange(to next: Item?, prefetched: PlayRequest? = nil) async {
         guard let next else {
             finding = nil
             dismissZapBanner(animated: false)
@@ -369,10 +392,11 @@ struct PlayerScreen: View {
         Task {
             await IPTVStore.shared.prefetchEPG(for: [next.id], limit: 2)
         }
+        let reuse = prefetched?.item.id == next.id ? prefetched : nil
         // Zap doux : même PlayerModel / VideoSurface / bag ; HDMI non remis à nil.
         if let live = model, live.canSwitchLiveChannel {
             live.prepareLiveChannelSwitch()
-            guard let request = await IPTVStore.shared.makePlayRequest(for: next) else {
+            guard let request = await IPTVStore.shared.makePlayRequest(for: next, prefetched: reuse) else {
                 dismissZapBanner(animated: false)
                 live.markChannelSwitchFailed(
                     IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
@@ -385,7 +409,7 @@ struct PlayerScreen: View {
         // Repli : première lecture / modèle hors service → stop + nouveau modèle.
         model?.stop()
         model = nil
-        guard let request = await IPTVStore.shared.makePlayRequest(for: next) else {
+        guard let request = await IPTVStore.shared.makePlayRequest(for: next, prefetched: reuse) else {
             dismissZapBanner(animated: false)
             startupFailure = IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
             return
@@ -433,14 +457,40 @@ enum UnattendedPlays {
 private struct ZapBannerSlot: View {
     let channelId: String
     var itemChannelNumber: String?
+    var liveWidth: Int = 0
+    var liveHeight: Int = 0
+    var liveCodec: String? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ZapBanner(channelId: channelId, itemChannelNumber: itemChannelNumber)
+        ZapBanner(
+            channelId: channelId,
+            itemChannelNumber: itemChannelNumber,
+            liveWidth: liveWidth,
+            liveHeight: liveHeight,
+            liveCodec: liveCodec
+        )
             .id(channelId)
             .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             .allowsHitTesting(false)
             .focusable(false)
+    }
+}
+
+/// Relie le bandeau aux `@Published` du moteur (résolution / codec du flux).
+private struct EngineZapBannerSlot: View {
+    let channelId: String
+    var itemChannelNumber: String?
+    @ObservedObject var engine: AetherEngine
+
+    var body: some View {
+        ZapBannerSlot(
+            channelId: channelId,
+            itemChannelNumber: itemChannelNumber,
+            liveWidth: engine.sourceVideoWidth,
+            liveHeight: engine.sourceVideoHeight,
+            liveCodec: engine.sourceVideoCodecName
+        )
     }
 }
 
@@ -591,7 +641,7 @@ private struct PlayerChrome: View {
 
     var body: some View {
         ZStack {
-            VideoSurface(model: model).ignoresSafeArea()
+            VideoSurface(model: model, freezeImage: model.zapFreezeImage).ignoresSafeArea()
 
             // Anti-pub Twitch : observe `adBlock` seulement (pas tout le PlayerModel).
             if isTwitchPlayback {
@@ -690,7 +740,11 @@ private struct PlayerChrome: View {
                 }
 
             if let bannerId = zapBannerChannelId {
-                ZapBannerSlot(channelId: bannerId, itemChannelNumber: zapBannerItemNumber)
+                EngineZapBannerSlot(
+                    channelId: bannerId,
+                    itemChannelNumber: zapBannerItemNumber,
+                    engine: model.engine
+                )
             }
 
             if channelBrowserOpen, model.request.item.isChannel {
@@ -721,7 +775,8 @@ private struct PlayerChrome: View {
                     .allowsHitTesting(false)
             }
 
-            if model.waiting && model.failure == nil {
+            // Pas de spinner sur le freeze-frame : l’image précédente tient déjà l’écran.
+            if model.waiting && model.failure == nil && model.zapFreezeImage == nil {
                 ProgressView().scaleEffect(1.6)
             }
             if let failure = model.failure { failureCard(failure) }
@@ -734,7 +789,7 @@ private struct PlayerChrome: View {
                 }
                 .transition(.opacity)
             } else if channelHUD, model.request.item.isChannel, model.failure == nil {
-                ChannelLiveOverlay(channelId: model.request.item.id, item: model.request.item)
+                ChannelLiveOverlay(channelId: model.request.item.id, item: model.request.item, engine: model.engine)
                     .id(model.request.item.id)
                     .padding(.horizontal, Theme.px(32))
                     .padding(.top, Theme.px(36))
@@ -895,7 +950,7 @@ private struct PlayerChrome: View {
         HStack(spacing: Theme.px(16)) {
             Image(systemName: "arrow.left").font(.system(size: Theme.px(20), weight: .medium))
             if model.request.item.isChannel {
-                ChannelLiveOverlay(channelId: model.request.item.id, item: model.request.item)
+                ChannelLiveOverlay(channelId: model.request.item.id, item: model.request.item, engine: model.engine)
             } else {
                 VStack(alignment: .leading, spacing: Theme.px(2)) {
                     Text(model.request.item.isEpisode ? (model.request.item.seriesName ?? "") : (model.request.item.name ?? ""))
@@ -1799,14 +1854,22 @@ private struct PlayerPanelView: View {
     }
 }
 
-/// Overlay live léger : nom chaîne, now/next, progression EPG (lookup O(1), tick 30 s).
+/// Overlay live léger : nom chaîne, badges flux, now/next, progression EPG (lookup O(1), tick 30 s).
 private struct ChannelLiveOverlay: View {
     @ObservedObject private var iptv = IPTVStore.shared
+    @ObservedObject var engine: AetherEngine
     let channelId: String
     let item: Item
 
     var body: some View {
         let _ = iptv.catalogRevision
+        let liveReady = !iptv.isChangingChannel
+        let streamBadges = IPTVStreamLabels.badges(
+            channelName: item.name ?? "",
+            width: liveReady ? engine.sourceVideoWidth : 0,
+            height: liveReady ? engine.sourceVideoHeight : 0,
+            codecName: liveReady ? engine.sourceVideoCodecName : nil
+        )
         TimelineView(.periodic(from: .now, by: 30)) { context in
             let pair = iptv.nowAndNext(for: channelId, at: context.date)
             let nowTitle = pair.now?.title ?? item.currentProgram?.name
@@ -1814,9 +1877,20 @@ private struct ChannelLiveOverlay: View {
             let start = pair.now?.start ?? item.currentProgram?.starts
             let end = pair.now?.end ?? item.currentProgram?.ends
             VStack(alignment: .leading, spacing: Theme.px(6)) {
-                Text(item.name ?? "")
-                    .font(Theme.font(17, .semibold))
-                    .lineLimit(1)
+                HStack(alignment: .center, spacing: Theme.px(10)) {
+                    Text(item.name ?? "")
+                        .font(Theme.font(17, .semibold))
+                        .lineLimit(1)
+                    ForEach(streamBadges, id: \.self) { badge in
+                        Text(badge)
+                            .font(Theme.font(Theme.xs, .semibold))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .padding(.horizontal, Theme.px(8))
+                            .padding(.vertical, Theme.px(3))
+                            .background(Capsule().fill(Color.white.opacity(0.16)))
+                    }
+                }
                 Text(L("Now: %@", nowTitle ?? L("Live")))
                     .font(Theme.font(Theme.sm))
                     .foregroundStyle(Theme.gray300)

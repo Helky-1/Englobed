@@ -761,7 +761,31 @@ final class IPTVStore: ObservableObject {
         return try await service.playbackURL(for: channel, format: format)
     }
 
-    func makePlayRequest(for item: MediaItem) async -> PlayRequest? {
+    /// Résout l’URL live **sans** prendre le créneau — prefetch pendant le debounce zap.
+    /// Ne pas ouvrir de flux avec le résultat tant que `beginPlayback` / `makePlayRequest` n’a pas suivi.
+    func resolvePlayRequest(for item: MediaItem) async -> PlayRequest? {
+        lastPlayError = nil
+        guard item.isChannel, let channel = channel(id: item.id) else {
+            lastPlayError = L("This channel isn't available.")
+            return nil
+        }
+        let providerId = channel.providerId.isEmpty
+            ? (IPTVProviderStore.enabledProviders.first?.id ?? "")
+            : channel.providerId
+        prepareLiveFormat(providerId: providerId)
+        do {
+            return try await buildPlayRequest(item: item, channel: channel)
+        } catch let error as IPTVError {
+            applyPlayURLError(error, providerId: providerId, releaseLease: false)
+            return nil
+        } catch {
+            applyPlayURLFailure(error, providerId: providerId, releaseLease: false)
+            return nil
+        }
+    }
+
+    /// Prend le créneau puis renvoie une `PlayRequest`. Si `prefetched` cible le même id, réutilise son URL.
+    func makePlayRequest(for item: MediaItem, prefetched: PlayRequest? = nil) async -> PlayRequest? {
         lastPlayError = nil
         if zapEpoch == nil { markZapStart() }
         guard item.isChannel, let channel = channel(id: item.id) else {
@@ -781,70 +805,100 @@ final class IPTVStore: ObservableObject {
             return nil
         }
         ZapPhaseModel.shared.set(.connecting)
-        do {
-            let url = try await playbackURL(for: channel, format: liveFormat)
-            logZap("url", fields: "host=\(url.host ?? "?") format=\(liveFormat.rawValue)")
-            var enriched = item
-            if enriched.name == nil { enriched.name = channel.name }
-            if let logo = channel.logoURL?.absoluteString {
-                enriched.imageTags = ["primary": logo]
-            }
-            // EPG ponctuel (now) déjà en cache si prefetché — pas de fetch bloquant ici.
-            if let now = nowAndNext(for: channel.id).now {
-                enriched.currentProgram = Programme(
-                    id: now.id,
-                    name: now.title,
-                    episodeTitle: nil,
-                    startDate: ISO8601DateFormatter().string(from: now.start),
-                    endDate: ISO8601DateFormatter().string(from: now.end)
-                )
-                if enriched.overview == nil { enriched.overview = now.summary }
-            }
-            let source = MediaSource(
-                id: channel.id,
-                name: channel.name,
-                path: url.absoluteString,
-                isInfiniteStream: true
-            )
+        if let prefetched,
+           prefetched.item.id == item.id,
+           let path = prefetched.source.path,
+           !path.isEmpty {
+            logZap("url", fields: "host=\(URL(string: path)?.host ?? "?") format=\(liveFormat.rawValue) prefetched=1")
             RecentChannels.note(channel.id)
             ZapHistory.note(channel.id)
             ensureZapWorkspace(containing: channel.id)
-            return PlayRequest(item: enriched, source: source, playSessionId: nil, startMs: nil)
+            return prefetched
+        }
+        do {
+            return try await buildPlayRequest(item: item, channel: channel)
         } catch let error as IPTVError {
-            endPlayback()
-            switch error {
-            case .circuitOpen:
-                lastPlayError = L("Too many requests. Try again shortly.")
-            case .httpStatus(let code) where IPTVStreamBanSignal.isImmediateTripStatus(code):
-                lastPlayError = L("Too many requests. Try again shortly.")
-                let breaker = circuitBreaker(for: providerId)
-                Task { await breaker.recordFailure(statusCode: code, retryAfter: nil, forceOpen: true) }
-            default:
-                lastPlayError = L("This channel didn't play.")
-            }
-            AppLog.warn("iptv", "play URL failed: \(error.localizedDescription)")
-            endZapTrace()
-            ZapPhaseModel.shared.set(.idle)
+            applyPlayURLError(error, providerId: providerId, releaseLease: true)
             return nil
         } catch {
-            endPlayback()
-            if let signal = IPTVStreamBanSignal.classify(message: error.localizedDescription) {
-                lastPlayError = L("Too many requests. Try again shortly.")
-                let breaker = circuitBreaker(for: providerId)
-                Task {
-                    await breaker.recordFailure(
-                        statusCode: signal.statusCode,
-                        retryAfter: signal.retryAfter,
-                        forceOpen: true
-                    )
-                }
-            } else {
-                lastPlayError = L("This channel didn't play.")
-            }
-            AppLog.warn("iptv", "play URL failed: \(error.localizedDescription)")
+            applyPlayURLFailure(error, providerId: providerId, releaseLease: true)
+            return nil
+        }
+    }
+
+    private func buildPlayRequest(
+        item: MediaItem,
+        channel: IPTVChannel
+    ) async throws -> PlayRequest {
+        let url = try await playbackURL(for: channel, format: liveFormat)
+        logZap("url", fields: "host=\(url.host ?? "?") format=\(liveFormat.rawValue)")
+        var enriched = item
+        if enriched.name == nil { enriched.name = channel.name }
+        if let logo = channel.logoURL?.absoluteString {
+            enriched.imageTags = ["primary": logo]
+        }
+        // EPG ponctuel (now) déjà en cache si prefetché — pas de fetch bloquant ici.
+        if let now = nowAndNext(for: channel.id).now {
+            enriched.currentProgram = Programme(
+                id: now.id,
+                name: now.title,
+                episodeTitle: nil,
+                startDate: ISO8601DateFormatter().string(from: now.start),
+                endDate: ISO8601DateFormatter().string(from: now.end)
+            )
+            if enriched.overview == nil { enriched.overview = now.summary }
+        }
+        let source = MediaSource(
+            id: channel.id,
+            name: channel.name,
+            path: url.absoluteString,
+            isInfiniteStream: true
+        )
+        RecentChannels.note(channel.id)
+        ZapHistory.note(channel.id)
+        ensureZapWorkspace(containing: channel.id)
+        return PlayRequest(item: enriched, source: source, playSessionId: nil, startMs: nil)
+    }
+
+    private func applyPlayURLError(_ error: IPTVError, providerId: String, releaseLease: Bool) {
+        if releaseLease { endPlayback() }
+        switch error {
+        case .circuitOpen:
+            lastPlayError = L("Too many requests. Try again shortly.")
+        case .httpStatus(let code) where IPTVStreamBanSignal.isImmediateTripStatus(code):
+            lastPlayError = L("Too many requests. Try again shortly.")
+            let breaker = circuitBreaker(for: providerId)
+            Task { await breaker.recordFailure(statusCode: code, retryAfter: nil, forceOpen: true) }
+        default:
+            lastPlayError = L("This channel didn't play.")
+        }
+        AppLog.warn("iptv", "play URL failed: \(error.localizedDescription)")
+        // Prefetch (`releaseLease == false`) : ne pas clôturer la trace / phase zap.
+        if releaseLease {
             endZapTrace()
             ZapPhaseModel.shared.set(.idle)
-            return nil
+        }
+    }
+
+    private func applyPlayURLFailure(_ error: Error, providerId: String, releaseLease: Bool) {
+        if releaseLease { endPlayback() }
+        if let signal = IPTVStreamBanSignal.classify(message: error.localizedDescription) {
+            lastPlayError = L("Too many requests. Try again shortly.")
+            let breaker = circuitBreaker(for: providerId)
+            Task {
+                await breaker.recordFailure(
+                    statusCode: signal.statusCode,
+                    retryAfter: signal.retryAfter,
+                    forceOpen: true
+                )
+            }
+        } else {
+            lastPlayError = L("This channel didn't play.")
+        }
+        AppLog.warn("iptv", "play URL failed: \(error.localizedDescription)")
+        if releaseLease {
+            endZapTrace()
+            ZapPhaseModel.shared.set(.idle)
         }
     }
 
