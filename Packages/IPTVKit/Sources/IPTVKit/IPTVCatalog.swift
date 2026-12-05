@@ -269,7 +269,7 @@ public actor IPTVCatalogService {
             do {
                 let snapshot = try await self.fetchCatalogFromNetwork()
                 guard !Task.isCancelled else { return nil }
-                await self.commitRevalidatedCatalog(snapshot)
+                self.commitRevalidatedCatalog(snapshot)
                 return snapshot
             } catch {
                 AppLog.info("iptv", "catalog load path=revalidate-failure")

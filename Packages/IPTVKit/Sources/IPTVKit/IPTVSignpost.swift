@@ -16,13 +16,23 @@ public enum IPTVSignpost: Sendable {
         signposter.endInterval(name, state)
     }
 
-    public static func interval<T>(_ name: StaticString, _ body: () async throws -> T) async rethrows -> T {
+    /// Hérite l’isolation de l’appelant (`#isolation`) pour rester utilisable
+    /// depuis un `actor` sans envoyer une closure non-Sendable vers du `@concurrent`.
+    public static func interval<T>(
+        _ name: StaticString,
+        isolation: isolated (any Actor)? = #isolation,
+        _ body: () async throws -> T
+    ) async rethrows -> T {
         let state = begin(name)
         defer { end(name, state) }
         return try await body()
     }
 
-    public static func intervalSync<T>(_ name: StaticString, _ body: () throws -> T) rethrows -> T {
+    public static func intervalSync<T>(
+        _ name: StaticString,
+        isolation: isolated (any Actor)? = #isolation,
+        _ body: () throws -> T
+    ) rethrows -> T {
         let state = begin(name)
         defer { end(name, state) }
         return try body()
