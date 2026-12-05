@@ -31,6 +31,12 @@ struct PlayerScreen: View {
     @State private var zapGeneration: UInt64 = 0
     @State private var zapDebounceTask: Task<Void, Never>?
     @State private var pendingZapItem: Item?
+    /// Bandeau visible dès l’appui, y compris pendant le debounce et le trou sans `PlayerModel`.
+    @State private var zapBannerChannelId: String?
+    @State private var zapBannerItemNumber: String?
+    @State private var zapBannerShown = false
+    /// Incrémenté à chaque appui pour annuler le masquage en cours.
+    @State private var zapBannerPress: UInt64 = 0
 
     var body: some View {
         Group {
@@ -41,7 +47,9 @@ struct PlayerScreen: View {
                     playNext: { next in Task { await playOn(next) } },
                     finding: finding,
                     changeChannel: { step in Task { await changeChannel(step) } },
-                    selectChannel: { id, categoryId in Task { await selectChannel(id, categoryId: categoryId) } }
+                    selectChannel: { id, categoryId in Task { await selectChannel(id, categoryId: categoryId) } },
+                    zapBannerChannelId: zapBannerShown ? zapBannerChannelId : nil,
+                    zapBannerItemNumber: zapBannerItemNumber
                 )
                     // VOD : nouvel id remonte le chrome. IPTV : id stable pour garder le browser ouvert au zap.
                     .id(model.request.item.isChannel ? "iptv-live-player" : model.request.id.uuidString)
@@ -88,21 +96,44 @@ struct PlayerScreen: View {
             }
         }
         .ignoresSafeArea()
-        .overlay(alignment: .bottom) {
-            if let finding {
-                HStack(spacing: Theme.px(12)) {
-                    ProgressView()
-                    Text(
-                        finding.isChannel || IPTVStore.shared.isChangingChannel
-                            ? L("Changing channel…")
-                            : L("Finding a version of %@…", "\(finding.displayTitle)")
-                    )
-                    .font(Theme.font(Theme.base, .medium))
+        .overlay {
+            ZStack(alignment: .bottom) {
+                if let finding, !finding.isChannel {
+                    HStack(spacing: Theme.px(12)) {
+                        ProgressView()
+                        Text(
+                            finding.isChannel || IPTVStore.shared.isChangingChannel
+                                ? L("Changing channel…")
+                                : L("Finding a version of %@…", "\(finding.displayTitle)")
+                        )
+                        .font(Theme.font(Theme.base, .medium))
+                    }
+                    .padding(.horizontal, Theme.px(20))
+                    .padding(.vertical, Theme.px(12))
+                    .background(Capsule().fill(Color(white: 17 / 255).opacity(0.95)))
+                    .padding(.bottom, Theme.px(40))
                 }
-                .padding(.horizontal, Theme.px(20))
-                .padding(.vertical, Theme.px(12))
-                .background(Capsule().fill(Color(white: 17 / 255).opacity(0.95)))
-                .padding(.bottom, Theme.px(40))
+                // Le chrome est démonté pendant le commit : le bandeau reste sur cet overlay.
+                if model == nil, zapBannerShown, let bannerId = zapBannerChannelId {
+                    ZapBannerSlot(channelId: bannerId, itemChannelNumber: zapBannerItemNumber)
+                }
+            }
+        }
+        .background {
+            if zapBannerShown, let model, let bannerId = zapBannerChannelId {
+                ZapBannerLifetime(
+                    model: model,
+                    channelId: bannerId,
+                    press: zapBannerPress,
+                    startupFailed: startupFailure != nil,
+                    onHide: { animated in dismissZapBanner(animated: animated) }
+                )
+            }
+        }
+        .onChange(of: startupFailure) { _, failure in
+            if failure != nil {
+                ZapPhaseModel.shared.set(.idle)
+                dismissZapBanner(animated: false)
             }
         }
         .task {
@@ -121,6 +152,7 @@ struct PlayerScreen: View {
             zapDebounceTask?.cancel()
             pendingZapItem = nil
             finding = nil
+            dismissZapBanner(animated: false)
             // Libère le créneau même si le modèle n’a jamais démarré (échec engine).
             finish()
         }
@@ -147,6 +179,7 @@ struct PlayerScreen: View {
         } catch {
             AppLog.warn("player", "engine start failed: \(error)")
             startupFailure = L("The player couldn't start.")
+            if request.item.isChannel { dismissZapBanner(animated: false) }
             return
         }
         if Task.isCancelled { return }
@@ -294,6 +327,7 @@ struct PlayerScreen: View {
         zapAnchorId = next.id
         finding = next
         startupFailure = nil
+        presentZapBanner(for: next)
         zapGeneration &+= 1
         let token = zapGeneration
         zapDebounceTask?.cancel()
@@ -312,15 +346,18 @@ struct PlayerScreen: View {
     private func commitChannelChange(to next: Item?) async {
         guard let next else {
             finding = nil
+            dismissZapBanner(animated: false)
             return
         }
         finding = next
         defer { finding = nil }
         // Libère le créneau anti-ban puis ouvre le suivant — pas de double endPlayback.
+        IPTVStore.shared.markZapStart()
         model?.stop()
         model = nil
         startupFailure = nil
         guard let request = await IPTVStore.shared.makePlayRequest(for: next) else {
+            dismissZapBanner(animated: false)
             startupFailure = IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
             return
         }
@@ -330,12 +367,102 @@ struct PlayerScreen: View {
         }
         await start(request)
     }
+
+    /// Visible tout de suite (pas d’animation d’entrée) : le contenu est là avant 100 ms.
+    private func presentZapBanner(for item: Item) {
+        guard item.isChannel else { return }
+        zapBannerPress &+= 1
+        zapBannerChannelId = item.id
+        zapBannerItemNumber = item.channelNumber
+        ZapPhaseModel.shared.set(.idle)
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            zapBannerShown = true
+        }
+    }
+
+    private func dismissZapBanner(animated: Bool) {
+        guard zapBannerShown else { return }
+        if animated {
+            withAnimation(Motion.ease(Motion.base)) {
+                zapBannerShown = false
+            }
+        } else {
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                zapBannerShown = false
+            }
+        }
+    }
 }
 
 /// Episodes played on by themselves since anyone last pressed anything, for "Are you still watching?".
 @MainActor
 enum UnattendedPlays {
     static var count = 0
+}
+
+/// Apparition immédiate, sortie en fondu (et léger déplacement sauf Reduce Motion).
+private struct ZapBannerSlot: View {
+    let channelId: String
+    var itemChannelNumber: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZapBanner(channelId: channelId, itemChannelNumber: itemChannelNumber)
+            .id(channelId)
+            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            .allowsHitTesting(false)
+            .focusable(false)
+    }
+}
+
+/// Masque le bandeau 5 s après le retour à `idle` une fois la chaîne visée réellement en lecture.
+private struct ZapBannerLifetime: View {
+    @ObservedObject var model: PlayerModel
+    @ObservedObject private var phases = ZapPhaseModel.shared
+    let channelId: String
+    let press: UInt64
+    let startupFailed: Bool
+    let onHide: (Bool) -> Void
+
+    @State private var task: Task<Void, Never>?
+
+    private var playbackStarted: Bool {
+        model.started && model.failure == nil && model.request.item.id == channelId
+    }
+
+    var body: some View {
+        Color.clear
+            .frame(width: 0, height: 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .onAppear { evaluate() }
+            .onDisappear { task?.cancel() }
+            .onChange(of: phases.phase) { _, _ in evaluate() }
+            .onChange(of: model.started) { _, _ in evaluate() }
+            .onChange(of: model.failure) { _, _ in evaluate() }
+            .onChange(of: channelId) { _, _ in task?.cancel() }
+            .onChange(of: press) { _, _ in task?.cancel() }
+            .onChange(of: startupFailed) { _, _ in evaluate() }
+    }
+
+    private func evaluate() {
+        task?.cancel()
+        task = nil
+        if startupFailed || (model.failure != nil && model.request.item.id == channelId) {
+            onHide(false)
+            return
+        }
+        guard playbackStarted, phases.phase == .idle else { return }
+        task = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled else { return }
+            onHide(true)
+        }
+    }
 }
 
 private enum PlayerFocus: Hashable {
@@ -355,6 +482,9 @@ private struct PlayerChrome: View {
     var changeChannel: (Int) -> Void = { _ in }
     /// Sélection depuis le browser in-player (id + catégorie active).
     var selectChannel: (String, String) -> Void = { _, _ in }
+    /// Bandeau de zapping. `nil` = masqué. Dessiné sous le browser (zIndex 30) et les panneaux.
+    var zapBannerChannelId: String? = nil
+    var zapBannerItemNumber: String? = nil
     /// The stats over the video's corner.
     @State private var stats = false
     /// Select was held for faster playback, so its letting go isn't a press.
@@ -533,6 +663,10 @@ private struct PlayerChrome: View {
                     input()
                     reveal(.play)
                 }
+
+            if let bannerId = zapBannerChannelId {
+                ZapBannerSlot(channelId: bannerId, itemChannelNumber: zapBannerItemNumber)
+            }
 
             if channelBrowserOpen, model.request.item.isChannel {
                 PlayerChannelBrowser(

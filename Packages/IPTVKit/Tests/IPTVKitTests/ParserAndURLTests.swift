@@ -137,9 +137,36 @@ import Testing
         password: "p@ss"
     )
     let client = XtreamClient(credentials: creds)
-    let url = try await client.livePlaybackURL(streamId: "7", hls: true)
-    #expect(url.pathComponents.contains("a/b") || url.absoluteString.contains("a%2Fb"))
-    #expect(url.lastPathComponent == "7.m3u8")
+    let hls = try await client.livePlaybackURL(streamId: "7", format: .hls)
+    #expect(hls.query == nil)
+    #expect(hls.absoluteString.contains("a%2Fb"))
+    #expect(hls.absoluteString.contains("p%40ss") || hls.absoluteString.contains("p@ss"))
+    #expect(hls.lastPathComponent == "7.m3u8")
+    let ts = try await client.livePlaybackURL(streamId: "7", format: .ts)
+    #expect(ts.query == nil)
+    #expect(ts.absoluteString.contains("a%2Fb"))
+    #expect(ts.absoluteString.contains("p%40ss") || ts.absoluteString.contains("p@ss"))
+    #expect(ts.lastPathComponent == "7.ts")
+    let auto = try await client.livePlaybackURL(streamId: "7", format: .auto)
+    #expect(auto.lastPathComponent == "7.ts")
+    #expect(auto.absoluteString == ts.absoluteString)
+}
+
+@Test func streamFormatMemoryRoundTrip() {
+    let suite = "IPTVKit-format-\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    #expect(IPTVStreamFormatStore.preference(in: defaults) == .auto)
+    IPTVStreamFormatStore.setPreference(.hls, in: defaults)
+    #expect(IPTVStreamFormatStore.preference(in: defaults) == .hls)
+    #expect(IPTVStreamFormatStore.remembered(providerId: "prov", in: defaults) == nil)
+    IPTVStreamFormatStore.remember(.ts, providerId: "prov", in: defaults)
+    #expect(IPTVStreamFormatStore.remembered(providerId: "prov", in: defaults) == .ts)
+    #expect(defaults.string(forKey: IPTVStreamFormatStore.providerKey("prov")) == "ts")
+    #expect(defaults.string(forKey: IPTVStreamFormatStore.globalKey) == "hls")
+    IPTVStreamFormatStore.remember(.auto, providerId: "prov", in: defaults)
+    #expect(IPTVStreamFormatStore.remembered(providerId: "prov", in: defaults) == .ts)
+    #expect(XtreamClient.shortEPGTimeout == 8)
 }
 
 @Test func m3uReadsTvgURL() {
@@ -299,4 +326,144 @@ import Testing
     let named = snap.namespaced(forProvider: "p1", displayName: "Alpha")
     #expect(named.accountStatus == account)
     #expect(named.maxConnections == 4)
+}
+
+@Test func xmltvDateParsesOffsetsAndRejectsInvalid() throws {
+    let utc = try gregorianUTC(2026, 11, 16, 18, 0, 0)
+    #expect(XMLTVDate.parse("20261116180000 Z") == utc)
+    #expect(XMLTVDate.parse("20261116180000z") == utc)
+    #expect(XMLTVDate.parse("20261116180000") == utc)
+    #expect(XMLTVDate.parse("202611161800") == utc)
+    #expect(XMLTVDate.parse("2026-11-16 18:00:00") == utc)
+    #expect(XMLTVDate.parse("2026-11-16T18:00:00") == utc)
+    #expect(XMLTVDate.parse("20261116T180000Z") == utc)
+
+    let plusOne = try gregorianUTC(2026, 11, 16, 17, 0, 0)
+    #expect(XMLTVDate.parse("20261116180000 +0100") == plusOne)
+    #expect(XMLTVDate.parse("20261116180000+01:00") == plusOne)
+    #expect(XMLTVDate.parse("202611161800 +0100") == plusOne)
+
+    let minusFive = try gregorianUTC(2026, 11, 16, 23, 0, 0)
+    #expect(XMLTVDate.parse("20261116180000 -0500") == minusFive)
+
+    #expect(XMLTVDate.parse("20261316180000") == nil)
+    #expect(XMLTVDate.parse("20261116") == nil)
+    #expect(XMLTVDate.parse("20260230120000") == nil)
+    #expect(XMLTVDate.parse("abcdefghijklmn") == nil)
+    #expect(XMLTVDate.parse("2026AB16180000") == nil)
+    #expect(XMLTVDate.parse("") == nil)
+    #expect(XMLTVDate.parse(nil) == nil)
+}
+
+@Test func xmltvLegacyParseKeepsProgrammesOutsideTheWindow() {
+    let xml = """
+    <tv>
+      <programme start="20200101120000" stop="20200101130000" channel="old.fr">
+        <title>Archive</title>
+        <desc>\(String(repeating: "x", count: 400))</desc>
+      </programme>
+    </tv>
+    """
+    let entries = XMLTVParser.parse(string: xml)
+    #expect(entries.count == 1)
+    #expect(entries.first?.title == "Archive")
+    #expect(entries.first?.summary?.count == 280)
+}
+
+@Test func xmltvStreamFiltersWindowChannelsAndCap() throws {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let liveStart = now.addingTimeInterval(-1_800)
+    let liveEnd = now.addingTimeInterval(1_800)
+    let soonStart = now.addingTimeInterval(3_600)
+    let soonEnd = now.addingTimeInterval(7_200)
+    let laterStart = now.addingTimeInterval(10_800)
+    let laterEnd = now.addingTimeInterval(14_400)
+    let farStart = now.addingTimeInterval(48 * 3_600)
+    let farEnd = farStart.addingTimeInterval(3_600)
+    let pastStart = now.addingTimeInterval(-7_200)
+    let xml = """
+    <tv>
+      <programme start="\(xmltvStamp(pastStart))" stop="\(xmltvStamp(now))" channel="a.fr">
+        <title>Past</title>
+      </programme>
+      <programme start="\(xmltvStamp(laterStart))" stop="\(xmltvStamp(laterEnd))" channel="TF1.fr">
+        <title>Later</title>
+      </programme>
+      <programme start="\(xmltvStamp(soonStart))" stop="\(xmltvStamp(soonEnd))" channel="tf1.fr">
+        <title>Soon</title>
+      </programme>
+      <programme start="\(xmltvStamp(liveStart))" stop="\(xmltvStamp(liveEnd))" channel="TF1.fr">
+        <title>Live</title>
+      </programme>
+      <programme start="\(xmltvStamp(farStart))" stop="\(xmltvStamp(farEnd))" channel="tf1.fr">
+        <title>Far</title>
+      </programme>
+      <programme start="\(xmltvStamp(liveStart))" stop="\(xmltvStamp(liveEnd))" channel="m6.fr">
+        <title>Other</title>
+      </programme>
+    </tv>
+    """
+    let url = try writeXML(xml)
+    defer { try? FileManager.default.removeItem(at: url) }
+    let options = XMLTVParseOptions(
+        wantedChannelIds: ["tf1.fr"],
+        now: now,
+        pastTolerance: 0,
+        horizon: 36 * 3_600,
+        maxProgrammesPerChannel: 2
+    )
+    let index = XMLTVParser.parse(contentsOf: url, options: options)
+    #expect(index.keys.sorted() == ["tf1.fr"])
+    let titles = index["tf1.fr"]?.map(\.title)
+    #expect(titles == ["Live", "Soon"])
+    #expect(index["tf1.fr"]?.first?.start == liveStart)
+}
+
+@Test func xmltvTruncatedFileKeepsProgrammesAlreadyRead() throws {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let start = xmltvStamp(now)
+    let end = xmltvStamp(now.addingTimeInterval(3_600))
+    let xml = """
+    <?xml version="1.0"?>
+    <tv>
+      <programme start="\(start)" stop="\(end)" channel="a.fr"><title>Keep</title></programme>
+      <programme start="\(start)" stop="\(end)" channel="a.fr"><title>Cut
+    """
+    let url = try writeXML(xml)
+    defer { try? FileManager.default.removeItem(at: url) }
+    let options = XMLTVParseOptions(wantedChannelIds: ["a.fr"], now: now, horizon: 36 * 3_600)
+    let index = XMLTVParser.parse(contentsOf: url, options: options)
+    #expect(index["a.fr"]?.map(\.title) == ["Keep"])
+
+    let garbage = try writeXML("this is not xml <<")
+    defer { try? FileManager.default.removeItem(at: garbage) }
+    #expect(XMLTVParser.parse(contentsOf: garbage, options: options).isEmpty)
+}
+
+private func gregorianUTC(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int, _ second: Int) throws -> Date {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    let date = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute, second: second))
+    return try #require(date)
+}
+
+private func xmltvStamp(_ date: Date) -> String {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+    return String(
+        format: "%04d%02d%02d%02d%02d%02d Z",
+        parts.year ?? 0,
+        parts.month ?? 0,
+        parts.day ?? 0,
+        parts.hour ?? 0,
+        parts.minute ?? 0,
+        parts.second ?? 0
+    )
+}
+
+private func writeXML(_ xml: String) throws -> URL {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("xmltv-\(UUID().uuidString).xml")
+    try Data(xml.utf8).write(to: url)
+    return url
 }

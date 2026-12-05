@@ -81,6 +81,38 @@ extension SettingsView {
             .padding(.bottom, Theme.px(8))
         }
     }
+
+    /// Réglage global `iptv.streamFormat` (défaut auto = MPEG-TS, repli HLS une fois).
+    @ViewBuilder
+    func iptvStreamFormatRow() -> some View {
+        IPTVStreamFormatSetting()
+    }
+}
+
+/// Picker simple. Les libellés passent par `L()` sans toucher au catalogue de localisation.
+private struct IPTVStreamFormatSetting: View {
+    @State private var format = IPTVStreamFormatPreference.current
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.px(8)) {
+            Text(L("Format du flux"))
+                .font(Theme.font(Theme.base, .medium))
+            Picker(L("Format du flux"), selection: $format) {
+                Text(L("Auto")).tag(IPTVStreamFormat.auto)
+                Text(L("MPEG-TS")).tag(IPTVStreamFormat.ts)
+                Text(L("HLS")).tag(IPTVStreamFormat.hls)
+            }
+            .pickerStyle(.segmented)
+            Text(L("Auto tente le MPEG-TS puis le HLS si la chaîne ne démarre pas."))
+                .font(Theme.font(Theme.sm))
+                .foregroundStyle(Theme.gray400)
+        }
+        .padding(.horizontal, Theme.px(12))
+        .padding(.vertical, Theme.px(8))
+        .onChange(of: format) { _, newValue in
+            IPTVStreamFormatPreference.current = newValue
+        }
+    }
 }
 
 /// Expiry / max conn / status — se rafraîchit avec `catalogRevision` du store.

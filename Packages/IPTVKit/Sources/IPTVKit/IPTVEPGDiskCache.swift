@@ -34,7 +34,11 @@ public struct IPTVEPGDiskCache: Sendable {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     }
 
-    public func loadIfFresh(now: Date = Date()) -> (data: Data, fetchedAt: Date)? {
+    /// Fichier XMLTV brut (le contenu n’est pas chargé).
+    public var xmltvFileURL: URL { dataFileURL }
+
+    /// Meta + taille fichier seulement — ne lit pas le XMLTV.
+    public func loadIfFresh(now: Date = Date()) -> (fileURL: URL, fetchedAt: Date)? {
         let metaURL = metaFileURL
         let dataURL = dataFileURL
         guard let metaData = try? Data(contentsOf: metaURL),
@@ -45,11 +49,16 @@ public struct IPTVEPGDiskCache: Sendable {
             clear()
             return nil
         }
-        guard let data = try? Data(contentsOf: dataURL), !data.isEmpty else {
+        guard FileManager.default.fileExists(atPath: dataURL.path) else {
             clear()
             return nil
         }
-        return (data, meta.fetchedAt)
+        let size = Self.fileSize(dataURL) ?? meta.byteCount
+        guard size > 0 else {
+            clear()
+            return nil
+        }
+        return (dataURL, meta.fetchedAt)
     }
 
     public func save(_ data: Data, fetchedAt: Date = Date()) {
@@ -60,6 +69,46 @@ public struct IPTVEPGDiskCache: Sendable {
         if let encoded = try? JSONEncoder().encode(meta) {
             try? encoded.write(to: metaFileURL, options: .atomic)
         }
+    }
+
+    /// Après un téléchargement déjà déplacé vers `xmltvFileURL`.
+    @discardableResult
+    public func noteStoredFile(fetchedAt: Date = Date()) -> Bool {
+        let url = dataFileURL
+        guard let size = Self.fileSize(url), size > 0 else { return false }
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let meta = Meta(fetchedAt: fetchedAt, byteCount: size)
+        guard let encoded = try? JSONEncoder().encode(meta) else { return false }
+        do {
+            try encoded.write(to: metaFileURL, options: .atomic)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    /// Déplace un fichier temporaire URLSession vers `destination` (même volume, sinon copie).
+    public static func moveReplacement(from tempURL: URL, to destination: URL) throws {
+        let fm = FileManager.default
+        try fm.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if fm.fileExists(atPath: destination.path) {
+            try fm.removeItem(at: destination)
+        }
+        do {
+            try fm.moveItem(at: tempURL, to: destination)
+        } catch {
+            try fm.copyItem(at: tempURL, to: destination)
+            try? fm.removeItem(at: tempURL)
+        }
+    }
+
+    private static func fileSize(_ url: URL) -> Int? {
+        let values = try? url.resourceValues(forKeys: [.fileSizeKey])
+        if let size = values?.fileSize { return size }
+        guard let raw = try? FileManager.default.attributesOfItem(atPath: url.path)[.size] else { return nil }
+        if let number = raw as? NSNumber { return number.intValue }
+        if let int = raw as? Int { return int }
+        return nil
     }
 
     public func clear() {

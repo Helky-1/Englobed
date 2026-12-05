@@ -193,6 +193,19 @@ final class PlayerModel: ObservableObject {
     private var progressTimer: Timer?
     private var stopped = false
     private var loadBeganAt: TimeInterval?
+    /// Incrémenté à chaque `beginLoad`. Un `.ended` / `.error` d’une génération antérieure est ignoré.
+    private var loadGeneration: UInt64 = 0
+    /// Génération dont le `load` a abouti : seule elle accepte un état terminal.
+    private var committedGeneration: UInt64 = 0
+    /// Premier événement de `engine.$state` : valeur rejouée à l’abonnement (flux précédent).
+    private var ignoreInitialState = true
+    /// Dernière génération déjà prise en charge par `failOrRecoverLive` (évite sink + catch).
+    private var recoveryGeneration: UInt64?
+    /// Reprise max-connections / repli HLS lancée hors de `loadTask` (sink moteur).
+    private var recoveryTask: Task<Void, Never>?
+    private var didLogFirstFrame = false
+    /// Dernière URL live réellement chargée (repli HLS compris), pour « Réessayer ».
+    private var activeLiveURL: URL?
     /// Stremio library sync: position/duration in seconds, `immediate` skips debounce.
     var onProgress: ((Double, Double, Bool) -> Void)?
     /// Next episode via meta Stremio.
@@ -265,6 +278,11 @@ final class PlayerModel: ObservableObject {
         engine.$state
             .sink { [weak self] state in
                 guard let self else { return }
+                // Équivalent `.dropFirst()` : CurrentValue rejoue l’état du flux précédent.
+                if self.ignoreInitialState {
+                    self.ignoreInitialState = false
+                    return
+                }
                 switch state {
                 case .playing:
                     self.started = true
@@ -273,22 +291,32 @@ final class PlayerModel: ObservableObject {
                     self.startupWatch?.cancel()
                     self.startupWatch = nil
                     if self.request.item.isChannel {
+                        ZapPhaseModel.shared.set(.idle)
                         IPTVStore.shared.notePlaybackSuccess(channelId: self.request.item.id)
+                        if !self.didLogFirstFrame, self.engine.hasFirstFrameReadyForDisplay {
+                            self.didLogFirstFrame = true
+                            IPTVStore.shared.logZap("first-frame")
+                            IPTVStore.shared.endZapTrace()
+                        }
                     }
                 case .paused: self.setPaused(true)
                 case .ended:
+                    // Génération antérieure (stop / zap / repli) ou load pas encore commis.
+                    guard self.committedGeneration > 0,
+                          self.loadGeneration == self.committedGeneration else { return }
                     // Live : `finished` → close → `stop()` → `endPlayback()` (un seul endroit).
                     if !self.reloadingQuality { self.finished = true }
                 case .error(let message):
+                    guard self.committedGeneration > 0,
+                          self.loadGeneration == self.committedGeneration else { return }
                     if self.reloadingQuality { break }
                     AppLog.warn("player", "error: \(message)")
-                    // Live IPTV : message stable, sans URL/credentials ; jamais de fatalError.
                     if self.request.item.isChannel {
-                        IPTVStore.shared.handleStreamOpenFailure(
-                            channelId: self.request.item.id,
-                            message: message
-                        )
-                        self.failure = IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
+                        let generation = self.loadGeneration
+                        self.recoveryTask?.cancel()
+                        self.recoveryTask = Task { @MainActor in
+                            await self.failOrRecoverLive(message: message, generation: generation)
+                        }
                     } else {
                         self.failure = AppLog.redact(message)
                     }
@@ -297,7 +325,23 @@ final class PlayerModel: ObservableObject {
             }
             .store(in: &bag)
         Publishers.CombineLatest3(engine.$isBuffering, engine.$isSeeking, engine.$hasFirstFrameReadyForDisplay)
-            .sink { [weak self] buffering, seeking, ready in self?.waiting = buffering || seeking || !ready }
+            .sink { [weak self] buffering, seeking, ready in
+                guard let self else { return }
+                let nextWaiting = buffering || seeking || !ready
+                let becameWaiting = nextWaiting && !self.waiting
+                self.waiting = nextWaiting
+                if becameWaiting, self.started, self.request.item.isChannel, self.failure == nil {
+                    ZapPhaseModel.shared.set(.buffering)
+                } else if !nextWaiting, self.started, self.request.item.isChannel,
+                          ZapPhaseModel.shared.phase == .buffering {
+                    ZapPhaseModel.shared.set(.idle)
+                }
+                if ready, self.started, self.isLive, !self.didLogFirstFrame, self.loadGeneration > 0 {
+                    self.didLogFirstFrame = true
+                    IPTVStore.shared.logZap("first-frame")
+                    IPTVStore.shared.endZapTrace()
+                }
+            }
             .store(in: &bag)
         engine.clock.$currentTime
             .throttle(for: .milliseconds(250), scheduler: RunLoop.main, latest: true)
@@ -443,7 +487,14 @@ final class PlayerModel: ObservableObject {
     }
 
     private func beginLoad(url: URL, options: LoadOptions, reportStart: Bool) {
+        loadGeneration &+= 1
+        didLogFirstFrame = false
+        let generation = loadGeneration
+        if isLive { activeLiveURL = url }
         AppLog.info("player", "load \(request.item.id) source=\(request.source.ownId) host=\(url.host ?? "?")")
+        if request.item.isChannel {
+            IPTVStore.shared.logZap("load", fields: "host=\(url.host ?? "?")")
+        }
         // Nouveau load : arrêter l’ancien moniteur (reprise après play()).
         stopTwitchAdMonitor(restoreVolume: true)
         armStartupTimeout()
@@ -457,11 +508,12 @@ final class PlayerModel: ObservableObject {
                     loadOptions.upscaleScaler = .lineArt
                     AppLog.info("player", "anime upscaling on")
                 }
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, generation == self.loadGeneration else { return }
                 let start = self.isLive ? nil : self.request.startMs.map { $0 / 1000 }
                 try await self.engine.load(url: url, startPosition: start, options: loadOptions,
                                            audioSourceStreamIndex: self.audioStreamIndex)
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, generation == self.loadGeneration else { return }
+                self.committedGeneration = generation
                 if self.isLive, self.liveDisplay.rate != self.liveDisplay.range { self.matchLiveDisplay() }
                 self.engine.play()
                 self.preferFrenchAudioIfAvailable()
@@ -478,13 +530,13 @@ final class PlayerModel: ObservableObject {
                 AppLog.warn("player", "load failed: \(error)")
                 self.reloadingQuality = false
                 self.startupWatch?.cancel()
+                self.startupWatch = nil
                 // Ne jamais afficher une URL Xtream complète (user/pass dans le chemin).
                 if self.request.item.isChannel {
-                    IPTVStore.shared.handleStreamOpenFailure(
-                        channelId: self.request.item.id,
-                        message: error.localizedDescription
+                    await self.failOrRecoverLive(
+                        message: error.localizedDescription,
+                        generation: generation
                     )
-                    self.failure = IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
                 } else {
                     self.failure = AppLog.redact(error.localizedDescription)
                 }
@@ -496,23 +548,126 @@ final class PlayerModel: ObservableObject {
         loadBeganAt = Date().timeIntervalSince1970
         started = false
         startupWatch?.cancel()
+        let generation = loadGeneration
+        let probe = isLive && request.item.isChannel && IPTVStore.shared.shouldProbeTS(channelId: request.item.id)
         startupWatch = Task { [weak self] in
-            let timeout = PlaybackStartup.timeoutSeconds
-            try? await Task.sleep(for: .seconds(timeout))
-            guard let self, !Task.isCancelled else { return }
+            if probe {
+                try? await Task.sleep(for: .seconds(PlaybackStartup.formatProbeSeconds))
+                guard let self, !Task.isCancelled, generation == self.loadGeneration else { return }
+                let began = self.loadBeganAt ?? Date().timeIntervalSince1970
+                if PlaybackStartup.didTimeOut(
+                    loadBeganAt: began,
+                    now: Date().timeIntervalSince1970,
+                    hasStarted: self.started,
+                    hasFailure: self.failure != nil,
+                    timeout: PlaybackStartup.formatProbeSeconds
+                ) {
+                    if let url = await IPTVStore.shared.hlsFallbackURL(
+                        channelId: self.request.item.id,
+                        failureMessage: nil
+                    ) {
+                        guard !Task.isCancelled, generation == self.loadGeneration,
+                              !self.started, self.failure == nil else {
+                            IPTVStore.shared.releaseLiveFormatClaim()
+                            return
+                        }
+                        IPTVStore.shared.commitLiveFormatHLS()
+                        self.switchLiveURL(url)
+                        return
+                    }
+                }
+            }
+            let full = PlaybackStartup.timeoutSeconds
+            let rest = max(0, full - (probe ? PlaybackStartup.formatProbeSeconds : 0))
+            if rest > 0 {
+                try? await Task.sleep(for: .seconds(rest))
+            }
+            guard let self, !Task.isCancelled, generation == self.loadGeneration else { return }
             let began = self.loadBeganAt ?? Date().timeIntervalSince1970
             if PlaybackStartup.didTimeOut(
                 loadBeganAt: began,
                 now: Date().timeIntervalSince1970,
                 hasStarted: self.started,
-                hasFailure: self.failure != nil
+                hasFailure: self.failure != nil,
+                timeout: full
             ) {
-                AppLog.warn("player", "startup timeout \(Int(timeout))s")
-                self.loadTask?.cancel()
-                self.failure = L("Playback didn't start in time. Check the stream and try again.")
-                self.waiting = false
+                self.failStartupTimeout()
             }
         }
+    }
+
+    /// Timeout 20 s : stop moteur + libération du créneau. Back rappellera `endPlayback()`, no-op.
+    private func failStartupTimeout() {
+        AppLog.warn("player", "startup timeout \(Int(PlaybackStartup.timeoutSeconds))s")
+        // Invalide la génération avant `stop`, pour qu’un `.ended` ne ferme pas l’écran.
+        loadGeneration &+= 1
+        loadTask?.cancel()
+        engine.stop()
+        if request.item.isChannel {
+            // « startup timeout » n’est pas un ban : `classify` → nil, le breaker lecture reste fermé.
+            IPTVStore.shared.handleStreamOpenFailure(
+                channelId: request.item.id,
+                message: "startup timeout"
+            )
+        }
+        failure = L("Playback didn't start in time. Check the stream and try again.")
+        waiting = false
+    }
+
+    /// Remplace l’URL live sans second créneau. Le `.ended` du `stop` vise la génération abandonnée.
+    private func switchLiveURL(_ url: URL) {
+        loadGeneration &+= 1
+        loadTask?.cancel()
+        engine.stop()
+        failure = nil
+        finished = false
+        waiting = true
+        started = false
+        let options = liveLoadOptions ?? makeLoadOptions()
+        liveLoadOptions = options
+        beginLoad(url: url, options: options, reportStart: false)
+    }
+
+    /// Max connections (une reprise après 3 s), sinon repli HLS, sinon libération du créneau.
+    private func failOrRecoverLive(message: String, generation: UInt64) async {
+        guard generation == loadGeneration, !stopped, !Task.isCancelled else { return }
+        if recoveryGeneration == generation { return }
+        recoveryGeneration = generation
+        startupWatch?.cancel()
+        startupWatch = nil
+        guard failure == nil else { return }
+        let reopened = !started && await IPTVStore.shared.retryAfterMaxConnectionsIfNeeded(
+            channelId: request.item.id,
+            message: message
+        )
+        if Task.isCancelled || stopped {
+            // `retry` a pu reprendre un créneau après le `endPlayback` de Back.
+            if reopened { IPTVStore.shared.endPlayback() }
+            return
+        }
+        if reopened {
+            let url = activeLiveURL ?? request.source.path.flatMap(URL.init(string:))
+            if let url {
+                switchLiveURL(url)
+                return
+            }
+        }
+        let fallback = started ? nil : await IPTVStore.shared.hlsFallbackURL(
+            channelId: request.item.id,
+            failureMessage: message
+        )
+        if Task.isCancelled || stopped {
+            if fallback != nil { IPTVStore.shared.releaseLiveFormatClaim() }
+            return
+        }
+        if let fallback {
+            IPTVStore.shared.commitLiveFormatHLS()
+            switchLiveURL(fallback)
+            return
+        }
+        guard !Task.isCancelled, !stopped else { return }
+        IPTVStore.shared.handleStreamOpenFailure(channelId: request.item.id, message: message)
+        failure = IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
     }
 
     /// Présélectionne l’audio français s’il existe, sinon laisse la piste par défaut du flux.
@@ -989,14 +1144,17 @@ final class PlayerModel: ObservableObject {
     }
 
     /// Arrête la lecture et libère l’engine. Idempotent (pas de double `endPlayback`).
+    /// Après un timeout live, le créneau est déjà rendu : ce `endPlayback` est un no-op.
     func stop() {
         guard !stopped else { return }
         stopped = true
+        // Avant `endPlayback` : un sleep « max connections » ne doit pas rouvrir après Back.
+        recoveryTask?.cancel()
+        loadTask?.cancel()
+        startupWatch?.cancel()
         if isLive { IPTVStore.shared.endPlayback() }
         if wroteCriteria { Self.window?.avDisplayManager.preferredDisplayCriteria = nil }
         progressTimer?.invalidate()
-        loadTask?.cancel()
-        startupWatch?.cancel()
         extrasTask?.cancel()
         stopTwitchAdMonitor(restoreVolume: true)
         IntroDB.cancelInFlight()
@@ -1100,9 +1258,11 @@ final class PlayerModel: ObservableObject {
     }
 
     /// Relance le même flux live après une erreur (sans recreer le modèle).
+    /// Le timeout a déjà libéré le créneau : `reopenPlayback` en reprend un, sans second `close`.
     func retryLiveLoad() {
         guard isLive, !stopped else { return }
-        guard let url = request.source.path.flatMap(URL.init(string:)),
+        let url = activeLiveURL ?? request.source.path.flatMap(URL.init(string:))
+        guard let url,
               let scheme = url.scheme?.lowercased(),
               scheme == "http" || scheme == "https" else {
             failure = L("This channel didn't play.")
@@ -1111,9 +1271,16 @@ final class PlayerModel: ObservableObject {
         failure = nil
         finished = false
         waiting = true
+        started = false
+        recoveryGeneration = nil
+        // Abandonne la génération courante avant `stop` : le `.ended` ne ferme pas l’écran.
+        loadGeneration &+= 1
+        loadTask?.cancel()
+        startupWatch?.cancel()
+        startupWatch = nil
+        engine.stop()
         let options = liveLoadOptions ?? makeLoadOptions()
         liveLoadOptions = options
-        loadTask?.cancel()
         loadTask = Task { [weak self] in
             guard let self else { return }
             let ok = await IPTVStore.shared.reopenPlayback(channelId: self.request.item.id)

@@ -49,7 +49,43 @@ private final class TestClock: @unchecked Sendable {
     #expect(barrier.activeStreams == 0)
 }
 
+@Test func releaseGraceDefaultsToOneSecond() {
+    var now = Date(timeIntervalSince1970: 3_000)
+    var barrier = IPTVConnectionBarrier(maxConnections: 1, now: { now })
+    #expect(barrier.releaseGrace == 1)
+    let opened = barrier.open(trigger: .confirmedSelection, now: now)
+    #expect(opened)
+    barrier.close(now: now)
+    #expect(barrier.activeStreams == 0)
+    #expect(barrier.heldSlots(now: now) == 1)
+    let blocked = barrier.open(trigger: .confirmedSelection, now: now)
+    #expect(blocked == false)
+    let until = barrier.secondsUntilAvailable(now: now)
+    #expect(until == 1)
+    now = now.addingTimeInterval(1)
+    let ready = barrier.secondsUntilAvailable(now: now)
+    #expect(ready == 0)
+    let reopened = barrier.open(trigger: .confirmedSelection, now: now)
+    #expect(reopened)
+    #expect(barrier.activeStreams == 1)
+}
+
+@Test func closeIsIdempotentWhenNothingIsOpen() {
+    var now = Date(timeIntervalSince1970: 4_000)
+    var barrier = IPTVConnectionBarrier(maxConnections: 1, releaseGrace: 1, now: { now })
+    barrier.close(now: now)
+    #expect(barrier.activeStreams == 0)
+    #expect(barrier.heldSlots(now: now) == 0)
+    let opened = barrier.open(trigger: .confirmedSelection, now: now)
+    #expect(opened)
+    barrier.close(now: now)
+    barrier.close(now: now)
+    #expect(barrier.activeStreams == 0)
+    #expect(barrier.heldSlots(now: now) == 1)
+}
+
 @Test func releaseGraceBlocksReuseUntilClockAdvances() {
+    // 3 s est une grâce injectée (reprise « max connections »), pas le défaut (1 s).
     var now = Date(timeIntervalSince1970: 1_000)
     var barrier = IPTVConnectionBarrier(maxConnections: 1, releaseGrace: 3, now: { now })
     // Mutateurs hors `#expect` (Testing : `$0` immutable).
@@ -105,6 +141,39 @@ private final class TestClock: @unchecked Sendable {
     #expect(!cache.isFresh)
 }
 
+@Test func xmltvNegativeCacheBackoffGrowsAndForceBypasses() {
+    var backoff = IPTVEPGRetryBackoff()
+    let start = Date(timeIntervalSince1970: 1_700_000_000)
+    #expect(backoff.shouldSkip(now: start, force: false) == false)
+
+    backoff.recordFailure(now: start)
+    #expect(backoff.notBefore == start.addingTimeInterval(5 * 60))
+    #expect(backoff.shouldSkip(now: start.addingTimeInterval(60), force: false))
+    #expect(backoff.shouldSkip(now: start.addingTimeInterval(60), force: true) == false)
+
+    let secondAnchor = start.addingTimeInterval(5 * 60)
+    backoff.recordFailure(now: secondAnchor)
+    #expect(backoff.notBefore == secondAnchor.addingTimeInterval(10 * 60))
+
+    backoff.recordSuccess()
+    #expect(backoff.notBefore == nil)
+    #expect(backoff.shouldSkip(now: start, force: false) == false)
+    backoff.recordFailure(now: start)
+    #expect(backoff.notBefore == start.addingTimeInterval(5 * 60))
+
+    var capped = IPTVEPGRetryBackoff()
+    var cursor = start
+    var applied: TimeInterval = 0
+    for _ in 0..<6 {
+        let before = cursor
+        capped.recordFailure(now: cursor)
+        applied = capped.notBefore?.timeIntervalSince(before) ?? -1
+        #expect(applied <= 30 * 60)
+        cursor = capped.notBefore ?? cursor
+    }
+    #expect(applied == 30 * 60)
+}
+
 @Test func epgCacheSkipsFreshForegroundRefresh() {
     var policy = IPTVEPGCachePolicy(ttl: 30 * 60)
     policy.markedFetched(at: Date())
@@ -150,9 +219,8 @@ private final class TestClock: @unchecked Sendable {
     let cache = IPTVEPGDiskCache(fingerprint: "abc123", ttl: 60, directory: dir)
     let payload = Data("<?xml version=\"1.0\"?><tv></tv>".utf8)
     cache.save(payload, fetchedAt: Date())
-    let hit = cache.loadIfFresh()
-    #expect(hit?.data == payload)
-    #expect(hit != nil)
+    let hit = try #require(cache.loadIfFresh())
+    #expect(try Data(contentsOf: hit.fileURL) == payload)
 
     let stale = IPTVEPGDiskCache(fingerprint: "abc123", ttl: 0.001, directory: dir)
     // Re-save with old timestamp via meta by saving then waiting.
@@ -205,6 +273,61 @@ private final class TestClock: @unchecked Sendable {
 
     let fromText = IPTVStreamBanSignal.classify(message: "HTTP 429 Too Many Requests")
     #expect(fromText?.statusCode == 429)
+
+    #expect(IPTVStreamBanSignal.classify(message: "startup timeout") == nil)
+    #expect(IPTVStreamBanSignal.classify(message: "Live TV is busy") == nil)
+}
+
+@Test func playbackAndCatalogBreakersAreIndependent() async {
+    let playback = IPTVCircuitBreaker(failureThreshold: 3, defaultCooldown: 60)
+    let catalog = IPTVCircuitBreaker(failureThreshold: 3, defaultCooldown: 60)
+    await catalog.recordFailure(statusCode: nil, retryAfter: nil)
+    await catalog.recordFailure(statusCode: nil, retryAfter: nil)
+    await catalog.recordFailure(statusCode: nil, retryAfter: nil)
+    #expect(await catalog.allowRequest() == false)
+    #expect(await playback.allowRequest() == true)
+    await playback.recordFailure(statusCode: 429, retryAfter: 30)
+    #expect(await playback.allowRequest() == false)
+    #expect(await catalog.allowRequest() == false)
+    await playback.recordSuccess()
+    #expect(await playback.allowRequest() == true)
+    #expect(await catalog.allowRequest() == false)
+}
+
+@Test func playbackLeaseReusesSlotAndEndIsIdempotent() {
+    var lease = IPTVPlaybackLease()
+    #expect(lease.begin(providerId: "a") == .needsOpen)
+    #expect(lease.holdsSlot == false)
+    let closedIdle = lease.end()
+    #expect(closedIdle == nil)
+
+    lease.didOpen(providerId: "a")
+    #expect(lease.holdsSlot)
+    #expect(lease.begin(providerId: "a") == .alreadyHeld)
+    #expect(lease.begin(providerId: "b") == .needsOpen)
+    let closed = lease.end()
+    #expect(closed == "a")
+    #expect(lease.holdsSlot == false)
+    #expect(lease.end() == nil)
+}
+
+@Test func maxConnectionRetryWaitsThreeSecondsOnce() {
+    #expect(IPTVMaxConnectionRetry.totalWait == 3)
+    #expect(IPTVMaxConnectionRetry.allowsAnotherAttempt(previousAttempts: 0))
+    #expect(IPTVMaxConnectionRetry.allowsAnotherAttempt(previousAttempts: 1) == false)
+    #expect(IPTVMaxConnectionRetry.remainingWait(elapsedSinceRelease: 0) == 3)
+    #expect(IPTVMaxConnectionRetry.remainingWait(elapsedSinceRelease: 1) == 2)
+    #expect(IPTVMaxConnectionRetry.remainingWait(elapsedSinceRelease: 3) == 0)
+    #expect(IPTVMaxConnectionRetry.remainingWait(elapsedSinceRelease: 5) == 0)
+}
+
+@Test func shortEPGGateDoesNotWaitOnXMLTVGate() async {
+    let xmltv = IPTVEPGFetchGate(maxConcurrent: 1)
+    let shortEPG = IPTVEPGFetchGate(maxConcurrent: 1)
+    await xmltv.acquire()
+    await shortEPG.acquire()
+    await shortEPG.release()
+    await xmltv.release()
 }
 
 @Test func zapDebounceKeepsOnlyLatestGeneration() {

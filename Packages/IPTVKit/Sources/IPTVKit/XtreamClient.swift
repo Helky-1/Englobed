@@ -6,6 +6,7 @@ public actor XtreamClient {
     private let session: URLSession
     private let rateLimiter: IPTVHostRateLimiter
     private let breaker: IPTVCircuitBreaker
+    private let epgDiskCache: IPTVEPGDiskCache
     private var sessionCache: XtreamSessionCache
 
     public init(
@@ -13,13 +14,15 @@ public actor XtreamClient {
         session: URLSession = .shared,
         rateLimiter: IPTVHostRateLimiter = IPTVHostRateLimiter(),
         breaker: IPTVCircuitBreaker = IPTVCircuitBreaker(),
-        sessionCache: XtreamSessionCache = XtreamSessionCache()
+        sessionCache: XtreamSessionCache = XtreamSessionCache(),
+        epgDiskCache: IPTVEPGDiskCache? = nil
     ) {
         self.credentials = credentials
         self.session = session
         self.rateLimiter = rateLimiter
         self.breaker = breaker
         self.sessionCache = sessionCache
+        self.epgDiskCache = epgDiskCache ?? IPTVEPGDiskCache(credentials: credentials)
     }
 
     public func authenticate(force: Bool = false) async throws -> XtreamAuthPayload {
@@ -80,13 +83,17 @@ public actor XtreamClient {
         return id
     }
 
+    /// Timeout de `get_short_epg` (now/next lecteur). Distinct du guide XMLTV.
+    public static let shortEPGTimeout: TimeInterval = 8
+
     public func shortEPG(streamId: String, limit: Int = 4) async throws -> [IPTVEPGEntry] {
         struct Envelope: Decodable {
             let epg_listings: [XtreamEPGDTO]?
         }
         let envelope: Envelope = try await get(
             action: "get_short_epg",
-            extra: ["stream_id": streamId, "limit": String(limit)]
+            extra: ["stream_id": streamId, "limit": String(limit)],
+            timeout: Self.shortEPGTimeout
         )
         return (envelope.epg_listings ?? []).compactMap { dto in
             guard let start = dto.startDate, let end = dto.endDate else { return nil }
@@ -103,17 +110,17 @@ public actor XtreamClient {
         }
     }
 
-    /// Guide XMLTV global Xtream (`xmltv.php`) — un seul fetch plutôt que N `get_short_epg`.
-    public func xmltvData() async throws -> Data {
+    /// Guide XMLTV (`xmltv.php`) vers le fichier du cache disque. Le temporaire URLSession est déplacé avant le retour.
+    public func xmltvDownload() async throws -> URL {
         guard await breaker.allowRequest() else { throw IPTVError.circuitOpen }
         let url = try xmltvURL()
-        await rateLimiter.waitIfNeeded(host: url.host ?? url.absoluteString)
+        await rateLimiter.waitIfNeeded(host: url.host ?? "iptv")
         var request = URLRequest(url: url)
         request.timeoutInterval = 45
-        let data: Data
+        let tempURL: URL
         let response: URLResponse
         do {
-            (data, response) = try await session.data(for: request)
+            (tempURL, response) = try await session.download(for: request)
         } catch {
             await breaker.recordFailure(statusCode: nil, retryAfter: nil)
             throw error
@@ -121,15 +128,32 @@ public actor XtreamClient {
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         let retryAfter = IPTVStreamBanSignal.retryAfter(from: response)
         if IPTVStreamBanSignal.isImmediateTripStatus(status) {
+            try? FileManager.default.removeItem(at: tempURL)
             await breaker.recordFailure(statusCode: status, retryAfter: retryAfter)
             throw IPTVError.httpStatus(status)
         }
         guard (200..<300).contains(status) else {
+            try? FileManager.default.removeItem(at: tempURL)
             await breaker.recordFailure(statusCode: status, retryAfter: retryAfter)
             throw IPTVError.httpStatus(status)
         }
+        let destination = epgDiskCache.xmltvFileURL
+        do {
+            try IPTVEPGDiskCache.moveReplacement(from: tempURL, to: destination)
+        } catch {
+            try? FileManager.default.removeItem(at: tempURL)
+            await breaker.recordFailure(statusCode: status, retryAfter: nil)
+            throw error
+        }
         await breaker.recordSuccess()
-        return data
+        return destination
+    }
+
+    /// Charge le XMLTV en mémoire. Préférer `xmltvDownload()`.
+    @available(*, deprecated, message: "Utiliser xmltvDownload()")
+    public func xmltvData() async throws -> Data {
+        let url = try await xmltvDownload()
+        return try Data(contentsOf: url)
     }
 
     public func xmltvURL() throws -> URL {
@@ -146,13 +170,18 @@ public actor XtreamClient {
         return url
     }
 
-    /// HLS par défaut (`.m3u8`) ; `.ts` si demandé. User / pass = segments de chemin encodés.
-    public func livePlaybackURL(streamId: String, hls: Bool = true) throws -> URL {
+    /// URL live Xtream. `auto` et `ts` → `.ts` ; `hls` → `.m3u8`.
+    /// User / pass = segments de chemin encodés (pas de query).
+    public func livePlaybackURL(streamId: String, format: IPTVStreamFormat) throws -> URL {
         let base = try effectiveBaseURL()
         guard let user = credentials.username, let pass = credentials.password else {
             throw IPTVError.incompleteCredentials
         }
-        let ext = hls ? "m3u8" : "ts"
+        let ext: String
+        switch format {
+        case .hls: ext = "m3u8"
+        case .ts, .auto: ext = "ts"
+        }
         return base
             .appending(path: "live")
             .appending(component: user)
@@ -160,14 +189,23 @@ public actor XtreamClient {
             .appending(component: "\(streamId).\(ext)")
     }
 
+    /// Compat. Préférer `livePlaybackURL(streamId:format:)` (`auto` = TS).
+    public func livePlaybackURL(streamId: String, hls: Bool = true) throws -> URL {
+        try livePlaybackURL(streamId: streamId, format: hls ? .hls : .ts)
+    }
+
     // MARK: - HTTP
 
-    private func get<T: Decodable>(action: String?, extra: [String: String] = [:]) async throws -> T {
+    private func get<T: Decodable>(
+        action: String?,
+        extra: [String: String] = [:],
+        timeout: TimeInterval = 20
+    ) async throws -> T {
         guard await breaker.allowRequest() else { throw IPTVError.circuitOpen }
         let url = try playerAPIURL(action: action, extra: extra)
         await rateLimiter.waitIfNeeded(host: url.host ?? url.absoluteString)
         var request = URLRequest(url: url)
-        request.timeoutInterval = 20
+        request.timeoutInterval = timeout
         let data: Data
         let response: URLResponse
         do {

@@ -108,6 +108,22 @@ enum IPTVProviderStore {
     }
 }
 
+/// Préférence globale `iptv.streamFormat` (défaut `.auto`) et format retenu `iptv.streamFormat.<providerId>`.
+enum IPTVStreamFormatPreference {
+    static var current: IPTVStreamFormat {
+        get { IPTVStreamFormatStore.preference() }
+        set { IPTVStreamFormatStore.setPreference(newValue) }
+    }
+
+    static func remembered(providerId: String) -> IPTVStreamFormat? {
+        IPTVStreamFormatStore.remembered(providerId: providerId)
+    }
+
+    static func remember(_ format: IPTVStreamFormat, providerId: String) {
+        IPTVStreamFormatStore.remember(format, providerId: providerId)
+    }
+}
+
 /// Compat call sites existants (`isConfigured` / legacy).
 enum IPTVKeychain {
     static var isConfigured: Bool { IPTVProviderStore.isConfigured }

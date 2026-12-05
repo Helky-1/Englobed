@@ -1,4 +1,5 @@
 import Combine
+import EnglobeDCore
 import Foundation
 import IPTVKit
 import SwiftUI
@@ -11,6 +12,21 @@ final class IPTVEPGSignal: ObservableObject {
 
     func bump() {
         revision &+= 1
+    }
+}
+
+/// Phase du zapping, isolée du catalogue : un changement ne reconstruit pas les vues qui observent `IPTVStore`.
+@MainActor
+final class ZapPhaseModel: ObservableObject {
+    static let shared = ZapPhaseModel()
+
+    @Published private(set) var phase: ZapPhase = .idle
+
+    private init() {}
+
+    func set(_ phase: ZapPhase) {
+        guard self.phase != phase else { return }
+        self.phase = phase
     }
 }
 
@@ -40,13 +56,29 @@ final class IPTVStore: ObservableObject {
 
     private var services: [String: IPTVCatalogService] = [:]
     private var barriers: [String: IPTVConnectionBarrier] = [:]
-    /// Un coupe-circuit par provider (partagé catalogue + ouverture de flux).
+    /// Coupe-circuit lecture / ban (429, 509, 403, max connections). Jamais alimenté par l’EPG.
     private var circuitBreakers: [String: IPTVCircuitBreaker] = [:]
+    /// Coupe-circuit catalogue + EPG. Un échec ici ne bloque pas le zapping.
+    private var epgBreakers: [String: IPTVCircuitBreaker] = [:]
+    /// Créneau tenu par la lecture courante. `beginPlayback` / `endPlayback` sont appariés.
+    private var lease = IPTVPlaybackLease()
     private var providerKinds: [String: IPTVSourceKind] = [:]
     private var maxConnectionsByProvider: [String: Int] = [:]
     /// Compte Xtream par provider (expiry / status) — pas de secrets.
     private var accountStatusByProvider: [String: IPTVAccountStatus] = [:]
     private var loadTask: Task<Void, Never>?
+    /// Format concret du flux en cours (jamais `.auto` une fois résolu).
+    private var liveFormat: IPTVStreamFormat = .ts
+    /// Mode auto + Xtream : sonde TS 8 s puis un seul repli HLS sur le créneau tenu.
+    private var liveAllowsHLSFallback = false
+    private var liveDidFallback = false
+    /// Repli HLS déjà réclamé (une seule construction d’URL, même si l’appelant ne l’utilise pas).
+    private var liveFallbackClaimed = false
+    /// Reprises « max connections » déjà consommées pour l’ouverture courante.
+    private var maxConnectionRecoveries = 0
+    /// Origine du zap en cours (durées AppLog). `nil` = pas de trace.
+    private var zapEpoch: Date?
+    private var zapStepAt: Date?
     /// Si un refresh forcé arrive pendant un load, enchaîner une seule passe `force` après.
     private var pendingForceReload = false
     private var activePlaybackProviderId: String?
@@ -410,19 +442,31 @@ final class IPTVStore: ObservableObject {
 
     /// Réserve un créneau anti-ban. Si le plafond est tenu par la **grâce** post-`close`,
     /// attend (sommeils bornés, annulables) jusqu’à `barrierWaitLimit` plutôt que d’échouer.
+    ///
+    /// Invariants (`IPTVPlaybackLease`) : `beginPlayback` et `endPlayback` sont appariés.
+    /// `holdsSlot` n’est vrai qu’après un `open` réussi, jusqu’au `endPlayback` qui `close`.
+    /// Un second `beginPlayback` pour le **même** provider pendant que le créneau est tenu
+    /// retourne `true` sans second `open` (repli HLS, retry sur le flux courant).
     func beginPlayback(trigger: IPTVPlayTrigger = .confirmedSelection, providerId: String) async -> Bool {
+        guard trigger == .confirmedSelection else { return false }
+        if lease.begin(providerId: providerId) == .alreadyHeld {
+            logZap("begin", fields: "wait=0ms reuse=1")
+            return true
+        }
         let breaker = circuitBreaker(for: providerId)
         guard await breaker.allowRequest() else {
             lastPlayError = L("Too many requests. Try again shortly.")
             isChangingChannel = false
+            ZapPhaseModel.shared.set(.idle)
+            logZap("begin", fields: "wait=0ms denied=breaker")
             return false
         }
-        guard trigger == .confirmedSelection else { return false }
 
         let maxConn = maxConnectionsByProvider[providerId]
             ?? barriers[providerId]?.maxConnections
             ?? 1
         let deadline = Date().addingTimeInterval(Self.barrierWaitLimit)
+        let entered = Date()
         var waited = false
 
         while true {
@@ -430,15 +474,21 @@ final class IPTVStore: ObservableObject {
             barrier.maxConnections = maxConn
             if barrier.open(trigger: trigger) {
                 barriers[providerId] = barrier
+                lease.didOpen(providerId: providerId)
                 activePlaybackProviderId = providerId
                 if waited { isChangingChannel = false }
+                let waitMs = Int(Date().timeIntervalSince(entered) * 1000)
+                logZap("begin", fields: "wait=\(waitMs)ms")
                 return true
             }
 
             guard let wait = barrier.secondsUntilAvailable(), wait > 0 else {
                 barriers[providerId] = barrier
                 isChangingChannel = false
+                ZapPhaseModel.shared.set(.idle)
                 lastPlayError = L("Live TV is busy. Try again in a moment.")
+                let waitMs = Int(Date().timeIntervalSince(entered) * 1000)
+                logZap("begin", fields: "wait=\(waitMs)ms denied=busy")
                 return false
             }
 
@@ -446,7 +496,10 @@ final class IPTVStore: ObservableObject {
             if remaining <= 0 {
                 barriers[providerId] = barrier
                 isChangingChannel = false
+                ZapPhaseModel.shared.set(.idle)
                 lastPlayError = L("Live TV is busy. Try again in a moment.")
+                let waitMs = Int(Date().timeIntervalSince(entered) * 1000)
+                logZap("begin", fields: "wait=\(waitMs)ms denied=busy")
                 return false
             }
 
@@ -454,9 +507,11 @@ final class IPTVStore: ObservableObject {
             isChangingChannel = true
             barriers[providerId] = barrier
             let sleepFor = min(wait, remaining)
+            ZapPhaseModel.shared.set(.releasing(secondsLeft: Int(ceil(sleepFor))))
             try? await Task.sleep(for: .seconds(sleepFor))
             if Task.isCancelled {
                 isChangingChannel = false
+                ZapPhaseModel.shared.set(.idle)
                 return false
             }
         }
@@ -471,18 +526,28 @@ final class IPTVStore: ObservableObject {
         return await beginPlayback(trigger: trigger, providerId: first.id)
     }
 
-    /// Idempotent : un second appel sans lecture active est un no-op (pas de double `close`).
+    /// Idempotent : sans créneau tenu, no-op (pas de second `close`, même après un timeout).
     func endPlayback() {
-        guard let providerId = activePlaybackProviderId else { return }
+        let releasing = isChangingChannel
+        guard let providerId = lease.end() else {
+            activePlaybackProviderId = nil
+            isChangingChannel = false
+            if !releasing { ZapPhaseModel.shared.set(.idle) }
+            return
+        }
         if var barrier = barriers[providerId] {
             barrier.close()
             barriers[providerId] = barrier
         }
         activePlaybackProviderId = nil
         isChangingChannel = false
+        // Grâce en cours : la phase `releasing` reste jusqu’au tour suivant ou à l’annulation.
+        if !releasing { ZapPhaseModel.shared.set(.idle) }
+        logZap("release")
     }
 
     /// Ré-acquiert un créneau après erreur / retry (même provider que la chaîne).
+    /// Si le créneau courant est déjà celui de ce provider, ne l’ouvre pas une seconde fois.
     func reopenPlayback(channelId: String) async -> Bool {
         let providerId = channel(id: channelId)?.providerId
             ?? activePlaybackProviderId
@@ -491,14 +556,26 @@ final class IPTVStore: ObservableObject {
             lastPlayError = L("This channel isn't available.")
             return false
         }
-        return await beginPlayback(trigger: .confirmedSelection, providerId: providerId)
+        if lease.begin(providerId: providerId) == .needsOpen {
+            // Nouveau essai utilisateur : le budget « max connections » et le repli HLS repartent.
+            maxConnectionRecoveries = 0
+            liveDidFallback = false
+            liveFallbackClaimed = false
+        }
+        let opened = await beginPlayback(trigger: .confirmedSelection, providerId: providerId)
+        if opened { ZapPhaseModel.shared.set(.connecting) }
+        return opened
     }
 
-    /// Succès lecture → réarme le coupe-circuit du provider actif.
+    /// Succès lecture → réarme le coupe-circuit **lecture** et mémorise le format qui a démarré.
     func notePlaybackSuccess(channelId: String? = nil) {
         let providerId = channelId.flatMap { channel(id: $0)?.providerId }
             ?? activePlaybackProviderId
         guard let providerId else { return }
+        let kind = providerKinds[providerId] ?? IPTVProviderStore.provider(id: providerId)?.credentials.kind
+        if kind == .xtream {
+            IPTVStreamFormatPreference.remember(liveFormat, providerId: providerId)
+        }
         let breaker = circuitBreaker(for: providerId)
         Task { await breaker.recordSuccess() }
     }
@@ -523,6 +600,90 @@ final class IPTVStore: ObservableObject {
             }
         }
         endPlayback()
+        endZapTrace()
+        ZapPhaseModel.shared.set(.idle)
+    }
+
+    /// Première erreur « max connections » à l’ouverture : libère, attend 3 s au total, reprend une fois.
+    /// Ne trippe pas le breaker lecture — seulement si l’appelant constate un second échec.
+    func retryAfterMaxConnectionsIfNeeded(channelId: String, message: String) async -> Bool {
+        guard IPTVStreamBanSignal.classify(message: message)?.isMaxConnections == true else { return false }
+        guard IPTVMaxConnectionRetry.allowsAnotherAttempt(previousAttempts: maxConnectionRecoveries) else {
+            return false
+        }
+        let providerId = channel(id: channelId)?.providerId ?? activePlaybackProviderId ?? ""
+        guard !providerId.isEmpty else { return false }
+        maxConnectionRecoveries += 1
+        let releasedAt = Date()
+        endPlayback()
+        let wait = IPTVMaxConnectionRetry.remainingWait(
+            elapsedSinceRelease: Date().timeIntervalSince(releasedAt)
+        )
+        if wait > 0 {
+            isChangingChannel = true
+            ZapPhaseModel.shared.set(.releasing(secondsLeft: Int(ceil(wait))))
+            AppLog.info("iptv", "zap max-connections-retry wait=\(Int(wait * 1000))ms")
+            try? await Task.sleep(for: .seconds(wait))
+            if Task.isCancelled {
+                isChangingChannel = false
+                ZapPhaseModel.shared.set(.idle)
+                return false
+            }
+        }
+        let ok = await beginPlayback(trigger: .confirmedSelection, providerId: providerId)
+        if ok {
+            ZapPhaseModel.shared.set(.connecting)
+        } else {
+            endZapTrace()
+            ZapPhaseModel.shared.set(.idle)
+        }
+        return ok
+    }
+
+    /// Sonde 8 s uniquement pour un TS Xtream en mode auto, créneau déjà tenu, pas encore replié.
+    func shouldProbeTS(channelId: String) -> Bool {
+        _ = channelId
+        return lease.holdsSlot && liveAllowsHLSFallback && liveFormat == .ts && !liveDidFallback
+    }
+
+    /// URL HLS sur le créneau déjà tenu. `nil` si ban, M3U, format forcé, ou repli déjà fait.
+    func hlsFallbackURL(channelId: String, failureMessage: String?) async -> URL? {
+        let ban = failureMessage.flatMap { IPTVStreamBanSignal.classify(message: $0) } != nil
+        let preference: IPTVFormatFallback.Preference = liveAllowsHLSFallback ? .auto : (liveFormat == .hls ? .hls : .ts)
+        let step = IPTVFormatFallback.decide(
+            preference: preference,
+            remembered: liveFormat == .hls ? .hls : .ts,
+            attempt: liveDidFallback ? 2 : 1,
+            failureIsBan: ban
+        )
+        guard case .retryHLS = step else { return nil }
+        guard lease.holdsSlot, !liveDidFallback, !liveFallbackClaimed else { return nil }
+        guard let channel = channel(id: channelId) else { return nil }
+        let providerId = channel.providerId.isEmpty ? (activePlaybackProviderId ?? "") : channel.providerId
+        guard !providerId.isEmpty, let service = services[providerId] else { return nil }
+        let kind = providerKinds[providerId] ?? IPTVProviderStore.provider(id: providerId)?.credentials.kind
+        guard kind == .xtream else { return nil }
+        liveFallbackClaimed = true
+        do {
+            let url = try await service.playbackURL(for: channel, format: .hls)
+            logZap("url", fields: "host=\(url.host ?? "?") format=hls fallback=1")
+            return url
+        } catch {
+            liveFallbackClaimed = false
+            AppLog.warn("iptv", "hls fallback URL failed: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    /// L’appelant a vraiment relancé l’URL HLS (même créneau).
+    func commitLiveFormatHLS() {
+        liveDidFallback = true
+        liveFormat = .hls
+    }
+
+    /// L’URL HLS a été calculée puis jetée (zap, annulation). Le repli reste disponible.
+    func releaseLiveFormatClaim() {
+        if !liveDidFallback { liveFallbackClaimed = false }
     }
 
     func channel(id: String) -> IPTVChannel? {
@@ -592,29 +753,37 @@ final class IPTVStore: ObservableObject {
         orderedChannelIds(categoryId: categoryId).compactMap { channelsById[$0] }
     }
 
-    func playbackURL(for channel: IPTVChannel) async throws -> URL {
+    func playbackURL(for channel: IPTVChannel, format: IPTVStreamFormat = .auto) async throws -> URL {
         let providerId = channel.providerId
         guard let service = services[providerId] ?? services.values.first else {
             throw IPTVError.incompleteCredentials
         }
-        return try await service.playbackURL(for: channel)
+        return try await service.playbackURL(for: channel, format: format)
     }
 
     func makePlayRequest(for item: MediaItem) async -> PlayRequest? {
         lastPlayError = nil
+        if zapEpoch == nil { markZapStart() }
         guard item.isChannel, let channel = channel(id: item.id) else {
             lastPlayError = L("This channel isn't available.")
+            endZapTrace()
+            ZapPhaseModel.shared.set(.idle)
             return nil
         }
         let providerId = channel.providerId.isEmpty
             ? (IPTVProviderStore.enabledProviders.first?.id ?? "")
             : channel.providerId
+        prepareLiveFormat(providerId: providerId)
         guard await beginPlayback(trigger: .confirmedSelection, providerId: providerId) else {
             // `lastPlayError` déjà posé (breaker / barrière / timeout 8 s).
+            endZapTrace()
+            ZapPhaseModel.shared.set(.idle)
             return nil
         }
+        ZapPhaseModel.shared.set(.connecting)
         do {
-            let url = try await playbackURL(for: channel)
+            let url = try await playbackURL(for: channel, format: liveFormat)
+            logZap("url", fields: "host=\(url.host ?? "?") format=\(liveFormat.rawValue)")
             var enriched = item
             if enriched.name == nil { enriched.name = channel.name }
             if let logo = channel.logoURL?.absoluteString {
@@ -654,6 +823,8 @@ final class IPTVStore: ObservableObject {
                 lastPlayError = L("This channel didn't play.")
             }
             AppLog.warn("iptv", "play URL failed: \(error.localizedDescription)")
+            endZapTrace()
+            ZapPhaseModel.shared.set(.idle)
             return nil
         } catch {
             endPlayback()
@@ -671,6 +842,8 @@ final class IPTVStore: ObservableObject {
                 lastPlayError = L("This channel didn't play.")
             }
             AppLog.warn("iptv", "play URL failed: \(error.localizedDescription)")
+            endZapTrace()
+            ZapPhaseModel.shared.set(.idle)
             return nil
         }
     }
@@ -688,6 +861,27 @@ final class IPTVStore: ObservableObject {
         return channel.asMediaItem(now: pair.now)
     }
 
+    /// Voisines immédiates sur la liste de zapping. O(1) : pas de scan ni de copie du catalogue.
+    /// `nil` des deux côtés si le workspace a moins de deux chaînes.
+    func peekNeighbors(from channelId: String) -> (previous: IPTVChannel?, next: IPTVChannel?) {
+        ensureZapWorkspace(containing: channelId)
+        guard let workspace = zapWorkspace,
+              let index = workspace.indexById[channelId],
+              let pair = ZapNeighbors.indices(count: workspace.ids.count, current: index) else {
+            return (nil, nil)
+        }
+        return (
+            channelsById[workspace.ids[pair.previous]],
+            channelsById[workspace.ids[pair.next]]
+        )
+    }
+
+    /// Position 1-based dans le catalogue ordonné. `nil` si l’id est absent — aucun numéro inventé.
+    func catalogChannelNumber(for id: String) -> Int? {
+        guard let index = orderedIndexById[id] else { return nil }
+        return index + 1
+    }
+
     /// Invalidation workspace (changement de catégorie / catalogue).
     func invalidateZapWorkspace() {
         zapWorkspace = nil
@@ -697,7 +891,58 @@ final class IPTVStore: ObservableObject {
         epgByChannel[channelId] ?? []
     }
 
+    /// Début d’un zap (ou d’une ouverture live) pour les durées AppLog. Pas de secret.
+    func markZapStart() {
+        let now = Date()
+        zapEpoch = now
+        zapStepAt = now
+    }
+
+    func logZap(_ step: String, fields: String = "") {
+        guard let epoch = zapEpoch else { return }
+        let now = Date()
+        let elapsed = Int(now.timeIntervalSince(epoch) * 1000)
+        let stepMs = zapStepAt.map { Int(now.timeIntervalSince($0) * 1000) } ?? elapsed
+        zapStepAt = now
+        let extra = fields.isEmpty ? "" : " \(fields)"
+        AppLog.info("iptv", "zap \(step) step=\(stepMs)ms elapsed=\(elapsed)ms\(extra)")
+    }
+
+    func endZapTrace() {
+        zapEpoch = nil
+        zapStepAt = nil
+    }
+
     // MARK: - Private
+
+    private func prepareLiveFormat(providerId: String) {
+        maxConnectionRecoveries = 0
+        liveDidFallback = false
+        liveFallbackClaimed = false
+        let pref = IPTVStreamFormatPreference.current
+        let remembered = IPTVStreamFormatPreference.remembered(providerId: providerId)
+        let preference: IPTVFormatFallback.Preference = switch pref {
+        case .auto: .auto
+        case .ts: .ts
+        case .hls: .hls
+        }
+        let rememberedResolved: IPTVFormatFallback.Resolved? = switch remembered {
+        case .hls: .hls
+        case .ts: .ts
+        case .auto, nil: nil
+        }
+        switch IPTVFormatFallback.decide(
+            preference: preference,
+            remembered: rememberedResolved,
+            attempt: 0,
+            failureIsBan: false
+        ) {
+        case .open(.hls): liveFormat = .hls
+        case .open(.ts), .retryHLS, .stop: liveFormat = .ts
+        }
+        let kind = providerKinds[providerId] ?? IPTVProviderStore.provider(id: providerId)?.credentials.kind
+        liveAllowsHLSFallback = pref == .auto && kind == .xtream && liveFormat == .ts
+    }
 
     private enum ProviderLoadResult: Sendable {
         case success(IPTVProvider, IPTVCatalogSnapshot)
@@ -727,6 +972,9 @@ final class IPTVStore: ObservableObject {
         if !keepBarriersIfPlaying || activePlaybackProviderId == nil {
             barriers = [:]
             circuitBreakers = [:]
+            epgBreakers = [:]
+            lease = IPTVPlaybackLease()
+            activePlaybackProviderId = nil
         }
         catalogRevision &+= 1
     }
@@ -738,10 +986,18 @@ final class IPTVStore: ObservableObject {
         return created
     }
 
+    /// Breaker catalogue / EPG. Instance distincte de `circuitBreaker(for:)`.
+    private func epgBreaker(for providerId: String) -> IPTVCircuitBreaker {
+        if let existing = epgBreakers[providerId] { return existing }
+        let created = IPTVCircuitBreaker()
+        epgBreakers[providerId] = created
+        return created
+    }
+
     private func makeCatalogService(for provider: IPTVProvider) -> IPTVCatalogService {
         IPTVCatalogService(
             credentials: provider.credentials,
-            breaker: circuitBreaker(for: provider.id)
+            breaker: epgBreaker(for: provider.id)
         )
     }
 

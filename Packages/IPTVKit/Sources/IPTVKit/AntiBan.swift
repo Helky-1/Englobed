@@ -3,9 +3,10 @@ import Foundation
 /// Protections anti-ban obligatoires (annexe B.3). Les tests CI verrouillent ces invariants.
 ///
 /// - **Barrière** : plafond de flux simultanés (`max_connections` Xtream, sinon 1). Un `close()`
-///   laisse le créneau en **grâce** (`releaseGrace`, défaut 3 s) car beaucoup de panels gardent
+///   laisse le créneau en **grâce** (`releaseGrace`, défaut 1 s) car beaucoup de panels gardent
 ///   la connexion côté serveur ; `open` attend plutôt qu’échouer tant qu’un créneau en grâce
-///   va se libérer. Horloge injectable (`now`) pour les tests.
+///   va se libérer. Si l’ouverture répond quand même « max connections », une seule reprise
+///   après 3 s au total (`IPTVMaxConnectionRetry`). Horloge injectable (`now`) pour les tests.
 /// - **Triggers** : seule une sélection confirmée ouvre un flux (`focusOrHover` refusé).
 /// - **Coupe-circuit** : un breaker par provider ; 429 / 509 / 403 ou message « max connections »
 ///   ouvrent immédiatement (cooldown `Retry-After` ou 60 s) ; `recordSuccess` réarme.
@@ -19,7 +20,7 @@ public enum IPTVPlayTrigger: Equatable, Sendable {
 
 public struct IPTVConnectionBarrier: @unchecked Sendable {
     public var maxConnections: Int
-    /// Délai après `close()` avant qu’un créneau soit réutilisable (panels Xtream 2–10 s).
+    /// Délai après `close()` avant qu’un créneau soit réutilisable (défaut 1 s).
     public var releaseGrace: TimeInterval
     private var openStreams: Int = 0
     /// Échéances des créneaux encore retenus côté provider après fermeture locale.
@@ -28,7 +29,7 @@ public struct IPTVConnectionBarrier: @unchecked Sendable {
 
     public init(
         maxConnections: Int = 1,
-        releaseGrace: TimeInterval = 3,
+        releaseGrace: TimeInterval = 1,
         now: @escaping () -> Date = { Date() }
     ) {
         self.maxConnections = max(1, maxConnections)
@@ -76,6 +77,65 @@ public struct IPTVConnectionBarrier: @unchecked Sendable {
 
     private mutating func pruneGrace(now: Date) {
         graceUntil.removeAll { $0 <= now }
+    }
+}
+
+/// Créneau de lecture apparié à la barrière.
+///
+/// Invariants :
+/// - `begin` / `didOpen` et `end` sont appariés. `holdsSlot` n’est vrai qu’entre un `didOpen` et le `end` qui libère.
+/// - Si `holdsSlot` et le provider est déjà celui demandé, `begin` renvoie `.alreadyHeld` :
+///   l’appelant ne doit pas ouvrir un second créneau (repli HLS, retry sur le flux courant).
+/// - `end` sans créneau tenu retourne `nil` (pas de second `close`).
+public struct IPTVPlaybackLease: Equatable, Sendable {
+    public private(set) var providerId: String?
+    public private(set) var holdsSlot: Bool
+
+    public init() {
+        providerId = nil
+        holdsSlot = false
+    }
+
+    public enum Begin: Equatable, Sendable {
+        case needsOpen
+        case alreadyHeld
+    }
+
+    public func begin(providerId: String) -> Begin {
+        if holdsSlot, self.providerId == providerId { return .alreadyHeld }
+        return .needsOpen
+    }
+
+    /// À appeler seulement après un `open` barrière réussi.
+    public mutating func didOpen(providerId: String) {
+        self.providerId = providerId
+        holdsSlot = true
+    }
+
+    /// Provider à `close`, ou `nil` si aucun créneau n’était tenu.
+    public mutating func end() -> String? {
+        guard holdsSlot, let providerId else {
+            holdsSlot = false
+            self.providerId = nil
+            return nil
+        }
+        holdsSlot = false
+        self.providerId = nil
+        return providerId
+    }
+}
+
+/// Une seule reprise quand l’ouverture répond « max connections » alors que la grâce (1 s)
+/// n’a pas suffi au panel. L’attente est de 3 s au total depuis le `close`.
+public enum IPTVMaxConnectionRetry: Sendable {
+    public static let totalWait: TimeInterval = 3
+
+    public static func allowsAnotherAttempt(previousAttempts: Int) -> Bool {
+        previousAttempts == 0
+    }
+
+    public static func remainingWait(elapsedSinceRelease: TimeInterval) -> TimeInterval {
+        max(0, totalWait - elapsedSinceRelease)
     }
 }
 
@@ -281,6 +341,37 @@ public struct IPTVEPGCachePolicy: Sendable {
 
     public mutating func markedFetched(at date: Date = Date()) {
         lastFetch = date
+    }
+}
+
+/// Backoff après échec XMLTV : 5 min, ×2, plafond 30 min. `force` ne consulte pas l’échéance.
+struct IPTVEPGRetryBackoff: Sendable, Equatable {
+    static let initialDelay: TimeInterval = 5 * 60
+    static let maximumDelay: TimeInterval = 30 * 60
+
+    private(set) var nextDelay: TimeInterval
+    private(set) var notBefore: Date?
+
+    init() {
+        nextDelay = Self.initialDelay
+        notBefore = nil
+    }
+
+    mutating func recordFailure(now: Date) {
+        let delay = nextDelay
+        notBefore = now.addingTimeInterval(delay)
+        nextDelay = min(delay * 2, Self.maximumDelay)
+    }
+
+    mutating func recordSuccess() {
+        notBefore = nil
+        nextDelay = Self.initialDelay
+    }
+
+    func shouldSkip(now: Date, force: Bool) -> Bool {
+        if force { return false }
+        guard let notBefore else { return false }
+        return now < notBefore
     }
 }
 

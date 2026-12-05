@@ -226,6 +226,46 @@ public struct IPTVEPGEntry: Identifiable, Hashable, Sendable, Codable {
     }
 }
 
+/// Annuaire borné des `<channel>` XMLTV (ids + noms normalisés → id).
+public struct XMLTVChannelDirectory: Sendable, Equatable {
+    public var idByNormalizedName: [String: String]
+    public var ids: Set<String>
+
+    public init(idByNormalizedName: [String: String] = [:], ids: Set<String> = []) {
+        self.idByNormalizedName = idByNormalizedName
+        self.ids = ids
+    }
+
+    public static let empty = XMLTVChannelDirectory()
+}
+
+/// Stats de jointure catalogue ↔ guide (pas d’appel UI dans cette phase).
+public struct IPTVEPGMatchReport: Sendable, Equatable {
+    public var total: Int
+    public var matchedByEPGId: Int
+    public var matchedByName: Int
+    public var matchedByLocalId: Int
+    public var unmatched: Int
+    /// Échantillon de noms non jointés (max 10).
+    public var sampleUnmatchedNames: [String]
+
+    public init(
+        total: Int = 0,
+        matchedByEPGId: Int = 0,
+        matchedByName: Int = 0,
+        matchedByLocalId: Int = 0,
+        unmatched: Int = 0,
+        sampleUnmatchedNames: [String] = []
+    ) {
+        self.total = total
+        self.matchedByEPGId = matchedByEPGId
+        self.matchedByName = matchedByName
+        self.matchedByLocalId = matchedByLocalId
+        self.unmatched = unmatched
+        self.sampleUnmatchedNames = Array(sampleUnmatchedNames.prefix(10))
+    }
+}
+
 /// Progression de chargement multi-providers (UI non bloquante).
 public struct IPTVLoadProgress: Equatable, Sendable {
     public var finished: Int
