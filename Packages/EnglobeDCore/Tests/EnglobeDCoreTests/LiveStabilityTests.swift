@@ -8,7 +8,7 @@ import Testing
     #expect(values.edgeCushionSeconds == nil)
 }
 
-@Test func liveStabilityFastIsAtMostTheEngineDefaultAndStableIsFurther() {
+@Test func liveStabilityFastIsAtMostTheEngineDefaultAndStableIsFurther() throws {
     let fast = LiveStabilityProfile.engineValues(for: .fast)
     let stable = LiveStabilityProfile.engineValues(for: .stable)
     let engineDefault = LiveEngineValues(joinProfile: nil, edgeCushionSeconds: nil)

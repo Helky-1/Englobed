@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import EnglobeDCore
 
-@Test func settingsHelpEntriesHaveTitleAndExplanation() {
+@Test func settingsHelpEntriesHaveTitleAndExplanation() throws {
     let keys = [
         "iptv.streamFormat",
         "iptv.userAgent",
