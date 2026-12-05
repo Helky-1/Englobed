@@ -239,6 +239,9 @@ struct LiveTVView: View {
             HStack(alignment: .top, spacing: 0) {
                 LiveTVCategoryRail(categories: categories, group: $group)
                 liveTVMainPanel
+                    // Panneau flexible : le guide ne doit pas élargir le HStack hors écran.
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .layoutPriority(1)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
@@ -277,6 +280,7 @@ struct LiveTVView: View {
                     onViewport: handleGuideViewport
                 )
                 .equatable()
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .padding(.bottom, Theme.px(24))
             } else {
                 LiveTVChannelGrid(
@@ -503,6 +507,7 @@ private struct LiveTVControlsBar: View {
 
             if guide {
                 // `Group` aplatit dans le HStack (évite un TupleView opaque / spacing cassé).
+                // Jour précédent/suivant en icônes : panneau réduit par le rail catégories.
                 Group {
                     Menu {
                         ForEach(guideHourOptions, id: \.self) { hours in
@@ -516,17 +521,19 @@ private struct LiveTVControlsBar: View {
                     Button {
                         guideDayOffset = max(0, guideDayOffset - 1)
                     } label: {
-                        Label(L("Previous day"), systemImage: "chevron.left")
+                        Image(systemName: "chevron.left")
                     }
                     .buttonStyle(SoftPillStyle())
                     .disabled(guideDayOffset == 0)
+                    .accessibilityLabel(L("Previous day"))
 
                     Button {
                         guideDayOffset += 1
                     } label: {
-                        Label(L("Next day"), systemImage: "chevron.right")
+                        Image(systemName: "chevron.right")
                     }
                     .buttonStyle(SoftPillStyle())
+                    .accessibilityLabel(L("Next day"))
 
                     // Empreinte stable : pas de retrait/insertion de vue quand le jour change.
                     Text(guideDayOffset > 0 ? guideDayCaption : " ")
@@ -850,7 +857,9 @@ struct GuideView: View, Equatable {
                 focusBridge: focusBridge
             )
             .equatable()
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onAppear {
             if focusBridge.channelId == nil {
                 focusBridge.channelId = channelIds.first
@@ -987,6 +996,7 @@ private struct GuideHeroBanner: View {
 
 /// Grille guide isolée — `Equatable` ignore le pont focus (écritures seules depuis les rangées).
 /// En-tête timeline épinglé (pane horaires) ; colonne chaînes contrastée à gauche.
+/// Largeur = panneau après le rail catégories (pas de `minWidth` fixe qui élargissait le HStack).
 private struct GuideChannelStack: View, Equatable {
     let channelIds: [String]
     let indexById: [String: Int]
@@ -998,7 +1008,7 @@ private struct GuideChannelStack: View, Equatable {
 
     private let rowHeight = Theme.px(72)
     private let labelWidth = Theme.px(200)
-    private var hourWidth: CGFloat { Theme.px(220) }
+    private let preferredHourWidth = Theme.px(220)
 
     @State private var viewportTracker = GuideViewportTracker()
 
@@ -1008,58 +1018,77 @@ private struct GuideChannelStack: View, Equatable {
             && lhs.window.end == rhs.window.end
     }
 
-    private var totalWidth: CGFloat {
-        let hours = window.end.timeIntervalSince(window.start) / 3600
-        return hourWidth * CGFloat(max(hours, 1))
+    private var windowHours: CGFloat {
+        CGFloat(max(window.end.timeIntervalSince(window.start) / 3600, 1))
     }
 
     var body: some View {
-        ScrollView(.vertical) {
-            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-                Section {
-                    ForEach(channelIds, id: \.self) { id in
-                        GuideChannelRow(
-                            channelId: id,
+        GeometryReader { geo in
+            let hourWidth = hourWidth(for: geo.size.width)
+            let totalWidth = hourWidth * windowHours
+            ScrollView(.vertical) {
+                LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                    Section {
+                        ForEach(channelIds, id: \.self) { id in
+                            GuideChannelRow(
+                                channelId: id,
+                                window: window,
+                                rowHeight: rowHeight,
+                                labelWidth: labelWidth,
+                                hourWidth: hourWidth,
+                                totalWidth: totalWidth,
+                                playId: playId,
+                                onOpenProgram: onOpenProgram,
+                                onFocusChannel: { focusBridge.focusChannel(id) },
+                                onFocusProgram: { entry in
+                                    focusBridge.focusProgram(channelId: id, entry: entry)
+                                }
+                            )
+                            .onAppear {
+                                guard let index = indexById[id] else { return }
+                                if let report = viewportTracker.note(index, appearing: true) {
+                                    onViewport(report.lo, report.hi, report.direction)
+                                }
+                            }
+                            .onDisappear {
+                                guard let index = indexById[id] else { return }
+                                if let report = viewportTracker.note(index, appearing: false) {
+                                    onViewport(report.lo, report.hi, report.direction)
+                                }
+                            }
+                        }
+                    } header: {
+                        GuideTimelineHeader(
                             window: window,
-                            rowHeight: rowHeight,
                             labelWidth: labelWidth,
                             hourWidth: hourWidth,
-                            totalWidth: totalWidth,
-                            playId: playId,
-                            onOpenProgram: onOpenProgram,
-                            onFocusChannel: { focusBridge.focusChannel(id) },
-                            onFocusProgram: { entry in
-                                focusBridge.focusProgram(channelId: id, entry: entry)
-                            }
+                            totalWidth: totalWidth
                         )
-                        .onAppear {
-                            guard let index = indexById[id] else { return }
-                            if let report = viewportTracker.note(index, appearing: true) {
-                                onViewport(report.lo, report.hi, report.direction)
-                            }
-                        }
-                        .onDisappear {
-                            guard let index = indexById[id] else { return }
-                            if let report = viewportTracker.note(index, appearing: false) {
-                                onViewport(report.lo, report.hi, report.direction)
-                            }
-                        }
+                        .background(Theme.gray900.opacity(0.96))
                     }
-                } header: {
-                    GuideTimelineHeader(
-                        window: window,
-                        labelWidth: labelWidth,
-                        hourWidth: hourWidth,
-                        totalWidth: totalWidth
-                    )
-                    .background(Theme.gray900.opacity(0.96))
                 }
+                .padding(.leading, Theme.px(12))
+                .padding(.trailing, pageMargin)
+                .padding(.bottom, Theme.px(40))
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.leading, Theme.px(12))
-            .padding(.trailing, pageMargin)
-            .padding(.bottom, Theme.px(40))
-            .frame(minWidth: labelWidth + totalWidth, alignment: .leading)
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// Heure calée sur la largeur réelle du panneau (après shell + rail catégories).
+    /// Si la fenêtre (12/24 h) dépasse, on resserre — jamais de `minWidth` qui déborde.
+    private func hourWidth(for containerWidth: CGFloat) -> CGFloat {
+        let gutter = Theme.px(8)
+        let laneBudget = max(
+            Theme.px(64),
+            containerWidth - Theme.px(12) - pageMargin - labelWidth - gutter
+        )
+        if preferredHourWidth * windowHours <= laneBudget {
+            return preferredHourWidth
+        }
+        return laneBudget / windowHours
     }
 }
 

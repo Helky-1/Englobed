@@ -487,8 +487,8 @@ private struct EngineZapBannerSlot: View {
         ZapBannerSlot(
             channelId: channelId,
             itemChannelNumber: itemChannelNumber,
-            liveWidth: engine.sourceVideoWidth,
-            liveHeight: engine.sourceVideoHeight,
+            liveWidth: Int(engine.sourceVideoWidth),
+            liveHeight: Int(engine.sourceVideoHeight),
             liveCodec: engine.sourceVideoCodecName
         )
     }
@@ -789,7 +789,7 @@ private struct PlayerChrome: View {
                 }
                 .transition(.opacity)
             } else if channelHUD, model.request.item.isChannel, model.failure == nil {
-                ChannelLiveOverlay(channelId: model.request.item.id, item: model.request.item, engine: model.engine)
+                ChannelLiveOverlay(engine: model.engine, channelId: model.request.item.id, item: model.request.item)
                     .id(model.request.item.id)
                     .padding(.horizontal, Theme.px(32))
                     .padding(.top, Theme.px(36))
@@ -950,7 +950,7 @@ private struct PlayerChrome: View {
         HStack(spacing: Theme.px(16)) {
             Image(systemName: "arrow.left").font(.system(size: Theme.px(20), weight: .medium))
             if model.request.item.isChannel {
-                ChannelLiveOverlay(channelId: model.request.item.id, item: model.request.item, engine: model.engine)
+                ChannelLiveOverlay(engine: model.engine, channelId: model.request.item.id, item: model.request.item)
             } else {
                 VStack(alignment: .leading, spacing: Theme.px(2)) {
                     Text(model.request.item.isEpisode ? (model.request.item.seriesName ?? "") : (model.request.item.name ?? ""))
@@ -1866,8 +1866,8 @@ private struct ChannelLiveOverlay: View {
         let liveReady = !iptv.isChangingChannel
         let streamBadges = IPTVStreamLabels.badges(
             channelName: item.name ?? "",
-            width: liveReady ? engine.sourceVideoWidth : 0,
-            height: liveReady ? engine.sourceVideoHeight : 0,
+            width: liveReady ? Int(engine.sourceVideoWidth) : 0,
+            height: liveReady ? Int(engine.sourceVideoHeight) : 0,
             codecName: liveReady ? engine.sourceVideoCodecName : nil
         )
         TimelineView(.periodic(from: .now, by: 30)) { context in
