@@ -29,11 +29,12 @@ struct EnglobeDTVApp: App {
             .id(prefs.themeKey)
             .environment(\.locale, AppLanguage.locale)
             .environment(\.layoutDirection, AppLanguage.rightToLeft ? .rightToLeft : .leftToRight)
-            // cardChrome lit prefs/wash via @EnvironmentObject → doit être *sous* les injections.
+            // cardChrome + PerformanceProfileBinder lisent prefs/wash via @EnvironmentObject
+            // → doivent rester *sous* les injections (sinon fatal error au 1er frame).
             .cardChromeEnvironment()
+            .modifier(PerformanceProfileBinder())
             .environmentObject(session)
             .environmentObject(prefs)
-            .modifier(PerformanceProfileBinder())
             .environmentObject(wash)
             .environmentObject(homeStore)
             .preferredColorScheme(.dark)

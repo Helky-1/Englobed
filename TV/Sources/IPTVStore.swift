@@ -249,7 +249,7 @@ final class IPTVStore: ObservableObject {
                 }
                 await withTaskGroup(of: WarmPaint?.self) { group in
                     for provider in providers {
-                        let service = services[provider.id]!
+                        guard let service = services[provider.id] else { continue }
                         group.addTask {
                             guard let warm = await service.hydrateFromDisk() else { return nil }
                             let namespaced = warm.namespaced(
@@ -275,7 +275,7 @@ final class IPTVStore: ObservableObject {
             var pendingRevalidate: [IPTVProvider] = []
             await withTaskGroup(of: ProviderLoadResult.self) { group in
                 for provider in providers {
-                    let service = services[provider.id]!
+                    guard let service = services[provider.id] else { continue }
                     let providerCapture = provider
                     let forceCapture = runForce
                     group.addTask {
