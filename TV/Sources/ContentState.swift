@@ -32,6 +32,8 @@ struct ContentStateView<Content: View>: View {
     var onRetry: (() -> Void)? = nil
     var skeletonCount: Int = 6
     var skeletonStyle: ContentSkeletonStyle = .poster
+    /// Squelette dédié (Accueil). `nil` garde la grille générique.
+    var loadingSkeleton: AnyView? = nil
     @ViewBuilder var content: () -> Content
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -48,8 +50,14 @@ struct ContentStateView<Content: View>: View {
                     .transition(.opacity)
             case .loading:
                 if skeletonVisible {
-                    ContentSkeletonGrid(count: skeletonCount, style: skeletonStyle)
-                        .transition(.opacity)
+                    Group {
+                        if let loadingSkeleton {
+                            loadingSkeleton
+                        } else {
+                            ContentSkeletonGrid(count: skeletonCount, style: skeletonStyle)
+                        }
+                    }
+                    .transition(.opacity)
                 }
             case .empty:
                 statusMessage(emptyMessage, showRetry: false)
@@ -168,6 +176,103 @@ struct ContentSkeletonGrid: View {
                 .fill(Theme.gray800)
                 .aspectRatio(16 / 10, contentMode: .fit)
         }
+    }
+}
+
+/// Fondu léger sur une carte squelette. Inerte si Réduire les animations est actif.
+struct Shimmer: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var slide = false
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if !reduceMotion {
+                    GeometryReader { geo in
+                        LinearGradient(
+                            colors: [.clear, Color.white.opacity(0.16), .clear],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                        .frame(width: geo.size.width * 0.55)
+                        .offset(x: slide ? geo.size.width : -geo.size.width * 0.55)
+                    }
+                    .allowsHitTesting(false)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous))
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.linear(duration: 1.35).repeatForever(autoreverses: false)) {
+                    slide = true
+                }
+            }
+    }
+}
+
+extension View {
+    func shimmer() -> some View { modifier(Shimmer()) }
+}
+
+/// Rangée squelette : même titre, espacement et hauteur de carte que `ItemRow` / `WideRow`.
+/// `title == nil` : barre grise (manifestes encore inconnus). Les cartes ne prennent pas le focus.
+struct SkeletonRow: View {
+    var title: String?
+    var wide: Bool
+
+    private var cardSize: CGSize {
+        wide ? WideCard.size : CGSize(width: Theme.px(168), height: Theme.px(252))
+    }
+
+    private var cardCount: Int { wide ? 4 : 6 }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.px(12)) {
+            Group {
+                if let title {
+                    Text(title)
+                        .font(Theme.font(Theme.xl, .semibold))
+                        .lineLimit(1)
+                } else {
+                    RoundedRectangle(cornerRadius: Theme.px(6), style: .continuous)
+                        .fill(Theme.gray800)
+                        .frame(width: Theme.px(240), height: Theme.px(Theme.xl))
+                }
+            }
+            .pagePadding()
+            HStack(alignment: .top, spacing: Theme.px(16)) {
+                ForEach(0..<cardCount, id: \.self) { _ in
+                    RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous)
+                        .fill(Theme.gray800)
+                        .frame(width: cardSize.width, height: cardSize.height)
+                        .shimmer()
+                }
+            }
+            .pagePadding()
+            .padding(.vertical, Theme.px(8))
+        }
+    }
+}
+
+/// Squelettes Accueil pendant le chargement : une rangée par catalogue, ou 3 génériques.
+struct HomeCatalogSkeletonList: View {
+    var placeholders: [HomeCatalogPlaceholder]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.px(40)) {
+            if placeholders.isEmpty {
+                ForEach(0..<3, id: \.self) { _ in
+                    SkeletonRow(title: nil, wide: false)
+                }
+            } else {
+                ForEach(placeholders) { slot in
+                    SkeletonRow(title: slot.title, wide: slot.wide)
+                }
+            }
+        }
+        .padding(.top, Theme.px(40))
+        .padding(.bottom, Theme.px(64))
+        .focusable()
     }
 }
 

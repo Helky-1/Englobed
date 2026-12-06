@@ -5,7 +5,7 @@ import FoundationNetworking
 
 /// Memory + optional disk cache for catalog JSON pages (Home / Discover).
 /// Soft TTL serves fresh; past soft TTL still serves stale (SWR) while a refresh runs.
-private final class CatalogPageCache: @unchecked Sendable {
+final class CatalogPageCache: @unchecked Sendable {
     static let shared = CatalogPageCache()
     private let lock = NSLock()
     private var memory: [String: (metas: [StremioMeta], at: Date)] = [:]
@@ -55,11 +55,15 @@ private final class CatalogPageCache: @unchecked Sendable {
     }
 
     func set(_ url: URL, metas: [StremioMeta]) {
+        store(url, metas: metas, at: Date())
+    }
+
+    /// Horodatage choisi par l’appelant (tests SWR : frais / périmé / expiré).
+    func store(_ url: URL, metas: [StremioMeta], at: Date) {
         let key = url.absoluteString
-        let now = Date()
         lock.lock()
-        memory[key] = (metas, now)
-        saveDiskLocked(key: key, metas: metas, at: now)
+        memory[key] = (metas, at)
+        saveDiskLocked(key: key, metas: metas, at: at)
         lock.unlock()
     }
 
@@ -105,32 +109,45 @@ public struct LiveCatalogService: CatalogService, Sendable {
     private let session: URLSession
     private let timeout: TimeInterval
     private let homeConcurrency: Int
+    private let cache: CatalogPageCache
 
     public init(
         session: URLSession = .shared,
         timeout: TimeInterval = 20,
         homeConcurrency: Int = LiveCatalogService.homeFetchConcurrency
     ) {
+        self.init(session: session, timeout: timeout, homeConcurrency: homeConcurrency, cache: .shared)
+    }
+
+    /// Cache isolé (tests). L’init public reste sur le cache partagé.
+    init(
+        session: URLSession,
+        timeout: TimeInterval,
+        homeConcurrency: Int,
+        cache: CatalogPageCache
+    ) {
         self.session = session
         self.timeout = timeout
         self.homeConcurrency = max(1, homeConcurrency)
+        self.cache = cache
     }
 
     public func clearCache() {
-        CatalogPageCache.shared.clear()
+        cache.clear()
     }
 
     public func homeRows(addons: [InstalledAddon]) async -> [CatalogRow] {
-        var results: [(order: Int, row: CatalogRow)] = []
+        var latest: [Int: CatalogRow] = [:]
         for await item in homeRowsStream(addons: addons) {
-            results.append(item)
+            latest[item.order] = item.row
         }
-        return results.sorted { $0.order < $1.order }.map(\.row)
+        return latest.keys.sorted().compactMap { latest[$0] }
     }
 
     public func homeRowsStream(addons: [InstalledAddon]) -> AsyncStream<(order: Int, row: CatalogRow)> {
         AsyncStream { continuation in
             let task = Task {
+                defer { continuation.finish() }
                 struct Job: Sendable {
                     let order: Int
                     let addon: InstalledAddon
@@ -147,53 +164,91 @@ public struct LiveCatalogService: CatalogService, Sendable {
                 }
 
                 let limit = self.homeConcurrency
-                await withTaskGroup(of: (Int, CatalogRow?).self) { group in
+                await withTaskGroup(of: Void.self) { group in
                     var next = 0
                     var running = 0
-                    while running < limit, next < jobs.count {
-                        let job = jobs[next]
-                        next += 1
-                        running += 1
+                    func start(_ job: Job) {
                         group.addTask {
-                            await self.fetchHomeRow(order: job.order, addon: job.addon, catalog: job.catalog)
+                            await self.yieldHomeRow(
+                                order: job.order,
+                                addon: job.addon,
+                                catalog: job.catalog,
+                                continuation: continuation
+                            )
                         }
                     }
+                    while running < limit, next < jobs.count {
+                        start(jobs[next])
+                        next += 1
+                        running += 1
+                    }
                     while running > 0 {
-                        let (index, row) = await group.next()!
+                        guard (await group.next()) != nil else { break }
                         running -= 1
-                        if let row {
-                            continuation.yield((index, row))
-                        }
+                        if Task.isCancelled { continue }
                         if next < jobs.count {
-                            let job = jobs[next]
+                            start(jobs[next])
                             next += 1
                             running += 1
-                            group.addTask {
-                                await self.fetchHomeRow(order: job.order, addon: job.addon, catalog: job.catalog)
-                            }
                         }
                     }
                 }
-                continuation.finish()
             }
             continuation.onTermination = { _ in task.cancel() }
         }
     }
 
-    private func fetchHomeRow(order: Int, addon: InstalledAddon, catalog: AddonCatalog) async -> (Int, CatalogRow?) {
-        let metas = await fetchCatalog(addon: addon, catalog: catalog, search: nil, skip: nil)
-        guard !metas.isEmpty else { return (order, nil) }
-        let title = catalog.name ?? catalog.id
+    /// Accueil seulement : périmé → émission immédiate, puis rafraîchissement.
+    /// `catalogPage` / la recherche passent par `fetch`, qui attend encore le réseau.
+    private func yieldHomeRow(
+        order: Int,
+        addon: InstalledAddon,
+        catalog: AddonCatalog,
+        continuation: AsyncStream<(order: Int, row: CatalogRow)>.Continuation
+    ) async {
+        guard !Task.isCancelled else { return }
+        guard let url = AddonURLBuilder.catalog(
+            base: addon.baseURL,
+            type: catalog.type,
+            catalogID: catalog.id,
+            search: nil,
+            skip: nil
+        ) else { return }
+
+        switch cache.get(url) {
+        case .fresh(let metas):
+            yield(order: order, addon: addon, catalog: catalog, metas: metas, continuation: continuation)
+        case .stale(let metas):
+            yield(order: order, addon: addon, catalog: catalog, metas: metas, continuation: continuation)
+            guard !Task.isCancelled else { return }
+            guard let refreshed = await refreshNetwork(url: url) else { return }
+            guard !Task.isCancelled, refreshed != metas else { return }
+            yield(order: order, addon: addon, catalog: catalog, metas: refreshed, continuation: continuation)
+        case nil:
+            guard let metas = await refreshNetwork(url: url) else { return }
+            guard !Task.isCancelled else { return }
+            yield(order: order, addon: addon, catalog: catalog, metas: metas, continuation: continuation)
+        }
+    }
+
+    private func yield(
+        order: Int,
+        addon: InstalledAddon,
+        catalog: AddonCatalog,
+        metas: [StremioMeta],
+        continuation: AsyncStream<(order: Int, row: CatalogRow)>.Continuation
+    ) {
+        guard !Task.isCancelled, !metas.isEmpty else { return }
         let row = CatalogRow(
             id: "\(addon.id):\(catalog.catalogKey)",
-            title: title,
+            title: catalog.name ?? catalog.id,
             addonName: addon.manifest.name,
             baseURL: addon.baseURL,
             catalogType: catalog.type,
             catalogID: catalog.id,
             metas: metas
         )
-        return (order, row)
+        continuation.yield((order, row))
     }
 
     public func catalogPage(
@@ -258,12 +313,12 @@ public struct LiveCatalogService: CatalogService, Sendable {
     }
 
     private func fetch(url: URL) async -> [StremioMeta] {
-        switch CatalogPageCache.shared.get(url) {
+        switch cache.get(url) {
         case .fresh(let metas):
             return metas
         case .stale(let metas):
-            // Soft TTL dépassé : attendre le réseau pour que Home / Discover publient
-            // les metas à jour (un refresh fire-and-forget ne remontait jamais l’UI).
+            // Découvrir / recherche : attendre le réseau. L’Accueil émet le périmé
+            // tout de suite via `yieldHomeRow`, sans passer par ici.
             if let refreshed = await refreshNetwork(url: url) {
                 return refreshed
             }
@@ -282,7 +337,7 @@ public struct LiveCatalogService: CatalogService, Sendable {
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard (200..<300).contains(status) else { return nil }
             let metas = try JSONDecoder().decode(CatalogResponse.self, from: data).metas
-            CatalogPageCache.shared.set(url, metas: metas)
+            cache.set(url, metas: metas)
             return metas
         } catch {
             return nil

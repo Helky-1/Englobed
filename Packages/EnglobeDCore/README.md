@@ -17,7 +17,7 @@ Logique **pure / testable** partagée par l’app TV — sans UI SwiftUI ni dép
 - **UI coût / accessibilité** :
   - `PerformanceProfile` — Mode Allégé / thermique / reduceMotion (blur, héros, previews, stagger, `imageMaxPixel` 512→256, concurrency EPG)
   - `SettingsHelpCatalog` — textes d’aide réglages (`iptv.*`, `interface.lightMode`, `app.cache`)
-  - `HeroPagination`, `VersionHeadline`, `ChannelLogoTint`, `ContrastRatio` (WCAG)
+  - `VersionHeadline`, `ChannelLogoTint`, `ContrastRatio` (WCAG)
 
 ## Ne fait pas
 

@@ -29,6 +29,33 @@ import zlib
     }
 }
 
+@Test func separatorChannelNameTable() {
+    let cases: [(String, Bool)] = [
+        ("", true),
+        ("   ", true),
+        ("▬▬▬▬▬▬", true),
+        ("══════", true),
+        ("───", true),
+        ("▬▬ FRANCE ▬▬", true),
+        ("══ SPORT ══", true),
+        ("*** NEWS ***", true),
+        ("— Cinéma —", true),
+        ("Canal+ - Sport", false),
+        ("TF1 - Series", false),
+        ("24/7", false),
+        ("Été Films", false),
+        ("M6", false),
+        ("FR: TF1 FHD", false),
+        ("BeIN Sports 1", false),
+    ]
+    for (input, expected) in cases {
+        #expect(
+            IPTVChannelNameNormalizer.isSeparatorChannelName(input) == expected,
+            "input=\(input)"
+        )
+    }
+}
+
 @Test func xmltvParsesChannelDisplayNamesIntoDirectory() throws {
     let now = Date(timeIntervalSince1970: 1_800_000_000)
     let start = xmltvStamp(now)

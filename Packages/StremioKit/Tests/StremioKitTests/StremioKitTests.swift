@@ -354,3 +354,307 @@ private func fixture(_ name: String) throws -> Data {
     }
     #expect(yielded == 0)
 }
+
+// MARK: - Home SWR
+
+private func catalogMetasJSON(id: String, name: String) -> Data {
+    Data("{\"metas\":[{\"id\":\"\(id)\",\"type\":\"movie\",\"name\":\"\(name)\"}]}".utf8)
+}
+
+private func homeCatalogFixture(host: String) -> (addon: InstalledAddon, url: URL) {
+    let base = "https://\(host)"
+    let manifest = AddonManifest(
+        id: "com.\(host)",
+        name: "Addon",
+        version: "1.0.0",
+        catalogs: [AddonCatalog(type: "movie", id: "top", name: "Top")]
+    )
+    let addon = InstalledAddon(
+        transportURL: "\(base)/manifest.json",
+        baseURL: base,
+        manifest: manifest
+    )
+    let url = AddonURLBuilder.catalog(base: base, type: "movie", catalogID: "top")!
+    return (addon, url)
+}
+
+private func isolatedCatalogCache() -> (cache: CatalogPageCache, root: URL) {
+    let root = FileManager.default.temporaryDirectory
+        .appendingPathComponent("englobed-catalog-\(UUID().uuidString)", isDirectory: true)
+    return (CatalogPageCache(cachesDirectory: root), root)
+}
+
+private func homeCatalogService(cache: CatalogPageCache) -> LiveCatalogService {
+    let config = URLSessionConfiguration.ephemeral
+    config.protocolClasses = [HomeCatalogHTTPStub.self]
+    let session = URLSession(configuration: config)
+    return LiveCatalogService(session: session, timeout: 5, homeConcurrency: 2, cache: cache)
+}
+
+private final class YieldGate: @unchecked Sendable {
+    private let lock = NSLock()
+    nonisolated(unsafe) private var continuation: CheckedContinuation<Void, Never>?
+    nonisolated(unsafe) private var open = false
+
+    func wait() async {
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+                self.lock.lock()
+                if self.open {
+                    self.lock.unlock()
+                    c.resume()
+                    return
+                }
+                self.continuation = c
+                self.lock.unlock()
+            }
+        } onCancel: {
+            self.release()
+        }
+    }
+
+    func release() {
+        lock.lock()
+        open = true
+        let pending = continuation
+        continuation = nil
+        lock.unlock()
+        pending?.resume()
+    }
+
+    func wait(timeout: Duration) async -> Bool {
+        await withTaskGroup(of: Bool.self) { group in
+            group.addTask {
+                await self.wait()
+                return true
+            }
+            group.addTask {
+                try? await Task.sleep(for: timeout)
+                return false
+            }
+            let won = await group.next() ?? false
+            group.cancelAll()
+            return won
+        }
+    }
+}
+
+private final class HomeRowLog: @unchecked Sendable {
+    private let lock = NSLock()
+    nonisolated(unsafe) private var items: [(order: Int, ids: [String])] = []
+
+    func add(order: Int, ids: [String]) {
+        lock.lock()
+        items.append((order, ids))
+        lock.unlock()
+    }
+
+    func snapshot() -> [(order: Int, ids: [String])] {
+        lock.lock()
+        defer { lock.unlock() }
+        return items
+    }
+}
+
+private final class HomeCatalogHTTPStub: URLProtocol, @unchecked Sendable {
+    struct Route: Sendable {
+        var status: Int
+        var body: Data
+        var hold: (@Sendable () async -> Void)?
+    }
+
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var routes: [String: Route] = [:]
+    nonisolated(unsafe) private static var hits: [String: Int] = [:]
+
+    static func install(_ url: URL, status: Int, body: Data, hold: (@Sendable () async -> Void)? = nil) {
+        lock.lock()
+        routes[url.absoluteString] = Route(status: status, body: body, hold: hold)
+        hits[url.absoluteString] = 0
+        lock.unlock()
+    }
+
+    static func remove(_ url: URL) {
+        lock.lock()
+        routes.removeValue(forKey: url.absoluteString)
+        hits.removeValue(forKey: url.absoluteString)
+        lock.unlock()
+    }
+
+    static func hitCount(_ url: URL) -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return hits[url.absoluteString] ?? 0
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool {
+        guard let url = request.url else { return false }
+        lock.lock()
+        defer { lock.unlock() }
+        return routes[url.absoluteString] != nil
+    }
+
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badURL))
+            return
+        }
+        let route: Route? = {
+            Self.lock.lock()
+            defer { Self.lock.unlock() }
+            Self.hits[url.absoluteString, default: 0] += 1
+            return Self.routes[url.absoluteString]
+        }()
+        guard let route else {
+            client?.urlProtocol(self, didFailWithError: URLError(.unsupportedURL))
+            return
+        }
+        let client = self.client
+        let requestURL = url
+        Task {
+            if let hold = route.hold {
+                await hold()
+            }
+            guard let response = HTTPURLResponse(
+                url: requestURL,
+                statusCode: route.status,
+                httpVersion: nil,
+                headerFields: ["Content-Type": "application/json"]
+            ) else { return }
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: route.body)
+            client?.urlProtocolDidFinishLoading(self)
+        }
+    }
+
+    override func stopLoading() {}
+}
+
+private func collectHomeRows(
+    _ stream: AsyncStream<(order: Int, row: CatalogRow)>,
+    timeout: Duration = .seconds(2)
+) async -> [(order: Int, ids: [String])]? {
+    let log = HomeRowLog()
+    return await withTaskGroup(of: [(order: Int, ids: [String])]?.self) { group in
+        group.addTask {
+            for await item in stream {
+                log.add(order: item.order, ids: item.row.metas.map(\.id))
+            }
+            return log.snapshot()
+        }
+        group.addTask {
+            try? await Task.sleep(for: timeout)
+            return nil
+        }
+        let first = await group.next() ?? nil
+        group.cancelAll()
+        return first ?? nil
+    }
+}
+
+@Test func homeRowsStreamEmitsStaleThenFresh() async {
+    let (cache, root) = isolatedCatalogCache()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let host = "stale-fresh-\(UUID().uuidString).example"
+    let fixture = homeCatalogFixture(host: host)
+    cache.store(
+        fixture.url,
+        metas: [StremioMeta(id: "stale", type: "movie", name: "Stale")],
+        at: Date().addingTimeInterval(-11 * 60)
+    )
+    let network = YieldGate()
+    let firstRow = YieldGate()
+    HomeCatalogHTTPStub.install(
+        fixture.url,
+        status: 200,
+        body: catalogMetasJSON(id: "fresh", name: "Fresh")
+    ) {
+        await network.wait()
+    }
+    defer {
+        network.release()
+        HomeCatalogHTTPStub.remove(fixture.url)
+    }
+
+    let log = HomeRowLog()
+    let service = homeCatalogService(cache: cache)
+    let finished = Task {
+        for await item in service.homeRowsStream(addons: [fixture.addon]) {
+            log.add(order: item.order, ids: item.row.metas.map(\.id))
+            if log.snapshot().count == 1 {
+                firstRow.release()
+            }
+        }
+    }
+    let sawStale = await firstRow.wait(timeout: .seconds(2))
+    #expect(sawStale)
+    #expect(log.snapshot().map(\.ids) == [["stale"]])
+    network.release()
+    await finished.value
+    #expect(log.snapshot().map(\.ids) == [["stale"], ["fresh"]])
+    #expect(log.snapshot().map(\.order) == [0, 0])
+}
+
+@Test func homeRowsStreamKeepsStaleWhenNetworkFails() async {
+    let (cache, root) = isolatedCatalogCache()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let fixture = homeCatalogFixture(host: "stale-fail-\(UUID().uuidString).example")
+    cache.store(
+        fixture.url,
+        metas: [StremioMeta(id: "stale", type: "movie", name: "Stale")],
+        at: Date().addingTimeInterval(-11 * 60)
+    )
+    HomeCatalogHTTPStub.install(fixture.url, status: 500, body: Data())
+    defer { HomeCatalogHTTPStub.remove(fixture.url) }
+
+    let rows = await collectHomeRows(homeCatalogService(cache: cache).homeRowsStream(addons: [fixture.addon]))
+    #expect(rows?.map(\.ids) == [["stale"]])
+}
+
+@Test func homeRowsStreamEmitsFreshCacheOnce() async {
+    let (cache, root) = isolatedCatalogCache()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let fixture = homeCatalogFixture(host: "fresh-\(UUID().uuidString).example")
+    cache.store(
+        fixture.url,
+        metas: [StremioMeta(id: "fresh", type: "movie", name: "Fresh")],
+        at: Date()
+    )
+    let network = YieldGate()
+    HomeCatalogHTTPStub.install(
+        fixture.url,
+        status: 200,
+        body: catalogMetasJSON(id: "other", name: "Other")
+    ) {
+        await network.wait()
+    }
+    defer {
+        network.release()
+        HomeCatalogHTTPStub.remove(fixture.url)
+    }
+
+    let rows = await collectHomeRows(homeCatalogService(cache: cache).homeRowsStream(addons: [fixture.addon]))
+    #expect(rows?.map(\.ids) == [["fresh"]])
+    #expect(HomeCatalogHTTPStub.hitCount(fixture.url) == 0)
+}
+
+@Test func homeRowsStreamWithoutCacheYieldsNetworkResult() async {
+    let (cache, root) = isolatedCatalogCache()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let ok = homeCatalogFixture(host: "miss-\(UUID().uuidString).example")
+    HomeCatalogHTTPStub.install(ok.url, status: 200, body: catalogMetasJSON(id: "net", name: "Net"))
+    defer { HomeCatalogHTTPStub.remove(ok.url) }
+
+    let rows = await collectHomeRows(homeCatalogService(cache: cache).homeRowsStream(addons: [ok.addon]))
+    #expect(rows?.map(\.ids) == [["net"]])
+
+    let (emptyCache, emptyRoot) = isolatedCatalogCache()
+    defer { try? FileManager.default.removeItem(at: emptyRoot) }
+    let fail = homeCatalogFixture(host: "miss-fail-\(UUID().uuidString).example")
+    HomeCatalogHTTPStub.install(fail.url, status: 500, body: Data())
+    defer { HomeCatalogHTTPStub.remove(fail.url) }
+    let none = await collectHomeRows(homeCatalogService(cache: emptyCache).homeRowsStream(addons: [fail.addon]))
+    #expect(none?.isEmpty == true)
+}

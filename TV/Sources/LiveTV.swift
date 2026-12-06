@@ -1,5 +1,6 @@
 import EnglobeDCore
 import IPTVKit
+import os
 import SwiftUI
 
 /// Chaînes récemment jouées sur cet Apple TV.
@@ -25,6 +26,10 @@ final class LiveEPGPrefetchController: ObservableObject {
     private var pending: (ids: [String], limit: Int)?
     private var running = false
     private var lastKey: String?
+    /// Latence tuile → premier programme (tranche visible). Une fois par session Live.
+    private var firstProgrammeSignpost: OSSignpostIntervalState?
+    private var firstProgrammeStartedAt: Date?
+    private var firstProgrammeLogged = false
 
     func request(ids: [String], limit: Int) {
         guard !ids.isEmpty else { return }
@@ -32,6 +37,7 @@ final class LiveEPGPrefetchController: ObservableObject {
         pending = (ids, limit)
         targetCount = ids.count
         coveredCount = ids.count - IPTVStore.shared.missingEPGIds(in: ids, minProgrammes: limit).count
+        beginFirstProgrammeLatencyIfNeeded(ids: ids)
         if key == lastKey, running || busy { return }
         lastKey = key
         guard !running else { return }
@@ -51,7 +57,46 @@ final class LiveEPGPrefetchController: ObservableObject {
             await IPTVStore.shared.prefetchEPG(for: next.ids, limit: next.limit)
             coveredCount = next.ids.count
                 - IPTVStore.shared.missingEPGIds(in: next.ids, minProgrammes: next.limit).count
+            completeFirstProgrammeLatencyIfNeeded(ids: next.ids)
         }
+        // Vague terminée sans programme : ferme le signpost pour éviter un intervalle ouvert.
+        abandonFirstProgrammeLatencyIfNeeded()
+    }
+
+    private func beginFirstProgrammeLatencyIfNeeded(ids: [String]) {
+        guard !firstProgrammeLogged, firstProgrammeStartedAt == nil else { return }
+        let hasAnyProgramme = ids.contains { !IPTVStore.shared.epgEntries(for: $0).isEmpty }
+        if hasAnyProgramme {
+            // Tranche déjà peinte avec un programme (ex. tranche disque) — pas de latence utile.
+            firstProgrammeLogged = true
+            return
+        }
+        firstProgrammeStartedAt = Date()
+        firstProgrammeSignpost = IPTVSignpost.begin("epg.firstProgramme")
+    }
+
+    private func completeFirstProgrammeLatencyIfNeeded(ids: [String]) {
+        guard !firstProgrammeLogged, let started = firstProgrammeStartedAt else { return }
+        let hasProgramme = ids.contains { id in
+            !IPTVStore.shared.epgEntries(for: id).isEmpty
+        }
+        guard hasProgramme else { return }
+        firstProgrammeLogged = true
+        if let state = firstProgrammeSignpost {
+            IPTVSignpost.end("epg.firstProgramme", state)
+            firstProgrammeSignpost = nil
+        }
+        let ms = max(0, Int(Date().timeIntervalSince(started) * 1_000))
+        AppLog.info("iptv", "epg.firstProgramme \(ms)ms")
+    }
+
+    private func abandonFirstProgrammeLatencyIfNeeded() {
+        guard !firstProgrammeLogged, firstProgrammeSignpost != nil else { return }
+        if let state = firstProgrammeSignpost {
+            IPTVSignpost.end("epg.firstProgramme", state)
+            firstProgrammeSignpost = nil
+        }
+        firstProgrammeStartedAt = nil
     }
 }
 
@@ -407,15 +452,19 @@ struct LiveTVView: View {
         let ids = channelIds
         guard !ids.isEmpty else { return }
         let limit = guide ? IPTVCatalogService.maxProgrammesPerChannel : 2
-        let slice = Array(ids.prefix(guide ? 28 : 48))
+        let budget = guide ? 28 : 48
+        let logoSlice = Array(ids.prefix(budget))
+        // Budget EPG réservé aux chaînes réelles (pas les bannières « ▬▬ FRANCE ▬▬ »).
+        let epgSlice = nonSeparatorChannelIds(from: ids, budget: budget)
         let logoSide = guide
             ? CGSize(width: Theme.px(72), height: Theme.px(40))
             : CGSize(width: Theme.px(200), height: Theme.px(64))
-        scheduleLogoPrefetch(iptv.logoURLs(for: slice), targetSize: logoSide)
-        if onlyIfUnderCovered, iptv.hasEPGCoverage(for: slice, minProgrammes: limit) {
+        scheduleLogoPrefetch(iptv.logoURLs(for: logoSlice), targetSize: logoSide)
+        guard !epgSlice.isEmpty else { return }
+        if onlyIfUnderCovered, iptv.hasEPGCoverage(for: epgSlice, minProgrammes: limit) {
             return
         }
-        epgPrefetch.request(ids: slice, limit: limit)
+        epgPrefetch.request(ids: epgSlice, limit: limit)
     }
 
     private func prefetchLogos(around index: Int, ahead: Int, behind: Int, targetSize: CGSize) {
@@ -476,7 +525,36 @@ struct LiveTVView: View {
         let lo = max(0, index - behind)
         let hi = min(ids.count, max(endIndex ?? index, index) + ahead)
         guard lo < hi else { return }
-        epgPrefetch.request(ids: Array(ids[lo..<hi]), limit: limit)
+        let target = hi - lo
+        var slice = Array(ids[lo..<hi]).filter { !isSeparatorChannelId($0) }
+        var cursor = hi
+        while slice.count < target, cursor < ids.count {
+            let id = ids[cursor]
+            cursor += 1
+            if !isSeparatorChannelId(id) {
+                slice.append(id)
+            }
+        }
+        guard !slice.isEmpty else { return }
+        epgPrefetch.request(ids: slice, limit: limit)
+    }
+
+    /// Parcourt `ids` dans l’ordre fournisseur ; saute les séparateurs jusqu’au budget.
+    private func nonSeparatorChannelIds(from ids: [String], budget: Int) -> [String] {
+        guard budget > 0 else { return [] }
+        var out: [String] = []
+        out.reserveCapacity(min(budget, ids.count))
+        for id in ids {
+            if out.count >= budget { break }
+            if isSeparatorChannelId(id) { continue }
+            out.append(id)
+        }
+        return out
+    }
+
+    private func isSeparatorChannelId(_ id: String) -> Bool {
+        guard let name = iptv.channel(id: id)?.name else { return false }
+        return IPTVChannelNameNormalizer.isSeparatorChannelName(name)
     }
 
     private static func clampedHours(_ raw: Int?) -> Int {

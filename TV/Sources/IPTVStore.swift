@@ -498,7 +498,8 @@ final class IPTVStore: ObservableObject {
                         guard let ch = channelsById[gid] else { return nil }
                         return (ch.apiStreamId, gid)
                     }
-                    let localIds = Array(Set(pairs.map(\.local)))
+                    // Ordre du viewport conservé : le repli `get_short_epg` ne prend que les 12 premiers.
+                    let localIds = pairs.map(\.local).uniqued()
                     let limitCapture = programmeLimit
                     group.addTask {
                         let map = await service.prefetchShortEPG(for: localIds, limit: limitCapture)
@@ -531,6 +532,36 @@ final class IPTVStore: ObservableObject {
             IPTVEPGSignal.shared.bump()
         }
         await syncXMLTVRetryMirror()
+        await logEPGAbsenceDiagnostics(for: channelIds, minProgrammes: programmeLimit)
+    }
+
+    /// Causes d’absence EPG pour la tranche demandée (pas de secret / URL).
+    private func logEPGAbsenceDiagnostics(for channelIds: [String], minProgrammes: Int) async {
+        let missing = missingEPGIds(in: channelIds, minProgrammes: minProgrammes)
+        guard !missing.isEmpty else { return }
+
+        var indexNil = false
+        var providersChecked = Set<String>()
+        for id in missing {
+            guard let providerId = channelsById[id]?.providerId,
+                  providersChecked.insert(providerId).inserted,
+                  let service = services[providerId] else { continue }
+            if await !service.hasXMLTVIndex() {
+                indexNil = true
+            }
+        }
+        if indexNil {
+            AppLog.info("iptv", "epg absent cause=index XMLTV nul")
+        }
+        if let minutes = xmltvRetryMinutesRemaining(), minutes > 0 {
+            AppLog.info("iptv", "epg absent cause=backoff XMLTV en cours (\(minutes) min)")
+        }
+        let hasNoMatch = missing.contains { id in
+            epgRowState(for: id, minProgrammes: minProgrammes, isPrefetching: false) == .unavailable(.noMatch)
+        }
+        if hasNoMatch {
+            AppLog.info("iptv", "epg absent cause=aucun match")
+        }
     }
 
     /// Réserve un créneau anti-ban. Si le plafond est tenu par la **grâce** post-`close`,
@@ -1349,10 +1380,13 @@ final class IPTVStore: ObservableObject {
         rebuildOrderedIdsFromProviders()
         rebuildCategories()
 
-        _ = mergeEPG(snapshot.epgByChannel, prefer: epgPreferChannelIds())
+        let epgChanged = mergeEPG(snapshot.epgByChannel, prefer: epgPreferChannelIds())
         applyProviderRuntimeMeta(provider: provider, snapshot: snapshot, resetBarrier: resetBarrier)
         providerContentFingerprints[provider.id] = fingerprint
         catalogRevision &+= 1
+        if epgChanged {
+            IPTVEPGSignal.shared.bump()
+        }
     }
 
     private func applyProviderRuntimeMeta(

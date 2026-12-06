@@ -65,4 +65,44 @@ public enum IPTVChannelNameNormalizer {
         let parts = input.split(whereSeparator: { $0.isWhitespace })
         return parts.joined(separator: " ")
     }
+
+    /// Symboles typiques des rangées séparateurs playlist (`▬▬ FRANCE ▬▬`, `════`, etc.).
+    private static let separatorGlyphs: Set<Character> = [
+        "▬", "═", "─", "—", "–", "-", "_", "*", "#", "=", "·",
+    ]
+
+    /// `true` pour un nom vide ou une bannière (surtout des symboles de séparation, texte optionnel).
+    /// Ne traite pas comme séparateur un vrai nom avec tiret (`Canal+ - Sport`) ni `24/7`.
+    public static func isSeparatorChannelName(_ raw: String) -> Bool {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return true }
+
+        var contentCount = 0
+        var separatorCount = 0
+        var hasSeparatorGlyph = false
+        var contentHasOtherPunctuation = false
+        for char in trimmed {
+            if char.isWhitespace {
+                separatorCount += 1
+            } else if separatorGlyphs.contains(char) {
+                separatorCount += 1
+                hasSeparatorGlyph = true
+            } else if char.isLetter || char.isNumber || char == "+" {
+                contentCount += 1
+            } else {
+                contentCount += 1
+                contentHasOtherPunctuation = true
+            }
+        }
+        if contentCount == 0 { return true }
+        // `/`, `@`, etc. : chaîne réelle (ex. `24/7`), pas une bannière.
+        if contentHasOtherPunctuation { return false }
+        guard hasSeparatorGlyph else { return false }
+        // Bannière encadrée (`— Cinéma —`, `*** NEWS ***`) ou décoration dominante.
+        if let first = trimmed.first, let last = trimmed.last,
+           separatorGlyphs.contains(first), separatorGlyphs.contains(last) {
+            return true
+        }
+        return separatorCount >= contentCount
+    }
 }

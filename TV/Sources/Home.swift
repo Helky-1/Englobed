@@ -95,7 +95,8 @@ struct HomeView: View {
             emptyMessage: L("Nothing here yet. Add catalogs to your configuration."),
             onRetry: { Task { await load(.full) } },
             skeletonCount: 8,
-            skeletonStyle: .wide
+            skeletonStyle: .wide,
+            loadingSkeleton: AnyView(HomeCatalogSkeletonList(placeholders: home.catalogPlaceholders))
         ) {
             ScrollView {
                 HomeRowsStack(
@@ -106,6 +107,7 @@ struct HomeView: View {
                     airing: home.airing,
                     upcoming: home.upcoming,
                     libraries: home.libraries,
+                    placeholders: home.catalogPlaceholders,
                     play: play,
                     playChannel: playChannel,
                     openShow: openShow,
@@ -152,20 +154,34 @@ struct HomeView: View {
         }
     }
 
-    /// Rangée Accueil Live TV : uniquement l’historique des chaînes lancées (`RecentChannels`).
+    /// Rangée Accueil Live TV hors du chemin bibliothèque : une tâche, annulée avec la génération.
+    /// Uniquement l’historique des chaînes lancées (`RecentChannels`), tranche bornée à 20.
     /// Pas de remplissage avec le catalogue — rangée masquée si historique vide.
-    private func loadIPTVHomeRow() async {
-        let limit = 20
+    /// IPTV non configuré : aucune tâche.
+    private func startIPTVHomeRow(generation: Int) {
+        // Un chargement dépassé ne doit pas annuler la tâche de la génération courante.
+        guard generation == home.loadGeneration else { return }
+        home.iptvHomeTask?.cancel()
         guard IPTVProviderStore.isConfigured else {
-            home.channels = []
-            home.airing = [:]
+            home.iptvHomeTask = nil
+            if !home.channels.isEmpty { home.channels = [] }
+            if !home.airing.isEmpty { home.airing = [:] }
             return
         }
+        let scale = displayScale
+        home.iptvHomeTask = Task { @MainActor in
+            await loadIPTVHomeRow(generation: generation, scale: scale)
+        }
+    }
+
+    private func loadIPTVHomeRow(generation: Int, scale: CGFloat) async {
+        let limit = 20
+        guard IPTVProviderStore.isConfigured else { return }
         let store = IPTVStore.shared
         if !store.isReady {
             await store.reload()
         }
-        guard !Task.isCancelled else { return }
+        guard iptvWriteAllowed(generation) else { return }
         guard store.isReady else {
             home.channels = []
             home.airing = [:]
@@ -177,28 +193,15 @@ struct HomeView: View {
                 .prefix(limit)
         )
         guard !sliceIds.isEmpty else {
+            guard iptvWriteAllowed(generation) else { return }
             home.channels = []
             home.airing = [:]
             return
         }
-        func rebuildRow() {
-            home.channels = sliceIds.compactMap { id in
-                guard let channel = store.channel(id: id) else { return nil }
-                return channel.asItem(now: store.nowAndNext(for: id).now)
-            }
-            home.airing = Dictionary(home.channels.compactMap { channel -> (String, Item)? in
-                guard let programme = channel.currentProgram else { return nil }
-                var item = Item(id: programme.id, name: programme.name, type: "Program")
-                item.channelId = channel.id
-                item.startDate = programme.startDate
-                item.endDate = programme.endDate
-                return (channel.id, item)
-            }, uniquingKeysWith: { first, _ in first })
-        }
-        rebuildRow()
+        publishIPTVHomeRow(sliceIds: sliceIds, store: store, generation: generation)
         let logoPixels = ImageMemoryCache.maxPixelSize(
             for: CGSize(width: Theme.px(160), height: Theme.px(90)),
-            scale: displayScale
+            scale: scale
         )
         async let logos: Void = ImageMemoryCache.prefetch(
             store.logoURLs(for: sliceIds),
@@ -206,7 +209,28 @@ struct HomeView: View {
         )
         await store.prefetchEPG(for: sliceIds)
         _ = await logos
-        rebuildRow()
+        publishIPTVHomeRow(sliceIds: sliceIds, store: store, generation: generation)
+    }
+
+    /// Écrit `channels` / `airing` seulement si cette génération est toujours celle affichée.
+    private func publishIPTVHomeRow(sliceIds: [String], store: IPTVStore, generation: Int) {
+        guard iptvWriteAllowed(generation) else { return }
+        home.channels = sliceIds.compactMap { id in
+            guard let channel = store.channel(id: id) else { return nil }
+            return channel.asItem(now: store.nowAndNext(for: id).now)
+        }
+        home.airing = Dictionary(home.channels.compactMap { channel -> (String, Item)? in
+            guard let programme = channel.currentProgram else { return nil }
+            var item = Item(id: programme.id, name: programme.name, type: "Program")
+            item.channelId = channel.id
+            item.startDate = programme.startDate
+            item.endDate = programme.endDate
+            return (channel.id, item)
+        }, uniquingKeysWith: { first, _ in first })
+    }
+
+    private func iptvWriteAllowed(_ generation: Int) -> Bool {
+        !Task.isCancelled && generation == home.loadGeneration
     }
 
     private func playChannel(_ channel: Item) {
@@ -248,8 +272,7 @@ struct HomeView: View {
     }
 
     private func loadStremio(_ mode: HomeLoadMode) async {
-        home.loadGeneration += 1
-        let generation = home.loadGeneration
+        let generation = home.advanceLoadGeneration()
         home.error = nil
         let hasContent = home.hasContent
         // Keep the previous screen while refreshing; squelettes seulement si vide (pas de spinner plein écran).
@@ -260,21 +283,30 @@ struct HomeView: View {
         if session.services.installed.isEmpty {
             await session.refreshAddons()
         }
-        guard !Task.isCancelled, generation == home.loadGeneration else { return }
+        guard !Task.isCancelled, generation == home.loadGeneration else {
+            if generation == home.loadGeneration {
+                home.setCatalogPlaceholders([], generation: generation)
+            }
+            return
+        }
         let addons = session.services.installed
 
         if mode == .libraryOnly, hasContent {
+            home.setCatalogPlaceholders([], generation: generation)
             await refreshLibraryDerived(generation: generation)
             return
         }
 
         guard !addons.isEmpty else {
+            home.setCatalogPlaceholders([], generation: generation)
             home.error = session.services.addonsError ?? L("Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez.")
             // tvOS focus : ne jamais blanker les rangées déjà à l’écran pendant un refresh.
             if !hasContent { home.libraries = [] }
             home.loading = false
             return
         }
+
+        home.setCatalogPlaceholders(expectedCatalogPlaceholders(from: addons), generation: generation)
 
         // Catalogues concurrence bornée ; publish coalescé (~180 ms) pour éviter le churn Focus.
         let catalogsTask = Task { @MainActor in
@@ -286,8 +318,18 @@ struct HomeView: View {
             @MainActor
             func applyLibraries(_ rows: [HomeRow]) {
                 guard generation == home.loadGeneration else { return }
-                if !sameRows(rows, home.libraries) { home.libraries = rows }
-                if home.loading { home.loading = false }
+                // Garde la rangée déjà à l’écran tant que ce catalogue n’a pas réémis,
+                // pour ne pas la remplacer par un squelette au milieu du flux.
+                var merged = Dictionary(
+                    home.libraries.map { ($0.id, $0) },
+                    uniquingKeysWith: { _, latest in latest }
+                )
+                for row in rows { merged[row.id] = row }
+                let next: [HomeRow] = home.catalogPlaceholders.isEmpty
+                    ? rows
+                    : home.catalogPlaceholders.compactMap { merged[$0.id] }
+                if !sameRows(next, home.libraries) { home.libraries = next }
+                if home.loading, !next.isEmpty { home.loading = false }
             }
 
             @MainActor
@@ -341,7 +383,10 @@ struct HomeView: View {
         }
         defer {
             catalogsTask.cancel()
-            if generation == home.loadGeneration { home.loading = false }
+            if generation == home.loadGeneration {
+                home.setCatalogPlaceholders([], generation: generation)
+                home.loading = false
+            }
         }
 
         // Library rows d’abord ; badges catalogues une fois le stream terminé (évite 2× rewrite).
@@ -359,9 +404,10 @@ struct HomeView: View {
         }
     }
 
-    /// Continue watching, Next up, IPTV row and “watched” badges — no catalog re-stream.
+    /// Continue watching, Next up and “watched” badges — no catalog re-stream.
+    /// La rangée IPTV part en parallèle : elle ne retarde plus `library.pull`.
     private func refreshLibraryDerived(generation: Int, stampCatalogs: Bool = true) async {
-        await loadIPTVHomeRow()
+        startIPTVHomeRow(generation: generation)
         guard generation == home.loadGeneration else { return }
 
         _ = try? await session.services.library.pull(force: false)
@@ -410,7 +456,26 @@ struct HomeView: View {
             prefs.flag("mergeNextUp", false) ? mergeRows(resumeItems, upNext) : resumeItems,
             nextUp: prefs.flag("mergeNextUp", false) ? [] : upNext
         )
-        home.loading = false
+        if home.hasContent { home.loading = false }
+    }
+
+    /// Même id, titre et `wide` que la rangée publiée par `homeRowsStream`.
+    private func expectedCatalogPlaceholders(from addons: [InstalledAddon]) -> [HomeCatalogPlaceholder] {
+        var rows: [HomeCatalogPlaceholder] = []
+        for addon in addons {
+            for catalog in addon.manifest.catalogs ?? [] where catalog.isHomeEligible {
+                let title = catalog.name ?? catalog.id
+                let ref = StremioCatalogRef(
+                    id: "\(addon.id):\(catalog.catalogKey)",
+                    title: "\(title) · \(addon.manifest.name)",
+                    baseURL: addon.baseURL,
+                    catalogType: catalog.type,
+                    catalogID: catalog.id
+                )
+                rows.append(HomeCatalogPlaceholder(id: ref.id, title: ref.title, wide: ref.usesWidePosters))
+            }
+        }
+        return rows
     }
 
     /// Badges vu / en cours : pour les séries, charge les ids épisodes (meta) afin de
@@ -490,36 +555,38 @@ private struct HomeRowsStack: View {
     let airing: [String: Item]
     let upcoming: [Item]
     let libraries: [HomeRow]
+    let placeholders: [HomeCatalogPlaceholder]
     let play: (Item) -> Void
     let playChannel: (Item) -> Void
     let openShow: (Item) -> Void
     let openLive: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var heroItems: [Item] {
-        let continuing = merging ? mergeRows(resume, nextUp) : resume
-        var seen = Set<String>()
-        var out: [Item] = []
-        for item in continuing + libraries.flatMap(\.items) {
-            guard seen.insert(item.id).inserted else { continue }
-            out.append(item)
-            if out.count >= HeroPagination.maxSlides { break }
+    private var libraryByID: [String: HomeRow] {
+        Dictionary(libraries.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
+    }
+
+    /// Tant que les squelettes sont affichés, chaque catalogue garde sa place.
+    private var catalogEntries: [HomeCatalogSlot] {
+        if placeholders.isEmpty {
+            return libraries.map { HomeCatalogSlot(id: $0.id, row: $0, placeholder: nil) }
         }
-        return out
+        return placeholders.map { slot in
+            HomeCatalogSlot(id: slot.id, row: libraryByID[slot.id], placeholder: slot)
+        }
     }
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: Theme.px(40)) {
-            Color.clear.frame(height: Theme.px(16))
             let continuing = merging ? mergeRows(resume, nextUp) : resume
-            if !heroItems.isEmpty {
-                HomeHeroCarousel(items: heroItems, play: play, openShow: openShow)
-            }
             // Pas de bouton « Activity » ici — le rail / Continuer à regarder suffit.
             if !continuing.isEmpty {
                 WideRow(title: L("Continue watching"), items: continuing, seriesArtwork: true, rowId: "home.continue", play: play) { EmptyView() }
+                    .id("home.continue")
             }
             if !merging && !nextUp.isEmpty {
                 WideRow(title: L("Next up"), items: nextUp, seriesArtwork: true, rowId: "home.nextup", play: play) { EmptyView() }
+                    .id("home.nextup")
             }
             if !channels.isEmpty {
                 HomeNowOnChannelsRow(channels: channels, play: playChannel) {
@@ -528,114 +595,51 @@ private struct HomeRowsStack: View {
                     }
                     .buttonStyle(SoftPillStyle())
                 }
+                .id("home.channels.now")
                 LiveRow(channels: channels, airing: airing, play: playChannel) {
                     Button(action: openLive) {
                         Label(L("All channels"), systemImage: "play.tv")
                     }
                     .buttonStyle(SoftPillStyle())
                 }
+                .id("home.channels.live")
             }
             if !upcoming.isEmpty {
                 WideRow(title: L("Upcoming"), items: upcoming, upcoming: true, play: openShow) { EmptyView() }
+                    .id("home.upcoming")
             }
-            ForEach(libraries) { row in
-                ItemRow(row: row)
-                    .equatable()
+            ForEach(catalogEntries) { entry in
+                catalogSlot(entry)
             }
         }
+        // Même marge haute que `PageTitle` (Découvrir). Le shell décale déjà la page
+        // sous la barre (`topBarInset`) et à droite du rail (`railInset`).
+        .padding(.top, Theme.px(40))
         .padding(.bottom, Theme.px(64))
         .focusSection()
     }
+
+    @ViewBuilder
+    private func catalogSlot(_ entry: HomeCatalogSlot) -> some View {
+        let loaded = entry.row != nil
+        Group {
+            if let row = entry.row {
+                ItemRow(row: row)
+                    .equatable()
+            } else if let placeholder = entry.placeholder {
+                SkeletonRow(title: placeholder.title, wide: placeholder.wide)
+            }
+        }
+        .transition(.opacity)
+        .animation(reduceMotion ? nil : Motion.ease(Motion.fast), value: loaded)
+    }
 }
 
-/// Héros Accueil : compteur « N / M » (plus de points), rotation suspendue au focus d’un bouton.
-private struct HomeHeroCarousel: View {
-    let items: [Item]
-    let play: (Item) -> Void
-    let openShow: (Item) -> Void
-
-    @State private var index = 0
-    @State private var heroButtonFocused = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.isShellPlaceActive) private var isActive
-    @Environment(\.performanceProfile) private var performance
-    @Environment(\.scenePhase) private var scenePhase
-    @FocusState private var playFocused: Bool
-    @FocusState private var infoFocused: Bool
-
-    private var current: Item { items[min(index, items.count - 1)] }
-
-    var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            RemoteImage(
-                url: ArtURL.backdrop(current, height: 720) ?? ArtURL.still(current, height: 720),
-                targetSize: CGSize(width: Theme.px(1280), height: Theme.px(480))
-            )
-            .frame(maxWidth: .infinity)
-            .frame(height: Theme.px(420))
-            .clipped()
-            LinearGradient(
-                colors: [.clear, Theme.background.opacity(0.85), Theme.background],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            VStack(alignment: .leading, spacing: Theme.px(16)) {
-                TitleLogo(
-                    item: current,
-                    maxHeight: Theme.px(72),
-                    maxWidth: Theme.px(520),
-                    titleSize: Theme.xl2
-                )
-                HeroMeta(item: current)
-                HStack(spacing: Theme.px(12)) {
-                    Button {
-                        play(current)
-                    } label: {
-                        Label(L("Play"), systemImage: "play.fill")
-                    }
-                    .buttonStyle(PrimaryPillStyle())
-                    .focused($playFocused)
-                    Button {
-                        openShow(current)
-                    } label: {
-                        Text(L("More info"))
-                    }
-                    .buttonStyle(SecondaryPillStyle())
-                    .focused($infoFocused)
-                    if let label = HeroPagination.label(index: index, count: items.count) {
-                        Text(label)
-                            .font(Theme.font(Theme.sm, .semibold))
-                            .foregroundStyle(Theme.gray300)
-                            .monospacedDigit()
-                            .padding(.leading, Theme.px(8))
-                            .accessibilityLabel(Text(label))
-                    }
-                }
-                .focusSection()
-            }
-            .pagePadding()
-            .padding(.bottom, Theme.px(28))
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: Theme.px(420))
-        .clipped()
-        .animation(Motion.heroCrossfade(reduceMotion: reduceMotion), value: current.id)
-        .onChange(of: playFocused) { _, on in heroButtonFocused = on || infoFocused }
-        .onChange(of: infoFocused) { _, on in heroButtonFocused = on || playFocused }
-        .task(id: "\(items.count)|\(isActive)|\(heroButtonFocused)|\(scenePhase)|\(performance.heroAutoAdvance)") {
-            await rotateIfNeeded()
-        }
-    }
-
-    private func rotateIfNeeded() async {
-        guard isActive, scenePhase == .active, items.count > 1, performance.heroAutoAdvance else { return }
-        while !Task.isCancelled {
-            try? await Task.sleep(for: .seconds(8))
-            guard !Task.isCancelled else { return }
-            if heroButtonFocused { continue }
-            index = HeroPagination.nextIndex(current: index, count: items.count)
-        }
-    }
+/// Une place de catalogue : rangée réelle, ou squelette qui occupe la même position.
+private struct HomeCatalogSlot: Identifiable {
+    var id: String
+    var row: HomeRow?
+    var placeholder: HomeCatalogPlaceholder?
 }
 
 /// Rangée « En ce moment sur vos chaînes » — `nowAndNext` O(1), pas de fetch dans `body`.
