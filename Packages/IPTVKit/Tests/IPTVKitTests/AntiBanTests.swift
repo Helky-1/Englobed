@@ -71,7 +71,7 @@ private final class TestClock: @unchecked Sendable {
 }
 
 @Test func closeIsIdempotentWhenNothingIsOpen() {
-    var now = Date(timeIntervalSince1970: 4_000)
+    let now = Date(timeIntervalSince1970: 4_000)
     var barrier = IPTVConnectionBarrier(maxConnections: 1, releaseGrace: 1, now: { now })
     barrier.close(now: now)
     #expect(barrier.activeStreams == 0)

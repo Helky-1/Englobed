@@ -145,7 +145,8 @@ import zlib
     )
     let elapsed = Date().timeIntervalSince(started)
     #expect(mapped.count == 20_000)
-    #expect(elapsed < 1.0)
+    // O(n) join : ~0.1–0.5 s local, parfois >1 s sur CI partagé. O(n²) serait des dizaines de s.
+    #expect(elapsed < 3.0)
 }
 
 @Test func epgMatchReportCountsAreConsistent() {
