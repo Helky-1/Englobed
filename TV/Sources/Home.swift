@@ -1,5 +1,4 @@
 import EnglobeDCore
-import IPTVKit
 import StremioKit
 import SwiftUI
 import TVServices
@@ -70,10 +69,8 @@ struct HomeView: View {
     @Environment(Preferences.self) var prefs
     @Environment(HomeStore.self) var home
     @Environment(\.openRoute) var openRoute
-    @Environment(\.openPlace) var openPlace
     @Environment(\.isShellPlaceActive) var isActive
     @Environment(\.scenePhase) var scenePhase
-    @Environment(\.displayScale) var displayScale
     @Bindable var reachability = NetworkReachability.shared
     @State var choice: VersionChoice?
     @Namespace private var homeScope
@@ -102,15 +99,11 @@ struct HomeView: View {
                     merging: prefs.flag("mergeNextUp", false),
                     resume: home.resume,
                     nextUp: home.nextUp,
-                    channels: home.channels,
-                    airing: home.airing,
                     upcoming: home.upcoming,
                     libraries: home.libraries,
                     placeholders: home.catalogPlaceholders,
                     play: play,
-                    playChannel: playChannel,
-                    openShow: openShow,
-                    openLive: { openPlace(.live) }
+                    openShow: openShow
                 )
             }
                 .edgeToEdge()

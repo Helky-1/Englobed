@@ -15,10 +15,18 @@ extension DetailView {
                 }
                 .shadow(color: .black.opacity(0.6), radius: Theme.px(24), y: Theme.px(12))
                 .heroReveal(delay: 0)
-            VStack(alignment: .leading, spacing: Theme.px(16)) {
-                TitleLogo(item: shown, maxHeight: Theme.px(128), maxWidth: Theme.px(416), titleSize: 48)
+            VStack(alignment: .leading, spacing: Theme.px(shown.isSeries ? 12 : 16)) {
+                TitleLogo(
+                    item: shown,
+                    maxHeight: Theme.px(shown.isSeries ? 96 : 128),
+                    maxWidth: Theme.px(416),
+                    titleSize: shown.isSeries ? 36 : 48
+                )
                 if let tagline = shown.taglines?.first, !tagline.isEmpty {
-                    Text(tagline).font(Theme.font(Theme.base)).italic().foregroundStyle(Theme.gray300)
+                    Text(tagline)
+                        .font(Theme.font(shown.isSeries ? Theme.sm : Theme.base))
+                        .italic()
+                        .foregroundStyle(Theme.gray300)
                 }
                 facts
                 if let genres = shown.genres, !genres.isEmpty {
@@ -35,8 +43,8 @@ extension DetailView {
                 }
                 if let overview = shown.overview, !overview.isEmpty {
                     Text(overview)
-                        .font(Theme.font(Theme.base))
-                        .lineSpacing(Theme.px(5))
+                        .font(Theme.font(shown.isSeries ? Theme.sm : Theme.base))
+                        .lineSpacing(Theme.px(shown.isSeries ? 3 : 5))
                         .foregroundStyle(Theme.gray300)
                         .lineLimit(4)
                 } else if full == nil {
@@ -76,7 +84,7 @@ extension DetailView {
             chips.append(.star(score))
         }
         return MetaLine(chips: chips)
-            .font(Theme.font(Theme.sm))
+            .font(Theme.font(shown.isSeries ? Theme.xs : Theme.sm))
             .foregroundStyle(Theme.gray200)
     }
 

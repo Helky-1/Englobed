@@ -17,8 +17,6 @@ final class HomeStore {
     var resume: [Item] = []
     var nextUp: [Item] = []
     var upcoming: [Item] = []
-    var channels: [Item] = []
-    var airing: [String: Item] = [:]
     var libraries: [HomeRow] = []
     /// Catalogues Accueil attendus (manifestes déjà connus), dans l’ordre des vraies rangées.
     /// Vidé quand le flux se termine, pour ne pas laisser un squelette orphelin.
@@ -29,8 +27,6 @@ final class HomeStore {
     /// Hors Observation : ne doit pas invalider les vues Accueil à chaque tick interne.
     @ObservationIgnored var catalogsLoadedAt: Date?
     @ObservationIgnored var loadGeneration = 0
-    /// Rangée IPTV de l’Accueil : une seule tâche, annulée à chaque `loadGeneration`.
-    @ObservationIgnored var iptvHomeTask: Task<Void, Never>?
     /// Flux catalogues : annulé avec la génération (ne survit pas à un second `load`).
     @ObservationIgnored var catalogsTask: Task<[(order: Int, row: HomeRow)], Never>?
     /// Retour premier plan : une seule tâche, la précédente est annulée.
@@ -62,11 +58,9 @@ final class HomeStore {
         catalogsTask = task
     }
 
-    /// Invalide les écritures de la génération précédente, y compris la rangée IPTV.
+    /// Invalide les écritures de la génération précédente.
     @discardableResult
     func advanceLoadGeneration() -> Int {
-        iptvHomeTask?.cancel()
-        iptvHomeTask = nil
         catalogsTask?.cancel()
         catalogsTask = nil
         loadGeneration += 1
@@ -78,8 +72,6 @@ final class HomeStore {
         resume = []
         nextUp = []
         upcoming = []
-        channels = []
-        airing = [:]
         libraries = []
         catalogPlaceholders = []
         loading = true

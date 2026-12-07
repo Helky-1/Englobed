@@ -16,38 +16,6 @@ func untilLabel(_ date: Date) -> String {
     }
 }
 
-/// Channels as wide cards: the logo over a dark tile, the channel's name and what's on, with how far
-/// through it is. Selecting one plays it live.
-struct LiveRow<Action: View>: View {
-    let channels: [Item]
-    let airing: [String: Item]
-    let play: (Item) -> Void
-    @ViewBuilder let action: () -> Action
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(12)) {
-            HStack {
-                Text(L("Live TV")).font(Theme.font(Theme.xl, .semibold))
-                Spacer()
-                action()
-            }
-            .pagePadding()
-            .focusSection()
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: Theme.px(16)) {
-                    ForEach(channels) { channel in
-                        ChannelCard(channel: channel, airing: airing[channel.id]) { play(channel) }
-                    }
-                }
-                .pagePadding()
-                .padding(.vertical, Theme.px(8))
-            }
-            .edgeToEdge()
-        }
-        .focusSection()
-    }
-}
-
 struct ChannelCard: View {
     let channel: Item
     let airing: Item?

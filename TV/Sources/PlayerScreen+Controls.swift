@@ -244,13 +244,27 @@ extension PlayerChrome {
 
     func failureCard(_ failure: String) -> some View {
         let isChannel = model.request.item.isChannel
+        let title = isChannel ? L("This channel didn't play") : L("This version didn't play")
+        let parts = IPTVPlayFailureDisplay.split(failure)
+        let detail = parts.detail
+        let code = parts.code
+        let showDetail = Self.shouldShowFailureDetail(detail, title: title)
         return VStack(spacing: Theme.px(12)) {
-            Text(isChannel ? L("This channel didn't play") : L("This version didn't play"))
+            Text(title)
                 .font(Theme.font(Theme.xl, .semibold))
-            Text(failure)
-                .font(Theme.font(Theme.sm))
-                .foregroundStyle(Theme.gray300)
-                .multilineTextAlignment(.center)
+            if showDetail {
+                Text(detail)
+                    .font(Theme.font(Theme.sm))
+                    .foregroundStyle(Theme.gray300)
+                    .multilineTextAlignment(.center)
+            }
+            if let code, !code.isEmpty {
+                Text(code)
+                    .font(Theme.mono(16, weight: .medium))
+                    .foregroundStyle(Theme.gray200)
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isStaticText)
+            }
             HStack(spacing: Theme.px(12)) {
                 Button(L("Try again")) {
                     if isChannel {
@@ -282,6 +296,16 @@ extension PlayerChrome {
             default: break
             }
         }
+    }
+
+    /// Évite de répéter le titre (« …lue » / « …lue. »).
+    static func shouldShowFailureDetail(_ detail: String, title: String) -> Bool {
+        guard !detail.isEmpty else { return false }
+        let trim: (String) -> String = {
+            $0.trimmingCharacters(in: .whitespacesAndNewlines)
+                .trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        }
+        return trim(detail).caseInsensitiveCompare(trim(title)) != .orderedSame
     }
 
     /// The seek step the settings choose, in seconds.

@@ -1,5 +1,4 @@
 import EnglobeDCore
-import IPTVKit
 import StremioKit
 import SwiftUI
 import TVServices
@@ -17,90 +16,6 @@ extension HomeView {
         if !home.hasContent || catalogsNeedRefresh {
             await load(.full)
         }
-    }
-
-    /// Rangée Accueil Live TV hors du chemin bibliothèque : une tâche, annulée avec la génération.
-    /// Uniquement l’historique des chaînes lancées (`RecentChannels`), tranche bornée à 20.
-    /// Pas de remplissage avec le catalogue — rangée masquée si historique vide.
-    /// IPTV non configuré : aucune tâche.
-    func startIPTVHomeRow(generation: Int) {
-        // Un chargement dépassé ne doit pas annuler la tâche de la génération courante.
-        guard generation == home.loadGeneration else { return }
-        home.iptvHomeTask?.cancel()
-        guard IPTVProviderStore.isConfigured else {
-            home.iptvHomeTask = nil
-            if !home.channels.isEmpty { home.channels = [] }
-            if !home.airing.isEmpty { home.airing = [:] }
-            return
-        }
-        let scale = displayScale
-        home.iptvHomeTask = Task { @MainActor in
-            await loadIPTVHomeRow(generation: generation, scale: scale)
-        }
-    }
-
-    func loadIPTVHomeRow(generation: Int, scale: CGFloat) async {
-        let limit = 20
-        guard IPTVProviderStore.isConfigured else { return }
-        let store = IPTVStore.shared
-        if !store.isReady {
-            await store.reload()
-        }
-        guard iptvWriteAllowed(generation) else { return }
-        guard store.isReady else {
-            home.channels = []
-            home.airing = [:]
-            return
-        }
-        let sliceIds = Array(
-            RecentChannels.ids
-                .filter { store.channel(id: $0) != nil }
-                .prefix(limit)
-        )
-        guard !sliceIds.isEmpty else {
-            guard iptvWriteAllowed(generation) else { return }
-            home.channels = []
-            home.airing = [:]
-            return
-        }
-        publishIPTVHomeRow(sliceIds: sliceIds, store: store, generation: generation)
-        let logoPixels = ImageMemoryCache.maxPixelSize(
-            for: CGSize(width: Theme.px(160), height: Theme.px(90)),
-            scale: scale
-        )
-        async let logos: Void = ImageMemoryCache.prefetch(
-            store.logoURLs(for: sliceIds),
-            maxPixelSize: logoPixels
-        )
-        await store.prefetchEPG(for: sliceIds)
-        _ = await logos
-        publishIPTVHomeRow(sliceIds: sliceIds, store: store, generation: generation)
-    }
-
-    /// Écrit `channels` / `airing` seulement si cette génération est toujours celle affichée.
-    func publishIPTVHomeRow(sliceIds: [String], store: IPTVStore, generation: Int) {
-        guard iptvWriteAllowed(generation) else { return }
-        home.channels = sliceIds.compactMap { id in
-            guard let channel = store.channel(id: id) else { return nil }
-            return channel.asItem(now: store.nowAndNext(for: id).now)
-        }
-        home.airing = Dictionary(home.channels.compactMap { channel -> (String, Item)? in
-            guard let programme = channel.currentProgram else { return nil }
-            var item = Item(id: programme.id, name: programme.name, type: "Program")
-            item.channelId = channel.id
-            item.startDate = programme.startDate
-            item.endDate = programme.endDate
-            return (channel.id, item)
-        }, uniquingKeysWith: { first, _ in first })
-    }
-
-    func iptvWriteAllowed(_ generation: Int) -> Bool {
-        !Task.isCancelled && generation == home.loadGeneration
-    }
-
-    func playChannel(_ channel: Item) {
-        RecentChannels.note(channel.id)
-        choice = VersionChoice(item: channel, startMs: nil, mode: .straight)
     }
 
     /// An upcoming episode's show, or the title itself.
@@ -321,9 +236,7 @@ extension HomeView {
     }
 
     /// Continue watching, Next up and “watched” badges — no catalog re-stream.
-    /// La rangée IPTV part en parallèle : elle ne retarde plus `library.pull`.
     func refreshLibraryDerived(generation: Int, stampCatalogs: Bool = true) async {
-        startIPTVHomeRow(generation: generation)
         guard generation == home.loadGeneration else { return }
 
         _ = try? await session.services.library.pull(force: false)

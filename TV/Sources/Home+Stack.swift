@@ -1,5 +1,4 @@
 import EnglobeDCore
-import IPTVKit
 import StremioKit
 import SwiftUI
 import TVServices
@@ -9,15 +8,11 @@ struct HomeRowsStack: View {
     let merging: Bool
     let resume: [Item]
     let nextUp: [Item]
-    let channels: [Item]
-    let airing: [String: Item]
     let upcoming: [Item]
     let libraries: [HomeRow]
     let placeholders: [HomeCatalogPlaceholder]
     let play: (Item) -> Void
-    let playChannel: (Item) -> Void
     let openShow: (Item) -> Void
-    let openLive: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var libraryByID: [String: HomeRow] {
@@ -50,22 +45,6 @@ struct HomeRowsStack: View {
             if !merging && !nextUp.isEmpty {
                 WideRow(title: L("Next up"), items: nextUp, seriesArtwork: true, rowId: "home.nextup", play: play) { EmptyView() }
                     .id("home.nextup")
-            }
-            if !channels.isEmpty {
-                HomeNowOnChannelsRow(channels: channels, play: playChannel) {
-                    Button(action: openLive) {
-                        Label(L("All channels"), systemImage: "play.tv")
-                    }
-                    .buttonStyle(SoftPillStyle())
-                }
-                .id("home.channels.now")
-                LiveRow(channels: channels, airing: airing, play: playChannel) {
-                    Button(action: openLive) {
-                        Label(L("All channels"), systemImage: "play.tv")
-                    }
-                    .buttonStyle(SoftPillStyle())
-                }
-                .id("home.channels.live")
             }
             if !upcoming.isEmpty {
                 WideRow(title: L("Upcoming"), items: upcoming, upcoming: true, play: openShow) { EmptyView() }
@@ -103,86 +82,4 @@ struct HomeCatalogSlot: Identifiable {
     var id: String
     var row: HomeRow?
     var placeholder: HomeCatalogPlaceholder?
-}
-
-/// Rangée « En ce moment sur vos chaînes » — `nowAndNext` O(1), pas de fetch dans `body`.
-struct HomeNowOnChannelsRow<Action: View>: View {
-    let channels: [Item]
-    let play: (Item) -> Void
-    @ViewBuilder let action: () -> Action
-    @Bindable private var epg = IPTVEPGSignal.shared
-
-    var body: some View {
-        let _ = epg.revision
-        VStack(alignment: .leading, spacing: Theme.px(12)) {
-            HStack {
-                Text(L("En ce moment sur vos chaînes")).font(Theme.font(Theme.xl, .semibold))
-                Spacer()
-                action()
-            }
-            .pagePadding()
-            .focusSection()
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: Theme.px(16)) {
-                    ForEach(channels) { channel in
-                        HomeNowChannelCard(channel: channel) { play(channel) }
-                    }
-                }
-                .pagePadding()
-                .padding(.vertical, Theme.px(8))
-            }
-            .edgeToEdge()
-        }
-        .focusSection()
-    }
-}
-
-struct HomeNowChannelCard: View {
-    let channel: Item
-    let action: () -> Void
-
-    private static let size = CGSize(width: Theme.px(280), height: Theme.px(120))
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 30)) { context in
-            let now = context.date
-            let pair = IPTVStore.shared.nowAndNext(for: channel.id, at: now)
-            let remaining = pair.now.map { ZapProgress.remainingMinutes(end: $0.end, now: now) }
-            Button(action: action) {
-                HStack(spacing: Theme.px(12)) {
-                    ChannelLogo(channel: channel, targetSize: CGSize(width: Theme.px(96), height: Theme.px(54)))
-                        .frame(width: Theme.px(96), height: Theme.px(54))
-                    VStack(alignment: .leading, spacing: Theme.px(6)) {
-                        Text(channel.name ?? "")
-                            .font(Theme.font(Theme.sm, .semibold))
-                            .lineLimit(1)
-                        Text(pair.now?.title ?? L("Live"))
-                            .font(Theme.font(Theme.xs))
-                            .foregroundStyle(Theme.gray300)
-                            .lineLimit(1)
-                        PlaybackProgressBar(
-                            progress: airedShare(from: pair.now?.start, to: pair.now?.end, now: now) * 100,
-                            height: Theme.px(3),
-                            capsule: true
-                        )
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(Theme.px(12))
-                .frame(width: Self.size.width, height: Self.size.height, alignment: .leading)
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.px(12), style: .continuous)
-                        .fill(Theme.gray900.opacity(0.7))
-                )
-            }
-            .buttonStyle(CardStyle(radius: Theme.px(12)))
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(Text([
-                channel.channelNumber.map { L("Chaîne %@", $0) },
-                channel.name,
-                pair.now?.title,
-                remaining.map { L("reste %ld minutes", $0) },
-            ].compactMap { $0 }.joined(separator: ", ")))
-        }
-    }
 }

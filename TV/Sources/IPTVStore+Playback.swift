@@ -14,7 +14,10 @@ extension IPTVStore {
         }
         let breaker = circuitBreaker(for: providerId)
         guard await breaker.allowRequest() else {
-            lastPlayError = L("Too many requests. Try again shortly.")
+            lastPlayError = IPTVPlayFailureDisplay.compose(
+                friendly: L("Too many requests. Try again shortly."),
+                error: .circuitOpen
+            )
             isChangingChannel = false
             ZapPhaseModel.shared.set(.idle)
             logZap("begin", fields: "wait=0ms denied=breaker")
@@ -140,10 +143,14 @@ extension IPTVStore {
     }
 
     /// Échec d’ouverture de flux : trip breaker si 429/509/403 / max connections, puis libère le créneau.
+    /// Pose toujours `lastPlayError` avec le code (HTTP / moteur) pour l’UI player.
     func handleStreamOpenFailure(channelId: String, message: String) {
         let providerId = channel(id: channelId)?.providerId ?? activePlaybackProviderId
         if let signal = IPTVStreamBanSignal.classify(message: message) {
-            lastPlayError = L("Too many requests. Try again shortly.")
+            lastPlayError = IPTVPlayFailureDisplay.compose(
+                friendly: L("Too many requests. Try again shortly."),
+                technical: message
+            )
             if let providerId {
                 let breaker = circuitBreaker(for: providerId)
                 let status = signal.statusCode
@@ -157,6 +164,11 @@ extension IPTVStore {
                     )
                 }
             }
+        } else {
+            lastPlayError = IPTVPlayFailureDisplay.compose(
+                friendly: L("This channel didn't play."),
+                technical: message
+            )
         }
         endPlayback()
         endZapTrace()
@@ -394,13 +406,22 @@ extension IPTVStore {
         if releaseLease { endPlayback() }
         switch error {
         case .circuitOpen:
-            lastPlayError = L("Too many requests. Try again shortly.")
+            lastPlayError = IPTVPlayFailureDisplay.compose(
+                friendly: L("Too many requests. Try again shortly."),
+                error: error
+            )
         case .httpStatus(let code) where IPTVStreamBanSignal.isImmediateTripStatus(code):
-            lastPlayError = L("Too many requests. Try again shortly.")
+            lastPlayError = IPTVPlayFailureDisplay.compose(
+                friendly: L("Too many requests. Try again shortly."),
+                error: error
+            )
             let breaker = circuitBreaker(for: providerId)
             Task { await breaker.recordFailure(statusCode: code, retryAfter: nil, forceOpen: true) }
         default:
-            lastPlayError = L("This channel didn't play.")
+            lastPlayError = IPTVPlayFailureDisplay.compose(
+                friendly: L("This channel didn't play."),
+                error: error
+            )
         }
         AppLog.warn("iptv", "play URL failed: \(error.localizedDescription)")
         // Prefetch (`releaseLease == false`) : ne pas clôturer la trace / phase zap.
@@ -412,8 +433,12 @@ extension IPTVStore {
 
     func applyPlayURLFailure(_ error: Error, providerId: String, releaseLease: Bool) {
         if releaseLease { endPlayback() }
-        if let signal = IPTVStreamBanSignal.classify(message: error.localizedDescription) {
-            lastPlayError = L("Too many requests. Try again shortly.")
+        let detail = error.localizedDescription
+        if let signal = IPTVStreamBanSignal.classify(message: detail) {
+            lastPlayError = IPTVPlayFailureDisplay.compose(
+                friendly: L("Too many requests. Try again shortly."),
+                technical: detail
+            )
             let breaker = circuitBreaker(for: providerId)
             Task {
                 await breaker.recordFailure(
@@ -423,9 +448,12 @@ extension IPTVStore {
                 )
             }
         } else {
-            lastPlayError = L("This channel didn't play.")
+            lastPlayError = IPTVPlayFailureDisplay.compose(
+                friendly: L("This channel didn't play."),
+                technical: detail
+            )
         }
-        AppLog.warn("iptv", "play URL failed: \(error.localizedDescription)")
+        AppLog.warn("iptv", "play URL failed: \(detail)")
         if releaseLease {
             endZapTrace()
             ZapPhaseModel.shared.set(.idle)

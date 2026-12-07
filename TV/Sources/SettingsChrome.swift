@@ -248,6 +248,47 @@ struct SettingsHelpPanel: View {
     }
 }
 
+/// Journal long scrollable à la télécommande.
+/// Sur tvOS, un seul `Text` dans un `ScrollView` n’est pas focusable → seules les premières lignes visibles.
+struct DiagnosticLogScroll: View {
+    let text: String
+    private let chunkSize = 12
+    @FocusState private var focusedChunk: Int?
+
+    private var chunks: [String] {
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        guard !lines.isEmpty else { return [""] }
+        var result: [String] = []
+        result.reserveCapacity((lines.count + chunkSize - 1) / chunkSize)
+        var index = 0
+        while index < lines.count {
+            let end = min(index + chunkSize, lines.count)
+            result.append(lines[index..<end].joined(separator: "\n"))
+            index = end
+        }
+        return result
+    }
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: Theme.px(8)) {
+                ForEach(Array(chunks.enumerated()), id: \.offset) { index, chunk in
+                    Text(chunk)
+                        .font(Theme.mono(16, weight: .regular))
+                        .foregroundStyle(Theme.gray300)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .focusable()
+                        .focusEffectDisabled()
+                        .focused($focusedChunk, equals: index)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .focusSection()
+        .onAppear { focusedChunk = 0 }
+    }
+}
+
 #if DEBUG
 #Preview("Panneau d’aide") {
     SettingsHelpPanel(entry: HelpEntry(

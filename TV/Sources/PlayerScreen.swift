@@ -63,15 +63,26 @@ struct PlayerScreen: View {
                     .id(model.request.item.isChannel ? "iptv-live-player" : model.request.id.uuidString)
             } else if let startupFailure {
                 let liveZap = zapAnchorId != nil
+                let title = liveZap ? L("This channel didn't play") : L("This version didn't play")
+                let parts = IPTVPlayFailureDisplay.split(startupFailure)
+                let showDetail = PlayerChrome.shouldShowFailureDetail(parts.detail, title: title)
                 ZStack {
                     Color.black
                     VStack(spacing: Theme.px(16)) {
-                        Text(liveZap ? L("This channel didn't play") : L("This version didn't play"))
+                        Text(title)
                             .font(Theme.font(Theme.xl, .semibold))
-                        Text(startupFailure)
-                            .font(Theme.font(Theme.sm))
-                            .foregroundStyle(Theme.gray300)
-                            .multilineTextAlignment(.center)
+                        if showDetail {
+                            Text(parts.detail)
+                                .font(Theme.font(Theme.sm))
+                                .foregroundStyle(Theme.gray300)
+                                .multilineTextAlignment(.center)
+                        }
+                        if let code = parts.code, !code.isEmpty {
+                            Text(code)
+                                .font(Theme.mono(16, weight: .medium))
+                                .foregroundStyle(Theme.gray200)
+                                .multilineTextAlignment(.center)
+                        }
                         HStack(spacing: Theme.px(12)) {
                             Button(L("Try again")) {
                                 Task { await start(request) }

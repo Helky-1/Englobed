@@ -84,20 +84,12 @@ struct SeasonPosterPicker: View {
                 onMarkSeason?(false)
             }
 
-            VStack(spacing: Theme.px(2)) {
-                Text(candidate.name ?? L("Season"))
-                    .font(Theme.font(Theme.sm, selected ? .semibold : .medium))
-                    .foregroundStyle(selected ? Color.white : Theme.gray200)
-                    .lineLimit(1)
-                if let progress, progress.watched > 0 {
-                    Text(L("%@/%@ watched", "\(progress.watched)", "\(progress.total)"))
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray400)
-                        .lineLimit(1)
-                }
-            }
-            .frame(width: size.width)
-            .animation(Motion.ease(Motion.fast), value: selected)
+            Text(candidate.name ?? L("Season"))
+                .font(Theme.font(Theme.sm, selected ? .semibold : .medium))
+                .foregroundStyle(selected ? Color.white : Theme.gray200)
+                .lineLimit(1)
+                .frame(width: size.width)
+                .animation(Motion.ease(Motion.fast), value: selected)
         }
     }
 }

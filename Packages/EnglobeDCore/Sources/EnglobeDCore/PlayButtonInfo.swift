@@ -58,7 +58,7 @@ public enum PlayButtonInfoBuilder: Sendable {
     public static func make(
         isSeries: Bool,
         episodeCode: String?,
-        episodeTitle: String?,
+        episodeTitle _: String?,
         resumeMs: Double?,
         runtimeMs: Double?,
         playedPercentage: Double?,
@@ -77,9 +77,9 @@ public enum PlayButtonInfoBuilder: Sendable {
             || (fraction.map { $0 >= watchedThreshold } ?? false)
 
         if isSeries {
+            // Titre d’épisode non affiché sous le bouton : seulement `SxxExx` en primaire.
             return seriesInfo(
                 episodeCode: episodeCode,
-                episodeTitle: episodeTitle,
                 resumeMs: resumeMs,
                 runtimeMs: runtimeMs,
                 fraction: fraction,
@@ -169,7 +169,6 @@ public enum PlayButtonInfoBuilder: Sendable {
 
     private static func seriesInfo(
         episodeCode: String?,
-        episodeTitle: String?,
         resumeMs: Double?,
         runtimeMs: Double?,
         fraction: Double?,
@@ -219,20 +218,15 @@ public enum PlayButtonInfoBuilder: Sendable {
             }
         }
 
-        let title = nonempty(episodeTitle)
+        // Fiche série : le primaire porte déjà `SxxExx` — pas de titre / numéro d’épisode en secondaire.
         if let resume = positive(resumeMs) {
             let primary: PlayButtonInfo.Primary = code.map { .resumeEpisode(code: $0) }
                 ?? .resumeFrom(clock: clock(resume))
-            let secondary: PlayButtonInfo.Secondary?
-            if let left = timeLeftMinutes(resumeMs: resume, runtimeMs: runtimeMs) {
-                secondary = .titleAndTimeLeft(title: title, minutes: left)
-            } else {
-                secondary = .titleAndRuntime(title: title, minutes: runtimeMinutes(runtimeMs))
-            }
             return PlayButtonInfo(
                 kind: .resume,
                 primary: primary,
-                secondary: secondary,
+                secondary: timeLeftSecondary(resumeMs: resume, runtimeMs: runtimeMs)
+                    ?? runtimeSecondary(runtimeMs),
                 progress: barProgress(fraction),
                 showsPlayButton: true
             )
@@ -242,7 +236,7 @@ public enum PlayButtonInfoBuilder: Sendable {
         return PlayButtonInfo(
             kind: .play,
             primary: primary,
-            secondary: .titleAndRuntime(title: title, minutes: runtimeMinutes(runtimeMs)),
+            secondary: runtimeSecondary(runtimeMs),
             progress: nil,
             showsPlayButton: true
         )

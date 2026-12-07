@@ -336,12 +336,9 @@ struct IPTVJournalPanel: View {
                     Button(L("Fermer"), action: done)
                         .buttonStyle(SoftPillStyle())
                 }
-                ScrollView {
-                    Text(text.isEmpty ? L("Aucun journal IPTV pour le moment.") : text)
-                        .font(Theme.mono(16, weight: .regular))
-                        .foregroundStyle(Theme.gray300)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                DiagnosticLogScroll(
+                    text: text.isEmpty ? L("Aucun journal IPTV pour le moment.") : text
+                )
             }
             .padding(Theme.px(28))
             .frame(maxWidth: Theme.px(900), maxHeight: Theme.px(520))

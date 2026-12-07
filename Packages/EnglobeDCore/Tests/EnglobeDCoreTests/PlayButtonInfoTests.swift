@@ -138,7 +138,7 @@ import Testing
     )
     #expect(info.kind == .play)
     #expect(info.primary == .playEpisode(code: "S01E05"))
-    #expect(info.secondary == .titleAndRuntime(title: "Pilot suite", minutes: 42))
+    #expect(info.secondary == .runtime(minutes: 42))
     #expect(info.progress == nil)
 }
 
@@ -160,7 +160,7 @@ import Testing
     )
     #expect(info.kind == .resume)
     #expect(info.primary == .resumeEpisode(code: "S01E04"))
-    #expect(info.secondary == .titleAndTimeLeft(title: "The One", minutes: 32))
+    #expect(info.secondary == .timeLeft(minutes: 32))
     #expect(info.progress != nil)
 }
 
