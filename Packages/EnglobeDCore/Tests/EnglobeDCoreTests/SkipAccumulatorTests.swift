@@ -31,5 +31,5 @@ import Testing
     let t0 = Date(timeIntervalSince1970: 3_000)
     let acc = SkipAccumulator(totalSeconds: 20, lastPressAt: t0)
     #expect(acc.isVisible(at: t0.addingTimeInterval(0.79)))
-    #expect(!acc.isVisible(at: t0.addingTimeInterval(0.8)))
+    #expect(acc.isVisible(at: t0.addingTimeInterval(0.8)) == false)
 }
