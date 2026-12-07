@@ -132,3 +132,4 @@ private enum ZapBannerPreviewData {
     .padding()
     .background(Color.black)
 }
+#endif

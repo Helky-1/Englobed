@@ -288,3 +288,4 @@ struct ZapNeighborCard: View {
                 .fill(Theme.background.opacity(0.88))
         )
     }
+}
