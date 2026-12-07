@@ -79,6 +79,10 @@ struct PlayerChrome: View {
     /// A swipe along the bar in progress, or just finished.
     @State var swiping = false
     @State var swipeSettled: Task<Void, Never>?
+    /// Cumul des sauts ±step pour le badge (logique pure dans `SkipAccumulator`).
+    @State var skipAcc: SkipAccumulator?
+    @State var skipBadgeVisible = false
+    @State var skipBadgeHideTask: Task<Void, Never>?
 
     var canScrub: Bool {
         !model.isLive && panel == nil && model.failure == nil && (!shown || focus == .bar || focus == .surface)
@@ -195,8 +199,8 @@ struct PlayerChrome: View {
                         openChannelBrowser()
                     // Autre live (Twitch / Stremio) : gauche / droite révèlent les contrôles.
                     case .left where model.isLive, .right where model.isLive: reveal(.play)
-                    case .left: if !moved(-1) { model.skip(-step) }; if prefs.showOnPauseAndSkip { reveal(.bar) }
-                    case .right: if !moved(1) { model.skip(step) }; if prefs.showOnPauseAndSkip { reveal(.bar) }
+                    case .left: if !moved(-1) { performSkip(-step) }; if prefs.showOnPauseAndSkip { reveal(.bar) }
+                    case .right: if !moved(1) { performSkip(step) }; if prefs.showOnPauseAndSkip { reveal(.bar) }
                     // Zap ↑↓ seulement si le browser est fermé (sinon focus dans la liste).
                     case .up where model.request.item.isChannel && !channelBrowserOpen: changeChannel(-1)
                     case .down where model.request.item.isChannel && !channelBrowserOpen: changeChannel(1)
@@ -230,6 +234,8 @@ struct PlayerChrome: View {
                 .transition(.move(edge: .leading).combined(with: .opacity))
                 .zIndex(30)
             }
+
+            skipBadgeOverlay
 
             if let rate = model.heldRate {
                 Label(L("%@×", rate.formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale))),

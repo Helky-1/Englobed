@@ -44,13 +44,18 @@ extension PlayerChrome {
                 }
             }
             Spacer()
-            if prefs.showClock {
-                // The time of day, as the web app's player shows it.
-                TimelineView(.everyMinute) { context in
-                    Text(prefs.time(context.date))
-                        .font(Theme.font(Theme.sm, .medium))
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.gray200)
+            HStack(spacing: Theme.px(12)) {
+                if !model.isLive {
+                    PlayerEndsAtLabel(clock: model.clock, formatTime: prefs.time)
+                }
+                if prefs.showClock {
+                    // The time of day, as the web app's player shows it.
+                    TimelineView(.everyMinute) { context in
+                        Text(prefs.time(context.date))
+                            .font(Theme.font(Theme.sm, .medium))
+                            .monospacedDigit()
+                            .foregroundStyle(Theme.gray200)
+                    }
                 }
             }
         }
@@ -107,8 +112,8 @@ extension PlayerChrome {
                 .onMoveCommand { direction in
                     input()
                     switch direction {
-                    case .left: if !moved(-1) { model.skip(-step) }
-                    case .right: if !moved(1) { model.skip(step) }
+                    case .left: if !moved(-1) { performSkip(-step) }
+                    case .right: if !moved(1) { performSkip(step) }
                     case .down: if !swiping { focus = .play }
                     default: break
                     }
@@ -117,7 +122,7 @@ extension PlayerChrome {
                 .onTapGesture { model.togglePause(); wake() }
                 // Floats over the bar, so the controls stay where they are while it shows.
                 .overlay(alignment: .bottomLeading) {
-                    ScrubPreviewOverlay(clock: model.clock, scrub: model.scrubState)
+                    ScrubPreviewOverlay(clock: model.clock, scrub: model.scrubState, chapters: model.chapters)
                 }
             }
             HStack(spacing: Theme.px(8)) {
@@ -171,11 +176,11 @@ extension PlayerChrome {
                         .accessibilityLabel(Text(L("Chat")))
                     }
                 } else if !model.isLive {
-                    Button { model.skip(-step) } label: { Image(systemName: "gobackward.\(prefs.seekStep)") }
+                    Button { performSkip(-step) } label: { Image(systemName: "gobackward.\(prefs.seekStep)") }
                         .buttonStyle(ControlIconStyle(caption: L("Back")))
                         .focused($focus, equals: .back)
                         .accessibilityLabel(Text(L("Back")))
-                    Button { model.skip(step) } label: { Image(systemName: "goforward.\(prefs.seekStep)") }
+                    Button { performSkip(step) } label: { Image(systemName: "goforward.\(prefs.seekStep)") }
                         .buttonStyle(ControlIconStyle(caption: L("Forward")))
                         .focused($focus, equals: .forward)
                         .accessibilityLabel(Text(L("Forward")))
@@ -367,6 +372,7 @@ struct ProgressTrack: View {
 struct ScrubPreviewOverlay: View {
     @Bindable var clock: PlayerClock
     @Bindable var scrub: PlayerScrubState
+    let chapters: [PlayerChapter]
 
     private static let previewWidth = Theme.px(240)
     private static let previewHeight = Theme.px(210)
@@ -377,6 +383,10 @@ struct ScrubPreviewOverlay: View {
                 let width = geometry.size.width
                 let at = clock.duration > 0 ? CGFloat(min(max(target / clock.duration, 0), 1)) * width : 0
                 let x = min(max(at - Self.previewWidth / 2, 0), max(width - Self.previewWidth, 0))
+                let chapterTitle = ChapterAtPosition.title(
+                    chapters: chapters.map { ChapterStart(title: $0.name, start: $0.start) },
+                    at: target
+                )
                 VStack(spacing: Theme.px(6)) {
                     if let image = scrub.preview {
                         Image(decorative: image, scale: 1)
@@ -390,14 +400,24 @@ struct ScrubPreviewOverlay: View {
                                     .stroke(.white.opacity(0.6), lineWidth: Theme.px(1.5))
                             }
                     }
-                    HStack(spacing: Theme.px(8)) {
-                        Text(playerClockLabel(target)).monospacedDigit()
-                        if scrub.speed != 0 {
-                            HStack(spacing: Theme.px(4)) {
-                                Image(systemName: scrub.speed > 0 ? "forward.fill" : "backward.fill")
-                                Text(verbatim: "\(abs(scrub.speed))×").monospacedDigit()
+                    VStack(spacing: Theme.px(2)) {
+                        HStack(spacing: Theme.px(8)) {
+                            Text(playerClockLabel(target)).monospacedDigit()
+                            if scrub.speed != 0 {
+                                HStack(spacing: Theme.px(4)) {
+                                    Image(systemName: scrub.speed > 0 ? "forward.fill" : "backward.fill")
+                                    Text(verbatim: "\(abs(scrub.speed))×").monospacedDigit()
+                                }
+                                .foregroundStyle(Theme.gray200)
                             }
-                            .foregroundStyle(Theme.gray200)
+                        }
+                        if let chapterTitle, !chapterTitle.isEmpty {
+                            Text(chapterTitle)
+                                .font(Theme.font(Theme.sm, .medium))
+                                .foregroundStyle(Theme.gray200)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                                .frame(maxWidth: Self.previewWidth - Theme.px(24))
                         }
                     }
                     .font(Theme.font(Theme.base, .semibold))

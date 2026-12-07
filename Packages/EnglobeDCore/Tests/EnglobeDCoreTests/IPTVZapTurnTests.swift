@@ -24,8 +24,8 @@ import Testing
     #expect(superseded.endPlayback)
     #expect(superseded.next.slotOpened == false)
     #expect(superseded.next.token == token &+ 1)
-    #expect(turn.markSlotOpened(token: token) == nil)
-    #expect(turn.finishCommit(token: token) == nil)
+    #expect(superseded.next.markSlotOpened(token: token) == nil)
+    #expect(superseded.next.finishCommit(token: token) == nil)
 
     let committed = superseded.next.markSlotOpened(token: superseded.next.token)!
     let steady = committed.finishCommit(token: committed.token)!
