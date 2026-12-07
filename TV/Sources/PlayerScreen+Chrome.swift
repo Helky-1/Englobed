@@ -33,7 +33,7 @@ struct PlayerChrome: View {
     /// Select was held for faster playback, so its letting go isn't a press.
     @State var heldSelect = false
 
-    @EnvironmentObject var session: Session
+    @Environment(Session.self) var session
     @Environment(Preferences.self) var prefs
     @Environment(\.openRootRoute) var openRootRoute
     /// The segment a skip button is offered for.
@@ -54,6 +54,8 @@ struct PlayerChrome: View {
     @State var panel: PlayerPanel?
     @State var hideTask: Task<Void, Never>?
     @State var controlsTop: CGFloat?
+    /// Hauteur du chrome (mesurée) — remplace `UIScreen.main` pour le lift sous-titres.
+    @State var viewportHeight: CGFloat = 0
     /// HUD canal après zapping (contrôles cachés) — léger, auto-masqué.
     @State var channelHUD = false
     @State var channelHUDTask: Task<Void, Never>?
@@ -64,9 +66,8 @@ struct PlayerChrome: View {
 
     /// The share of the screen under the top of the controls, with a little room above them.
     var liftShare: Double {
-        guard let controlsTop else { return 0 }
-        let height = UIScreen.main.bounds.height
-        return height > 0 ? Double(1 - (controlsTop - Theme.px(8)) / height) : 0
+        guard let controlsTop, viewportHeight > 0 else { return 0 }
+        return Double(1 - (controlsTop - Theme.px(8)) / viewportHeight)
     }
     @FocusState var focus: PlayerFocus?
     @Namespace private var playerScope
@@ -203,10 +204,13 @@ struct PlayerChrome: View {
                     }
                 }
                 .onTapGesture {
+                    // Surface vidéo : besoin du geste (pas un Button) pour Select / clic Siri Remote.
                     if heldSelect { heldSelect = false; return }
                     input()
                     reveal(.play)
                 }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(Text(L("Lecture")))
 
             if let bannerId = zapBannerChannelId {
                 EngineZapBannerSlot(
@@ -233,7 +237,7 @@ struct PlayerChrome: View {
                     .font(Theme.font(Theme.lg, .semibold))
                     .padding(.horizontal, Theme.px(18))
                     .padding(.vertical, Theme.px(10))
-                    .background(Capsule().fill(.black.opacity(0.6)))
+                    .background(.black.opacity(0.6), in: Capsule())
                     .frame(maxHeight: .infinity, alignment: .top)
                     .padding(.top, Theme.px(48))
             }
@@ -287,7 +291,7 @@ struct PlayerChrome: View {
                             .font(Theme.font(Theme.sm, .medium))
                             .padding(.horizontal, Theme.px(14))
                             .padding(.vertical, Theme.px(8))
-                            .background(Capsule().fill(.black.opacity(0.7)))
+                            .background(.black.opacity(0.7), in: Capsule())
                             .transition(.opacity)
                     }
                     if askingStill {
@@ -318,13 +322,21 @@ struct PlayerChrome: View {
         .font(Theme.font(Theme.base))
         .foregroundStyle(.white)
         .focusScope(playerScope)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.height
+        } action: { height in
+            viewportHeight = height
+            if shown { model.liftSubtitles(liftShare) }
+        }
         .animation(Motion.ease(Motion.base), value: shown)
         .animation(Motion.ease(Motion.base), value: panel)
         .animation(Motion.ease(Motion.base), value: skipShown)
         .animation(Motion.ease(Motion.base), value: channelHUD)
         .onPlayPauseCommand { input(); model.togglePause(); wake() }
         .onExitCommand {
-            if channelBrowserOpen { closeChannelBrowser() }
+            // Menu/Retour du browser : `PlayerChannelBrowser.onExitCommand`
+            // (masque le rail d’abord, puis `onClose` → `closeChannelBrowser`).
+            if channelBrowserOpen { return }
             else if askingStill { close() }
             else if panel != nil { closePanel() }
             else if upNextShown && (focus == .next || !shown) {

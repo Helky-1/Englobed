@@ -17,7 +17,7 @@ struct PlayerScreen: View {
     /// Lists an episode's versions, for one whose next episode has none that carries on.
     var listVersions: (Item) -> Void = { _ in }
 
-    @EnvironmentObject var session: Session
+    @Environment(Session.self) var session
     @Environment(Preferences.self) var prefs
     @Environment(\.scenePhase) private var scenePhase
     @State var model: PlayerModel?
@@ -84,7 +84,7 @@ struct PlayerScreen: View {
                     }
                     .padding(Theme.px(32))
                     .frame(maxWidth: Theme.px(560))
-                    .background(RoundedRectangle(cornerRadius: Theme.px(16)).fill(Color(white: 17 / 255).opacity(0.95)))
+                    .background(Color(white: 17 / 255).opacity(0.95), in: .rect(cornerRadius: Theme.px(16)))
                 }
                 .foregroundStyle(.white)
                 .onExitCommand { finish() }
@@ -118,7 +118,7 @@ struct PlayerScreen: View {
                     }
                     .padding(.horizontal, Theme.px(20))
                     .padding(.vertical, Theme.px(12))
-                    .background(Capsule().fill(Color(white: 17 / 255).opacity(0.95)))
+                    .background(Color(white: 17 / 255).opacity(0.95), in: Capsule())
                     .padding(.bottom, Theme.px(40))
                 }
                 // Le chrome est démonté pendant le commit : le bandeau reste sur cet overlay.

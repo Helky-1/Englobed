@@ -1,16 +1,18 @@
 import EnglobeDCore
 import Network
+import Observation
 import SwiftUI
 
 /// Reachabilité réseau légère (hors ligne) — pas de secrets.
+@Observable
 @MainActor
-final class NetworkReachability: ObservableObject {
+final class NetworkReachability {
     static let shared = NetworkReachability()
 
-    @Published private(set) var isOnline = true
+    private(set) var isOnline = true
 
-    private let monitor = NWPathMonitor()
-    private let queue = DispatchQueue(label: "englobed.reachability")
+    @ObservationIgnored private let monitor = NWPathMonitor()
+    @ObservationIgnored private let queue = DispatchQueue(label: "englobed.reachability")
 
     private init() {
         monitor.pathUpdateHandler = { [weak self] path in
@@ -250,7 +252,7 @@ struct Shimmer: ViewModifier {
                     .allowsHitTesting(false)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous))
+            .clipShape(.rect(cornerRadius: Theme.px(8)))
             .onAppear {
                 guard !reduceMotion else { return }
                 withAnimation(Motion.linear(1.35).repeatForever(autoreverses: false)) {

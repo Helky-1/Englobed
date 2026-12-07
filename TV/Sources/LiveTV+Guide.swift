@@ -1,5 +1,6 @@
 import EnglobeDCore
 import IPTVKit
+import Observation
 import os
 import SwiftUI
 // MARK: - Guide
@@ -42,11 +43,12 @@ struct GuideProgramSelection: Identifiable, Hashable {
     let entry: IPTVEPGEntry
 }
 
-/// Pont focus guide → hero : `@Published` lu seulement par le bandeau (pas la grille).
+/// Pont focus guide → hero : propriétés observées seulement par le bandeau (pas la grille).
+@Observable
 @MainActor
-final class GuideFocusBridge: ObservableObject {
-    @Published var channelId: String?
-    @Published var program: GuideFocusedProgram?
+final class GuideFocusBridge {
+    var channelId: String?
+    var program: GuideFocusedProgram?
 
     func focusChannel(_ id: String) {
         if channelId != id { channelId = id }
@@ -77,7 +79,7 @@ struct GuideView: View, Equatable {
     let onViewport: (_ first: Int, _ last: Int, _ direction: Int) -> Void
     var onRetryGuide: (() -> Void)? = nil
 
-    @StateObject private var focusBridge = GuideFocusBridge()
+    @State private var focusBridge = GuideFocusBridge()
     @State private var programDetail: GuideProgramSelection?
     @State private var playAfterDismiss: String?
 
@@ -140,8 +142,8 @@ struct GuideView: View, Equatable {
 /// Bandeau now/next/progress — info seule, **pas** de preview vidéo / 2ᵉ connexion.
 /// Si une cellule programme est focusée : titre / horaires / extrait synopsis de cette cellule.
 struct GuideHeroBanner: View {
-    @ObservedObject var focus: GuideFocusBridge
-    @ObservedObject private var epg = IPTVEPGSignal.shared
+    @Bindable var focus: GuideFocusBridge
+    @Bindable private var epg = IPTVEPGSignal.shared
     let fallbackChannelId: String?
 
     private var channelId: String? { focus.channelId ?? fallbackChannelId }

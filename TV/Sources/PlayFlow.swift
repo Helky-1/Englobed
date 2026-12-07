@@ -51,9 +51,9 @@ enum LastVersions {
 /// As the web app's picker does: Play starts the first version when "Auto-play the first version" is on,
 /// and resuming goes back to the version that was playing; otherwise Play lists them.
 struct PlayFlow: ViewModifier {
-    @EnvironmentObject private var session: Session
+    @Environment(Session.self) private var session
     @Environment(Preferences.self) private var prefs
-    @EnvironmentObject private var wash: ArtWash
+    @Environment(ArtWash.self) private var wash
     @Binding var choice: VersionChoice?
     var finished: () -> Void = {}
     /// The one flow, the app's own, that opens the player again from Picture in Picture.
@@ -102,7 +102,7 @@ struct PlayFlow: ViewModifier {
                     }
                     .padding(.horizontal, Theme.px(20))
                     .padding(.vertical, Theme.px(12))
-                    .background(Capsule().fill(Color(white: 17 / 255).opacity(0.95)))
+                    .background(Color(white: 17 / 255).opacity(0.95), in: Capsule())
                     .padding(.bottom, Theme.px(40))
                     .transition(.opacity)
                 } else if let message = playError {
@@ -110,7 +110,7 @@ struct PlayFlow: ViewModifier {
                         .font(Theme.font(Theme.base, .medium))
                         .padding(.horizontal, Theme.px(20))
                         .padding(.vertical, Theme.px(12))
-                        .background(Capsule().fill(Color(white: 17 / 255).opacity(0.95)))
+                        .background(Color(white: 17 / 255).opacity(0.95), in: Capsule())
                         .padding(.bottom, Theme.px(40))
                         .transition(.opacity)
                         .task(id: message) {
@@ -152,9 +152,9 @@ struct PlayFlow: ViewModifier {
                     pendingPlay = request
                     self.choice = nil
                 }
-                .environmentObject(session)
+                .environment(session)
                 .environment(prefs)
-                .environmentObject(wash)
+                .environment(wash)
                 // The page stays in sight, dimmed, behind the panel.
                 .presentationBackground(.clear)
             }
@@ -172,7 +172,7 @@ struct PlayFlow: ViewModifier {
                 }, listVersions: { item in
                     listAfterPlayer = VersionChoice(item: item, startMs: item.userData?.played == true ? nil : item.resumeMs, mode: .list)
                 })
-                .environmentObject(session)
+                .environment(session)
                 .environment(prefs)
             }
             .onChange(of: playing?.id) { _, id in

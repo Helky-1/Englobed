@@ -3,9 +3,9 @@ import SwiftUI
 
 @main
 struct EnglobeDTVApp: App {
-    @StateObject private var session = Session()
+    @State private var session = Session()
     @State private var prefs = Preferences()
-    @StateObject private var wash = ArtWash()
+    @State private var wash = ArtWash()
     @State private var homeStore = HomeStore()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -22,7 +22,7 @@ struct EnglobeDTVApp: App {
                     StremioSignInView()
                 case .signedIn:
                     MainView()
-                        .environmentObject(session.services)
+                        .environment(session.services)
                         .task { await session.refreshAddons() }
                 }
             }
@@ -33,9 +33,9 @@ struct EnglobeDTVApp: App {
             // → doivent rester *sous* les injections (sinon fatal error au 1er frame).
             .cardChromeEnvironment()
             .modifier(PerformanceProfileBinder())
-            .environmentObject(session)
+            .environment(session)
             .environment(prefs)
-            .environmentObject(wash)
+            .environment(wash)
             .environment(homeStore)
             .preferredColorScheme(.dark)
             .task { prefs.loadLocal() }

@@ -179,7 +179,7 @@ struct WideCard: View {
                                     .font(Theme.font(Theme.xs, .semibold))
                                     .padding(.horizontal, Theme.px(8))
                                     .padding(.vertical, Theme.px(3))
-                                    .background(Capsule().fill(.black.opacity(0.75)))
+                                    .background(.black.opacity(0.75), in: Capsule())
                                     .padding(Theme.px(8))
                             }
                         }
@@ -191,7 +191,7 @@ struct WideCard: View {
                     }
                 }
                 .frame(width: cardSize.width, height: cardSize.height)
-                .clipShape(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous))
+                .clipShape(.rect(cornerRadius: Theme.px(8)))
             }
             .buttonStyle(CardStyle())
             .focused($focused)

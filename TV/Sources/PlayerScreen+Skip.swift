@@ -172,7 +172,7 @@ extension PlayerChrome {
             if let url = ArtURL.still(next, height: 180) {
                 RemoteImage(url: url)
                     .frame(width: Theme.px(144), height: Theme.px(81))
-                    .clipShape(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous))
+                    .clipShape(.rect(cornerRadius: Theme.px(8)))
             }
             VStack(alignment: .leading, spacing: Theme.px(6)) {
                 Text(model.request.queue.isEmpty ? L("Next episode") : L("Up next")).font(Theme.font(Theme.xs, .medium)).foregroundStyle(Theme.gray400)
@@ -188,8 +188,8 @@ extension PlayerChrome {
         }
         .padding(Theme.px(14))
         .frame(maxWidth: Theme.px(440), alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.px(14), style: .continuous).fill(Color(white: 17 / 255).opacity(0.95)))
-        .overlay(RoundedRectangle(cornerRadius: Theme.px(14), style: .continuous).stroke(.white.opacity(0.1), lineWidth: Theme.px(1)))
+        .background(Color(white: 17 / 255).opacity(0.95), in: .rect(cornerRadius: Theme.px(14)))
+        .overlay { RoundedRectangle(cornerRadius: Theme.px(14)).stroke(.white.opacity(0.1), lineWidth: Theme.px(1)) }
         .transition(.opacity)
     }
 
@@ -209,8 +209,8 @@ extension PlayerChrome {
             }
         }
         .padding(Theme.px(18))
-        .background(RoundedRectangle(cornerRadius: Theme.px(14), style: .continuous).fill(Color(white: 17 / 255).opacity(0.95)))
-        .overlay(RoundedRectangle(cornerRadius: Theme.px(14), style: .continuous).stroke(.white.opacity(0.1), lineWidth: Theme.px(1)))
+        .background(Color(white: 17 / 255).opacity(0.95), in: .rect(cornerRadius: Theme.px(14)))
+        .overlay { RoundedRectangle(cornerRadius: Theme.px(14)).stroke(.white.opacity(0.1), lineWidth: Theme.px(1)) }
         .transition(.opacity)
     }
 }

@@ -21,7 +21,7 @@ private struct DiscoverCatalogChoice: Identifiable, Hashable {
 
 /// Page Découvrir : type → catalogue → filtre addon → filtres `extra` du manifeste → grille paginée.
 struct DiscoverView: View {
-    @EnvironmentObject private var session: Session
+    @Environment(Session.self) private var session
     @Environment(\.isShellPlaceActive) private var isActive
 
     @State private var types: [String] = []
@@ -35,7 +35,7 @@ struct DiscoverView: View {
     @State private var started = false
     @State private var exhausted = false
     @State private var loadError: String?
-    @ObservedObject private var reachability = NetworkReachability.shared
+    @Bindable private var reachability = NetworkReachability.shared
     @Namespace private var discoverScope
 
     private var phase: ContentPhase {

@@ -51,7 +51,7 @@ extension SettingsView {
             toggle(L("Override styled subtitles"), key: "subtitleOverrideStyled", fallback: false)
             SubtitlePreview(look: prefs.subtitleLook)
                 .frame(width: Theme.px(480), height: Theme.px(270))
-                .clipShape(RoundedRectangle(cornerRadius: Theme.px(12), style: .continuous))
+                .clipShape(.rect(cornerRadius: Theme.px(12)))
                 .padding(Theme.px(12))
         }
     }

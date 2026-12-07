@@ -1,3 +1,4 @@
+import Observation
 import SwiftUI
 
 // Background from artwork, after the web app's (components/shell/art-wash.tsx): with it on, the whole
@@ -79,7 +80,7 @@ extension EnvironmentValues {
 /// Pousse `cardChrome` + `cardFocusedAction` depuis les stores racine (une seule fois par changement utile).
 private struct CardChromeInjector: ViewModifier {
     @Environment(Preferences.self) private var prefs
-    @EnvironmentObject private var wash: ArtWash
+    @Environment(ArtWash.self) private var wash
 
     func body(content: Content) -> some View {
         content
@@ -94,14 +95,15 @@ extension View {
     }
 }
 
+@Observable
 @MainActor
-final class ArtWash: ObservableObject {
+final class ArtWash {
     /// The title whose art the background is, the last one set.
-    @Published private(set) var item: Item?
+    private(set) var item: Item?
     /// Suspend crossfades (app background / player plein écran).
-    @Published var animationsEnabled = true
+    var animationsEnabled = true
 
-    private var debounceTask: Task<Void, Never>?
+    @ObservationIgnored private var debounceTask: Task<Void, Never>?
 
     func show(_ next: Item) {
         guard next.id != item?.id else { return }
@@ -124,7 +126,7 @@ final class ArtWash: ObservableObject {
 /// The background behind every page: the wash where it's on and set, else the page colour.
 struct WashBackground: View {
     @Environment(Preferences.self) private var prefs
-    @EnvironmentObject private var wash: ArtWash
+    @Environment(ArtWash.self) private var wash
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.performanceProfile) private var performance
@@ -138,7 +140,7 @@ struct WashBackground: View {
                 if reduceTransparency {
                     // Fonds opaques à la place du flou (reduce transparency).
                     Theme.gray900
-                        .overlay(Color.black.opacity(0.55))
+                        .overlay { Color.black.opacity(0.55) }
                         .id(item.id)
                         .transition(.opacity)
                 } else {
@@ -151,14 +153,14 @@ struct WashBackground: View {
                         art
                             // Flou statique (pas animé) — perf Apple TV / projecteur.
                             .blur(radius: Theme.px(40), opaque: true)
-                            .overlay(Color.black.opacity(0.4))
+                            .overlay { Color.black.opacity(0.4) }
                             // Un calque GPU : évite de re-rasterizer le blur à chaque frame focus.
                             .drawingGroup(opaque: true)
                             .id(item.id)
                             .transition(.opacity)
                     } else {
                         art
-                            .overlay(Color.black.opacity(0.4))
+                            .overlay { Color.black.opacity(0.4) }
                             .id(item.id)
                             .transition(.opacity)
                     }
@@ -188,7 +190,7 @@ extension View {
 }
 
 private struct Washed: ViewModifier {
-    @EnvironmentObject private var wash: ArtWash
+    @Environment(ArtWash.self) private var wash
     let item: Item
 
     func body(content: Content) -> some View {

@@ -157,7 +157,7 @@ struct IPTVPairingPanel: View {
     var editingProviderId: String? = nil
     var onSaved: () -> Void = {}
 
-    @StateObject private var server = LocalPairingServer()
+    @State private var server = LocalPairingServer()
     @State private var qr: UIImage?
 
     var body: some View {
@@ -176,7 +176,7 @@ struct IPTVPairingPanel: View {
                     .scaledToFit()
                     .frame(width: Theme.px(240), height: Theme.px(240))
                     .padding(Theme.px(12))
-                    .background(RoundedRectangle(cornerRadius: Theme.px(12)).fill(.white))
+                    .background(.white, in: .rect(cornerRadius: Theme.px(12)))
             } else {
                 ProgressView()
             }

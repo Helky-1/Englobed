@@ -137,6 +137,24 @@ extension StremioLibraryBridge {
         return next
     }
 
+    /// Premier épisode régulier (hors saison 0) — cible « Revoir depuis … » (fiche détail uniquement).
+    static func firstRegularEpisode(from meta: StremioMeta, library: LibraryItem? = nil) -> Item? {
+        stampedEpisodes(from: meta, library: library)
+            .first { ($0.parentIndexNumber ?? 1) != 0 }
+    }
+
+    /// Prochain épisode non vu pas encore diffusé (ligne d’info fiche, sans changer `nextUp`).
+    static func nextUnairedEpisode(
+        from meta: StremioMeta,
+        library: LibraryItem?,
+        now: Date = Date()
+    ) -> Item? {
+        stampedEpisodes(from: meta, library: library)
+            .filter { ($0.parentIndexNumber ?? 1) != 0 }
+            .filter { $0.userData?.played != true }
+            .first { !isReleased($0, now: now) }
+    }
+
     /// EngloB `StremioNextUp.pickNext`.
     static func pickNext(from episodes: [Item]) -> Item? {
         // Saison 0 jamais en Up Next ; saison absente = saison numérotée (?? 1).

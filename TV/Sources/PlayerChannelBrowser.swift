@@ -2,7 +2,7 @@ import EnglobeDCore
 import IPTVKit
 import SwiftUI
 
-/// Overlay in-player : rail catégories + liste chaînes (tvOS).
+/// Overlay in-player : liste chaînes (rail catégories à la demande).
 /// Pas de 2ᵉ flux — sélection = zap debounce côté player ; EPG now/next viewport only.
 struct PlayerChannelBrowser: View {
     let currentChannelId: String
@@ -14,9 +14,13 @@ struct PlayerChannelBrowser: View {
     @Bindable private var iptv = IPTVStore.shared
     @State private var group: String = IPTVCatalogService.allCategoryId
     @State private var channelIndexById: [String: Int] = [:]
+    @State private var railVisible = false
     @FocusState private var focusedChannelId: String?
+    @FocusState private var focusedCategoryId: String?
     @Namespace private var browserScope
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var logoPrefetchTask: Task<Void, Never>?
 
     private var categories: [IPTVCategory] {
@@ -37,29 +41,32 @@ struct PlayerChannelBrowser: View {
 
     private var playingId: String { pendingChannelId ?? currentChannelId }
 
+    private var currentCategoryName: String {
+        categories.first { $0.id == group }?.name ?? L("Channels")
+    }
+
+    private var panelWidth: CGFloat {
+        Theme.px(railVisible ? 820 : 560)
+    }
+
     var body: some View {
         ZStack(alignment: .leading) {
-            Color.black.opacity(0.4)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-
             HStack(spacing: 0) {
-                categoryRail
+                if railVisible {
+                    categoryRail
+                        .transition(.move(edge: .leading).combined(with: .opacity))
+                }
                 channelList
             }
-            .frame(width: Theme.px(820))
+            .frame(width: panelWidth)
             .frame(maxHeight: .infinity)
-            .background(
-                LinearGradient(
-                    colors: [Color(white: 0.07).opacity(0.97), Color(white: 0.07).opacity(0.92)],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-            )
-            .clipShape(RoundedRectangle(cornerRadius: Theme.px(0), style: .continuous))
+            .background { panelBackground }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .focusScope(browserScope)
         .focusSection()
+        .animation(reduceMotion ? nil : Motion.ease(Motion.base), value: railVisible)
+        .onExitCommand { handleMenu() }
         .onAppear {
             resolveInitialGroup()
             rebuildIndex(channelIds)
@@ -92,6 +99,32 @@ struct PlayerChannelBrowser: View {
         }
     }
 
+    // MARK: - Fond
+
+    @ViewBuilder
+    private var panelBackground: some View {
+        if reduceTransparency {
+            Color(white: 0.07)
+        } else {
+            ZStack {
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+                    .mask(
+                        LinearGradient(
+                            colors: [Color.black, Color.black.opacity(0)],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                LinearGradient(
+                    colors: [Color.black.opacity(0.85), Color.black.opacity(0)],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+            }
+        }
+    }
+
     // MARK: - Rail
 
     private var categoryRail: some View {
@@ -106,6 +139,7 @@ struct PlayerChannelBrowser: View {
                 ForEach(categories) { category in
                     Button {
                         group = category.id
+                        dismissRail()
                     } label: {
                         Text(category.name)
                             .font(Theme.font(Theme.base, .semibold))
@@ -115,6 +149,10 @@ struct PlayerChannelBrowser: View {
                             .padding(.vertical, Theme.px(14))
                     }
                     .buttonStyle(BrowserRowStyle(selected: category.id == group))
+                    .focused($focusedCategoryId, equals: category.id)
+                    .onMoveCommand { direction in
+                        if direction == .right { dismissRail() }
+                    }
                 }
             }
             .padding(.vertical, Theme.px(28))
@@ -123,14 +161,18 @@ struct PlayerChannelBrowser: View {
         }
         .frame(width: Theme.px(260))
         .focusSection()
+        .accessibilityElement(children: .contain)
+        .accessibilityHint(L("Select a category or press Right to return to channels"))
     }
 
     // MARK: - Liste
 
     private var channelList: some View {
         VStack(alignment: .leading, spacing: Theme.px(12)) {
-            Text(categories.first { $0.id == group }?.name ?? L("Channels"))
-                .font(Theme.font(Theme.lg, .semibold))
+            Text(L("%@ · %ld", currentCategoryName, channelIds.count))
+                .font(Theme.font(Theme.xs, .semibold))
+                .foregroundStyle(Theme.gray400)
+                .textCase(.uppercase)
                 .padding(.horizontal, Theme.px(20))
                 .padding(.top, Theme.px(28))
 
@@ -146,6 +188,7 @@ struct PlayerChannelBrowser: View {
                         ForEach(channelIds, id: \.self) { id in
                             BrowserChannelRow(
                                 channelId: id,
+                                number: (channelIndexById[id] ?? 0) + 1,
                                 isPlaying: id == playingId
                             ) {
                                 onSelect(id, group)
@@ -153,6 +196,9 @@ struct PlayerChannelBrowser: View {
                             }
                             .focused($focusedChannelId, equals: id)
                             .prefersDefaultFocus(id == preferredFocusId, in: browserScope)
+                            .onMoveCommand { direction in
+                                if direction == .left { showRail() }
+                            }
                             .onAppear {
                                 guard let index = channelIndexById[id] else { return }
                                 prefetchAround(index)
@@ -160,12 +206,57 @@ struct PlayerChannelBrowser: View {
                         }
                     }
                     .padding(.horizontal, Theme.px(12))
-                    .padding(.bottom, Theme.px(40))
+                    .padding(.bottom, Theme.px(12))
                 }
                 .focusSection()
             }
+
+            if !railVisible {
+                Text(L("‹ Categories · Select to switch"))
+                    .font(Theme.font(Theme.xs))
+                    .foregroundStyle(Theme.gray400)
+                    .padding(.horizontal, Theme.px(20))
+                    .padding(.bottom, Theme.px(24))
+                    .accessibilityHint(L("Press Left to open categories"))
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    // MARK: - Rail show / hide / Menu
+
+    private func showRail() {
+        guard !railVisible else {
+            focusedCategoryId = group
+            return
+        }
+        if reduceMotion {
+            railVisible = true
+        } else {
+            withAnimation(Motion.ease(Motion.base)) { railVisible = true }
+        }
+        focusedCategoryId = group
+    }
+
+    private func dismissRail() {
+        guard railVisible else {
+            focusedChannelId = preferredFocusId
+            return
+        }
+        if reduceMotion {
+            railVisible = false
+        } else {
+            withAnimation(Motion.ease(Motion.base)) { railVisible = false }
+        }
+        focusedChannelId = preferredFocusId
+    }
+
+    private func handleMenu() {
+        if railVisible {
+            dismissRail()
+        } else {
+            onClose()
+        }
     }
 
     // MARK: - Helpers
@@ -253,127 +344,5 @@ struct PlayerChannelBrowser: View {
             await ImageMemoryCache.prefetch(urls, maxPixelSize: pixels)
         }
         logoPrefetchTask = task
-    }
-}
-
-// MARK: - Rangée
-
-private struct BrowserChannelRow: View {
-    @ObservedObject private var epg = IPTVEPGSignal.shared
-    let channelId: String
-    let isPlaying: Bool
-    let onPlay: () -> Void
-
-    private static let logoSize = CGSize(width: Theme.px(96), height: Theme.px(54))
-
-    var body: some View {
-        let _ = epg.revision
-        let channel = IPTVStore.shared.channel(id: channelId)
-        let pair = IPTVStore.shared.nowAndNext(for: channelId, at: Date())
-        let item = channel?.asItem(now: pair.now)
-
-        Button(action: onPlay) {
-            HStack(spacing: Theme.px(14)) {
-                ZStack {
-                    if let item {
-                        ChannelLogo(channel: item, targetSize: Self.logoSize)
-                    } else {
-                        RoundedRectangle(cornerRadius: Theme.px(6), style: .continuous)
-                            .fill(Theme.gray800)
-                    }
-                }
-                .frame(width: Self.logoSize.width, height: Self.logoSize.height)
-
-                VStack(alignment: .leading, spacing: Theme.px(4)) {
-                    HStack(spacing: Theme.px(8)) {
-                        Text(channel?.name ?? "")
-                            .font(Theme.font(Theme.base, .semibold))
-                            .lineLimit(1)
-                        if isPlaying {
-                            Text(L("Live"))
-                                .font(Theme.font(Theme.xs, .semibold))
-                                .padding(.horizontal, Theme.px(8))
-                                .padding(.vertical, Theme.px(2))
-                                .background(Capsule().fill(Theme.brand500.opacity(0.9)))
-                        }
-                    }
-                    BrowserChannelEPG(channelId: channelId, fallbackTitle: pair.now?.title)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, Theme.px(12))
-            .padding(.vertical, Theme.px(10))
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .buttonStyle(BrowserRowStyle(selected: isPlaying))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text([
-            channel?.name,
-            pair.now?.title,
-        ].compactMap { $0 }.joined(separator: ", ")))
-        .accessibilityHint(pair.next.map { L("Next: %@", $0.title) } ?? "")
-    }
-}
-
-private struct BrowserChannelEPG: View {
-    @ObservedObject private var epg = IPTVEPGSignal.shared
-    let channelId: String
-    let fallbackTitle: String?
-
-    var body: some View {
-        let _ = epg.revision
-        let state = IPTVStore.shared.epgRowState(
-            for: channelId,
-            minProgrammes: 1,
-            isPrefetching: false
-        )
-        switch state {
-        case .loading:
-            RoundedRectangle(cornerRadius: Theme.px(4), style: .continuous)
-                .fill(Theme.gray800)
-                .frame(height: Theme.px(14))
-        case .unavailable(.noMatch):
-            Text(L("Pas de guide pour cette chaîne"))
-                .font(Theme.font(Theme.sm))
-                .foregroundStyle(Theme.gray400)
-                .lineLimit(1)
-        case .unavailable(.downloadFailed(let minutes)):
-            Text(L("Guide indisponible, nouvel essai dans %ld min", minutes))
-                .font(Theme.font(Theme.sm))
-                .foregroundStyle(Theme.gray400)
-                .lineLimit(1)
-        case .loaded:
-            Text(fallbackTitle ?? L("Live"))
-                .font(Theme.font(Theme.sm))
-                .foregroundStyle(Theme.gray300)
-                .lineLimit(1)
-        }
-    }
-}
-
-/// Rangée focusable — fond blanc au focus, teinte si sélectionnée hors focus.
-private struct BrowserRowStyle: ButtonStyle {
-    var selected: Bool = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        Inner(label: configuration.label, selected: selected)
-    }
-
-    private struct Inner<Label: View>: View {
-        @Environment(\.isFocused) private var focused
-        @Environment(\.accessibilityReduceMotion) private var reduceMotion
-        let label: Label
-        let selected: Bool
-
-        var body: some View {
-            label
-                .foregroundStyle(focused ? Color.black : Color.white)
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous)
-                        .fill(focused ? Color.white : (selected ? Color.white.opacity(0.12) : Color.clear))
-                )
-                .scaleEffect(focused ? Motion.buttonFocusScale : 1)
-                .animation(Motion.focus(reduceMotion: reduceMotion), value: focused)
-        }
     }
 }

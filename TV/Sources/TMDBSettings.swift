@@ -55,7 +55,7 @@ enum TMDBKeychain {
 }
 
 struct TMDBPairingPanel: View {
-    @StateObject private var server = LocalPairingServer()
+    @State private var server = LocalPairingServer()
     @State private var qr: UIImage?
     var onSaved: () -> Void = {}
 
@@ -75,7 +75,7 @@ struct TMDBPairingPanel: View {
                     .scaledToFit()
                     .frame(width: Theme.px(240), height: Theme.px(240))
                     .padding(Theme.px(12))
-                    .background(RoundedRectangle(cornerRadius: Theme.px(12)).fill(.white))
+                    .background(.white, in: .rect(cornerRadius: Theme.px(12)))
             } else {
                 ProgressView()
             }

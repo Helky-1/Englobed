@@ -79,7 +79,7 @@ struct HistoryEntry: Decodable {
 }
 
 struct ActivityView: View {
-    @EnvironmentObject private var session: Session
+    @Environment(Session.self) private var session
     @Environment(\.openRoute) private var openRoute
     @State private var entries: [HistoryEntry] = []
     @State private var loaded = false

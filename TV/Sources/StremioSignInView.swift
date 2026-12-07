@@ -6,7 +6,7 @@ import UIKit
 
 /// Connexion Stremio uniquement par QR code (annexe A.2). TTL 10 minutes, poll toutes les 2 s.
 struct StremioSignInView: View {
-    @EnvironmentObject private var session: Session
+    @Environment(Session.self) private var session
 
     @State private var code: String?
     @State private var link: String?
@@ -40,7 +40,7 @@ struct StremioSignInView: View {
                         .scaledToFit()
                         .frame(width: Theme.px(280), height: Theme.px(280))
                         .padding(Theme.px(16))
-                        .background(RoundedRectangle(cornerRadius: Theme.px(12)).fill(.white))
+                        .background(.white, in: .rect(cornerRadius: Theme.px(12)))
                 } else if creating {
                     ProgressView()
                         .frame(width: Theme.px(280), height: Theme.px(280))

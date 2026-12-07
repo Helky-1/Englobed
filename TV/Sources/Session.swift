@@ -1,26 +1,29 @@
 import Foundation
+import Observation
 import StremioKit
 import SwiftUI
 
 /// Session Stremio : `authKey` uniquement dans le Keychain.
+@Observable
 @MainActor
-final class Session: ObservableObject {
+final class Session {
     enum Stage: Equatable {
         case needsSignIn
         case signedIn
     }
 
-    @Published private(set) var stage: Stage = .needsSignIn
-    @Published private(set) var userEmail: String?
-    @Published private(set) var userName: String?
-    @Published private(set) var asking = false
+    private(set) var stage: Stage = .needsSignIn
+    private(set) var userEmail: String?
+    private(set) var userName: String?
+    private(set) var asking = false
 
-    private(set) var authKey: String?
-    private(set) var auth: any StremioAuthService
-    let services: StremioServicesHost
+    @ObservationIgnored private(set) var authKey: String?
+    @ObservationIgnored private(set) var auth: any StremioAuthService
+    /// Injecté à part via `.environment` — Observation fine sur le host, pas via `Session`.
+    @ObservationIgnored let services: StremioServicesHost
 
-    private let defaults = UserDefaults.standard
-    private var leftAt: Date?
+    @ObservationIgnored private let defaults = UserDefaults.standard
+    @ObservationIgnored private var leftAt: Date?
 
     static var askWho: Bool {
         get { Preferences.bool(.accountAskWho) }

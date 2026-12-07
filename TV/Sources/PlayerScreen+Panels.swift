@@ -7,7 +7,7 @@ import TwitchKit
 // MARK: - Panels
 
 struct PlayerPanelView: View {
-    @EnvironmentObject private var session: Session
+    @Environment(Session.self) private var session
     @Bindable var model: PlayerModel
     let panel: PlayerPanel
     /// Plays another episode, from the Episodes panel.
@@ -133,11 +133,11 @@ struct PlayerPanelView: View {
             Button { set(value - step) } label: { Image(systemName: "minus") }
                 .buttonStyle(ControlIconStyle(caption: L("Diminuer")))
                 .accessibilityLabel(Text(L("Diminuer")))
-            Text(value == 0 ? L("In sync") : String(format: "%+.2f s", value))
+            Text(value == 0 ? L("In sync") : MediaFormat.syncOffset(value))
                 .font(Theme.font(Theme.base, .semibold))
                 .monospacedDigit()
                 .frame(minWidth: Theme.px(110))
-                .accessibilityLabel(Text(value == 0 ? L("In sync") : String(format: "%+.2f s", value)))
+                .accessibilityLabel(Text(value == 0 ? L("In sync") : MediaFormat.syncOffset(value)))
             Button { set(value + step) } label: { Image(systemName: "plus") }
                 .buttonStyle(ControlIconStyle(caption: L("Augmenter")))
                 .accessibilityLabel(Text(L("Augmenter")))
@@ -189,7 +189,7 @@ struct PlayerPanelView: View {
         if quality.isAuto || quality.isAudioOnly { return nil }
         guard let bandwidth = quality.bandwidth, bandwidth > 0 else { return nil }
         let mbps = Double(bandwidth) / 1_000_000
-        return String(format: "%.1f Mbps", mbps)
+        return MediaFormat.mbps(mbps)
     }
 
     /// What tells audio tracks apart besides their language: the format, channels, Atmos or DTS:X,
@@ -225,10 +225,7 @@ struct PlayerPanelView: View {
     }
 
     func clock(_ seconds: Double) -> String {
-        let total = Int(seconds)
-        return total >= 3600
-            ? String(format: "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60)
-            : String(format: "%d:%02d", total / 60, total % 60)
+        MediaFormat.clock(seconds: Double(Int(seconds)))
     }
 }
 
@@ -274,7 +271,7 @@ struct ChapterRow: View {
                     }
                 }
                 .frame(width: Theme.px(112), height: Theme.px(63))
-                .clipShape(RoundedRectangle(cornerRadius: Theme.px(6), style: .continuous))
+                .clipShape(.rect(cornerRadius: Theme.px(6)))
                 VStack(alignment: .leading, spacing: Theme.px(2)) {
                     Text(chapter.name.isEmpty ? L("Chapter %@", "\(chapter.id + 1)") : chapter.name)
                         .font(Theme.font(Theme.xs)).lineLimit(2)

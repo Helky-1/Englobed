@@ -37,7 +37,7 @@ extension EnvironmentValues {
 }
 
 struct ItemMenu: ViewModifier {
-    @EnvironmentObject private var session: Session
+    @Environment(Session.self) private var session
     @Environment(Preferences.self) private var prefs
     @Environment(\.playItem) private var play
     @Environment(\.openRoute) private var openRoute
@@ -84,6 +84,11 @@ struct ItemMenu: ViewModifier {
                 if !played || item.resumeMs != nil {
                     Button { Task { await markWatched() } } label: {
                         Label(L("Mark watched"), systemImage: "checkmark")
+                    }
+                }
+                if item.isEpisode, played {
+                    Button { Task { await markUnwatched() } } label: {
+                        Label(L("Mark unwatched"), systemImage: "eye.slash")
                     }
                 }
                 if item.resumeMs != nil {
@@ -142,6 +147,27 @@ struct ItemMenu: ViewModifier {
             )
         }
         await session.services.library.markWatched(row)
+        NotificationCenter.default.post(name: .watchStateChanged, object: nil)
+    }
+
+    /// Épisode déjà vu → non vu (même chemin que `DetailView.setPlayed(false)`).
+    private func markUnwatched() async {
+        guard item.isEpisode else { return }
+        let key = item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID)
+        let ctx = await StremioLibraryBridge.episodeLibraryContext(for: item, session: session)
+        let existing = session.services.library.item(
+            matching: (ctx?.lookupIDs ?? []) + [key, item.stremioID],
+            nameHint: item.seriesName ?? item.name
+        )
+        guard let ctx else { return }
+        let row = StremioLibraryBridge.markingEpisode(
+            item,
+            watched: false,
+            existing: existing,
+            episodeIDs: ctx.episodeIDs,
+            preferredLibraryID: ctx.preferredLibraryID
+        )
+        await session.services.library.recordProgress(item: row, debounce: false)
         NotificationCenter.default.post(name: .watchStateChanged, object: nil)
     }
 

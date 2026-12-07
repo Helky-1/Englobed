@@ -187,6 +187,59 @@ enum StremioLibraryBridge {
         return row
     }
 
+    /// Marque une saison vue / non vue dans la bitfield (autres saisons intactes).
+    /// Comme un épisode : ne raz pas `timesWatched` de la série.
+    static func markingSeason(
+        series: Item,
+        season: Int,
+        watched: Bool,
+        existing: LibraryItem?,
+        episodeIDs: [String],
+        seasonEpisodeIDs: [String],
+        preferredLibraryID: String? = nil
+    ) -> LibraryItem {
+        let duration = existing?.state.durationSeconds
+            ?? max(1, Double(series.runTimeTicks ?? 0) / 10_000_000)
+        var row = item(
+            from: series,
+            positionSeconds: watched ? duration : 0,
+            durationSeconds: duration,
+            existing: existing,
+            preferredLibraryID: preferredLibraryID
+        )
+        if !episodeIDs.isEmpty {
+            row.state.watched = WatchedBitfield.markingSeason(
+                raw: existing?.state.watched ?? row.state.watched,
+                episodeIDs: episodeIDs,
+                inSeason: season,
+                watched: watched
+            )
+        }
+        let flags = WatchedBitfield.realign(
+            parsed: WatchedBitfield.parse(row.state.watched),
+            episodeIDs: episodeIDs
+        )
+        let anyWatched = flags.contains(true)
+        if watched {
+            row.state.flaggedWatched = max(1, row.state.flaggedWatched)
+            if row.state.timesWatched == 0 { row.state.timesWatched = 1 }
+            row.state.timeOffset = row.state.duration > 0 ? row.state.duration : row.state.timeOffset
+            if let last = seasonEpisodeIDs.last {
+                row.state.video_id = last
+            }
+        } else {
+            // Comme `markingEpisode(watched: false)` : pas de raz `timesWatched`.
+            row.state.timeOffset = 0
+            if anyWatched {
+                row.state.flaggedWatched = max(1, row.state.flaggedWatched)
+            } else {
+                row.state.flaggedWatched = 0
+                row.state.video_id = nil
+            }
+        }
+        return row
+    }
+
     static func asContinueItem(_ library: LibraryItem) -> Item {
         var item = Item(id: library.state.video_id ?? library._id, name: library.name, type: library.type == "series" ? "Series" : "Movie")
         if library.type == "series", let video = library.state.video_id {

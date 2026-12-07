@@ -85,7 +85,7 @@ struct ChannelCard: View {
                     }
                 }
                 .frame(width: WideCard.size.width, height: WideCard.size.height)
-                .clipShape(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous))
+                .clipShape(.rect(cornerRadius: Theme.px(8)))
             }
             .buttonStyle(CardStyle())
             VStack(alignment: .leading, spacing: Theme.px(2)) {
@@ -132,6 +132,6 @@ struct IPTVProviderBadge: View {
             .lineLimit(1)
             .padding(.horizontal, Theme.px(6))
             .padding(.vertical, Theme.px(3))
-            .background(Capsule().fill(.black.opacity(0.55)))
+            .background(.black.opacity(0.55), in: Capsule())
     }
 }

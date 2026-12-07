@@ -32,8 +32,9 @@ enum SharedEngine {
 }
 
 /// Horloge lecture isolée — seule la barre / labels s’abonnent (pas toute la chrome à ~4 Hz).
+@Observable
 @MainActor
-final class PlayerClock: ObservableObject {
+final class PlayerClock {
     var position: Double = 0
     var duration: Double = 0
     var buffered: Double = 0
@@ -54,8 +55,9 @@ final class PlayerClock: ObservableObject {
 }
 
 /// Scrub / preview isolés — ticks 200 ms et `CGImage` hors de l'Observation de `PlayerModel`.
+@Observable
 @MainActor
-final class PlayerScrubState: ObservableObject {
+final class PlayerScrubState {
     var target: Double?
     var preview: CGImage?
     var speed = 0

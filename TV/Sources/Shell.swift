@@ -55,7 +55,7 @@ enum Place: String, CaseIterable, Identifiable {
 /// The web app's TV layout with its default navigation, the docked rail: icons down the
 /// side that open out with names, over a shade, while the rail has focus.
 struct MainView: View {
-    @EnvironmentObject private var session: Session
+    @Environment(Session.self) private var session
     @Environment(Preferences.self) private var prefs
     /// Opens on the restored / start page (jamais de secrets — ids d’onglet seulement).
     @State private var place: Place = MainView.initialPlace()
@@ -281,8 +281,8 @@ struct MainView: View {
                     .font(Theme.font(Theme.base, .medium))
                     .padding(.horizontal, Theme.px(20))
                     .padding(.vertical, Theme.px(12))
-                    .background(Capsule().fill(Color(white: 17 / 255).opacity(0.95)))
-                    .overlay(Capsule().stroke(.white.opacity(0.1), lineWidth: Theme.px(1)))
+                    .background(Color(white: 17 / 255).opacity(0.95), in: Capsule())
+                    .overlay { Capsule().stroke(.white.opacity(0.1), lineWidth: Theme.px(1)) }
                     .padding(.bottom, Theme.px(40))
                     .transition(.opacity)
             }
@@ -298,7 +298,7 @@ struct MainView: View {
                         .buttonStyle(SoftPillStyle())
                 }
                 .padding(Theme.px(32))
-                .background(RoundedRectangle(cornerRadius: Theme.px(16)).fill(Color(white: 17 / 255).opacity(0.96)))
+                .background(Color(white: 17 / 255).opacity(0.96), in: .rect(cornerRadius: Theme.px(16)))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.55).ignoresSafeArea())
                 .onExitCommand { self.deepLinkNotice = nil }
@@ -468,8 +468,8 @@ struct MainView: View {
         }
         .padding(.horizontal, Theme.px(40))
         .padding(.top, Theme.px(16))
-        // Never wider than the screen, which would push every page off its edges.
-        .frame(width: UIScreen.main.bounds.width, height: Theme.topBarInset, alignment: .topLeading)
+        // Largeur du conteneur parent (pas UIScreen) — évite de pousser les pages hors bords.
+        .frame(maxWidth: .infinity, minHeight: Theme.topBarInset, maxHeight: Theme.topBarInset, alignment: .topLeading)
         .focusSection()
         // Down goes to the page, should the focus engine find nothing straight below a tab.
         .onMoveCommand { direction in
@@ -488,7 +488,7 @@ struct MainView: View {
             ForEach(Place.main) { tab($0, named: named || $0 == place) }
         }
         .padding(Theme.px(4))
-        .background(Capsule().fill(Color(white: 17 / 255).opacity(0.85)))
+        .background(Color(white: 17 / 255).opacity(0.85), in: Capsule())
         .fixedSize()
     }
 
@@ -677,7 +677,7 @@ private struct TopTab: View {
         .padding(.horizontal, item == .account || item == .settings || !named ? Theme.px(10) : Theme.px(12))
         .frame(height: Theme.px(40))
         .foregroundStyle(current || focused ? Color.white : Theme.gray400)
-        .background(Capsule().fill(Color.white.opacity(current ? 0.14 : 0)))
+        .background(Color.white.opacity(current ? 0.14 : 0), in: Capsule())
         .overlay {
             if focused {
                 Capsule()

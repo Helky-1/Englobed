@@ -23,27 +23,27 @@ struct StatsOverlay: View {
             }
             .font(Theme.mono(14, weight: .medium))
             .padding(Theme.px(16))
-            .background(RoundedRectangle(cornerRadius: Theme.px(12), style: .continuous).fill(.black.opacity(0.7)))
+            .background(.black.opacity(0.7), in: .rect(cornerRadius: Theme.px(12)))
         }
     }
 
     private var lines: [(String, String)] {
         var out: [(String, String)] = []
         let size = engine.sourceVideoWidth > 0 ? "\(engine.sourceVideoWidth)×\(engine.sourceVideoHeight)" : "–"
-        let rate = engine.sourceVideoFrameRate.map { String(format: "%.3g fps", $0) } ?? ""
+        let rate = engine.sourceVideoFrameRate.map { MediaFormat.fps($0) } ?? ""
         out.append((L("Video"), [engine.sourceVideoCodecName?.uppercased() ?? "–", size, rate].filter { !$0.isEmpty }.joined(separator: " · ")))
         var format = String(describing: engine.videoFormat)
         if engine.sourceVideoFormat != engine.videoFormat { format = "\(engine.sourceVideoFormat) → \(format)" }
         if let profile = engine.sourceDVProfile { format += " (P\(profile))" }
         out.append((L("Format"), format))
         if engine.sourceVideoBitrate > 0 {
-            out.append((L("Bitrate"), String(format: "%.1f Mbps", Double(engine.sourceVideoBitrate) / 1_000_000)))
+            out.append((L("Bitrate"), MediaFormat.mbps(Double(engine.sourceVideoBitrate) / 1_000_000)))
         }
         out.append((L("Decoder"), engine.activeVideoDecoder ?? "–"))
         out.append((L("Audio"), [engine.activeAudioDecoder ?? "–", String(describing: engine.audioDelivery)].joined(separator: " · ")))
         out.append((L("Route"), [String(describing: engine.videoRoute), engine.sourceContainerFormat].compactMap { $0 }.joined(separator: " · ")))
         let ahead = max(0, engine.bufferedPosition - engine.currentTime)
-        out.append((L("Buffered"), String(format: "%.0f s", ahead)))
+        out.append((L("Buffered"), MediaFormat.wholeSeconds(ahead)))
         return out
     }
 }

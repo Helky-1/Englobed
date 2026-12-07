@@ -142,7 +142,7 @@ extension PlayerChrome {
                         .font(Theme.font(Theme.sm, .bold))
                         .padding(.horizontal, Theme.px(10))
                         .padding(.vertical, Theme.px(4))
-                        .background(Capsule().fill(Color.red.opacity(0.85)))
+                        .background(Color.red.opacity(0.85), in: Capsule())
                         .padding(.leading, Theme.px(12))
                         .accessibilityLabel(Text(L("EN DIRECT")))
                     if isTwitchPlayback {
@@ -268,7 +268,7 @@ extension PlayerChrome {
         }
         .padding(Theme.px(32))
         .frame(maxWidth: Theme.px(560))
-        .background(RoundedRectangle(cornerRadius: Theme.px(16)).fill(Color(white: 17 / 255).opacity(0.95)))
+        .background(Color(white: 17 / 255).opacity(0.95), in: .rect(cornerRadius: Theme.px(16)))
         .onMoveCommand { direction in
             guard isChannel else { return }
             switch direction {
@@ -284,16 +284,13 @@ extension PlayerChrome {
 }
 
 func playerClockLabel(_ seconds: Double) -> String {
-    let total = Int(seconds.isFinite ? max(seconds, 0) : 0)
-    return total >= 3600
-        ? String(format: "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60)
-        : String(format: "%d:%02d", total / 60, total % 60)
+    MediaFormat.clock(seconds: seconds)
 }
 
 /// Labels temps — abonnés à l’horloge / scrub seulement.
 struct PlaybackTimeLabel: View {
-    @ObservedObject var clock: PlayerClock
-    @ObservedObject var scrub: PlayerScrubState
+    @Bindable var clock: PlayerClock
+    @Bindable var scrub: PlayerScrubState
     let showTimeLeft: Bool
 
     var body: some View {
@@ -312,8 +309,8 @@ struct PlaybackTimeLabel: View {
 
 /// The bar across the bottom: played in the accent, held ahead lighter, gaps at chapter starts.
 struct ProgressTrack: View {
-    @ObservedObject var clock: PlayerClock
-    @ObservedObject var scrub: PlayerScrubState
+    @Bindable var clock: PlayerClock
+    @Bindable var scrub: PlayerScrubState
     let chapters: [PlayerChapter]
     let focused: Bool
 
@@ -368,8 +365,8 @@ struct ProgressTrack: View {
 
 /// Vignette scrub isolée — ne reconstruit pas toute la chrome quand `preview` arrive.
 struct ScrubPreviewOverlay: View {
-    @ObservedObject var clock: PlayerClock
-    @ObservedObject var scrub: PlayerScrubState
+    @Bindable var clock: PlayerClock
+    @Bindable var scrub: PlayerScrubState
 
     private static let previewWidth = Theme.px(240)
     private static let previewHeight = Theme.px(210)
@@ -387,9 +384,11 @@ struct ScrubPreviewOverlay: View {
                             .aspectRatio(contentMode: .fit)
                             .frame(width: Self.previewWidth, height: Self.previewWidth * 9 / 16)
                             .background(Color.black)
-                            .clipShape(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous)
-                                .stroke(.white.opacity(0.6), lineWidth: Theme.px(1.5)))
+                            .clipShape(.rect(cornerRadius: Theme.px(8)))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: Theme.px(8))
+                                    .stroke(.white.opacity(0.6), lineWidth: Theme.px(1.5))
+                            }
                     }
                     HStack(spacing: Theme.px(8)) {
                         Text(playerClockLabel(target)).monospacedDigit()
@@ -404,7 +403,7 @@ struct ScrubPreviewOverlay: View {
                     .font(Theme.font(Theme.base, .semibold))
                     .padding(.horizontal, Theme.px(12))
                     .padding(.vertical, Theme.px(5))
-                    .background(Capsule().fill(.black.opacity(0.7)))
+                    .background(.black.opacity(0.7), in: Capsule())
                 }
                 .frame(width: Self.previewWidth, height: Self.previewHeight, alignment: .bottom)
                 .offset(x: x, y: -Self.previewHeight - Theme.px(8))
@@ -424,8 +423,8 @@ struct SkipStyle: ButtonStyle {
                 .foregroundStyle(focused ? .black : .white)
                 .padding(.horizontal, Theme.px(18))
                 .frame(height: Theme.px(44))
-                .background(Capsule().fill(focused ? Color.white : Color.black.opacity(0.65)))
-                .overlay(Capsule().stroke(.white.opacity(focused ? 0 : 0.4), lineWidth: Theme.px(1)))
+                .background(focused ? Color.white : Color.black.opacity(0.65), in: Capsule())
+                .overlay { Capsule().stroke(.white.opacity(focused ? 0 : 0.4), lineWidth: Theme.px(1)) }
                 .focusLift(.button)
                 .opacity(configuration.isPressed ? 0.85 : 1)
         }
@@ -451,7 +450,7 @@ struct BigPlayStyle: ButtonStyle {
                     .font(Theme.symbol(20, weight: .bold))
                     .foregroundStyle(.black)
                     .frame(width: Theme.px(52), height: Theme.px(52))
-                    .background(Circle().fill(.white))
+                    .background { Circle().fill(.white) }
                     .focusLift(.button)
                 if let caption {
                     Text(caption)
@@ -487,7 +486,9 @@ struct ControlIconStyle: ButtonStyle {
                     .font(Theme.symbol(22, weight: .regular))
                     .foregroundStyle(focused ? Color.white : Color.white.opacity(0.85))
                     .frame(width: Theme.px(44), height: Theme.px(44))
-                    .background(Circle().fill(focused ? Color.white.opacity(0.16) : .clear))
+                    .background {
+                        Circle().fill(focused ? Color.white.opacity(0.16) : .clear)
+                    }
                     .focusRing(focused)
                 if let caption {
                     Text(caption)

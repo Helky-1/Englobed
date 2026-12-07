@@ -110,7 +110,7 @@ struct HomeNowOnChannelsRow<Action: View>: View {
     let channels: [Item]
     let play: (Item) -> Void
     @ViewBuilder let action: () -> Action
-    @ObservedObject private var epg = IPTVEPGSignal.shared
+    @Bindable private var epg = IPTVEPGSignal.shared
 
     var body: some View {
         let _ = epg.revision

@@ -54,7 +54,7 @@ struct EngineZapBannerSlot: View {
 /// Masque le bandeau 5 s après le retour à `idle` une fois la chaîne visée réellement en lecture.
 struct ZapBannerLifetime: View {
     @Bindable var model: PlayerModel
-    @ObservedObject private var phases = ZapPhaseModel.shared
+    @Bindable private var phases = ZapPhaseModel.shared
     let channelId: String
     let press: UInt64
     let startupFailed: Bool
@@ -131,7 +131,7 @@ struct ChannelLiveOverlay: View {
                             .lineLimit(1)
                             .padding(.horizontal, Theme.px(8))
                             .padding(.vertical, Theme.px(3))
-                            .background(Capsule().fill(Color.white.opacity(0.16)))
+                            .background(Color.white.opacity(0.16), in: Capsule())
                     }
                 }
                 Text(L("Now: %@", nowTitle ?? L("Live")))

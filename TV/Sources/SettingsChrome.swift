@@ -1,4 +1,5 @@
 import EnglobeDCore
+import Observation
 import SwiftUI
 
 /// A setting's choices, shown in a panel over the page.
@@ -49,8 +50,10 @@ struct SettingsCardShape: View {
                 Color(red: 3 / 255, green: 7 / 255, blue: 18 / 255)
                     .opacity(reduceTransparency ? 1 : 0.7)
             )
-            .overlay(RoundedRectangle(cornerRadius: Theme.px(14), style: .continuous)
-                .stroke(Color.white.opacity(0.1), lineWidth: Theme.px(1)))
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.px(14))
+                    .stroke(Color.white.opacity(0.1), lineWidth: Theme.px(1))
+            }
     }
 }
 
@@ -78,8 +81,8 @@ private struct SettingsTabLabel: View {
         label
             .foregroundStyle(selected || focused ? Color.white : Theme.gray300)
             .background(
-                RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous)
-                    .fill(Color.white.opacity(focused ? 0.2 : selected ? 0.1 : 0))
+                Color.white.opacity(focused ? 0.2 : selected ? 0.1 : 0),
+                in: .rect(cornerRadius: Theme.px(8))
             )
             .focusLift(.row, radius: Theme.px(8))
             .opacity(isPressed ? 0.8 : 1)
@@ -126,8 +129,8 @@ struct ChooserPanel: View {
             .padding(Theme.px(20))
             .frame(width: Theme.px(480))
             .frame(maxHeight: Theme.px(600))
-            .background(RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous).fill(Color(white: 17 / 255)))
-            .overlay(RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous).stroke(.white.opacity(0.1), lineWidth: Theme.px(1)))
+            .background(Color(white: 17 / 255, in: .rect(cornerRadius: Theme.px(16))))
+            .overlay { RoundedRectangle(cornerRadius: Theme.px(16)).stroke(.white.opacity(0.1), lineWidth: Theme.px(1)) }
         }
         .foregroundStyle(.white)
         .onAppear { focused = chooser.current }
@@ -151,10 +154,11 @@ struct HelpEntry: Equatable {
     var example: String?
 }
 
+@Observable
 @MainActor
-final class SettingsHelpModel: ObservableObject {
-    @Published private(set) var current: HelpEntry?
-    private var task: Task<Void, Never>?
+final class SettingsHelpModel {
+    private(set) var current: HelpEntry?
+    @ObservationIgnored private var task: Task<Void, Never>?
 
     func report(focused: Bool, help: LocalizedHelp, value: String) {
         let entry = HelpEntry(
@@ -232,13 +236,13 @@ struct SettingsHelpPanel: View {
         .padding(Theme.px(20))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(
-            RoundedRectangle(cornerRadius: Theme.px(14), style: .continuous)
-                .fill(Color(red: 3 / 255, green: 7 / 255, blue: 18 / 255).opacity(0.7))
+            Color(red: 3 / 255, green: 7 / 255, blue: 18 / 255).opacity(0.7),
+            in: .rect(cornerRadius: Theme.px(14))
         )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.px(14), style: .continuous)
+        .overlay {
+            RoundedRectangle(cornerRadius: Theme.px(14))
                 .stroke(Color.white.opacity(0.1), lineWidth: Theme.px(1))
-        )
+        }
         .animation(reduceMotion ? nil : Motion.ease(Motion.fast), value: entry?.key)
         .accessibilityElement(children: .combine)
     }

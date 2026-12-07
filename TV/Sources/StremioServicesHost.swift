@@ -1,29 +1,33 @@
 import Foundation
+import Observation
 import StremioKit
 import SwiftUI
 
 /// Conteneur des services Stremio branchés sur la session.
+@Observable
 @MainActor
-final class StremioServicesHost: ObservableObject {
-    let auth: any StremioAuthService
-    let addons: LiveAddonRepository
-    let http: StremioHTTPClient
-    let catalogs: LiveCatalogService
-    let metas: LiveMetaService
-    let streams: LiveStreamService
-    let subtitles: LiveSubtitleService
-    private(set) var library: LiveLibrarySyncService
-    private(set) var tmdb: LiveTMDBService
+final class StremioServicesHost {
+    @ObservationIgnored let auth: any StremioAuthService
+    @ObservationIgnored let addons: LiveAddonRepository
+    @ObservationIgnored let http: StremioHTTPClient
+    @ObservationIgnored let catalogs: LiveCatalogService
+    @ObservationIgnored let metas: LiveMetaService
+    @ObservationIgnored let streams: LiveStreamService
+    @ObservationIgnored let subtitles: LiveSubtitleService
+    @ObservationIgnored private(set) var library: LiveLibrarySyncService
+    @ObservationIgnored private(set) var tmdb: LiveTMDBService
 
     /// Collection Stremio brute (compte), avant filtre / ordre local.
-    @Published private(set) var allAddons: [InstalledAddon] = []
+    private(set) var allAddons: [InstalledAddon] = []
     /// Addons actifs dans l’ordre local — catalogues, streams, sous-titres.
-    @Published private(set) var installed: [InstalledAddon] = []
-    @Published private(set) var addonsLoading = false
-    @Published private(set) var addonsError: String?
+    private(set) var installed: [InstalledAddon] = []
+    /// Liste Réglages (ordre local, y compris désactivés) — stockée pour Observation.
+    private(set) var managedAddons: [InstalledAddon] = []
+    private(set) var addonsLoading = false
+    private(set) var addonsError: String?
 
     /// Une seule refresh in-flight (TVApp ∥ Home / Settings partagent la même Task).
-    private var inFlightRefresh: Task<Void, Never>?
+    @ObservationIgnored private var inFlightRefresh: Task<Void, Never>?
 
     init(
         auth: any StremioAuthService = LiveStremioAuthService(),
@@ -84,12 +88,8 @@ final class StremioServicesHost: ObservableObject {
     func clearAddons() {
         allAddons = []
         installed = []
+        managedAddons = []
         addonsError = nil
-    }
-
-    /// Liste affichée dans Réglages (ordre local, y compris désactivés).
-    var managedAddons: [InstalledAddon] {
-        AddonLocalPrefs.ordered(allAddons)
     }
 
     func setAddonEnabled(id: String, enabled: Bool) {
@@ -109,7 +109,7 @@ final class StremioServicesHost: ObservableObject {
     }
 
     private func reapplyLocalLayout() {
+        managedAddons = AddonLocalPrefs.ordered(allAddons)
         installed = AddonLocalPrefs.active(from: allAddons)
-        objectWillChange.send()
     }
 }

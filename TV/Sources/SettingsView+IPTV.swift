@@ -172,7 +172,7 @@ private struct IPTVProviderSettingsRow: View {
 
 /// Picker simple. Les libellés passent par `L()` sans toucher au catalogue de localisation.
 private struct IPTVStreamFormatSetting: View {
-    @ObservedObject var helpModel: SettingsHelpModel
+    var helpModel: SettingsHelpModel
     @FocusState private var focused: Bool
     @State private var format = IPTVStreamFormatPreference.current
 
@@ -216,7 +216,7 @@ private struct IPTVStreamFormatSetting: View {
 /// Champ texte optionnel. Vide = aucun en-tête User-Agent ajouté.
 private struct IPTVUserAgentSetting: View {
     @Environment(Preferences.self) private var prefs
-    @ObservedObject var helpModel: SettingsHelpModel
+    var helpModel: SettingsHelpModel
     @FocusState private var focused: Bool
     @State private var agent = ""
 

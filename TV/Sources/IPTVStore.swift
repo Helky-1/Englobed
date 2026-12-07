@@ -5,10 +5,11 @@ import Observation
 import SwiftUI
 
 /// Signal EPG isolé — les tuiles / rangées guide s’y abonnent sans rebuild catalogue.
+@Observable
 @MainActor
-final class IPTVEPGSignal: ObservableObject {
+final class IPTVEPGSignal {
     static let shared = IPTVEPGSignal()
-    @Published var revision: UInt64 = 0
+    var revision: UInt64 = 0
 
     func bump() {
         revision &+= 1
@@ -16,11 +17,12 @@ final class IPTVEPGSignal: ObservableObject {
 }
 
 /// Phase du zapping, isolée du catalogue : un changement ne reconstruit pas les vues qui observent `IPTVStore`.
+@Observable
 @MainActor
-final class ZapPhaseModel: ObservableObject {
+final class ZapPhaseModel {
     static let shared = ZapPhaseModel()
 
-    @Published var phase: ZapPhase = .idle
+    var phase: ZapPhase = .idle
 
     private init() {}
 

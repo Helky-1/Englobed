@@ -2,6 +2,7 @@ import Darwin
 import EnglobeDCore
 import Foundation
 import Network
+import Observation
 import Security
 
 /// Mini serveur HTTP local pour saisir un secret (jeton TMDB, credentials IPTV) depuis le téléphone via QR.
@@ -15,8 +16,9 @@ import Security
 /// 4. Fenêtre max `pairingWindow` (3 min), puis `stop` automatique.
 /// 5. Corps borné : `Content-Length` respecté, plafond 8 KiB (requête totale ≤ 16 KiB).
 /// 6. Après 5 jetons invalides cumulés → `stop` + `lastError`.
+@Observable
 @MainActor
-final class LocalPairingServer: ObservableObject {
+final class LocalPairingServer {
     enum Kind: String {
         case tmdb
         case iptv
@@ -28,17 +30,17 @@ final class LocalPairingServer: ObservableObject {
     private static let maxConcurrentConnections = PairingHTTP.maxConcurrentConnections
     private static let idleTimeoutSeconds = PairingHTTP.idleTimeoutSeconds
 
-    @Published private(set) var isRunning = false
-    @Published private(set) var pairURL: URL?
-    @Published private(set) var lastError: String?
+    private(set) var isRunning = false
+    private(set) var pairURL: URL?
+    private(set) var lastError: String?
 
-    private var listener: NWListener?
-    private var timeoutTask: Task<Void, Never>?
-    private var boundPort: NWEndpoint.Port?
-    private var onToken: ((String) -> Void)?
+    @ObservationIgnored private var listener: NWListener?
+    @ObservationIgnored private var timeoutTask: Task<Void, Never>?
+    @ObservationIgnored private var boundPort: NWEndpoint.Port?
+    @ObservationIgnored private var onToken: ((String) -> Void)?
     /// État partagé avec les callbacks Network (hors MainActor).
-    private nonisolated let session = PairingSession()
-    private nonisolated let connectionGate = PairingConnectionGate(max: PairingHTTP.maxConcurrentConnections)
+    @ObservationIgnored private nonisolated let session = PairingSession()
+    @ObservationIgnored private nonisolated let connectionGate = PairingConnectionGate(max: PairingHTTP.maxConcurrentConnections)
 
     func start(kind: Kind, onToken: @escaping (String) -> Void) {
         stop()
@@ -158,14 +160,11 @@ final class LocalPairingServer: ObservableObject {
         }
         connection.start(queue: .global(qos: .userInitiated))
         let finisher = PairingConnectionFinisher(gate: connectionGate)
-        let idle = DispatchWorkItem { [weak connection] in
+        finisher.idle = Task { [weak connection] in
+            try? await Task.sleep(for: .seconds(Self.idleTimeoutSeconds))
+            guard !Task.isCancelled else { return }
             connection?.cancel()
         }
-        finisher.idle = idle
-        DispatchQueue.global(qos: .userInitiated).asyncAfter(
-            deadline: .now() + Self.idleTimeoutSeconds,
-            execute: idle
-        )
         receiveRequest(connection: connection, buffer: Data(), finisher: finisher)
     }
 
@@ -500,7 +499,7 @@ private final class PairingConnectionFinisher: @unchecked Sendable {
     private let lock = NSLock()
     private let gate: PairingConnectionGate
     private var done = false
-    var idle: DispatchWorkItem?
+    var idle: Task<Void, Never>?
 
     init(gate: PairingConnectionGate) {
         self.gate = gate

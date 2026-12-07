@@ -165,7 +165,7 @@ struct GuideTimelineHeader: View {
                 .font(Theme.font(Theme.xs, .semibold))
                 .foregroundStyle(Color.red)
                 .padding(.horizontal, Theme.px(4))
-                .background(Capsule().fill(Color.red.opacity(0.18)))
+                .background(Color.red.opacity(0.18), in: Capsule())
             Rectangle()
                 .fill(Color.red.opacity(0.9))
                 .frame(width: 2, height: Theme.px(10))
@@ -197,7 +197,7 @@ struct GuideFocusReporter: ViewModifier {
 /// Rangée guide : EPG via `IPTVEPGSignal` uniquement (pas tout `IPTVStore`).
 /// Label OK = lecture ; cellule programme OK = fiche (synopsis) puis Play.
 struct GuideChannelRow: View {
-    @ObservedObject private var epg = IPTVEPGSignal.shared
+    @Bindable private var epg = IPTVEPGSignal.shared
     let channelId: String
     let window: (start: Date, end: Date)
     let rowHeight: CGFloat

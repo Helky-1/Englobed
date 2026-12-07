@@ -3,8 +3,8 @@ import SwiftUI
 import TwitchKit
 
 struct SettingsView: View {
-    @EnvironmentObject var session: Session
-    @EnvironmentObject var services: StremioServicesHost
+    @Environment(Session.self) var session
+    @Environment(StremioServicesHost.self) var services
     @Environment(Preferences.self) var prefs
     @Environment(HomeStore.self) var home
     // Non-`private` : lus/écrits depuis `SettingsView+*.swift` (autre fichier → `private` impossible).
@@ -28,7 +28,7 @@ struct SettingsView: View {
     @State var showLibraryLogs = false
     @State var librarySessionLogs: [String] = []
     @State var showIPTVJournal = false
-    @StateObject var helpModel = SettingsHelpModel()
+    @State var helpModel = SettingsHelpModel()
 
     @State private var page: SettingsPage
     @FocusState private var tab: SettingsPage?
@@ -231,13 +231,15 @@ struct SettingsView: View {
                 .foregroundStyle(Theme.ring)
                 .frame(width: Theme.px(28), height: Theme.px(28))
                 .padding(Theme.px(10))
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous)
+                .background {
+                    RoundedRectangle(cornerRadius: Theme.px(10))
                         .fill(LinearGradient(colors: [Theme.brand500.opacity(0.1), Color.purple.opacity(0.1)],
                                              startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .overlay(RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous)
-                            .stroke(Theme.brand500.opacity(0.15), lineWidth: Theme.px(1)))
-                )
+                        .overlay {
+                            RoundedRectangle(cornerRadius: Theme.px(10))
+                                .stroke(Theme.brand500.opacity(0.15), lineWidth: Theme.px(1))
+                        }
+                }
             VStack(alignment: .leading, spacing: Theme.px(2)) {
                 Text(page.name).font(Theme.font(Theme.xl, .semibold))
                 Text(page.detail).font(Theme.font(Theme.base)).foregroundStyle(Theme.gray400)

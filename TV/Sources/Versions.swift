@@ -5,7 +5,7 @@ import SwiftUI
 // Choix de version : streams Stremio en parallèle, UI ouverte immédiatement.
 
 struct VersionsView: View {
-    @EnvironmentObject private var session: Session
+    @Environment(Session.self) private var session
     @Environment(\.dismiss) private var dismiss
     let choice: VersionChoice
     let play: (PlayRequest) -> Void
@@ -54,11 +54,11 @@ struct VersionsView: View {
                     banner
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
+            .clipShape(.rect(cornerRadius: Theme.px(16)))
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.px(16))
                     .stroke(.white.opacity(0.1), lineWidth: Theme.px(1))
-            )
+            }
             .shadow(color: .black.opacity(0.6), radius: Theme.px(40))
         }
         .foregroundStyle(.white)
@@ -129,7 +129,7 @@ struct VersionsView: View {
                         .buttonStyle(SegmentStyle(selected: fromStart))
                 }
                 .padding(Theme.px(4))
-                .background(Capsule().fill(.black.opacity(0.4)))
+                .background(.black.opacity(0.4), in: Capsule())
                 .focusSection()
             }
         }
@@ -297,10 +297,7 @@ struct VersionsView: View {
     }
 
     private func clock(_ ms: Double) -> String {
-        let seconds = Int(ms / 1000)
-        return seconds >= 3600
-            ? String(format: "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
-            : String(format: "%d:%02d", seconds / 60, seconds % 60)
+        MediaFormat.clock(milliseconds: ms)
     }
 }
 
@@ -452,10 +449,18 @@ private struct VersionCardStyle: ButtonStyle {
         let pressed: Bool
 
         var body: some View {
-            let shape = RoundedRectangle(cornerRadius: Theme.px(12), style: .continuous)
             label
-                .background(shape.fill(Color.white.opacity(focused ? 0.06 : 0.03)))
-                .overlay(shape.stroke(focused ? Theme.ring : Color.white.opacity(0.05), lineWidth: focused ? Theme.px(2) : Theme.px(1)))
+                .background(
+                    Color.white.opacity(focused ? 0.06 : 0.03),
+                    in: .rect(cornerRadius: Theme.px(12))
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: Theme.px(12))
+                        .stroke(
+                            focused ? Theme.ring : Color.white.opacity(0.05),
+                            lineWidth: focused ? Theme.px(2) : Theme.px(1)
+                        )
+                }
                 .opacity(pressed ? 0.85 : 1)
         }
     }
@@ -482,7 +487,7 @@ private struct SegmentStyle: ButtonStyle {
                 .minimumScaleFactor(0.85)
                 .frame(maxWidth: .infinity)
                 .frame(height: Theme.px(36))
-                .background(Capsule().fill(selected ? Color.white : (focused ? Color.white.opacity(0.12) : Color.clear)))
+                .background(selected ? Color.white : (focused ? Color.white.opacity(0.12) : Color.clear), in: Capsule())
                 .focusRing(focused)
                 .animation(Motion.selection(reduceMotion: reduceMotion), value: selected)
         }
@@ -513,7 +518,7 @@ private struct FlowBadges: View {
                         .minimumScaleFactor(0.8)
                         .padding(.horizontal, Theme.px(8))
                         .padding(.vertical, Theme.px(3))
-                        .background(Capsule().fill(Color.white.opacity(0.08)))
+                        .background(Color.white.opacity(0.08), in: Capsule())
                     }
                 }
             }

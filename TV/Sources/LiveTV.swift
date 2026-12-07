@@ -1,5 +1,6 @@
 import EnglobeDCore
 import IPTVKit
+import Observation
 import os
 import SwiftUI
 
@@ -16,20 +17,21 @@ enum RecentChannels {
 }
 
 /// Prefetch EPG hors `@State` de la page — `busy` + couverture viewport (bandeau), pas chaque slice.
+@Observable
 @MainActor
-final class LiveEPGPrefetchController: ObservableObject {
-    @Published private(set) var busy = false
-    @Published private(set) var coveredCount = 0
-    @Published private(set) var targetCount = 0
+final class LiveEPGPrefetchController {
+    private(set) var busy = false
+    private(set) var coveredCount = 0
+    private(set) var targetCount = 0
 
-    private var pending: (ids: [String], limit: Int)?
-    private var running = false
-    private var drainTask: Task<Void, Never>?
-    private var lastKey: String?
+    @ObservationIgnored private var pending: (ids: [String], limit: Int)?
+    @ObservationIgnored private var running = false
+    @ObservationIgnored private var drainTask: Task<Void, Never>?
+    @ObservationIgnored private var lastKey: String?
     /// Latence tuile → premier programme (tranche visible). Une fois par session Live.
-    private var firstProgrammeSignpost: OSSignpostIntervalState?
-    private var firstProgrammeStartedAt: Date?
-    private var firstProgrammeLogged = false
+    @ObservationIgnored private var firstProgrammeSignpost: OSSignpostIntervalState?
+    @ObservationIgnored private var firstProgrammeStartedAt: Date?
+    @ObservationIgnored private var firstProgrammeLogged = false
 
     func request(ids: [String], limit: Int) {
         guard !ids.isEmpty else { return }
@@ -132,7 +134,7 @@ struct ChannelLogo: View {
             }
         }
         .frame(width: targetSize.width, height: targetSize.height)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous))
+        .clipShape(.rect(cornerRadius: Theme.px(8)))
     }
 
     private var logoURL: URL? {
@@ -159,8 +161,8 @@ struct ChannelLogo: View {
 
 struct LiveTVView: View {
     @Bindable var iptv = IPTVStore.shared
-    @ObservedObject var reachability = NetworkReachability.shared
-    @StateObject var epgPrefetch = LiveEPGPrefetchController()
+    @Bindable var reachability = NetworkReachability.shared
+    @State var epgPrefetch = LiveEPGPrefetchController()
     @Environment(\.scenePhase) var scenePhase
     @Environment(\.isShellPlaceActive) var isActive
     @Environment(\.displayScale) var displayScale

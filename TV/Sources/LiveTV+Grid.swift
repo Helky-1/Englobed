@@ -121,7 +121,7 @@ struct ChannelGridSkeletonCell: View {
 
 /// Tuile compacte — EPG via signal local ; horloge dans une sous-vue (pas autour du Button).
 struct ChannelNowTile: View {
-    @ObservedObject private var epg = IPTVEPGSignal.shared
+    @Bindable private var epg = IPTVEPGSignal.shared
     let channelId: String
     var prefetchBusy: Bool = false
     var onRetryGuide: (() -> Void)? = nil

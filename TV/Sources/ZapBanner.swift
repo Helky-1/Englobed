@@ -25,7 +25,9 @@ enum ZapBannerFormat {
     /// « 20 h 45 » pour le label d’accessibilité.
     static func spokenClock(_ date: Date, calendar: Calendar = .current) -> String {
         let parts = calendar.dateComponents([.hour, .minute], from: date)
-        return String(format: "%d h %02d", parts.hour ?? 0, parts.minute ?? 0)
+        let hour = parts.hour ?? 0
+        let minute = (parts.minute ?? 0).formatted(.number.precision(.integerLength(2)))
+        return "\(hour) h \(minute)"
     }
 
     static func accessibilityLabel(
@@ -211,8 +213,8 @@ struct ZapBanner: View {
     var liveHeight: Int = 0
     var liveCodec: String? = nil
 
-    @ObservedObject private var phases = ZapPhaseModel.shared
-    @ObservedObject private var epg = IPTVEPGSignal.shared
+    @Bindable private var phases = ZapPhaseModel.shared
+    @Bindable private var epg = IPTVEPGSignal.shared
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
@@ -326,14 +328,11 @@ private struct ZapBannerLayout: View {
         .padding(.horizontal, ZapBannerMetrics.padH)
         .padding(.vertical, ZapBannerMetrics.padV)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: ZapBannerMetrics.bannerRadius, style: .continuous)
-                .fill(Theme.background.opacity(0.88))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: ZapBannerMetrics.bannerRadius, style: .continuous)
+        .background(Theme.background.opacity(0.88), in: .rect(cornerRadius: ZapBannerMetrics.bannerRadius))
+        .overlay {
+            RoundedRectangle(cornerRadius: ZapBannerMetrics.bannerRadius)
                 .stroke(Color.white.opacity(0.10), lineWidth: 1)
-        )
+        }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityText(status: status))
     }
@@ -368,7 +367,7 @@ private struct ZapBannerLayout: View {
                         .lineLimit(1)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 4)
-                        .background(Capsule().fill(Color.white.opacity(0.14)))
+                        .background(Color.white.opacity(0.14), in: Capsule())
                 }
             }
             if content.hasGuide, let title = content.nowTitle {
@@ -466,11 +465,11 @@ private struct ZapBannerLayout: View {
     private func logoTile(_ item: Item, size: CGSize, radius: CGFloat) -> some View {
         ChannelLogo(channel: item, targetSize: size)
             .frame(width: size.width, height: size.height)
-            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
+            .clipShape(.rect(cornerRadius: radius))
+            .overlay {
+                RoundedRectangle(cornerRadius: radius)
                     .stroke(Color.white.opacity(0.14), lineWidth: 1)
-            )
+            }
     }
 }
 
@@ -506,8 +505,8 @@ private struct ZapStatusPill: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 8)
-        .background(Capsule().fill(Theme.brand500.opacity(0.18)))
-        .overlay(Capsule().stroke(Theme.brand500, lineWidth: 2))
+        .background(Theme.brand500.opacity(0.18), in: Capsule())
+        .overlay { Capsule().stroke(Theme.brand500, lineWidth: 2) }
     }
 }
 
@@ -533,7 +532,7 @@ private struct ZapNeighborCard: View {
             }
             ChannelLogo(channel: neighbor.logo, targetSize: ZapBannerMetrics.neighborLogo)
                 .frame(width: ZapBannerMetrics.neighborLogo.width, height: ZapBannerMetrics.neighborLogo.height)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .clipShape(.rect(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 2) {
                 Text(neighbor.name)
                     .font(Theme.font(ZapBannerMetrics.css(26), .semibold))
@@ -605,7 +604,7 @@ struct LivePlaybackBar: View {
     var itemChannelNumber: String? = nil
     var previewSnapshot: LivePlaybackSnapshot? = nil
 
-    @ObservedObject private var epg = IPTVEPGSignal.shared
+    @Bindable private var epg = IPTVEPGSignal.shared
 
     var body: some View {
         let _ = epg.revision
@@ -641,7 +640,7 @@ private struct LivePlaybackBarLayout: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, Theme.px(10))
                 .padding(.vertical, Theme.px(4))
-                .background(Capsule().fill(Color.red.opacity(0.9)))
+                .background(Color.red.opacity(0.9), in: Capsule())
                 .accessibilityLabel(Text(L("EN DIRECT")))
                 ChannelLogo(channel: snapshot.logo, targetSize: CGSize(width: 56, height: 32))
                 if let number = snapshot.number, !number.isEmpty {

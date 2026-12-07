@@ -66,7 +66,7 @@ enum RailFocusMemory {
 }
 
 struct HomeView: View {
-    @EnvironmentObject var session: Session
+    @Environment(Session.self) var session
     @Environment(Preferences.self) var prefs
     @Environment(HomeStore.self) var home
     @Environment(\.openRoute) var openRoute
@@ -74,7 +74,7 @@ struct HomeView: View {
     @Environment(\.isShellPlaceActive) var isActive
     @Environment(\.scenePhase) var scenePhase
     @Environment(\.displayScale) var displayScale
-    @ObservedObject var reachability = NetworkReachability.shared
+    @Bindable var reachability = NetworkReachability.shared
     @State var choice: VersionChoice?
     @Namespace private var homeScope
 

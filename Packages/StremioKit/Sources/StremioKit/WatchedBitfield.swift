@@ -102,6 +102,23 @@ public enum WatchedBitfield {
         return encode(watchedFlags: flags, episodeIDs: episodeIDs)
     }
 
+    /// Marque tous les épisodes d’une saison (ids exacts **ou** couple S/E), laisse les autres inchangés.
+    /// Sans `episodeIDs` → `raw` inchangé. Saison sans id correspondant → bitfield réalignée / ré-encodée.
+    public static func markingSeason(
+        raw: String?,
+        episodeIDs: [String],
+        inSeason: Int,
+        watched: Bool
+    ) -> String? {
+        guard !episodeIDs.isEmpty else { return raw }
+        var flags = realign(parsed: parse(raw), episodeIDs: episodeIDs)
+        for i in episodeIDs.indices {
+            guard let se = seasonEpisode(from: episodeIDs[i]), se.season == inSeason else { continue }
+            flags[i] = watched
+        }
+        return encode(watchedFlags: flags, episodeIDs: episodeIDs)
+    }
+
     /// Réaligne sur la liste d'épisodes actuelle (offset Stremio `construct_with_videos`).
     /// Si l'ancre est introuvable → essaie un match saison/épisode ; sinon tout à false.
     public static func realign(parsed: Parsed?, episodeIDs: [String]) -> [Bool] {

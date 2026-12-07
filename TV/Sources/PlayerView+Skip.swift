@@ -128,7 +128,7 @@ extension PlayerModel {
         refreshSkipCursor()
     }
 
-    /// Cible scrub courante (nil hors scrub) — lit `scrubState`, pas un `@Published` modèle.
+    /// Cible scrub courante (nil hors scrub) — lit `scrubState`, pas le modèle entier.
     var scrubTarget: Double? { scrubState.target }
 
     /// Vignette scrub — hors chrome ; lire via `scrubState`.

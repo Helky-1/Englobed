@@ -435,7 +435,7 @@ struct PrimaryPillStyle: ButtonStyle {
                 .foregroundStyle(.black)
                 .padding(.horizontal, Theme.px(20))
                 .frame(height: Theme.px(48))
-                .background(Capsule().fill(.white))
+                .background(.white, in: Capsule())
                 .focusLift(.button)
                 .opacity(configuration.isPressed ? 0.8 : 1)
         }
@@ -451,8 +451,8 @@ struct SecondaryPillStyle: ButtonStyle {
                 .foregroundStyle(.white)
                 .padding(.horizontal, Theme.px(18))
                 .frame(height: Theme.px(48))
-                .background(Capsule().fill(focused ? Color.white.opacity(0.12) : Color.black.opacity(0.25)))
-                .overlay(Capsule().stroke(Theme.gray700, lineWidth: Theme.px(1)))
+                .background(focused ? Color.white.opacity(0.12) : Color.black.opacity(0.25), in: Capsule())
+                .overlay { Capsule().stroke(Theme.gray700, lineWidth: Theme.px(1)) }
                 .focusLift(.button)
                 .opacity(configuration.isPressed ? 0.8 : 1)
         }
@@ -486,7 +486,7 @@ private struct SoftPillLabel: View {
             .padding(.horizontal, Theme.px(13))
             // Corps 28,5 pt : hauteur CSS 40 pour éviter la coupe verticale.
             .frame(height: Theme.px(40))
-            .background(Capsule().fill(selected ? Color.white.opacity(0.18) : Theme.gray800))
+            .background(selected ? Color.white.opacity(0.18) : Theme.gray800, in: Capsule())
             .overlay {
                 Capsule()
                     .strokeBorder(Color.white.opacity(selected ? 0.28 : 0), lineWidth: Theme.px(1))
@@ -527,14 +527,16 @@ private struct CircleIconLabel: View {
                 .font(Theme.symbol(18, weight: .medium))
                 .foregroundStyle(.white)
                 .frame(width: Theme.px(40), height: Theme.px(40))
-                .background(
+                .background {
                     Circle().fill(
                         active
                             ? Color.white.opacity(0.18)
                             : (focused ? Color.white.opacity(0.12) : Color.white.opacity(0.06))
                     )
-                )
-                .overlay(Circle().stroke(Theme.gray700, lineWidth: Theme.px(1)))
+                }
+                .overlay {
+                    Circle().stroke(Theme.gray700, lineWidth: Theme.px(1))
+                }
                 .focusLift(.button)
             if let caption {
                 Text(caption)
@@ -590,13 +592,13 @@ struct RowStyle: ButtonStyle {
         Focused { focused in
             configuration.label
                 .background(
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .fill(focused ? Color.white.opacity(0.08) : Color.white.opacity(0.03))
+                    focused ? Color.white.opacity(0.08) : Color.white.opacity(0.03),
+                    in: .rect(cornerRadius: radius)
                 )
-                .overlay(
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .overlay {
+                    RoundedRectangle(cornerRadius: radius)
                         .stroke(Color.white.opacity(0.08), lineWidth: Theme.px(1))
-                )
+                }
                 .focusLift(.row, radius: radius)
                 .opacity(configuration.isPressed ? 0.85 : 1)
                 .onAppear { if focused { onFocus?(true) } }
@@ -649,11 +651,14 @@ struct MetaLine: View {
                 .font(Theme.font(Theme.xs))
                 .padding(.horizontal, Theme.px(6))
                 .padding(.vertical, Theme.px(1))
-                .overlay(RoundedRectangle(cornerRadius: Theme.px(4)).stroke(.white.opacity(0.3), lineWidth: Theme.px(1)))
+                .overlay {
+                    RoundedRectangle(cornerRadius: Theme.px(4))
+                        .stroke(.white.opacity(0.3), lineWidth: Theme.px(1))
+                }
         case .star(let score):
             HStack(spacing: Theme.px(4)) {
                 Image(systemName: "star.fill").foregroundStyle(Theme.star).font(Theme.symbol(12))
-                Text(String(format: "%.1f", score))
+                Text(score, format: .number.precision(.fractionLength(1)))
             }
         }
     }

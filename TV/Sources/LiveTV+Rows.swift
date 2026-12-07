@@ -173,7 +173,7 @@ struct LiveTVStatusHeader: View {
                         .foregroundStyle(Theme.gray200)
                         .padding(.horizontal, Theme.px(10))
                         .padding(.vertical, Theme.px(4))
-                        .background(Capsule().fill(Color.white.opacity(0.12)))
+                        .background(Color.white.opacity(0.12), in: Capsule())
                 }
                 Spacer(minLength: 0)
             }

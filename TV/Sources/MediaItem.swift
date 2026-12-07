@@ -165,8 +165,7 @@ struct MediaItem: Decodable, Identifiable, Hashable {
 
     var episodeCode: String? {
         guard let episode = indexNumber else { return nil }
-        let e = String(format: "E%02d", episode)
-        return parentIndexNumber.map { String(format: "S%02d", $0) + e } ?? e
+        return MediaFormat.episodeCode(season: parentIndexNumber, episode: episode)
     }
 
     var playable: Bool {
