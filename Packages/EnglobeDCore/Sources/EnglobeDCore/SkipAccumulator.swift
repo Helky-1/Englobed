@@ -36,7 +36,7 @@ public struct SkipAccumulator: Equatable, Sendable {
 
     /// `true` tant que le badge doit rester visible après le dernier appui.
     public func isVisible(at now: Date, window: TimeInterval = SkipAccumulator.window) -> Bool {
-        isInsideWindow(now.timeIntervalSince(lastPressAt), window: window)
+        Self.isInsideWindow(now.timeIntervalSince(lastPressAt), window: window)
     }
 
     private static func isInsideWindow(_ elapsed: TimeInterval, window: TimeInterval) -> Bool {
