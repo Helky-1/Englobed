@@ -1,34 +1,36 @@
 import AetherEngineFeatures
 import EnglobeDCore
+import Observation
 import SwiftUI
 
 // Préférences locales EnglobeD (Stremio / IPTV / Twitch), UserDefaults.
 
+@Observable
 @MainActor
-final class Preferences: ObservableObject {
+final class Preferences {
     /// Réglages synchronisables (clés texte).
-    @Published private(set) var custom: [String: String] = [:]
+    private(set) var custom: [String: String] = [:]
     /// Configuration lecteur (langues audio/sous-titres, etc.).
-    @Published private(set) var configuration: [String: Any] = [:]
-    @Published private(set) var loaded = false
+    private(set) var configuration: [String: Any] = [:]
+    private(set) var loaded = false
 
-    private var pushTask: Task<Void, Never>?
-    private static let localCustomKey = "englobed.prefs.custom"
-    private static let localConfigKey = "englobed.prefs.configuration"
+    @ObservationIgnored private var pushTask: Task<Void, Never>?
+    private static let localCustomKey = PrefKey.englobedPrefsCustom.rawValue
+    private static let localConfigKey = PrefKey.englobedPrefsConfiguration.rawValue
 
     /// Charge depuis le disque local (Stremio / IPTV / Twitch).
     func loadLocal() {
-        if let saved = UserDefaults.standard.dictionary(forKey: Self.localCustomKey) as? [String: String] {
+        if let saved = Preferences.dictionary(.englobedPrefsCustom) as? [String: String] {
             custom = saved
         }
-        if let data = UserDefaults.standard.data(forKey: Self.localConfigKey),
+        if let data = Preferences.data(.englobedPrefsConfiguration),
            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
             configuration = json
         }
         // Intro : plus d’auto-skip — une ancienne valeur « skip » redevient le défaut « ask ».
         if custom["segmentIntro"] == "skip" {
             custom.removeValue(forKey: "segmentIntro")
-            UserDefaults.standard.set(custom, forKey: Self.localCustomKey)
+            Preferences.set(custom, for: .englobedPrefsCustom)
         }
         Theme.apply(accent: accentColor, background: backgroundColor)
         AppLanguage.apply(text("language", "fr"))
@@ -56,7 +58,7 @@ final class Preferences: ObservableObject {
     }
 
     private func push() async {
-        UserDefaults.standard.set(custom, forKey: Self.localCustomKey)
+        Preferences.set(custom, for: .englobedPrefsCustom)
     }
 
     // MARK: Configuration locale
@@ -66,7 +68,7 @@ final class Preferences: ObservableObject {
     func configure(_ changes: [String: Any]) {
         configuration.merge(changes) { _, new in new }
         if let data = try? JSONSerialization.data(withJSONObject: configuration) {
-            UserDefaults.standard.set(data, forKey: Self.localConfigKey)
+            Preferences.set(data, for: .englobedPrefsConfiguration)
         }
     }
 
@@ -128,29 +130,29 @@ final class Preferences: ObservableObject {
     // MARK: Sound, kept on this Apple TV (the web app's device settings)
 
     /// `auto`, `stereo`, `5.1` or `7.1`: what the speakers or receiver take.
-    @Published var audioChannels: String = UserDefaults.standard.string(forKey: "audio.channels") ?? "auto" {
-        didSet { UserDefaults.standard.set(audioChannels, forKey: "audio.channels") }
+    var audioChannels: String = Preferences.string(.audioChannels) ?? "auto" {
+        didSet { Preferences.set(audioChannels, for: .audioChannels) }
     }
     /// Raises the centre channel by this many dB: 0, 3, 6, 9 or 12.
-    @Published var dialogueBoost: Int = UserDefaults.standard.integer(forKey: "audio.dialogueBoost") {
-        didSet { UserDefaults.standard.set(dialogueBoost, forKey: "audio.dialogueBoost") }
+    var dialogueBoost: Int = Preferences.integer(.dialogueBoost) {
+        didSet { Preferences.set(dialogueBoost, for: .dialogueBoost) }
     }
-    @Published var nightMode: Bool = UserDefaults.standard.bool(forKey: "audio.nightMode") {
-        didSet { UserDefaults.standard.set(nightMode, forKey: "audio.nightMode") }
+    var nightMode: Bool = Preferences.bool(.nightMode) {
+        didSet { Preferences.set(nightMode, for: .nightMode) }
     }
     /// How fast playback runs while Select is held on the video: 1.5, 2 or 3.
-    @Published var holdRate: Double = UserDefaults.standard.object(forKey: "controls.holdRate") as? Double ?? 2 {
-        didSet { UserDefaults.standard.set(holdRate, forKey: "controls.holdRate") }
+    var holdRate: Double = Preferences.object(.holdRate) as? Double ?? 2 {
+        didSet { Preferences.set(holdRate, for: .holdRate) }
     }
-    @Published var seekPreviews: Bool = UserDefaults.standard.object(forKey: "controls.thumbnails") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(seekPreviews, forKey: "controls.thumbnails") }
+    var seekPreviews: Bool = Preferences.object(.seekPreviews) as? Bool ?? true {
+        didSet { Preferences.set(seekPreviews, for: .seekPreviews) }
     }
 
     /// The TV's navigation: `rail`, the docked rail down the side, or `top`, tabs across the top,
     /// as the web app's TV navigation setting offers (kept on this Apple TV).
-    @Published var tvNavigation: String = UserDefaults.standard.string(forKey: "interface.tvNavigation") ?? "rail" {
+    var tvNavigation: String = Preferences.string(.tvNavigation) ?? "rail" {
         didSet {
-            UserDefaults.standard.set(tvNavigation, forKey: "interface.tvNavigation")
+            Preferences.set(tvNavigation, for: .tvNavigation)
             Theme.refreshNavigationInsets()
         }
     }
@@ -158,21 +160,21 @@ final class Preferences: ObservableObject {
     /// Live TV: whether a channel switches the TV to its frame rate, and to its dynamic range, as
     /// films and episodes do with the Apple TV's Match Content on. Off, the TV keeps its mode, and
     /// channels start sooner, without the blank of a mode change.
-    @Published var liveMatchFrameRate: Bool = UserDefaults.standard.object(forKey: "live.matchFrameRate") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(liveMatchFrameRate, forKey: "live.matchFrameRate") }
+    var liveMatchFrameRate: Bool = Preferences.object(.liveMatchFrameRate) as? Bool ?? true {
+        didSet { Preferences.set(liveMatchFrameRate, for: .liveMatchFrameRate) }
     }
-    @Published var liveMatchDynamicRange: Bool = UserDefaults.standard.object(forKey: "live.matchDynamicRange") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(liveMatchDynamicRange, forKey: "live.matchDynamicRange") }
+    var liveMatchDynamicRange: Bool = Preferences.object(.liveMatchDynamicRange) as? Bool ?? true {
+        didSet { Preferences.set(liveMatchDynamicRange, for: .liveMatchDynamicRange) }
     }
 
     /// Anti-pub Twitch : `delay` (VOD ~32 s), `mute` (Usher + mute), ou `off`.
-    @Published var twitchAdProtection: String = UserDefaults.standard.string(forKey: "twitch.adProtection") ?? "delay" {
-        didSet { UserDefaults.standard.set(twitchAdProtection, forKey: "twitch.adProtection") }
+    var twitchAdProtection: String = Preferences.string(.twitchAdProtection) ?? "delay" {
+        didSet { Preferences.set(twitchAdProtection, for: .twitchAdProtection) }
     }
 
     /// Milliseconds, -1000 to 1000; positive plays the sound later than the picture.
-    @Published var audioDelayMs: Int = UserDefaults.standard.integer(forKey: "audio.delayMs") {
-        didSet { UserDefaults.standard.set(audioDelayMs, forKey: "audio.delayMs") }
+    var audioDelayMs: Int = Preferences.integer(.audioDelayMs) {
+        didSet { Preferences.set(audioDelayMs, for: .audioDelayMs) }
     }
 
     /// What the engine shapes the sound with, for these settings.
@@ -236,20 +238,20 @@ final class Preferences: ObservableObject {
     var markUnaired: Bool { flag("markUnaired", true) }
 
     /// The player's own controls, kept on this Apple TV as the web app keeps them on each device.
-    @Published var seekStep: Int = UserDefaults.standard.object(forKey: "controls.seekStep") as? Int ?? 10 {
-        didSet { UserDefaults.standard.set(seekStep, forKey: "controls.seekStep") }
+    var seekStep: Int = Preferences.object(.seekStep) as? Int ?? 10 {
+        didSet { Preferences.set(seekStep, for: .seekStep) }
     }
     /// The time left rather than the whole length beside the position.
-    @Published var showTimeLeft: Bool = UserDefaults.standard.bool(forKey: "controls.timeLeft") {
-        didSet { UserDefaults.standard.set(showTimeLeft, forKey: "controls.timeLeft") }
+    var showTimeLeft: Bool = Preferences.bool(.showTimeLeft) {
+        didSet { Preferences.set(showTimeLeft, for: .showTimeLeft) }
     }
     /// The time of day in the player's top corner.
-    @Published var showClock: Bool = UserDefaults.standard.object(forKey: "controls.clock") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(showClock, forKey: "controls.clock") }
+    var showClock: Bool = Preferences.object(.showClock) as? Bool ?? true {
+        didSet { Preferences.set(showClock, for: .showClock) }
     }
     /// Pausing and skipping bring the controls up.
-    @Published var showOnPauseAndSkip: Bool = UserDefaults.standard.object(forKey: "controls.showOnPauseAndSkip") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(showOnPauseAndSkip, forKey: "controls.showOnPauseAndSkip") }
+    var showOnPauseAndSkip: Bool = Preferences.object(.showOnPauseAndSkip) as? Bool ?? true {
+        didSet { Preferences.set(showOnPauseAndSkip, for: .showOnPauseAndSkip) }
     }
 
     /// What the player needs of these, read as it starts.
@@ -266,38 +268,38 @@ final class Preferences: ObservableObject {
 
     /// The speakers TrueHD Atmos and DTS:X are rendered for. Kept on this Apple TV, as it's about
     /// the receiver it's plugged into; nil plays them as their 7.1 channels.
-    @Published var speakerChoice: String = UserDefaults.standard.string(forKey: "audio.speakers") ?? SpatialSpeakerLayout.l714.rawValue {
-        didSet { UserDefaults.standard.set(speakerChoice, forKey: "audio.speakers") }
+    var speakerChoice: String = Preferences.string(.audioSpeakers) ?? SpatialSpeakerLayout.l714.rawValue {
+        didSet { Preferences.set(speakerChoice, for: .audioSpeakers) }
     }
 
     var speakers: SpatialSpeakerLayout? { SpatialSpeakerLayout(rawValue: speakerChoice) }
 
     /// Back on Home asks for a second press before leaving the app. Kept on this Apple TV.
-    @Published var preventAccidentalExit: Bool = UserDefaults.standard.object(forKey: "app.preventAccidentalExit") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(preventAccidentalExit, forKey: "app.preventAccidentalExit") }
+    var preventAccidentalExit: Bool = Preferences.object(.preventAccidentalExit) as? Bool ?? true {
+        didSet { Preferences.set(preventAccidentalExit, for: .preventAccidentalExit) }
     }
 
     /// Anime upscaling: anime plays through AetherEngine's line-art scaler. Kept on this Apple TV, as
     /// Upscaling anime, préférence locale.
-    @Published var animeUpscaling: Bool = UserDefaults.standard.bool(forKey: "video.animeUpscaling") {
-        didSet { UserDefaults.standard.set(animeUpscaling, forKey: "video.animeUpscaling") }
+    var animeUpscaling: Bool = Preferences.bool(.animeUpscaling) {
+        didSet { Preferences.set(animeUpscaling, for: .animeUpscaling) }
     }
 
     /// Card previews: focus resting on a poster in a row opens it out, with its trailer. Kept on this
     /// Apple TV, as the web app keeps its own on each device, and on by default on a TV as there.
-    @Published var cardPreviews: Bool = UserDefaults.standard.object(forKey: "interface.cardPreviews") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(cardPreviews, forKey: "interface.cardPreviews") }
+    var cardPreviews: Bool = Preferences.object(.cardPreviews) as? Bool ?? true {
+        didSet { Preferences.set(cardPreviews, for: .cardPreviews) }
     }
-    @Published var cardTrailers: Bool = UserDefaults.standard.object(forKey: "interface.cardTrailers") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(cardTrailers, forKey: "interface.cardTrailers") }
+    var cardTrailers: Bool = Preferences.object(.cardTrailers) as? Bool ?? true {
+        didSet { Preferences.set(cardTrailers, for: .cardTrailers) }
     }
-    @Published var trailerSound: Bool = UserDefaults.standard.object(forKey: "interface.trailerSound") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(trailerSound, forKey: "interface.trailerSound") }
+    var trailerSound: Bool = Preferences.object(.trailerSound) as? Bool ?? true {
+        didSet { Preferences.set(trailerSound, for: .trailerSound) }
     }
 
     /// Where the app opens, as the web app's start page setting: kept on this Apple TV.
-    @Published var startPage: String = UserDefaults.standard.string(forKey: "app.startPage") ?? "home" {
-        didSet { UserDefaults.standard.set(startPage, forKey: "app.startPage") }
+    var startPage: String = Preferences.string(.startPage) ?? "home" {
+        didSet { Preferences.set(startPage, for: .startPage) }
     }
 
     /// Profil de coût UI. Seul endroit qui le construit.

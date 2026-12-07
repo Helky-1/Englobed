@@ -19,11 +19,11 @@ enum Theme {
     /// The tabs' height across the top, which pages start below.
     static var topBarInset: CGFloat { navigationIsTop ? px(64) : 0 }
 
-    private static var navigationIsTop: Bool = UserDefaults.standard.string(forKey: "interface.tvNavigation") == "top"
+    private static var navigationIsTop: Bool = Preferences.string(.tvNavigation) == "top"
 
     /// Appeler quand `interface.tvNavigation` change (Preferences).
     static func refreshNavigationInsets() {
-        navigationIsTop = UserDefaults.standard.string(forKey: "interface.tvNavigation") == "top"
+        navigationIsTop = Preferences.string(.tvNavigation) == "top"
     }
 
     /// The page's colour; the theme's background where the web app's theme set one.
@@ -53,13 +53,16 @@ enum Theme {
             background: background.flatMap(hex).map(Color.init)
         )
     }
-    static let gray200 = Color(white: 209 / 255)
-    static let gray300 = Color(white: 202 / 255)
-    static let gray400 = Color(white: 143 / 255)
-    static let gray500 = Color(white: 90 / 255)
+    // Contraste WCAG (voir `ContrastRatioTests`) : corps ≥ 4,5:1 ; éléments ≥ 3:1
+    // sur `#070707`, `gray800`, `gray900`.
+    static let gray200 = Color(white: 209 / 255) // corps / labels
+    static let gray300 = Color(white: 202 / 255) // corps secondaire
+    static let gray400 = Color(white: 143 / 255) // méta / libellés (≥ 4,5:1)
+    /// Séparateurs / puces uniquement — pas de texte (seuil large 3:1, pas AA corps).
+    static let gray500 = Color(white: 110 / 255)
     static let gray700 = Color(white: 54 / 255)
-    static let gray800 = Color(white: 28 / 255)
-    static let gray900 = Color(white: 16 / 255)
+    static let gray800 = Color(white: 28 / 255) // surface carte
+    static let gray900 = Color(white: 16 / 255) // surface enfoncée
     static let star = Color(red: 250 / 255, green: 204 / 255, blue: 21 / 255)
 
     /// Focus rings are 3 px on a TV, outside what they ring, 2 px off it.
@@ -81,13 +84,23 @@ enum Theme {
         return .custom(name, fixedSize: px(size))
     }
 
-    // Tailwind's text sizes → points après `font` (`px` × 1,5).
-    // xs = 22 pt, sm = 24 pt (plancher lisibilité TV).
+    /// SF Symbol — Inter ne porte pas les glyphes ; taille en CSS px comme `font`.
+    static func symbol(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        .system(size: px(size), weight: weight)
+    }
+
+    /// Chiffres / codes (pairing, diagnostics) — monospaced système, taille CSS px.
+    static func mono(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        .system(size: px(size), weight: weight, design: .monospaced)
+    }
+
+    // Tailwind → points après `font` (`px` × 1,5). HIG tvOS : corps ~29 pt, légendes ≥ 23 pt.
+    // xs = 22 pt (tertiaire seul) ; sm/base = 28,5 pt (texte utile) ; lg+ au-dessus du corps.
     static let xs: CGFloat = 14.7
-    static let sm: CGFloat = 16
-    static let base: CGFloat = 16
-    static let lg: CGFloat = 18
-    static let xl: CGFloat = 20
+    static let sm: CGFloat = 19
+    static let base: CGFloat = 19
+    static let lg: CGFloat = 21
+    static let xl: CGFloat = 22
     static let xl2: CGFloat = 24
     static let xl3: CGFloat = 30
 }
@@ -112,7 +125,7 @@ extension EnvironmentValues {
 
 /// Pousse le profil calculé par Preferences. Ne vide aucun cache et ne relance aucun réseau.
 struct PerformanceProfileBinder: ViewModifier {
-    @EnvironmentObject private var prefs: Preferences
+    @Environment(Preferences.self) private var prefs
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var thermalTick = 0
 
@@ -421,7 +434,7 @@ struct PrimaryPillStyle: ButtonStyle {
                 .font(Theme.font(Theme.sm, .medium))
                 .foregroundStyle(.black)
                 .padding(.horizontal, Theme.px(20))
-                .frame(height: Theme.px(44))
+                .frame(height: Theme.px(48))
                 .background(Capsule().fill(.white))
                 .focusLift(.button)
                 .opacity(configuration.isPressed ? 0.8 : 1)
@@ -437,7 +450,7 @@ struct SecondaryPillStyle: ButtonStyle {
                 .font(Theme.font(Theme.sm, .medium))
                 .foregroundStyle(.white)
                 .padding(.horizontal, Theme.px(18))
-                .frame(height: Theme.px(44))
+                .frame(height: Theme.px(48))
                 .background(Capsule().fill(focused ? Color.white.opacity(0.12) : Color.black.opacity(0.25)))
                 .overlay(Capsule().stroke(Theme.gray700, lineWidth: Theme.px(1)))
                 .focusLift(.button)
@@ -471,7 +484,8 @@ private struct SoftPillLabel: View {
             .font(Theme.font(Theme.sm, .medium))
             .foregroundStyle(selected || focused ? Color.white : Theme.gray200)
             .padding(.horizontal, Theme.px(13))
-            .frame(height: Theme.px(36))
+            // Corps 28,5 pt : hauteur CSS 40 pour éviter la coupe verticale.
+            .frame(height: Theme.px(40))
             .background(Capsule().fill(selected ? Color.white.opacity(0.18) : Theme.gray800))
             .overlay {
                 Capsule()
@@ -510,7 +524,7 @@ private struct CircleIconLabel: View {
     var body: some View {
         VStack(spacing: Theme.px(6)) {
             label
-                .font(.system(size: Theme.px(18), weight: .medium))
+                .font(Theme.symbol(18, weight: .medium))
                 .foregroundStyle(.white)
                 .frame(width: Theme.px(40), height: Theme.px(40))
                 .background(
@@ -613,7 +627,8 @@ struct MetaLine: View {
     var body: some View {
         HStack(spacing: Theme.px(10)) {
             // Une racine par chip (dot + label) — évite un nombre variable de vues dans le ForEach.
-            ForEach(Array(chips.enumerated()), id: \.element.id) { index, chip in
+            ForEach(Array(chips.indices), id: \.self) { index in
+                let chip = chips[index]
                 HStack(spacing: Theme.px(10)) {
                     if index > 0 {
                         Circle().fill(Theme.gray500).frame(width: Theme.px(4), height: Theme.px(4))
@@ -637,7 +652,7 @@ struct MetaLine: View {
                 .overlay(RoundedRectangle(cornerRadius: Theme.px(4)).stroke(.white.opacity(0.3), lineWidth: Theme.px(1)))
         case .star(let score):
             HStack(spacing: Theme.px(4)) {
-                Image(systemName: "star.fill").foregroundStyle(Theme.star).font(.system(size: Theme.px(12)))
+                Image(systemName: "star.fill").foregroundStyle(Theme.star).font(Theme.symbol(12))
                 Text(String(format: "%.1f", score))
             }
         }

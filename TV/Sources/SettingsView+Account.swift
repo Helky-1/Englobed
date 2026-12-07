@@ -15,8 +15,12 @@ extension SettingsView {
                 note(err)
             }
             note(L("Disable or reorder addons on this Apple TV. Refresh reloads the list from your Stremio account; local order and off switches stay here."))
-            ForEach(Array(services.managedAddons.enumerated()), id: \.element.id) { index, addon in
-                addonManageRow(addon, index: index, total: services.managedAddons.count)
+            ForEach(Array(services.managedAddons.indices), id: \.self) { index in
+                addonManageRow(
+                    services.managedAddons[index],
+                    index: index,
+                    total: services.managedAddons.count
+                )
             }
             fact(L("TMDB"), tmdbConfigured ? L("Configuré") : L("Non configuré"))
             row(L("Configurer TMDB (QR)"), value: "") { pairingTMDB = true }

@@ -1,0 +1,247 @@
+import EnglobeDCore
+import IPTVKit
+import os
+import SwiftUI
+// MARK: - Guide
+
+/// Viewport guide sans `@State` Set — mute la classe ne reconstruit pas le LazyVStack.
+final class GuideViewportTracker {
+    private var visibleIndices: Set<Int> = []
+    private var lastRange: (lo: Int, hi: Int)?
+
+    func note(_ index: Int, appearing: Bool) -> (lo: Int, hi: Int, direction: Int)? {
+        if appearing {
+            visibleIndices.insert(index)
+        } else {
+            visibleIndices.remove(index)
+        }
+        guard let lo = visibleIndices.min(), let hi = visibleIndices.max() else {
+            lastRange = nil
+            return nil
+        }
+        if lastRange?.lo == lo, lastRange?.hi == hi { return nil }
+        let direction = (lastRange.map { lo >= $0.lo } ?? true) ? 1 : -1
+        lastRange = (lo, hi)
+        return (lo, hi, direction)
+    }
+}
+
+struct GuideFocusedProgram: Equatable {
+    let id: String
+    let title: String
+    let start: Date
+    let end: Date
+    let summary: String?
+}
+
+/// Sélection OK cellule → fiche détail (Identifiable pour `fullScreenCover`).
+struct GuideProgramSelection: Identifiable, Hashable {
+    var id: String { entry.id }
+    let channelId: String
+    let channelName: String
+    let entry: IPTVEPGEntry
+}
+
+/// Pont focus guide → hero : `@Published` lu seulement par le bandeau (pas la grille).
+@MainActor
+final class GuideFocusBridge: ObservableObject {
+    @Published var channelId: String?
+    @Published var program: GuideFocusedProgram?
+
+    func focusChannel(_ id: String) {
+        if channelId != id { channelId = id }
+        if program != nil { program = nil }
+    }
+
+    func focusProgram(channelId: String, entry: IPTVEPGEntry) {
+        if self.channelId != channelId { self.channelId = channelId }
+        let next = GuideFocusedProgram(
+            id: entry.id,
+            title: entry.title,
+            start: entry.start,
+            end: entry.end,
+            summary: entry.summary
+        )
+        if program != next { program = next }
+    }
+}
+
+/// Guide fenêtré : hero info-only + scroll vertical LazyVStack.
+/// Focus bridge : ↑↓ met à jour le bandeau sans reconstruire la grille (`.equatable()` enfant).
+struct GuideView: View, Equatable {
+    let channelIds: [String]
+    let indexById: [String: Int]
+    let window: (start: Date, end: Date)
+    var prefetchBusy: Bool = false
+    let playId: (String) -> Void
+    let onViewport: (_ first: Int, _ last: Int, _ direction: Int) -> Void
+    var onRetryGuide: (() -> Void)? = nil
+
+    @StateObject private var focusBridge = GuideFocusBridge()
+    @State private var programDetail: GuideProgramSelection?
+    @State private var playAfterDismiss: String?
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.channelIds == rhs.channelIds
+            && lhs.window.start == rhs.window.start
+            && lhs.window.end == rhs.window.end
+            && lhs.prefetchBusy == rhs.prefetchBusy
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.px(12)) {
+            GuideHeroBanner(focus: focusBridge, fallbackChannelId: channelIds.first)
+                .padding(.leading, Theme.px(12))
+                .padding(.trailing, pageMargin)
+
+            GuideChannelStack(
+                channelIds: channelIds,
+                indexById: indexById,
+                window: window,
+                prefetchBusy: prefetchBusy,
+                playId: playId,
+                onOpenProgram: { programDetail = $0 },
+                onViewport: onViewport,
+                onRetryGuide: onRetryGuide,
+                focusBridge: focusBridge
+            )
+            .equatable()
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .onAppear {
+            if focusBridge.channelId == nil {
+                focusBridge.channelId = channelIds.first
+            }
+        }
+        .onChange(of: channelIds) { _, ids in
+            if let current = focusBridge.channelId, ids.contains(current) { return }
+            focusBridge.channelId = ids.first
+            focusBridge.program = nil
+        }
+        .fullScreenCover(item: $programDetail, onDismiss: {
+            if let id = playAfterDismiss {
+                playAfterDismiss = nil
+                playId(id)
+            }
+        }) { detail in
+            GuideProgramDetailView(
+                detail: detail,
+                onPlay: {
+                    playAfterDismiss = detail.channelId
+                    programDetail = nil
+                },
+                onClose: { programDetail = nil }
+            )
+        }
+    }
+}
+
+/// Bandeau now/next/progress — info seule, **pas** de preview vidéo / 2ᵉ connexion.
+/// Si une cellule programme est focusée : titre / horaires / extrait synopsis de cette cellule.
+struct GuideHeroBanner: View {
+    @ObservedObject var focus: GuideFocusBridge
+    @ObservedObject private var epg = IPTVEPGSignal.shared
+    let fallbackChannelId: String?
+
+    private var channelId: String? { focus.channelId ?? fallbackChannelId }
+    private static let logoSize = CGSize(width: Theme.px(160), height: Theme.px(90))
+
+    var body: some View {
+        let _ = epg.revision
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            let now = context.date
+            let id = channelId
+            let channel = id.flatMap { IPTVStore.shared.channel(id: $0) }
+            let pair = id.map { IPTVStore.shared.nowAndNext(for: $0, at: now) }
+            let focused = focus.program
+            let item = channel.map { $0.asItem(now: pair?.now) }
+            let programmeTitle: String = {
+                if let focused { return focused.title }
+                return pair?.now?.title ?? L("Live")
+            }()
+            let timeCaption: String = {
+                if let focused {
+                    return Self.timeRange.string(from: focused.start) + " – " + Self.timeRange.string(from: focused.end)
+                }
+                guard let entry = pair?.now else { return " " }
+                return Self.timeRange.string(from: entry.start) + " – " + Self.timeRange.string(from: entry.end)
+            }()
+            let progressStart = focused?.start ?? pair?.now?.start
+            let progressEnd = focused?.end ?? pair?.now?.end
+            let showTimes = focused != nil || pair?.now != nil
+            let footer: String = {
+                if let summary = focused?.summary?.trimmingCharacters(in: .whitespacesAndNewlines), !summary.isEmpty {
+                    return summary
+                }
+                if focused != nil { return " " }
+                return pair?.next.map { L("Next: %@", $0.title) } ?? " "
+            }()
+            let footerVisible = focused?.summary?.isEmpty == false
+                || (focused == nil && pair?.next != nil)
+
+            HStack(alignment: .center, spacing: Theme.px(20)) {
+                ZStack {
+                    if let item {
+                        ChannelLogo(channel: item, targetSize: Self.logoSize)
+                    } else {
+                        RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous)
+                            .fill(Theme.gray800)
+                    }
+                }
+                .frame(width: Self.logoSize.width, height: Self.logoSize.height)
+
+                VStack(alignment: .leading, spacing: Theme.px(6)) {
+                    Text(channel?.name ?? " ")
+                        .font(Theme.font(Theme.xl, .semibold))
+                        .lineLimit(1)
+
+                    Text(focused == nil ? L("Now: %@", programmeTitle) : programmeTitle)
+                        .font(Theme.font(Theme.base))
+                        .foregroundStyle(Theme.gray200)
+                        .lineLimit(1)
+
+                    Text(timeCaption)
+                        .font(Theme.font(Theme.sm))
+                        .foregroundStyle(Theme.gray400)
+                        .opacity(showTimes ? 1 : 0)
+
+                    PlaybackProgressBar(
+                        progress: airedShare(
+                            from: progressStart,
+                            to: progressEnd,
+                            now: now
+                        ) * 100,
+                        height: Theme.px(4),
+                        capsule: true
+                    )
+                    .frame(maxWidth: Theme.px(420))
+                    .opacity(showTimes ? 1 : 0.35)
+
+                    Text(footer)
+                        .font(Theme.font(Theme.sm))
+                        .foregroundStyle(Theme.gray400)
+                        .lineLimit(2)
+                        .opacity(footerVisible ? 1 : 0)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.vertical, Theme.px(10))
+            .padding(.horizontal, Theme.px(4))
+            .frame(maxWidth: .infinity, minHeight: Theme.px(110), alignment: .leading)
+            .animation(Motion.ease(Motion.fast), value: id)
+            .animation(Motion.ease(Motion.fast), value: focused?.id)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private static let timeRange: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = .autoupdatingCurrent
+        formatter.dateFormat = "HH:mm"
+        return formatter
+    }()
+}
+
+/// Grille guide isolée — `Equatable` ignore le pont focus (écritures seules depuis les rangées).
+/// En-tête timeline épinglé (pane horaires) ; colonne chaînes contrastée à gauche.

@@ -74,9 +74,8 @@ enum IPTVProviderStore {
 
     /// Une fois : `iptv.credentials` → un `IPTVProvider`, puis suppression de la clé legacy.
     static func migrateIfNeeded() {
-        let flagKey = "iptv.providers.migrated.v1"
-        if UserDefaults.standard.bool(forKey: flagKey) { return }
-        defer { UserDefaults.standard.set(true, forKey: flagKey) }
+        if Preferences.bool(.iptvProvidersMigrated) { return }
+        defer { Preferences.set(true, for: .iptvProvidersMigrated) }
 
         if let raw = Keychain.read(providersKey), raw.data(using: .utf8) != nil,
            let data = raw.data(using: .utf8),

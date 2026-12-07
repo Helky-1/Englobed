@@ -14,6 +14,8 @@ Captures : [`docs/screenshots/`](docs/screenshots/) · détail packages : [`Pack
 
 ## Build local (IPA non signée)
 
+**Build sideload uniquement** — `NSAllowsArbitraryLoads` est requis (hôtes IPTV / addons HTTP libres) ; pas destiné à l’App Store.
+
 ```bash
 scripts/make-ipa.sh
 # → build/EnglobeD.ipa
@@ -142,6 +144,7 @@ Conçu pour des catalogues de **plusieurs milliers à dizaines de milliers** de 
 - **Twitch** : `TWITCH_CLIENT_ID` injecté au build (Info.plist) ; tokens hors dépôt
 - **UpdateCheck** pointe vers `https://github.com/Helky-1/Englobed/releases/latest`
 - Aucun secret de signature dans le dépôt ; IPA **non signée** → Signulous / outil de sideload
+- **ATS** : `NSAllowsArbitraryLoads` conservé volontairement (hôtes IPTV / addons / pairing LAN) — **build sideload uniquement** (voir `project.yml`)
 
 ## Build & CI
 

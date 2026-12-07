@@ -26,7 +26,7 @@ struct IntroDBDiagnosticsRow: View {
             Text(L("IntroDB")).font(Theme.font(Theme.base, .semibold))
             Spacer(minLength: Theme.px(16))
             Text(summary)
-                .font(.system(size: Theme.px(14), weight: .medium, design: .monospaced))
+                .font(Theme.mono(14, weight: .medium))
                 .foregroundStyle(Theme.gray300)
                 .lineLimit(2)
                 .multilineTextAlignment(.trailing)

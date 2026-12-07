@@ -78,7 +78,7 @@ extension EnvironmentValues {
 
 /// Pousse `cardChrome` + `cardFocusedAction` depuis les stores racine (une seule fois par changement utile).
 private struct CardChromeInjector: ViewModifier {
-    @EnvironmentObject private var prefs: Preferences
+    @Environment(Preferences.self) private var prefs
     @EnvironmentObject private var wash: ArtWash
 
     func body(content: Content) -> some View {
@@ -123,7 +123,7 @@ final class ArtWash: ObservableObject {
 
 /// The background behind every page: the wash where it's on and set, else the page colour.
 struct WashBackground: View {
-    @EnvironmentObject private var prefs: Preferences
+    @Environment(Preferences.self) private var prefs
     @EnvironmentObject private var wash: ArtWash
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency

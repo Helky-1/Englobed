@@ -8,7 +8,7 @@ import SwiftUI
 
 struct DetailView: View {
     @EnvironmentObject private var session: Session
-    @EnvironmentObject private var prefs: Preferences
+    @Environment(Preferences.self) private var prefs
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let item: Item
     /// The trailer playing, or being found.
@@ -109,7 +109,7 @@ struct DetailView: View {
         .fullScreenCover(item: $trailer) { request in
             PlayerScreen(request: request, close: { trailer = nil })
                 .environmentObject(session)
-                .environmentObject(prefs)
+                .environment(prefs)
         }
         .alert(L("This trailer didn't load."), isPresented: $trailerFailed) {
             Button(L("OK"), role: .cancel) {}
@@ -825,7 +825,7 @@ private struct WatchedBadge: View {
     var body: some View {
         HStack(spacing: Theme.px(6)) {
             Image(systemName: "checkmark")
-                .font(.system(size: Theme.px(11), weight: .bold))
+                .font(Theme.symbol(11, weight: .bold)
             Text(L("Watched"))
                 .font(Theme.font(Theme.xs, .semibold))
         }
@@ -953,7 +953,7 @@ struct EpisodeCard: View {
                         if let runtime = episode.runtimeText { Text(runtime) }
                         if let score = episode.communityRating, score > 0 {
                             HStack(spacing: Theme.px(3)) {
-                                Image(systemName: "star.fill").foregroundStyle(Theme.star).font(.system(size: Theme.px(10)))
+                                Image(systemName: "star.fill").foregroundStyle(Theme.star).font(Theme.symbol(10))
                                 Text(String(format: "%.1f", score))
                             }
                         }

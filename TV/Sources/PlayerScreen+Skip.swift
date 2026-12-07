@@ -1,0 +1,216 @@
+import AetherEngineFeatures
+import EnglobeDCore
+import IPTVKit
+import StremioKit
+import SwiftUI
+import TwitchKit
+// MARK: - Skip / up next
+
+extension PlayerChrome {
+    // MARK: Skipping and the next episode
+
+    /// Someone's there: the run of episodes played on by themselves starts over.
+    func input() { UnattendedPlays.count = 0 }
+
+    /// Pas de skip pendant pubs/chargement, live IPTV / Twitch.
+    var skipAllowed: Bool {
+        !model.isLive
+            && !isTwitchPlayback
+            && !model.waiting
+            && model.started
+            && model.failure == nil
+            && !model.isScrubbing
+    }
+
+    func introID(_ segment: MediaSegment) -> String {
+        IntroDBSegment(type: segment.type, start: segment.start, end: segment.end).id
+    }
+
+    /// Credits that end the episode, which the next episode's offer takes over from.
+    func endsEpisode(_ segment: MediaSegment) -> Bool {
+        IntroDBSkipLogic.endsEpisode(
+            IntroDBSegment(type: segment.type, start: segment.start, end: segment.end),
+            duration: model.duration
+        )
+    }
+
+    /// Offre up-next active (seuil calculé dans `PlayerModel`, pas à chaque tick chrome).
+    var upNextDue: Bool { model.upNextEligible }
+    var upNextShown: Bool { upNextDue && !upNextDismissed && !askingStill && !playingOn && finding == nil }
+    var counting: Bool { upNextShown && prefs.autoplayNext && !model.paused }
+
+    var skipShown: Bool {
+        guard skipAllowed, let offer, model.activeSkipSegment?.id == offer.id else { return false }
+        // The next episode's offer stands in for skipping the credits.
+        if offer.type == "Outro" && endsEpisode(offer) && upNextDue && !upNextDismissed { return false }
+        // Visible tant que offerFresh (max 10 s) ou contrôles affichés.
+        return shown || offerFresh
+    }
+
+    /// A segment starting: skipped where the settings say, else offered as a button.
+    func enter(_ segment: MediaSegment?) {
+        freshTask?.cancel()
+        offerFresh = false
+        // Segment quitté sans skip → consommé (ne réapparaît pas en avançant).
+        if let previous = offer, segment.map(introID) != introID(previous) {
+            model.consumeSkipSegment(introID(previous))
+        }
+        offer = nil
+        guard skipAllowed, let segment else { return }
+        let sid = introID(segment)
+        switch prefs.segmentAction(segment.type) {
+        case "skip":
+            // Intro never auto-skips (prefs.segmentAction already remaps); keep as safety net.
+            if segment.type == "Intro" {
+                presentOffer(segment)
+                return
+            }
+            // Credits before the next episode's offer are left to it (pas de double déclenchement).
+            if segment.type == "Outro" && endsEpisode(segment),
+               model.nextEpisode != nil, prefs.nextPrompt != "off" {
+                model.consumeSkipSegment(sid)
+                return
+            }
+            model.consumeSkipSegment(sid)
+            let target = IntroDBSkipLogic.seekTarget(end: segment.end, duration: model.duration)
+            model.seek(to: target)
+            show(skippedLabel(segment.type))
+            if (segment.type == "Outro" || segment.type == "Preview"), endsEpisode(segment) {
+                // Enchaîne le comportement fin d’épisode existant sans double seek.
+                return
+            }
+        case "ask":
+            presentOffer(segment)
+        default:
+            // "none" : marque consommé pour ne pas réévaluer en boucle.
+            model.consumeSkipSegment(sid)
+        }
+    }
+
+    func presentOffer(_ segment: MediaSegment) {
+        offer = segment
+        offerFresh = true
+        let sid = introID(segment)
+        freshTask = Task {
+            try? await Task.sleep(for: .seconds(IntroDBSkipLogic.offerTimeoutSeconds))
+            guard !Task.isCancelled else { return }
+            offerFresh = false
+            // Timeout 10 s sans usage → consommé (ne réapparaît pas).
+            if offer.map(introID) == sid {
+                model.consumeSkipSegment(sid)
+                offer = nil
+            }
+        }
+    }
+
+    func skip(_ segment: MediaSegment) {
+        input()
+        offer = nil
+        freshTask?.cancel()
+        model.consumeSkipSegment(introID(segment))
+        let target = IntroDBSkipLogic.seekTarget(end: segment.end, duration: model.duration)
+        model.seek(to: target)
+        wake()
+        if (segment.type == "Outro" || segment.type == "Preview"), endsEpisode(segment) {
+            // Laisse onChange(finished) / up-next gérer la suite — pas de second déclenchement ici.
+        }
+    }
+
+    func show(_ text: String) {
+        notice = text
+        noticeTask?.cancel()
+        noticeTask = Task {
+            try? await Task.sleep(for: .seconds(3))
+            if !Task.isCancelled { notice = nil }
+        }
+    }
+
+    func skipLabel(_ type: String) -> String {
+        ["Intro": L("Skip intro"), "Recap": L("Skip recap"), "Outro": L("Skip credits"), "Preview": L("Skip preview"),
+         "Commercial": L("Skip ad")][type] ?? L("Skip")
+    }
+
+    func skippedLabel(_ type: String) -> String {
+        ["Intro": L("Skipped intro"), "Recap": L("Skipped recap"), "Outro": L("Skipped credits"), "Preview": L("Skipped preview"),
+         "Commercial": L("Skipped ad")][type] ?? L("Skipped")
+    }
+
+    /// Ferme vers la fiche série après la fin d’un épisode (remplace la pile, pas d’empilement).
+    func returnToSeriesDetail() {
+        let item = model.request.item
+        guard item.isEpisode else { return }
+        let seriesId = item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID)
+        guard !seriesId.isEmpty else { return }
+        DetailArrival.focusNextEpisode = true
+        openRootRoute(.item(Item(id: seriesId, name: item.seriesName, type: "Series")))
+    }
+
+    /// Moves on to the next episode; by itself, after a run of them, it asks first.
+    func playOn(auto: Bool) {
+        guard !playingOn else { return }
+        guard let next = model.nextEpisode else {
+            returnToSeriesDetail()
+            return close()
+        }
+        if auto {
+            let limit = prefs.stillWatching
+            if limit > 0 && UnattendedPlays.count + 1 >= limit {
+                askingStill = true
+                if !model.paused && !model.finished { model.togglePause() }
+                return
+            }
+            UnattendedPlays.count += 1
+        } else {
+            input()
+        }
+        playingOn = true
+        playNext(next)
+    }
+
+    func upNextCard(_ next: Item) -> some View {
+        HStack(spacing: Theme.px(14)) {
+            if let url = ArtURL.still(next, height: 180) {
+                RemoteImage(url: url)
+                    .frame(width: Theme.px(144), height: Theme.px(81))
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous))
+            }
+            VStack(alignment: .leading, spacing: Theme.px(6)) {
+                Text(model.request.queue.isEmpty ? L("Next episode") : L("Up next")).font(Theme.font(Theme.xs, .medium)).foregroundStyle(Theme.gray400)
+                Text(next.displayTitle).font(Theme.font(Theme.base, .semibold)).lineLimit(1)
+                Button { playOn(auto: false) } label: {
+                    Label(counting ? L("Playing in %@s", "\(max(1, Int(countdownLeft.rounded(.up))))") : L("Play next"),
+                          systemImage: "play.fill")
+                        .monospacedDigit()
+                }
+                .buttonStyle(SoftPillStyle(selected: true))
+                .focused($focus, equals: .next)
+            }
+        }
+        .padding(Theme.px(14))
+        .frame(maxWidth: Theme.px(440), alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: Theme.px(14), style: .continuous).fill(Color(white: 17 / 255).opacity(0.95)))
+        .overlay(RoundedRectangle(cornerRadius: Theme.px(14), style: .continuous).stroke(.white.opacity(0.1), lineWidth: Theme.px(1)))
+        .transition(.opacity)
+    }
+
+    var stillWatchingCard: some View {
+        VStack(alignment: .leading, spacing: Theme.px(12)) {
+            Text(L("Are you still watching?")).font(Theme.font(Theme.lg, .semibold))
+            HStack(spacing: Theme.px(8)) {
+                Button(L("Keep watching")) {
+                    askingStill = false
+                    playOn(auto: false)
+                }
+                .buttonStyle(SoftPillStyle(selected: true))
+                .focused($focus, equals: .keepWatching)
+                Button(L("Stop")) { close() }
+                    .buttonStyle(SoftPillStyle())
+                    .focused($focus, equals: .stop)
+            }
+        }
+        .padding(Theme.px(18))
+        .background(RoundedRectangle(cornerRadius: Theme.px(14), style: .continuous).fill(Color(white: 17 / 255).opacity(0.95)))
+        .overlay(RoundedRectangle(cornerRadius: Theme.px(14), style: .continuous).stroke(.white.opacity(0.1), lineWidth: Theme.px(1)))
+        .transition(.opacity)
+    }
+}

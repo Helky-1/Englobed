@@ -107,7 +107,7 @@ struct ChooserPanel: View {
                             } label: {
                                 HStack(spacing: Theme.px(10)) {
                                     Image(systemName: "checkmark")
-                                        .font(.system(size: Theme.px(13), weight: .semibold))
+                                        .font(Theme.symbol(13, weight: .semibold))
                                         .opacity(option.value == chooser.current ? 1 : 0)
                                     Text(option.label).font(Theme.font(Theme.base))
                                     Spacer()

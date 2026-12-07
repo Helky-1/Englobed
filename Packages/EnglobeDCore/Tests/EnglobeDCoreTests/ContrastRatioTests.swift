@@ -1,40 +1,55 @@
 import Testing
 @testable import EnglobeDCore
 
-/// Couples texte / fond déclarés dans `Theme` (TV) — valeurs sRGB 0…1.
+/// Couples texte / fond alignés sur `Theme` (TV) — sRGB 0…1.
+/// Toute modification des gris Theme doit mettre à jour ces constantes.
 private enum ThemeContrastPairs {
-    // Fond page ≈ #070707
+    /// Fond page `#070707`.
     static let background = (7.0 / 255, 7.0 / 255, 7.0 / 255)
-    // gray200 / gray300 / gray400 sur fond
+    /// Surfaces cartes / rangées.
+    static let gray800 = (28.0 / 255, 28.0 / 255, 28.0 / 255)
+    static let gray900 = (16.0 / 255, 16.0 / 255, 16.0 / 255)
+
     static let gray200 = (209.0 / 255, 209.0 / 255, 209.0 / 255)
     static let gray300 = (202.0 / 255, 202.0 / 255, 202.0 / 255)
+    /// Texte secondaire / méta (corps).
     static let gray400 = (143.0 / 255, 143.0 / 255, 143.0 / 255)
+    /// Séparateurs / puces — pas de texte courant (seuil large 3:1).
+    static let gray500 = (110.0 / 255, 110.0 / 255, 110.0 / 255)
     static let white = (1.0, 1.0, 1.0)
+
+    static let bodyForegrounds = [white, gray200, gray300, gray400]
+    static let surfaces = [background, gray800, gray900]
 }
 
-@Test func themeTextOnBackgroundMeetsAA() {
-    let bg = ThemeContrastPairs.background
-    for fg in [
-        ThemeContrastPairs.white,
-        ThemeContrastPairs.gray200,
-        ThemeContrastPairs.gray300,
-        ThemeContrastPairs.gray400,
-    ] {
-        let ratio = ContrastRatio.ratio(
-            foreground: fg.0, fg.1, fg.2,
-            background: bg.0, bg.1, bg.2
-        )
-        #expect(ratio >= ContrastRatio.aaNormal)
+private func contrast(
+    _ fg: (Double, Double, Double),
+    _ bg: (Double, Double, Double)
+) -> Double {
+    ContrastRatio.ratio(
+        foreground: fg.0, fg.1, fg.2,
+        background: bg.0, bg.1, bg.2
+    )
+}
+
+@Test func themeBodyTextMeetsAAOnAllSurfaces() {
+    for fg in ThemeContrastPairs.bodyForegrounds {
+        for bg in ThemeContrastPairs.surfaces {
+            #expect(contrast(fg, bg) >= ContrastRatio.aaNormal)
+        }
     }
 }
 
-@Test func gray500OnBackgroundFailsAA() {
-    // Documente pourquoi gray500 ne doit plus servir de texte.
-    let gray500 = (90.0 / 255, 90.0 / 255, 90.0 / 255)
-    let bg = ThemeContrastPairs.background
-    let ratio = ContrastRatio.ratio(
-        foreground: gray500.0, gray500.1, gray500.2,
-        background: bg.0, bg.1, bg.2
-    )
+@Test func themeGray500MeetsLargeOnAllSurfaces() {
+    let fg = ThemeContrastPairs.gray500
+    for bg in ThemeContrastPairs.surfaces {
+        #expect(contrast(fg, bg) >= ContrastRatio.aaLarge)
+    }
+}
+
+@Test func themeGray500FailsBodyAAOnCardSurface() {
+    // Documente : gray500 reste sous 4,5:1 sur gray800 → interdit pour le texte courant.
+    let ratio = contrast(ThemeContrastPairs.gray500, ThemeContrastPairs.gray800)
     #expect(ratio < ContrastRatio.aaNormal)
+    #expect(ratio >= ContrastRatio.aaLarge)
 }

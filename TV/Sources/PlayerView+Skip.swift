@@ -1,0 +1,259 @@
+import AetherEngineFeatures
+import AVKit
+import Combine
+import EnglobeDCore
+import StremioKit
+import SwiftUI
+import TwitchKit
+import UIKit
+// MARK: - Skip / chapters / extras
+
+extension PlayerModel {
+    /// Ajoute des sous-titres externes après le démarrage (ne retarde pas la lecture).
+    func addStremioSubtitles(_ subs: [StremioKit.StremioSubtitle]) {
+        for (index, sub) in subs.enumerated() {
+            guard let url = URL(string: sub.url) else { continue }
+            let title = [sub.lang, "Stremio"].compactMap { $0 }.joined(separator: " · ")
+            let track = ExternalSubtitleTrack(
+                url: url,
+                name: title.isEmpty ? "Sub \(index + 1)" : title,
+                language: sub.lang,
+                isForced: false,
+                httpHeaders: [:]
+            )
+            engine.addExternalSubtitleTrack(track)
+        }
+    }
+
+    /// The segments and the next episode, alongside the load.
+    func loadExtras() async {
+        guard !isLive, !request.isTrailer else { return }
+        if rules.introDB {
+            let duration = self.duration > 0 ? self.duration : nil
+            serverSegments = await IntroDB.segments(for: request.item, duration: duration)
+            guard !Task.isCancelled else { return }
+            combineSegments()
+        }
+        // From a playlist, its next title plays on, in place of a show's next episode.
+        if let next = request.queue.first(where: { $0.playable && $0.locationType != "Virtual" }) {
+            nextEpisode = next
+            mergeChapters()
+            return
+        }
+        if let resolveNextEpisode {
+            nextEpisode = await resolveNextEpisode()
+        }
+        guard !Task.isCancelled else { return }
+        mergeChapters()
+    }
+
+    /// Prefetch IntroDB de l’épisode suivant une fois la lecture au-delà de 70 %.
+    func maybePrefetchNextIntro() {
+        guard !didPrefetchNextIntro, !isLive, rules.introDB, duration > 0 else { return }
+        guard position / duration >= 0.7 else { return }
+        didPrefetchNextIntro = true
+        IntroDB.prefetchNext(nextEpisode)
+    }
+
+    /// Skip autorisé pour le curseur milestone (miroir des gardes chrome, sans prefs UI).
+    var skipCursorAllowed: Bool {
+        !isLive
+            && !request.item.isTwitchStream
+            && !waiting
+            && started
+            && failure == nil
+            && !isScrubbing
+    }
+
+    /// Recalcule segment skip + up-next seulement quand le résultat change.
+    func refreshSkipCursor() {
+        let at = rawPosition
+        let mapped = segments.map { IntroDBSegment(type: $0.type, start: $0.start, end: $0.end) }
+        let reclaimed = IntroDBSkipLogic.reclaimConsumed(
+            position: at,
+            segments: mapped,
+            consumed: consumedSegmentIDs
+        )
+        if reclaimed != consumedSegmentIDs {
+            consumedSegmentIDs = reclaimed
+        }
+
+        let nextActive: MediaSegment?
+        if skipCursorAllowed,
+           let hit = IntroDBSkipLogic.visibleSegment(
+               position: at,
+               segments: mapped,
+               consumed: consumedSegmentIDs
+           ) {
+            nextActive = segments.first { $0.type == hit.type && abs($0.start - hit.start) < 0.01 }
+        } else {
+            nextActive = nil
+        }
+        if nextActive?.id != activeSkipSegment?.id {
+            activeSkipSegment = nextActive
+        }
+
+        let eligible = computeUpNextEligible(at: at)
+        if eligible != upNextEligible {
+            upNextEligible = eligible
+        }
+    }
+
+    func computeUpNextEligible(at position: Double) -> Bool {
+        guard started, nextEpisode != nil, duration >= 40, nextPrompt != "off" else { return false }
+        let threshold: Double
+        if nextPrompt == "credits",
+           let credits = segments.first(where: {
+               $0.type == "Outro" && IntroDBSkipLogic.endsEpisode(
+                   IntroDBSegment(type: $0.type, start: $0.start, end: $0.end),
+                   duration: duration
+               )
+           }) {
+            threshold = credits.start
+        } else {
+            threshold = duration - nextLead
+        }
+        return position >= threshold
+    }
+
+    func consumeSkipSegment(_ id: String) {
+        guard consumedSegmentIDs.insert(id).inserted else { return }
+        refreshSkipCursor()
+    }
+
+    func resetSkipConsumption() {
+        consumedSegmentIDs = []
+        activeSkipSegment = nil
+        upNextEligible = false
+        refreshSkipCursor()
+    }
+
+    /// Cible scrub courante (nil hors scrub) — lit `scrubState`, pas un `@Published` modèle.
+    var scrubTarget: Double? { scrubState.target }
+
+    /// Vignette scrub — hors chrome ; lire via `scrubState`.
+    var preview: CGImage? { scrubState.preview }
+
+    var scrubSpeed: Int { scrubState.speed }
+
+    /// The file's chapters where it has them, else the server's (as the web app uses them since v0.15.0).
+    func mergeChapters() {
+        if fileChapters.isEmpty {
+            chapters = serverChapters
+        } else {
+            chapters = fileChapters.map { PlayerChapter(id: $0.id, name: $0.name, start: $0.startSeconds, image: nil) }
+        }
+        combineSegments()
+    }
+
+    /// A picture of the video at `seconds`: a frame from the engine where it can make one, else the
+    /// server's trickplay thumbnail.
+    func picture(at seconds: Double) async -> CGImage? {
+        if engine.supportsCacheBackedStills, let frame = await engine.scrubThumbnail(atSeconds: seconds, maxWidth: 480) {
+            return frame
+        }
+        return await trickplayPicture(at: seconds)
+    }
+
+    func trickplayPicture(at seconds: Double) async -> CGImage? { nil }
+
+    /// Priorité IntroDB, fallback chapitres (si activés), dédoublonnage ±5 s.
+    func combineSegments() {
+        let named = MediaSegment.named(chapters: chapters.map { (title: $0.name, start: $0.start) }, duration: duration)
+        // Re-valide avec la durée connue (détection ms/s) — offset déjà appliqué → 0 ici.
+        let durationCap = duration > 0 ? duration : nil
+        let intro = IntroDBValidate.normalize(
+            serverSegments.map { IntroDBSegment(type: $0.type, start: $0.start, end: $0.end) },
+            duration: durationCap,
+            offset: 0
+        ).segments
+        let chapterSegs = named.map { IntroDBSegment(type: $0.type, start: $0.start, end: $0.end) }
+        let merged = IntroDBValidate.mergeSources(
+            introDB: intro,
+            chapters: chapterSegs,
+            includeChapters: rules.chapterSkips
+        )
+        segments = merged.map { MediaSegment(type: $0.type, start: $0.start, end: $0.end) }
+        if !didLogChapterFallback, serverSegments.isEmpty, rules.chapterSkips, !named.isEmpty {
+            didLogChapterFallback = true
+            AppLog.info("introdb", "source=chapters segments=\(segments.count)")
+        }
+    }
+
+    /// Anime by genres/tags/ids on the item, or ids Stremio kitsu/mal/anilist.
+    func isAnime() async -> Bool {
+        guard !isLive else { return false }
+        if request.item.hasAnimeIds { return true }
+        let sid = request.item.stremioID.lowercased()
+        return sid.hasPrefix("kitsu:") || sid.hasPrefix("mal:") || sid.hasPrefix("anilist:")
+    }
+
+    func serverStreams() -> [MediaStream] {
+        (request.source.mediaStreams ?? []).filter { stream in
+            stream.type == "Subtitle" && stream.isExternal == true
+                && stream.deliveryUrl.flatMap({ URL(string: $0) })?.scheme != nil
+        }
+    }
+
+    func serverSubtitles() -> [ExternalSubtitleTrack] {
+        serverStreams().compactMap { stream in
+            guard let address = stream.deliveryUrl, let url = URL(string: address), url.scheme != nil else { return nil }
+            return ExternalSubtitleTrack(
+                url: url,
+                name: stream.displayTitle ?? stream.title,
+                language: stream.language,
+                isForced: stream.isForced ?? false,
+                httpHeaders: [:]
+            )
+        }
+    }
+
+    static var window: UIWindow? {
+        UIApplication.shared.connectedScenes
+            .compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            .first
+    }
+
+    func setPaused(_ value: Bool) {
+        paused = value
+    }
+
+    func togglePause() {
+        engine.togglePlayPause()
+    }
+
+    /// Pose les critères HDMI pour le live (frame rate / plage). Sticky session : une seule
+    /// écriture par entrée lecteur — les zaps suivants ne renégocient plus (pas de logo HDR).
+    func matchLiveDisplay() {
+        guard let manager = Self.window?.avDisplayManager, manager.isDisplayCriteriaMatchingEnabled else { return }
+        let width = Int32(max(engine.sourceVideoWidth, 16)), height = Int32(max(engine.sourceVideoHeight, 16))
+        let hdr = liveDisplay.range && engine.sourceVideoFormat != .sdr
+        let screenRate = Float(Self.window?.screen.maximumFramesPerSecond ?? 60)
+        let rate = liveDisplay.rate ? Float(engine.sourceVideoFrameRate ?? Double(screenRate)) : screenRate
+        let next = DisplayCriteriaSnapshot(frameRate: Double(rate), isHDR: hdr)
+        // Sticky dès qu’un mode a déjà été posé pour cette session live.
+        let sticky = lastHostDisplayCriteria != nil
+        guard DisplayCriteriaPolicy.shouldWrite(
+            current: lastHostDisplayCriteria,
+            next: next,
+            stickySession: sticky
+        ) else { return }
+        var extensions: [CFString: Any] = [
+            kCMFormatDescriptionExtension_ColorPrimaries: hdr ? kCMFormatDescriptionColorPrimaries_ITU_R_2020 : kCMFormatDescriptionColorPrimaries_ITU_R_709_2,
+            kCMFormatDescriptionExtension_YCbCrMatrix: hdr ? kCMFormatDescriptionYCbCrMatrix_ITU_R_2020 : kCMFormatDescriptionYCbCrMatrix_ITU_R_709_2,
+            kCMFormatDescriptionExtension_TransferFunction: kCMFormatDescriptionTransferFunction_ITU_R_709_2,
+        ]
+        if hdr {
+            extensions[kCMFormatDescriptionExtension_TransferFunction] = engine.sourceVideoFormat == .hlg
+                ? kCMFormatDescriptionTransferFunction_ITU_R_2100_HLG : kCMFormatDescriptionTransferFunction_SMPTE_ST_2084_PQ
+        }
+        var description: CMFormatDescription?
+        CMVideoFormatDescriptionCreate(allocator: nil, codecType: hdr ? kCMVideoCodecType_HEVC : kCMVideoCodecType_H264,
+                                       width: width, height: height, extensions: extensions as CFDictionary,
+                                       formatDescriptionOut: &description)
+        guard let description else { return }
+        manager.preferredDisplayCriteria = AVDisplayCriteria(refreshRate: rate, formatDescription: description)
+        wroteCriteria = true
+        lastHostDisplayCriteria = next
+    }
+}

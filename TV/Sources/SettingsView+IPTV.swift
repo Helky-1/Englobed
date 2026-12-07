@@ -45,8 +45,8 @@ extension SettingsView {
                 editingIPTVProviderId = nil
                 pairingIPTV = true
             }
-            ForEach(Array(iptvProviders.enumerated()), id: \.element.id) { index, provider in
-                iptvProviderRow(provider, index: index, total: iptvProviders.count)
+            ForEach(Array(iptvProviders.indices), id: \.self) { index in
+                iptvProviderRow(iptvProviders[index], index: index, total: iptvProviders.count)
             }
             if !iptvProviders.isEmpty {
                 Button(L("Tout effacer (IPTV)")) {
@@ -142,7 +142,7 @@ private struct IPTVProviderSettingsRow: View {
                     }
                     Spacer(minLength: Theme.px(8))
                     Image(systemName: "ellipsis.circle")
-                        .font(.system(size: Theme.px(22), weight: .medium))
+                        .font(Theme.symbol(22, weight: .medium))
                         .foregroundStyle(Theme.gray300)
                 }
                 .padding(.horizontal, Theme.px(12))
@@ -215,7 +215,7 @@ private struct IPTVStreamFormatSetting: View {
 
 /// Champ texte optionnel. Vide = aucun en-tête User-Agent ajouté.
 private struct IPTVUserAgentSetting: View {
-    @EnvironmentObject private var prefs: Preferences
+    @Environment(Preferences.self) private var prefs
     @ObservedObject var helpModel: SettingsHelpModel
     @FocusState private var focused: Bool
     @State private var agent = ""
@@ -249,7 +249,7 @@ private struct IPTVUserAgentSetting: View {
 
 /// Expiry / max conn / status — se rafraîchit avec `catalogRevision` du store.
 private struct IPTVProviderAccountFacts: View {
-    @ObservedObject private var iptv = IPTVStore.shared
+    @Bindable private var iptv = IPTVStore.shared
     let provider: IPTVProvider
     @State private var breakerOpen = false
 
@@ -338,7 +338,7 @@ struct IPTVJournalPanel: View {
                 }
                 ScrollView {
                     Text(text.isEmpty ? L("Aucun journal IPTV pour le moment.") : text)
-                        .font(.system(size: Theme.px(16), weight: .regular, design: .monospaced))
+                        .font(Theme.mono(16, weight: .regular))
                         .foregroundStyle(Theme.gray300)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }

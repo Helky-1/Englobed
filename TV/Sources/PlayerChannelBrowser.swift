@@ -11,9 +11,8 @@ struct PlayerChannelBrowser: View {
     let onSelect: (_ channelId: String, _ categoryId: String) -> Void
     let onClose: () -> Void
 
-    @ObservedObject private var iptv = IPTVStore.shared
-    @State private var group: String = UserDefaults.standard.string(forKey: ShellStateRestore.iptvCategoryKey)
-        ?? IPTVCatalogService.allCategoryId
+    @Bindable private var iptv = IPTVStore.shared
+    @State private var group: String = IPTVCatalogService.allCategoryId
     @State private var channelIndexById: [String: Int] = [:]
     @FocusState private var focusedChannelId: String?
     @Namespace private var browserScope
@@ -74,7 +73,7 @@ struct PlayerChannelBrowser: View {
             logoPrefetchTask = nil
         }
         .onChange(of: group) { _, _ in
-            UserDefaults.standard.set(group, forKey: ShellStateRestore.iptvCategoryKey)
+            Preferences.set(group, for: .liveGroup)
             IPTVStore.shared.invalidateZapWorkspace()
             rebuildIndex(channelIds)
             focusedChannelId = preferredFocusId
@@ -177,7 +176,7 @@ struct PlayerChannelBrowser: View {
     }
 
     private func resolveInitialGroup() {
-        let saved = UserDefaults.standard.string(forKey: ShellStateRestore.iptvCategoryKey)
+        let saved = Preferences.string(.liveGroup)
             ?? IPTVCatalogService.allCategoryId
         // Test O(1) via index catégorie / id — pas de scan du catalogue « All ».
         if categoryContains(saved, channelId: currentChannelId) {
@@ -362,6 +361,7 @@ private struct BrowserRowStyle: ButtonStyle {
 
     private struct Inner<Label: View>: View {
         @Environment(\.isFocused) private var focused
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
         let label: Label
         let selected: Bool
 
@@ -372,8 +372,8 @@ private struct BrowserRowStyle: ButtonStyle {
                     RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous)
                         .fill(focused ? Color.white : (selected ? Color.white.opacity(0.12) : Color.clear))
                 )
-                .scaleEffect(focused ? 1.02 : 1)
-                .animation(.easeOut(duration: 0.15), value: focused)
+                .scaleEffect(focused ? Motion.buttonFocusScale : 1)
+                .animation(Motion.focus(reduceMotion: reduceMotion), value: focused)
         }
     }
 }

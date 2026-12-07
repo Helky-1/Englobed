@@ -21,7 +21,7 @@ struct StatsOverlay: View {
                     }
                 }
             }
-            .font(.system(size: Theme.px(14), weight: .medium, design: .monospaced))
+            .font(Theme.mono(14, weight: .medium))
             .padding(Theme.px(16))
             .background(RoundedRectangle(cornerRadius: Theme.px(12), style: .continuous).fill(.black.opacity(0.7)))
         }

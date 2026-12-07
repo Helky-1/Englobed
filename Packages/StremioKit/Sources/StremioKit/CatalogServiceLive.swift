@@ -104,11 +104,12 @@ final class CatalogPageCache: @unchecked Sendable {
 }
 
 public struct LiveCatalogService: CatalogService, Sendable {
-    public static let homeFetchConcurrency = 6
+    /// Aligné sur `HomeCatalogFetchPolicy.home.globalConcurrency` (tests / docs).
+    public static let homeFetchConcurrency = HomeCatalogFetchPolicy.home.globalConcurrency
 
     private let session: URLSession
     private let timeout: TimeInterval
-    private let homeConcurrency: Int
+    private let homePolicy: HomeCatalogFetchPolicy
     private let cache: CatalogPageCache
 
     public init(
@@ -116,7 +117,17 @@ public struct LiveCatalogService: CatalogService, Sendable {
         timeout: TimeInterval = 20,
         homeConcurrency: Int = LiveCatalogService.homeFetchConcurrency
     ) {
-        self.init(session: session, timeout: timeout, homeConcurrency: homeConcurrency, cache: .shared)
+        self.init(
+            session: session,
+            timeout: timeout,
+            homePolicy: HomeCatalogFetchPolicy(
+                globalConcurrency: homeConcurrency,
+                perHostConcurrency: HomeCatalogFetchPolicy.home.perHostConcurrency,
+                timeout: HomeCatalogFetchPolicy.home.timeout,
+                retryFailedOnce: HomeCatalogFetchPolicy.home.retryFailedOnce
+            ),
+            cache: .shared
+        )
     }
 
     /// Cache isolé (tests). L’init public reste sur le cache partagé.
@@ -126,9 +137,28 @@ public struct LiveCatalogService: CatalogService, Sendable {
         homeConcurrency: Int,
         cache: CatalogPageCache
     ) {
+        self.init(
+            session: session,
+            timeout: timeout,
+            homePolicy: HomeCatalogFetchPolicy(
+                globalConcurrency: homeConcurrency,
+                perHostConcurrency: HomeCatalogFetchPolicy.home.perHostConcurrency,
+                timeout: min(timeout, HomeCatalogFetchPolicy.home.timeout),
+                retryFailedOnce: true
+            ),
+            cache: cache
+        )
+    }
+
+    init(
+        session: URLSession,
+        timeout: TimeInterval,
+        homePolicy: HomeCatalogFetchPolicy,
+        cache: CatalogPageCache
+    ) {
         self.session = session
         self.timeout = timeout
-        self.homeConcurrency = max(1, homeConcurrency)
+        self.homePolicy = homePolicy
         self.cache = cache
     }
 
@@ -138,13 +168,13 @@ public struct LiveCatalogService: CatalogService, Sendable {
 
     public func homeRows(addons: [InstalledAddon]) async -> [CatalogRow] {
         var latest: [Int: CatalogRow] = [:]
-        for await item in homeRowsStream(addons: addons) {
+        for await item in homeRowsStream(addons: addons) where item.hasItems {
             latest[item.order] = item.row
         }
         return latest.keys.sorted().compactMap { latest[$0] }
     }
 
-    public func homeRowsStream(addons: [InstalledAddon]) -> AsyncStream<(order: Int, row: CatalogRow)> {
+    public func homeRowsStream(addons: [InstalledAddon]) -> AsyncStream<HomeCatalogEmission> {
         AsyncStream { continuation in
             let task = Task {
                 defer { continuation.finish() }
@@ -163,48 +193,37 @@ public struct LiveCatalogService: CatalogService, Sendable {
                     }
                 }
 
-                let limit = self.homeConcurrency
+                // Toutes les tâches démarrent : le cache yield sans gate ; seul le réseau
+                // prend un permis (global + par hôte). Plus de file FIFO qui bloque les
+                // catalogues rapides derrière des addons lents/morts.
+                let gate = HomeCatalogNetworkGate(policy: self.homePolicy)
                 await withTaskGroup(of: Void.self) { group in
-                    var next = 0
-                    var running = 0
-                    func start(_ job: Job) {
+                    for job in jobs {
                         group.addTask {
                             await self.yieldHomeRow(
                                 order: job.order,
                                 addon: job.addon,
                                 catalog: job.catalog,
+                                gate: gate,
                                 continuation: continuation
                             )
                         }
                     }
-                    while running < limit, next < jobs.count {
-                        start(jobs[next])
-                        next += 1
-                        running += 1
-                    }
-                    while running > 0 {
-                        guard (await group.next()) != nil else { break }
-                        running -= 1
-                        if Task.isCancelled { continue }
-                        if next < jobs.count {
-                            start(jobs[next])
-                            next += 1
-                            running += 1
-                        }
-                    }
+                    await group.waitForAll()
                 }
             }
             continuation.onTermination = { _ in task.cancel() }
         }
     }
 
-    /// Accueil seulement : périmé → émission immédiate, puis rafraîchissement.
+    /// Accueil seulement : périmé → émission immédiate, puis rafraîchissement sous gate.
     /// `catalogPage` / la recherche passent par `fetch`, qui attend encore le réseau.
     private func yieldHomeRow(
         order: Int,
         addon: InstalledAddon,
         catalog: AddonCatalog,
-        continuation: AsyncStream<(order: Int, row: CatalogRow)>.Continuation
+        gate: HomeCatalogNetworkGate,
+        continuation: AsyncStream<HomeCatalogEmission>.Continuation
     ) async {
         guard !Task.isCancelled else { return }
         guard let url = AddonURLBuilder.catalog(
@@ -213,32 +232,106 @@ public struct LiveCatalogService: CatalogService, Sendable {
             catalogID: catalog.id,
             search: nil,
             skip: nil
-        ) else { return }
+        ) else {
+            emit(
+                order: order,
+                addon: addon,
+                catalog: catalog,
+                metas: [],
+                source: .unavailable,
+                continuation: continuation
+            )
+            return
+        }
 
+        let host = addon.baseURL
         switch cache.get(url) {
         case .fresh(let metas):
-            yield(order: order, addon: addon, catalog: catalog, metas: metas, continuation: continuation)
+            emit(
+                order: order,
+                addon: addon,
+                catalog: catalog,
+                metas: metas,
+                source: metas.isEmpty ? .unavailable : .cacheFresh,
+                continuation: continuation
+            )
         case .stale(let metas):
-            yield(order: order, addon: addon, catalog: catalog, metas: metas, continuation: continuation)
-            guard !Task.isCancelled else { return }
-            guard let refreshed = await refreshNetwork(url: url) else { return }
-            guard !Task.isCancelled, refreshed != metas else { return }
-            yield(order: order, addon: addon, catalog: catalog, metas: refreshed, continuation: continuation)
+            emit(
+                order: order,
+                addon: addon,
+                catalog: catalog,
+                metas: metas,
+                source: metas.isEmpty ? .unavailable : .cacheStale,
+                continuation: continuation
+            )
+            guard !Task.isCancelled, !metas.isEmpty else { return }
+            // Outer nil = annulé en file ; inner nil = échec HTTP (garde le stale déjà émis).
+            let permit = await gate.withPermit(host: host) {
+                await self.refreshNetwork(url: url, timeout: self.homePolicy.timeout)
+            }
+            guard let permit, let body = permit, body != metas, !body.isEmpty else { return }
+            emit(
+                order: order,
+                addon: addon,
+                catalog: catalog,
+                metas: body,
+                source: .network,
+                continuation: continuation
+            )
         case nil:
-            guard let metas = await refreshNetwork(url: url) else { return }
-            guard !Task.isCancelled else { return }
-            yield(order: order, addon: addon, catalog: catalog, metas: metas, continuation: continuation)
+            let first = await gate.withPermit(host: host) {
+                await self.refreshNetwork(url: url, timeout: self.homePolicy.timeout)
+            }
+            guard !Task.isCancelled, let first else { return }
+            if let metas = first {
+                emit(
+                    order: order,
+                    addon: addon,
+                    catalog: catalog,
+                    metas: metas,
+                    source: metas.isEmpty ? .unavailable : .network,
+                    continuation: continuation
+                )
+                return
+            }
+            // Échec réseau : reprise une fois en arrière-plan (ne retient plus la file).
+            if homePolicy.retryFailedOnce {
+                let retry = await gate.withPermit(host: host) {
+                    await self.refreshNetwork(url: url, timeout: self.homePolicy.timeout)
+                }
+                guard !Task.isCancelled, let retry else { return }
+                if let metas = retry {
+                    emit(
+                        order: order,
+                        addon: addon,
+                        catalog: catalog,
+                        metas: metas,
+                        source: metas.isEmpty ? .unavailable : .network,
+                        continuation: continuation
+                    )
+                    return
+                }
+            }
+            emit(
+                order: order,
+                addon: addon,
+                catalog: catalog,
+                metas: [],
+                source: .unavailable,
+                continuation: continuation
+            )
         }
     }
 
-    private func yield(
+    private func emit(
         order: Int,
         addon: InstalledAddon,
         catalog: AddonCatalog,
         metas: [StremioMeta],
-        continuation: AsyncStream<(order: Int, row: CatalogRow)>.Continuation
+        source: HomeCatalogSource,
+        continuation: AsyncStream<HomeCatalogEmission>.Continuation
     ) {
-        guard !Task.isCancelled, !metas.isEmpty else { return }
+        guard !Task.isCancelled else { return }
         let row = CatalogRow(
             id: "\(addon.id):\(catalog.catalogKey)",
             title: catalog.name ?? catalog.id,
@@ -248,7 +341,7 @@ public struct LiveCatalogService: CatalogService, Sendable {
             catalogID: catalog.id,
             metas: metas
         )
-        continuation.yield((order, row))
+        continuation.yield(HomeCatalogEmission(order: order, row: row, source: source))
     }
 
     public func catalogPage(
@@ -329,9 +422,9 @@ public struct LiveCatalogService: CatalogService, Sendable {
     }
 
     /// `nil` = échec réseau / HTTP ; tableau vide = catalogue valide sans meta.
-    private func refreshNetwork(url: URL) async -> [StremioMeta]? {
+    private func refreshNetwork(url: URL, timeout: TimeInterval? = nil) async -> [StremioMeta]? {
         var request = URLRequest(url: url)
-        request.timeoutInterval = timeout
+        request.timeoutInterval = timeout ?? self.timeout
         do {
             let (data, response) = try await session.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0

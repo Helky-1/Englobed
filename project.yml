@@ -68,7 +68,9 @@ targets:
         UIUserInterfaceStyle: Dark
         UIBackgroundModes:
           - audio
-        # IPTV + addons = hôtes http choisis par l’utilisateur → exception domains impossibles.
+        # ATS — build sideload uniquement (IPA hors App Store).
+        # NSAllowsArbitraryLoads: true est voulu : IPTV + addons = hôtes http libres
+        # choisis par l’utilisateur → exception domains impossibles.
         # Ne PAS ajouter NSAllowsLocalNetworking (ni ForMedia seul) à côté : sur tvOS,
         # Apple ignore alors NSAllowsArbitraryLoads et ne laisse que le HTTP local → erreur ATS
         # « requires the use of a secure connection » sur les portails Xtream/M3U distants.

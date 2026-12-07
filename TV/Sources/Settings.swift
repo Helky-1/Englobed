@@ -5,8 +5,8 @@ import TwitchKit
 struct SettingsView: View {
     @EnvironmentObject var session: Session
     @EnvironmentObject var services: StremioServicesHost
-    @EnvironmentObject var prefs: Preferences
-    @EnvironmentObject var home: HomeStore
+    @Environment(Preferences.self) var prefs
+    @Environment(HomeStore.self) var home
     // Non-`private` : lus/écrits depuis `SettingsView+*.swift` (autre fichier → `private` impossible).
     @State var chooser: Chooser?
     /// A newer release than this copy, which a sideloaded copy doesn't update to by itself.
@@ -204,17 +204,19 @@ struct SettingsView: View {
                 Button { page = item } label: {
                     HStack(spacing: Theme.px(12)) {
                         Image(systemName: item.icon)
-                            .font(.system(size: Theme.px(18)))
+                            .font(Theme.symbol(18))
                             .frame(width: Theme.px(24))
+                            .accessibilityHidden(true)
                         Text(item.name).font(Theme.font(Theme.base, .medium)).lineLimit(1)
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, Theme.px(12))
-                    .frame(height: Theme.px(44))
+                    .frame(height: Theme.px(48))
                 }
                 .buttonStyle(SettingsTabStyle(selected: item == page))
                 .focused($tab, equals: item)
                 .prefersDefaultFocus(item == page, in: settingsScope)
+                .accessibilityLabel(Text(item.name))
             }
         }
         .padding(Theme.px(8))
@@ -225,7 +227,7 @@ struct SettingsView: View {
     private func header(_ page: SettingsPage) -> some View {
         HStack(spacing: Theme.px(12)) {
             Image(systemName: page.icon)
-                .font(.system(size: Theme.px(24)))
+                .font(Theme.symbol(24))
                 .foregroundStyle(Theme.ring)
                 .frame(width: Theme.px(28), height: Theme.px(28))
                 .padding(Theme.px(10))
@@ -255,8 +257,9 @@ struct SettingsView: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 Group(subviews: content()) { subviews in
-                    // Id = identité Subview (pas l’index) ; une seule vue racine par élément (séparateur inclus).
-                    ForEach(Array(subviews.enumerated()), id: \.element.id) { index, subview in
+                    // Index hors `enumerated()` — id = identité Subview.
+                    ForEach(Array(subviews.indices), id: \.self) { index in
+                        let subview = subviews[index]
                         SettingsSectionRow(
                             showSeparator: index > 0 && !subview.containerValues.settingsNote,
                             subview: subview
@@ -275,8 +278,12 @@ struct SettingsView: View {
             HStack(spacing: Theme.px(16)) {
                 Text(title).font(Theme.font(Theme.base, .medium))
                 Spacer(minLength: Theme.px(16))
-                Text(value).font(Theme.font(Theme.base)).foregroundStyle(Theme.gray400).lineLimit(1)
-                Image(systemName: "chevron.right").font(.system(size: Theme.px(12), weight: .semibold)).foregroundStyle(Theme.gray400)
+                Text(value).font(Theme.font(Theme.base)).foregroundStyle(Theme.gray400)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                Image(systemName: "chevron.right")
+                    .font(Theme.symbol(12, weight: .semibold))
+                    .foregroundStyle(Theme.gray400)
             }
             .padding(.horizontal, Theme.px(12))
             .frame(minHeight: Theme.px(52))

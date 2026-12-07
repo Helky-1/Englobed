@@ -56,7 +56,7 @@ enum Place: String, CaseIterable, Identifiable {
 /// side that open out with names, over a shade, while the rail has focus.
 struct MainView: View {
     @EnvironmentObject private var session: Session
-    @EnvironmentObject private var prefs: Preferences
+    @Environment(Preferences.self) private var prefs
     /// Opens on the restored / start page (jamais de secrets — ids d’onglet seulement).
     @State private var place: Place = MainView.initialPlace()
     /// Places already opened once: kept alive so returning does not remount (no full Home reload).
@@ -77,6 +77,8 @@ struct MainView: View {
     /// A first Back on Home, which a second within a couple of seconds follows to leave.
     @State private var exitArmed = false
     @State private var exitHint: Task<Void, Never>?
+    @State private var focusResetTask: Task<Void, Never>?
+    @State private var leaveRailTask: Task<Void, Never>?
     /// Anti double-appui changement d’onglet / ouverture player.
     @State private var lastPlaceChangeAt: TimeInterval?
     @State private var lastPlayOpenAt: TimeInterval?
@@ -85,27 +87,39 @@ struct MainView: View {
     private var open: Bool { railFocus != nil }
 
     private static func initialPlace() -> Place {
-        let defaults = UserDefaults.standard
         let snap = ShellStateRestore.load(
-            string: { defaults.string(forKey: $0) },
-            stringArray: { defaults.stringArray(forKey: $0) },
-            dictionary: { defaults.dictionary(forKey: $0) as? [String: String] }
+            string: { key in
+                if let pref = PrefKey(rawValue: key) { return Preferences.string(pref) }
+                return UserDefaults.standard.string(forKey: key)
+            },
+            stringArray: { key in
+                if let pref = PrefKey(rawValue: key) { return Preferences.stringArray(pref) }
+                return UserDefaults.standard.stringArray(forKey: key)
+            },
+            dictionary: { key in
+                if let pref = PrefKey(rawValue: key) { return Preferences.stringDictionary(pref) }
+                return UserDefaults.standard.dictionary(forKey: key) as? [String: String]
+            }
         )
         return Place(rawValue: snap.place) ?? .home
     }
 
     private func persistShellState() {
-        let defaults = UserDefaults.standard
-        let rails = (defaults.dictionary(forKey: ShellStateRestore.railFocusKey) as? [String: String]) ?? [:]
         ShellStateRestore.save(
             ShellStateSnapshot(
                 place: place.rawValue,
-                iptvCategory: defaults.string(forKey: ShellStateRestore.iptvCategoryKey),
-                lastChannelId: defaults.string(forKey: ShellStateRestore.lastChannelKey),
-                railFocusByRow: rails
+                iptvCategory: Preferences.string(.liveGroup),
+                lastChannelId: Preferences.string(.liveLastChannel),
+                railFocusByRow: Preferences.stringDictionary(.shellRailFocus)
             ),
-            setString: { defaults.set($0, forKey: $1) },
-            setDictionary: { defaults.set($0, forKey: $1) }
+            setString: { value, key in
+                if let pref = PrefKey(rawValue: key) { Preferences.set(value, for: pref); return }
+                UserDefaults.standard.set(value, forKey: key)
+            },
+            setDictionary: { value, key in
+                if let pref = PrefKey(rawValue: key) { Preferences.set(value, for: pref); return }
+                UserDefaults.standard.set(value, forKey: key)
+            }
         )
     }
 
@@ -194,10 +208,7 @@ struct MainView: View {
                     NotificationCenter.default.post(name: .twitchBrowseBecameVisible, object: nil)
                 }
                 // Reposer le focus page après changement d’onglet (évite écran sans focus).
-                Task {
-                    try? await Task.sleep(for: .milliseconds(80))
-                    resetFocus(in: shellScope)
-                }
+                scheduleFocusReset(after: 80)
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background || phase == .inactive {
@@ -208,10 +219,7 @@ struct MainView: View {
                 if place == .twitch {
                     NotificationCenter.default.post(name: .twitchBrowseBecameVisible, object: nil)
                 }
-                Task {
-                    try? await Task.sleep(for: .milliseconds(120))
-                    resetFocus(in: shellScope)
-                }
+                scheduleFocusReset(after: 120)
             }
 
             if top {
@@ -413,15 +421,27 @@ struct MainView: View {
     /// Focus is re-picked within the whole screen, where the page is the preferred default; a scope
     /// holding only the page wouldn't take focus from the rail. The rail is off meanwhile, so it
     /// can't be picked again, and a second try covers a page still appearing.
+    private func scheduleFocusReset(after milliseconds: UInt64) {
+        focusResetTask?.cancel()
+        focusResetTask = Task {
+            try? await Task.sleep(for: .milliseconds(milliseconds))
+            guard !Task.isCancelled else { return }
+            resetFocus(in: shellScope)
+        }
+    }
+
     private func leaveRail() {
         railLocked = true
-        Task {
+        leaveRailTask?.cancel()
+        leaveRailTask = Task {
             for wait in [100, 350] {
                 try? await Task.sleep(for: .milliseconds(wait))
+                guard !Task.isCancelled else { return }
                 guard railFocus != nil else { break }
                 resetFocus(in: shellScope)
             }
             try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
             railLocked = false
         }
     }
@@ -551,6 +571,7 @@ struct MainView: View {
         .buttonStyle(RailButtonStyle())
         .focused($railFocus, equals: item)
         .prefersDefaultFocus(current, in: railScope)
+        .accessibilityLabel(Text(item.name))
     }
 
     private var avatarURL: URL? { nil }
@@ -589,7 +610,7 @@ private struct RailEntry: View {
                     .clipShape(Circle())
                 } else {
                     Image(systemName: item.icon)
-                        .font(.system(size: Theme.px(20), weight: current ? .semibold : .regular))
+                        .font(Theme.symbol(20, weight: current ? .semibold : .regular))
                 }
             }
             .frame(width: Theme.px(24))
@@ -647,14 +668,14 @@ private struct TopTab: View {
                 .frame(width: Theme.px(22), height: Theme.px(22))
                 .clipShape(Circle())
             } else {
-                Image(systemName: item.icon).font(.system(size: Theme.px(14), weight: current ? .semibold : .regular))
+                Image(systemName: item.icon).font(Theme.symbol(14, weight: current ? .semibold : .regular))
                 if item != .settings && named {
-                    Text(item.name).font(Theme.font(Theme.sm, .medium)).lineLimit(1).fixedSize()
+                    Text(item.name).font(Theme.font(Theme.sm, .medium)).lineLimit(1).minimumScaleFactor(0.85)
                 }
             }
         }
         .padding(.horizontal, item == .account || item == .settings || !named ? Theme.px(10) : Theme.px(12))
-        .frame(height: Theme.px(36))
+        .frame(height: Theme.px(40))
         .foregroundStyle(current || focused ? Color.white : Theme.gray400)
         .background(Capsule().fill(Color.white.opacity(current ? 0.14 : 0)))
         .overlay {

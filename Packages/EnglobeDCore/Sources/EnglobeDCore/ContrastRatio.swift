@@ -14,8 +14,10 @@ public enum ContrastRatio: Sendable {
         return (lighter + 0.05) / (darker + 0.05)
     }
 
-    /// Seuil AA texte normal.
+    /// Seuil AA texte normal (< ~18 pt / corps).
     public static let aaNormal: Double = 4.5
+    /// Seuil AA grand texte / éléments graphiques non textuels.
+    public static let aaLarge: Double = 3.0
 
     private static func relativeLuminance(_ r: Double, _ g: Double, _ b: Double) -> Double {
         func channel(_ c: Double) -> Double {

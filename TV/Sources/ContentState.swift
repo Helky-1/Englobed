@@ -23,7 +23,8 @@ final class NetworkReachability: ObservableObject {
 }
 
 /// Vue réutilisable pour les 4 états d’écran de données (+ squelettes).
-struct ContentStateView<Content: View>: View {
+/// `Skeleton` custom (Accueil) ou `EmptyView` → grille générique — plus d’`AnyView`.
+struct ContentStateView<Content: View, Skeleton: View>: View {
     let phase: ContentPhase
     var errorMessage: String? = nil
     var emptyMessage: String = L("Nothing here yet.")
@@ -32,8 +33,8 @@ struct ContentStateView<Content: View>: View {
     var onRetry: (() -> Void)? = nil
     var skeletonCount: Int = 6
     var skeletonStyle: ContentSkeletonStyle = .poster
-    /// Squelette dédié (Accueil). `nil` garde la grille générique.
-    var loadingSkeleton: AnyView? = nil
+    private let usesCustomSkeleton: Bool
+    @ViewBuilder private var loadingSkeleton: () -> Skeleton
     @ViewBuilder var content: () -> Content
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -41,6 +42,55 @@ struct ContentStateView<Content: View>: View {
     @FocusState private var retryFocused: Bool
     /// Squelette différé : pas de flash si le contenu arrive vite (cache chaud).
     @State private var skeletonVisible = false
+
+    init(
+        phase: ContentPhase,
+        errorMessage: String? = nil,
+        emptyMessage: String = L("Nothing here yet."),
+        offlineMessage: String = L("You're offline. Check the network and try again."),
+        retryTitle: String = L("Try again"),
+        onRetry: (() -> Void)? = nil,
+        skeletonCount: Int = 6,
+        skeletonStyle: ContentSkeletonStyle = .poster,
+        @ViewBuilder content: @escaping () -> Content
+    ) where Skeleton == EmptyView {
+        self.phase = phase
+        self.errorMessage = errorMessage
+        self.emptyMessage = emptyMessage
+        self.offlineMessage = offlineMessage
+        self.retryTitle = retryTitle
+        self.onRetry = onRetry
+        self.skeletonCount = skeletonCount
+        self.skeletonStyle = skeletonStyle
+        self.usesCustomSkeleton = false
+        self.loadingSkeleton = { EmptyView() }
+        self.content = content
+    }
+
+    init(
+        phase: ContentPhase,
+        errorMessage: String? = nil,
+        emptyMessage: String = L("Nothing here yet."),
+        offlineMessage: String = L("You're offline. Check the network and try again."),
+        retryTitle: String = L("Try again"),
+        onRetry: (() -> Void)? = nil,
+        skeletonCount: Int = 6,
+        skeletonStyle: ContentSkeletonStyle = .poster,
+        @ViewBuilder loadingSkeleton: @escaping () -> Skeleton,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.phase = phase
+        self.errorMessage = errorMessage
+        self.emptyMessage = emptyMessage
+        self.offlineMessage = offlineMessage
+        self.retryTitle = retryTitle
+        self.onRetry = onRetry
+        self.skeletonCount = skeletonCount
+        self.skeletonStyle = skeletonStyle
+        self.usesCustomSkeleton = true
+        self.loadingSkeleton = loadingSkeleton
+        self.content = content
+    }
 
     var body: some View {
         ZStack {
@@ -51,8 +101,8 @@ struct ContentStateView<Content: View>: View {
             case .loading:
                 if skeletonVisible {
                     Group {
-                        if let loadingSkeleton {
-                            loadingSkeleton
+                        if usesCustomSkeleton {
+                            loadingSkeleton()
                         } else {
                             ContentSkeletonGrid(count: skeletonCount, style: skeletonStyle)
                         }
@@ -203,7 +253,7 @@ struct Shimmer: ViewModifier {
             .clipShape(RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous))
             .onAppear {
                 guard !reduceMotion else { return }
-                withAnimation(.linear(duration: 1.35).repeatForever(autoreverses: false)) {
+                withAnimation(Motion.linear(1.35).repeatForever(autoreverses: false)) {
                     slide = true
                 }
             }

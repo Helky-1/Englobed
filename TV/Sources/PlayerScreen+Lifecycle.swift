@@ -1,0 +1,353 @@
+import AetherEngineFeatures
+import EnglobeDCore
+import IPTVKit
+import StremioKit
+import SwiftUI
+import TwitchKit
+// MARK: - Lifecycle / zap
+
+extension PlayerScreen {
+    func start(_ request: PlayRequest) async {
+        // A title in Picture in Picture gives way to this one.
+        TVPictureInPicture.shared.stop()
+        startupFailure = nil
+        model?.stop()
+        model = nil
+        let engine: AetherEngine
+        do {
+            engine = try SharedEngine.resolve()
+        } catch {
+            AppLog.warn("player", "engine start failed: \(error)")
+            startupFailure = L("The player couldn't start.")
+            if request.item.isChannel { dismissZapBanner(animated: false) }
+            return
+        }
+        if Task.isCancelled { return }
+        let plan = LiveStartupPlan.make(
+            isChannel: request.item.isChannel,
+            isTrailer: request.isTrailer,
+            hasStremioAuth: session.authKey != nil,
+            animeUpscaling: prefs.animeUpscaling
+        )
+        if plan.loadShowPicks {
+            await ShowPicks.shared.load()
+        }
+        let base = prefs.trackRules(audioLanguages: request.audioLanguages)
+        let tracks = request.isTrailer || request.item.isChannel
+            ? base
+            : ShowPicks.shared.rules(base, for: request.item, rememberAudio: prefs.rememberAudio, rememberSubtitles: prefs.rememberSubtitles)
+        let player = PlayerModel(
+            request: request,
+            engine: engine,
+            tracks: tracks,
+            baseTracks: base,
+            remember: (prefs.rememberAudio, prefs.rememberSubtitles),
+            audioShaping: prefs.audioShaping,
+            audioDelay: Double(prefs.audioDelayMs) / 1000,
+            liveDisplay: (prefs.liveMatchFrameRate, prefs.liveMatchDynamicRange),
+            look: prefs.subtitleLook,
+            speakers: prefs.speakers,
+            animeUpscaling: prefs.animeUpscaling,
+            rules: prefs.playerRules,
+            nextPrompt: prefs.nextPrompt,
+            nextLead: prefs.nextLead,
+            startupPlan: plan,
+            iptvUserAgent: prefs.text("iptv.userAgent", "")
+        )
+        player.scrubPreviews = prefs.seekPreviews
+        if plan.loadEpisodeIDs {
+            let item = request.item
+            let library = session.services.library
+            let markUnaired = prefs.markUnaired
+            // Ids d’épisodes pour écrire `state.watched` (coches fiche série).
+            let episodeIDs = await StremioLibraryBridge.episodeIDs(for: item, session: session)
+            player.onProgress = { [weak player] position, duration, immediate in
+                player?.replaceProgressSync {
+                    let seriesKey = item.isEpisode
+                        ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
+                        : item.stremioID
+                    let known = library.item(id: seriesKey)
+                    let row = StremioLibraryBridge.item(
+                        from: item,
+                        positionSeconds: position,
+                        durationSeconds: duration,
+                        existing: known,
+                        episodeIDs: episodeIDs
+                    )
+                    await library.recordProgress(item: row, debounce: !immediate)
+                }
+            }
+            player.resolveNextEpisode = { [session] in
+                await stremioNextEpisode(after: item, session: session, markUnaired: markUnaired)
+            }
+        }
+        model = player
+        startupFailure = nil
+        zapAnchorId = request.item.isChannel ? request.item.id : nil
+        player.start()
+        // Sous-titres addons en arrière-plan après le démarrage (timeout 2,5 s / addon).
+        subtitleTask?.cancel()
+        if plan.loadStremioSubtitles {
+            subtitleTask = Task { await loadStremioSubtitles(into: player, for: request.item) }
+        } else {
+            subtitleTask = nil
+        }
+    }
+
+    func loadStremioSubtitles(into player: PlayerModel, for item: Item) async {
+        let type = item.isEpisode ? "series" : item.stremioType
+        let id = item.stremioID
+        let subs = await session.services.subtitles.subtitles(
+            type: type, id: id, addons: session.services.installed
+        )
+        player.addStremioSubtitles(subs)
+    }
+
+    /// Plays the next episode here, in the version that carries on from this one: the same binge
+    /// group, else the only or first one where allowed. Without one, its versions are listed.
+    func playOn(_ next: Item) async {
+        guard finding == nil, let current = model else { return }
+        await playOnStremio(next, from: current)
+    }
+
+    /// Même logique bingeGroup / fallback, avec les streams des addons Stremio.
+    func playOnStremio(_ next: Item, from current: PlayerModel) async {
+        finding = next
+        defer { finding = nil }
+        if session.services.installed.isEmpty {
+            await session.refreshAddons()
+        }
+        let type = next.isEpisode ? "series" : next.stremioType
+        let id = next.stremioID
+        let options = await session.services.streams.collect(
+            type: type, id: id, addons: session.services.installed
+        ).filter(\.isPlayableOnTV).sortedForTriage()
+        let sources = options.map { $0.asMediaSource() }
+        let group = current.request.source.extra?.bingeGroup
+        let carried = group.flatMap { group in sources.first { $0.extra?.bingeGroup == group } }
+            ?? (sources.count == 1 || prefs.nextFallbackFirst ? sources.first : nil)
+        guard let source = carried else {
+            listVersions(next)
+            finish()
+            return
+        }
+        LastVersions.set(next.id, source)
+        current.stop()
+        let startMs = next.userData?.played == true ? nil : next.resumeMs
+        let rest = Array(current.request.queue.drop { $0.id != next.id }.dropFirst())
+        await start(PlayRequest(item: next, source: source, playSessionId: nil, startMs: startMs, queue: rest))
+    }
+
+    func finish() {
+        subtitleTask?.cancel()
+        subtitleTask = nil
+        cancelZapWork()
+        if let model {
+            model.stop()
+        } else if request.item.isChannel || zapAnchorId != nil {
+            // Échec avant PlayerModel : le créneau anti-ban reste ouvert jusqu’ici.
+            IPTVStore.shared.endPlayback()
+        }
+        close()
+    }
+
+    /// Suivant / précédent sur la liste de travail bornée (catégorie / récents / fenêtre).
+    /// Debounce 400 ms : seules les presses pendant l’attente mettent à jour la cible ;
+    /// le flux courant n’est fermé qu’au commit (puis ouverture du suivant).
+    func changeChannel(_ step: Int) async {
+        // Recherche d’épisode : ne pas zap. Un commit chaîne en cours, lui, est remplaçable.
+        if let finding, pendingZapItem == nil, !finding.isChannel { return }
+        let fromId = pendingZapItem?.id ?? model?.request.item.id ?? zapAnchorId
+        guard let fromId else { return }
+        if pendingZapItem == nil, let model, !model.request.item.isChannel { return }
+        guard let next = IPTVStore.shared.zap(from: fromId, step: step) else { return }
+        ZapHistory.note(fromId)
+        queueChannelChange(to: next)
+    }
+
+    /// Dernière chaîne de `ZapHistory`, même debounce 400 ms que Haut/Bas (un seul créneau).
+    func zapPreviousChannel() {
+        if let finding, pendingZapItem == nil, !finding.isChannel { return }
+        let fromId = pendingZapItem?.id ?? model?.request.item.id ?? zapAnchorId
+        guard let fromId else { return }
+        if pendingZapItem == nil, let model, !model.request.item.isChannel { return }
+        guard let previousId = ZapHistory.previousId(excluding: fromId),
+              let channel = IPTVStore.shared.channel(id: previousId) else { return }
+        let next = channel.asItem(now: IPTVStore.shared.nowAndNext(for: previousId).now)
+        ZapHistory.note(fromId)
+        queueChannelChange(to: next)
+    }
+
+    /// Sélection explicite depuis le browser in-player (le browser se ferme côté chrome).
+    func selectChannel(_ id: String, categoryId: String) async {
+        Preferences.set(categoryId, for: .liveGroup)
+        IPTVStore.shared.invalidateZapWorkspace()
+        if let finding, pendingZapItem == nil, !finding.isChannel { return }
+        let fromId = pendingZapItem?.id ?? model?.request.item.id ?? zapAnchorId
+        if fromId == id { return }
+        guard let channel = IPTVStore.shared.channel(id: id) else { return }
+        let pair = IPTVStore.shared.nowAndNext(for: id)
+        let next = channel.asItem(now: pair.now)
+        if let fromId { ZapHistory.note(fromId) }
+        queueChannelChange(to: next)
+    }
+
+    func queueChannelChange(to next: Item) {
+        pendingZapItem = next
+        pendingZapRequest = nil
+        zapAnchorId = next.id
+        finding = next
+        startupFailure = nil
+        presentZapBanner(for: next)
+        IPTVStore.shared.markZapStart()
+        IPTVStore.shared.logZap("press")
+        let pressed = zapTurn.press()
+        if pressed.endPlayback {
+            // Commit précédent avait déjà pris le créneau : le libérer avant le suivant.
+            IPTVStore.shared.endPlayback()
+        }
+        zapTurn = pressed.next
+        let token = zapTurn.token
+        cancelZapWork()
+        // Prefetch URL sans créneau pendant le debounce (barrière intacte sur le flux courant).
+        zapPrefetchTask = Task {
+            let resolved = await IPTVStore.shared.resolvePlayRequest(for: next)
+            guard !Task.isCancelled, zapTurn.isCurrent(token) else { return }
+            if let resolved, resolved.item.id == next.id {
+                pendingZapRequest = resolved
+            }
+        }
+        zapDebounceTask = Task {
+            let delayMs = UInt64(IPTVZapDebounce.delay * 1000)
+            try? await Task.sleep(for: .milliseconds(delayMs))
+            guard !Task.isCancelled, zapTurn.isCurrent(token) else { return }
+            // Laisse une chance au prefetch encore en cours (souvent déjà fini).
+            if pendingZapRequest == nil, let prefetch = zapPrefetchTask {
+                await prefetch.value
+            }
+            guard !Task.isCancelled, zapTurn.isCurrent(token) else { return }
+            let target = pendingZapItem
+            let prefetched = pendingZapRequest
+            pendingZapItem = nil
+            pendingZapRequest = nil
+            await commitChannelChange(to: target, prefetched: prefetched, token: token)
+        }
+    }
+
+    func cancelZapWork() {
+        zapDebounceTask?.cancel()
+        zapDebounceTask = nil
+        zapPrefetchTask?.cancel()
+        zapPrefetchTask = nil
+        zapEPGTask?.cancel()
+        zapEPGTask = nil
+    }
+
+    /// Ferme le flux courant **avant** d’ouvrir le suivant (grâce barrière + un seul flux).
+    func commitChannelChange(to next: Item?, prefetched: PlayRequest? = nil, token: UInt64) async {
+        guard zapTurn.isCurrent(token) else { return }
+        guard let next else {
+            finding = nil
+            dismissZapBanner(animated: false)
+            return
+        }
+        finding = next
+        defer {
+            if zapTurn.isCurrent(token) { finding = nil }
+        }
+        startupFailure = nil
+        // EPG ponctuel pour l’overlay (now/next) — sous-ensemble voisin, pas le guide mondial.
+        zapEPGTask?.cancel()
+        zapEPGTask = Task {
+            await IPTVStore.shared.prefetchEPG(for: [next.id], limit: 2)
+        }
+        let reuse = prefetched?.item.id == next.id ? prefetched : nil
+        // Zap doux : même PlayerModel / VideoSurface / bag ; HDMI non remis à nil.
+        if let live = model, live.canSwitchLiveChannel {
+            live.prepareLiveChannelSwitch()
+            guard zapTurn.isCurrent(token) else { return }
+            guard let request = await IPTVStore.shared.makePlayRequest(for: next, prefetched: reuse) else {
+                dismissZapBanner(animated: false)
+                if zapTurn.isCurrent(token) {
+                    live.markChannelSwitchFailed(
+                        IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
+                    )
+                }
+                return
+            }
+            guard noteZapSlot(token) else { return }
+            live.switchLiveChannel(to: request)
+            finishZapCommit(token)
+            return
+        }
+        // Repli : première lecture / modèle hors service → stop + nouveau modèle.
+        model?.stop()
+        model = nil
+        guard zapTurn.isCurrent(token) else { return }
+        guard let request = await IPTVStore.shared.makePlayRequest(for: next, prefetched: reuse) else {
+            dismissZapBanner(animated: false)
+            if zapTurn.isCurrent(token) {
+                startupFailure = IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
+            }
+            return
+        }
+        guard noteZapSlot(token) else { return }
+        await start(request)
+        guard zapTurn.isCurrent(token), !Task.isCancelled else {
+            model?.stop()
+            IPTVStore.shared.endPlayback()
+            return
+        }
+        finishZapCommit(token)
+    }
+
+    /// `beginPlayback` a réussi : une pression plus récente doit libérer ce créneau.
+    func noteZapSlot(_ token: UInt64) -> Bool {
+        guard zapTurn.isCurrent(token), !Task.isCancelled else {
+            IPTVStore.shared.endPlayback()
+            return false
+        }
+        if let marked = zapTurn.markSlotOpened(token: token) {
+            zapTurn = marked
+        }
+        guard zapTurn.isCurrent(token) else {
+            IPTVStore.shared.endPlayback()
+            return false
+        }
+        return true
+    }
+
+    func finishZapCommit(_ token: UInt64) {
+        guard let steady = zapTurn.finishCommit(token: token) else { return }
+        zapTurn = steady
+    }
+
+    /// Visible tout de suite (pas d’animation d’entrée) : le contenu est là avant 100 ms.
+    func presentZapBanner(for item: Item) {
+        guard item.isChannel else { return }
+        zapBannerPress &+= 1
+        zapBannerChannelId = item.id
+        zapBannerItemNumber = item.channelNumber
+        ZapPhaseModel.shared.set(.idle)
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            zapBannerShown = true
+        }
+    }
+
+    func dismissZapBanner(animated: Bool) {
+        guard zapBannerShown else { return }
+        if animated {
+            withAnimation(Motion.ease(Motion.base)) {
+                zapBannerShown = false
+            }
+        } else {
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                zapBannerShown = false
+            }
+        }
+    }
+}

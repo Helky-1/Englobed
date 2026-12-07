@@ -31,26 +31,30 @@ extension SettingsView {
                         )
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(Text(enabled ? L("On") : L("Off")))
+                .accessibilityHint(Text(addon.manifest.name))
                 Button {
                     services.moveAddon(id: addon.id, by: -1)
                 } label: {
                     Image(systemName: "chevron.up")
-                        .font(.system(size: Theme.px(14), weight: .semibold))
+                        .font(Theme.symbol(14, weight: .semibold))
                         .frame(width: Theme.px(36), height: Theme.px(36))
                 }
                 .buttonStyle(.plain)
                 .disabled(index == 0)
                 .opacity(index == 0 ? 0.35 : 1)
+                .accessibilityLabel(Text(L("Monter")))
                 Button {
                     services.moveAddon(id: addon.id, by: 1)
                 } label: {
                     Image(systemName: "chevron.down")
-                        .font(.system(size: Theme.px(14), weight: .semibold))
+                        .font(Theme.symbol(14, weight: .semibold))
                         .frame(width: Theme.px(36), height: Theme.px(36))
                 }
                 .buttonStyle(.plain)
                 .disabled(index >= total - 1)
                 .opacity(index >= total - 1 ? 0.35 : 1)
+                .accessibilityLabel(Text(L("Descendre")))
             }
             .padding(.horizontal, Theme.px(12))
             .frame(minHeight: Theme.px(56))

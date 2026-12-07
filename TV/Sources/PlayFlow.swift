@@ -18,34 +18,32 @@ struct VersionChoice: Identifiable {
 
 /// The version each title last played in, kept on this device, which resuming goes back to.
 enum LastVersions {
-    private static let key = "playback.lastVersions"
-    private static let releasesKey = "playback.lastReleases"
     private static let limit = 500
 
     static func get(_ itemId: String) -> String? {
-        (UserDefaults.standard.dictionary(forKey: key) as? [String: String])?[itemId]
+        Preferences.stringDictionary(.playbackLastVersions)[itemId]
     }
 
     static func set(_ itemId: String, _ source: MediaSource) {
-        store(key, itemId, source.ownId)
+        store(.playbackLastVersions, itemId, source.ownId)
         // Clé historique `playback.lastReleases` (inchangée) — fallback si l’id de version change.
-        if let release = source.extra?.release { store(releasesKey, itemId, release) }
+        if let release = source.extra?.release { store(.playbackLastReleases, itemId, release) }
     }
 
     /// The version last played: by its id, else the one with its release when the version id drifted.
     static func find(_ itemId: String, in sources: [MediaSource]) -> MediaSource? {
         if let id = get(itemId), let same = sources.first(where: { $0.ownId == id }) { return same }
-        guard let release = (UserDefaults.standard.dictionary(forKey: releasesKey) as? [String: String])?[itemId] else { return nil }
+        guard let release = Preferences.stringDictionary(.playbackLastReleases)[itemId] else { return nil }
         return sources.first { $0.extra?.release == release }
     }
 
-    private static func store(_ name: String, _ itemId: String, _ value: String) {
-        var all = (UserDefaults.standard.dictionary(forKey: name) as? [String: String]) ?? [:]
+    private static func store(_ key: PrefKey, _ itemId: String, _ value: String) {
+        var all = Preferences.stringDictionary(key)
         all[itemId] = value
         if all.count > limit, let evict = all.keys.first(where: { $0 != itemId }) {
             all.removeValue(forKey: evict)
         }
-        UserDefaults.standard.set(all, forKey: name)
+        Preferences.set(all, for: key)
     }
 }
 
@@ -54,7 +52,7 @@ enum LastVersions {
 /// and resuming goes back to the version that was playing; otherwise Play lists them.
 struct PlayFlow: ViewModifier {
     @EnvironmentObject private var session: Session
-    @EnvironmentObject private var prefs: Preferences
+    @Environment(Preferences.self) private var prefs
     @EnvironmentObject private var wash: ArtWash
     @Binding var choice: VersionChoice?
     var finished: () -> Void = {}
@@ -73,6 +71,8 @@ struct PlayFlow: ViewModifier {
     @State private var listAfterPlayer: VersionChoice?
     /// Erreur IPTV / démarrage lecture (pas de fatalError silencieux).
     @State private var playError: String?
+    @State private var playTask: Task<Void, Never>?
+    @State private var playGeneration: UInt64 = 0
 
     private func straight(_ choice: VersionChoice) -> Bool {
         switch choice.mode {
@@ -113,11 +113,10 @@ struct PlayFlow: ViewModifier {
                         .background(Capsule().fill(Color(white: 17 / 255).opacity(0.95)))
                         .padding(.bottom, Theme.px(40))
                         .transition(.opacity)
-                        .onAppear {
-                            Task {
-                                try? await Task.sleep(for: .seconds(4))
-                                playError = nil
-                            }
+                        .task(id: message) {
+                            try? await Task.sleep(for: .seconds(4))
+                            guard !Task.isCancelled else { return }
+                            playError = nil
                         }
                 }
             }
@@ -134,7 +133,10 @@ struct PlayFlow: ViewModifier {
                 }
                 guard straight(choice) else { return }
                 self.choice = nil
-                Task { await playStraight(choice) }
+                playGeneration &+= 1
+                let token = playGeneration
+                playTask?.cancel()
+                playTask = Task { await playStraight(choice, token: token) }
             }
             .fullScreenCover(item: listed, onDismiss: {
                 if let request = pendingPlay {
@@ -151,7 +153,7 @@ struct PlayFlow: ViewModifier {
                     self.choice = nil
                 }
                 .environmentObject(session)
-                .environmentObject(prefs)
+                .environment(prefs)
                 .environmentObject(wash)
                 // The page stays in sight, dimmed, behind the panel.
                 .presentationBackground(.clear)
@@ -171,7 +173,7 @@ struct PlayFlow: ViewModifier {
                     listAfterPlayer = VersionChoice(item: item, startMs: item.userData?.played == true ? nil : item.resumeMs, mode: .list)
                 })
                 .environmentObject(session)
-                .environmentObject(prefs)
+                .environment(prefs)
             }
             .onChange(of: playing?.id) { _, id in
                 // Pas d’animation de fond sous le player plein écran.
@@ -197,14 +199,17 @@ struct PlayFlow: ViewModifier {
     }
 
     /// The version that was playing, else the first when auto-play / Play straight; else the list.
-    private func playStraight(_ choice: VersionChoice) async {
+    private func playStraight(_ choice: VersionChoice, token: UInt64) async {
         finding = choice.item
-        defer { finding = nil }
+        defer {
+            if playGeneration == token { finding = nil }
+        }
 
         if choice.item.isTwitchStream {
             if let request = await TwitchItemBridge.makePlayRequest(for: choice.item) {
+                guard playGeneration == token, !Task.isCancelled else { return }
                 present(request)
-            } else {
+            } else if playGeneration == token {
                 playError = TwitchItemBridge.lastPlayError ?? L("Ce live Twitch n’a pas pu démarrer.")
             }
             return
@@ -212,8 +217,12 @@ struct PlayFlow: ViewModifier {
 
         if choice.item.isChannel {
             if let request = await IPTVStore.shared.makePlayRequest(for: choice.item) {
+                guard playGeneration == token, !Task.isCancelled else {
+                    IPTVStore.shared.endPlayback()
+                    return
+                }
                 present(request)
-            } else {
+            } else if playGeneration == token {
                 playError = IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
             }
             return
@@ -228,6 +237,7 @@ struct PlayFlow: ViewModifier {
         let options = await session.services.streams.collect(
             type: type, id: id, addons: session.services.installed
         ).filter(\.isPlayableOnTV).sortedForTriage()
+        guard playGeneration == token, !Task.isCancelled else { return }
         let sources = options.map { $0.asMediaSource() }
         // Reprendre la dernière version si elle est encore là ; sinon première si auto-play / Play straight.
         let last = (choice.startMs ?? 0) > 0 ? LastVersions.find(choice.item.id, in: sources) : nil

@@ -85,6 +85,7 @@ struct ActivityView: View {
     @State private var loaded = false
     @State private var loading = false
     @State private var choice: VersionChoice?
+    @State private var moreTask: Task<Void, Never>?
 
     /// Days in order; within a day, one card a show, its latest episode.
     private var days: [ActivityDayGroup] {
@@ -134,7 +135,11 @@ struct ActivityView: View {
                             }
                         }
                     }
-                    .onAppear { if group.id == days.last?.id { Task { await more() } } }
+                    .onAppear {
+                        guard group.id == days.last?.id else { return }
+                        moreTask?.cancel()
+                        moreTask = Task { await more() }
+                    }
                 }
                 if loading && loaded { ProgressView().frame(maxWidth: .infinity) }
             }
@@ -166,6 +171,7 @@ struct ActivityView: View {
                     > ($1.state.lastWatched?.date ?? $1._mtime.date)
             }
         let listed = await StremioLibraryBridge.enrichBoard(rows, session: session)
+        guard !Task.isCancelled else { return }
         let byId = Dictionary(rows.map { ($0._id, $0) }, uniquingKeysWith: { first, _ in first })
         entries = listed.compactMap { item in
             guard let lib = byId[item.id] else { return nil }

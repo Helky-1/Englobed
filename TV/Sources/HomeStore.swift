@@ -1,3 +1,4 @@
+import Observation
 import SwiftUI
 
 /// Catalogue Accueil connu avant le réseau : même id et même titre que la rangée réelle.
@@ -5,29 +6,39 @@ struct HomeCatalogPlaceholder: Identifiable, Equatable {
     var id: String
     var title: String
     var wide: Bool
+    /// Échec / vide : slot gardé (focus stable) sans squelette infini.
+    var unavailable: Bool = false
 }
 
 /// Home snapshot kept at app scope so theme remounts / brief view teardown do not blank the screen.
+@Observable
 @MainActor
-final class HomeStore: ObservableObject {
-    @Published var resume: [Item] = []
-    @Published var nextUp: [Item] = []
-    @Published var upcoming: [Item] = []
-    @Published var channels: [Item] = []
-    @Published var airing: [String: Item] = [:]
-    @Published var libraries: [HomeRow] = []
+final class HomeStore {
+    var resume: [Item] = []
+    var nextUp: [Item] = []
+    var upcoming: [Item] = []
+    var channels: [Item] = []
+    var airing: [String: Item] = [:]
+    var libraries: [HomeRow] = []
     /// Catalogues Accueil attendus (manifestes déjà connus), dans l’ordre des vraies rangées.
     /// Vidé quand le flux se termine, pour ne pas laisser un squelette orphelin.
-    @Published var catalogPlaceholders: [HomeCatalogPlaceholder] = []
-    @Published var loading = true
-    @Published var error: String?
-    var catalogsLoadedAt: Date?
-    var loadGeneration = 0
-    /// Rangée IPTV de l’Accueil : une seule tâche, annulée à chaque `loadGeneration`.
-    var iptvHomeTask: Task<Void, Never>?
+    var catalogPlaceholders: [HomeCatalogPlaceholder] = []
+    var loading = true
+    var error: String?
 
+    /// Hors Observation : ne doit pas invalider les vues Accueil à chaque tick interne.
+    @ObservationIgnored var catalogsLoadedAt: Date?
+    @ObservationIgnored var loadGeneration = 0
+    /// Rangée IPTV de l’Accueil : une seule tâche, annulée à chaque `loadGeneration`.
+    @ObservationIgnored var iptvHomeTask: Task<Void, Never>?
+    /// Flux catalogues : annulé avec la génération (ne survit pas à un second `load`).
+    @ObservationIgnored var catalogsTask: Task<[(order: Int, row: HomeRow)], Never>?
+    /// Retour premier plan : une seule tâche, la précédente est annulée.
+    @ObservationIgnored var foregroundRefreshTask: Task<Void, Never>?
+
+    /// Placeholders comptent : permet `HomeRowsStack` progressif sans attendre library.pull.
     var hasContent: Bool {
-        !libraries.isEmpty || !resume.isEmpty || !nextUp.isEmpty
+        !libraries.isEmpty || !resume.isEmpty || !nextUp.isEmpty || !catalogPlaceholders.isEmpty
     }
 
     func setCatalogPlaceholders(_ rows: [HomeCatalogPlaceholder], generation: Int) {
@@ -35,11 +46,29 @@ final class HomeStore: ObservableObject {
         catalogPlaceholders = rows
     }
 
+    /// Marque un slot terminé sans metas (pas de retrait d’id → pas de saut de focus).
+    func markCatalogUnavailable(id: String, generation: Int) {
+        guard generation == loadGeneration else { return }
+        guard let idx = catalogPlaceholders.firstIndex(where: { $0.id == id }) else { return }
+        guard !catalogPlaceholders[idx].unavailable else { return }
+        catalogPlaceholders[idx].unavailable = true
+    }
+
+    func adoptCatalogsTask(_ task: Task<[(order: Int, row: HomeRow)], Never>, generation: Int) {
+        guard generation == loadGeneration else {
+            task.cancel()
+            return
+        }
+        catalogsTask = task
+    }
+
     /// Invalide les écritures de la génération précédente, y compris la rangée IPTV.
     @discardableResult
     func advanceLoadGeneration() -> Int {
         iptvHomeTask?.cancel()
         iptvHomeTask = nil
+        catalogsTask?.cancel()
+        catalogsTask = nil
         loadGeneration += 1
         return loadGeneration
     }

@@ -119,7 +119,7 @@ enum TwitchItemBridge {
 
     /// Aligné sur `Preferences.twitchAdProtection` (`twitch.adProtection`).
     private static func adProtectionMode() -> TwitchAdProtectionMode {
-        let raw = UserDefaults.standard.string(forKey: "twitch.adProtection") ?? "delay"
+        let raw = Preferences.string(.twitchAdProtection) ?? "delay"
         return TwitchAdProtectionMode(rawValue: raw) ?? .delay
     }
 

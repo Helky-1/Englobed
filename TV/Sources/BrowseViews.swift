@@ -92,21 +92,31 @@ struct ItemRow: View, Equatable {
         lhs.row == rhs.row
     }
 
+    /// Index O(1) hors cellules — évite `ForEach(Array(enumerated()))`.
+    private var itemIndexById: [String: Int] {
+        var map = [String: Int](minimumCapacity: row.items.count)
+        for (index, item) in row.items.enumerated() {
+            map[item.id] = index
+        }
+        return map
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(12)) {
+        let indexById = itemIndexById
+        return VStack(alignment: .leading, spacing: Theme.px(12)) {
             Text(row.title)
                 .font(Theme.font(Theme.xl, .semibold))
                 .pagePadding()
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: Theme.px(16)) {
-                    ForEach(Array(row.items.enumerated()), id: \.element.id) { index, item in
+                    ForEach(row.items) { item in
                         // Preview 16:9 élargit le slot du rail (décale les voisines). Pas en grille.
                         // Pas de railAppear ici : concurrence focus / scroll Home avec beaucoup d’addons.
                         PosterLink(item: item, wide: row.wide, previews: !row.wide)
                             .onAppear {
                                 PosterPrefetch.near(
                                     items: row.items,
-                                    around: index,
+                                    around: indexById[item.id] ?? 0,
                                     wide: row.wide
                                 )
                             }
@@ -150,7 +160,7 @@ private struct SeeAllFace: View {
             ZStack {
                 Circle().fill(focused ? Color.white : Color.white.opacity(0.1))
                 Image(systemName: "arrow.right")
-                    .font(.system(size: Theme.px(18), weight: .semibold))
+                    .font(Theme.symbol(18, weight: .semibold)
                     .foregroundStyle(focused ? Color.black : Color.white)
             }
             .frame(width: Theme.px(48), height: Theme.px(48))
@@ -180,7 +190,7 @@ struct TrailingIconLabel: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: Theme.px(6)) {
             configuration.title
-            configuration.icon.font(.system(size: Theme.px(12), weight: .semibold))
+            configuration.icon.font(Theme.symbol(12, weight: .semibold)
         }
     }
 }
@@ -351,7 +361,7 @@ struct PosterLink: View {
     private var cardBadges: some View {
         if item.userData?.played == true {
             Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: Theme.px(18)))
+                .font(Theme.symbol(18))
                 .foregroundStyle(.white, Theme.brand500)
                 .padding(Theme.px(8))
         } else if item.isSeries, seriesInProgress {
@@ -364,7 +374,7 @@ struct PosterLink: View {
                     .padding(Theme.px(8))
             } else {
                 Image(systemName: "play.circle.fill")
-                    .font(.system(size: Theme.px(18)))
+                    .font(Theme.symbol(18))
                     .foregroundStyle(.white, Theme.brand500)
                     .padding(Theme.px(8))
             }
@@ -451,17 +461,27 @@ struct PosterGrid: View {
         return Array(repeating: GridItem(.fixed(size), spacing: Theme.px(16)), count: max(count, 1))
     }
 
+    private var itemIndexById: [String: Int] {
+        var map = [String: Int](minimumCapacity: items.count)
+        for (index, item) in items.enumerated() {
+            map[item.id] = index
+        }
+        return map
+    }
+
     var body: some View {
-        LazyVGrid(
+        let indexById = itemIndexById
+        let lastId = items.last?.id
+        return LazyVGrid(
             columns: columns,
             alignment: .leading,
             spacing: Theme.px(28)
         ) {
-            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+            ForEach(items) { item in
                 PosterLink(item: item, wide: wide, previews: !wide)
                     .onAppear {
-                        PosterPrefetch.near(items: items, around: index, wide: wide)
-                        if item.id == items.last?.id { onLast?() }
+                        PosterPrefetch.near(items: items, around: indexById[item.id] ?? 0, wide: wide)
+                        if item.id == lastId { onLast?() }
                     }
             }
         }
@@ -559,6 +579,7 @@ struct FavouritesView: View {
     @State private var descending = true
     @State private var items: [Item] = []
     @State private var loaded = false
+    @State private var sortLoadTask: Task<Void, Never>?
 
     var body: some View {
         ScrollView {
@@ -579,7 +600,14 @@ struct FavouritesView: View {
         .task { await load() }
         .refreshOnReturn { await load() }
         .reloadOnWatchChange { await load() }
-        .onChange(of: "\(sort.rawValue)|\(descending)") { _, _ in Task { await load() } }
+        .onChange(of: "\(sort.rawValue)|\(descending)") { _, _ in
+            sortLoadTask?.cancel()
+            sortLoadTask = Task { await load() }
+        }
+        .onDisappear {
+            sortLoadTask?.cancel()
+            sortLoadTask = nil
+        }
     }
 
     private func load() async {
@@ -596,6 +624,7 @@ struct FavouritesView: View {
         case .added, .released, .rating, .runtime:
             if !descending { listed.reverse() }
         }
+        guard !Task.isCancelled else { return }
         items = listed
         loaded = true
     }
@@ -605,7 +634,7 @@ struct FavouritesView: View {
 
 struct SearchView: View {
     @EnvironmentObject private var session: Session
-    @EnvironmentObject private var prefs: Preferences
+    @Environment(Preferences.self) private var prefs
     @ObservedObject private var reachability = NetworkReachability.shared
     /// Chaîne live (Stremio TV / Twitch) choisie dans les résultats.
     @State private var choice: VersionChoice?
@@ -646,6 +675,7 @@ struct SearchView: View {
         }
         .searchable(text: $term, prompt: L("Movies, shows and channels"))
         .focusScope(searchScope)
+        .prefersDefaultFocus(true, in: searchScope)
         .playFlow($choice)
         .task(id: term) { await search() }
         .onChange(of: placeActive) { _, active in
@@ -947,7 +977,7 @@ struct SortFilterBar: View {
                             Text(option.title)
                             if sort == option {
                                 Image(systemName: descending ? "arrow.down" : "arrow.up")
-                                    .font(.system(size: Theme.px(11), weight: .semibold))
+                                    .font(Theme.symbol(11, weight: .semibold))
                             }
                         }
                     }

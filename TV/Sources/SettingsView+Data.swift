@@ -145,7 +145,7 @@ struct LibraryReimportLogPanel: View {
                 }
                 ScrollView {
                     Text(text.isEmpty ? L("Aucun log Library pour le moment.") : text)
-                        .font(.system(size: Theme.px(16), weight: .regular, design: .monospaced))
+                        .font(Theme.mono(16, weight: .regular))
                         .foregroundStyle(Theme.gray300)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }

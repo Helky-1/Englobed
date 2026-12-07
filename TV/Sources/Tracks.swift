@@ -167,7 +167,7 @@ final class ShowPicks {
     }
 
     func load() async {
-        if let local = UserDefaults.standard.dictionary(forKey: "englobed.showPicks") as? [String: String] {
+        if let local = Preferences.dictionary(.englobedShowPicks) as? [String: String] {
             picks.merge(local) { _, new in new }
         }
         loadedFor = "local"
@@ -190,7 +190,7 @@ final class ShowPicks {
         let entry = nextAudio != nil || nextSubtitle != nil ? "\(nextAudio ?? "")|\(nextSubtitle ?? "")" : ""
         guard entry != (picks[show] ?? "") else { return }
         if entry.isEmpty { picks.removeValue(forKey: show) } else { picks[show] = entry }
-        UserDefaults.standard.set(picks, forKey: "englobed.showPicks")
+        Preferences.set(picks, for: .englobedShowPicks)
     }
 
     /// The rules with the show's pick first, where the settings say to remember picks; a channel

@@ -11,6 +11,8 @@ public actor IntroDBClient {
     private let http: any IntroDBHTTPPerforming
     private let cache: IntroDBCache
     private var inFlight: [String: Task<RawOutcome, Never>] = [:]
+    private var prefetchTasks: [String: Task<Void, Never>] = [:]
+    private var prefetchGeneration: [String: UInt64] = [:]
     private var cooldownUntil: Date?
     private var clock: @Sendable () -> Date
     private var statsStorage = IntroDBStats()
@@ -73,11 +75,22 @@ public actor IntroDBClient {
         return false
     }
 
-    /// Prefetch non bloquant (remplit le cache).
+    /// Prefetch non bloquant (remplit le cache). Une tâche par clé, l’ancienne est annulée.
     public func prefetch(_ query: IntroDBQuery, duration: Double? = nil) {
         let key = query.cacheKey
-        Task { _ = await self.fetch(query, duration: duration) }
-        _ = key
+        let generation = (prefetchGeneration[key] ?? 0) &+ 1
+        prefetchGeneration[key] = generation
+        prefetchTasks[key]?.cancel()
+        prefetchTasks[key] = Task {
+            _ = await self.fetch(query, duration: duration)
+            await self.dropPrefetch(key, generation: generation)
+        }
+    }
+
+    private func dropPrefetch(_ key: String, generation: UInt64) {
+        guard prefetchGeneration[key] == generation else { return }
+        prefetchTasks[key] = nil
+        prefetchGeneration[key] = nil
     }
 
     /// Annule les tâches en vol (changement de contenu / fermeture lecteur).
@@ -86,6 +99,12 @@ public actor IntroDBClient {
         for (key, task) in doomed {
             task.cancel()
             inFlight[key] = nil
+        }
+        let prefetchDoomed = prefetchTasks.filter { !keys.contains($0.key) }
+        for (key, task) in prefetchDoomed {
+            task.cancel()
+            prefetchTasks[key] = nil
+            prefetchGeneration[key] = nil
         }
     }
 

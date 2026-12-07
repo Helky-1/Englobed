@@ -20,6 +20,12 @@ Guide pour Claude Code (et tout agent). Aligné avec `.cursor/rules/`.
 - Toucher Twitch (`TwitchKit`, `TwitchLiveView`, `TwitchChatOverlay`, `TwitchLinkView`, `TwitchItemBridge`) sauf compilation / crash demandé
 - Logger des secrets (utiliser `AppLog`, qui redacte)
 
+## Conventions code
+
+- Taille cible des fichiers : **< ~500 lignes** (découper en `Type+*.swift` / helpers plutôt que monolithes)
+- Dans les vues SwiftUI : **`.task(id:)` plutôt que `Task {}`** pour le travail lié au cycle de vie / identité
+- **Pas de `UserDefaults` dans un `body`** (lire via cache / `Preferences` / invalidation hors rendu)
+
 ## Un prompt à la fois
 
 - Exécuter **uniquement** le prompt demandé, puis **arrêter** et résumer

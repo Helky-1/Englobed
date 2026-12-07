@@ -4,9 +4,9 @@ import SwiftUI
 @main
 struct EnglobeDTVApp: App {
     @StateObject private var session = Session()
-    @StateObject private var prefs = Preferences()
+    @State private var prefs = Preferences()
     @StateObject private var wash = ArtWash()
-    @StateObject private var homeStore = HomeStore()
+    @State private var homeStore = HomeStore()
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -29,14 +29,14 @@ struct EnglobeDTVApp: App {
             .id(prefs.themeKey)
             .environment(\.locale, AppLanguage.locale)
             .environment(\.layoutDirection, AppLanguage.rightToLeft ? .rightToLeft : .leftToRight)
-            // cardChrome + PerformanceProfileBinder lisent prefs/wash via @EnvironmentObject
+            // cardChrome + PerformanceProfileBinder lisent prefs/wash via Environment
             // → doivent rester *sous* les injections (sinon fatal error au 1er frame).
             .cardChromeEnvironment()
             .modifier(PerformanceProfileBinder())
             .environmentObject(session)
-            .environmentObject(prefs)
+            .environment(prefs)
             .environmentObject(wash)
-            .environmentObject(homeStore)
+            .environment(homeStore)
             .preferredColorScheme(.dark)
             .task { prefs.loadLocal() }
             .onOpenURL { DeepLink.open($0) }

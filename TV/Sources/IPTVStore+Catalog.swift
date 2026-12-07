@@ -1,0 +1,232 @@
+import Combine
+import EnglobeDCore
+import Foundation
+import IPTVKit
+import SwiftUI
+// MARK: - Catalog / zap workspace
+
+extension IPTVStore {
+    func channel(id: String) -> IPTVChannel? {
+        channelsById[id]
+    }
+
+    /// Chaînes déjà indexées pour ce fournisseur (O(1), pas d’appel réseau).
+    func channelCount(for providerId: String) -> Int {
+        idsByProvider[providerId]?.count ?? 0
+    }
+
+    /// `true` si le coupe-circuit lecture bloque encore. Lecture locale, pas de réseau.
+    func playbackBreakerIsOpen(providerId: String) async -> Bool {
+        await circuitBreaker(for: providerId).allowRequest() == false
+    }
+
+    /// Découpe les fournisseurs. `cap >= count` (ou `Int.max`) = un seul lot, comme avant.
+    static func epgProviderBatches(
+        _ providers: [(key: String, value: [String])],
+        cap: Int
+    ) -> [[(key: String, value: [String])]] {
+        guard !providers.isEmpty else { return [] }
+        if cap >= providers.count { return [providers] }
+        let size = max(1, cap)
+        var batches: [[(key: String, value: [String])]] = []
+        var index = 0
+        while index < providers.count {
+            let end = min(index + size, providers.count)
+            batches.append(Array(providers[index..<end]))
+            index = end
+        }
+        return batches
+    }
+
+    /// Infos compte Xtream (après load) — `nil` si M3U / pas encore chargé.
+    func accountStatus(for providerId: String) -> IPTVAccountStatus? {
+        accountStatusByProvider[providerId]
+    }
+
+    /// Plafond connexions connu (Xtream ou barrière).
+    func maxConnections(for providerId: String) -> Int? {
+        if let status = accountStatusByProvider[providerId] {
+            return status.maxConnections
+        }
+        return maxConnectionsByProvider[providerId]
+    }
+
+    /// Badge multi-source : nom provider si ≥2 enabled, sinon `nil`.
+    func providerBadge(for channelId: String) -> String? {
+        guard IPTVProviderStore.enabledProviders.count > 1,
+              let providerId = channelsById[channelId]?.providerId,
+              !providerId.isEmpty else { return nil }
+        return IPTVProviderStore.provider(id: providerId)?.name
+    }
+
+    /// Recherche locale bornée (nom) — scan linéaire early-exit, jamais de republish catalogue.
+    /// EPG now uniquement si déjà en cache (pas de fetch).
+    func searchChannels(matching query: String, limit: Int = 40) -> [MediaItem] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard needle.count >= 2, !channelsById.isEmpty else { return [] }
+        let cap = max(1, min(limit, Self.maxZapWorkingSet))
+        var out: [MediaItem] = []
+        out.reserveCapacity(min(cap, 40))
+        for id in orderedIds {
+            guard let channel = channelsById[id] else { continue }
+            guard channel.name.localizedCaseInsensitiveContains(needle) else { continue }
+            out.append(channel.asMediaItem(now: nowAndNext(for: id).now))
+            if out.count >= cap { break }
+        }
+        return out
+    }
+
+    func nowAndNext(for channelId: String, at date: Date = Date()) -> (now: IPTVEPGEntry?, next: IPTVEPGEntry?) {
+        let list = epgByChannel[channelId] ?? []
+        let now = list.first { $0.isAiring(at: date) }
+        let next = list.first { entry in
+            guard entry.id != now?.id else { return false }
+            return entry.start >= (now?.end ?? date)
+        }
+        return (now, next)
+    }
+
+    /// Ids uniquement — pas de copie d’objets chaîne.
+    func orderedChannelIds(categoryId: String?) -> [String] {
+        if categoryId == IPTVCatalogService.recentCategoryId {
+            return RecentChannels.ids.filter { channelsById[$0] != nil }
+        }
+        if categoryId == nil || categoryId == IPTVCatalogService.allCategoryId {
+            return orderedIds
+        }
+        return channelsByCategoryId[categoryId!] ?? []
+    }
+
+    func orderedChannels(categoryId: String?) -> [IPTVChannel] {
+        orderedChannelIds(categoryId: categoryId).compactMap { channelsById[$0] }
+    }
+
+    func zap(from currentId: String, step: Int, categoryId: String? = nil) -> MediaItem? {
+        ensureZapWorkspace(containing: currentId, categoryId: categoryId)
+        guard let workspace = zapWorkspace, workspace.ids.count > 1,
+              let index = workspace.indexById[currentId] else {
+            return nil
+        }
+        let nextId = workspace.ids[(index + step + workspace.ids.count) % workspace.ids.count]
+        guard let channel = channelsById[nextId] else { return nil }
+        let pair = nowAndNext(for: nextId)
+        return channel.asMediaItem(now: pair.now)
+    }
+
+    /// Voisines immédiates sur la liste de zapping. O(1) : pas de scan ni de copie du catalogue.
+    /// `nil` des deux côtés si le workspace a moins de deux chaînes.
+    func peekNeighbors(from channelId: String) -> (previous: IPTVChannel?, next: IPTVChannel?) {
+        ensureZapWorkspace(containing: channelId)
+        guard let workspace = zapWorkspace,
+              let index = workspace.indexById[channelId],
+              let pair = ZapNeighbors.indices(count: workspace.ids.count, current: index) else {
+            return (nil, nil)
+        }
+        return (
+            channelsById[workspace.ids[pair.previous]],
+            channelsById[workspace.ids[pair.next]]
+        )
+    }
+
+    /// Position 1-based dans le catalogue ordonné. `nil` si l’id est absent — aucun numéro inventé.
+    func catalogChannelNumber(for id: String) -> Int? {
+        guard let index = orderedIndexById[id] else { return nil }
+        return index + 1
+    }
+
+    /// Invalidation workspace (changement de catégorie / catalogue).
+    func invalidateZapWorkspace() {
+        zapWorkspace = nil
+    }
+
+    func epgEntries(for channelId: String) -> [IPTVEPGEntry] {
+        epgByChannel[channelId] ?? []
+    }
+
+    /// Début d’un zap (ou d’une ouverture live) pour les durées AppLog. Pas de secret.
+    func markZapStart() {
+        let now = Date()
+        zapEpoch = now
+        zapStepAt = now
+    }
+
+    func logZap(_ step: String, fields: String = "") {
+        guard let epoch = zapEpoch else { return }
+        let now = Date()
+        let elapsed = Int(now.timeIntervalSince(epoch) * 1000)
+        let stepMs = zapStepAt.map { Int(now.timeIntervalSince($0) * 1000) } ?? elapsed
+        zapStepAt = now
+        let extra = fields.isEmpty ? "" : " \(fields)"
+        AppLog.info("iptv", "zap \(step) step=\(stepMs)ms elapsed=\(elapsed)ms\(extra)")
+    }
+
+    func endZapTrace() {
+        zapEpoch = nil
+        zapStepAt = nil
+    }
+    func ensureZapWorkspace(containing currentId: String, categoryId: String? = nil) {
+        let resolved = categoryId
+            ?? Preferences.string(.liveGroup)
+            ?? IPTVCatalogService.allCategoryId
+        if let existing = zapWorkspace,
+           existing.categoryId == resolved,
+           existing.indexById[currentId] != nil {
+            return
+        }
+        let sourceIds = orderedChannelIds(categoryId: resolved)
+        let ids = Self.buildZapWorkingIds(
+            currentId: currentId,
+            sourceIds: sourceIds,
+            categoryId: resolved,
+            orderedIndexById: orderedIndexById,
+            historyIds: ZapHistory.ids,
+            recentIds: RecentChannels.ids
+        )
+        var indexById: [String: Int] = [:]
+        indexById.reserveCapacity(ids.count)
+        for (i, id) in ids.enumerated() {
+            indexById[id] = i
+        }
+        zapWorkspace = ZapWorkspace(categoryId: resolved, ids: ids, indexById: indexById)
+    }
+
+    static func buildZapWorkingIds(
+        currentId: String,
+        sourceIds: [String],
+        categoryId: String,
+        orderedIndexById: [String: Int],
+        historyIds: [String],
+        recentIds: [String]
+    ) -> [String] {
+        if sourceIds.count <= maxZapWorkingSet, !sourceIds.isEmpty {
+            return sourceIds
+        }
+        if categoryId == IPTVCatalogService.recentCategoryId {
+            return sourceIds.isEmpty ? [currentId] : sourceIds
+        }
+
+        var built: [String] = []
+        built.reserveCapacity(min(maxZapWorkingSet, 200))
+        // Historique de zapping + récents d’abord (sous-ensemble borné, test O(1)).
+        for id in historyIds + recentIds where built.count < maxZapWorkingSet {
+            if id == currentId || orderedIndexById[id] != nil {
+                built.append(id)
+            }
+        }
+
+        let idx: Int?
+        if categoryId == IPTVCatalogService.allCategoryId {
+            idx = orderedIndexById[currentId]
+        } else {
+            idx = sourceIds.firstIndex(of: currentId)
+        }
+        if let idx, !sourceIds.isEmpty {
+            let lo = max(0, idx - zapWindowRadius)
+            let hi = min(sourceIds.count, idx + zapWindowRadius + 1)
+            built.append(contentsOf: sourceIds[lo..<hi])
+        }
+        built.append(currentId)
+        return Array(built.uniqued().prefix(maxZapWorkingSet))
+    }
+
+}

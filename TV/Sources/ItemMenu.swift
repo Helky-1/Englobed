@@ -38,7 +38,7 @@ extension EnvironmentValues {
 
 struct ItemMenu: ViewModifier {
     @EnvironmentObject private var session: Session
-    @EnvironmentObject private var prefs: Preferences
+    @Environment(Preferences.self) private var prefs
     @Environment(\.playItem) private var play
     @Environment(\.openRoute) private var openRoute
     let item: Item

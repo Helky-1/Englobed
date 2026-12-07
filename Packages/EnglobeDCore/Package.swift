@@ -14,7 +14,15 @@ let package = Package(
         .library(name: "EnglobeDCore", targets: ["EnglobeDCore"]),
     ],
     targets: [
-        .target(name: "EnglobeDCore"),
+        .target(
+            name: "EnglobeDCore",
+            swiftSettings: [
+                // Swift 5 : le compilateur reste en strict concurrency « targeted »
+                // (pas le mode complet du langage 6).
+                .swiftLanguageMode(.v5),
+                .enableExperimentalFeature("StrictConcurrency=targeted"),
+            ]
+        ),
         .testTarget(name: "EnglobeDCoreTests", dependencies: ["EnglobeDCore"]),
     ]
 )

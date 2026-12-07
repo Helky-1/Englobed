@@ -36,8 +36,9 @@ public struct InstalledAddon: Hashable, Sendable, Identifiable {
 
 public protocol CatalogService: Sendable {
     func homeRows(addons: [InstalledAddon]) async -> [CatalogRow]
-    /// Charge les catalogues Home en parallèle ; yield `(order, row)` dès qu’une rangée est prête (ordre = index stable addon/catalogue).
-    func homeRowsStream(addons: [InstalledAddon]) -> AsyncStream<(order: Int, row: CatalogRow)>
+    /// Charge les catalogues Home en parallèle ; yield dès qu’une rangée est prête (ordre = index stable addon/catalogue).
+    /// Les émissions `unavailable` (metas vides) signalent un slot terminé sans contenu.
+    func homeRowsStream(addons: [InstalledAddon]) -> AsyncStream<HomeCatalogEmission>
     func search(query: String, addons: [InstalledAddon]) async -> [StremioMeta]
     /// Page suivante d’un catalogue (`skip` = nombre déjà chargés).
     func catalogPage(

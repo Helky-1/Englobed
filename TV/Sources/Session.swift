@@ -23,8 +23,8 @@ final class Session: ObservableObject {
     private var leftAt: Date?
 
     static var askWho: Bool {
-        get { UserDefaults.standard.bool(forKey: "account.askWho") }
-        set { UserDefaults.standard.set(newValue, forKey: "account.askWho") }
+        get { Preferences.bool(.accountAskWho) }
+        set { Preferences.set(newValue, for: .accountAskWho) }
     }
 
     init() {

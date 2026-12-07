@@ -15,11 +15,8 @@ enum AppLanguage {
         ("ro", "ro"), ("tr", "tr"), ("zh-Hans", "zh-Hans"),
     ]
 
-    /// The setting as chosen, kept on the device too, so the screens before sign-in use it.
-    private static let savedKey = "interface.language"
-
     /// The catalogue in use, by the web app's id. Default FR for EnglobeD.
-    private(set) static var current = resolve(UserDefaults.standard.string(forKey: savedKey) ?? "fr")
+    private(set) static var current = resolve(Preferences.string(.interfaceLanguage) ?? "fr")
     private(set) static var bundle = tableBundle(for: current)
     /// For dates, numbers and language names: the system's own region where it speaks the app's
     /// language, so British English still shows US dates in the US, as the web app does.
@@ -28,7 +25,7 @@ enum AppLanguage {
     /// Follows the setting; true when the language changed, so the pages are drawn again.
     @discardableResult
     static func apply(_ choice: String) -> Bool {
-        UserDefaults.standard.set(choice, forKey: savedKey)
+        Preferences.set(choice, for: .interfaceLanguage)
         let next = resolve(choice)
         guard next != current else { return false }
         current = next

@@ -97,8 +97,11 @@ struct VersionsView: View {
                 Text(item.isEpisode ? (item.seriesName ?? item.displayTitle) : (item.name ?? ""))
                     .font(Theme.font(Theme.xl, .semibold))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 if let line = item.isEpisode ? item.displayTitle : item.productionYear.map(String.init) {
-                    Text(line).font(Theme.font(Theme.sm)).foregroundStyle(Theme.gray400).lineLimit(1)
+                    Text(line).font(Theme.font(Theme.sm)).foregroundStyle(Theme.gray400)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
             }
             HStack(spacing: Theme.px(8)) {
@@ -384,7 +387,7 @@ private struct VersionCard: View {
                     ProgressView().scaleEffect(0.6)
                 } else {
                     Image(systemName: row.isTorrent ? "xmark.circle" : (row.isPlayable ? "play.fill" : "xmark.circle"))
-                        .font(.system(size: Theme.px(14)))
+                        .font(Theme.symbol(14))
                         .foregroundStyle(iconColor)
                 }
             }
@@ -495,9 +498,11 @@ private struct FlowBadges: View {
             Array(chips[start..<min(start + 3, chips.count)])
         }
         VStack(alignment: .leading, spacing: Theme.px(4)) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+            ForEach(Array(rows.indices), id: \.self) { rowIndex in
+                let row = rows[rowIndex]
                 HStack(spacing: Theme.px(6)) {
-                    ForEach(Array(row.enumerated()), id: \.offset) { _, chip in
+                    ForEach(Array(row.indices), id: \.self) { chipIndex in
+                        let chip = row[chipIndex]
                         HStack(spacing: Theme.px(4)) {
                             Image(systemName: chip.symbol)
                             Text(chip.text)

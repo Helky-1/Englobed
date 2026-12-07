@@ -325,6 +325,8 @@ private func fixture(_ name: String) throws -> Data {
 
 @Test func homeRowsStreamSkipsIneligibleAndHonorsConcurrencyCap() async {
     #expect(LiveCatalogService.homeFetchConcurrency == 6)
+    #expect(HomeCatalogFetchPolicy.home.timeout == 8)
+    #expect(HomeCatalogFetchPolicy.home.perHostConcurrency == 2)
     #expect(LiveAddonRepository.manifestFetchConcurrency == 6)
 
     let searchOnly = AddonManifest(
@@ -338,7 +340,7 @@ private func fixture(_ name: String) throws -> Data {
                 name: "Search",
                 extra: [AddonExtra(name: "search", isRequired: true)]
             ),
-            // Eligible (y compris type tv) : sans serveur mock le fetch renvoie vide → pas de yield.
+            // Eligible (y compris type tv) : sans serveur mock → unavailable (pas de rangée avec items).
             AddonCatalog(type: "tv", id: "live", name: "Live"),
         ]
     )
@@ -348,20 +350,23 @@ private func fixture(_ name: String) throws -> Data {
         manifest: searchOnly
     )
     let service = LiveCatalogService(homeConcurrency: 2)
-    var yielded = 0
-    for await _ in service.homeRowsStream(addons: [addon]) {
-        yielded += 1
+    var withItems = 0
+    var unavailable = 0
+    for await emission in service.homeRowsStream(addons: [addon]) {
+        if emission.hasItems { withItems += 1 }
+        if emission.source == .unavailable { unavailable += 1 }
     }
-    #expect(yielded == 0)
+    #expect(withItems == 0)
+    #expect(unavailable == 1)
 }
 
 // MARK: - Home SWR
 
-private func catalogMetasJSON(id: String, name: String) -> Data {
+func catalogMetasJSON(id: String, name: String) -> Data {
     Data("{\"metas\":[{\"id\":\"\(id)\",\"type\":\"movie\",\"name\":\"\(name)\"}]}".utf8)
 }
 
-private func homeCatalogFixture(host: String) -> (addon: InstalledAddon, url: URL) {
+func homeCatalogFixture(host: String) -> (addon: InstalledAddon, url: URL) {
     let base = "https://\(host)"
     let manifest = AddonManifest(
         id: "com.\(host)",
@@ -378,20 +383,20 @@ private func homeCatalogFixture(host: String) -> (addon: InstalledAddon, url: UR
     return (addon, url)
 }
 
-private func isolatedCatalogCache() -> (cache: CatalogPageCache, root: URL) {
+func isolatedCatalogCache() -> (cache: CatalogPageCache, root: URL) {
     let root = FileManager.default.temporaryDirectory
         .appendingPathComponent("englobed-catalog-\(UUID().uuidString)", isDirectory: true)
     return (CatalogPageCache(cachesDirectory: root), root)
 }
 
-private func homeCatalogService(cache: CatalogPageCache) -> LiveCatalogService {
+func homeCatalogService(cache: CatalogPageCache) -> LiveCatalogService {
     let config = URLSessionConfiguration.ephemeral
     config.protocolClasses = [HomeCatalogHTTPStub.self]
     let session = URLSession(configuration: config)
     return LiveCatalogService(session: session, timeout: 5, homeConcurrency: 2, cache: cache)
 }
 
-private final class YieldGate: @unchecked Sendable {
+final class YieldGate: @unchecked Sendable {
     private let lock = NSLock()
     nonisolated(unsafe) private var continuation: CheckedContinuation<Void, Never>?
     nonisolated(unsafe) private var open = false
@@ -439,7 +444,7 @@ private final class YieldGate: @unchecked Sendable {
     }
 }
 
-private final class HomeRowLog: @unchecked Sendable {
+final class HomeRowLog: @unchecked Sendable {
     private let lock = NSLock()
     nonisolated(unsafe) private var items: [(order: Int, ids: [String])] = []
 
@@ -456,7 +461,7 @@ private final class HomeRowLog: @unchecked Sendable {
     }
 }
 
-private final class HomeCatalogHTTPStub: URLProtocol, @unchecked Sendable {
+final class HomeCatalogHTTPStub: URLProtocol, @unchecked Sendable {
     struct Route: Sendable {
         var status: Int
         var body: Data
@@ -533,14 +538,17 @@ private final class HomeCatalogHTTPStub: URLProtocol, @unchecked Sendable {
 }
 
 private func collectHomeRows(
-    _ stream: AsyncStream<(order: Int, row: CatalogRow)>,
-    timeout: Duration = .seconds(2)
+    _ stream: AsyncStream<HomeCatalogEmission>,
+    timeout: Duration = .seconds(2),
+    includeUnavailable: Bool = false
 ) async -> [(order: Int, ids: [String])]? {
     let log = HomeRowLog()
     return await withTaskGroup(of: [(order: Int, ids: [String])]?.self) { group in
         group.addTask {
             for await item in stream {
-                log.add(order: item.order, ids: item.row.metas.map(\.id))
+                if item.hasItems || includeUnavailable {
+                    log.add(order: item.order, ids: item.row.metas.map(\.id))
+                }
             }
             return log.snapshot()
         }
