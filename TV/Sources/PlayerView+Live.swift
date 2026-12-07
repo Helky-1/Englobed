@@ -113,7 +113,7 @@ extension PlayerModel {
         return custom?["iptv.userAgent"] ?? ""
     }
 
-    private static func storedLiveStability() -> LiveStabilityProfile {
+    static func storedLiveStability() -> LiveStabilityProfile {
         let custom = Preferences.dictionary(.englobedPrefsCustom) as? [String: String]
         let raw = custom?["iptv.liveStability"] ?? LiveStabilityProfile.balanced.rawValue
         return LiveStabilityProfile(rawValue: raw) ?? .balanced

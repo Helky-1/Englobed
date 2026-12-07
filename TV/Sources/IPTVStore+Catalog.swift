@@ -139,10 +139,6 @@ extension IPTVStore {
         zapWorkspace = nil
     }
 
-    func epgEntries(for channelId: String) -> [IPTVEPGEntry] {
-        epgByChannel[channelId] ?? []
-    }
-
     /// Début d’un zap (ou d’une ouverture live) pour les durées AppLog. Pas de secret.
     func markZapStart() {
         let now = Date()

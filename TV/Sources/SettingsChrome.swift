@@ -129,7 +129,7 @@ struct ChooserPanel: View {
             .padding(Theme.px(20))
             .frame(width: Theme.px(480))
             .frame(maxHeight: Theme.px(600))
-            .background(Color(white: 17 / 255, in: .rect(cornerRadius: Theme.px(16))))
+            .background(Color(white: 17 / 255), in: .rect(cornerRadius: Theme.px(16)))
             .overlay { RoundedRectangle(cornerRadius: Theme.px(16)).stroke(.white.opacity(0.1), lineWidth: Theme.px(1)) }
         }
         .foregroundStyle(.white)

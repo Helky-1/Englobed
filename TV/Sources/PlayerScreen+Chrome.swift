@@ -70,7 +70,7 @@ struct PlayerChrome: View {
         return Double(1 - (controlsTop - Theme.px(8)) / viewportHeight)
     }
     @FocusState var focus: PlayerFocus?
-    @Namespace private var playerScope
+    @Namespace var playerScope
     /// A hold the press watcher reported, which only its letting go ends.
     @State var pressHeld = false
     /// The last few left or right moves, which come quickly over and over while a direction is held.
