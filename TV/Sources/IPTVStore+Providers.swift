@@ -253,6 +253,7 @@ extension IPTVStore {
         orderedIds = []
         orderedIndexById = [:]
         channelsByCategoryId = [:]
+        absoluteIndexCache = nil
         epgByChannel = [:]
         idsByProvider = [:]
         categoriesByProvider = [:]
@@ -302,6 +303,7 @@ extension IPTVStore {
             map[id] = i
         }
         orderedIndexById = map
+        absoluteIndexCache = nil
         zapWorkspace = nil
     }
 

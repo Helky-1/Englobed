@@ -51,6 +51,11 @@ extension IPTVCatalogService {
         try await indexedCatalog.channelCount(categoryId: categoryId)
     }
 
+    /// Index absolu dans l’ordre catalogue / catégorie (SQLite).
+    public func indexedAbsoluteIndex(id: String, categoryId: String? = nil) async throws -> Int? {
+        try await indexedCatalog.absoluteIndex(id: id, categoryId: categoryId)
+    }
+
     /// Page d’ids (plafond `IPTVIndexedCatalogStore.maximumPageChannels`).
     public func indexedChannelIds(
         categoryId: String? = nil,

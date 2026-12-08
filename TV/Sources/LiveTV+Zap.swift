@@ -41,7 +41,8 @@ extension LiveTVView {
     /// Recalcule fenêtre UI + page d’ids (SQLite si possible, sinon mémoire).
     func resetUIWindow() async {
         windowApplyTask?.cancel()
-        let total = channelIds.count
+        pendingWindowExpandIndex = nil
+        let total = await iptv.channelCount(categoryId: group)
         let preferred = preferredChannelSeed ?? RecentChannels.ids.first
         let preferredIndex = preferred.flatMap { iptv.channelAbsoluteIndex($0, categoryId: group) }
         uiWindow = LiveTVChannelUIWindow.make(totalCount: total, preferredIndex: preferredIndex)
@@ -50,11 +51,17 @@ extension LiveTVView {
 
     func applyUIWindow() async {
         await IPTVSignpost.interval("ui.window") {
+            let bounds = (uiWindow.lowerBound, uiWindow.upperBound)
             // Sous softCap : slice mémoire (déjà bornée). Au-delà : page ≤ maximumCount.
             if uiWindow.coversAll {
                 guard !Task.isCancelled else { return }
                 let ids = channelIds
-                renderedChannelIds = uiWindow.slice(from: ids)
+                let page = uiWindow.slice(from: ids)
+                if page == renderedChannelIds,
+                   channelIndexById.count == page.count {
+                    return
+                }
+                renderedChannelIds = page
                 channelIndexById = uiWindow.absoluteIndexById(from: ids)
                 return
             }
@@ -64,18 +71,29 @@ extension LiveTVView {
                 limit: uiWindow.count
             )
             guard !Task.isCancelled else { return }
+            if page == renderedChannelIds,
+               uiWindow.lowerBound == bounds.0,
+               uiWindow.upperBound == bounds.1 {
+                return
+            }
             renderedChannelIds = page
             channelIndexById = uiWindow.absoluteIndexById(fromPage: page)
         }
     }
 
-    /// Étend / glisse la fenêtre quand le focus / scroll approche un bord.
+    /// Étend / glisse la fenêtre quand le focus / scroll approche un bord (debounce 80 ms).
     func expandUIWindowIfNeeded(around absoluteIndex: Int) {
         var window = uiWindow
         guard window.ensureVisible(index: absoluteIndex) else { return }
         uiWindow = window
+        pendingWindowExpandIndex = absoluteIndex
         windowApplyTask?.cancel()
-        windowApplyTask = Task { await applyUIWindow() }
+        windowApplyTask = Task {
+            try? await Task.sleep(for: .milliseconds(80))
+            guard !Task.isCancelled else { return }
+            pendingWindowExpandIndex = nil
+            await applyUIWindow()
+        }
     }
 
     /// Refresh catalogue (force) puis EPG borné viewport — pas de guide mondial.
@@ -157,6 +175,7 @@ extension LiveTVView {
         epgResumeTask = nil
         windowApplyTask?.cancel()
         windowApplyTask = nil
+        pendingWindowExpandIndex = nil
         cancelLogoPrefetch()
         epgPrefetch.cancel()
     }

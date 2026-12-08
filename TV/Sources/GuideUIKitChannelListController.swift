@@ -1,11 +1,12 @@
 import IPTVKit
 import UIKit
 
-/// Contrôleur UIKit du guide : `UICollectionView` virtualisé + header/rangées UIKit pures.
+/// Contrôleur UIKit du guide : `UICollectionView` sur `totalCount` + cache de pages.
 @MainActor
 final class GuideUIKitChannelListController: UIViewController,
     UICollectionViewDataSource,
-    UICollectionViewDelegateFlowLayout
+    UICollectionViewDelegateFlowLayout,
+    UICollectionViewDataSourcePrefetching
 {
     private lazy var collectionView: UICollectionView = {
         let layout = UICollectionViewFlowLayout()
@@ -20,6 +21,8 @@ final class GuideUIKitChannelListController: UIViewController,
         view.remembersLastFocusedIndexPath = false
         view.dataSource = self
         view.delegate = self
+        view.prefetchDataSource = self
+        view.isPrefetchingEnabled = true
         view.register(GuideUIKitRowCell.self, forCellWithReuseIdentifier: GuideUIKitRowCell.reuseId)
         view.register(
             GuideUIKitHeaderReusableView.self,
@@ -29,14 +32,17 @@ final class GuideUIKitChannelListController: UIViewController,
         return view
     }()
 
+    private let pageCache = GuideChannelPageCache()
     private let viewportTracker = GuideViewportTracker()
     private var lastLayoutWidth: CGFloat = 0
     private var epgWatchTask: Task<Void, Never>?
+    private var pageLoadTasks: [Int: Task<Void, Never>] = [:]
     private var lastEPGRevision: UInt64 = 0
     private var lastNowTickBucket: Int = -1
 
-    var channelIds: [String] = []
-    var indexById: [String: Int] = [:]
+    var totalCount: Int = 0
+    var categoryId: String?
+    var preferredChannelId: String?
     var window: (start: Date, end: Date) = (.now, .now)
     var prefetchBusy = false
     var playId: (String) -> Void = { _ in }
@@ -78,6 +84,7 @@ final class GuideUIKitChannelListController: UIViewController,
         super.viewWillDisappear(animated)
         epgWatchTask?.cancel()
         epgWatchTask = nil
+        cancelPageLoads()
     }
 
     override func viewDidLayoutSubviews() {
@@ -89,15 +96,17 @@ final class GuideUIKitChannelListController: UIViewController,
     }
 
     func apply(_ model: GuideUIKitChannelListModel) {
-        let idsChanged = channelIds != model.channelIds
+        let countChanged = totalCount != model.totalCount
+        let categoryChanged = categoryId != model.categoryId
         let windowChanged = window.start != model.window.start || window.end != model.window.end
         let metricsChanged = abs(hourWidth - model.hourWidth) > 0.5
             || abs(totalWidth - model.totalWidth) > 0.5
             || abs(labelWidth - model.labelWidth) > 0.5
             || abs(rowHeight - model.rowHeight) > 0.5
 
-        channelIds = model.channelIds
-        indexById = model.indexById
+        totalCount = model.totalCount
+        categoryId = model.categoryId
+        preferredChannelId = model.preferredChannelId
         window = model.window
         prefetchBusy = model.prefetchBusy
         playId = model.playId
@@ -105,6 +114,7 @@ final class GuideUIKitChannelListController: UIViewController,
         onViewport = model.onViewport
         onRetryGuide = model.onRetryGuide
         focusBridge = model.focusBridge
+        pageCache.loadPage = model.loadPage
         rowHeight = model.rowHeight
         labelWidth = model.labelWidth
         hourWidth = model.hourWidth
@@ -112,7 +122,12 @@ final class GuideUIKitChannelListController: UIViewController,
         contentInsets = model.contentInsets
         applyContentInsets()
 
-        if idsChanged || windowChanged || metricsChanged {
+        if countChanged || categoryChanged {
+            pageCache.invalidate()
+            cancelPageLoads()
+            collectionView.reloadData()
+            seedPreferredPage()
+        } else if windowChanged || metricsChanged {
             collectionView.reloadData()
         } else if isViewLoaded {
             for cell in collectionView.visibleCells {
@@ -133,10 +148,22 @@ final class GuideUIKitChannelListController: UIViewController,
         collectionView.scrollIndicatorInsets = collectionView.contentInset
     }
 
+    private func seedPreferredPage() {
+        guard totalCount > 0 else { return }
+        let seedIndex: Int
+        if let preferred = preferredChannelId,
+           let absolute = IPTVStore.shared.channelAbsoluteIndex(preferred, categoryId: categoryId) {
+            seedIndex = min(max(0, absolute), totalCount - 1)
+        } else {
+            seedIndex = 0
+        }
+        requestPage(containing: seedIndex, reloadVisible: true)
+    }
+
     // MARK: - Data source
 
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        channelIds.count
+        totalCount
     }
 
     func collectionView(
@@ -201,9 +228,9 @@ final class GuideUIKitChannelListController: UIViewController,
         willDisplay cell: UICollectionViewCell,
         forItemAt indexPath: IndexPath
     ) {
-        guard channelIds.indices.contains(indexPath.item) else { return }
-        let id = channelIds[indexPath.item]
-        guard let index = indexById[id] else { return }
+        let index = indexPath.item
+        guard index >= 0, index < totalCount else { return }
+        requestPage(containing: index, reloadVisible: false)
         if let report = viewportTracker.note(index, appearing: true) {
             onViewport(report.lo, report.hi, report.direction)
         }
@@ -214,18 +241,43 @@ final class GuideUIKitChannelListController: UIViewController,
         didEndDisplaying cell: UICollectionViewCell,
         forItemAt indexPath: IndexPath
     ) {
-        guard channelIds.indices.contains(indexPath.item) else { return }
-        let id = channelIds[indexPath.item]
-        guard let index = indexById[id] else { return }
+        let index = indexPath.item
+        guard index >= 0, index < totalCount else { return }
         if let report = viewportTracker.note(index, appearing: false) {
             onViewport(report.lo, report.hi, report.direction)
         }
     }
 
+    func collectionView(
+        _ collectionView: UICollectionView,
+        prefetchItemsAt indexPaths: [IndexPath]
+    ) {
+        for path in indexPaths {
+            requestPage(containing: path.item, reloadVisible: false)
+        }
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView,
+        cancelPrefetchingForItemsAt indexPaths: [IndexPath]
+    ) {
+        // Pages partagées — pas d’annulation fine ; les tasks sont bornées LRU.
+        _ = indexPaths
+    }
+
     private func configureRowCell(_ cell: UICollectionViewCell, at indexPath: IndexPath) {
-        guard channelIds.indices.contains(indexPath.item),
-              let row = cell as? GuideUIKitRowCell else { return }
-        let id = channelIds[indexPath.item]
+        guard let row = cell as? GuideUIKitRowCell else { return }
+        let absoluteIndex = indexPath.item
+        guard absoluteIndex >= 0, absoluteIndex < totalCount else { return }
+
+        if pageCache.id(at: absoluteIndex) == nil {
+            requestPage(containing: absoluteIndex, reloadVisible: true)
+        }
+        guard let id = pageCache.id(at: absoluteIndex) else {
+            row.prepareForReuse()
+            return
+        }
+
         let bridge = focusBridge
         row.playId = playId
         row.onOpenProgram = onOpenProgram
@@ -243,6 +295,43 @@ final class GuideUIKitChannelListController: UIViewController,
             totalWidth: totalWidth,
             prefetchBusy: prefetchBusy
         )
+    }
+
+    private func requestPage(containing absoluteIndex: Int, reloadVisible: Bool) {
+        guard absoluteIndex >= 0, absoluteIndex < totalCount else { return }
+        if pageCache.id(at: absoluteIndex) != nil {
+            if reloadVisible { /* already hot */ }
+            return
+        }
+        let pageIndex = absoluteIndex / GuideChannelPageCache.pageSize
+        guard pageLoadTasks[pageIndex] == nil else { return }
+        pageLoadTasks[pageIndex] = Task { [weak self] in
+            guard let self else { return }
+            await self.pageCache.prefetch(around: absoluteIndex)
+            self.pageLoadTasks[pageIndex] = nil
+            guard !Task.isCancelled, self.isViewLoaded else { return }
+            let visible = self.collectionView.indexPathsForVisibleItems.filter {
+                $0.item / GuideChannelPageCache.pageSize == pageIndex
+            }
+            if !visible.isEmpty {
+                self.collectionView.reloadItems(at: visible)
+            } else if reloadVisible {
+                self.collectionView.reloadItems(at: [IndexPath(item: absoluteIndex, section: 0)])
+            }
+            if let preferred = self.preferredChannelId,
+               self.focusBridge?.channelId == nil,
+               let id = self.pageCache.id(at: absoluteIndex),
+               id == preferred || absoluteIndex == 0 {
+                self.focusBridge?.focusChannel(id)
+            }
+        }
+    }
+
+    private func cancelPageLoads() {
+        for task in pageLoadTasks.values {
+            task.cancel()
+        }
+        pageLoadTasks.removeAll()
     }
 
     private func startEPGWatch() {

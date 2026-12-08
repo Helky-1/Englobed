@@ -36,6 +36,25 @@ struct IPTVIndexedCatalogStoreTests {
         #expect(channels[0].streamURL != nil)
     }
 
+    @Test("absoluteIndex All et catégorie")
+    func absoluteIndexLookup() async throws {
+        let dir = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let snapshot = makeSnapshot(channelCount: 120, categories: 3)
+        let store = IPTVIndexedCatalogStore(fingerprint: "test-abs", directory: dir)
+        try await store.replace(snapshot)
+
+        #expect(try await store.absoluteIndex(id: "ch-0") == 0)
+        #expect(try await store.absoluteIndex(id: "ch-50") == 50)
+        #expect(try await store.absoluteIndex(id: "missing") == nil)
+
+        // cat-1 : indices 1, 4, 7… → category_ordinal 0, 1, 2…
+        #expect(try await store.absoluteIndex(id: "ch-1", categoryId: "cat-1") == 0)
+        #expect(try await store.absoluteIndex(id: "ch-4", categoryId: "cat-1") == 1)
+        #expect(try await store.absoluteIndex(id: "ch-0", categoryId: "cat-1") == nil)
+    }
+
     @Test("Pagination par catégorie")
     func categoryPaging() async throws {
         let dir = temporaryDirectory()

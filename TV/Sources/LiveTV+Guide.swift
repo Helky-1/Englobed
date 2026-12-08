@@ -68,15 +68,17 @@ final class GuideFocusBridge {
     }
 }
 
-/// Guide fenêtré : hero info-only + scroll vertical LazyVStack.
-/// Focus bridge : ↑↓ met à jour le bandeau sans reconstruire la grille (`.equatable()` enfant).
+/// Guide virtualisé : hero info-only + `UICollectionView` sur `totalCount` (cache de pages).
+/// Focus bridge : ↑↓ met à jour le bandeau sans reconstruire la liste (`.equatable()` enfant).
 struct GuideView: View, Equatable {
-    let channelIds: [String]
-    let indexById: [String: Int]
+    let totalCount: Int
+    let categoryId: String?
+    let preferredChannelId: String?
     let window: (start: Date, end: Date)
     var prefetchBusy: Bool = false
     let playId: (String) -> Void
     let onViewport: (_ first: Int, _ last: Int, _ direction: Int) -> Void
+    let loadPage: (_ offset: Int, _ limit: Int) async -> [String]
     var onRetryGuide: (() -> Void)? = nil
 
     @State private var focusBridge = GuideFocusBridge()
@@ -86,7 +88,9 @@ struct GuideView: View, Equatable {
     @State private var containerWidth: CGFloat = 0
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.channelIds == rhs.channelIds
+        lhs.totalCount == rhs.totalCount
+            && lhs.categoryId == rhs.categoryId
+            && lhs.preferredChannelId == rhs.preferredChannelId
             && lhs.window.start == rhs.window.start
             && lhs.window.end == rhs.window.end
             && lhs.prefetchBusy == rhs.prefetchBusy
@@ -94,20 +98,22 @@ struct GuideView: View, Equatable {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(12)) {
-            GuideHeroBanner(focus: focusBridge, fallbackChannelId: channelIds.first)
+            GuideHeroBanner(focus: focusBridge, fallbackChannelId: preferredChannelId)
                 .padding(.leading, Theme.px(12))
                 .padding(.trailing, pageMargin)
 
             GuideUIKitChannelList(
-                channelIds: channelIds,
-                indexById: indexById,
+                totalCount: totalCount,
+                categoryId: categoryId,
+                preferredChannelId: preferredChannelId,
                 window: window,
                 prefetchBusy: prefetchBusy,
                 playId: playId,
-                onOpenProgram: { programDetail = $0 },
+                onOpenProgram: openProgram,
                 onViewport: onViewport,
                 onRetryGuide: onRetryGuide,
                 focusBridge: focusBridge,
+                loadPage: loadPage,
                 containerWidth: containerWidth
             )
             .equatable()
@@ -121,30 +127,52 @@ struct GuideView: View, Equatable {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .onAppear {
-            if focusBridge.channelId == nil {
-                focusBridge.channelId = channelIds.first
-            }
+        .task(id: categoryId) {
+            resetFocusForCategoryChange()
         }
-        .onChange(of: channelIds) { _, ids in
-            if let current = focusBridge.channelId, ids.contains(current) { return }
-            focusBridge.channelId = ids.first
-            focusBridge.program = nil
+        .task(id: preferredChannelId) {
+            seedFocusIfNeeded()
         }
-        .fullScreenCover(item: $programDetail, onDismiss: {
-            if let id = playAfterDismiss {
-                playAfterDismiss = nil
-                playId(id)
-            }
-        }) { detail in
+        .onChange(of: totalCount) { _, _ in
+            seedFocusIfNeeded()
+        }
+        .fullScreenCover(item: $programDetail, onDismiss: dismissProgramDetail) { detail in
             GuideProgramDetailView(
                 detail: detail,
-                onPlay: {
-                    playAfterDismiss = detail.channelId
-                    programDetail = nil
-                },
-                onClose: { programDetail = nil }
+                onPlay: { playProgram(detail) },
+                onClose: closeProgramDetail
             )
+        }
+    }
+
+    private func openProgram(_ selection: GuideProgramSelection) {
+        programDetail = selection
+    }
+
+    private func seedFocusIfNeeded() {
+        guard focusBridge.channelId == nil else { return }
+        focusBridge.channelId = preferredChannelId
+        focusBridge.program = nil
+    }
+
+    private func resetFocusForCategoryChange() {
+        focusBridge.channelId = preferredChannelId
+        focusBridge.program = nil
+    }
+
+    private func playProgram(_ detail: GuideProgramSelection) {
+        playAfterDismiss = detail.channelId
+        programDetail = nil
+    }
+
+    private func closeProgramDetail() {
+        programDetail = nil
+    }
+
+    private func dismissProgramDetail() {
+        if let id = playAfterDismiss {
+            playAfterDismiss = nil
+            playId(id)
         }
     }
 }

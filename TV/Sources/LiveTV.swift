@@ -189,6 +189,8 @@ struct LiveTVView: View {
     @State var livePrefsHydrated = false
     @State var preferredChannelSeed: String?
     @State var windowApplyTask: Task<Void, Never>?
+    /// Index demandé pendant le debounce d’apply fenêtre.
+    @State var pendingWindowExpandIndex: Int?
 
     static let guideHourOptions = [6, 12, 24]
 
@@ -211,8 +213,8 @@ struct LiveTVView: View {
     var livePhase: ContentPhase {
         ScreenContentState.phase(
             isOffline: !reachability.isOnline,
-            hasContent: !channelIds.isEmpty,
-            isLoading: iptv.loading && channelIds.isEmpty,
+            hasContent: uiWindow.totalCount > 0,
+            isLoading: iptv.loading && uiWindow.totalCount == 0,
             error: iptv.error
         )
     }
@@ -350,26 +352,34 @@ struct LiveTVView: View {
             .padding(.trailing, pageMargin)
 
             LiveTVStatusHeader(
-                channelCount: channelIds.isEmpty ? iptv.channelCount : channelIds.count,
+                channelCount: uiWindow.totalCount > 0 ? uiWindow.totalCount : iptv.channelCount,
                 allChannelsCount: iptv.channelCount,
                 progress: iptv.loadProgress,
                 prefetchBusy: epgPrefetch.busy,
                 guideCovered: epgPrefetch.coveredCount,
                 guideTotal: epgPrefetch.targetCount,
-                catalogRefreshing: iptv.loading && !channelIds.isEmpty,
-                hasProviderErrors: !iptv.providerErrors.isEmpty && !channelIds.isEmpty
+                catalogRefreshing: iptv.loading && uiWindow.totalCount > 0,
+                hasProviderErrors: !iptv.providerErrors.isEmpty && uiWindow.totalCount > 0
             )
             .padding(.leading, Theme.px(12))
             .padding(.trailing, pageMargin)
 
-            if guide, !channelIds.isEmpty {
+            if guide, uiWindow.totalCount > 0 {
                 GuideView(
-                    channelIds: renderedChannelIds,
-                    indexById: channelIndexById,
+                    totalCount: uiWindow.totalCount,
+                    categoryId: group,
+                    preferredChannelId: preferredChannelId,
                     window: guideWindow,
                     prefetchBusy: epgPrefetch.busy,
                     playId: play(id:),
                     onViewport: handleGuideViewport,
+                    loadPage: { offset, limit in
+                        await iptv.pagedChannelIds(
+                            categoryId: group,
+                            offset: offset,
+                            limit: limit
+                        )
+                    },
                     onRetryGuide: { Task { await iptv.refreshEPG(force: true) } }
                 )
                 .equatable()

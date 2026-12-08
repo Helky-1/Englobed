@@ -25,6 +25,7 @@ struct PlayerChannelBrowser: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var logoPrefetchTask: Task<Void, Never>?
     @State private var windowApplyTask: Task<Void, Never>?
+    @State private var pendingWindowExpandIndex: Int?
     @State private var didResolveInitialGroup = false
 
     private var categories: [IPTVCategory] {
@@ -85,6 +86,7 @@ struct PlayerChannelBrowser: View {
             logoPrefetchTask = nil
             windowApplyTask?.cancel()
             windowApplyTask = nil
+            pendingWindowExpandIndex = nil
         }
         .onChange(of: group) { _, _ in
             Preferences.set(group, for: .liveGroup)
@@ -315,7 +317,8 @@ struct PlayerChannelBrowser: View {
 
     private func resetUIWindow() async {
         windowApplyTask?.cancel()
-        let total = channelIds.count
+        pendingWindowExpandIndex = nil
+        let total = await iptv.channelCount(categoryId: group)
         let preferredIndex = iptv.channelAbsoluteIndex(currentChannelId, categoryId: group)
             ?? pendingChannelId.flatMap { iptv.channelAbsoluteIndex($0, categoryId: group) }
         uiWindow = LiveTVChannelUIWindow.make(totalCount: total, preferredIndex: preferredIndex)
@@ -324,10 +327,15 @@ struct PlayerChannelBrowser: View {
 
     private func applyUIWindow() async {
         await IPTVSignpost.interval("ui.window") {
+            let bounds = (uiWindow.lowerBound, uiWindow.upperBound)
             if uiWindow.coversAll {
                 guard !Task.isCancelled else { return }
                 let ids = channelIds
-                renderedChannelIds = uiWindow.slice(from: ids)
+                let page = uiWindow.slice(from: ids)
+                if page == renderedChannelIds, channelIndexById.count == page.count {
+                    return
+                }
+                renderedChannelIds = page
                 channelIndexById = uiWindow.absoluteIndexById(from: ids)
                 return
             }
@@ -337,6 +345,11 @@ struct PlayerChannelBrowser: View {
                 limit: uiWindow.count
             )
             guard !Task.isCancelled else { return }
+            if page == renderedChannelIds,
+               uiWindow.lowerBound == bounds.0,
+               uiWindow.upperBound == bounds.1 {
+                return
+            }
             renderedChannelIds = page
             channelIndexById = uiWindow.absoluteIndexById(fromPage: page)
         }
@@ -346,8 +359,14 @@ struct PlayerChannelBrowser: View {
         var window = uiWindow
         guard window.ensureVisible(index: absoluteIndex) else { return }
         uiWindow = window
+        pendingWindowExpandIndex = absoluteIndex
         windowApplyTask?.cancel()
-        windowApplyTask = Task { await applyUIWindow() }
+        windowApplyTask = Task {
+            try? await Task.sleep(for: .milliseconds(80))
+            guard !Task.isCancelled else { return }
+            pendingWindowExpandIndex = nil
+            await applyUIWindow()
+        }
     }
 
     private func seedEPG() async {

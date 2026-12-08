@@ -101,6 +101,8 @@ final class IPTVStore {
     @ObservationIgnored var orderedIndexById: [String: Int] = [:]
     /// Index O(1) catégorie → ids (alias demandé : channelsByCategoryId).
     @ObservationIgnored var channelsByCategoryId: [String: [String]] = [:]
+    /// Cache lazy id → index absolu pour une catégorie (repli multi-provider / hors SQL).
+    @ObservationIgnored var absoluteIndexCache: (categoryId: String, map: [String: Int])?
     @ObservationIgnored var epgByChannel: [String: [IPTVEPGEntry]] = [:]
     /// Catégories / canaux groupés par provider (pour unload ciblé).
     @ObservationIgnored var idsByProvider: [String: [String]] = [:]

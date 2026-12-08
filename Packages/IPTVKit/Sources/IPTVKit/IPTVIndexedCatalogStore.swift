@@ -222,6 +222,25 @@ public actor IPTVIndexedCatalogStore {
         return Int(rows.first?.integer(0) ?? 0)
     }
 
+    /// Index absolu O(1) : `ordinal` (All) ou `category_ordinal` (catégorie).
+    public func absoluteIndex(id: String, categoryId: String? = nil) throws -> Int? {
+        let db = try database()
+        if let categoryId, categoryId != IPTVCatalogService.allCategoryId {
+            let rows = try db.rows(
+                "SELECT category_ordinal FROM channels WHERE id = ? AND category_id = ? LIMIT 1",
+                [.text(id), .text(categoryId)]
+            )
+            guard let value = rows.first?.integer(0) else { return nil }
+            return Int(value)
+        }
+        let rows = try db.rows(
+            "SELECT ordinal FROM channels WHERE id = ? LIMIT 1",
+            [.text(id)]
+        )
+        guard let value = rows.first?.integer(0) else { return nil }
+        return Int(value)
+    }
+
     /// Ids paginés (ordre catalogue ou catégorie). `limit` borné à `maximumPageChannels`.
     public func channelIds(
         categoryId: String? = nil,

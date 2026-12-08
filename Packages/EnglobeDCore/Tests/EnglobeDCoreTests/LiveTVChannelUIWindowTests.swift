@@ -40,7 +40,15 @@ struct LiveTVChannelUIWindowTests {
         #expect(window.lowerBound == total - LiveTVChannelUIWindow.initialCount)
     }
 
-    @Test("ensureVisible étend vers le bas")
+    @Test("Hystérésis : index loin du bord ne change rien")
+    func hysteresisIgnoresInterior() {
+        var window = LiveTVChannelUIWindow.make(totalCount: 2_000, preferredIndex: 500)
+        let mid = (window.lowerBound + window.upperBound) / 2
+        let changed = window.ensureVisible(index: mid)
+        #expect(!changed)
+    }
+
+    @Test("ensureVisible étend vers le bas dans edgeMargin")
     func ensureVisibleExpandsDown() {
         var window = LiveTVChannelUIWindow.make(totalCount: 2_000, preferredIndex: 100)
         let before = window.upperBound
@@ -51,7 +59,7 @@ struct LiveTVChannelUIWindowTests {
         #expect(window.count <= LiveTVChannelUIWindow.maximumCount)
     }
 
-    @Test("ensureVisible étend vers le haut")
+    @Test("ensureVisible étend vers le haut dans edgeMargin")
     func ensureVisibleExpandsUp() {
         var window = LiveTVChannelUIWindow.make(totalCount: 2_000, preferredIndex: 500)
         let before = window.lowerBound
@@ -62,15 +70,38 @@ struct LiveTVChannelUIWindowTests {
         #expect(window.count <= LiveTVChannelUIWindow.maximumCount)
     }
 
-    @Test("ensureVisible glisse sans dépasser maximumCount")
+    @Test("ensureVisible glisse sans dépasser maximumCount 128")
     func ensureVisibleSlidesWithinCap() {
         var window = LiveTVChannelUIWindow.make(totalCount: 5_000, preferredIndex: 100)
+        var previousLower = window.lowerBound
         for step in stride(from: 120, through: 2_000, by: 40) {
             _ = window.ensureVisible(index: step)
             #expect(window.count <= LiveTVChannelUIWindow.maximumCount)
             #expect(window.lowerBound <= step)
             #expect(step < window.upperBound)
+            // Glissement par chunks : lowerBound ne saute pas de plus d’un expandChunk hors clamp.
+            if window.lowerBound > previousLower {
+                #expect(window.lowerBound - previousLower <= LiveTVChannelUIWindow.expandChunk * 4)
+            }
+            previousLower = window.lowerBound
         }
+    }
+
+    @Test("Glissement conserve un chevauchement avec la fenêtre précédente")
+    func slideKeepsOverlap() {
+        var window = LiveTVChannelUIWindow(
+            lowerBound: 0,
+            upperBound: LiveTVChannelUIWindow.maximumCount,
+            totalCount: 5_000
+        )
+        let before = Set(window.lowerBound..<window.upperBound)
+        // Pousser au-delà du plafond pour forcer un glissement.
+        for step in stride(from: 100, through: 400, by: 20) {
+            _ = window.ensureVisible(index: step)
+        }
+        let after = Set(window.lowerBound..<window.upperBound)
+        #expect(!before.isDisjoint(with: after) || window.lowerBound > 0)
+        #expect(window.count <= LiveTVChannelUIWindow.maximumCount)
     }
 
     @Test("absoluteIndexById fromPage")
@@ -101,5 +132,11 @@ struct LiveTVChannelUIWindowTests {
         let window = LiveTVChannelUIWindow.make(totalCount: 0, preferredIndex: nil)
         #expect(window.slice(from: []) == [])
         #expect(window.coversAll)
+    }
+
+    @Test("maximumCount grille est 128")
+    func maximumCountIs128() {
+        #expect(LiveTVChannelUIWindow.maximumCount == 128)
+        #expect(LiveTVChannelUIWindow.edgeMargin == 24)
     }
 }

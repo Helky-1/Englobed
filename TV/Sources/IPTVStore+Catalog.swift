@@ -101,7 +101,35 @@ extension IPTVStore {
         orderedChannelIds(categoryId: categoryId).compactMap { channelsById[$0] }
     }
 
-    /// Index absolu dans la catégorie (O(1) pour « All », O(n) sinon).
+    /// Nombre de chaînes d’une catégorie — SQL si 1 provider, sinon compte mémoire.
+    func channelCount(categoryId: String?) async -> Int {
+        if categoryId == IPTVCatalogService.recentCategoryId {
+            return RecentChannels.ids.filter { channelsById[$0] != nil }.count
+        }
+        let sqlCategory: String? = {
+            if categoryId == nil || categoryId == IPTVCatalogService.allCategoryId {
+                return nil
+            }
+            return categoryId
+        }()
+        let providers = IPTVProviderStore.enabledProviders
+        if providers.count == 1,
+           let provider = providers.first,
+           let service = services[provider.id] {
+            do {
+                return try await service.indexedChannelCount(categoryId: sqlCategory)
+            } catch {
+                // Repli mémoire.
+            }
+        }
+        if sqlCategory == nil {
+            return orderedIds.count
+        }
+        return channelsByCategoryId[sqlCategory!]?.count ?? 0
+    }
+
+    /// Index absolu dans la catégorie.
+    /// All / cache / SQL (1 provider async via `channelAbsoluteIndexAsync`) — sync O(1) mémoire.
     func channelAbsoluteIndex(_ id: String, categoryId: String?) -> Int? {
         if categoryId == IPTVCatalogService.recentCategoryId {
             return RecentChannels.ids.firstIndex(of: id)
@@ -109,10 +137,46 @@ extension IPTVStore {
         if categoryId == nil || categoryId == IPTVCatalogService.allCategoryId {
             return orderedIndexById[id]
         }
-        return channelsByCategoryId[categoryId!]?.firstIndex(of: id)
+        let cat = categoryId!
+        if let cached = absoluteIndexCache, cached.categoryId == cat {
+            return cached.map[id]
+        }
+        let ids = channelsByCategoryId[cat] ?? []
+        var map = [String: Int](minimumCapacity: ids.count)
+        for (index, channelId) in ids.enumerated() {
+            map[channelId] = index
+        }
+        absoluteIndexCache = (cat, map)
+        return map[id]
     }
 
-    /// Page d’ids pour la fenêtre UI : SQLite si 1 provider + page ≤ max, sinon slice mémoire.
+    /// Index absolu : tente SQLite (1 provider) puis repli synchrone O(1).
+    func channelAbsoluteIndexAsync(_ id: String, categoryId: String?) async -> Int? {
+        if categoryId == IPTVCatalogService.recentCategoryId {
+            return channelAbsoluteIndex(id, categoryId: categoryId)
+        }
+        let sqlCategory: String? = {
+            if categoryId == nil || categoryId == IPTVCatalogService.allCategoryId {
+                return nil
+            }
+            return categoryId
+        }()
+        let providers = IPTVProviderStore.enabledProviders
+        if providers.count == 1,
+           let provider = providers.first,
+           let service = services[provider.id] {
+            do {
+                if let index = try await service.indexedAbsoluteIndex(id: id, categoryId: sqlCategory) {
+                    return index
+                }
+            } catch {
+                // Repli mémoire.
+            }
+        }
+        return channelAbsoluteIndex(id, categoryId: categoryId)
+    }
+
+    /// Page d’ids pour la fenêtre UI : SQLite d’abord (1 provider), mémoire en repli uniquement.
     func pagedChannelIds(
         categoryId: String?,
         offset: Int,
@@ -122,43 +186,44 @@ extension IPTVStore {
         let safeLimit = max(0, limit)
         guard safeLimit > 0 else { return [] }
 
-        let memory = orderedChannelIds(categoryId: categoryId)
-        guard safeOffset < memory.count else { return [] }
-        let memoryHi = min(memory.count, safeOffset + safeLimit)
-        let memoryPage = Array(memory[safeOffset..<memoryHi])
-
         if categoryId == IPTVCatalogService.recentCategoryId {
-            return memoryPage
-        }
-        // Multi-provider : l’ordre fusionné ≠ une seule DB SQLite.
-        let providers = IPTVProviderStore.enabledProviders
-        guard providers.count == 1,
-              let provider = providers.first,
-              let service = services[provider.id],
-              safeLimit <= IPTVIndexedCatalogStore.maximumPageChannels
-        else {
-            return memoryPage
+            return memoryPage(categoryId: categoryId, offset: safeOffset, limit: safeLimit)
         }
 
-        let sqlCategory: String? = {
-            if categoryId == nil || categoryId == IPTVCatalogService.allCategoryId {
-                return nil
+        let providers = IPTVProviderStore.enabledProviders
+        if providers.count == 1,
+           let provider = providers.first,
+           let service = services[provider.id],
+           safeLimit <= IPTVIndexedCatalogStore.maximumPageChannels {
+            let sqlCategory: String? = {
+                if categoryId == nil || categoryId == IPTVCatalogService.allCategoryId {
+                    return nil
+                }
+                return categoryId
+            }()
+            do {
+                let page = try await service.indexedChannelIds(
+                    categoryId: sqlCategory,
+                    offset: safeOffset,
+                    limit: safeLimit
+                )
+                if !page.isEmpty || safeOffset == 0 {
+                    // Page vide à offset 0 = catégorie vide ; au-delà = fin de liste.
+                    return page
+                }
+            } catch {
+                // Repli mémoire — index SQLite absent / erreur.
             }
-            return categoryId
-        }()
-        do {
-            let page = try await service.indexedChannelIds(
-                categoryId: sqlCategory,
-                offset: safeOffset,
-                limit: safeLimit
-            )
-            if !page.isEmpty {
-                return page
-            }
-        } catch {
-            // Repli mémoire — index SQLite absent / erreur.
         }
-        return memoryPage
+
+        return memoryPage(categoryId: categoryId, offset: safeOffset, limit: safeLimit)
+    }
+
+    private func memoryPage(categoryId: String?, offset: Int, limit: Int) -> [String] {
+        let memory = orderedChannelIds(categoryId: categoryId)
+        guard offset < memory.count else { return [] }
+        let hi = min(memory.count, offset + limit)
+        return Array(memory[offset..<hi])
     }
 
     func zap(from currentId: String, step: Int, categoryId: String? = nil) -> MediaItem? {

@@ -2,11 +2,11 @@ import IPTVKit
 import SwiftUI
 import UIKit
 
-/// Liste guide native (`UICollectionView`) — H5.1–H5.3 hors campagne.
-/// Virtualisation UIKit ; header + rangées UIKit (`GuideUIKitHeaderReusableView` / `GuideUIKitRowCell`).
+/// Liste guide native (`UICollectionView`) — virtualisation sur `totalCount` + cache de pages.
 struct GuideUIKitChannelList: UIViewControllerRepresentable, Equatable {
-    let channelIds: [String]
-    let indexById: [String: Int]
+    let totalCount: Int
+    let categoryId: String?
+    let preferredChannelId: String?
     let window: (start: Date, end: Date)
     let prefetchBusy: Bool
     let playId: (String) -> Void
@@ -14,6 +14,7 @@ struct GuideUIKitChannelList: UIViewControllerRepresentable, Equatable {
     let onViewport: (_ first: Int, _ last: Int, _ direction: Int) -> Void
     var onRetryGuide: (() -> Void)? = nil
     let focusBridge: GuideFocusBridge
+    let loadPage: (_ offset: Int, _ limit: Int) async -> [String]
     /// Largeur réelle du panneau (via `onGeometryChange` parent).
     var containerWidth: CGFloat
 
@@ -22,7 +23,9 @@ struct GuideUIKitChannelList: UIViewControllerRepresentable, Equatable {
     private let preferredHourWidth = Theme.px(220)
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.channelIds == rhs.channelIds
+        lhs.totalCount == rhs.totalCount
+            && lhs.categoryId == rhs.categoryId
+            && lhs.preferredChannelId == rhs.preferredChannelId
             && lhs.window.start == rhs.window.start
             && lhs.window.end == rhs.window.end
             && lhs.prefetchBusy == rhs.prefetchBusy
@@ -44,8 +47,9 @@ struct GuideUIKitChannelList: UIViewControllerRepresentable, Equatable {
         let hour = hourWidth(for: width)
         let hours = CGFloat(max(window.end.timeIntervalSince(window.start) / 3600, 1))
         return GuideUIKitChannelListModel(
-            channelIds: channelIds,
-            indexById: indexById,
+            totalCount: totalCount,
+            categoryId: categoryId,
+            preferredChannelId: preferredChannelId,
             window: window,
             prefetchBusy: prefetchBusy,
             playId: playId,
@@ -53,6 +57,7 @@ struct GuideUIKitChannelList: UIViewControllerRepresentable, Equatable {
             onViewport: onViewport,
             onRetryGuide: onRetryGuide,
             focusBridge: focusBridge,
+            loadPage: loadPage,
             rowHeight: rowHeight,
             labelWidth: labelWidth,
             hourWidth: hour,

@@ -5,15 +5,18 @@ import Foundation
 ///
 /// Indices **absolus** dans la liste catégorie (prefetch EPG / logos inchangés).
 /// Sous `softCap`, la fenêtre couvre tout (comportement historique).
-/// Au-delà : fenêtre glissante plafonnée à `maximumCount` (page SQLite).
+/// Au-delà : fenêtre glissante plafonnée à `maximumCount` (grille / browser SwiftUI).
 public struct LiveTVChannelUIWindow: Equatable, Sendable {
     /// Aligné zap store : au-delà, fenêtrage UI.
     public static let softCap = 400
     /// ~24 rangées × 4 colonnes grille.
     public static let initialCount = 96
+    /// Pas de glissement (chevauchement ~50 % avec `maximumCount` 128).
     public static let expandChunk = 64
-    /// Plafond fenêtre active — aligné `IPTVIndexedCatalogStore.maximumPageChannels`.
-    public static let maximumCount = 200
+    /// Marge intérieure avant d’étendre / glisser (hystérésis).
+    public static let edgeMargin = 24
+    /// Plafond fenêtre grille / browser — plus serré que la page SQL max (200).
+    public static let maximumCount = 128
 
     /// Borne basse inclusive.
     public var lowerBound: Int
@@ -58,6 +61,7 @@ public struct LiveTVChannelUIWindow: Equatable, Sendable {
     }
 
     /// Glisse / étend la fenêtre pour garder `index` visible (plafond `maximumCount`).
+    /// Hystérésis via `edgeMargin` ; glissement par `expandChunk` pour chevauchement.
     /// - Returns: `true` si les bornes ont changé.
     @discardableResult
     public mutating func ensureVisible(index: Int) -> Bool {
@@ -66,9 +70,15 @@ public struct LiveTVChannelUIWindow: Equatable, Sendable {
         if coversAll { return false }
 
         let before = (lowerBound, upperBound)
-        let margin = Self.expandChunk
+        let margin = Self.edgeMargin
+        let chunk = Self.expandChunk
         let maxSpan = min(Self.maximumCount, totalCount)
         let minSpan = min(Self.initialCount, maxSpan)
+
+        // Déjà confortablement à l’intérieur : no-op.
+        if clamped >= lowerBound + margin, clamped < upperBound - margin {
+            return false
+        }
 
         if clamped < lowerBound + margin {
             lowerBound = max(0, clamped - margin)
@@ -81,13 +91,22 @@ public struct LiveTVChannelUIWindow: Equatable, Sendable {
             lowerBound = max(0, lowerBound - need)
             upperBound = min(totalCount, upperBound + need)
         }
-        // Plafond page : glisser plutôt que grossir sans borne.
+
+        // Plafond : glisser par chunks (chevauchement ~50 %), pas recentrer.
         if upperBound - lowerBound > maxSpan {
-            if clamped - lowerBound <= upperBound - 1 - clamped {
+            if clamped < lowerBound + (maxSpan / 2) {
+                // Trop près du bas relatif : faire descendre lowerBound.
+                let targetLo = max(0, min(clamped - margin, totalCount - maxSpan))
+                let steps = max(1, (lowerBound - targetLo + chunk - 1) / chunk)
+                lowerBound = max(0, lowerBound - steps * chunk)
                 upperBound = min(totalCount, lowerBound + maxSpan)
             } else {
+                let targetHi = min(totalCount, max(clamped + margin + 1, maxSpan))
+                let steps = max(1, (targetHi - upperBound + chunk - 1) / chunk)
+                upperBound = min(totalCount, upperBound + steps * chunk)
                 lowerBound = max(0, upperBound - maxSpan)
             }
+            // Garantir que l’index reste dans la fenêtre après glissement.
             if clamped < lowerBound {
                 lowerBound = max(0, clamped - margin)
                 upperBound = min(totalCount, lowerBound + maxSpan)
