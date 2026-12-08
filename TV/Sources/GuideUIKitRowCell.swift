@@ -25,7 +25,7 @@ final class GuideUIKitRowCell: UICollectionViewCell {
     private var logoURL: URL?
 
     private var channelId: String = ""
-    private var window: (start: Date, end: Date) = (.now, .now)
+    private var timeWindow: (start: Date, end: Date) = (.now, .now)
     private var rowHeight: CGFloat = 0
     private var labelWidth: CGFloat = 0
     private var hourWidth: CGFloat = 0
@@ -205,7 +205,7 @@ final class GuideUIKitRowCell: UICollectionViewCell {
 
     func configure(
         channelId: String,
-        window: (start: Date, end: Date),
+        timeWindow: (start: Date, end: Date),
         rowHeight: CGFloat,
         labelWidth: CGFloat,
         hourWidth: CGFloat,
@@ -214,7 +214,7 @@ final class GuideUIKitRowCell: UICollectionViewCell {
         now: Date = .now
     ) {
         self.channelId = channelId
-        self.window = window
+        self.timeWindow = timeWindow
         self.rowHeight = rowHeight
         self.labelWidth = labelWidth
         self.hourWidth = hourWidth
@@ -300,7 +300,7 @@ final class GuideUIKitRowCell: UICollectionViewCell {
         clearProgrammeButtons()
 
         let entries = IPTVStore.shared.epgEntries(for: channelId).filter { entry in
-            entry.end > window.start && entry.start < window.end
+            entry.end > timeWindow.start && entry.start < timeWindow.end
         }
 
         if entries.isEmpty {
@@ -319,7 +319,7 @@ final class GuideUIKitRowCell: UICollectionViewCell {
             }
         }
 
-        let nowInWindow = now >= window.start && now <= window.end
+        let nowInWindow = now >= timeWindow.start && now <= timeWindow.end
         nowMarker.isHidden = !nowInWindow
         if nowInWindow {
             nowMarkerLeading.constant = xOffset(for: now)
@@ -328,8 +328,8 @@ final class GuideUIKitRowCell: UICollectionViewCell {
     }
 
     private func makeProgrammeButton(_ entry: IPTVEPGEntry, now: Date) -> UIButton {
-        let start = max(entry.start, window.start)
-        let end = min(entry.end, window.end)
+        let start = max(entry.start, timeWindow.start)
+        let end = min(entry.end, timeWindow.end)
         let x = xOffset(for: start)
         let width = max(
             Theme.px(48),
@@ -385,7 +385,7 @@ final class GuideUIKitRowCell: UICollectionViewCell {
     }
 
     private func xOffset(for date: Date) -> CGFloat {
-        CGFloat(date.timeIntervalSince(window.start) / 3600) * hourWidth
+        CGFloat(date.timeIntervalSince(timeWindow.start) / 3600) * hourWidth
     }
 
     private func emptyMessage(for state: EPGRowState) -> String {

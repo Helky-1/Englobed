@@ -43,7 +43,7 @@ final class GuideUIKitChannelListController: UIViewController,
     var totalCount: Int = 0
     var categoryId: String?
     var preferredChannelId: String?
-    var window: (start: Date, end: Date) = (.now, .now)
+    var timeWindow: (start: Date, end: Date) = (.now, .now)
     var prefetchBusy = false
     var playId: (String) -> Void = { _ in }
     var onOpenProgram: (GuideProgramSelection) -> Void = { _ in }
@@ -98,7 +98,7 @@ final class GuideUIKitChannelListController: UIViewController,
     func apply(_ model: GuideUIKitChannelListModel) {
         let countChanged = totalCount != model.totalCount
         let categoryChanged = categoryId != model.categoryId
-        let windowChanged = window.start != model.window.start || window.end != model.window.end
+        let windowChanged = timeWindow.start != model.window.start || timeWindow.end != model.window.end
         let metricsChanged = abs(hourWidth - model.hourWidth) > 0.5
             || abs(totalWidth - model.totalWidth) > 0.5
             || abs(labelWidth - model.labelWidth) > 0.5
@@ -107,7 +107,7 @@ final class GuideUIKitChannelListController: UIViewController,
         totalCount = model.totalCount
         categoryId = model.categoryId
         preferredChannelId = model.preferredChannelId
-        window = model.window
+        timeWindow = model.window
         prefetchBusy = model.prefetchBusy
         playId = model.playId
         onOpenProgram = model.onOpenProgram
@@ -190,7 +190,7 @@ final class GuideUIKitChannelListController: UIViewController,
         )
         if let typed = header as? GuideUIKitHeaderReusableView {
             typed.apply(
-                window: window,
+                timeWindow: timeWindow,
                 labelWidth: labelWidth,
                 hourWidth: hourWidth,
                 totalWidth: totalWidth
@@ -288,7 +288,7 @@ final class GuideUIKitChannelListController: UIViewController,
         }
         row.configure(
             channelId: id,
-            window: window,
+            timeWindow: timeWindow,
             rowHeight: rowHeight,
             labelWidth: labelWidth,
             hourWidth: hourWidth,
@@ -370,7 +370,7 @@ final class GuideUIKitChannelListController: UIViewController,
                 header.refreshNowMarker()
             } else {
                 header.apply(
-                    window: window,
+                    timeWindow: timeWindow,
                     labelWidth: labelWidth,
                     hourWidth: hourWidth,
                     totalWidth: totalWidth

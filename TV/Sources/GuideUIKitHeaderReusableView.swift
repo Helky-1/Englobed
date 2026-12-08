@@ -14,7 +14,7 @@ final class GuideUIKitHeaderReusableView: UICollectionReusableView {
     private let nowLine = UIView()
     private var tickLabels: [UILabel] = []
 
-    private var window: (start: Date, end: Date) = (.now, .now)
+    private var timeWindow: (start: Date, end: Date) = (.now, .now)
     private var labelWidth: CGFloat = 0
     private var hourWidth: CGFloat = 0
     private var totalWidth: CGFloat = 0
@@ -132,7 +132,7 @@ final class GuideUIKitHeaderReusableView: UICollectionReusableView {
     }
 
     func apply(
-        window: (start: Date, end: Date),
+        timeWindow: (start: Date, end: Date),
         labelWidth: CGFloat,
         hourWidth: CGFloat,
         totalWidth: CGFloat,
@@ -141,10 +141,10 @@ final class GuideUIKitHeaderReusableView: UICollectionReusableView {
         let metricsChanged = abs(self.labelWidth - labelWidth) > 0.5
             || abs(self.hourWidth - hourWidth) > 0.5
             || abs(self.totalWidth - totalWidth) > 0.5
-            || self.window.start != window.start
-            || self.window.end != window.end
+            || self.timeWindow.start != timeWindow.start
+            || self.timeWindow.end != timeWindow.end
 
-        self.window = window
+        self.timeWindow = timeWindow
         self.labelWidth = labelWidth
         self.hourWidth = hourWidth
         self.totalWidth = totalWidth
@@ -167,7 +167,7 @@ final class GuideUIKitHeaderReusableView: UICollectionReusableView {
     // MARK: - Private
 
     private var tickStepHours: Double {
-        window.end.timeIntervalSince(window.start) >= 18 * 3600 ? 2 : 1
+        timeWindow.end.timeIntervalSince(timeWindow.start) >= 18 * 3600 ? 2 : 1
     }
 
     private var tickWidth: CGFloat {
@@ -176,9 +176,9 @@ final class GuideUIKitHeaderReusableView: UICollectionReusableView {
 
     private func hourTicks() -> [Date] {
         var ticks: [Date] = []
-        var cursor = window.start
+        var cursor = timeWindow.start
         let step = tickStepHours * 3600
-        while cursor < window.end {
+        while cursor < timeWindow.end {
             ticks.append(cursor)
             cursor = cursor.addingTimeInterval(step)
         }
@@ -217,13 +217,13 @@ final class GuideUIKitHeaderReusableView: UICollectionReusableView {
     }
 
     private func updateNowMarker(at now: Date) {
-        let nowInWindow = now >= window.start && now <= window.end
+        let nowInWindow = now >= timeWindow.start && now <= timeWindow.end
         nowBadge.isHidden = !nowInWindow
         nowLine.isHidden = !nowInWindow
         guard nowInWindow else { return }
 
         // Trait aligné sur les rangées (`GuideUIKitRowCell.nowMarker`) ; badge centré dessus.
-        nowLineLeading.constant = CGFloat(now.timeIntervalSince(window.start) / 3600) * hourWidth
+        nowLineLeading.constant = CGFloat(now.timeIntervalSince(timeWindow.start) / 3600) * hourWidth
         laneView.bringSubviewToFront(nowBadge)
         laneView.bringSubviewToFront(nowLine)
     }
