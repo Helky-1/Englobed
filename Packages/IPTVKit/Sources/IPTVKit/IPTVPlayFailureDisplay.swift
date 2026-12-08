@@ -26,6 +26,8 @@ public enum IPTVPlayFailureDisplay: Sendable {
         case .decoding: return "DECODE"
         case .incompleteCredentials: return "CREDENTIALS"
         case .invalidBaseURL: return "BAD_URL"
+        case .playlistTooLarge: return "PLAYLIST_TOO_LARGE"
+        case .playlistEntryLimit: return "PLAYLIST_ENTRY_LIMIT"
         }
     }
 
@@ -90,6 +92,8 @@ public enum IPTVPlayFailureDisplay: Sendable {
             || text == "DECODE"
             || text == "CREDENTIALS"
             || text == "BAD_URL"
+            || text == "PLAYLIST_TOO_LARGE"
+            || text == "PLAYLIST_ENTRY_LIMIT"
     }
 
     /// `Error Domain=… Code=-11828 "…"` / `NSOSStatusErrorDomain Code=-12938`.

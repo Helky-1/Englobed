@@ -102,6 +102,21 @@ final class StremioServicesHost {
         reapplyLocalLayout()
     }
 
+    /// Supprime l’addon du compte Stremio, puis met à jour la liste locale.
+    func removeAddon(id: String, authKey: String) async {
+        addonsLoading = true
+        addonsError = nil
+        defer { addonsLoading = false }
+        do {
+            let fetched = try await addons.uninstallAddon(id: id, authKey: authKey)
+            adopt(fetched)
+            AppLog.info("addons", "removed addon \(id); \(installed.count) active left")
+        } catch {
+            addonsError = error.localizedDescription
+            AppLog.warn("addons", "remove \(id): \(error.localizedDescription)")
+        }
+    }
+
     private func adopt(_ fetched: [InstalledAddon]) {
         AddonLocalPrefs.sync(with: fetched)
         allAddons = fetched

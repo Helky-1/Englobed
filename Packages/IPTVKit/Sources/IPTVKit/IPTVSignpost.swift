@@ -1,7 +1,9 @@
 import Foundation
 import os
 
-/// Intervalles Instruments : `launch`, `catalog.load`, `catalog.apply`, `epg.firstProgramme`.
+/// Intervalles Instruments (`app.englobed.iptv` / `catalog`) :
+/// `launch`, `catalog.load`, `catalog.apply`, `epg.firstProgramme`,
+/// `indexed.replace`, `indexed.page`, `ui.window`.
 public enum IPTVSignpost: Sendable {
     public static let subsystem = "app.englobed.iptv"
     public static let category = "catalog"

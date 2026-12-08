@@ -315,12 +315,58 @@ private func fixture(_ name: String) throws -> Data {
     let entries = [
         AddonCollectionEntry(transportUrl: "https://a.example/manifest.json"),
         AddonCollectionEntry(transportUrl: "https://a.example/manifest.json/"),
-        AddonCollectionEntry(transportUrl: "https://b.example/manifest.json"),
+        AddonCollectionEntry(
+            transportUrl: "https://b.example/manifest.json",
+            flags: AddonDescriptorFlags(official: true, protected: true)
+        ),
     ]
     let bases = LiveAddonRepository.dedupeBases(entries)
     #expect(bases.count == 2)
     #expect(bases.map(\.base).contains("https://a.example"))
     #expect(bases.map(\.base).contains("https://b.example"))
+    #expect(bases.first(where: { $0.base == "https://b.example" })?.flags.protected == true)
+}
+
+@Test func remainingAddonsAfterRemovingFiltersAndBlocksProtected() throws {
+    let keep = InstalledAddon(
+        transportURL: "https://keep.example/manifest.json",
+        baseURL: "https://keep.example",
+        manifest: AddonManifest(id: "com.keep", name: "Keep", version: "1.0.0")
+    )
+    let drop = InstalledAddon(
+        transportURL: "https://drop.example/manifest.json",
+        baseURL: "https://drop.example",
+        manifest: AddonManifest(id: "com.drop", name: "Drop", version: "1.0.0")
+    )
+    let protected = InstalledAddon(
+        transportURL: "https://protected.example/manifest.json",
+        baseURL: "https://protected.example",
+        manifest: AddonManifest(id: "com.protected", name: "Protected", version: "1.0.0"),
+        flags: AddonDescriptorFlags(official: true, protected: true)
+    )
+
+    let remaining = try LiveAddonRepository.remainingAddons(
+        afterRemoving: drop.id,
+        from: [keep, drop, protected]
+    )
+    #expect(remaining.map(\.id) == [keep.id, protected.id])
+
+    #expect(throws: StremioAPIError.self) {
+        try LiveAddonRepository.remainingAddons(afterRemoving: protected.id, from: [keep, protected])
+    }
+    #expect(throws: StremioAPIError.self) {
+        try LiveAddonRepository.remainingAddons(afterRemoving: "missing", from: [keep])
+    }
+}
+
+@Test func addonCollectionEntryDecodesFlags() throws {
+    let json = Data("""
+    {"transportUrl":"https://a.example/manifest.json","flags":{"official":true,"protected":true}}
+    """.utf8)
+    let entry = try JSONDecoder().decode(AddonCollectionEntry.self, from: json)
+    #expect(entry.flags.official)
+    #expect(entry.flags.protected)
+    #expect(entry.baseURL == "https://a.example")
 }
 
 @Test func homeRowsStreamSkipsIneligibleAndHonorsConcurrencyCap() async {

@@ -8,6 +8,8 @@ public actor XtreamClient {
     private let breaker: IPTVCircuitBreaker
     private let epgDiskCache: IPTVEPGDiskCache
     private var sessionCache: XtreamSessionCache
+    /// `nil` si un seul portail — failover séquentiel sinon.
+    private let portalPool: IPTVPortalPool?
 
     public init(
         credentials: IPTVCredentials,
@@ -23,6 +25,8 @@ public actor XtreamClient {
         self.breaker = breaker
         self.sessionCache = sessionCache
         self.epgDiskCache = epgDiskCache ?? IPTVEPGDiskCache(credentials: credentials)
+        let portals = credentials.resolvedPortalURLs()
+        self.portalPool = portals.count > 1 ? IPTVPortalPool(portals: portals) : nil
     }
 
     public func authenticate(force: Bool = false) async throws -> XtreamAuthPayload {
@@ -42,14 +46,14 @@ public actor XtreamClient {
     }
 
     public func liveCategories() async throws -> [IPTVCategory] {
-        let rows: [XtreamCategoryDTO] = try await get(action: "get_live_categories")
+        let rows: [XtreamCategoryDTO] = try await getJSONArray(action: "get_live_categories")
         return rows.map { IPTVCategory(id: $0.category_id.value, name: $0.category_name) }
     }
 
     public func liveStreams(categoryId: String? = nil) async throws -> [IPTVChannel] {
         var query: [String: String] = [:]
         if let categoryId { query["category_id"] = categoryId }
-        let rows: [XtreamLiveDTO] = try await get(action: "get_live_streams", extra: query)
+        let rows: [XtreamLiveDTO] = try await getJSONArray(action: "get_live_streams", extra: query)
         let logoBase = (try? effectiveBaseURL()) ?? (try? baseURL())
         // Ids stables = stream_id (pas l’index). Doublons → #2, #3… ; streamId API reste brut.
         var usedIds = Set<String>()
@@ -201,8 +205,70 @@ public actor XtreamClient {
         extra: [String: String] = [:],
         timeout: TimeInterval = 20
     ) async throws -> T {
+        try await withPortalFailover { base in
+            try await getOnce(base: base, action: action, extra: extra, timeout: timeout)
+        }
+    }
+
+    /// Listes Xtream non paginées : download → fichier temp → parse objet par objet
+    /// (pas de `Data` JSON entier + `[T]` simultanés en pic).
+    private func getJSONArray<T: Decodable>(
+        action: String?,
+        extra: [String: String] = [:],
+        timeout: TimeInterval = 60
+    ) async throws -> [T] {
+        try await withPortalFailover { base in
+            try await getJSONArrayOnce(base: base, action: action, extra: extra, timeout: timeout)
+        }
+    }
+
+    private func withPortalFailover<T>(
+        _ work: (URL) async throws -> T
+    ) async throws -> T {
+        let portals: [URL]
+        if let portalPool {
+            portals = await portalPool.orderedPortals()
+        } else if let single = try? effectiveBaseURL() {
+            portals = [single]
+        } else {
+            throw IPTVError.invalidBaseURL
+        }
+        var lastError: Error?
+        for portal in portals {
+            let started = Date()
+            do {
+                let value = try await work(portal)
+                let rtt = Date().timeIntervalSince(started)
+                if let portalPool {
+                    await portalPool.recordSuccess(portal, rtt: rtt)
+                }
+                sessionCache.markAuthenticated(base: portal)
+                return value
+            } catch {
+                lastError = error
+                let status = (error as? IPTVError).flatMap { err -> Int? in
+                    if case .httpStatus(let code) = err { return code }
+                    return nil
+                }
+                if IPTVPortalPool.shouldFailOver(after: error, httpStatus: status),
+                   let portalPool, portals.count > 1 {
+                    await portalPool.recordFailure(portal)
+                    continue
+                }
+                throw error
+            }
+        }
+        throw lastError ?? IPTVError.invalidBaseURL
+    }
+
+    private func getOnce<T: Decodable>(
+        base: URL,
+        action: String?,
+        extra: [String: String],
+        timeout: TimeInterval
+    ) async throws -> T {
         guard await breaker.allowRequest() else { throw IPTVError.circuitOpen }
-        let url = try playerAPIURL(action: action, extra: extra)
+        let url = try playerAPIURL(base: base, action: action, extra: extra)
         await rateLimiter.waitIfNeeded(host: url.host ?? url.absoluteString)
         var request = URLRequest(url: url)
         request.timeoutInterval = timeout
@@ -234,26 +300,59 @@ public actor XtreamClient {
         }
     }
 
+    private func getJSONArrayOnce<T: Decodable>(
+        base: URL,
+        action: String?,
+        extra: [String: String],
+        timeout: TimeInterval
+    ) async throws -> [T] {
+        guard await breaker.allowRequest() else { throw IPTVError.circuitOpen }
+        let url = try playerAPIURL(base: base, action: action, extra: extra)
+        await rateLimiter.waitIfNeeded(host: url.host ?? url.absoluteString)
+        var request = URLRequest(url: url)
+        request.timeoutInterval = timeout
+        let tempURL: URL
+        let response: URLResponse
+        do {
+            (tempURL, response) = try await session.download(for: request)
+        } catch {
+            await breaker.recordFailure(statusCode: nil, retryAfter: nil)
+            throw error
+        }
+        defer { try? FileManager.default.removeItem(at: tempURL) }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        let retryAfter = IPTVStreamBanSignal.retryAfter(from: response)
+        if IPTVStreamBanSignal.isImmediateTripStatus(status) {
+            await breaker.recordFailure(statusCode: status, retryAfter: retryAfter)
+            throw IPTVError.httpStatus(status)
+        }
+        guard (200..<300).contains(status) else {
+            await breaker.recordFailure(statusCode: status, retryAfter: retryAfter)
+            throw IPTVError.httpStatus(status)
+        }
+        do {
+            let decoded: [T] = try IPTVJSONArrayStream.decodeFile(at: tempURL)
+            await breaker.recordSuccess()
+            return decoded
+        } catch {
+            await breaker.recordFailure(statusCode: status, retryAfter: nil)
+            throw IPTVError.decoding
+        }
+    }
+
     private func effectiveBaseURL() throws -> URL {
         if let cached = sessionCache.serverBaseURL { return cached }
         return try baseURL()
     }
 
     private func baseURL() throws -> URL {
-        guard let raw = credentials.baseURL?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty,
-              var components = URLComponents(string: raw) else {
+        guard let url = credentials.resolvedPortalURLs().first else {
             throw IPTVError.invalidBaseURL
         }
-        if components.scheme == nil {
-            components.scheme = "http"
-        }
-        // Strip trailing slash via deleting path remnants beyond host.
-        guard let url = components.url else { throw IPTVError.invalidBaseURL }
         return url
     }
 
-    private func playerAPIURL(action: String?, extra: [String: String]) throws -> URL {
-        let base = try effectiveBaseURL()
+    private func playerAPIURL(base: URL, action: String?, extra: [String: String]) throws -> URL {
         guard let user = credentials.username, let pass = credentials.password else {
             throw IPTVError.incompleteCredentials
         }

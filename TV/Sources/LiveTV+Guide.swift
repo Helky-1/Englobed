@@ -82,6 +82,8 @@ struct GuideView: View, Equatable {
     @State private var focusBridge = GuideFocusBridge()
     @State private var programDetail: GuideProgramSelection?
     @State private var playAfterDismiss: String?
+    /// Largeur du panneau pour le pas horaire — `onGeometryChange`, pas de `GeometryReader` enveloppeur.
+    @State private var containerWidth: CGFloat = 0
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.channelIds == rhs.channelIds
@@ -96,7 +98,7 @@ struct GuideView: View, Equatable {
                 .padding(.leading, Theme.px(12))
                 .padding(.trailing, pageMargin)
 
-            GuideChannelStack(
+            GuideUIKitChannelList(
                 channelIds: channelIds,
                 indexById: indexById,
                 window: window,
@@ -105,10 +107,18 @@ struct GuideView: View, Equatable {
                 onOpenProgram: { programDetail = $0 },
                 onViewport: onViewport,
                 onRetryGuide: onRetryGuide,
-                focusBridge: focusBridge
+                focusBridge: focusBridge,
+                containerWidth: containerWidth
             )
             .equatable()
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.width
+            } action: { width in
+                if abs(containerWidth - width) >= 0.5 {
+                    containerWidth = width
+                }
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onAppear {

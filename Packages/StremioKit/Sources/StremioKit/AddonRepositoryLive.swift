@@ -49,7 +49,9 @@ public final class LiveAddonRepository: AddonRepository, @unchecked Sendable {
     public func hydrateCachedAddons() -> [InstalledAddon] {
         let pairs = loadPersistedCollection()
         guard !pairs.isEmpty else { return [] }
-        let ordered = pairs.compactMap { cachedManifest(transport: $0.transport, base: $0.base) }
+        let ordered = pairs.compactMap {
+            cachedManifest(transport: $0.transport, base: $0.base, flags: $0.flags)
+        }
         lock.withLock { cache = ordered }
         return ordered
     }
@@ -65,7 +67,9 @@ public final class LiveAddonRepository: AddonRepository, @unchecked Sendable {
         persistCollection(uniqueBases)
 
         // SWR : servir le disque tout de suite, puis rafraîchir le réseau.
-        let diskOrdered = uniqueBases.compactMap { cachedManifest(transport: $0.transport, base: $0.base) }
+        let diskOrdered = uniqueBases.compactMap {
+            cachedManifest(transport: $0.transport, base: $0.base, flags: $0.flags)
+        }
         if !diskOrdered.isEmpty {
             lock.withLock { cache = diskOrdered }
         }
@@ -73,7 +77,7 @@ public final class LiveAddonRepository: AddonRepository, @unchecked Sendable {
         var installed: [InstalledAddon] = []
         installed.reserveCapacity(uniqueBases.count)
         await runLimited(uniqueBases, concurrency: Self.manifestFetchConcurrency) { pair in
-            await self.loadManifest(transport: pair.transport, base: pair.base)
+            await self.loadManifest(transport: pair.transport, base: pair.base, flags: pair.flags)
         } collect: { item in
             if let item { installed.append(item) }
         }
@@ -84,9 +88,40 @@ public final class LiveAddonRepository: AddonRepository, @unchecked Sendable {
         return ordered
     }
 
+    public func uninstallAddon(id: String, authKey: String) async throws -> [InstalledAddon] {
+        let current = lock.withLock { cache }
+        let remaining = try Self.remainingAddons(afterRemoving: id, from: current)
+        try await pushCollection(remaining, authKey: authKey)
+
+        let pairs = remaining.map {
+            (transport: $0.transportURL, base: $0.baseURL, flags: $0.flags)
+        }
+        persistCollection(pairs)
+        lock.withLock { cache = remaining }
+        return remaining
+    }
+
+    /// Filtre local avant `addonCollectionSet` (addons protégés refusés).
+    static func remainingAddons(
+        afterRemoving id: String,
+        from addons: [InstalledAddon]
+    ) throws -> [InstalledAddon] {
+        guard let target = addons.first(where: { $0.id == id }) else {
+            throw StremioAPIError(message: "Addon introuvable")
+        }
+        if target.isProtected {
+            throw StremioAPIError(message: "Cet addon est protégé et ne peut pas être supprimé")
+        }
+        return addons.filter { $0.id != id }
+    }
+
     // MARK: - Manifest network
 
-    private func loadManifest(transport: String, base: String) async -> InstalledAddon? {
+    private func loadManifest(
+        transport: String,
+        base: String,
+        flags: AddonDescriptorFlags
+    ) async -> InstalledAddon? {
         guard let url = AddonURLBuilder.manifest(base: base) else { return nil }
         var request = URLRequest(url: url)
         request.timeoutInterval = Self.manifestTimeout
@@ -94,13 +129,40 @@ public final class LiveAddonRepository: AddonRepository, @unchecked Sendable {
             let (data, response) = try await session.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard (200..<300).contains(status) else {
-                return cachedManifest(transport: transport, base: base)
+                return cachedManifest(transport: transport, base: base, flags: flags)
             }
             let manifest = try JSONDecoder().decode(AddonManifest.self, from: data)
             writeManifestCache(base: base, data: data)
-            return InstalledAddon(transportURL: transport, baseURL: base, manifest: manifest)
+            return InstalledAddon(transportURL: transport, baseURL: base, manifest: manifest, flags: flags)
         } catch {
-            return cachedManifest(transport: transport, base: base)
+            return cachedManifest(transport: transport, base: base, flags: flags)
+        }
+    }
+
+    private func pushCollection(_ addons: [InstalledAddon], authKey: String) async throws {
+        let payload: [[String: Any]] = try addons.map { addon in
+            let entry = AddonCollectionEntry(
+                transportUrl: addon.transportURL,
+                manifest: addon.manifest,
+                flags: addon.flags
+            )
+            let data = try JSONEncoder().encode(entry)
+            guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                throw StremioAPIError(message: "Encodage addon invalide")
+            }
+            return object
+        }
+        let result: AddonCollectionSetResult = try await client.postEnvelope(
+            AddonCollectionSetResult.self,
+            path: "api/addonCollectionSet",
+            body: [
+                "type": "AddonCollectionSet",
+                "authKey": authKey,
+                "addons": payload,
+            ]
+        )
+        guard result.success else {
+            throw StremioAPIError(message: "Suppression addon refusée par Stremio")
         }
     }
 
@@ -109,19 +171,28 @@ public final class LiveAddonRepository: AddonRepository, @unchecked Sendable {
     private struct PersistedAddonEntry: Codable {
         var transport: String
         var base: String
+        var flags: AddonDescriptorFlags?
+
+        init(transport: String, base: String, flags: AddonDescriptorFlags = AddonDescriptorFlags()) {
+            self.transport = transport
+            self.base = base
+            self.flags = flags
+        }
     }
 
-    private func loadPersistedCollection() -> [(transport: String, base: String)] {
+    private func loadPersistedCollection() -> [(transport: String, base: String, flags: AddonDescriptorFlags)] {
         guard let file = collectionFile,
               let data = try? Data(contentsOf: file),
               let entries = try? JSONDecoder().decode([PersistedAddonEntry].self, from: data)
         else { return [] }
-        return entries.map { ($0.transport, $0.base) }
+        return entries.map { ($0.transport, $0.base, $0.flags ?? AddonDescriptorFlags()) }
     }
 
-    private func persistCollection(_ pairs: [(transport: String, base: String)]) {
+    private func persistCollection(_ pairs: [(transport: String, base: String, flags: AddonDescriptorFlags)]) {
         guard let file = collectionFile else { return }
-        let entries = pairs.map { PersistedAddonEntry(transport: $0.transport, base: $0.base) }
+        let entries = pairs.map {
+            PersistedAddonEntry(transport: $0.transport, base: $0.base, flags: $0.flags)
+        }
         guard let data = try? JSONEncoder().encode(entries) else { return }
         try? data.write(to: file, options: .atomic)
     }
@@ -139,24 +210,30 @@ public final class LiveAddonRepository: AddonRepository, @unchecked Sendable {
         try? data.write(to: file, options: .atomic)
     }
 
-    private func cachedManifest(transport: String, base: String) -> InstalledAddon? {
+    private func cachedManifest(
+        transport: String,
+        base: String,
+        flags: AddonDescriptorFlags
+    ) -> InstalledAddon? {
         guard let file = cacheFile(for: base),
               let data = try? Data(contentsOf: file),
               let manifest = try? JSONDecoder().decode(AddonManifest.self, from: data)
         else { return nil }
-        return InstalledAddon(transportURL: transport, baseURL: base, manifest: manifest)
+        return InstalledAddon(transportURL: transport, baseURL: base, manifest: manifest, flags: flags)
     }
 
     // MARK: - Helpers
 
-    static func dedupeBases(_ entries: [AddonCollectionEntry]) -> [(transport: String, base: String)] {
+    static func dedupeBases(
+        _ entries: [AddonCollectionEntry]
+    ) -> [(transport: String, base: String, flags: AddonDescriptorFlags)] {
         var seen = Set<String>()
-        var uniqueBases: [(transport: String, base: String)] = []
+        var uniqueBases: [(transport: String, base: String, flags: AddonDescriptorFlags)] = []
         for entry in entries {
             let base = entry.baseURL
             let key = base.lowercased()
             guard !base.isEmpty, seen.insert(key).inserted else { continue }
-            uniqueBases.append((entry.transportUrl, base))
+            uniqueBases.append((entry.transportUrl, base, entry.flags))
         }
         return uniqueBases
     }

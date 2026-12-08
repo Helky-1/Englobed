@@ -45,11 +45,22 @@ public actor PlaylistLoader {
             await breaker.recordFailure(statusCode: status, retryAfter: retryAfter)
             throw IPTVError.httpStatus(status)
         }
+        // Refus anticipé si Content-Length dépasse le budget (évite parse inutile).
+        if let http = response as? HTTPURLResponse,
+           let length = http.value(forHTTPHeaderField: "Content-Length"),
+           let bytes = Int(length),
+           bytes > M3UParser.maximumBytes {
+            await breaker.recordFailure(statusCode: status, retryAfter: nil)
+            throw IPTVError.playlistTooLarge
+        }
         let parsed: M3UParseResult
         do {
             parsed = try await Task.detached(priority: .userInitiated) {
                 try M3UParser.parse(contentsOf: tempURL)
             }.value
+        } catch let error as IPTVError {
+            await breaker.recordFailure(statusCode: status, retryAfter: nil)
+            throw error
         } catch {
             await breaker.recordFailure(statusCode: status, retryAfter: nil)
             throw IPTVError.decoding

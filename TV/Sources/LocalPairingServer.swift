@@ -1,6 +1,7 @@
 import Darwin
 import EnglobeDCore
 import Foundation
+import IPTVKit
 import Network
 import Observation
 import Security
@@ -306,12 +307,12 @@ final class LocalPairingServer {
     private nonisolated static func iptvPayload(from form: [String: String]) -> String? {
         let mode = (form["mode"] ?? "xtream").lowercased()
         let encoder = JSONEncoder()
-        let epg = form["epg"]?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let epgRaw = form["epg"]?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let epg = (epgRaw?.isEmpty == false && URL(string: epgRaw!) != nil) ? epgRaw : nil
         if mode == "m3u" {
             let url = form["playlist"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             guard !url.isEmpty, URL(string: url) != nil else { return nil }
-            var creds: [String: String] = ["kind": "m3u", "playlistURL": url]
-            if let epg, !epg.isEmpty, URL(string: epg) != nil { creds["epgURL"] = epg }
+            let creds = IPTVCredentials(kind: .m3u, playlistURL: url, epgURL: epg)
             guard let data = try? encoder.encode(creds), let raw = String(data: data, encoding: .utf8) else { return nil }
             return raw
         }
@@ -319,13 +320,18 @@ final class LocalPairingServer {
         let user = form["username"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let pass = form["password"] ?? ""
         guard !base.isEmpty, !user.isEmpty, !pass.isEmpty, URL(string: base) != nil else { return nil }
-        var creds: [String: String] = [
-            "kind": "xtream",
-            "baseURL": base,
-            "username": user,
-            "password": pass,
-        ]
-        if let epg, !epg.isEmpty, URL(string: epg) != nil { creds["epgURL"] = epg }
+        let alternates = (form["alternate"] ?? "")
+            .split(whereSeparator: { $0 == "\n" || $0 == "," })
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && URL(string: $0) != nil }
+        let creds = IPTVCredentials(
+            kind: .xtream,
+            baseURL: base,
+            username: user,
+            password: pass,
+            epgURL: epg,
+            alternateBaseURLs: alternates
+        )
         guard let data = try? encoder.encode(creds), let raw = String(data: data, encoding: .utf8) else { return nil }
         return raw
     }
@@ -394,6 +400,7 @@ final class LocalPairingServer {
             </select>
           </label>
           <input name="base" placeholder="URL serveur Xtream (http://host:port)" style="width:100%;padding:12px;font-size:16px" />
+          <input name="alternate" placeholder="URL secours Xtream (optionnel, virgule ou ligne)" style="width:100%;padding:12px;font-size:16px" />
           <input name="username" placeholder="Utilisateur Xtream" style="width:100%;padding:12px;font-size:16px" autocomplete="off" />
           <input name="password" type="password" placeholder="Mot de passe Xtream" style="width:100%;padding:12px;font-size:16px" autocomplete="off" />
           <input name="playlist" placeholder="URL playlist M3U (si mode M3U)" style="width:100%;padding:12px;font-size:16px" />

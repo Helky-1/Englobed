@@ -101,6 +101,66 @@ extension IPTVStore {
         orderedChannelIds(categoryId: categoryId).compactMap { channelsById[$0] }
     }
 
+    /// Index absolu dans la catégorie (O(1) pour « All », O(n) sinon).
+    func channelAbsoluteIndex(_ id: String, categoryId: String?) -> Int? {
+        if categoryId == IPTVCatalogService.recentCategoryId {
+            return RecentChannels.ids.firstIndex(of: id)
+        }
+        if categoryId == nil || categoryId == IPTVCatalogService.allCategoryId {
+            return orderedIndexById[id]
+        }
+        return channelsByCategoryId[categoryId!]?.firstIndex(of: id)
+    }
+
+    /// Page d’ids pour la fenêtre UI : SQLite si 1 provider + page ≤ max, sinon slice mémoire.
+    func pagedChannelIds(
+        categoryId: String?,
+        offset: Int,
+        limit: Int
+    ) async -> [String] {
+        let safeOffset = max(0, offset)
+        let safeLimit = max(0, limit)
+        guard safeLimit > 0 else { return [] }
+
+        let memory = orderedChannelIds(categoryId: categoryId)
+        guard safeOffset < memory.count else { return [] }
+        let memoryHi = min(memory.count, safeOffset + safeLimit)
+        let memoryPage = Array(memory[safeOffset..<memoryHi])
+
+        if categoryId == IPTVCatalogService.recentCategoryId {
+            return memoryPage
+        }
+        // Multi-provider : l’ordre fusionné ≠ une seule DB SQLite.
+        let providers = IPTVProviderStore.enabledProviders
+        guard providers.count == 1,
+              let provider = providers.first,
+              let service = services[provider.id],
+              safeLimit <= IPTVIndexedCatalogStore.maximumPageChannels
+        else {
+            return memoryPage
+        }
+
+        let sqlCategory: String? = {
+            if categoryId == nil || categoryId == IPTVCatalogService.allCategoryId {
+                return nil
+            }
+            return categoryId
+        }()
+        do {
+            let page = try await service.indexedChannelIds(
+                categoryId: sqlCategory,
+                offset: safeOffset,
+                limit: safeLimit
+            )
+            if !page.isEmpty {
+                return page
+            }
+        } catch {
+            // Repli mémoire — index SQLite absent / erreur.
+        }
+        return memoryPage
+    }
+
     func zap(from currentId: String, step: Int, categoryId: String? = nil) -> MediaItem? {
         ensureZapWorkspace(containing: currentId, categoryId: categoryId)
         guard let workspace = zapWorkspace, workspace.ids.count > 1,

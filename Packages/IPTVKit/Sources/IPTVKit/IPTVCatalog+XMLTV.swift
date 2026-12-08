@@ -183,13 +183,39 @@ extension IPTVCatalogService {
             retryBackoff.recordFailure(now: Date())
             return xmltvByEPGId
         }
-        xmltvByEPGId = parsed.index
+        let bounded = Self.boundedXMLTVIndex(
+            parsed.index,
+            maxChannels: Self.maxXMLTVIndexChannels,
+            maxProgrammesPerChannel: Self.maxProgrammesPerChannel
+        )
+        xmltvByEPGId = bounded
         xmltvDirectory = parsed.directory
         matchKeyByChannelId = [:]
         xmltvIndexEpoch &+= 1
         epgPolicy.markedFetched(at: fetchedAt)
         retryBackoff.recordSuccess()
-        return parsed.index
+        return bounded
+    }
+
+    /// Borne l’index XMLTV retenu : max clés + max programmes / clé.
+    static func boundedXMLTVIndex(
+        _ index: [String: [IPTVEPGEntry]],
+        maxChannels: Int,
+        maxProgrammesPerChannel: Int
+    ) -> [String: [IPTVEPGEntry]] {
+        let channelCap = max(1, maxChannels)
+        let programmeCap = max(1, maxProgrammesPerChannel)
+        var out: [String: [IPTVEPGEntry]] = [:]
+        out.reserveCapacity(min(index.count, channelCap))
+        for (key, entries) in index {
+            if out.count >= channelCap { break }
+            if entries.count <= programmeCap {
+                out[key] = entries
+            } else {
+                out[key] = Array(entries.prefix(programmeCap))
+            }
+        }
+        return out
     }
     func resolvedWantedChannelIds() -> Set<String> {
         if let wantedXMLTVChannelIds { return wantedXMLTVChannelIds }

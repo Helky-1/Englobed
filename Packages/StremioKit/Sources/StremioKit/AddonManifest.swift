@@ -158,15 +158,70 @@ public struct AddonManifest: Codable, Hashable, Sendable {
     }
 }
 
+public struct AddonDescriptorFlags: Codable, Hashable, Sendable {
+    public var official: Bool
+    public var protected: Bool
+
+    public init(official: Bool = false, protected: Bool = false) {
+        self.official = official
+        self.protected = protected
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        official = try c.decodeIfPresent(Bool.self, forKey: .official) ?? false
+        protected = try c.decodeIfPresent(Bool.self, forKey: .protected) ?? false
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(official, forKey: .official)
+        try c.encode(protected, forKey: .protected)
+    }
+
+    private enum CodingKeys: String, CodingKey { case official, protected }
+}
+
 public struct AddonCollectionEntry: Codable, Hashable, Sendable {
     public var transportUrl: String
     public var manifest: AddonManifest?
+    public var flags: AddonDescriptorFlags
+
+    public init(
+        transportUrl: String,
+        manifest: AddonManifest? = nil,
+        flags: AddonDescriptorFlags = AddonDescriptorFlags()
+    ) {
+        self.transportUrl = transportUrl
+        self.manifest = manifest
+        self.flags = flags
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        transportUrl = try c.decode(String.self, forKey: .transportUrl)
+        manifest = try c.decodeIfPresent(AddonManifest.self, forKey: .manifest)
+        flags = try c.decodeIfPresent(AddonDescriptorFlags.self, forKey: .flags) ?? AddonDescriptorFlags()
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(transportUrl, forKey: .transportUrl)
+        try c.encodeIfPresent(manifest, forKey: .manifest)
+        try c.encode(flags, forKey: .flags)
+    }
 
     public var baseURL: String {
         StremioPathEncoding.normalizeTransportURL(transportUrl)
     }
+
+    private enum CodingKeys: String, CodingKey { case transportUrl, manifest, flags }
 }
 
 public struct AddonCollectionResult: Codable, Hashable, Sendable {
     public var addons: [AddonCollectionEntry]
+}
+
+public struct AddonCollectionSetResult: Codable, Hashable, Sendable {
+    public var success: Bool
 }

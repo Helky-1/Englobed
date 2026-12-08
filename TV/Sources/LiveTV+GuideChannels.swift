@@ -3,6 +3,7 @@ import IPTVKit
 import SwiftUI
 // MARK: - Guide channels / detail
 
+/// Ancien stack SwiftUI — repli / comparaison Instruments. Chemin actif : `GuideUIKitChannelList`.
 struct GuideChannelStack: View, Equatable {
     let channelIds: [String]
     let indexById: [String: Int]
@@ -103,7 +104,7 @@ struct GuideChannelStack: View, Equatable {
     }
 }
 
-/// En-tête horaires + marqueur « maintenant » via TimelineView (pas de `now` parent).
+/// En-tête horaires (repli SwiftUI `GuideChannelStack`). Chemin actif : `GuideUIKitHeaderReusableView`.
 struct GuideTimelineHeader: View {
     let window: (start: Date, end: Date)
     let labelWidth: CGFloat

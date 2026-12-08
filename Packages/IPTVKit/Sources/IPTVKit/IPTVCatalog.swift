@@ -15,6 +15,8 @@ public actor IPTVCatalogService {
     public static let maxCachedEPGChannels = 400
     /// Programmes conservés par chaîne (fenêtre guide ~6–12 h + now/next ; pas un jour entier × N chaînes).
     public static let maxProgrammesPerChannel = 16
+    /// Plafond clés dans l’index XMLTV retenu en mémoire actor (après parse filtré).
+    public static let maxXMLTVIndexChannels = 10_000
 
     let credentials: IPTVCredentials
     let session: URLSession
@@ -28,6 +30,8 @@ public actor IPTVCatalogService {
     let playlist: PlaylistLoader
     let diskCache: IPTVEPGDiskCache
     let catalogDiskCache: IPTVCatalogDiskCache
+    /// Catalogue SQLite paginé (écrit en parallèle du plist SWR).
+    public let indexedCatalog: IPTVIndexedCatalogStore
     var epgPolicy = IPTVEPGCachePolicy()
     var retryBackoff = IPTVEPGRetryBackoff()
     var cached: IPTVCatalogSnapshot?
@@ -64,7 +68,8 @@ public actor IPTVCatalogService {
         epgGate: IPTVEPGFetchGate = IPTVEPGFetchGate(maxConcurrent: 1),
         shortEPGGate: IPTVEPGFetchGate = IPTVEPGFetchGate(maxConcurrent: 1),
         diskCache: IPTVEPGDiskCache? = nil,
-        catalogDiskCache: IPTVCatalogDiskCache? = nil
+        catalogDiskCache: IPTVCatalogDiskCache? = nil,
+        indexedCatalog: IPTVIndexedCatalogStore? = nil
     ) {
         self.credentials = credentials
         self.session = session
@@ -75,6 +80,7 @@ public actor IPTVCatalogService {
         let resolvedDiskCache = diskCache ?? IPTVEPGDiskCache(credentials: credentials)
         self.diskCache = resolvedDiskCache
         self.catalogDiskCache = catalogDiskCache ?? IPTVCatalogDiskCache(credentials: credentials)
+        self.indexedCatalog = indexedCatalog ?? IPTVIndexedCatalogStore(credentials: credentials)
         self.xtream = credentials.kind == .xtream
             ? XtreamClient(
                 credentials: credentials,
@@ -122,16 +128,19 @@ public actor IPTVCatalogService {
                 revalidateTask = nil
                 clearEPGMemoryAndDisk()
                 catalogDiskCache.clear()
+                await clearIndexedCatalog()
             }
 
             if !force, let fresh = catalogDiskCache.loadIfFresh() {
                 storeCatalog(fresh)
+                await ensureIndexedCatalog(fresh)
                 AppLog.info("iptv", "catalog load path=disk")
                 return fresh
             }
 
             if !force, let stale = catalogDiskCache.loadStaleOrAny() {
                 storeCatalog(stale)
+                await ensureIndexedCatalog(stale)
                 AppLog.info("iptv", "catalog load path=disk-stale")
                 scheduleBackgroundRevalidation()
                 return stale
@@ -140,16 +149,19 @@ public actor IPTVCatalogService {
             do {
                 let snapshot = try await fetchCatalogFromNetwork()
                 storeCatalog(snapshot)
-                persistCatalogWithoutEPG(snapshot)
+                await persistCatalogWithoutEPG(snapshot)
                 AppLog.info("iptv", "catalog load path=network")
                 return snapshot
             } catch {
                 if let cached {
+                    // Ex. après force : index SQLite vidé, réseau KO → resync depuis la mémoire.
+                    await ensureIndexedCatalog(cached)
                     AppLog.info("iptv", "catalog load path=failure-memory")
                     return cached
                 }
                 if let disk = catalogDiskCache.loadStaleOrAny() {
                     storeCatalog(disk)
+                    await ensureIndexedCatalog(disk)
                     AppLog.info("iptv", "catalog load path=failure-disk")
                     return disk
                 }
@@ -165,7 +177,7 @@ public actor IPTVCatalogService {
             do {
                 let snapshot = try await self.fetchCatalogFromNetwork()
                 guard !Task.isCancelled else { return nil }
-                self.commitRevalidatedCatalog(snapshot)
+                await self.commitRevalidatedCatalog(snapshot)
                 return snapshot
             } catch {
                 AppLog.info("iptv", "catalog load path=revalidate-failure")
@@ -174,9 +186,9 @@ public actor IPTVCatalogService {
         }
     }
 
-    func commitRevalidatedCatalog(_ snapshot: IPTVCatalogSnapshot) {
+    func commitRevalidatedCatalog(_ snapshot: IPTVCatalogSnapshot) async {
         storeCatalog(snapshot)
-        persistCatalogWithoutEPG(snapshot)
+        await persistCatalogWithoutEPG(snapshot)
         AppLog.info("iptv", "catalog load path=network-revalidate")
     }
 
@@ -189,12 +201,6 @@ public actor IPTVCatalogService {
             // Idem M3U : catalogue seul ; EPG via prefetch / refresh borné.
             return try await loadM3U()
         }
-    }
-
-    func persistCatalogWithoutEPG(_ snapshot: IPTVCatalogSnapshot) {
-        var forDisk = snapshot
-        forDisk.epgByChannel = [:]
-        catalogDiskCache.save(forDisk)
     }
 
     /// M3U : URL de la playlist, le format est ignoré.

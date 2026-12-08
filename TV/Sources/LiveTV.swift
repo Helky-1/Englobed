@@ -173,8 +173,11 @@ struct LiveTVView: View {
     @State var guideHours = 12
     @State var guideDayOffset = 0
     @State var choice: VersionChoice?
-    /// Index O(1) dans `channelIds` — évite `Array(enumerated())` à chaque body.
+    /// Index O(1) **absolu** dans la catégorie — uniquement pour la slice rendue.
     @State var channelIndexById: [String: Int] = [:]
+    /// Ids passés à `ForEach` (fenêtre UI si catégorie > softCap).
+    @State var renderedChannelIds: [String] = []
+    @State var uiWindow = LiveTVChannelUIWindow.make(totalCount: 0, preferredIndex: nil)
     /// Scope page ; focus chaînes / rail vivent dans leurs enfants (B2).
     @Namespace private var liveScope
     @State var lastPlayAt: TimeInterval?
@@ -185,13 +188,15 @@ struct LiveTVView: View {
     @State var pairingIPTV = false
     @State var livePrefsHydrated = false
     @State var preferredChannelSeed: String?
+    @State var windowApplyTask: Task<Void, Never>?
 
     static let guideHourOptions = [6, 12, 24]
 
     var preferredChannelId: String? {
         let last = preferredChannelSeed ?? RecentChannels.ids.first
         if let last, channelIndexById[last] != nil { return last }
-        return channelIds.first
+        if let last, iptv.channelAbsoluteIndex(last, categoryId: group) != nil { return last }
+        return renderedChannelIds.first ?? channelIds.first
     }
 
     func hydrateLivePrefsIfNeeded() {
@@ -253,13 +258,14 @@ struct LiveTVView: View {
             Preferences.set(group, for: .liveGroup)
             guideDayOffset = 0
             iptv.invalidateZapWorkspace()
-            rebuildChannelIndex(iptv.orderedChannelIds(categoryId: group))
+            await resetUIWindow()
             // EPG retenu cross-catégorie : skip si le viewport a déjà assez de programmes.
             await seedEPGPrefetch(onlyIfUnderCovered: true)
         }
-        .onChange(of: iptv.catalogRevision) { _, _ in
+        .task(id: iptv.catalogRevision) {
+            guard isActive, livePrefsHydrated else { return }
             // Catalogue seulement — le prefetch EPG ne bump plus cette révision.
-            rebuildChannelIndex(iptv.orderedChannelIds(categoryId: group))
+            await resetUIWindow()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background || phase == .inactive {
@@ -358,7 +364,7 @@ struct LiveTVView: View {
 
             if guide, !channelIds.isEmpty {
                 GuideView(
-                    channelIds: channelIds,
+                    channelIds: renderedChannelIds,
                     indexById: channelIndexById,
                     window: guideWindow,
                     prefetchBusy: epgPrefetch.busy,
@@ -372,13 +378,14 @@ struct LiveTVView: View {
             } else {
                 LiveTVChannelGrid(
                     phase: livePhase,
-                    channelIds: channelIds,
+                    channelIds: renderedChannelIds,
                     errorMessage: iptv.error,
                     indexById: channelIndexById,
                     preferredChannelId: preferredChannelId,
                     prefetchBusy: epgPrefetch.busy,
                     onPlay: play(id:),
                     onTileAppear: { index in
+                        expandUIWindowIfNeeded(around: index)
                         requestEPGPrefetch(
                             around: index,
                             ahead: 32,

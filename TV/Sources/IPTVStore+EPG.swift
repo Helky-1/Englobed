@@ -109,15 +109,19 @@ extension IPTVStore {
         let viewportMissing = missingEPGIds(in: channelIds, minProgrammes: programmeLimit)
         guard !viewportMissing.isEmpty else { return }
 
+        let channelIdSet = Set(channelIds)
+        let recentSet = Set(RecentChannels.ids)
+        let viewportMissingSet = Set(viewportMissing)
         let missingPrefer = prefer.filter { id in
-            (channelIds.contains(id) || RecentChannels.ids.contains(id))
+            (channelIdSet.contains(id) || recentSet.contains(id))
                 && (epgByChannel[id]?.count ?? 0) < programmeLimit
         }
+        let missingPreferSet = Set(missingPrefer)
 
         var byProvider: [String: [String]] = [:]
         for id in prefer {
             guard let channel = channelsById[id] else { continue }
-            if missingPrefer.contains(id) || viewportMissing.contains(id) {
+            if missingPreferSet.contains(id) || viewportMissingSet.contains(id) {
                 byProvider[channel.providerId, default: []].append(id)
             }
         }

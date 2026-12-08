@@ -18,12 +18,12 @@ struct LiveTVChannelGrid: View, Equatable {
     @FocusState private var focusedChannelId: String?
     @Namespace private var gridScope
 
+    /// Pas de `indexById` : dictionnaire O(n) à chaque invalidation Equatable parent.
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.phase == rhs.phase
             && lhs.channelIds == rhs.channelIds
             && lhs.errorMessage == rhs.errorMessage
             && lhs.preferredChannelId == rhs.preferredChannelId
-            && lhs.indexById == rhs.indexById
             && lhs.prefetchBusy == rhs.prefetchBusy
     }
 

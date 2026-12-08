@@ -118,6 +118,72 @@ private func makeSnapshot(channelCount: Int, providerId: String = "") -> IPTVCat
     #expect(await service.hasPendingRevalidation == false)
 }
 
+@Test func catalogLoadFreshDiskEnsuresIndexedSQLite() async throws {
+    let dir = FileManager.default.temporaryDirectory
+        .appendingPathComponent("IPTVKit-indexed-swr-\(UUID().uuidString)", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+
+    let creds = IPTVCredentials(
+        kind: .m3u,
+        playlistURL: "http://127.0.0.1:9/missing-\(UUID().uuidString).m3u"
+    )
+    let fp = IPTVEPGDiskCache.fingerprint(for: creds)
+    let cache = IPTVCatalogDiskCache(fingerprint: fp, ttl: 6 * 3600, directory: dir)
+    let indexed = IPTVIndexedCatalogStore(fingerprint: fp, directory: dir)
+    let snap = makeSnapshot(channelCount: 250)
+    cache.save(snap, fetchedAt: Date())
+
+    let service = IPTVCatalogService(
+        credentials: creds,
+        catalogDiskCache: cache,
+        indexedCatalog: indexed
+    )
+    _ = try await service.load(force: false)
+
+    #expect(try await service.indexedChannelCount() == 250)
+    let page = try await service.indexedChannelIds(offset: 0, limit: 500)
+    #expect(page.count == IPTVIndexedCatalogStore.maximumPageChannels)
+    #expect(page.first == "c0")
+
+    let catPage = try await service.indexedChannels(categoryId: "cat0", offset: 0, limit: 200)
+    #expect(!catPage.isEmpty)
+    #expect(catPage.allSatisfy { $0.categoryId == "cat0" })
+
+    // Second load : fingerprint identique → pas de rewrite nécessaire (meta présente).
+    _ = try await service.load(force: false)
+    #expect(try await service.indexedChannelCount() == 250)
+}
+
+@Test func catalogForceClearAlsoClearsIndexed() async throws {
+    let dir = FileManager.default.temporaryDirectory
+        .appendingPathComponent("IPTVKit-indexed-clear-\(UUID().uuidString)", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+
+    let creds = IPTVCredentials(
+        kind: .m3u,
+        playlistURL: "http://127.0.0.1:9/missing-\(UUID().uuidString).m3u"
+    )
+    let fp = IPTVEPGDiskCache.fingerprint(for: creds)
+    let cache = IPTVCatalogDiskCache(fingerprint: fp, ttl: 6 * 3600, directory: dir)
+    let indexed = IPTVIndexedCatalogStore(fingerprint: fp, directory: dir)
+    let snap = makeSnapshot(channelCount: 12)
+    cache.save(snap, fetchedAt: Date())
+
+    let service = IPTVCatalogService(
+        credentials: creds,
+        catalogDiskCache: cache,
+        indexedCatalog: indexed
+    )
+    _ = try await service.load(force: false)
+    #expect(try await service.indexedChannelCount() == 12)
+
+    // force → clear plist + indexé ; réseau échoue → repli mémoire + resync SQLite.
+    let afterForce = try await service.load(force: true)
+    #expect(afterForce.channels.count == 12)
+    #expect(cache.loadStaleOrAny() == nil)
+    #expect(try await service.indexedChannelCount() == 12)
+}
+
 @Test func catalogLoadStaleServesDiskAndNetworkFailureFallsBack() async throws {
     let dir = FileManager.default.temporaryDirectory
         .appendingPathComponent("IPTVKit-swr-stale-\(UUID().uuidString)", isDirectory: true)

@@ -63,6 +63,8 @@ public struct IPTVCredentials: Codable, Sendable, Equatable {
     public var playlistURL: String?
     /// Guide XMLTV (saisie manuelle ou détecté via `url-tvg` / `x-tvg-url`).
     public var epgURL: String?
+    /// Portails Xtream de secours (DNS / miroirs), sans slash final.
+    public var alternateBaseURLs: [String]
 
     public init(
         kind: IPTVSourceKind,
@@ -70,7 +72,8 @@ public struct IPTVCredentials: Codable, Sendable, Equatable {
         username: String? = nil,
         password: String? = nil,
         playlistURL: String? = nil,
-        epgURL: String? = nil
+        epgURL: String? = nil,
+        alternateBaseURLs: [String] = []
     ) {
         self.kind = kind
         self.baseURL = baseURL
@@ -78,6 +81,54 @@ public struct IPTVCredentials: Codable, Sendable, Equatable {
         self.password = password
         self.playlistURL = playlistURL
         self.epgURL = epgURL
+        self.alternateBaseURLs = alternateBaseURLs
+    }
+
+    /// Primaire + secours, URLs normalisées uniques (ordre conservé).
+    public func resolvedPortalURLs() -> [URL] {
+        var seen = Set<String>()
+        var out: [URL] = []
+        let candidates = [baseURL].compactMap { $0 } + alternateBaseURLs
+        for raw in candidates {
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty,
+                  var components = URLComponents(string: trimmed) else { continue }
+            if components.scheme == nil { components.scheme = "http" }
+            guard let url = components.url else { continue }
+            let key = (url.scheme ?? "").lowercased() + "://" + (url.host ?? "").lowercased()
+                + ":" + String(url.port ?? -1)
+            guard seen.insert(key).inserted else { continue }
+            out.append(url)
+        }
+        return out
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case kind, baseURL, username, password, playlistURL, epgURL, alternateBaseURLs
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try c.decode(IPTVSourceKind.self, forKey: .kind)
+        baseURL = try c.decodeIfPresent(String.self, forKey: .baseURL)
+        username = try c.decodeIfPresent(String.self, forKey: .username)
+        password = try c.decodeIfPresent(String.self, forKey: .password)
+        playlistURL = try c.decodeIfPresent(String.self, forKey: .playlistURL)
+        epgURL = try c.decodeIfPresent(String.self, forKey: .epgURL)
+        alternateBaseURLs = try c.decodeIfPresent([String].self, forKey: .alternateBaseURLs) ?? []
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(kind, forKey: .kind)
+        try c.encodeIfPresent(baseURL, forKey: .baseURL)
+        try c.encodeIfPresent(username, forKey: .username)
+        try c.encodeIfPresent(password, forKey: .password)
+        try c.encodeIfPresent(playlistURL, forKey: .playlistURL)
+        try c.encodeIfPresent(epgURL, forKey: .epgURL)
+        if !alternateBaseURLs.isEmpty {
+            try c.encode(alternateBaseURLs, forKey: .alternateBaseURLs)
+        }
     }
 
     public var isComplete: Bool {
@@ -284,13 +335,17 @@ public struct IPTVLoadProgress: Equatable, Sendable {
     }
 }
 
-public enum IPTVError: Error, LocalizedError, Sendable {
+public enum IPTVError: Error, LocalizedError, Sendable, Equatable {
     case incompleteCredentials
     case invalidBaseURL
     case httpStatus(Int)
     case decoding
     case circuitOpen
     case emptyPlaylist
+    /// Playlist / réponse au-delà des budgets mémoire (octets).
+    case playlistTooLarge
+    /// Trop d’entrées M3U pour un import sûr sur Apple TV.
+    case playlistEntryLimit
 
     public var errorDescription: String? {
         switch self {
@@ -300,6 +355,8 @@ public enum IPTVError: Error, LocalizedError, Sendable {
         case .decoding: return "Réponse IPTV illisible"
         case .circuitOpen: return "Serveur IPTV temporairement bloqué (anti-ban)"
         case .emptyPlaylist: return "Playlist M3U vide"
+        case .playlistTooLarge: return "Playlist M3U trop volumineuse pour un import sûr"
+        case .playlistEntryLimit: return "Playlist M3U : trop de chaînes pour un import sûr"
         }
     }
 }

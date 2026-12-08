@@ -14,7 +14,12 @@ let package = Package(
         .library(name: "IPTVKit", targets: ["IPTVKit"]),
     ],
     targets: [
-        .target(name: "IPTVKit"),
+        .target(
+            name: "IPTVKit",
+            linkerSettings: [
+                .linkedLibrary("sqlite3"),
+            ]
+        ),
         .testTarget(name: "IPTVKitTests", dependencies: ["IPTVKit"]),
     ]
 )

@@ -15,7 +15,8 @@ Couche **IPTV** (Xtream + M3U + XMLTV) pour EnglobeD — catalogues volumineux s
 - EPG XMLTV à la demande, caches bornés (`maxCachedEPGChannels`, `maxProgrammesPerChannel`), backoff retry
 - Anti-ban : `IPTVConnectionBarrier` (sélection confirmée, grâce ~3 s après `close`, attente côté store), rate-limit hôte, gate EPG, circuit breaker
 - Images : `ImageFetchPolicy` (paliers 64/128/256/512, négatif 10 min, max 4/hôte, disque 7 j) — appliqué par `ImageMemoryCache` (TV)
-- Observabilité : `IPTVSignpost` (Instruments `app.englobed.iptv` / `catalog`)
+- Observabilité : `IPTVSignpost` (Instruments `app.englobed.iptv` / `catalog` —
+  `launch`, `catalog.load`/`apply`, `epg.firstProgramme`, `indexed.replace`/`page`, `ui.window`)
 
 ## Ne fait pas
 

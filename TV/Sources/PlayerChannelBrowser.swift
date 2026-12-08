@@ -14,6 +14,8 @@ struct PlayerChannelBrowser: View {
     @Bindable private var iptv = IPTVStore.shared
     @State private var group: String = IPTVCatalogService.allCategoryId
     @State private var channelIndexById: [String: Int] = [:]
+    @State private var renderedChannelIds: [String] = []
+    @State private var uiWindow = LiveTVChannelUIWindow.make(totalCount: 0, preferredIndex: nil)
     @State private var railVisible = false
     @FocusState private var focusedChannelId: String?
     @FocusState private var focusedCategoryId: String?
@@ -22,6 +24,8 @@ struct PlayerChannelBrowser: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var logoPrefetchTask: Task<Void, Never>?
+    @State private var windowApplyTask: Task<Void, Never>?
+    @State private var didResolveInitialGroup = false
 
     private var categories: [IPTVCategory] {
         var list: [IPTVCategory] = [
@@ -67,34 +71,39 @@ struct PlayerChannelBrowser: View {
         .focusSection()
         .animation(reduceMotion ? nil : Motion.ease(Motion.base), value: railVisible)
         .onExitCommand { handleMenu() }
-        .onAppear {
-            resolveInitialGroup()
-            rebuildIndex(channelIds)
+        .task(id: "\(group)|\(iptv.catalogRevision)") {
+            if !didResolveInitialGroup {
+                resolveInitialGroup()
+                didResolveInitialGroup = true
+            }
+            await resetUIWindow()
             focusedChannelId = preferredFocusId
-        }
-        .task(id: group) {
             await seedEPG()
         }
         .onDisappear {
             logoPrefetchTask?.cancel()
             logoPrefetchTask = nil
+            windowApplyTask?.cancel()
+            windowApplyTask = nil
         }
         .onChange(of: group) { _, _ in
             Preferences.set(group, for: .liveGroup)
             IPTVStore.shared.invalidateZapWorkspace()
-            rebuildIndex(channelIds)
-            focusedChannelId = preferredFocusId
-        }
-        .onChange(of: iptv.catalogRevision) { _, _ in
-            rebuildIndex(channelIds)
         }
         .onChange(of: currentChannelId) { _, newId in
+            if let index = iptv.channelAbsoluteIndex(newId, categoryId: group) {
+                expandUIWindowIfNeeded(around: index)
+            }
             if channelIndexById[newId] != nil {
                 focusedChannelId = newId
             }
         }
         .onChange(of: pendingChannelId) { _, newId in
-            guard let newId, channelIndexById[newId] != nil else { return }
+            guard let newId else { return }
+            if let index = iptv.channelAbsoluteIndex(newId, categoryId: group) {
+                expandUIWindowIfNeeded(around: index)
+            }
+            guard channelIndexById[newId] != nil else { return }
             focusedChannelId = newId
         }
     }
@@ -185,7 +194,7 @@ struct PlayerChannelBrowser: View {
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: Theme.px(6)) {
-                        ForEach(channelIds, id: \.self) { id in
+                        ForEach(renderedChannelIds, id: \.self) { id in
                             BrowserChannelRow(
                                 channelId: id,
                                 number: (channelIndexById[id] ?? 0) + 1,
@@ -201,6 +210,7 @@ struct PlayerChannelBrowser: View {
                             }
                             .onAppear {
                                 guard let index = channelIndexById[id] else { return }
+                                expandUIWindowIfNeeded(around: index)
                                 prefetchAround(index)
                             }
                         }
@@ -263,7 +273,10 @@ struct PlayerChannelBrowser: View {
 
     private var preferredFocusId: String {
         if channelIndexById[currentChannelId] != nil { return currentChannelId }
-        return channelIds.first ?? currentChannelId
+        if iptv.channelAbsoluteIndex(currentChannelId, categoryId: group) != nil {
+            return currentChannelId
+        }
+        return renderedChannelIds.first ?? channelIds.first ?? currentChannelId
     }
 
     private func resolveInitialGroup() {
@@ -300,10 +313,41 @@ struct PlayerChannelBrowser: View {
         return iptv.orderedChannelIds(categoryId: categoryId).contains(channelId)
     }
 
-    private func rebuildIndex(_ ids: [String]) {
-        var map = [String: Int](minimumCapacity: ids.count)
-        for (i, id) in ids.enumerated() { map[id] = i }
-        channelIndexById = map
+    private func resetUIWindow() async {
+        windowApplyTask?.cancel()
+        let total = channelIds.count
+        let preferredIndex = iptv.channelAbsoluteIndex(currentChannelId, categoryId: group)
+            ?? pendingChannelId.flatMap { iptv.channelAbsoluteIndex($0, categoryId: group) }
+        uiWindow = LiveTVChannelUIWindow.make(totalCount: total, preferredIndex: preferredIndex)
+        await applyUIWindow()
+    }
+
+    private func applyUIWindow() async {
+        await IPTVSignpost.interval("ui.window") {
+            if uiWindow.coversAll {
+                guard !Task.isCancelled else { return }
+                let ids = channelIds
+                renderedChannelIds = uiWindow.slice(from: ids)
+                channelIndexById = uiWindow.absoluteIndexById(from: ids)
+                return
+            }
+            let page = await iptv.pagedChannelIds(
+                categoryId: group,
+                offset: uiWindow.lowerBound,
+                limit: uiWindow.count
+            )
+            guard !Task.isCancelled else { return }
+            renderedChannelIds = page
+            channelIndexById = uiWindow.absoluteIndexById(fromPage: page)
+        }
+    }
+
+    private func expandUIWindowIfNeeded(around absoluteIndex: Int) {
+        var window = uiWindow
+        guard window.ensureVisible(index: absoluteIndex) else { return }
+        uiWindow = window
+        windowApplyTask?.cancel()
+        windowApplyTask = Task { await applyUIWindow() }
     }
 
     private func seedEPG() async {

@@ -14,7 +14,7 @@ extension SettingsView {
             if let err = services.addonsError {
                 note(err)
             }
-            note(L("Disable or reorder addons on this Apple TV. Refresh reloads the list from your Stremio account; local order and off switches stay here."))
+            note(L("Disable or reorder addons on this Apple TV. Delete removes an addon from your Stremio account. Refresh reloads the list; local order and off switches stay here."))
             ForEach(Array(services.managedAddons.indices), id: \.self) { index in
                 addonManageRow(
                     services.managedAddons[index],

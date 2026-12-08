@@ -38,10 +38,44 @@ extension LiveTVView {
         play(channel.asItem(now: pair.now))
     }
 
-    func rebuildChannelIndex(_ ids: [String]) {
-        var map = [String: Int](minimumCapacity: ids.count)
-        for (i, id) in ids.enumerated() { map[id] = i }
-        channelIndexById = map
+    /// Recalcule fenêtre UI + page d’ids (SQLite si possible, sinon mémoire).
+    func resetUIWindow() async {
+        windowApplyTask?.cancel()
+        let total = channelIds.count
+        let preferred = preferredChannelSeed ?? RecentChannels.ids.first
+        let preferredIndex = preferred.flatMap { iptv.channelAbsoluteIndex($0, categoryId: group) }
+        uiWindow = LiveTVChannelUIWindow.make(totalCount: total, preferredIndex: preferredIndex)
+        await applyUIWindow()
+    }
+
+    func applyUIWindow() async {
+        await IPTVSignpost.interval("ui.window") {
+            // Sous softCap : slice mémoire (déjà bornée). Au-delà : page ≤ maximumCount.
+            if uiWindow.coversAll {
+                guard !Task.isCancelled else { return }
+                let ids = channelIds
+                renderedChannelIds = uiWindow.slice(from: ids)
+                channelIndexById = uiWindow.absoluteIndexById(from: ids)
+                return
+            }
+            let page = await iptv.pagedChannelIds(
+                categoryId: group,
+                offset: uiWindow.lowerBound,
+                limit: uiWindow.count
+            )
+            guard !Task.isCancelled else { return }
+            renderedChannelIds = page
+            channelIndexById = uiWindow.absoluteIndexById(fromPage: page)
+        }
+    }
+
+    /// Étend / glisse la fenêtre quand le focus / scroll approche un bord.
+    func expandUIWindowIfNeeded(around absoluteIndex: Int) {
+        var window = uiWindow
+        guard window.ensureVisible(index: absoluteIndex) else { return }
+        uiWindow = window
+        windowApplyTask?.cancel()
+        windowApplyTask = Task { await applyUIWindow() }
     }
 
     /// Refresh catalogue (force) puis EPG borné viewport — pas de guide mondial.
@@ -121,11 +155,15 @@ extension LiveTVView {
         guideSeedTask = nil
         epgResumeTask?.cancel()
         epgResumeTask = nil
+        windowApplyTask?.cancel()
+        windowApplyTask = nil
         cancelLogoPrefetch()
         epgPrefetch.cancel()
     }
 
     func handleGuideViewport(first: Int, last: Int, direction: Int) {
+        expandUIWindowIfNeeded(around: first)
+        expandUIWindowIfNeeded(around: last)
         let ahead = direction >= 0 ? 28 : 12
         let behind = direction >= 0 ? 8 : 20
         requestEPGPrefetch(

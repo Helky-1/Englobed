@@ -34,7 +34,7 @@ Un provider peut exposer des milliers à dizaines de milliers de chaînes. Mémo
 
 - `IPTVCatalogDiskCache` : TTL **6 h**, `propertyListBinary` (+ migration JSON), `loadStaleOrAny` / `isFresh`
 - **Ne purge pas** le fichier périmé (SWR) ; `channelIdsByCategory` recalculé (non persisté)
-- Signposts Instruments : `IPTVSignpost` (`launch`, `catalog.load`, `catalog.apply`)
+- Signposts Instruments : `IPTVSignpost` (`launch`, `catalog.load`, `catalog.apply`, `epg.firstProgramme`, `indexed.replace`, `indexed.page`, `ui.window`)
 
 ## Cache EPG (état actuel)
 

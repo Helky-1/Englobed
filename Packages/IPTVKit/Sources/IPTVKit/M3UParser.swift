@@ -28,22 +28,26 @@ struct M3UFileParse: Sendable {
 public enum M3UParser {
     /// Lecture fichier : un chunk, pas le playlist entier.
     static let readBufferBytes = 64 * 1024
+    /// Budget octets aligné Plozz — au-delà, import refusé (OOM Apple TV).
+    public static let maximumBytes = 128 * 1_024 * 1_024
+    public static let maximumEntries = 100_000
+    public static let maximumLineBytes = 64 * 1_024
 
     /// URL guide XMLTV depuis l’en-tête (`url-tvg` ou ancien `x-tvg-url`).
     public static func tvgURL(from text: String) -> URL? {
-        parse(data: Data(text.utf8)).tvgURL
+        (try? parseThrowing(data: Data(text.utf8)))?.tvgURL
     }
 
     /// Parse hors du thread appelant (typiquement hors MainActor) pour catalogues 10k–20k.
-    public static func parseAsync(_ text: String) async -> [IPTVChannel] {
+    public static func parseAsync(_ text: String) async throws -> [IPTVChannel] {
         let data = Data(text.utf8)
-        return await Task.detached(priority: .userInitiated) {
-            parse(data: data).channels
+        return try await Task.detached(priority: .userInitiated) {
+            try parseThrowing(data: data).channels
         }.value
     }
 
     public static func parse(_ text: String) -> [IPTVChannel] {
-        parse(data: Data(text.utf8)).channels
+        (try? parseThrowing(data: Data(text.utf8)))?.channels ?? []
     }
 
     public static func parse(contentsOf url: URL) throws -> M3UParseResult {
@@ -53,6 +57,7 @@ public enum M3UParser {
 
     static func parseFile(at url: URL) throws -> M3UFileParse {
         let byteCount = fileByteCount(url)
+        guard byteCount <= maximumBytes else { throw IPTVError.playlistTooLarge }
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         var buffer = LineBuffer()
@@ -60,16 +65,16 @@ public enum M3UParser {
         var first = true
         while true {
             guard let chunk = try handle.read(upToCount: readBufferBytes), !chunk.isEmpty else { break }
-            feed(chunk, first: &first, buffer: &buffer, accumulator: accumulator, endOfInput: false)
+            try feed(chunk, first: &first, buffer: &buffer, accumulator: accumulator, endOfInput: false)
         }
-        feed(Data(), first: &first, buffer: &buffer, accumulator: accumulator, endOfInput: true)
+        try feed(Data(), first: &first, buffer: &buffer, accumulator: accumulator, endOfInput: true)
         return accumulator.snapshot()
     }
 
     static func reservedChannelCapacity(byteCount: Int) -> Int {
         guard byteCount > 0 else { return 16 }
-        // ~120 octets par entrée (EXTINF + URL). Plafond si le fichier est du bruit.
-        return min(max(byteCount / 120, 16), 250_000)
+        // ~120 octets par entrée (EXTINF + URL). Plafond = maximumEntries.
+        return min(max(byteCount / 120, 16), maximumEntries)
     }
 
     public static func groups(from channels: [IPTVChannel]) -> [IPTVCategory] {
@@ -88,17 +93,18 @@ public enum M3UParser {
 
     // MARK: - Flux
 
-    private static func parse(data: Data) -> M3UFileParse {
+    private static func parseThrowing(data: Data) throws -> M3UFileParse {
+        guard data.count <= maximumBytes else { throw IPTVError.playlistTooLarge }
         var buffer = LineBuffer()
         let accumulator = Accumulator(byteCount: data.count)
         var first = true
         var offset = data.startIndex
         while offset < data.endIndex {
             let end = data.index(offset, offsetBy: readBufferBytes, limitedBy: data.endIndex) ?? data.endIndex
-            feed(Data(data[offset..<end]), first: &first, buffer: &buffer, accumulator: accumulator, endOfInput: false)
+            try feed(Data(data[offset..<end]), first: &first, buffer: &buffer, accumulator: accumulator, endOfInput: false)
             offset = end
         }
-        feed(Data(), first: &first, buffer: &buffer, accumulator: accumulator, endOfInput: true)
+        try feed(Data(), first: &first, buffer: &buffer, accumulator: accumulator, endOfInput: true)
         return accumulator.snapshot()
     }
 
@@ -108,17 +114,20 @@ public enum M3UParser {
         buffer: inout LineBuffer,
         accumulator: Accumulator,
         endOfInput: Bool
-    ) {
+    ) throws {
         if !chunk.isEmpty {
             let piece = first ? withoutUTF8BOM(chunk) : chunk
             first = false
             buffer.append(piece)
+            if buffer.count > maximumLineBytes {
+                throw IPTVError.playlistTooLarge
+            }
             accumulator.noteBuffer(buffer.count)
-            buffer.drain(last: false) { accumulator.consume($0) }
+            try buffer.drain(last: false) { try accumulator.consume($0) }
             accumulator.noteBuffer(buffer.count)
         }
         if endOfInput {
-            buffer.finish { accumulator.consume($0) }
+            try buffer.finish { try accumulator.consume($0) }
             accumulator.noteBuffer(buffer.count)
         }
     }
@@ -241,21 +250,21 @@ private struct LineBuffer {
         bytes.append(contentsOf: data)
     }
 
-    mutating func drain(last: Bool, emit: (ArraySlice<UInt8>) -> Void) {
+    mutating func drain(last: Bool, emit: (ArraySlice<UInt8>) throws -> Void) throws {
         var start = 0
         var index = 0
         while index < bytes.count {
             let byte = bytes[index]
             if byte == 0x0A {
                 let end = (index > start && bytes[index - 1] == 0x0D) ? index - 1 : index
-                emit(bytes[start..<end])
+                try emit(bytes[start..<end])
                 index += 1
                 start = index
             } else if byte == 0x0D {
                 if index + 1 == bytes.count, !last {
                     break
                 }
-                emit(bytes[start..<index])
+                try emit(bytes[start..<index])
                 if index + 1 < bytes.count, bytes[index + 1] == 0x0A {
                     index += 2
                 } else {
@@ -271,10 +280,10 @@ private struct LineBuffer {
         }
     }
 
-    mutating func finish(emit: (ArraySlice<UInt8>) -> Void) {
-        drain(last: true, emit: emit)
+    mutating func finish(emit: (ArraySlice<UInt8>) throws -> Void) throws {
+        try drain(last: true, emit: emit)
         if !bytes.isEmpty {
-            emit(bytes[bytes.startIndex..<bytes.endIndex])
+            try emit(bytes[bytes.startIndex..<bytes.endIndex])
             bytes.removeAll(keepingCapacity: false)
         }
     }
@@ -303,7 +312,10 @@ private final class Accumulator {
         if count > peakInputBytes { peakInputBytes = count }
     }
 
-    func consume(_ raw: ArraySlice<UInt8>) {
+    func consume(_ raw: ArraySlice<UInt8>) throws {
+        if raw.count > M3UParser.maximumLineBytes {
+            throw IPTVError.playlistTooLarge
+        }
         let line = M3UParser.decodeLine(M3UParser.trimSpaces(raw))
         if headerLines < 20 {
             headerLines += 1
@@ -320,6 +332,9 @@ private final class Accumulator {
         }
         if line.isEmpty || line.hasPrefix("#") { return }
         guard let url = URL(string: line) else { return }
+        guard channels.count < M3UParser.maximumEntries else {
+            throw IPTVError.playlistEntryLimit
+        }
         let id = M3UParser.uniqueChannelId(
             tvgId: pendingTvgId,
             name: pendingName,

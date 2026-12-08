@@ -84,6 +84,12 @@ final class Session {
         await services.refreshAddons(authKey: authKey)
     }
 
+    /// Supprime un addon du compte Stremio (réglages).
+    func removeAddon(id: String) async {
+        guard let authKey else { return }
+        await services.removeAddon(id: id, authKey: authKey)
+    }
+
     func carryOn() { asking = false }
 
     func left() { leftAt = Date() }
