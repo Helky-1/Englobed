@@ -119,11 +119,13 @@ public enum M3UParser {
             let piece = first ? withoutUTF8BOM(chunk) : chunk
             first = false
             buffer.append(piece)
+            accumulator.noteBuffer(buffer.count)
+            try buffer.drain(last: false) { try accumulator.consume($0) }
+            // Après drain : seul le reste (ligne incomplète) compte — un chunk 64 KiB
+            // + reliquat ne doit pas lever playlistTooLarge avant découpe des lignes.
             if buffer.count > maximumLineBytes {
                 throw IPTVError.playlistTooLarge
             }
-            accumulator.noteBuffer(buffer.count)
-            try buffer.drain(last: false) { try accumulator.consume($0) }
             accumulator.noteBuffer(buffer.count)
         }
         if endOfInput {
