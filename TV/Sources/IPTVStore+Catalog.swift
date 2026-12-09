@@ -106,26 +106,23 @@ extension IPTVStore {
         if categoryId == IPTVCatalogService.recentCategoryId {
             return RecentChannels.ids.filter { channelsById[$0] != nil }.count
         }
-        let sqlCategory: String? = {
-            if categoryId == nil || categoryId == IPTVCatalogService.allCategoryId {
-                return nil
-            }
-            return categoryId
-        }()
+        let memoryCount = memoryChannelCount(categoryId: categoryId)
         let providers = IPTVProviderStore.enabledProviders
         if providers.count == 1,
            let provider = providers.first,
            let service = services[provider.id] {
+            let sqlCategory = IPTVNamespacedID.localCategory(categoryId, providerId: provider.id)
             do {
-                return try await service.indexedChannelCount(categoryId: sqlCategory)
+                let indexed = try await service.indexedChannelCount(categoryId: sqlCategory)
+                // Index SQLite = snapshot local ; si 0 alors que la mémoire a des chaînes → repli.
+                if indexed > 0 || memoryCount == 0 {
+                    return indexed
+                }
             } catch {
                 // Repli mémoire.
             }
         }
-        if sqlCategory == nil {
-            return orderedIds.count
-        }
-        return channelsByCategoryId[sqlCategory!]?.count ?? 0
+        return memoryCount
     }
 
     /// Index absolu dans la catégorie.
@@ -155,18 +152,17 @@ extension IPTVStore {
         if categoryId == IPTVCatalogService.recentCategoryId {
             return channelAbsoluteIndex(id, categoryId: categoryId)
         }
-        let sqlCategory: String? = {
-            if categoryId == nil || categoryId == IPTVCatalogService.allCategoryId {
-                return nil
-            }
-            return categoryId
-        }()
         let providers = IPTVProviderStore.enabledProviders
         if providers.count == 1,
            let provider = providers.first,
            let service = services[provider.id] {
+            let sqlCategory = IPTVNamespacedID.localCategory(categoryId, providerId: provider.id)
+            let localId = IPTVNamespacedID.local(id, providerId: provider.id)
             do {
-                if let index = try await service.indexedAbsoluteIndex(id: id, categoryId: sqlCategory) {
+                if let index = try await service.indexedAbsoluteIndex(
+                    id: localId,
+                    categoryId: sqlCategory
+                ) {
                     return index
                 }
             } catch {
@@ -177,6 +173,7 @@ extension IPTVStore {
     }
 
     /// Page d’ids pour la fenêtre UI : SQLite d’abord (1 provider), mémoire en repli uniquement.
+    /// Les ids renvoyés sont **namespacés** (`providerId:local`) pour coller à `channelsById`.
     func pagedChannelIds(
         categoryId: String?,
         offset: Int,
@@ -195,21 +192,22 @@ extension IPTVStore {
            let provider = providers.first,
            let service = services[provider.id],
            safeLimit <= IPTVIndexedCatalogStore.maximumPageChannels {
-            let sqlCategory: String? = {
-                if categoryId == nil || categoryId == IPTVCatalogService.allCategoryId {
-                    return nil
-                }
-                return categoryId
-            }()
+            let sqlCategory = IPTVNamespacedID.localCategory(categoryId, providerId: provider.id)
             do {
                 let page = try await service.indexedChannelIds(
                     categoryId: sqlCategory,
                     offset: safeOffset,
                     limit: safeLimit
                 )
-                if !page.isEmpty || safeOffset == 0 {
-                    // Page vide à offset 0 = catégorie vide ; au-delà = fin de liste.
-                    return page
+                if !page.isEmpty {
+                    let global = page.map { IPTVNamespacedID.global($0, providerId: provider.id) }
+                    // Garde-fou : si l’index local ne joint pas le store namespacé → mémoire.
+                    if let first = global.first, channelsById[first] != nil {
+                        return global
+                    }
+                } else if safeOffset == 0, memoryChannelCount(categoryId: categoryId) == 0 {
+                    // Catégorie vraiment vide.
+                    return []
                 }
             } catch {
                 // Repli mémoire — index SQLite absent / erreur.
@@ -217,6 +215,13 @@ extension IPTVStore {
         }
 
         return memoryPage(categoryId: categoryId, offset: safeOffset, limit: safeLimit)
+    }
+
+    private func memoryChannelCount(categoryId: String?) -> Int {
+        guard let categoryId, categoryId != IPTVCatalogService.allCategoryId else {
+            return orderedIds.count
+        }
+        return channelsByCategoryId[categoryId]?.count ?? 0
     }
 
     private func memoryPage(categoryId: String?, offset: Int, limit: Int) -> [String] {

@@ -254,6 +254,16 @@ import Testing
     #expect(global.categoryId == "prov-a:news")
 }
 
+@Test func namespacedIDBridgesLocalAndGlobal() {
+    #expect(IPTVNamespacedID.local("p1:42", providerId: "p1") == "42")
+    #expect(IPTVNamespacedID.local("42", providerId: "p1") == "42")
+    #expect(IPTVNamespacedID.global("42", providerId: "p1") == "p1:42")
+    #expect(IPTVNamespacedID.global("p1:42", providerId: "p1") == "p1:42")
+    #expect(IPTVNamespacedID.localCategory("p1:news", providerId: "p1") == "news")
+    #expect(IPTVNamespacedID.localCategory(IPTVCatalogService.allCategoryId, providerId: "p1") == nil)
+    #expect(IPTVNamespacedID.localCategory(nil, providerId: "p1") == nil)
+}
+
 @Test func snapshotNamespaceBuildsCategoryIndex() {
     let snap = IPTVCatalogSnapshot(
         categories: [IPTVCategory(id: "news", name: "News")],
