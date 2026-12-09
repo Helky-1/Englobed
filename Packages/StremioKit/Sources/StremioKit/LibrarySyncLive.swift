@@ -233,6 +233,14 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
         }
     }
 
+    /// Upsert mémoire + disque sans attendre le push cloud — pour que la fiche série
+    /// voie `state.watched` dès le dismiss player (skip générique / stop).
+    public func commitProgressLocally(_ item: LibraryItem) {
+        upsertLocal(item)
+        cancelDebounce(id: item._id)
+        saveDisk(force: true)
+    }
+
     public func markWatched(_ item: LibraryItem) async {
         var updated = item
         updated.removed = false

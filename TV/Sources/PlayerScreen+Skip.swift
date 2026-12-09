@@ -76,7 +76,8 @@ extension PlayerChrome {
             model.seek(to: target)
             show(skippedLabel(segment.type))
             if (segment.type == "Outro" || segment.type == "Preview"), endsEpisode(segment) {
-                // Enchaîne le comportement fin d’épisode existant sans double seek.
+                // Seek seul : pas de tick 2 s — pousser ≥90 % tout de suite pour la coche « vu ».
+                model.emitProgress(immediate: true)
                 return
             }
         case "ask":
@@ -112,7 +113,8 @@ extension PlayerChrome {
         model.seek(to: target)
         wake()
         if (segment.type == "Outro" || segment.type == "Preview"), endsEpisode(segment) {
-            // Laisse onChange(finished) / up-next gérer la suite — pas de second déclenchement ici.
+            // Seek sans tick : flush bibliothèque (≥ seuil vu) avant finished / dismiss fiche.
+            model.emitProgress(immediate: true)
         }
     }
 

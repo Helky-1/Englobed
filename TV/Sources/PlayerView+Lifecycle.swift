@@ -432,13 +432,13 @@ extension PlayerModel {
         }
         clearZapFreezeFrame()
         stopProgressTicks()
-        progressSyncTask?.cancel()
-        progressSyncTask = nil
+        // Flush bibliothèque AVANT de couper `onProgress` (sinon no-op → épisode non « vu »).
+        // Ne pas annuler `progressSyncTask` : le push cloud du flush doit pouvoir finir.
+        emitProgress(immediate: true)
         onProgress = nil
         extrasTask?.cancel()
         stopTwitchAdMonitor(restoreVolume: true)
         IntroDB.cancelInFlight()
-        emitProgress(immediate: true)
         bag.removeAll()
         overlay.clear()
         engine.stop(resetDisplayCriteria: true, finalTeardown: true)

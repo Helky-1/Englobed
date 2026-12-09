@@ -62,19 +62,27 @@ extension PlayerScreen {
             // Ids d’épisodes pour écrire `state.watched` (coches fiche série).
             let episodeIDs = await StremioLibraryBridge.episodeIDs(for: item, session: session)
             player.onProgress = { [weak player] position, duration, immediate in
-                player?.replaceProgressSync {
-                    let seriesKey = item.isEpisode
-                        ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
-                        : item.stremioID
-                    let known = library.item(id: seriesKey)
-                    let row = StremioLibraryBridge.item(
-                        from: item,
-                        positionSeconds: position,
-                        durationSeconds: duration,
-                        existing: known,
-                        episodeIDs: episodeIDs
-                    )
-                    await library.recordProgress(item: row, debounce: !immediate)
+                let seriesKey = item.isEpisode
+                    ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
+                    : item.stremioID
+                let known = library.item(id: seriesKey)
+                let row = StremioLibraryBridge.item(
+                    from: item,
+                    positionSeconds: position,
+                    durationSeconds: duration,
+                    existing: known,
+                    episodeIDs: episodeIDs
+                )
+                if immediate {
+                    // Sync mémoire/disque avant dismiss — sinon refresh fiche série lit l’ancienne bitfield.
+                    library.commitProgressLocally(row)
+                    player?.replaceProgressSync {
+                        try? await library.push([row])
+                    }
+                } else {
+                    player?.replaceProgressSync {
+                        await library.recordProgress(item: row, debounce: true)
+                    }
                 }
             }
             player.resolveNextEpisode = { [session] in
