@@ -1,4 +1,5 @@
 import EnglobeDCore
+import Foundation
 import IPTVKit
 import Observation
 import os
