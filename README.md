@@ -78,7 +78,7 @@ Packages/AetherEngineHeights   → même module + TrueHD / DTS:X height (HEIGHT_
 - **Modèle média découplé** : `MediaItem` / bridges Stremio·IPTV·Twitch — plus de `JellyfinClient` ni de modèle serveur Jellyfin.
 - **Shell / SWR** : onglets visités restent montés ; `ContentPhase` (`EnglobeDCore`) orchestre offline / loading / error / contenu déjà affiché (Home, Discover, Live, Detail).
 - **Settings** : shell dans `Settings.swift` + pages `SettingsView+*.swift` (`SettingsPage`, chrome + panneau d’aide focus) ; prefs locales dans `Preferences.swift` (Mode Allégé, stabilité du direct IPTV).
-- **IPTV** : plusieurs providers fusionnés (ids préfixés), index O(1) + fingerprint (skip apply si inchangé), catalogue **SWR** disque (TTL 6 h, plist), UI virtualisée (`LazyVStack`), EPG à la demande (viewport + caches bornés), zapping borné, barrier réelle, parse M3U **en flux** hors MainActor, reconnexion mid-stream, profils stabilité live.
+- **IPTV** : plusieurs providers fusionnés (ids **`providerId:local`**), index O(1) + fingerprint (skip apply si inchangé), catalogue **SWR** disque (TTL 6 h, plist) + **SQLite indexé** (`IPTVIndexedCatalogStore`) pour pages UI, pont **`IPTVNamespacedID`** (SQL local ↔ store namespacé), fenêtre UI bornée (`LiveTVChannelUIWindow`, softCap 400), grille SwiftUI + **guide UIKit** (`GuideUIKitChannelList`), EPG à la demande (viewport + caches bornés), zapping borné, barrier, parse M3U **en flux** hors MainActor, reconnexion / stabilité live.
 - **IntroDB** : client / cache / validation dans `EnglobeDCore` ; pont player + diagnostics dans `TV/Sources/IntroDB.swift`.
 
 ### Pairing (QR local)
@@ -112,8 +112,8 @@ Implémenté dans `Packages/IPTVKit` (`AntiBan.swift`) + orchestration `IPTVStor
 | **Stremio** — catalogues paginés, bibliothèque, CW, next up, sync `libraryItem` | OK |
 | **Stremio** — streams HTTP + sous-titres addons ; torrents grisés | OK |
 | **Stremio** — fin d’épisode → retour fiche (auto-next optionnel, off par défaut) | OK |
-| **IPTV** — multi-providers Xtream / M3U, grille now/next, guide EPG, zapping | OK |
-| **IPTV** — index + SWR disque, virtualisation, EPG viewport, barrier, M3U stream | OK |
+| **IPTV** — multi-providers Xtream / M3U, grille now/next, guide EPG (UIKit), zapping | OK |
+| **IPTV** — SWR disque + SQLite pages, fenêtre UI, ids namespacés, EPG viewport, barrier | OK |
 | **IPTV** — reconnexion mid-stream, stabilité du direct, états rangée EPG | OK |
 | **UI** — Mode Allégé (`PerformanceProfile`), aide Settings au focus | OK |
 | **Twitch** — live, chat, qualités (dont 1440p si fourni) | OK |
@@ -126,14 +126,16 @@ Implémenté dans `Packages/IPTVKit` (`AntiBan.swift`) + orchestration `IPTVStor
 
 Conçu pour des catalogues de **plusieurs milliers à dizaines de milliers** de chaînes sur Apple TV (mémoire limitée) :
 
-- Listes / guide : **LazyVStack** + ids uniquement au rendu (pas de copie d’objets chaîne à chaque body)
+- **Fenêtre UI** : `LiveTVChannelUIWindow` (softCap **400**, page max **128**) — au-delà, pages SQLite (`IPTVIndexedCatalogStore`) plutôt qu’un `ForEach` sur tout le catalogue
+- **Ids** : snapshot SQLite / service = ids **locaux** ; store UI = **`providerId:local`** — toujours passer par `IPTVNamespacedID` (local ↔ global) dans `IPTVStore` paging / counts
+- Grille Live : **LazyVGrid** + ids de la fenêtre ; guide : **UICollectionView** (`GuideUIKit*`) pour catalogues massifs
 - Index **O(1)** `id → chaîne` et `catégorie → [id]` ; `IPTVCatalogContentFingerprint` évite de re-publier un snapshot identique
-- Catalogue **SWR** : cache disque TTL **6 h** (codec plist) ; périmé → contenu servi + revalidation fond
-- **Pas** d’EPG complet en mémoire ni au démarrage ; prefetch viewport + backpressure ; caches bornés (ex. ≤ 400 chaînes EPG, ≤ 16 programmes / chaîne) ; concurrency EPG plafonnée en Mode Allégé
+- Catalogue **SWR** : cache disque TTL **6 h** (codec plist) ; périmé → contenu servi + revalidation fond ; index SQLite aligné sur le fingerprint
+- **Pas** d’EPG complet en mémoire ni au démarrage ; prefetch viewport (+ scroll) + backpressure ; caches bornés (ex. ≤ 400 chaînes EPG, ≤ 16 programmes / chaîne) ; concurrency EPG plafonnée en Mode Allégé
 - Zapping sur **sous-ensembles bornés** (catégorie / récents / fenêtre), jamais « toutes les chaînes » non plafonnées
 - **Barrier** de connexions (ouverture sur sélection confirmée seulement) + rate-limit hôte
 - Parse **M3U en flux** (`parse(contentsOf:)`, chunks 64 KiB) hors MainActor ; download → fichier temp (pas de playlist entière en `String`)
-- Images : `ImageFetchPolicy` — paliers 64/128/256/**512**, cache négatif, max 4 requêtes/hôte ; Mode Allégé → plafond **256** px
+- Images : `ImageFetchPolicy` — paliers 64/128/256/**512**, cache négatif, max 4 requêtes/hôte ; Mode Allégé → plafond **256** px ; logos via `IPTVLogoURL` + prefetch viewport
 - Live : `LiveReconnectPolicy` (reprise sans `endPlayback` tant que retry) ; `LiveStabilityProfile` (`fast` / `balanced` / `stable`)
 
 ## Sécurité

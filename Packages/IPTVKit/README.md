@@ -12,9 +12,11 @@ Couche **IPTV** (Xtream + M3U + XMLTV) pour EnglobeD — catalogues volumineux s
   (`channelsById`, `channelsByCategoryId`, `orderedIds`, `orderedIndexById`, `IPTVCatalogContentFingerprint`)
 - Catalogue **SWR** (`IPTVCatalog`) : disque frais (TTL **6 h**) sans réseau ; périmé → sert le disque + revalidation fond ;  
   codec disque préféré **propertyListBinary** (`IPTVCatalogDiskCache`)
-- EPG XMLTV à la demande, caches bornés (`maxCachedEPGChannels`, `maxProgrammesPerChannel`), backoff retry
+- Catalogue **indexé** : `IPTVIndexedCatalogStore` (SQLite) — pages `channelIds` / `channelCount` / `absoluteIndex` pour l’UI TV (fenêtre Live)
+- **Ids** : le service / SQLite garde les ids **locaux** ; l’app préfixe via `namespaced(forProvider:)` → `providerId:local`. Pont UI : `IPTVNamespacedID` (`local` / `global` / `localCategory`)
+- EPG XMLTV à la demande, caches bornés (`maxCachedEPGChannels`, `maxProgrammesPerChannel`), backoff retry ; repli Xtream `get_short_epg` si index XMLTV pas prêt
 - Anti-ban : `IPTVConnectionBarrier` (sélection confirmée, grâce ~3 s après `close`, attente côté store), rate-limit hôte, gate EPG, circuit breaker
-- Images : `ImageFetchPolicy` (paliers 64/128/256/512, négatif 10 min, max 4/hôte, disque 7 j) — appliqué par `ImageMemoryCache` (TV)
+- Images : `ImageFetchPolicy` (paliers 64/128/256/512, négatif 10 min, max 4/hôte, disque 7 j) — appliqué par `ImageMemoryCache` (TV) ; `IPTVLogoURL` pour normaliser
 - Observabilité : `IPTVSignpost` (Instruments `app.englobed.iptv` / `catalog` —
   `launch`, `catalog.load`/`apply`, `epg.firstProgramme`, `indexed.replace`/`page`, `ui.window`)
 
@@ -34,4 +36,4 @@ Aucune dépendance SPM externe.
 swift test --package-path Packages/IPTVKit
 ```
 
-Couvre parsers (dont flux M3U), index / fingerprint / cache SWR, `ImageFetchPolicy`, URLs Xtream/M3U et invariants anti-ban (`AntiBanTests`).
+Couvre parsers (dont flux M3U), index / fingerprint / cache SWR, catalogue SQLite indexé, `IPTVNamespacedID`, `ImageFetchPolicy`, URLs Xtream/M3U et invariants anti-ban (`AntiBanTests`).

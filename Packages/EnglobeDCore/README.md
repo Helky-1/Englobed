@@ -14,6 +14,7 @@ Logique **pure / testable** partagée par l’app TV — sans UI SwiftUI ni dép
   - `LiveStabilityProfile` / `LiveEngineValues` — profils `fast` / `balanced` / `stable` → options moteur
   - `ZapProgress` / `ZapPhase` (dont `.reconnecting`) / `ZapNeighbors`
   - `EPGRowState` — états rangée guide (loading / unavailable / loaded)
+  - `LiveTVChannelUIWindow` — fenêtre d’ids UI (softCap 400, page max 128) pour catalogues massifs (grille / browser)
 - **UI coût / accessibilité** :
   - `PerformanceProfile` — Mode Allégé / thermique / reduceMotion (blur, héros, previews, stagger, `imageMaxPixel` 512→256, concurrency EPG)
   - `SettingsHelpCatalog` — textes d’aide réglages (`iptv.*`, `interface.lightMode`, `app.cache`)

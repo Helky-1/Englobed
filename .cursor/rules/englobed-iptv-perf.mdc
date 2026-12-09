@@ -20,9 +20,11 @@ Un provider peut exposer des milliers à dizaines de milliers de chaînes. Mémo
 
 ## Obligatoire
 
-- `LazyVStack` / virtualisation
+- Virtualisation : grille `LazyVGrid` + **fenêtre UI** (`LiveTVChannelUIWindow`) ; guide massif via **UIKit** (`GuideUIKit*`)
 - Index O(1) par id (`IPTVIndex`) ; skip apply si `IPTVCatalogContentFingerprint` inchangé
 - Catalogue **SWR** : TTL disque 6 h, codec plist préféré ; périmé → servir + revalidation fond
+- Pages catalogue : `IPTVIndexedCatalogStore` (SQLite) pour offset/limit — **jamais** un `ForEach` sur 10k+ ids
+- **Ids namespacés** : snapshot / SQLite = ids locaux ; `IPTVStore` UI = `providerId:local`. Bridger via `IPTVNamespacedID` dans counts / pages / absoluteIndex (sinon logos / noms / EPG vides)
 - EPG à la demande (visible + fenêtre viewport)
 - Caches bornés + backpressure prefetch ; concurrency EPG via `PerformanceProfile.epgPrefetchConcurrency`
 - Zapping sur sous-ensembles bornés seulement (catégorie courante, récents, résultats affichés)
@@ -34,6 +36,7 @@ Un provider peut exposer des milliers à dizaines de milliers de chaînes. Mémo
 
 - `IPTVCatalogDiskCache` : TTL **6 h**, `propertyListBinary` (+ migration JSON), `loadStaleOrAny` / `isFresh`
 - **Ne purge pas** le fichier périmé (SWR) ; `channelIdsByCategory` recalculé (non persisté)
+- `IPTVIndexedCatalogStore` : SQLite parallèle au plist ; fingerprint aligné ; pages ≤ `maximumPageChannels` (200)
 - Signposts Instruments : `IPTVSignpost` (`launch`, `catalog.load`, `catalog.apply`, `epg.firstProgramme`, `indexed.replace`, `indexed.page`, `ui.window`)
 
 ## Cache EPG (état actuel)

@@ -49,8 +49,9 @@ Build IPA (Mac) : `scripts/make-ipa.sh` (XcodeGen → `project.yml`). CI : GitHu
 
 Détail : `.cursor/rules/englobed-iptv-perf.mdc`.
 
-- Pas d’EPG complet en mémoire UI ; `LazyVStack` ; index O(1) + fingerprint ; caches bornés
-- Catalogue SWR disque (TTL 6 h, plist) ; skip apply si fingerprint identique
+- Pas d’EPG complet en mémoire UI ; listes fenêtrées (`LiveTVChannelUIWindow`) ; guide UIKit si catalogue massif
+- Index O(1) + fingerprint ; SWR disque (TTL 6 h, plist) + **SQLite pages** (`IPTVIndexedCatalogStore`)
+- **Ids** : SQL / service = locaux ; UI store = `providerId:local` — pont obligatoire `IPTVNamespacedID` (jamais servir des ids locaux à la grille)
 - Zapping sur sous-ensembles bornés seulement
 - Barrier connexions + rate-limit hôte ; parse M3U **en flux** hors MainActor
 - Prefetch EPG viewport + backpressure ; concurrency bornée en Mode Allégé
