@@ -139,6 +139,22 @@ import zlib
     #expect(again.isEmpty)
 }
 
+@Test func epgJoinMatchesApiStreamIdWhenDistinctFromChannelId() {
+    let now = Date()
+    let entry = IPTVEPGEntry(
+        id: "e1",
+        channelId: "42",
+        title: "Live",
+        start: now,
+        end: now.addingTimeInterval(1_800)
+    )
+    let byXMLTV = ["42": [entry]]
+    // Id local unique ≠ stream_id API (doublon namespacé côté catalogue brut rare, mais streamId utile).
+    let channel = IPTVChannel(id: "dup-row", name: "Canal", epgChannelId: nil, streamId: "42")
+    let mapped = XMLTVParser.mapIndex(byXMLTV, to: [channel], directory: .empty)
+    #expect(mapped["dup-row"]?.first?.title == "Live")
+}
+
 @Test func epgJoinIsNotQuadratic() {
     let now = Date()
     var byXMLTV: [String: [IPTVEPGEntry]] = [:]

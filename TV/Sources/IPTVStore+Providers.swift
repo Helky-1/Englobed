@@ -263,6 +263,7 @@ extension IPTVStore {
         accountStatusByProvider = [:]
         services = [:]
         xmltvRetryNotBefore = nil
+        xmltvGuideBootstrapDone = false
         zapWorkspace = nil
         providerContentFingerprints = [:]
         if !keepBarriersIfPlaying || activePlaybackProviderId == nil {

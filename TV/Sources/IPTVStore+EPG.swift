@@ -10,6 +10,7 @@ extension IPTVStore {
         guard !services.isEmpty else { return }
         let preferGlobal = epgPreferChannelIds()
         guard !preferGlobal.isEmpty || force else { return }
+        if force { resetXMLTVGuideBootstrap() }
 
         await withTaskGroup(of: (String, IPTVCatalogSnapshot?).self) { group in
             for (providerId, service) in services {
@@ -82,6 +83,12 @@ extension IPTVStore {
             }
         }
         xmltvRetryNotBefore = deadlines.max()
+        xmltvGuideBootstrapDone = true
+    }
+
+    /// Nouveau cycle EPG (force / providers) — réaffiche le chargement jusqu’au prochain sync.
+    func resetXMLTVGuideBootstrap() {
+        xmltvGuideBootstrapDone = false
     }
 
     /// État guide pour une rangée (pure via `EPGRowState.decide`) — pas de fetch.
@@ -95,7 +102,8 @@ extension IPTVStore {
         return EPGRowState.decide(
             hasProgrammes: hasProgrammes,
             isPrefetching: isPrefetching && !hasProgrammes,
-            downloadFailedRetryMinutes: xmltvRetryMinutesRemaining(now: now)
+            downloadFailedRetryMinutes: xmltvRetryMinutesRemaining(now: now),
+            guideBootstrapPending: !xmltvGuideBootstrapDone && !hasProgrammes
         )
     }
 
@@ -177,6 +185,10 @@ extension IPTVStore {
     /// Causes d’absence EPG pour la tranche demandée (pas de secret / URL).
     func logEPGAbsenceDiagnostics(for channelIds: [String], minProgrammes: Int) async {
         let missing = missingEPGIds(in: channelIds, minProgrammes: minProgrammes)
+            .filter { id in
+                guard let name = channelsById[id]?.name else { return true }
+                return !IPTVChannelNameNormalizer.isSeparatorChannelName(name)
+            }
         guard !missing.isEmpty else { return }
 
         var indexNil = false
@@ -216,7 +228,17 @@ extension IPTVStore {
 
     func epgPreferChannelIds() -> [String] {
         let group = Preferences.string(.liveGroup)
-        let visible = orderedChannelIds(categoryId: group).prefix(80)
+        // Prefixe borné sans recopier toute la catégorie « All » (orderedIds déjà en store).
+        let visible: ArraySlice<String>
+        if group == nil || group == IPTVCatalogService.allCategoryId {
+            visible = orderedIds.prefix(80)
+        } else if group == IPTVCatalogService.recentCategoryId {
+            visible = RecentChannels.ids.prefix(80)
+        } else if let group {
+            visible = (channelsByCategoryId[group] ?? []).prefix(80)
+        } else {
+            visible = orderedIds.prefix(80)
+        }
         return Array((RecentChannels.ids + visible).uniqued().prefix(IPTVCatalogService.maxCachedEPGChannels))
     }
     func mergeEPG(_ map: [String: [IPTVEPGEntry]], prefer: [String]) -> Bool {

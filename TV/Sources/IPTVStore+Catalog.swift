@@ -172,7 +172,8 @@ extension IPTVStore {
         return channelAbsoluteIndex(id, categoryId: categoryId)
     }
 
-    /// Page d’ids pour la fenêtre UI : SQLite d’abord (1 provider), mémoire en repli uniquement.
+    /// Page d’ids pour la fenêtre UI : SQLite d’abord (**1 provider**), mémoire en repli.
+    /// Multi-provider → toujours mémoire fusionnée (pas de merge SQL cross-providers).
     /// Les ids renvoyés sont **namespacés** (`providerId:local`) pour coller à `channelsById`.
     func pagedChannelIds(
         categoryId: String?,

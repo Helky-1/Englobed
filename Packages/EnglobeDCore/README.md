@@ -15,6 +15,7 @@ Logique **pure / testable** partagée par l’app TV — sans UI SwiftUI ni dép
   - `ZapProgress` / `ZapPhase` (dont `.reconnecting`) / `ZapNeighbors`
   - `EPGRowState` — états rangée guide (loading / unavailable / loaded)
   - `LiveTVChannelUIWindow` — fenêtre d’ids UI (softCap 400, page max 128) pour catalogues massifs (grille / browser)
+  - `LiveTVViewportPrefetch` — bornes offset/limit autour d’un index absolu (EPG / logos sans copie catalogue)
 - **UI coût / accessibilité** :
   - `PerformanceProfile` — Mode Allégé / thermique / reduceMotion (blur, héros, previews, stagger, `imageMaxPixel` 512→256, concurrency EPG)
   - `SettingsHelpCatalog` — textes d’aide réglages (`iptv.*`, `interface.lightMode`, `app.cache`)

@@ -140,3 +140,64 @@ struct LiveTVChannelUIWindowTests {
         #expect(LiveTVChannelUIWindow.edgeMargin == 24)
     }
 }
+
+@Suite("LiveTVViewportPrefetch")
+struct LiveTVViewportPrefetchTests {
+    @Test("pageBounds autour d’un index")
+    func pageBoundsAroundIndex() {
+        let bounds = LiveTVViewportPrefetch.pageBounds(
+            around: 100,
+            ahead: 32,
+            behind: 8,
+            totalCount: 5_000
+        )
+        #expect(bounds?.offset == 92)
+        #expect(bounds?.limit == 40)
+    }
+
+    @Test("pageBounds clamp début / fin")
+    func pageBoundsClamps() {
+        let start = LiveTVViewportPrefetch.pageBounds(
+            around: 0,
+            ahead: 10,
+            behind: 8,
+            totalCount: 100
+        )
+        #expect(start?.offset == 0)
+        #expect(start?.limit == 10)
+
+        let end = LiveTVViewportPrefetch.pageBounds(
+            around: 99,
+            ahead: 10,
+            behind: 5,
+            totalCount: 100
+        )
+        #expect(end?.offset == 94)
+        #expect(end?.limit == 6)
+    }
+
+    @Test("pageBounds nil si total vide")
+    func pageBoundsEmpty() {
+        #expect(
+            LiveTVViewportPrefetch.pageBounds(
+                around: 0,
+                ahead: 10,
+                behind: 0,
+                totalCount: 0
+            ) == nil
+        )
+    }
+
+    @Test("pageBounds avec endIndex")
+    func pageBoundsWithEndIndex() {
+        let bounds = LiveTVViewportPrefetch.pageBounds(
+            around: 10,
+            endIndex: 20,
+            ahead: 5,
+            behind: 2,
+            totalCount: 100
+        )
+        #expect(bounds?.offset == 8)
+        #expect(bounds?.limit == 17)
+    }
+}

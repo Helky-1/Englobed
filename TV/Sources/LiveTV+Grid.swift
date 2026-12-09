@@ -60,8 +60,9 @@ struct LiveTVChannelGrid: View, Equatable {
                     .gridCellColumns(4)
                 case .content:
                     ForEach(channelIds, id: \.self) { id in
+                        let snapshot = ChannelNowTileSnapshot.make(channelId: id)
                         ChannelNowTile(
-                            channelId: id,
+                            snapshot: snapshot,
                             prefetchBusy: prefetchBusy,
                             onRetryGuide: onRetryGuide
                         ) {
@@ -119,10 +120,10 @@ struct ChannelGridSkeletonCell: View {
     }
 }
 
-/// Tuile compacte — EPG via signal local ; horloge dans une sous-vue (pas autour du Button).
+/// Tuile compacte — identité / logo via snapshot ; EPG via signal local.
 struct ChannelNowTile: View {
     @Bindable private var epg = IPTVEPGSignal.shared
-    let channelId: String
+    let snapshot: ChannelNowTileSnapshot
     var prefetchBusy: Bool = false
     var onRetryGuide: (() -> Void)? = nil
     let play: () -> Void
@@ -131,36 +132,25 @@ struct ChannelNowTile: View {
 
     var body: some View {
         let _ = epg.revision
-        let channel = IPTVStore.shared.channel(id: channelId)
-        let pair = IPTVStore.shared.nowAndNext(for: channelId, at: Date())
-        let item = channel?.asItem(now: pair.now)
-        let badge = IPTVStore.shared.providerBadge(for: channelId)
+        let pair = IPTVStore.shared.nowAndNext(for: snapshot.id, at: Date())
         let remaining = pair.now.map { ZapProgress.remainingMinutes(end: $0.end, now: Date()) }
         Button(action: play) {
             VStack(alignment: .leading, spacing: Theme.px(8)) {
                 ZStack(alignment: .topTrailing) {
-                    ZStack {
-                        if let item {
-                            ChannelLogo(channel: item, targetSize: Self.logoSize)
-                        } else {
-                            RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous)
-                                .fill(Theme.gray800)
-                                .frame(width: Self.logoSize.width, height: Self.logoSize.height)
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: Self.logoSize.height)
-                    if let badge {
+                    ChannelLogo(channel: snapshot.item, targetSize: Self.logoSize)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: Self.logoSize.height)
+                    if let badge = snapshot.badge {
                         IPTVProviderBadge(title: badge)
                     }
                 }
-                Text(channel?.name ?? "")
+                Text(snapshot.name)
                     .font(Theme.font(Theme.sm, .semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 ChannelNowTileEPG(
-                    channelId: channelId,
+                    channelId: snapshot.id,
                     prefetchBusy: prefetchBusy,
                     onRetryGuide: onRetryGuide
                 )
@@ -175,8 +165,8 @@ struct ChannelNowTile: View {
         .buttonStyle(CardStyle(radius: Theme.px(12)))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(channelAccessibilityLabel(
-            number: item?.channelNumber,
-            name: channel?.name,
+            number: snapshot.item.channelNumber,
+            name: snapshot.name,
             programme: pair.now?.title,
             remainingMinutes: remaining
         ))

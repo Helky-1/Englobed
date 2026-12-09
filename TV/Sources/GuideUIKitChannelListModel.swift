@@ -1,7 +1,12 @@
 import IPTVKit
 import UIKit
 
-/// Snapshot passé depuis le representable (closures exclues de l’égalité SwiftUI).
+/// Contrat pont SwiftUI → UIKit guide (catalogues massifs).
+///
+/// - `loadPage` renvoie des **ids namespacés** (`providerId:local`), jamais les ids SQLite bruts.
+/// - `totalCount` / `onViewport` utilisent des indices **absolus** dans la catégorie.
+/// - `preferredChannelId` doit exister dans la catégorie courante pour le focus initial.
+/// - Pas de rewrite SwiftUI du guide : UICollectionView reste volontaire pour la perf.
 struct GuideUIKitChannelListModel {
     var totalCount: Int
     var categoryId: String?

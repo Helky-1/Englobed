@@ -55,7 +55,7 @@ extension LiveTVView {
             // Sous softCap : slice mémoire (déjà bornée). Au-delà : page ≤ maximumCount.
             if uiWindow.coversAll {
                 guard !Task.isCancelled else { return }
-                let ids = channelIds
+                let ids = memoryOrderedIdsIfCovered()
                 let page = uiWindow.slice(from: ids)
                 if page == renderedChannelIds,
                    channelIndexById.count == page.count {
@@ -104,7 +104,14 @@ extension LiveTVView {
 
     /// Prefetch viewport. `onlyIfUnderCovered` : no-op si assez de programmes (changement heures / jour).
     func seedEPGPrefetch(onlyIfUnderCovered: Bool = false) async {
-        let ids = channelIds
+        var ids = renderedChannelIds
+        if ids.isEmpty, uiWindow.totalCount > 0 {
+            ids = await iptv.pagedChannelIds(
+                categoryId: group,
+                offset: uiWindow.lowerBound,
+                limit: max(uiWindow.count, 1)
+            )
+        }
         guard !ids.isEmpty else { return }
         let limit = guide ? IPTVCatalogService.maxProgrammesPerChannel : 2
         let budget = guide ? 28 : 48
@@ -123,12 +130,11 @@ extension LiveTVView {
     }
 
     func prefetchLogos(around index: Int, ahead: Int, behind: Int, targetSize: CGSize) {
-        let ids = channelIds
-        guard !ids.isEmpty else { return }
-        let lo = max(0, index - behind)
-        let hi = min(ids.count, index + ahead)
-        guard lo < hi else { return }
-        scheduleLogoPrefetch(iptv.logoURLs(for: Array(ids[lo..<hi])), targetSize: targetSize)
+        Task {
+            let ids = await viewportIds(around: index, ahead: ahead, behind: behind)
+            guard !ids.isEmpty else { return }
+            scheduleLogoPrefetch(iptv.logoURLs(for: ids), targetSize: targetSize)
+        }
     }
 
     func scheduleLogoPrefetch(_ urls: [URL], targetSize: CGSize) {
@@ -207,23 +213,63 @@ extension LiveTVView {
         behind: Int,
         limit: Int
     ) {
-        let ids = channelIds
-        guard !ids.isEmpty else { return }
-        let lo = max(0, index - behind)
-        let hi = min(ids.count, max(endIndex ?? index, index) + ahead)
-        guard lo < hi else { return }
-        let target = hi - lo
-        var slice = Array(ids[lo..<hi]).filter { !isSeparatorChannelId($0) }
-        var cursor = hi
-        while slice.count < target, cursor < ids.count {
-            let id = ids[cursor]
-            cursor += 1
-            if !isSeparatorChannelId(id) {
-                slice.append(id)
+        Task {
+            guard let bounds = LiveTVViewportPrefetch.pageBounds(
+                around: index,
+                endIndex: endIndex,
+                ahead: ahead,
+                behind: behind,
+                totalCount: uiWindow.totalCount
+            ) else { return }
+            let target = bounds.limit
+            var slice = await viewportIds(
+                around: index,
+                endIndex: endIndex,
+                ahead: ahead,
+                behind: behind
+            ).filter { !isSeparatorChannelId($0) }
+            // Compléter hors séparateurs sans charger tout le catalogue.
+            if slice.count < target {
+                let more = await iptv.pagedChannelIds(
+                    categoryId: group,
+                    offset: bounds.offset + bounds.limit,
+                    limit: min(48, target - slice.count + 16)
+                )
+                for id in more where !isSeparatorChannelId(id) {
+                    slice.append(id)
+                    if slice.count >= target { break }
+                }
             }
+            guard !slice.isEmpty else { return }
+            epgPrefetch.request(ids: slice, limit: limit)
         }
-        guard !slice.isEmpty else { return }
-        epgPrefetch.request(ids: slice, limit: limit)
+    }
+
+    /// Page d’ids autour d’un index absolu — mémoire si coversAll, sinon SQLite.
+    func viewportIds(
+        around index: Int,
+        endIndex: Int? = nil,
+        ahead: Int,
+        behind: Int
+    ) async -> [String] {
+        guard let bounds = LiveTVViewportPrefetch.pageBounds(
+            around: index,
+            endIndex: endIndex,
+            ahead: ahead,
+            behind: behind,
+            totalCount: uiWindow.totalCount
+        ) else { return [] }
+        if uiWindow.coversAll {
+            let ids = memoryOrderedIdsIfCovered()
+            guard bounds.offset < ids.count else { return [] }
+            let hi = min(ids.count, bounds.offset + bounds.limit)
+            return Array(ids[bounds.offset..<hi])
+        }
+        return await iptv.pagedChannelIds(
+            categoryId: group,
+            offset: bounds.offset,
+            limit: bounds.limit
+        )
     }
 
     /// Parcourt `ids` dans l’ordre fournisseur ; saute les séparateurs jusqu’au budget.

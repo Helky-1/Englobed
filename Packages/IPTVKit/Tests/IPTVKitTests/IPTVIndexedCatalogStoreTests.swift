@@ -124,6 +124,35 @@ struct IPTVIndexedCatalogStoreTests {
         }
     }
 
+    @Test("Pages SQL locales → ids globaux via IPTVNamespacedID")
+    func pageIdsBridgeToNamespacedGlobals() async throws {
+        let dir = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = IPTVIndexedCatalogStore(fingerprint: "ns-bridge", directory: dir)
+        let snapshot = makeSnapshot(channelCount: 40, categories: 2)
+        try await store.replace(snapshot)
+
+        let providerId = "prov-a"
+        let localCategory = "cat-0"
+        let page = try await store.channelIds(categoryId: localCategory, offset: 0, limit: 10)
+        #expect(page.count == 10)
+        #expect(page.allSatisfy { !$0.hasPrefix("\(providerId):") })
+
+        let global = page.map { IPTVNamespacedID.global($0, providerId: providerId) }
+        #expect(global == page.map { "\(providerId):\($0)" })
+        #expect(
+            IPTVNamespacedID.localCategory("\(providerId):\(localCategory)", providerId: providerId)
+                == localCategory
+        )
+        let count = try await store.channelCount(
+            categoryId: IPTVNamespacedID.localCategory(
+                "\(providerId):\(localCategory)",
+                providerId: providerId
+            )
+        )
+        #expect(count == 20)
+    }
+
     // MARK: - Helpers
 
     private func temporaryDirectory() -> URL {

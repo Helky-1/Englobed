@@ -39,3 +39,25 @@ import Testing
             == .loading
     )
 }
+
+@Test func epgRowStateBootstrapPendingShowsLoading() {
+    #expect(
+        EPGRowState.decide(
+            hasProgrammes: false,
+            isPrefetching: false,
+            downloadFailedRetryMinutes: nil,
+            guideBootstrapPending: true
+        ) == .loading
+    )
+}
+
+@Test func epgRowStateBootstrapDoesNotOverrideProgrammes() {
+    #expect(
+        EPGRowState.decide(
+            hasProgrammes: true,
+            isPrefetching: false,
+            downloadFailedRetryMinutes: nil,
+            guideBootstrapPending: true
+        ) == .loaded
+    )
+}

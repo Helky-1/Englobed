@@ -1,161 +1,6 @@
 import EnglobeDCore
 import IPTVKit
-import Observation
-import os
 import SwiftUI
-
-/// Chaînes récemment jouées sur cet Apple TV.
-enum RecentChannels {
-    private static let limit = 30
-
-    static var ids: [String] { Preferences.stringArray(.liveRecent) ?? [] }
-
-    static func note(_ id: String) {
-        Preferences.set(Array(([id] + ids.filter { $0 != id }).prefix(limit)), for: .liveRecent)
-        Preferences.set(id, for: .liveLastChannel)
-    }
-}
-
-/// Prefetch EPG hors `@State` de la page — `busy` + couverture viewport (bandeau), pas chaque slice.
-@Observable
-@MainActor
-final class LiveEPGPrefetchController {
-    private(set) var busy = false
-    private(set) var coveredCount = 0
-    private(set) var targetCount = 0
-
-    @ObservationIgnored private var pending: (ids: [String], limit: Int)?
-    @ObservationIgnored private var running = false
-    @ObservationIgnored private var drainTask: Task<Void, Never>?
-    @ObservationIgnored private var lastKey: String?
-    /// Latence tuile → premier programme (tranche visible). Une fois par session Live.
-    @ObservationIgnored private var firstProgrammeSignpost: OSSignpostIntervalState?
-    @ObservationIgnored private var firstProgrammeStartedAt: Date?
-    @ObservationIgnored private var firstProgrammeLogged = false
-
-    func request(ids: [String], limit: Int) {
-        guard !ids.isEmpty else { return }
-        let key = "\(ids.first ?? "")|\(ids.last ?? "")|\(ids.count)|\(limit)"
-        pending = (ids, limit)
-        targetCount = ids.count
-        coveredCount = ids.count - IPTVStore.shared.missingEPGIds(in: ids, minProgrammes: limit).count
-        beginFirstProgrammeLatencyIfNeeded(ids: ids)
-        if key == lastKey, running || busy { return }
-        lastKey = key
-        guard !running else { return }
-        drainTask = Task { await drain() }
-    }
-
-    /// Onglet quitté ou écran démonté : pas de prefetch orphelin.
-    func cancel() {
-        drainTask?.cancel()
-        drainTask = nil
-        pending = nil
-    }
-
-    private func drain() async {
-        running = true
-        busy = true
-        defer {
-            running = false
-            busy = false
-        }
-        while let next = pending {
-            if Task.isCancelled { return }
-            pending = nil
-            targetCount = next.ids.count
-            await IPTVStore.shared.prefetchEPG(for: next.ids, limit: next.limit)
-            if Task.isCancelled { return }
-            coveredCount = next.ids.count
-                - IPTVStore.shared.missingEPGIds(in: next.ids, minProgrammes: next.limit).count
-            completeFirstProgrammeLatencyIfNeeded(ids: next.ids)
-        }
-        // Vague terminée sans programme : ferme le signpost pour éviter un intervalle ouvert.
-        abandonFirstProgrammeLatencyIfNeeded()
-    }
-
-    private func beginFirstProgrammeLatencyIfNeeded(ids: [String]) {
-        guard !firstProgrammeLogged, firstProgrammeStartedAt == nil else { return }
-        let hasAnyProgramme = ids.contains { !IPTVStore.shared.epgEntries(for: $0).isEmpty }
-        if hasAnyProgramme {
-            // Tranche déjà peinte avec un programme (ex. tranche disque) — pas de latence utile.
-            firstProgrammeLogged = true
-            return
-        }
-        firstProgrammeStartedAt = Date()
-        firstProgrammeSignpost = IPTVSignpost.begin("epg.firstProgramme")
-    }
-
-    private func completeFirstProgrammeLatencyIfNeeded(ids: [String]) {
-        guard !firstProgrammeLogged, let started = firstProgrammeStartedAt else { return }
-        let hasProgramme = ids.contains { id in
-            !IPTVStore.shared.epgEntries(for: id).isEmpty
-        }
-        guard hasProgramme else { return }
-        firstProgrammeLogged = true
-        if let state = firstProgrammeSignpost {
-            IPTVSignpost.end("epg.firstProgramme", state)
-            firstProgrammeSignpost = nil
-        }
-        let ms = max(0, Int(Date().timeIntervalSince(started) * 1_000))
-        AppLog.info("iptv", "epg.firstProgramme \(ms)ms")
-    }
-
-    private func abandonFirstProgrammeLatencyIfNeeded() {
-        guard !firstProgrammeLogged, firstProgrammeSignpost != nil else { return }
-        if let state = firstProgrammeSignpost {
-            IPTVSignpost.end("epg.firstProgramme", state)
-            firstProgrammeSignpost = nil
-        }
-        firstProgrammeStartedAt = nil
-    }
-}
-
-/// Viewport guide sans `@State` Set — mute la classe ne reconstruit pas le LazyVStack.
-
-/// Logo de chaîne (URL absolue), sinon tuile teintée + initiales (cadre fixe).
-struct ChannelLogo: View {
-    let channel: Item
-    /// Taille d’affichage pour downsample ImageIO (évite bitmaps plein écran en grille).
-    var targetSize: CGSize = CGSize(width: Theme.px(160), height: Theme.px(90))
-
-    var body: some View {
-        ZStack {
-            fallbackTile
-            if let url = logoURL {
-                CachedImage(url: url, targetSize: targetSize) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image.resizable().scaledToFit().padding(Theme.px(6))
-                    case .failure, .empty:
-                        Color.clear
-                    }
-                }
-            }
-        }
-        .frame(width: targetSize.width, height: targetSize.height)
-        .clipShape(.rect(cornerRadius: Theme.px(8)))
-    }
-
-    private var logoURL: URL? {
-        ArtURL.poster(channel, height: 180)
-            ?? IPTVLogoURL.resolve(channel.tag("Primary"))
-    }
-
-    private var fallbackTile: some View {
-        let name = channel.name ?? ""
-        let hue = ChannelLogoTint.hue(forName: name)
-        let initials = channel.channelNumber
-            ?? String(name.split(separator: " ").prefix(2).compactMap(\.first)).uppercased()
-        return ZStack {
-            RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous)
-                .fill(Color(hue: hue, saturation: 0.42, brightness: 0.28))
-            Text(initials.isEmpty ? "?" : String(initials.prefix(3)))
-                .font(Theme.font(Theme.base, .semibold))
-                .foregroundStyle(Theme.gray200)
-        }
-    }
-}
 
 // Live TV IPTV (Xtream / M3U) : liste now/next ou guide fenêtré. Sélection confirmée uniquement.
 
@@ -198,7 +43,7 @@ struct LiveTVView: View {
         let last = preferredChannelSeed ?? RecentChannels.ids.first
         if let last, channelIndexById[last] != nil { return last }
         if let last, iptv.channelAbsoluteIndex(last, categoryId: group) != nil { return last }
-        return renderedChannelIds.first ?? channelIds.first
+        return renderedChannelIds.first
     }
 
     func hydrateLivePrefsIfNeeded() {
@@ -230,8 +75,10 @@ struct LiveTVView: View {
         return list
     }
 
-    /// Ids de la catégorie courante uniquement (pas de copie d’objets à chaque accès).
-    var channelIds: [String] {
+    /// Ids mémoire **uniquement** si `uiWindow.coversAll` (catégorie ≤ softCap).
+    /// Hors softCap : utiliser `renderedChannelIds` / `pagedChannelIds` — jamais le catalogue entier.
+    func memoryOrderedIdsIfCovered() -> [String] {
+        guard uiWindow.coversAll else { return [] }
         _ = iptv.catalogRevision
         return iptv.orderedChannelIds(categoryId: group)
     }

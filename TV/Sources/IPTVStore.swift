@@ -62,6 +62,8 @@ final class IPTVStore {
     @ObservationIgnored var services: [String: IPTVCatalogService] = [:]
     /// Miroir MainActor des échéances backoff XMLTV (max des providers) — UI sync.
     @ObservationIgnored var xmltvRetryNotBefore: Date?
+    /// `false` jusqu’au premier `syncXMLTVRetryMirror` après prefetch/refresh — évite flash « Pas de guide ».
+    @ObservationIgnored var xmltvGuideBootstrapDone = false
     @ObservationIgnored var barriers: [String: IPTVConnectionBarrier] = [:]
     /// Coupe-circuit lecture / ban (429, 509, 403, max connections). Jamais alimenté par l’EPG.
     @ObservationIgnored var circuitBreakers: [String: IPTVCircuitBreaker] = [:]

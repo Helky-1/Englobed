@@ -106,8 +106,9 @@ public enum XMLTVParser {
     /// Résout la clé XMLTV pour une chaîne (cascade O(1), sans scan).
     /// 1. `epgChannelId` non vide → minuscule exacte ;
     /// 2. `channel.id` sans suffixe `#n` ;
-    /// 3. nom normalisé → `idByNormalizedName` ;
-    /// 4. rien.
+    /// 3. `apiStreamId` / `streamId` si distinct de (2) ;
+    /// 4. nom normalisé → `idByNormalizedName` ;
+    /// 5. rien.
     static func resolveMatchKey(
         for channel: IPTVChannel,
         in byXMLTV: [String: [IPTVEPGEntry]],
@@ -122,6 +123,14 @@ public enum XMLTVParser {
         let localBase = channel.id.strippingDuplicateSuffix().trimmingCharacters(in: .whitespacesAndNewlines)
         if !localBase.isEmpty {
             let key = localBase.lowercased()
+            if byXMLTV[key] != nil {
+                return (key, .localId)
+            }
+        }
+        let streamBase = channel.apiStreamId.strippingDuplicateSuffix()
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if !streamBase.isEmpty, streamBase.caseInsensitiveCompare(localBase) != .orderedSame {
+            let key = streamBase.lowercased()
             if byXMLTV[key] != nil {
                 return (key, .localId)
             }

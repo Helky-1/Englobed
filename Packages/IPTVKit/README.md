@@ -14,6 +14,7 @@ Couche **IPTV** (Xtream + M3U + XMLTV) pour EnglobeD — catalogues volumineux s
   codec disque préféré **propertyListBinary** (`IPTVCatalogDiskCache`)
 - Catalogue **indexé** : `IPTVIndexedCatalogStore` (SQLite) — pages `channelIds` / `channelCount` / `absoluteIndex` pour l’UI TV (fenêtre Live)
 - **Ids** : le service / SQLite garde les ids **locaux** ; l’app préfixe via `namespaced(forProvider:)` → `providerId:local`. Pont UI : `IPTVNamespacedID` (`local` / `global` / `localCategory`)
+- **Multi-provider** : le paging SQLite ne s’applique que si **un seul** provider est enabled ; sinon `IPTVStore` reste sur la mémoire fusionnée namespacée (pas de merge SQL cross-providers)
 - EPG XMLTV à la demande, caches bornés (`maxCachedEPGChannels`, `maxProgrammesPerChannel`), backoff retry ; repli Xtream `get_short_epg` si index XMLTV pas prêt
 - Anti-ban : `IPTVConnectionBarrier` (sélection confirmée, grâce ~3 s après `close`, attente côté store), rate-limit hôte, gate EPG, circuit breaker
 - Images : `ImageFetchPolicy` (paliers 64/128/256/512, négatif 10 min, max 4/hôte, disque 7 j) — appliqué par `ImageMemoryCache` (TV) ; `IPTVLogoURL` pour normaliser

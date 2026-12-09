@@ -16,15 +16,19 @@ public enum EPGRowState: Equatable, Sendable {
 
     /// Décide l’état à partir de la couverture locale, du prefetch et du backoff XMLTV.
     ///
-    /// Priorité : programmes → chargé ; sinon prefetch → chargement ; sinon backoff → échec ;
+    /// Priorité : programmes → chargé ; sinon prefetch / bootstrap → chargement ; sinon backoff → échec ;
     /// sinon pas de guide pour cette chaîne.
+    ///
+    /// - Parameter guideBootstrapPending: premier sync XMLTV pas encore terminé — évite un flash
+    ///   « Pas de guide » pendant que l’index / le repli short EPG démarrent.
     public static func decide(
         hasProgrammes: Bool,
         isPrefetching: Bool,
-        downloadFailedRetryMinutes: Int?
+        downloadFailedRetryMinutes: Int?,
+        guideBootstrapPending: Bool = false
     ) -> EPGRowState {
         if hasProgrammes { return .loaded }
-        if isPrefetching { return .loading }
+        if isPrefetching || guideBootstrapPending { return .loading }
         if let minutes = downloadFailedRetryMinutes, minutes > 0 {
             return .unavailable(.downloadFailed(retryInMinutes: minutes))
         }

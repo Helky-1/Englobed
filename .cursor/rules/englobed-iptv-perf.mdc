@@ -37,6 +37,8 @@ Un provider peut exposer des milliers à dizaines de milliers de chaînes. Mémo
 - `IPTVCatalogDiskCache` : TTL **6 h**, `propertyListBinary` (+ migration JSON), `loadStaleOrAny` / `isFresh`
 - **Ne purge pas** le fichier périmé (SWR) ; `channelIdsByCategory` recalculé (non persisté)
 - `IPTVIndexedCatalogStore` : SQLite parallèle au plist ; fingerprint aligné ; pages ≤ `maximumPageChannels` (200)
+- **1 provider** : counts / pages / absoluteIndex via SQLite + `IPTVNamespacedID`. **Multi-provider** : mémoire fusionnée uniquement (pas de merge SQL)
+- Prefetch viewport : `LiveTVViewportPrefetch.pageBounds` + `renderedChannelIds` / `pagedChannelIds` — ne pas matérialiser `orderedChannelIds` pour 5k+ chaînes
 - Signposts Instruments : `IPTVSignpost` (`launch`, `catalog.load`, `catalog.apply`, `epg.firstProgramme`, `indexed.replace`, `indexed.page`, `ui.window`)
 
 ## Cache EPG (état actuel)

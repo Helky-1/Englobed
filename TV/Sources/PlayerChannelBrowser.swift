@@ -39,7 +39,9 @@ struct PlayerChannelBrowser: View {
         return list
     }
 
-    private var channelIds: [String] {
+    /// Mémoire uniquement si la fenêtre couvre la catégorie (≤ softCap).
+    private func memoryOrderedIdsIfCovered() -> [String] {
+        guard uiWindow.coversAll else { return [] }
         _ = iptv.catalogRevision
         return iptv.orderedChannelIds(categoryId: group)
     }
@@ -180,14 +182,14 @@ struct PlayerChannelBrowser: View {
 
     private var channelList: some View {
         VStack(alignment: .leading, spacing: Theme.px(12)) {
-            Text(L("%@ · %ld", currentCategoryName, channelIds.count))
+            Text(L("%@ · %ld", currentCategoryName, uiWindow.totalCount))
                 .font(Theme.font(Theme.xs, .semibold))
                 .foregroundStyle(Theme.gray400)
                 .textCase(.uppercase)
                 .padding(.horizontal, Theme.px(20))
                 .padding(.top, Theme.px(28))
 
-            if channelIds.isEmpty {
+            if uiWindow.totalCount == 0 {
                 Text(L("No channels in this group."))
                     .font(Theme.font(Theme.base))
                     .foregroundStyle(Theme.gray400)
@@ -278,7 +280,7 @@ struct PlayerChannelBrowser: View {
         if iptv.channelAbsoluteIndex(currentChannelId, categoryId: group) != nil {
             return currentChannelId
         }
-        return renderedChannelIds.first ?? channelIds.first ?? currentChannelId
+        return renderedChannelIds.first ?? currentChannelId
     }
 
     private func resolveInitialGroup() {
@@ -330,7 +332,7 @@ struct PlayerChannelBrowser: View {
             let bounds = (uiWindow.lowerBound, uiWindow.upperBound)
             if uiWindow.coversAll {
                 guard !Task.isCancelled else { return }
-                let ids = channelIds
+                let ids = memoryOrderedIdsIfCovered()
                 let page = uiWindow.slice(from: ids)
                 if page == renderedChannelIds, channelIndexById.count == page.count {
                     return
@@ -370,7 +372,15 @@ struct PlayerChannelBrowser: View {
     }
 
     private func seedEPG() async {
-        let slice = Array(channelIds.prefix(48))
+        var slice = renderedChannelIds
+        if slice.isEmpty, uiWindow.totalCount > 0 {
+            slice = await iptv.pagedChannelIds(
+                categoryId: group,
+                offset: uiWindow.lowerBound,
+                limit: max(uiWindow.count, 1)
+            )
+        }
+        slice = Array(slice.prefix(48))
         guard !slice.isEmpty else { return }
         let pixels = logoPixels
         async let logos: Void = ImageMemoryCache.prefetch(
@@ -382,14 +392,30 @@ struct PlayerChannelBrowser: View {
     }
 
     private func prefetchAround(_ index: Int) {
-        let ids = channelIds
-        guard !ids.isEmpty else { return }
-        let lo = max(0, index - 8)
-        let hi = min(ids.count, index + 32)
-        guard lo < hi else { return }
-        let slice = Array(ids[lo..<hi])
-        scheduleLogoPrefetch(slice)
-        Task { await iptv.prefetchEPG(for: slice, limit: 2) }
+        Task {
+            guard let bounds = LiveTVViewportPrefetch.pageBounds(
+                around: index,
+                ahead: 32,
+                behind: 8,
+                totalCount: uiWindow.totalCount
+            ) else { return }
+            let slice: [String]
+            if uiWindow.coversAll {
+                let ids = memoryOrderedIdsIfCovered()
+                guard bounds.offset < ids.count else { return }
+                let hi = min(ids.count, bounds.offset + bounds.limit)
+                slice = Array(ids[bounds.offset..<hi])
+            } else {
+                slice = await iptv.pagedChannelIds(
+                    categoryId: group,
+                    offset: bounds.offset,
+                    limit: bounds.limit
+                )
+            }
+            guard !slice.isEmpty else { return }
+            scheduleLogoPrefetch(slice)
+            await iptv.prefetchEPG(for: slice, limit: 2)
+        }
     }
 
     private var logoPixels: CGFloat {
