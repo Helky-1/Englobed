@@ -43,9 +43,17 @@ public enum StremioPathEncoding {
         return parts.joined(separator: "&")
     }
 
-    /// Addon base: strip trailing `/manifest.json` and trailing `/`.
+    /// Addon base: strip query/fragment, trailing `/manifest.json`, and trailing `/`.
+    /// Query must go first — otherwise `…/manifest.json?f=all` never matches the suffix
+    /// and catalog URLs become `…/manifest.json?f=all/catalog/…` (Nuvio Sports, etc.).
     public static func normalizeTransportURL(_ raw: String) -> String {
         var text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let query = text.firstIndex(of: "?") {
+            text = String(text[..<query])
+        }
+        if let fragment = text.firstIndex(of: "#") {
+            text = String(text[..<fragment])
+        }
         while text.hasSuffix("/") { text.removeLast() }
         if text.lowercased().hasSuffix("/manifest.json") {
             text = String(text.dropLast("/manifest.json".count))

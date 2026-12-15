@@ -110,7 +110,7 @@ import Testing
     #expect(ids.contains(["slow"]))
 }
 
-@Test func homeRowsStreamEmitsUnavailableForEmptyNetwork() async {
+@Test func homeRowsStreamEmitsEmptyForEmptyNetwork() async {
     let (cache, root) = isolatedCatalogCache()
     defer { try? FileManager.default.removeItem(at: root) }
     let fixture = homeCatalogFixture(host: "empty-\(UUID().uuidString).example")
@@ -133,8 +133,111 @@ import Testing
         emissions.append(item)
     }
     #expect(emissions.count == 1)
-    #expect(emissions[0].source == .unavailable)
+    #expect(emissions[0].source == .empty)
     #expect(!emissions[0].hasItems)
+    #expect(emissions[0].detail != nil)
+}
+
+@Test func homeRowsStreamEmitsFailedForHTTPError() async {
+    let (cache, root) = isolatedCatalogCache()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let fixture = homeCatalogFixture(host: "http-fail-\(UUID().uuidString).example")
+    HomeCatalogHTTPStub.install(fixture.url, status: 503, body: Data())
+    defer { HomeCatalogHTTPStub.remove(fixture.url) }
+
+    let policy = HomeCatalogFetchPolicy(
+        globalConcurrency: 2,
+        perHostConcurrency: 1,
+        timeout: 5,
+        retryFailedOnce: false
+    )
+    let config = URLSessionConfiguration.ephemeral
+    config.protocolClasses = [HomeCatalogHTTPStub.self]
+    let session = URLSession(configuration: config)
+    let service = LiveCatalogService(session: session, timeout: 5, homePolicy: policy, cache: cache)
+
+    var emissions: [HomeCatalogEmission] = []
+    for await item in service.homeRowsStream(addons: [fixture.addon]) {
+        emissions.append(item)
+    }
+    #expect(emissions.count == 1)
+    #expect(emissions[0].source == .failed)
+    #expect(emissions[0].detail == "HTTP 503")
+}
+
+@Test func homeRowsReportTracksLoadedEmptyFailedAndPending() {
+    let manifest = AddonManifest(
+        id: "com.report",
+        name: "ReportAddon",
+        version: "1.0.0",
+        catalogs: [
+            AddonCatalog(type: "movie", id: "top", name: "Top"),
+            AddonCatalog(type: "series", id: "new", name: "New"),
+            AddonCatalog(
+                type: "movie",
+                id: "search",
+                name: "Search",
+                extra: [AddonExtra(name: "search", isRequired: true)]
+            ),
+        ]
+    )
+    let addon = InstalledAddon(
+        transportURL: "https://report.example/manifest.json",
+        baseURL: "https://report.example",
+        manifest: manifest
+    )
+    var lines = HomeRowsReport.seed(addons: [addon])
+    #expect(lines.count == 2)
+    #expect(lines.map(\.status) == [.pending, .pending])
+
+    let loaded = HomeCatalogEmission(
+        order: 0,
+        row: CatalogRow(
+            id: "com.report:movie:top",
+            title: "Top",
+            addonName: "ReportAddon",
+            baseURL: "https://report.example",
+            catalogType: "movie",
+            catalogID: "top",
+            metas: [StremioMeta(id: "tt1", type: "movie", name: "One")]
+        ),
+        source: .network
+    )
+    lines = HomeRowsReport.updating(lines, with: loaded)
+    #expect(lines[0].status == .loaded)
+    #expect(lines[0].itemCount == 1)
+
+    let empty = HomeCatalogEmission(
+        order: 1,
+        row: CatalogRow(
+            id: "com.report:series:new",
+            title: "New",
+            addonName: "ReportAddon",
+            baseURL: "https://report.example",
+            catalogType: "series",
+            catalogID: "new",
+            metas: []
+        ),
+        source: .empty,
+        detail: "réponse réseau sans metas"
+    )
+    lines = HomeRowsReport.updating(lines, with: empty)
+    #expect(lines[1].status == .empty)
+    #expect(lines[1].reason == "réponse réseau sans metas")
+
+    // Simule un 3ᵉ slot jamais émis.
+    lines.append(HomeRowReportLine(id: "x:movie:miss", title: "Miss", addonName: "X"))
+    lines = HomeRowsReport.finalizePending(lines)
+    #expect(lines[2].status == .failed)
+    #expect(lines[2].reason == "non reçu en fin de flux")
+
+    let text = HomeRowsReport.text(from: lines)
+    #expect(text.contains("chargées=1"))
+    #expect(text.contains("vides=1"))
+    #expect(text.contains("échecs=1"))
+    #expect(text.contains("chargée (1)"))
+    #expect(text.contains("vide"))
+    #expect(text.contains("échec"))
 }
 
 @Test func homeRowsStreamCancellationStopsFurtherEmissions() async {

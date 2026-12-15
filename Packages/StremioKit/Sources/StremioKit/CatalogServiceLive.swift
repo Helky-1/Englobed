@@ -238,7 +238,8 @@ public struct LiveCatalogService: CatalogService, Sendable {
                 addon: addon,
                 catalog: catalog,
                 metas: [],
-                source: .unavailable,
+                source: .failed,
+                detail: "URL catalogue invalide",
                 continuation: continuation
             )
             return
@@ -252,7 +253,8 @@ public struct LiveCatalogService: CatalogService, Sendable {
                 addon: addon,
                 catalog: catalog,
                 metas: metas,
-                source: metas.isEmpty ? .unavailable : .cacheFresh,
+                source: metas.isEmpty ? .empty : .cacheFresh,
+                detail: metas.isEmpty ? "cache frais vide" : nil,
                 continuation: continuation
             )
         case .stale(let metas):
@@ -261,15 +263,16 @@ public struct LiveCatalogService: CatalogService, Sendable {
                 addon: addon,
                 catalog: catalog,
                 metas: metas,
-                source: metas.isEmpty ? .unavailable : .cacheStale,
+                source: metas.isEmpty ? .empty : .cacheStale,
+                detail: metas.isEmpty ? "cache périmé vide" : nil,
                 continuation: continuation
             )
             guard !Task.isCancelled, !metas.isEmpty else { return }
-            // Outer nil = annulé en file ; inner nil = échec HTTP (garde le stale déjà émis).
+            // Outer nil = annulé en file ; inner failed = échec HTTP (garde le stale déjà émis).
             let permit = await gate.withPermit(host: host) {
-                await self.refreshNetwork(url: url, timeout: self.homePolicy.timeout)
+                await self.refreshNetworkDetailed(url: url, timeout: self.homePolicy.timeout)
             }
-            guard let permit, let body = permit, body != metas, !body.isEmpty else { return }
+            guard let permit, case .ok(let body) = permit, body != metas, !body.isEmpty else { return }
             emit(
                 order: order,
                 addon: addon,
@@ -280,46 +283,63 @@ public struct LiveCatalogService: CatalogService, Sendable {
             )
         case nil:
             let first = await gate.withPermit(host: host) {
-                await self.refreshNetwork(url: url, timeout: self.homePolicy.timeout)
+                await self.refreshNetworkDetailed(url: url, timeout: self.homePolicy.timeout)
             }
             guard !Task.isCancelled, let first else { return }
-            if let metas = first {
+            switch first {
+            case .ok(let metas):
                 emit(
                     order: order,
                     addon: addon,
                     catalog: catalog,
                     metas: metas,
-                    source: metas.isEmpty ? .unavailable : .network,
+                    source: metas.isEmpty ? .empty : .network,
+                    detail: metas.isEmpty ? "réponse réseau sans metas" : nil,
                     continuation: continuation
                 )
                 return
-            }
-            // Échec réseau : reprise une fois en arrière-plan (ne retient plus la file).
-            if homePolicy.retryFailedOnce {
-                let retry = await gate.withPermit(host: host) {
-                    await self.refreshNetwork(url: url, timeout: self.homePolicy.timeout)
+            case .failed(let reason):
+                // Échec réseau : reprise une fois en arrière-plan (ne retient plus la file).
+                if homePolicy.retryFailedOnce {
+                    let retry = await gate.withPermit(host: host) {
+                        await self.refreshNetworkDetailed(url: url, timeout: self.homePolicy.timeout)
+                    }
+                    guard !Task.isCancelled, let retry else { return }
+                    switch retry {
+                    case .ok(let metas):
+                        emit(
+                            order: order,
+                            addon: addon,
+                            catalog: catalog,
+                            metas: metas,
+                            source: metas.isEmpty ? .empty : .network,
+                            detail: metas.isEmpty ? "réponse réseau sans metas (après retry)" : nil,
+                            continuation: continuation
+                        )
+                        return
+                    case .failed(let retryReason):
+                        emit(
+                            order: order,
+                            addon: addon,
+                            catalog: catalog,
+                            metas: [],
+                            source: .failed,
+                            detail: retryReason,
+                            continuation: continuation
+                        )
+                        return
+                    }
                 }
-                guard !Task.isCancelled, let retry else { return }
-                if let metas = retry {
-                    emit(
-                        order: order,
-                        addon: addon,
-                        catalog: catalog,
-                        metas: metas,
-                        source: metas.isEmpty ? .unavailable : .network,
-                        continuation: continuation
-                    )
-                    return
-                }
+                emit(
+                    order: order,
+                    addon: addon,
+                    catalog: catalog,
+                    metas: [],
+                    source: .failed,
+                    detail: reason,
+                    continuation: continuation
+                )
             }
-            emit(
-                order: order,
-                addon: addon,
-                catalog: catalog,
-                metas: [],
-                source: .unavailable,
-                continuation: continuation
-            )
         }
     }
 
@@ -329,6 +349,7 @@ public struct LiveCatalogService: CatalogService, Sendable {
         catalog: AddonCatalog,
         metas: [StremioMeta],
         source: HomeCatalogSource,
+        detail: String? = nil,
         continuation: AsyncStream<HomeCatalogEmission>.Continuation
     ) {
         guard !Task.isCancelled else { return }
@@ -341,7 +362,7 @@ public struct LiveCatalogService: CatalogService, Sendable {
             catalogID: catalog.id,
             metas: metas
         )
-        continuation.yield(HomeCatalogEmission(order: order, row: row, source: source))
+        continuation.yield(HomeCatalogEmission(order: order, row: row, source: source, detail: detail))
     }
 
     public func catalogPage(
@@ -423,17 +444,50 @@ public struct LiveCatalogService: CatalogService, Sendable {
 
     /// `nil` = échec réseau / HTTP ; tableau vide = catalogue valide sans meta.
     private func refreshNetwork(url: URL, timeout: TimeInterval? = nil) async -> [StremioMeta]? {
+        switch await refreshNetworkDetailed(url: url, timeout: timeout) {
+        case .ok(let metas): return metas
+        case .failed: return nil
+        }
+    }
+
+    private enum NetworkCatalogResult: Sendable {
+        case ok([StremioMeta])
+        case failed(String)
+    }
+
+    /// Même fetch que `refreshNetwork`, avec raison d’échec pour le diagnostic Accueil.
+    private func refreshNetworkDetailed(url: URL, timeout: TimeInterval? = nil) async -> NetworkCatalogResult {
         var request = URLRequest(url: url)
         request.timeoutInterval = timeout ?? self.timeout
         do {
             let (data, response) = try await session.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            guard (200..<300).contains(status) else { return nil }
-            let metas = try JSONDecoder().decode(CatalogResponse.self, from: data).metas
-            cache.set(url, metas: metas)
-            return metas
+            guard (200..<300).contains(status) else {
+                return .failed("HTTP \(status)")
+            }
+            do {
+                let metas = try JSONDecoder().decode(CatalogResponse.self, from: data).metas
+                cache.set(url, metas: metas)
+                return .ok(metas)
+            } catch {
+                return .failed("JSON invalide")
+            }
+        } catch let error as URLError {
+            return .failed(urlErrorDetail(error))
         } catch {
-            return nil
+            return .failed("échec réseau")
+        }
+    }
+
+    private func urlErrorDetail(_ error: URLError) -> String {
+        switch error.code {
+        case .timedOut: return "timeout"
+        case .notConnectedToInternet: return "hors ligne"
+        case .cannotFindHost, .dnsLookupFailed: return "hôte introuvable"
+        case .cannotConnectToHost: return "connexion refusée"
+        case .networkConnectionLost: return "connexion perdue"
+        case .cancelled: return "annulé"
+        default: return "URLError \(error.code.rawValue)"
         }
     }
 }

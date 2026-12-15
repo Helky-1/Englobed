@@ -255,6 +255,16 @@ private func fixture(_ name: String) throws -> Data {
 @Test func pathEncodingKeepsColonsAndExtras() {
     #expect(StremioPathEncoding.pathSegment("tt123:1:2") == "tt123:1:2")
     #expect(StremioPathEncoding.normalizeTransportURL("https://x/addon/manifest.json/") == "https://x/addon")
+    #expect(
+        StremioPathEncoding.normalizeTransportURL(
+            "https://nuviosports.xyz/eyJhIjoiY29uZmlnIn0/manifest.json?f=all"
+        ) == "https://nuviosports.xyz/eyJhIjoiY29uZmlnIn0"
+    )
+    #expect(
+        StremioPathEncoding.normalizeTransportURL(
+            "https://x/addon/manifest.json#section"
+        ) == "https://x/addon"
+    )
     let extras = StremioPathEncoding.extrasSegment(search: "matrix reloaded", skip: 10)
     #expect(extras?.contains("search=") == true)
     #expect(extras?.contains("&skip=10") == true)
@@ -272,6 +282,19 @@ private func fixture(_ name: String) throws -> Data {
         extras: ["genre": "Action", "year": "2024"]
     )
     #expect(filtered?.absoluteString == "https://addon.example/catalog/movie/top/genre=Action&skip=20&year=2024.json")
+
+    let nuvioBase = "https://nuviosports.xyz/eyJhIjoiY29uZmlnIn0/manifest.json?f=all"
+    let live = AddonURLBuilder.catalog(
+        base: nuvioBase,
+        type: "tv",
+        catalogID: "nuvio_sports_live"
+    )
+    #expect(
+        live?.absoluteString
+            == "https://nuviosports.xyz/eyJhIjoiY29uZmlnIn0/catalog/tv/nuvio_sports_live.json"
+    )
+    #expect(AddonURLBuilder.manifest(base: nuvioBase)?.absoluteString
+        == "https://nuviosports.xyz/eyJhIjoiY29uZmlnIn0/manifest.json")
 }
 
 @Test func flexibleDateAcceptsEpochAndISO() throws {
@@ -386,7 +409,7 @@ private func fixture(_ name: String) throws -> Data {
                 name: "Search",
                 extra: [AddonExtra(name: "search", isRequired: true)]
             ),
-            // Eligible (y compris type tv) : sans serveur mock → unavailable (pas de rangée avec items).
+            // Eligible (y compris type tv) : sans serveur mock → failed (pas de rangée avec items).
             AddonCatalog(type: "tv", id: "live", name: "Live"),
         ]
     )
@@ -397,13 +420,13 @@ private func fixture(_ name: String) throws -> Data {
     )
     let service = LiveCatalogService(homeConcurrency: 2)
     var withItems = 0
-    var unavailable = 0
+    var failed = 0
     for await emission in service.homeRowsStream(addons: [addon]) {
         if emission.hasItems { withItems += 1 }
-        if emission.source == .unavailable { unavailable += 1 }
+        if emission.source == .failed { failed += 1 }
     }
     #expect(withItems == 0)
-    #expect(unavailable == 1)
+    #expect(failed == 1)
 }
 
 // MARK: - Home SWR

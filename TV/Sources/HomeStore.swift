@@ -1,4 +1,5 @@
 import Observation
+import StremioKit
 import SwiftUI
 
 /// Catalogue Accueil connu avant le réseau : même id et même titre que la rangée réelle.
@@ -23,6 +24,8 @@ final class HomeStore {
     var catalogPlaceholders: [HomeCatalogPlaceholder] = []
     var loading = true
     var error: String?
+    /// Dernier rapport diagnostic Accueil (Settings → Données).
+    var catalogRowsReport: [HomeRowReportLine] = []
 
     /// Hors Observation : ne doit pas invalider les vues Accueil à chaque tick interne.
     @ObservationIgnored var catalogsLoadedAt: Date?
@@ -37,9 +40,19 @@ final class HomeStore {
         !libraries.isEmpty || !resume.isEmpty || !nextUp.isEmpty || !catalogPlaceholders.isEmpty
     }
 
+    /// Texte prêt pour `DiagnosticLogScroll`.
+    var catalogRowsReportText: String {
+        HomeRowsReport.text(from: catalogRowsReport)
+    }
+
     func setCatalogPlaceholders(_ rows: [HomeCatalogPlaceholder], generation: Int) {
         guard generation == loadGeneration else { return }
         catalogPlaceholders = rows
+    }
+
+    func setCatalogRowsReport(_ lines: [HomeRowReportLine], generation: Int) {
+        guard generation == loadGeneration else { return }
+        catalogRowsReport = lines
     }
 
     /// Marque un slot terminé sans metas (pas de retrait d’id → pas de saut de focus).
@@ -74,6 +87,7 @@ final class HomeStore {
         upcoming = []
         libraries = []
         catalogPlaceholders = []
+        catalogRowsReport = []
         loading = true
         error = nil
         catalogsLoadedAt = nil

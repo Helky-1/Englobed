@@ -27,6 +27,7 @@ struct SettingsView: View {
     @State var clearCachesBusy = false
     @State var showLibraryLogs = false
     @State var librarySessionLogs: [String] = []
+    @State var showHomeRowsReport = false
     @State var showIPTVJournal = false
     @State var helpModel = SettingsHelpModel()
 
@@ -138,6 +139,10 @@ struct SettingsView: View {
         }
         .fullScreenCover(isPresented: $showLibraryLogs) {
             LibraryReimportLogPanel(text: libraryLogText) { showLibraryLogs = false }
+                .presentationBackground(.clear)
+        }
+        .fullScreenCover(isPresented: $showHomeRowsReport) {
+            HomeRowsReportPanel(text: home.catalogRowsReportText) { showHomeRowsReport = false }
                 .presentationBackground(.clear)
         }
         .fullScreenCover(isPresented: $showIPTVJournal) {

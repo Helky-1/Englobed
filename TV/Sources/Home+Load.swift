@@ -84,6 +84,7 @@ extension HomeView {
 
         guard !addons.isEmpty else {
             home.setCatalogPlaceholders([], generation: generation)
+            home.setCatalogRowsReport([], generation: generation)
             home.error = session.services.addonsError ?? L("Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez.")
             // tvOS focus : ne jamais blanker les rangées déjà à l’écran pendant un refresh.
             if !hadContent { home.libraries = [] }
@@ -94,6 +95,7 @@ extension HomeView {
 
         let placeholders = expectedCatalogPlaceholders(from: addons)
         home.setCatalogPlaceholders(placeholders, generation: generation)
+        home.setCatalogRowsReport(HomeRowsReport.seed(addons: addons), generation: generation)
         // Sortie squelette plein écran : placeholders ⇒ hasContent ⇒ HomeRowsStack progressif.
         if home.loading, !placeholders.isEmpty {
             home.loading = false
@@ -104,6 +106,7 @@ extension HomeView {
         // Catalogues concurrence bornée ; publish coalescé (~180 ms) pour éviter le churn Focus.
         let catalogsTask = Task { @MainActor in
             var pending: [(order: Int, row: HomeRow)] = []
+            var report = HomeRowsReport.seed(addons: addons)
             var flushTask: Task<Void, Never>?
             var firstRealRowLogged = false
             let coalesceMs: UInt64 = 180
@@ -152,14 +155,23 @@ extension HomeView {
             }
 
             for await emission in session.services.catalogs.homeRowsStream(addons: addons) {
-                guard !Task.isCancelled, generation == home.loadGeneration else { return pending }
+                guard !Task.isCancelled, generation == home.loadGeneration else {
+                    if generation == home.loadGeneration {
+                        report = HomeRowsReport.finalizePending(report, reason: "chargement interrompu")
+                        home.setCatalogRowsReport(report, generation: generation)
+                    }
+                    return pending
+                }
+                report = HomeRowsReport.updating(report, with: emission)
+                home.setCatalogRowsReport(report, generation: generation)
                 let order = emission.order
                 let row = emission.row
-                if emission.source == .unavailable || !emission.hasItems {
+                if emission.marksUnavailable {
                     home.markCatalogUnavailable(id: row.id, generation: generation)
+                    let why = emission.detail.map { " detail=\($0)" } ?? ""
                     AppLog.info(
                         "home",
-                        "row# order=\(order) source=unavailable id=\(row.id) +\(homeMs(since: loadStarted))ms"
+                        "row# order=\(order) source=\(emission.source.rawValue) id=\(row.id)\(why) +\(homeMs(since: loadStarted))ms"
                     )
                     continue
                 }
@@ -194,8 +206,11 @@ extension HomeView {
                 )
                 schedulePublish(force: false)
             }
+            report = HomeRowsReport.finalizePending(report)
+            home.setCatalogRowsReport(report, generation: generation)
             schedulePublish(force: true)
             AppLog.info("home", "stream done rows=\(pending.count) +\(homeMs(since: loadStarted))ms gen=\(generation)")
+            AppLog.info("home", "report\n\(HomeRowsReport.text(from: report))")
             return pending
         }
         home.adoptCatalogsTask(catalogsTask, generation: generation)

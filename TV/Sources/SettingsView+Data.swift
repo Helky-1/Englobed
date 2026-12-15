@@ -1,3 +1,4 @@
+import StremioKit
 import SwiftUI
 
 extension SettingsView {
@@ -27,6 +28,19 @@ extension SettingsView {
                 showLibraryLogs = true
             }
             note(L("Journal détaillé : inventaire, chaque série/épisode VU aligné, erreurs meta/bitfield/ancre."))
+        }
+        section(L("Accueil Stremio"), note: L("État du dernier chargement des catalogues / rangées de la home.")) {
+            let report = home.catalogRowsReport
+            let loaded = report.filter { $0.status == .loaded }.count
+            let empty = report.filter { $0.status == .empty }.count
+            let failed = report.filter { $0.status == .failed }.count
+            let summary = report.isEmpty
+                ? ""
+                : L("%ld ok · %ld vides · %ld échecs", loaded, empty, failed)
+            row(L("Rangées de la home"), value: summary) {
+                showHomeRowsReport = true
+            }
+            note(L("Pour chaque catalogue : chargé, vide ou échec, avec la raison (HTTP, timeout, JSON…)."))
         }
     }
 
@@ -67,6 +81,7 @@ extension SettingsView {
         // Accueil : forcer un rechargement catalogues (snapshot vidé).
         home.catalogsLoadedAt = nil
         home.libraries = []
+        home.catalogRowsReport = []
         home.loading = true
 
         clearCachesStatus = L("OK")
@@ -145,6 +160,39 @@ struct LibraryReimportLogPanel: View {
                 }
                 DiagnosticLogScroll(
                     text: text.isEmpty ? L("Aucun log Library pour le moment.") : text
+                )
+            }
+            .padding(Theme.px(28))
+            .frame(maxWidth: Theme.px(900), maxHeight: Theme.px(520))
+            .background(
+                RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
+                    .fill(Color(white: 17 / 255))
+            )
+        }
+        .onExitCommand(perform: done)
+    }
+}
+
+/// Rapport diagnostic des catalogues Accueil (dernier load).
+struct HomeRowsReportPanel: View {
+    let text: String
+    let done: () -> Void
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.7).ignoresSafeArea()
+            VStack(alignment: .leading, spacing: Theme.px(16)) {
+                HStack {
+                    Text(L("Rangées de la home"))
+                        .font(Theme.font(Theme.xl, .semibold))
+                    Spacer(minLength: 0)
+                    Button(L("Fermer"), action: done)
+                        .buttonStyle(SoftPillStyle())
+                }
+                DiagnosticLogScroll(
+                    text: text.isEmpty
+                        ? L("Aucun rapport pour le moment. Ouvrez l’Accueil pour charger les catalogues.")
+                        : text
                 )
             }
             .padding(Theme.px(28))

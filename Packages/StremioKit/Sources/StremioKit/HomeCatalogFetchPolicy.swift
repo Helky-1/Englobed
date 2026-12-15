@@ -28,13 +28,20 @@ public struct HomeCatalogFetchPolicy: Sendable, Equatable {
     public static let home = HomeCatalogFetchPolicy()
 }
 
-/// Provenance d’une émission Accueil (instrumentation + SWR).
+/// Provenance d’une émission Accueil (instrumentation + SWR + diagnostic).
 public enum HomeCatalogSource: String, Sendable, Equatable {
     case cacheFresh
     case cacheStale
     case network
-    /// Catalogue terminé sans metas (vide ou échec réseau) — le slot UI peut se retirer.
-    case unavailable
+    /// Réponse valide sans metas — le slot UI peut se retirer.
+    case empty
+    /// Échec (URL, réseau, HTTP, décodage) — le slot UI peut se retirer.
+    case failed
+
+    /// Slot sans contenu affichable (vide ou échec).
+    public var marksUnavailable: Bool {
+        self == .empty || self == .failed
+    }
 }
 
 /// Une mise à jour de rangée Accueil (ordre stable = index addon/catalogue).
@@ -42,14 +49,19 @@ public struct HomeCatalogEmission: Sendable, Equatable {
     public var order: Int
     public var row: CatalogRow
     public var source: HomeCatalogSource
+    /// Précision diagnostic (ex. « HTTP 500 », « catalogue vide »).
+    public var detail: String?
 
-    public init(order: Int, row: CatalogRow, source: HomeCatalogSource) {
+    public init(order: Int, row: CatalogRow, source: HomeCatalogSource, detail: String? = nil) {
         self.order = order
         self.row = row
         self.source = source
+        self.detail = detail
     }
 
     public var hasItems: Bool { !row.metas.isEmpty }
+
+    public var marksUnavailable: Bool { source.marksUnavailable || !hasItems }
 }
 
 /// Fusion ordonnée des rangées Accueil : ordre des placeholders, ignore vide / indisponible.
