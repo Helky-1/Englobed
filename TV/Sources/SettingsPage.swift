@@ -9,7 +9,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     /// Pages dont le panneau d’aide à droite est réservé (largeur fixe).
     var showsHelp: Bool {
         switch self {
-        case .interface, .iptv, .data: return true
+        case .data: return true
         default: return false
         }
     }

@@ -251,9 +251,8 @@ final class GuideUIKitRowCell: UICollectionViewCell {
             brightness: 0.28,
             alpha: 1
         )
-        let initials = String(name.split(separator: " ").prefix(2).compactMap(\.first)).uppercased()
-        logoFallback.text = initials.isEmpty ? "?" : String(initials.prefix(3))
-        logoFallback.isHidden = false
+        logoFallback.text = nil
+        logoFallback.isHidden = true
         logoView.isHidden = true
         logoView.image = nil
     }
