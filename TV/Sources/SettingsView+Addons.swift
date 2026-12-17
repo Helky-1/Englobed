@@ -12,12 +12,15 @@ extension SettingsView {
             busy: services.addonsLoading,
             onToggle: { enabled in
                 services.setAddonEnabled(id: addon.id, enabled: enabled)
+                home.invalidateCatalogLayout(matchingActiveAddons: services.installed)
             },
             onMove: { delta in
                 services.moveAddon(id: addon.id, by: delta)
+                home.invalidateCatalogLayout(matchingActiveAddons: services.installed)
             },
             onRemove: {
                 await session.removeAddon(id: addon.id)
+                home.invalidateCatalogLayout(matchingActiveAddons: services.installed)
             }
         )
     }

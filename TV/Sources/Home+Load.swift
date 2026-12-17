@@ -6,8 +6,9 @@ import TVServices
 
 extension HomeView {
     /// Re-fetch addon catalogs after 15 minutes; sooner returns keep the cached rows on screen.
+    /// `catalogsLoadedAt == nil` = jamais chargé ou invalidé (réordre / on-off addons) → toujours rafraîchir.
     var catalogsNeedRefresh: Bool {
-        guard let at = home.catalogsLoadedAt else { return home.libraries.isEmpty }
+        guard let at = home.catalogsLoadedAt else { return true }
         return Date().timeIntervalSince(at) > 15 * 60
     }
 

@@ -92,4 +92,50 @@ final class HomeStore {
         error = nil
         catalogsLoadedAt = nil
     }
+
+    /// Après réordre / activation d’addons : force un reload Accueil au prochain focus,
+    /// et réordonne tout de suite le snapshot déjà à l’écran (sans attendre le réseau).
+    func invalidateCatalogLayout(matchingActiveAddons addons: [InstalledAddon]) {
+        catalogsLoadedAt = nil
+        let orderedIDs = Self.homeCatalogIDs(from: addons)
+        guard !orderedIDs.isEmpty || !libraries.isEmpty else { return }
+
+        if !libraries.isEmpty {
+            let byID = Dictionary(
+                libraries.map { ($0.id, $0) },
+                uniquingKeysWith: { _, latest in latest }
+            )
+            let next = orderedIDs.compactMap { byID[$0] }
+            if next.map(\.id) != libraries.map(\.id) {
+                libraries = next
+            }
+        }
+
+        if !catalogPlaceholders.isEmpty {
+            let byID = Dictionary(
+                catalogPlaceholders.map { ($0.id, $0) },
+                uniquingKeysWith: { _, latest in latest }
+            )
+            catalogPlaceholders = orderedIDs.compactMap { byID[$0] }
+        }
+
+        if !catalogRowsReport.isEmpty {
+            let byID = Dictionary(
+                catalogRowsReport.map { ($0.id, $0) },
+                uniquingKeysWith: { _, latest in latest }
+            )
+            catalogRowsReport = orderedIDs.compactMap { byID[$0] }
+        }
+    }
+
+    /// Même schéma d’id que `homeRowsStream` / placeholders Accueil.
+    private static func homeCatalogIDs(from addons: [InstalledAddon]) -> [String] {
+        var ids: [String] = []
+        for addon in addons {
+            for catalog in addon.manifest.catalogs ?? [] where catalog.isHomeEligible {
+                ids.append("\(addon.id):\(catalog.catalogKey)")
+            }
+        }
+        return ids
+    }
 }

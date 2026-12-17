@@ -15,9 +15,9 @@ extension SettingsView {
                 note(err)
             }
             note(L("Disable or reorder addons on this Apple TV. Delete removes an addon from your Stremio account. Refresh reloads the list; local order and off switches stay here."))
-            ForEach(Array(services.managedAddons.indices), id: \.self) { index in
+            ForEach(Array(services.managedAddons.enumerated()), id: \.element.id) { index, addon in
                 addonManageRow(
-                    services.managedAddons[index],
+                    addon,
                     index: index,
                     total: services.managedAddons.count
                 )
