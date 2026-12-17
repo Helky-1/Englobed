@@ -114,13 +114,9 @@ struct SearchView: View {
         }
     }
 
-    /// Catalogue IPTV local (M3U / Xtream déjà chargé) — ne bloque pas Stremio / Twitch.
+    /// Catalogue IPTV déjà en mémoire (chargé via Live TV) — pas de fetch réseau ici.
     private static func iptvSearch(query: String) async -> [Item] {
         let store = IPTVStore.shared
-        guard store.configured else { return [] }
-        if !store.isReady {
-            await store.reload(force: false)
-        }
         guard store.isReady else { return [] }
         return store.searchChannels(matching: query, limit: 40)
     }

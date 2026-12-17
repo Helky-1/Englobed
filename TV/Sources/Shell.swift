@@ -265,7 +265,6 @@ struct MainView: View {
         .playFlow($choice, restoresPictureInPicture: true) {
             NotificationCenter.default.post(name: .watchStateChanged, object: nil)
         }
-        .task { await preloadIPTV() }
         .onReceive(NotificationCenter.default.publisher(for: DeepLink.opened)) { _ in
             Task { await followLink() }
         }
@@ -332,13 +331,6 @@ struct MainView: View {
         case .search: SearchView()
         case .account: SettingsView(start: .account)
         case .settings: SettingsView()
-        }
-    }
-
-    /// Live TV IPTV : précharge le catalogue si un compte est configuré.
-    private func preloadIPTV() async {
-        if IPTVProviderStore.isConfigured {
-            await IPTVStore.shared.reload(force: false)
         }
     }
 

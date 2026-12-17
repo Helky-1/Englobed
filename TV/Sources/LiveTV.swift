@@ -95,7 +95,8 @@ struct LiveTVView: View {
         .focusScope(liveScope)
         .prefersDefaultFocus(true, in: liveScope)
         .playFlow($choice)
-        // Coalescé dans IPTVStore : no-op si déjà chargé (évite double load avec Shell).
+        // Catalogue IPTV à la demande : pas de preload shell (Home / Twitch / Stremio).
+        // Coalescé dans IPTVStore : no-op si déjà chargé (ex. Recherche → Live TV).
         .task(id: isActive) {
             guard isActive else { return }
             hydrateLivePrefsIfNeeded()
