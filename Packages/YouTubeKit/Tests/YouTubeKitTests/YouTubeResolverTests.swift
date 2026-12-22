@@ -194,6 +194,7 @@ private let videoID = YouTubeVideoID("dQw4w9WgXcQ")!
     ])
 
     #expect(stream.url.absoluteString == "https://media.example/720-high.mp4")
+    #expect(stream.progressiveFormats.map(\.height) == [360, 1080, 720, 720])
 }
 
 @Test func progressiveQualityTiePreservesSourceOrder() async throws {

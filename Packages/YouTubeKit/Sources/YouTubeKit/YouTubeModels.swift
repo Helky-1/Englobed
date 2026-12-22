@@ -14,6 +14,7 @@ public struct YouTubeStream: Equatable, Sendable {
     public let clientName: String
     public let captionTracks: [YouTubeCaptionTrack]
     public let audioTracks: [YouTubeAudioTrack]
+    public let progressiveFormats: [YouTubeProgressiveFormat]
 
     public init(
         url: URL,
@@ -22,7 +23,8 @@ public struct YouTubeStream: Equatable, Sendable {
         httpHeaders: [String: String] = [:],
         clientName: String = "",
         captionTracks: [YouTubeCaptionTrack] = [],
-        audioTracks: [YouTubeAudioTrack] = []
+        audioTracks: [YouTubeAudioTrack] = [],
+        progressiveFormats: [YouTubeProgressiveFormat] = []
     ) {
         self.url = url
         self.originalLanguage = originalLanguage
@@ -31,6 +33,7 @@ public struct YouTubeStream: Equatable, Sendable {
         self.clientName = clientName
         self.captionTracks = captionTracks
         self.audioTracks = audioTracks
+        self.progressiveFormats = progressiveFormats
     }
 }
 

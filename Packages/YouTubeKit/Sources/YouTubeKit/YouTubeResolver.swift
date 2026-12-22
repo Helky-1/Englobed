@@ -12,7 +12,6 @@ public protocol YouTubeResolving: Sendable {
 public struct YouTubeResolver: YouTubeResolving, Sendable {
     private let http: any YouTubeHTTPPerforming
     private let clients: [YouTubeClientProfile]
-    private static let maximumProgressiveHeight = 720
 
     public init(
         http: any YouTubeHTTPPerforming = YouTubeURLSessionHTTP(),
@@ -73,6 +72,7 @@ public struct YouTubeResolver: YouTubeResolving, Sendable {
             throw YouTubeError.noPlayableStream
         }
 
+        let progressiveFormats = YouTubeProgressiveParser.formats(from: streaming)
         let url: URL
         let kind: YouTubeStreamKind
         if client.prefersHLS {
@@ -83,7 +83,9 @@ public struct YouTubeResolver: YouTubeResolving, Sendable {
             url = hlsURL
             kind = .hls
         } else {
-            guard let progressiveURL = Self.progressiveURL(from: streaming) else {
+            guard let progressiveURL = YouTubePlaybackPolicy.automaticProgressiveFormat(
+                in: progressiveFormats
+            )?.url else {
                 throw YouTubeError.noPlayableStream
             }
             url = progressiveURL
@@ -105,41 +107,9 @@ public struct YouTubeResolver: YouTubeResolving, Sendable {
             ],
             clientName: client.name,
             captionTracks: YouTubeCaptionParser.tracks(from: answer),
-            audioTracks: audioTracks
+            audioTracks: audioTracks,
+            progressiveFormats: progressiveFormats
         )
-    }
-
-    private static func progressiveURL(from streaming: [String: Any]) -> URL? {
-        let formats = (streaming["formats"] as? [[String: Any]]) ?? []
-        let candidates = formats.enumerated().compactMap { index, format -> ProgressiveFormat? in
-            guard let rawURL = format["url"] as? String,
-                  let url = URL(string: rawURL) else {
-                return nil
-            }
-            let bitrate = (format["bitrate"] as? Int)
-                ?? (format["averageBitrate"] as? Int)
-                ?? 0
-            return ProgressiveFormat(
-                url: url,
-                height: format["height"] as? Int,
-                bitrate: bitrate,
-                index: index
-            )
-        }
-        let capped = candidates.filter { candidate in
-            guard let height = candidate.height else { return false }
-            return height > 0 && height <= maximumProgressiveHeight
-        }
-        guard !capped.isEmpty else { return candidates.first?.url }
-        return capped.sorted { lhs, rhs in
-            if lhs.height != rhs.height {
-                return (lhs.height ?? 0) > (rhs.height ?? 0)
-            }
-            if lhs.bitrate != rhs.bitrate {
-                return lhs.bitrate > rhs.bitrate
-            }
-            return lhs.index < rhs.index
-        }.first?.url
     }
 
     private func player(
@@ -205,11 +175,4 @@ public struct YouTubeResolver: YouTubeResolving, Sendable {
         }
         return answer
     }
-}
-
-private struct ProgressiveFormat {
-    let url: URL
-    let height: Int?
-    let bitrate: Int
-    let index: Int
 }
