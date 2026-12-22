@@ -1,0 +1,132 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+import Testing
+@testable import YouTubeKit
+
+private actor SearchMockHTTP: YouTubeHTTPPerforming {
+    enum Step {
+        case json(Data, status: Int = 200)
+    }
+
+    private var steps: [Step]
+    private var requests: [URLRequest] = []
+
+    init(_ steps: [Step]) {
+        self.steps = steps
+    }
+
+    func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+        requests.append(request)
+        guard !steps.isEmpty else { throw URLError(.badServerResponse) }
+        let step = steps.removeFirst()
+        switch step {
+        case .json(let data, let status):
+            guard let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: status,
+                httpVersion: nil,
+                headerFields: nil
+            ) else {
+                throw URLError(.badServerResponse)
+            }
+            return (data, response)
+        }
+    }
+
+    func recordedRequests() -> [URLRequest] {
+        requests
+    }
+}
+
+private func searchJSONData(_ value: String) -> Data {
+    Data(value.utf8)
+}
+
+private let searchResultsJSON = #"""
+{
+  "contents": {
+    "twoColumnSearchResultsRenderer": {
+      "primaryContents": {
+        "sectionListRenderer": {
+          "contents": [
+            { "itemSectionRenderer": { "contents": [
+              { "videoRenderer": {
+                "videoId": "abcdefghijk",
+                "title": { "runs": [ { "text": "First result" } ] },
+                "longBylineText": { "runs": [ { "text": "First channel" } ] },
+                "lengthText": { "simpleText": "3:45" },
+                "thumbnail": { "thumbnails": [ { "url": "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg" } ] }
+              } },
+              { "reelItemRenderer": {} },
+              { "videoRenderer": {
+                "videoId": "IVT3FcNtH1A",
+                "title": { "runs": [ { "text": "Second result" } ] },
+                "shortBylineText": { "runs": [ { "text": "Second channel" } ] },
+                "lengthSeconds": "717",
+                "thumbnail": { "thumbnails": [ { "url": "https://i.ytimg.com/vi/IVT3FcNtH1A/hqdefault.jpg" } ] }
+              } }
+            ] } },
+            { "itemSectionRenderer": { "contents": [
+              { "videoRenderer": {
+                "videoId": "abcdefghijk",
+                "title": { "runs": [ { "text": "Duplicate result" } ] }
+              } },
+              { "videoRenderer": {
+                "videoId": "G_ubF-FALIw",
+                "title": { "runs": [ { "text": "Third result" } ] },
+                "longBylineText": { "runs": [ { "text": "Third channel" } ] },
+                "thumbnail": { "thumbnails": [ { "url": "https://i.ytimg.com/vi/G_ubF-FALIw/hqdefault.jpg" } ] }
+              } }
+            ] } }
+          ]
+        }
+      }
+    }
+  }
+}
+"""#
+
+@Test func searchParserPreservesOrderDeduplicatesAndLimits() throws {
+    let answer = try JSONSerialization.jsonObject(with: searchJSONData(searchResultsJSON)) as! [String: Any]
+
+    let items = YouTubeSearchParser.items(from: answer, limit: 5)
+    let limited = YouTubeSearchParser.items(from: answer, limit: 2)
+
+    #expect(items.map(\.videoID.rawValue) == ["abcdefghijk", "IVT3FcNtH1A", "G_ubF-FALIw"])
+    #expect(items[0].title == "First result")
+    #expect(items[0].channelName == "First channel")
+    #expect(items[0].durationSeconds == 225)
+    #expect(limited.map(\.videoID.rawValue) == ["abcdefghijk", "IVT3FcNtH1A"])
+    #expect(YouTubeSearchParser.items(from: answer, limit: 0).isEmpty)
+}
+
+@Test func searchClientPostsTrimmedQueryAndAppliesLimit() async throws {
+    let http = SearchMockHTTP([.json(searchJSONData(searchResultsJSON))])
+    let client = YouTubeSearchClient(http: http, clientVersion: "2.20250101.00.00")
+
+    let items = try await client.search("  daft punk  ", limit: 2)
+
+    #expect(items.count == 2)
+    let requests = await http.recordedRequests()
+    #expect(requests.count == 1)
+    let request = requests[0]
+    #expect(request.url?.absoluteString.hasPrefix("https://www.youtube.com/youtubei/v1/search") == true)
+    #expect(request.value(forHTTPHeaderField: "X-YouTube-Client-Name") == "1")
+    let body = try JSONSerialization.jsonObject(with: request.httpBody!) as! [String: Any]
+    #expect(body["query"] as? String == "daft punk")
+    let context = (body["context"] as? [String: Any])?["client"] as? [String: Any]
+    #expect(context?["clientName"] as? String == "WEB")
+}
+
+@Test func searchClientDoesNotCallNetworkForEmptyQuery() async throws {
+    let http = SearchMockHTTP([])
+    let client = YouTubeSearchClient(http: http)
+
+    let items = try await client.search("   ")
+
+    #expect(items.isEmpty)
+    let requests = await http.recordedRequests()
+    #expect(requests.isEmpty)
+}

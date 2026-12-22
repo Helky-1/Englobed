@@ -80,7 +80,7 @@ public final class YouTubeUpNextClient: @unchecked Sendable {
 
     // MARK: - Transport
 
-    private func post(_ endpoint: String, body: [String: Any]) async throws -> [String: Any] {
+    func post(_ endpoint: String, body: [String: Any]) async throws -> [String: Any] {
         var sentVisitor = visitorData
         for attempt in 0..<2 {
             try Task.checkCancellation()

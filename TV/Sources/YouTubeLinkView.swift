@@ -11,10 +11,20 @@ struct YouTubeLinkView: View {
     @State private var errorMessage: String?
     @State private var recentIDs: [YouTubeVideoID] = []
     @State private var metadataByID: [String: YouTubeOEmbedMetadata] = [:]
+    @State private var searchText = ""
+    @State private var searchResults: [YouTubeUpNextItem] = []
+    @State private var isSearching = false
+    @State private var hasSearched = false
+    @State private var searchedQuery = ""
+    @State private var searchError: String?
+    @State private var searchTask: Task<Void, Never>?
     @FocusState private var inputFocused: Bool
+    @FocusState private var searchFocused: Bool
     @Namespace private var scope
 
     private static let metadataClient = YouTubeOEmbedClient()
+    private static let searchClient = YouTubeSearchClient()
+    private static let searchLimit = 10
 
     var body: some View {
         ScrollView {
@@ -68,6 +78,57 @@ struct YouTubeLinkView: View {
                 .pagePadding()
                 .focusScope(scope)
 
+                VStack(alignment: .leading, spacing: Theme.px(16)) {
+                    Text(L("Search"))
+                        .font(Theme.font(Theme.xl, .semibold))
+                    HStack(spacing: Theme.px(12)) {
+                        TextField(L("Search"), text: $searchText)
+                            .focused($searchFocused)
+                            .onSubmit { startSearch() }
+                            .padding(.horizontal, Theme.px(16))
+                            .frame(height: Theme.px(52))
+                            .frame(maxWidth: .infinity)
+                            .background(Theme.gray800, in: .rect(cornerRadius: Theme.px(10)))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: Theme.px(10))
+                                    .stroke(searchFocused ? Theme.ring : Theme.gray700, lineWidth: Theme.px(1))
+                            }
+                            .accessibilityLabel(L("Search"))
+                        Button(L("Search")) { startSearch() }
+                            .buttonStyle(PrimaryPillStyle())
+                            .disabled(trimmedSearchQuery.isEmpty || isSearching)
+                    }
+                    .focusSection()
+
+                    if isSearching {
+                        ProgressView()
+                    }
+                    if let searchError {
+                        HStack(spacing: Theme.px(16)) {
+                            Text(searchError)
+                                .font(Theme.font(Theme.sm))
+                                .foregroundStyle(Theme.gray400)
+                                .lineLimit(2)
+                            Button(L("Try again")) { startSearch() }
+                                .buttonStyle(SoftPillStyle())
+                        }
+                    }
+                    if hasSearched, !isSearching, searchError == nil, searchResults.isEmpty {
+                        Text(L("No results for “%@”.", searchedQuery))
+                            .font(Theme.font(Theme.base))
+                            .foregroundStyle(Theme.gray400)
+                    }
+                    ForEach(searchResults, id: \.videoID.rawValue) { item in
+                        YouTubeRecentRow(
+                            videoID: item.videoID,
+                            metadata: metadata(for: item),
+                            onOpen: open,
+                            onRestart: restart
+                        )
+                    }
+                }
+                .pagePadding()
+
                 if !recentIDs.isEmpty {
                     VStack(alignment: .leading, spacing: Theme.px(8)) {
                         Text(L("Recent"))
@@ -96,6 +157,55 @@ struct YouTubeLinkView: View {
         .onReceive(NotificationCenter.default.publisher(for: YouTubeRecentsStore.didChange)) { _ in
             reloadRecents()
         }
+        .onDisappear {
+            searchTask?.cancel()
+            isSearching = false
+        }
+    }
+
+    private var trimmedSearchQuery: String {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func startSearch() {
+        let query = trimmedSearchQuery
+        guard !query.isEmpty else { return }
+        searchTask?.cancel()
+        searchFocused = false
+        isSearching = true
+        hasSearched = true
+        searchedQuery = query
+        searchError = nil
+        searchResults = []
+        searchTask = Task {
+            await performSearch(query)
+        }
+    }
+
+    private func performSearch(_ query: String) async {
+        do {
+            let results = try await Self.searchClient.search(query, limit: Self.searchLimit)
+            guard !Task.isCancelled else { return }
+            searchResults = results
+            isSearching = false
+        } catch is CancellationError {
+            return
+        } catch let error as YouTubeError where error == .cancelled {
+            return
+        } catch {
+            guard !Task.isCancelled else { return }
+            searchError = error.localizedDescription
+            isSearching = false
+        }
+    }
+
+    private func metadata(for item: YouTubeUpNextItem) -> YouTubeOEmbedMetadata {
+        YouTubeOEmbedMetadata(
+            videoID: item.videoID,
+            title: item.title,
+            authorName: item.channelName,
+            thumbnailURL: item.thumbnailURL
+        )
     }
 
     private func reloadRecents() {
@@ -142,6 +252,7 @@ struct YouTubeLinkView: View {
     private func open(_ id: YouTubeVideoID) {
         errorMessage = nil
         inputFocused = false
+        searchFocused = false
         onOpen(id)
     }
 
