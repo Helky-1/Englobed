@@ -485,7 +485,7 @@ extension PlayerModel {
         waiting = true
 
         do {
-            let stream = try await YouTube.resolve(videoID: videoID)
+            let stream = try await YouTube.resolve(videoID: videoID, itag: request.youtubeItag)
             guard !Task.isCancelled, !stopped, generation == loadGeneration else { return }
             guard let scheme = stream.url.scheme?.lowercased(),
                   scheme == "http" || scheme == "https" else {
@@ -498,6 +498,7 @@ extension PlayerModel {
             source.requiredHttpHeaders = stream.httpHeaders.isEmpty ? nil : stream.httpHeaders
             request.source = source
             request.youtubeCaptionTracks = stream.captionTracks
+            request.youtubeProgressiveFormats = stream.progressiveFormats
             if request.rememberYouTubeRecent {
                 request.startMs = YouTubeProgressStore.resumeMs(for: videoID)
             }

@@ -57,7 +57,8 @@ enum YouTubeItemBridge {
     static func makePlayRequest(
         for item: MediaItem,
         startMs: Double? = nil,
-        queue: [Item] = []
+        queue: [Item] = [],
+        itag: Int? = nil
     ) async -> PlayRequest? {
         lastPlayError = nil
         guard let videoID = item.youtubeVideoID else {
@@ -70,7 +71,8 @@ enum YouTubeItemBridge {
             sourceID: item.id,
             sourceName: L("YouTube"),
             startMs: startMs,
-            queue: queue
+            queue: queue,
+            itag: itag
         )
     }
 
@@ -82,7 +84,8 @@ enum YouTubeItemBridge {
         videoID: YouTubeVideoID,
         sourceID: String,
         sourceName: String,
-        startMs: Double?
+        startMs: Double?,
+        itag: Int? = nil
     ) async -> PlayRequest? {
         let youtubeItem = item(
             for: videoID,
@@ -96,7 +99,8 @@ enum YouTubeItemBridge {
             sourceName: sourceName,
             startMs: startMs,
             // A Stremio next-episode queue must not leak into standalone YouTube playback.
-            queue: []
+            queue: [],
+            itag: itag
         )
     }
 
@@ -106,11 +110,12 @@ enum YouTubeItemBridge {
         sourceID: String,
         sourceName: String,
         startMs: Double?,
-        queue: [Item]
+        queue: [Item],
+        itag: Int?
     ) async -> PlayRequest? {
         lastPlayError = nil
         do {
-            let stream = try await YouTube.resolve(videoID: videoID)
+            let stream = try await YouTube.resolve(videoID: videoID, itag: itag)
             let source = MediaSource(
                 id: sourceID,
                 name: sourceName,
@@ -133,6 +138,8 @@ enum YouTubeItemBridge {
             request.youtubeVideoID = videoID
             request.audioLanguages = stream.originalLanguage.map { [$0] }
             request.youtubeCaptionTracks = stream.captionTracks
+            request.youtubeProgressiveFormats = stream.progressiveFormats
+            request.youtubeItag = itag
             // Un titre YouTube Music garde sa file d’attente pour le « up next » du player.
             request.isMusicPlayback = item.isMusicTrack
             return request

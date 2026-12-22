@@ -14,7 +14,11 @@ enum YouTube {
     private static let resolver: any YouTubeResolving = YouTubeResolver()
 
     static func resolve(videoID: YouTubeVideoID) async throws -> YouTubeStream {
-        try await resolver.resolve(videoID: videoID)
+        try await resolve(videoID: videoID, itag: nil)
+    }
+
+    static func resolve(videoID: YouTubeVideoID, itag: Int?) async throws -> YouTubeStream {
+        try await resolver.resolve(videoID: videoID, itag: itag)
     }
 
     /// Optional adapter for trailer UI. Full-screen playback uses the throwing overload
