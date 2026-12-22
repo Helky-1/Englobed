@@ -109,7 +109,8 @@ extension PlayerModel {
                         ZapPhaseModel.shared.set(.idle)
                     }
                 }
-                if ready, self.started, self.isLive, !self.didLogFirstFrame, self.loadGeneration > 0 {
+                if ready, self.started, self.isLive, self.request.item.isChannel,
+                   !self.didLogFirstFrame, self.loadGeneration > 0 {
                     self.didLogFirstFrame = true
                     IPTVStore.shared.logZap(
                         "first-frame",
@@ -242,6 +243,9 @@ extension PlayerModel {
         if request.item.isTwitchStream {
             options.nativeRemoteHLS = true
         }
+        if request.isYouTubePlayback, isLive {
+            options.nativeRemoteHLS = true
+        }
         return options
     }
 
@@ -259,6 +263,7 @@ extension PlayerModel {
     }
 
     func beginLoad(url: URL, options: LoadOptions, reportStart: Bool) {
+        resetYouTubeLiveCaptions()
         loadGeneration &+= 1
         didLogFirstFrame = false
         let generation = loadGeneration
@@ -292,6 +297,7 @@ extension PlayerModel {
                 try await self.engine.load(url: url, startPosition: start, options: loadOptions,
                                            audioSourceStreamIndex: self.audioStreamIndex)
                 guard !Task.isCancelled, generation == self.loadGeneration else { return }
+                self.registerYouTubeLiveCaptions()
                 self.committedGeneration = generation
                 // Première écriture seulement (sticky) si Match frame rate et/ou dynamic range.
                 if self.isLive, self.liveDisplay.rate || self.liveDisplay.range {
@@ -387,6 +393,7 @@ extension PlayerModel {
         stallWatch = nil
         recoveryTask?.cancel()
         stopProgressTicks()
+        resetYouTubeLiveCaptions()
         engine.stop()
         livePlaybackEstablished = false
         liveReconnectAttempt = 0
@@ -431,7 +438,7 @@ extension PlayerModel {
         liveReconnectAttempt = 0
         liveStableBeganAt = nil
         // Une seule libération de créneau (y compris si une reconnexion était en cours).
-        if isLive { IPTVStore.shared.endPlayback() }
+        if isLive, !request.isYouTubePlayback { IPTVStore.shared.endPlayback() }
         if wroteCriteria {
             Self.window?.avDisplayManager.preferredDisplayCriteria = nil
             wroteCriteria = false
@@ -444,6 +451,7 @@ extension PlayerModel {
         emitProgress(immediate: true)
         onProgress = nil
         extrasTask?.cancel()
+        resetYouTubeLiveCaptions()
         stopTwitchAdMonitor(restoreVolume: true)
         if !request.isYouTubePlayback {
             IntroDB.cancelInFlight()
@@ -454,11 +462,12 @@ extension PlayerModel {
     }
 
     func retryPlayback() async {
-        guard !stopped, !isLive else { return }
+        guard !stopped else { return }
         if request.isYouTubePlayback {
             await retryYouTubePlayback()
             return
         }
+        guard !isLive else { return }
         guard let url = request.source.path.flatMap(URL.init(string:)),
               let scheme = url.scheme?.lowercased(),
               scheme == "http" || scheme == "https" else {
@@ -500,6 +509,7 @@ extension PlayerModel {
             var source = request.source
             source.path = stream.url.absoluteString
             source.requiredHttpHeaders = stream.httpHeaders.isEmpty ? nil : stream.httpHeaders
+            source.isInfiniteStream = stream.isLive ? true : nil
             request.source = source
             request.youtubeCaptionTracks = stream.captionTracks
             if !stream.progressiveFormats.isEmpty {

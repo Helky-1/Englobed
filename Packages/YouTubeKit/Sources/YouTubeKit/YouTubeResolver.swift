@@ -147,6 +147,9 @@ public struct YouTubeResolver: YouTubeResolving, Sendable {
             kind = .progressive
         }
 
+        let isLive = YouTubeVideoDetailsParser.isLive(from: answer)
+        if isLive, kind != .hls { throw YouTubeError.noPlayableStream }
+
         let audioTracks = YouTubeAudioParser.tracks(from: streaming)
         let originalLanguage = audioTracks.first { $0.isDefault }?.languageCode
             ?? audioTracks.first?.languageCode
@@ -155,6 +158,7 @@ public struct YouTubeResolver: YouTubeResolving, Sendable {
             url: url,
             originalLanguage: originalLanguage,
             kind: kind,
+            isLive: isLive,
             httpHeaders: [
                 "User-Agent": client.userAgent,
                 "Origin": "https://www.youtube.com",

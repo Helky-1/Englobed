@@ -393,6 +393,58 @@ private let videoID = YouTubeVideoID("dQw4w9WgXcQ")!
     #expect(stream.captionTracks[0].name == "English")
 }
 
+@Test func resolverPropagatesCurrentLiveStatus() async throws {
+    let http = MockHTTP([
+        .json(json([
+            "playabilityStatus": ["status": "OK"],
+            "videoDetails": [
+                "isLive": true,
+                "isLiveContent": true,
+                "lengthSeconds": "0",
+            ],
+            "streamingData": [
+                "hlsManifestUrl": "https://media.example/live.m3u8",
+            ],
+        ])),
+    ])
+    let resolver = YouTubeResolver(http: http, clients: [client("VISIONOS", hls: true)])
+
+    let stream = try await resolver.resolve(videoID: videoID)
+
+    #expect(stream.isLive)
+    #expect(stream.kind == .hls)
+}
+
+@Test func resolverSkipsProgressiveFallbackForLivePlayback() async throws {
+    let http = MockHTTP([
+        .json(json([
+            "playabilityStatus": ["status": "OK"],
+            "videoDetails": ["isLive": true, "lengthSeconds": "0"],
+            "streamingData": [
+                "formats": [["url": "https://media.example/live-progressive.mp4"]],
+            ],
+        ])),
+        .json(json([
+            "playabilityStatus": ["status": "OK"],
+            "videoDetails": ["isLive": true, "lengthSeconds": "0"],
+            "streamingData": [
+                "hlsManifestUrl": "https://media.example/live.m3u8",
+            ],
+        ])),
+    ])
+    let resolver = YouTubeResolver(
+        http: http,
+        clients: [client("ANDROID", hls: false), client("VISIONOS", hls: true)]
+    )
+
+    let stream = try await resolver.resolve(videoID: videoID)
+
+    #expect(stream.isLive)
+    #expect(stream.kind == .hls)
+    #expect(stream.url.absoluteString == "https://media.example/live.m3u8")
+    #expect(await http.recordedRequests().count == 2)
+}
+
 private func resolveProgressive(formats: [[String: Any]]) async throws -> YouTubeStream {
     let http = MockHTTP([
         .json(json([

@@ -121,6 +121,7 @@ enum YouTubeItemBridge {
                 name: sourceName,
                 path: stream.url.absoluteString,
                 requiredHttpHeaders: stream.httpHeaders,
+                isInfiniteStream: stream.isLive ? true : nil,
                 extra: SourceMetadata(
                     id: sourceID,
                     name: sourceName,

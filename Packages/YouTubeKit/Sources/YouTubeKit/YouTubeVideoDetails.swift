@@ -61,6 +61,13 @@ enum YouTubeVideoDetailsParser {
         )
     }
 
+    static func isLive(from answer: [String: Any]) -> Bool {
+        guard let video = answer["videoDetails"] as? [String: Any] else { return false }
+        if let isLive = video["isLive"] as? Bool { return isLive }
+        guard video["isLiveContent"] as? Bool == true else { return false }
+        return integer(video["lengthSeconds"]) == 0
+    }
+
     private static func nonEmpty(_ value: String?) -> String? {
         guard let value, !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
         return value

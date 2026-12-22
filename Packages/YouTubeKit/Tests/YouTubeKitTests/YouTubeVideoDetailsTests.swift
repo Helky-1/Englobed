@@ -74,3 +74,32 @@ import Testing
         "videoDetails": ["videoId": "dQw4w9WgXcQ", "title": "  "],
     ]) == nil)
 }
+
+@Test func liveDetectionDistinguishesCurrentAndCompletedBroadcasts() {
+    #expect(YouTubeVideoDetailsParser.isLive(from: [
+        "videoDetails": [
+            "isLive": true,
+            "isLiveContent": true,
+            "lengthSeconds": "0",
+        ],
+    ]))
+    #expect(!YouTubeVideoDetailsParser.isLive(from: [
+        "videoDetails": [
+            "isLive": false,
+            "isLiveContent": true,
+            "lengthSeconds": "3600",
+        ],
+    ]))
+    #expect(YouTubeVideoDetailsParser.isLive(from: [
+        "videoDetails": [
+            "isLiveContent": true,
+            "lengthSeconds": "0",
+        ],
+    ]))
+    #expect(!YouTubeVideoDetailsParser.isLive(from: [
+        "videoDetails": [
+            "isLiveContent": true,
+            "lengthSeconds": "3600",
+        ],
+    ]))
+}

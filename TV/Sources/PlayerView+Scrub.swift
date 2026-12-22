@@ -190,7 +190,11 @@ extension PlayerModel {
     }
 
     func selectSubtitle(_ id: Int?) {
-        if let id { engine.selectSubtitleTrack(index: id) } else { engine.clearSubtitle() }
+        let selectedLiveCaption = id.map { selectYouTubeLiveCaption($0) } ?? false
+        if !selectedLiveCaption {
+            cancelYouTubeLiveCaptionRefresh()
+            if let id { engine.selectSubtitleTrack(index: id) } else { engine.clearSubtitle() }
+        }
         if remember.subtitles {
             let track = id.flatMap { id in subtitleTracks.first { $0.id == id } }
             let pick: String?

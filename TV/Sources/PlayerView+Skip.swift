@@ -266,19 +266,26 @@ extension PlayerModel {
                 httpHeaders: [:]
             )
         }
-        guard request.isYouTubePlayback, !request.isMusicPlayback, !request.isTrailer else {
+        guard request.isYouTubePlayback, !request.isMusicPlayback, !request.isTrailer, !isLive else {
             return subtitles
         }
         return subtitles + request.youtubeCaptionTracks.compactMap { track in
             guard let url = track.webVTTURL else { return nil }
             return ExternalSubtitleTrack(
                 url: url,
-                name: track.isAutomatic ? track.name + " — " + L("Auto") : track.name,
+                name: youtubeCaptionName(track),
                 language: track.languageCode,
                 httpHeaders: request.source.requiredHttpHeaders,
                 formatHint: "vtt"
             )
         }
+    }
+
+    func youtubeCaptionName(_ track: YouTubeCaptionTrack) -> String {
+        var labels = [track.name]
+        if track.isAutomatic { labels.append(L("Auto")) }
+        if track.isTranslation { labels.append(L("Translated")) }
+        return labels.joined(separator: " — ")
     }
 
     static var window: UIWindow? {

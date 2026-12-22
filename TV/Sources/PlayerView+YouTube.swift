@@ -63,6 +63,7 @@ extension PlayerModel {
             var source = request.source
             source.path = stream.url.absoluteString
             source.requiredHttpHeaders = stream.httpHeaders.isEmpty ? nil : stream.httpHeaders
+            source.isInfiniteStream = stream.isLive ? true : nil
             request.source = source
             request.youtubeCaptionTracks = stream.captionTracks
             if !stream.progressiveFormats.isEmpty {

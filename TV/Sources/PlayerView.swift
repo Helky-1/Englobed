@@ -339,6 +339,12 @@ final class PlayerModel {
     @ObservationIgnored
     var adMonitorTask: Task<Void, Never>?
     @ObservationIgnored
+    var youtubeLiveCaptionTask: Task<Void, Never>?
+    @ObservationIgnored
+    var youtubeLiveCaptionRegistrations: [Int: YouTubeLiveCaptionRegistration] = [:]
+    @ObservationIgnored
+    var youtubeLiveCaptionDirectoryURL: URL?
+    @ObservationIgnored
     var volumeBeforeAd: Float?
     @ObservationIgnored
     var twitchAdMonitorURL: URL?
