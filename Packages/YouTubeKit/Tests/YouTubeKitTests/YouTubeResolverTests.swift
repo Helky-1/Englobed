@@ -215,6 +215,110 @@ private let videoID = YouTubeVideoID("dQw4w9WgXcQ")!
     #expect(stream.url.absoluteString == "https://media.example/unknown.mp4")
 }
 
+@Test func automaticResolutionRemainsAvailableOnResolvingExistential() async throws {
+    let http = MockHTTP([
+        .json(json([
+            "playabilityStatus": ["status": "OK"],
+            "streamingData": [
+                "hlsManifestUrl": "https://media.example/master.m3u8",
+                "formats": [
+                    ["url": "https://media.example/720.mp4", "itag": 22, "height": 720],
+                ],
+            ],
+        ])),
+    ])
+    let resolver: any YouTubeResolving = YouTubeResolver(
+        http: http,
+        clients: [client("FIRST", hls: true), client("ANDROID", hls: false)]
+    )
+
+    let stream = try await resolver.resolve(videoID: videoID)
+
+    #expect(stream.url.absoluteString == "https://media.example/master.m3u8")
+    #expect(stream.kind == .hls)
+    #expect(stream.clientName == "FIRST")
+    #expect(await http.recordedRequests().count == 1)
+}
+
+@Test func selectsRequestedProgressiveItagInsteadOfHLSOrAutomaticQuality() async throws {
+    let http = MockHTTP([
+        .json(json([
+            "playabilityStatus": ["status": "OK"],
+            "streamingData": [
+                "hlsManifestUrl": "https://media.example/master.m3u8",
+                "formats": [
+                    ["url": "https://media.example/720.mp4", "itag": 22, "height": 720],
+                    ["url": "https://media.example/1080.mp4", "itag": 137, "height": 1080],
+                ],
+            ],
+        ])),
+    ])
+    let resolver = YouTubeResolver(
+        http: http,
+        clients: [client("FIRST", hls: true), client("ANDROID", hls: false)]
+    )
+
+    let stream = try await resolver.resolve(videoID: videoID, itag: 137)
+
+    #expect(stream.url.absoluteString == "https://media.example/1080.mp4")
+    #expect(stream.kind == .progressive)
+    #expect(stream.clientName == "ANDROID")
+    #expect(await http.recordedRequests().count == 1)
+}
+
+@Test func requestedProgressiveItagFallsBackToTheNextProgressiveClient() async throws {
+    let http = MockHTTP([
+        .json(json([
+            "playabilityStatus": ["status": "OK"],
+            "streamingData": [
+                "formats": [
+                    ["url": "https://media.example/first-720.mp4", "itag": 22, "height": 720],
+                ],
+            ],
+        ])),
+        .json(json([
+            "playabilityStatus": ["status": "OK"],
+            "streamingData": [
+                "formats": [
+                    ["url": "https://media.example/second-1080.mp4", "itag": 137, "height": 1080],
+                ],
+            ],
+        ])),
+    ])
+    let resolver = YouTubeResolver(
+        http: http,
+        clients: [client("ANDROID", hls: false), client("SECOND", hls: false)]
+    )
+
+    let stream = try await resolver.resolve(videoID: videoID, itag: 137)
+
+    #expect(stream.url.absoluteString == "https://media.example/second-1080.mp4")
+    #expect(stream.clientName == "SECOND")
+    #expect(await http.recordedRequests().count == 2)
+}
+
+@Test func requestedProgressiveItagDoesNotFallBackToAutomaticQuality() async {
+    let http = MockHTTP([
+        .json(json([
+            "playabilityStatus": ["status": "OK"],
+            "streamingData": [
+                "formats": [
+                    ["url": "https://media.example/360.mp4", "itag": 18, "height": 360],
+                    ["url": "https://media.example/720.mp4", "itag": 22, "height": 720],
+                ],
+            ],
+        ])),
+    ])
+    let resolver = YouTubeResolver(http: http, clients: [client("ANDROID", hls: false)])
+
+    do {
+        _ = try await resolver.resolve(videoID: videoID, itag: 137)
+        Issue.record("Expected resolution to fail")
+    } catch {
+        #expect(error as? YouTubeError == .noPlayableStream)
+    }
+}
+
 @Test func resolverExposesCaptionTracks() async throws {
     let http = MockHTTP([
         .json(json([

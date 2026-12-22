@@ -4,7 +4,13 @@ import FoundationNetworking
 #endif
 
 public protocol YouTubeResolving: Sendable {
-    func resolve(videoID: YouTubeVideoID) async throws -> YouTubeStream
+    func resolve(videoID: YouTubeVideoID, itag: Int?) async throws -> YouTubeStream
+}
+
+public extension YouTubeResolving {
+    func resolve(videoID: YouTubeVideoID) async throws -> YouTubeStream {
+        try await resolve(videoID: videoID, itag: nil)
+    }
 }
 
 /// Resolves one video through a bounded ordered list of player clients.
@@ -21,13 +27,14 @@ public struct YouTubeResolver: YouTubeResolving, Sendable {
         self.clients = clients
     }
 
-    public func resolve(videoID: YouTubeVideoID) async throws -> YouTubeStream {
+    public func resolve(videoID: YouTubeVideoID, itag: Int?) async throws -> YouTubeStream {
         var lastError: YouTubeError = .noPlayableStream
 
         for client in clients {
             try Task.checkCancellation()
+            if itag != nil && client.prefersHLS { continue }
             do {
-                return try await resolve(using: client, videoID: videoID)
+                return try await resolve(using: client, videoID: videoID, itag: itag)
             } catch is CancellationError {
                 throw YouTubeError.cancelled
             } catch let error as YouTubeError {
@@ -41,7 +48,11 @@ public struct YouTubeResolver: YouTubeResolving, Sendable {
         throw lastError
     }
 
-    private func resolve(using client: YouTubeClientProfile, videoID: YouTubeVideoID) async throws -> YouTubeStream {
+    private func resolve(
+        using client: YouTubeClientProfile,
+        videoID: YouTubeVideoID,
+        itag: Int?
+    ) async throws -> YouTubeStream {
         var visitorData: String?
 
         // YouTube can issue a visitor ID on the first refused request. Retry
@@ -52,7 +63,7 @@ public struct YouTubeResolver: YouTubeResolving, Sendable {
             let status = (answer["playabilityStatus"] as? [String: Any])?["status"] as? String
 
             if status == "OK" {
-                return try stream(from: answer, client: client)
+                return try stream(from: answer, client: client, itag: itag)
             }
 
             if let nextVisitor = (answer["responseContext"] as? [String: Any])?["visitorData"] as? String,
@@ -67,7 +78,11 @@ public struct YouTubeResolver: YouTubeResolving, Sendable {
         throw YouTubeError.noPlayableStream
     }
 
-    private func stream(from answer: [String: Any], client: YouTubeClientProfile) throws -> YouTubeStream {
+    private func stream(
+        from answer: [String: Any],
+        client: YouTubeClientProfile,
+        itag: Int?
+    ) throws -> YouTubeStream {
         guard let streaming = answer["streamingData"] as? [String: Any] else {
             throw YouTubeError.noPlayableStream
         }
@@ -83,12 +98,14 @@ public struct YouTubeResolver: YouTubeResolving, Sendable {
             url = hlsURL
             kind = .hls
         } else {
-            guard let progressiveURL = YouTubePlaybackPolicy.automaticProgressiveFormat(
-                in: progressiveFormats
-            )?.url else {
-                throw YouTubeError.noPlayableStream
+            let selectedFormat: YouTubeProgressiveFormat?
+            if let itag {
+                selectedFormat = progressiveFormats.first { $0.itag == itag }
+            } else {
+                selectedFormat = YouTubePlaybackPolicy.automaticProgressiveFormat(in: progressiveFormats)
             }
-            url = progressiveURL
+            guard let selectedFormat else { throw YouTubeError.noPlayableStream }
+            url = selectedFormat.url
             kind = .progressive
         }
 
