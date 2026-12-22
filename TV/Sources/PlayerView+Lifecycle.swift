@@ -254,7 +254,7 @@ extension PlayerModel {
             var loadOptions = options
             do {
                 // Anime upscaling, decided before the load so the first frame is already upscaled.
-                if self.startupPlan.checkAnime, self.isAnime() {
+                if self.animeUpscalingRequested {
                     loadOptions.upscalesLowResolutionVideo = true
                     loadOptions.upscalesFullHDVideo = true
                     loadOptions.upscaleScaler = .lineArt

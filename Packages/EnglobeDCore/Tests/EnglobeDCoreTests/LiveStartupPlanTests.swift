@@ -3,7 +3,7 @@ import Testing
 
 @Test func liveChannelDisablesAllStartupWork() {
     let withAuth = LiveStartupPlan.make(
-        isChannel: true, isTrailer: false, hasStremioAuth: true, animeUpscaling: true
+        isChannel: true, isTrailer: false, hasStremioAuth: true
     )
     #expect(!withAuth.loadShowPicks)
     #expect(!withAuth.loadEpisodeIDs)
@@ -12,14 +12,14 @@ import Testing
     #expect(!withAuth.loadExtras)
 
     let withoutAuth = LiveStartupPlan.make(
-        isChannel: true, isTrailer: false, hasStremioAuth: false, animeUpscaling: false
+        isChannel: true, isTrailer: false, hasStremioAuth: false
     )
     #expect(withoutAuth == withAuth)
 }
 
 @Test func movieKeepsHistoricalStartup() {
     let plan = LiveStartupPlan.make(
-        isChannel: false, isTrailer: false, hasStremioAuth: true, animeUpscaling: true
+        isChannel: false, isTrailer: false, hasStremioAuth: true
     )
     #expect(plan.loadShowPicks)
     #expect(plan.loadEpisodeIDs)
@@ -30,18 +30,18 @@ import Testing
 
 @Test func movieWithoutAuthSkipsStremioOnly() {
     let plan = LiveStartupPlan.make(
-        isChannel: false, isTrailer: false, hasStremioAuth: false, animeUpscaling: false
+        isChannel: false, isTrailer: false, hasStremioAuth: false
     )
     #expect(plan.loadShowPicks)
     #expect(!plan.loadEpisodeIDs)
     #expect(!plan.loadStremioSubtitles)
-    #expect(!plan.checkAnime)
+    #expect(plan.checkAnime)
     #expect(plan.loadExtras)
 }
 
 @Test func trailerKeepsShowPicksOnly() {
     let plan = LiveStartupPlan.make(
-        isChannel: false, isTrailer: true, hasStremioAuth: true, animeUpscaling: true
+        isChannel: false, isTrailer: true, hasStremioAuth: true
     )
     #expect(plan.loadShowPicks)
     #expect(!plan.loadEpisodeIDs)
@@ -57,7 +57,6 @@ import Testing
         isChannel: false,
         isTrailer: false,
         hasStremioAuth: true,
-        animeUpscaling: true,
         isYouTubeVideo: true
     )
     #expect(plan == LiveStartupPlan(
@@ -74,7 +73,6 @@ import Testing
         isChannel: false,
         isTrailer: true,
         hasStremioAuth: true,
-        animeUpscaling: true,
         isYouTubeVideo: true
     )
     #expect(plan == LiveStartupPlan(
@@ -93,7 +91,6 @@ import Testing
         isChannel: false,
         isTrailer: false,
         hasStremioAuth: true,
-        animeUpscaling: true,
         isYouTubeVideo: true,
         isMusicPlayback: true
     )
@@ -111,7 +108,6 @@ import Testing
         isChannel: false,
         isTrailer: false,
         hasStremioAuth: false,
-        animeUpscaling: false,
         isMusicPlayback: true
     )
     #expect(plan.loadExtras)
@@ -127,7 +123,6 @@ import Testing
         isChannel: false,
         isTrailer: false,
         hasStremioAuth: true,
-        animeUpscaling: true,
         isYouTubeVideo: true,
         isMusicPlayback: false
     )

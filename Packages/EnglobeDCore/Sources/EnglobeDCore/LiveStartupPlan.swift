@@ -31,7 +31,6 @@ public struct LiveStartupPlan: Equatable, Sendable {
         isChannel: Bool,
         isTrailer: Bool,
         hasStremioAuth: Bool,
-        animeUpscaling: Bool,
         isYouTubeVideo: Bool = false,
         isMusicPlayback: Bool = false
     ) -> LiveStartupPlan {
@@ -57,7 +56,7 @@ public struct LiveStartupPlan: Equatable, Sendable {
             loadShowPicks: true,
             loadEpisodeIDs: hasStremioAuth && !isTrailer,
             loadStremioSubtitles: hasStremioAuth && !isTrailer,
-            checkAnime: animeUpscaling && !isTrailer,
+            checkAnime: !isTrailer,
             loadExtras: !isTrailer
         )
     }

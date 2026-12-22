@@ -108,7 +108,7 @@ extension PlayerModel {
         self.request = request
         overview = request.item.overview
         startupPlan = LiveStartupPlan.make(
-            isChannel: true, isTrailer: false, hasStremioAuth: false, animeUpscaling: animeUpscaling
+            isChannel: true, isTrailer: false, hasStremioAuth: false
         )
         iptvUserAgent = Self.storedIPTVUserAgent()
         nativeHLSFallbackActive = false

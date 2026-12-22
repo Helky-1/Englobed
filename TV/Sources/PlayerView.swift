@@ -318,6 +318,7 @@ final class PlayerModel {
     let speakers: SpatialSpeakerLayout?
     @ObservationIgnored
     let animeUpscaling: Bool
+    var animeUpscalingOverride: Bool?
     @ObservationIgnored
     let deinterlaceDecomb: Bool
     @ObservationIgnored
@@ -372,7 +373,7 @@ final class PlayerModel {
          audioDelay: Double = 0,
          liveDisplay: (rate: Bool, range: Bool) = (true, true),
          look: SubtitleLook = SubtitleLook(), speakers: SpatialSpeakerLayout? = .l714, animeUpscaling: Bool = false,
-         deinterlaceDecomb: Bool = false, rules: PlayerRules = PlayerRules(),
+         animeUpscalingOverride: Bool? = nil, deinterlaceDecomb: Bool = false, rules: PlayerRules = PlayerRules(),
          nextPrompt: String = "off", nextLead: Double = 30,
          startupPlan: LiveStartupPlan? = nil,
          iptvUserAgent: String = "") {
@@ -387,6 +388,7 @@ final class PlayerModel {
         self.liveDisplay = liveDisplay
         self.speakers = speakers
         self.animeUpscaling = animeUpscaling
+        self.animeUpscalingOverride = animeUpscalingOverride
         self.deinterlaceDecomb = deinterlaceDecomb
         self.rules = rules
         self.nextPrompt = nextPrompt
@@ -395,7 +397,6 @@ final class PlayerModel {
             isChannel: request.item.isChannel,
             isTrailer: request.isTrailer,
             hasStremioAuth: false,
-            animeUpscaling: animeUpscaling,
             isYouTubeVideo: request.isYouTubePlayback
         )
         self.iptvUserAgent = iptvUserAgent

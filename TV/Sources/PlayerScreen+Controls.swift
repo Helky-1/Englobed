@@ -192,6 +192,10 @@ extension PlayerChrome {
                     .padding(.leading, Theme.px(12))
                 }
                 Spacer()
+                if model.canConfigureAnimeUpscaling {
+                    PlayerAnimeControl(model: model, focus: $focus, action: toggleAnimeUpscaling)
+                        .padding(.trailing, Theme.px(8))
+                }
                 youtubeQualityButton
                 if model.request.item.isEpisode {
                     Button { open(.episodes) } label: { Image(systemName: "list.and.film") }

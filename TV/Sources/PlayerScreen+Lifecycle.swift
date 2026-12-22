@@ -32,7 +32,6 @@ extension PlayerScreen {
             isChannel: request.item.isChannel,
             isTrailer: request.isTrailer,
             hasStremioAuth: session.authKey != nil,
-            animeUpscaling: prefs.animeUpscaling,
             isYouTubeVideo: request.isYouTubePlayback,
             isMusicPlayback: request.isMusicPlayback
         )
@@ -55,6 +54,7 @@ extension PlayerScreen {
             look: prefs.subtitleLook,
             speakers: prefs.speakers,
             animeUpscaling: prefs.animeUpscaling,
+            animeUpscalingOverride: prefs.animeUpscalingOverride(for: request.item),
             deinterlaceDecomb: prefs.flag("video.deinterlaceDecomb", false),
             rules: prefs.playerRules,
             nextPrompt: prefs.nextPrompt,

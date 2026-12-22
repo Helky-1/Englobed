@@ -7,7 +7,8 @@ import TwitchKit
 // MARK: - Player chrome
 
 enum PlayerFocus: Hashable {
-    case surface, bar, play, previous, back, forward, tracks, audio, chapters, skip, next, keepWatching, stop, sync, episodes, stats, quality, lyrics
+    case surface, bar, play, previous, back, forward, tracks, audio, chapters, skip, next
+    case keepWatching, stop, sync, episodes, stats, quality, lyrics, anime
     case nextItem(String)
 }
 
