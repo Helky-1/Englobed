@@ -68,6 +68,14 @@ PlayerScreen / AetherEngine  (+ file « up next » via LiveStartupPlan.loadExtra
   vidéo (chemin YouTube existant, inchangé).
 - Le mode invité Stremio (`GuestMainView`) ne monte **pas** la page Music.
 
+## Lecture en arrière-plan
+
+- Les titres YouTube Music utilisent `LoadOptions.audioOnly` d’AetherEngine, y compris au premier plan : les clips vidéo ne sont pas affichés.
+- Le backend audio conserve la lecture quand l’app passe en arrière-plan ; `UIBackgroundModes: audio` était déjà déclaré dans `project.yml`.
+- Now Playing publie le titre, les artistes, l’album et la pochette, avec play/pause et les commandes de file next/previous.
+- L’historique de file est borné à 50 titres. Les commandes système reprises par l’app conservent les titres à venir et la préférence de récents YouTube.
+- Le moteur étant partagé, une lecture non musicale ou l’arrêt d’un titre Music réinitialise le ownership Now Playing et les métadonnées audio.
+
 ## Paroles synchronisées
 
 - Au démarrage d'un titre musical, `PlayerModel.loadLyrics()` interroge LrcLib
@@ -107,6 +115,8 @@ Sur le poste Windows de développement :
 5. Paroles LrcLib (LRC synchronisé et texte simple).
 6. Traductions FR des nouvelles chaînes (`L()` retombe sur l'anglais en l'état :
    `TV/Localization` n'a pas été modifié, conformément aux contraintes du repo).
+7. Lecture audio avec écran éteint / app en arrière-plan, pochette et commandes Now Playing,
+   interruptions audio, next/previous et enchaînement de toute la file sur Apple TV.
 
 ## Limites connues
 
@@ -115,8 +125,7 @@ Sur le poste Windows de développement :
   timer (présents dans NuvioPlusIPTV, hors scope ici).
 - Paroles : une seule langue à la fois (celle retournée par LrcLib) ; pas de
   traduction ni de recherche manuelle de paroles.
-- Pas de clips vidéo dedicated player : un titre « video » se joue dans le même
-  player plein écran.
+- Lecture audio-only, y compris au premier plan : les clips vidéo ne sont pas affichés.
 - API InnerTube non officielle : profils client et réponses à revalider sur device.
 - Ordre des recommandations : l'extraction suit des chemins JSON explicites (les
   dictionnaires Swift n'itèrent pas dans l'ordre du document) ; une forme de réponse

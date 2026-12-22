@@ -164,6 +164,17 @@ struct PlayerScreen: View {
                 await start(request)
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: YouTubeQueueCommand.notification)) { notification in
+            guard finding == nil,
+                  let requestID = notification.object as? UUID,
+                  let current = model,
+                  current.request.id == requestID,
+                  let item = YouTubeQueueCommand.item(from: notification) else {
+                return
+            }
+            finding = item
+            Task { await playOnYouTube(item, from: current) }
+        }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .background else { return }
             let live = model?.request.item.isChannel == true || zapAnchorId != nil || request.item.isChannel

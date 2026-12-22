@@ -221,6 +221,7 @@ extension PlayerModel {
         // as Dolby MAT (tvOS 26 and later); off, they play as their 7.1 channels.
         options.objectAudioRendering = speakers.map { .render($0) } ?? .off
         options.isLive = isLive
+        options.audioOnly = request.isMusicPlayback
         if isLive {
             // Live-only : fenêtre glissante + éviction moteur (pas de DVR / soft-reload app).
             options.dvrWindowSeconds = nil
@@ -458,6 +459,9 @@ extension PlayerModel {
         }
         bag.removeAll()
         overlay.clear()
+        if request.isMusicPlayback {
+            MusicNowPlaying.reset(engine: engine)
+        }
         engine.stop(resetDisplayCriteria: true, finalTeardown: true)
     }
 
