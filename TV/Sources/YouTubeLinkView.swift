@@ -18,6 +18,7 @@ struct YouTubeLinkView: View {
     @State private var searchedQuery = ""
     @State private var searchError: String?
     @State private var searchTask: Task<Void, Never>?
+    @State private var detailItem: Item?
     @FocusState private var inputFocused: Bool
     @FocusState private var searchFocused: Bool
     @Namespace private var scope
@@ -122,7 +123,7 @@ struct YouTubeLinkView: View {
                         YouTubeRecentRow(
                             videoID: item.videoID,
                             metadata: metadata(for: item),
-                            onOpen: open,
+                            onOpen: openDetail,
                             onRestart: restart
                         )
                     }
@@ -137,7 +138,7 @@ struct YouTubeLinkView: View {
                             YouTubeRecentRow(
                                 videoID: id,
                                 metadata: metadataByID[id.rawValue],
-                                onOpen: open,
+                                onOpen: openDetail,
                                 onRestart: restart
                             )
                         }
@@ -156,6 +157,9 @@ struct YouTubeLinkView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: YouTubeRecentsStore.didChange)) { _ in
             reloadRecents()
+        }
+        .fullScreenCover(item: $detailItem) { item in
+            YouTubeDetailView(item: item)
         }
         .onDisappear {
             searchTask?.cancel()
@@ -247,6 +251,18 @@ struct YouTubeLinkView: View {
         } else {
             open(id)
         }
+    }
+
+    private func openDetail(_ id: YouTubeVideoID, metadata: YouTubeOEmbedMetadata?) {
+        errorMessage = nil
+        inputFocused = false
+        searchFocused = false
+        detailItem = YouTubeItemBridge.item(
+            for: id,
+            name: metadata?.title,
+            overview: metadata?.authorName,
+            thumbnailURL: metadata?.thumbnailURL
+        )
     }
 
     private func open(_ id: YouTubeVideoID, metadata: YouTubeOEmbedMetadata? = nil) {
