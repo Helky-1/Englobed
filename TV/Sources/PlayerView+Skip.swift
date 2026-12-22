@@ -240,14 +240,6 @@ extension PlayerModel {
         }
     }
 
-    /// Anime by genres/tags/ids on the item, or ids Stremio kitsu/mal/anilist.
-    func isAnime() async -> Bool {
-        guard !isLive else { return false }
-        if request.item.hasAnimeIds { return true }
-        let sid = request.item.stremioID.lowercased()
-        return sid.hasPrefix("kitsu:") || sid.hasPrefix("mal:") || sid.hasPrefix("anilist:")
-    }
-
     func serverStreams() -> [MediaStream] {
         (request.source.mediaStreams ?? []).filter { stream in
             stream.type == "Subtitle" && stream.isExternal == true

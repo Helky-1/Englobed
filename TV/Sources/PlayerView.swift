@@ -319,6 +319,8 @@ final class PlayerModel {
     @ObservationIgnored
     let animeUpscaling: Bool
     @ObservationIgnored
+    let deinterlaceDecomb: Bool
+    @ObservationIgnored
     let rules: PlayerRules
     /// Plan de démarrage (ShowPicks / Stremio / anime) — tout faux pour une chaîne IPTV.
     @ObservationIgnored
@@ -370,7 +372,7 @@ final class PlayerModel {
          audioDelay: Double = 0,
          liveDisplay: (rate: Bool, range: Bool) = (true, true),
          look: SubtitleLook = SubtitleLook(), speakers: SpatialSpeakerLayout? = .l714, animeUpscaling: Bool = false,
-         rules: PlayerRules = PlayerRules(),
+         deinterlaceDecomb: Bool = false, rules: PlayerRules = PlayerRules(),
          nextPrompt: String = "off", nextLead: Double = 30,
          startupPlan: LiveStartupPlan? = nil,
          iptvUserAgent: String = "") {
@@ -385,6 +387,7 @@ final class PlayerModel {
         self.liveDisplay = liveDisplay
         self.speakers = speakers
         self.animeUpscaling = animeUpscaling
+        self.deinterlaceDecomb = deinterlaceDecomb
         self.rules = rules
         self.nextPrompt = nextPrompt
         self.nextLead = nextLead

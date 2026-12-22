@@ -124,7 +124,8 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
                     genres: detail.genres?.map(\.name).filter { !$0.isEmpty },
                     rating: detail.vote_average.flatMap { $0 > 0 ? $0 : nil },
                     tmdbID: resolvedID,
-                    seasonPosterURLs: seasonPosters.isEmpty ? nil : seasonPosters
+                    seasonPosterURLs: seasonPosters.isEmpty ? nil : seasonPosters,
+                    originalLanguage: detail.original_language
                 )
                 storeDisplay(key, display)
                 clearError()
@@ -152,7 +153,8 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
                     runtimeMinutes: detail.runtime,
                     genres: detail.genres?.map(\.name).filter { !$0.isEmpty },
                     rating: detail.vote_average.flatMap { $0 > 0 ? $0 : nil },
-                    tmdbID: resolvedID
+                    tmdbID: resolvedID,
+                    originalLanguage: detail.original_language
                 )
                 storeDisplay(key, display)
                 clearError()
@@ -378,6 +380,7 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
         var runtime: Int?
         var genres: [Genre]?
         var vote_average: Double?
+        var original_language: String?
     }
 
     struct TVDetail: Decodable {
@@ -391,6 +394,7 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
         var episode_run_time: [Int]?
         var genres: [Genre]?
         var vote_average: Double?
+        var original_language: String?
         var seasons: [TVSeason]?
     }
 

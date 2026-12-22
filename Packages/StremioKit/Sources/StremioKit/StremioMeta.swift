@@ -82,11 +82,15 @@ public struct StremioMeta: Hashable, Sendable, Identifiable {
     /// Cinemeta : `moviedb_id` (TMDB), pour croiser bibliothèque / addons `tmdb:`.
     public var moviedbID: String?
     public var videos: [StremioVideo]?
+    public var tags: [String]?
+    public var country: String?
+    public var language: String?
 
     public init(id: String, type: String, name: String, poster: String? = nil, background: String? = nil,
                 description: String? = nil, releaseInfo: String? = nil, genres: [String]? = nil,
                 runtime: String? = nil, imdbRating: String? = nil, imdbID: String? = nil,
-                moviedbID: String? = nil, videos: [StremioVideo]? = nil) {
+                moviedbID: String? = nil, videos: [StremioVideo]? = nil, tags: [String]? = nil,
+                country: String? = nil, language: String? = nil) {
         self.id = id
         self.type = type
         self.name = name
@@ -100,6 +104,9 @@ public struct StremioMeta: Hashable, Sendable, Identifiable {
         self.imdbID = imdbID
         self.moviedbID = moviedbID
         self.videos = videos
+        self.tags = tags
+        self.country = country
+        self.language = language
     }
 
     /// Ids sous lesquels la ligne `libraryItem` Stremio peut être stockée.
@@ -131,7 +138,7 @@ public struct StremioMeta: Hashable, Sendable, Identifiable {
 extension StremioMeta: Codable {
     private enum CodingKeys: String, CodingKey {
         case id, type, name, poster, background, description, releaseInfo, genres, runtime
-        case imdbRating, videos
+        case imdbRating, videos, tags, country, language
         case imdbID = "imdb_id"
         case moviedbID = "moviedb_id"
     }
@@ -155,6 +162,26 @@ extension StremioMeta: Codable {
             moviedbID = try c.decodeIfPresent(String.self, forKey: .moviedbID)
         }
         videos = try c.decodeIfPresent([StremioVideo].self, forKey: .videos)
+        tags = Self.stringList(from: c, for: .tags)
+        country = Self.firstString(from: c, for: .country)
+        language = Self.firstString(from: c, for: .language)
+    }
+
+    private static func stringList(
+        from container: KeyedDecodingContainer<CodingKeys>,
+        for key: CodingKeys
+    ) -> [String]? {
+        if let values = try? container.decode([String].self, forKey: key) { return values }
+        guard let value = try? container.decode(String.self, forKey: key) else { return nil }
+        return [value]
+    }
+
+    private static func firstString(
+        from container: KeyedDecodingContainer<CodingKeys>,
+        for key: CodingKeys
+    ) -> String? {
+        if let value = try? container.decode(String.self, forKey: key) { return value }
+        return (try? container.decode([String].self, forKey: key))?.first
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -172,6 +199,9 @@ extension StremioMeta: Codable {
         try c.encodeIfPresent(imdbID, forKey: .imdbID)
         try c.encodeIfPresent(moviedbID, forKey: .moviedbID)
         try c.encodeIfPresent(videos, forKey: .videos)
+        try c.encodeIfPresent(tags, forKey: .tags)
+        try c.encodeIfPresent(country, forKey: .country)
+        try c.encodeIfPresent(language, forKey: .language)
     }
 }
 

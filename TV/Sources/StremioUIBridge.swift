@@ -7,7 +7,10 @@ extension StremioMeta {
     func asMediaItem(tmdb: TMDBDisplay? = nil) -> MediaItem {
         var item = MediaItem(id: id, name: nonEmpty(tmdb?.title) ?? name, type: mediaType)
         item.overview = nonEmpty(tmdb?.overview) ?? description
-        item.genres = nonEmptyList(tmdb?.genres) ?? genres
+        item.genres = nonEmptyList((tmdb?.genres ?? []) + (genres ?? []))
+        item.tags = nonEmptyList(tags)
+        item.originCountry = nonEmpty(country)
+        item.originalLanguage = nonEmpty(tmdb?.originalLanguage) ?? nonEmpty(language)
         if let tagline = nonEmpty(tmdb?.tagline) {
             item.taglines = [tagline]
         }
@@ -46,7 +49,11 @@ extension StremioMeta {
 
     private func nonEmptyList(_ values: [String]?) -> [String]? {
         guard let values else { return nil }
-        let cleaned = values.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        var seen = Set<String>()
+        let cleaned = values
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .filter { seen.insert($0.lowercased()).inserted }
         return cleaned.isEmpty ? nil : cleaned
     }
 
@@ -72,6 +79,10 @@ extension StremioVideo {
         item.parentIndexNumber = season
         item.indexNumber = episode
         item.overview = overview
+        item.genres = series.genres
+        item.tags = series.tags
+        item.originCountry = series.country
+        item.originalLanguage = series.language
         item.premiereDate = released
         if let thumbnail {
             item.imageTags = ["primary": thumbnail]
@@ -101,6 +112,19 @@ extension MediaItem {
     }
 
     var stremioID: String { externalId }
+
+    func inheritingAnimeMetadata(from source: MediaItem) -> MediaItem {
+        var item = self
+        item.seriesId = item.seriesId ?? source.externalId
+        item.genres = source.genres
+        item.tags = source.tags
+        item.originCountry = source.originCountry
+        item.originalLanguage = source.originalLanguage
+        var providerIDs = source.providerIds ?? [:]
+        providerIDs.merge(item.providerIds ?? [:]) { _, current in current }
+        item.providerIds = providerIDs.isEmpty ? nil : providerIDs
+        return item
+    }
 }
 
 /// Épisode suivant via la meta Stremio (vidéos triées), pour l’offre « next » du lecteur.
@@ -119,7 +143,7 @@ func stremioNextEpisode(after item: MediaItem, session: Session, markUnaired: Bo
         // Skip season 0 / specials when advancing.
         guard (video.season ?? 0) > 0 else { continue }
         if markUnaired, let airs = parseDate(video.released), airs > Date() { return nil }
-        return video.asEpisode(series: meta)
+        return video.asEpisode(series: meta).inheritingAnimeMetadata(from: item)
     }
     return nil
 }

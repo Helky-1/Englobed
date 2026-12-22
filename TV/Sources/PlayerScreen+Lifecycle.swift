@@ -54,6 +54,7 @@ extension PlayerScreen {
             look: prefs.subtitleLook,
             speakers: prefs.speakers,
             animeUpscaling: prefs.animeUpscaling,
+            deinterlaceDecomb: prefs.flag("video.deinterlaceDecomb", false),
             rules: prefs.playerRules,
             nextPrompt: prefs.nextPrompt,
             nextLead: prefs.nextLead,

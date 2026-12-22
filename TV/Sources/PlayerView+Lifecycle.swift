@@ -183,6 +183,7 @@ extension PlayerModel {
         // TrueHD Atmos and DTS:X with their heights, rendered for the receiver's speakers and sent to it
         // as Dolby MAT (tvOS 26 and later); off, they play as their 7.1 channels.
         options.objectAudioRendering = speakers.map { .render($0) } ?? .off
+        options.deinterlaceDecomb = deinterlaceDecomb
         options.isLive = isLive
         options.audioOnly = request.isMusicPlayback
         if isLive {
@@ -252,8 +253,9 @@ extension PlayerModel {
             var loadOptions = options
             do {
                 // Anime upscaling, decided before the load so the first frame is already upscaled.
-                if self.startupPlan.checkAnime, await self.isAnime() {
+                if self.startupPlan.checkAnime, self.isAnime() {
                     loadOptions.upscalesLowResolutionVideo = true
+                    loadOptions.upscalesFullHDVideo = true
                     loadOptions.upscaleScaler = .lineArt
                     AppLog.info("player", "anime upscaling on")
                 }

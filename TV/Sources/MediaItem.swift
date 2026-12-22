@@ -1,3 +1,4 @@
+import EnglobeDCore
 import Foundation
 import YouTubeKit
 
@@ -83,6 +84,8 @@ struct MediaItem: Decodable, Identifiable, Hashable {
     var parentIndexNumber: Int?
     var overview: String?
     var productionYear: Int?
+    var originCountry: String?
+    var originalLanguage: String?
     var runTimeTicks: Int64?
     var officialRating: String?
     var communityRating: Double?
@@ -148,10 +151,17 @@ struct MediaItem: Decodable, Identifiable, Hashable {
         isEpisode && userData?.played != true && (userData?.playbackPositionTicks ?? 0) == 0
     }
 
-    var hasAnimeIds: Bool {
-        let keys = Set((providerIds ?? [:]).filter { !$0.value.isEmpty }.keys.map { $0.lowercased() })
-        if !keys.isDisjoint(with: ["anilist", "kitsu", "myanimelist", "anidb"]) { return true }
-        return ((genres ?? []) + (tags ?? [])).contains { $0.lowercased() == "anime" }
+    func animeClassification(manualOverride: Bool? = nil) -> AnimeClassification {
+        AnimeClassificationPolicy.classify(AnimeMetadata(
+            ids: [seriesId, externalId, id].compactMap { $0 },
+            providerIDs: providerIds ?? [:],
+            genres: genres ?? [],
+            tags: tags ?? [],
+            mediaType: type,
+            originCountry: originCountry,
+            originalLanguage: originalLanguage,
+            manualOverride: manualOverride
+        ))
     }
 
     var starts: Date? { parseDate(startDate) }

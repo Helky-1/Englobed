@@ -99,6 +99,7 @@ extension DetailView {
             if nextUp != nil { nextUp = nil }
             clearEpisodeFocusRequest()
         }
+        inheritAnimeMetadata(from: painted)
 
         // Passe 2 — TMDB enrich ∥ posters saisons.
         async let tmdbTask = session.services.tmdb.enrich(stremioID: fetchedMeta.tmdbLookupID, type: type)
@@ -150,6 +151,7 @@ extension DetailView {
                 generation: generation
             )
         }
+        inheritAnimeMetadata(from: enriched)
 
         DetailSheetMemory.insert(
             CachedDetailSheet(meta: fetchedMeta, tmdb: tmdb, seasonPosters: paintedSeasonPosters),
@@ -188,6 +190,16 @@ extension DetailView {
             if !seasons.isEmpty { seasons = [] }
             if !episodes.isEmpty { episodes = [] }
             if nextUp != nil { nextUp = nil }
+        }
+        inheritAnimeMetadata(from: painted)
+    }
+
+    func inheritAnimeMetadata(from series: MediaItem) {
+        let inheritedEpisodes = episodes.map { $0.inheritingAnimeMetadata(from: series) }
+        if episodes != inheritedEpisodes { episodes = inheritedEpisodes }
+        if let currentNextUp = nextUp {
+            let inheritedNextUp = currentNextUp.inheritingAnimeMetadata(from: series)
+            if currentNextUp != inheritedNextUp { nextUp = inheritedNextUp }
         }
     }
 

@@ -21,6 +21,7 @@ public struct TMDBDisplay: Hashable, Sendable, Codable {
     public var tmdbID: Int?
     /// Posters de saison (`season_number` → URL w342), issus du détail TV.
     public var seasonPosterURLs: [Int: URL]?
+    public var originalLanguage: String?
 
     public init(
         title: String? = nil,
@@ -35,7 +36,8 @@ public struct TMDBDisplay: Hashable, Sendable, Codable {
         genres: [String]? = nil,
         rating: Double? = nil,
         tmdbID: Int? = nil,
-        seasonPosterURLs: [Int: URL]? = nil
+        seasonPosterURLs: [Int: URL]? = nil,
+        originalLanguage: String? = nil
     ) {
         self.title = title
         self.overview = overview
@@ -50,6 +52,7 @@ public struct TMDBDisplay: Hashable, Sendable, Codable {
         self.rating = rating
         self.tmdbID = tmdbID
         self.seasonPosterURLs = seasonPosterURLs
+        self.originalLanguage = originalLanguage
     }
 }
 
