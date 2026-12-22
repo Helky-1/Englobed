@@ -218,6 +218,7 @@ extension PlayerModel {
                 ingestOptIn: Self.storedLocalFlag("youtube.engineLiveIngest")
             )
         }
+        applyVODOptions(to: &options)
         return options
     }
 
