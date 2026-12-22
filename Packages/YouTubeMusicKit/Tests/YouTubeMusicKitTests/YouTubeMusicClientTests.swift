@@ -119,6 +119,53 @@ import YouTubeKit
     }
 }
 
+@Test func explorePageFailsWhenEveryRequestFails() async {
+    let http = MockHTTP([.transport, .transport, .transport, .transport])
+    let client = YouTubeMusicClient(http: http)
+
+    do {
+        _ = try await client.explorePage()
+        Issue.record("Expected explore page to fail")
+    } catch {
+        #expect(error as? MusicError == .transport)
+    }
+    let requests = await http.recordedRequests()
+    #expect(requests.count == 4)
+}
+
+@Test func explorePageKeepsContentAndReportsPartialFailure() async throws {
+    let http = MockHTTP([
+        .json(jsonString(homeCarouselJSON)),
+        .transport,
+        .json(jsonString(homeCarouselJSON)),
+        .json(jsonString(homeCarouselJSON)),
+    ])
+    let client = YouTubeMusicClient(http: http)
+
+    let page = try await client.explorePage()
+
+    #expect(page.errors == [.transport])
+    #expect(page.shelves.count + page.newReleases.count + page.charts.count >= 2)
+    #expect(!page.isEmpty)
+    let requests = await http.recordedRequests()
+    #expect(requests.count == 4)
+}
+
+@Test func explorePageDistinguishesEmptySuccessFromFailure() async throws {
+    let http = MockHTTP([
+        .json(jsonString("{}")),
+        .json(jsonString("{}")),
+        .json(jsonString("{}")),
+        .json(jsonString("{}")),
+    ])
+    let client = YouTubeMusicClient(http: http)
+
+    let page = try await client.explorePage()
+
+    #expect(page.errors.isEmpty)
+    #expect(page.isEmpty)
+}
+
 @Test func fetchesLiveClientVersionFromShell() async {
     let html = #"<html><script>ytcfg.set({"INNERTUBE_CLIENT_VERSION":"1.20250721.01.00"});</script></html>"#
     let http = MockHTTP([.json(jsonString(html))])

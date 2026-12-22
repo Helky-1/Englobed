@@ -143,8 +143,17 @@ struct MusicView: View {
         case .idle, .loading:
             ProgressView().pagePadding().padding(.top, Theme.px(40))
         case .failed(let message):
-            MusicErrorRow(message: message) { Task { await store.loadExplore() } }
+            MusicErrorRow(message: message) { Task { await store.retryExplore() } }
         case .loaded:
+            if let error = store.exploreErrors.first {
+                MusicErrorRow(message: error.localizedDescription) { Task { await store.retryExplore() } }
+            }
+            if store.exploreIsEmpty, store.exploreErrors.isEmpty {
+                Text(L("Nothing to show yet."))
+                    .font(Theme.font(Theme.base))
+                    .foregroundStyle(Theme.gray400)
+                    .pagePadding()
+            }
             if !store.moods.isEmpty {
                 Text(L("Moods & genres"))
                     .font(Theme.font(Theme.xl, .semibold))

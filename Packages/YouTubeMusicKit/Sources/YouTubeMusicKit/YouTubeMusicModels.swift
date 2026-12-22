@@ -206,6 +206,35 @@ public struct MusicSearchPage: Equatable, Sendable {
     public var isEmpty: Bool { shelves.allSatisfy { $0.items.isEmpty } }
 }
 
+public struct MusicExplorePage: Equatable, Sendable {
+    public let shelves: [MusicShelf]
+    public let moods: [MusicMoodGenre]
+    public let newReleases: [MusicShelf]
+    public let charts: [MusicShelf]
+    public let errors: [MusicError]
+
+    public init(
+        shelves: [MusicShelf],
+        moods: [MusicMoodGenre],
+        newReleases: [MusicShelf],
+        charts: [MusicShelf],
+        errors: [MusicError] = []
+    ) {
+        self.shelves = shelves
+        self.moods = moods
+        self.newReleases = newReleases
+        self.charts = charts
+        self.errors = errors
+    }
+
+    public var isEmpty: Bool {
+        shelves.allSatisfy { $0.items.isEmpty }
+            && newReleases.allSatisfy { $0.items.isEmpty }
+            && charts.allSatisfy { $0.items.isEmpty }
+            && moods.isEmpty
+    }
+}
+
 /// Une ligne de paroles. `startSeconds == nil` : paroles non synchronisées.
 public struct LyricLine: Equatable, Identifiable, Sendable {
     /// Identité stable pour ForEach / scrollTo : timestamp + texte. Une ligne

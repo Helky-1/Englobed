@@ -32,6 +32,8 @@ final class MusicStore {
     private(set) var newReleaseShelves: [MusicShelf] = []
     private(set) var chartShelves: [MusicShelf] = []
     private(set) var explorePhase: Phase = .idle
+    private(set) var exploreErrors: [MusicError] = []
+    private(set) var exploreIsEmpty = true
 
     // MARK: Recherche
 
@@ -87,22 +89,34 @@ final class MusicStore {
         guard explorePhase != .loading else { return }
         if case .loaded = explorePhase { return }
         explorePhase = .loading
+        exploreErrors = []
         do {
-            async let shelves = try? client.explore()
-            async let moodList = try? client.moodsAndGenres()
-            async let releases = try? client.newReleases()
-            async let charts = try? client.charts()
-            let (s, m, r, c) = await (shelves, moodList, releases, charts)
-            exploreShelves = s ?? []
-            moods = m ?? []
-            newReleaseShelves = r ?? []
-            chartShelves = c ?? []
+            let page = try await client.explorePage()
+            exploreShelves = page.shelves
+            moods = page.moods
+            newReleaseShelves = page.newReleases
+            chartShelves = page.charts
+            exploreErrors = page.errors
+            exploreIsEmpty = page.isEmpty
             explorePhase = .loaded
         } catch is CancellationError {
             explorePhase = .idle
+        } catch let error as MusicError where error == .cancelled {
+            explorePhase = .idle
         } catch {
+            exploreShelves = []
+            moods = []
+            newReleaseShelves = []
+            chartShelves = []
+            exploreIsEmpty = true
             explorePhase = .failed(error.localizedDescription)
         }
+    }
+
+    func retryExplore() async {
+        guard explorePhase != .loading else { return }
+        explorePhase = .idle
+        await loadExplore()
     }
 
     /// Recherche avec debounce : chaque frappe annule la précédente.

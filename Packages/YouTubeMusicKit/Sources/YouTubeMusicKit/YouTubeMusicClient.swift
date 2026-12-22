@@ -70,6 +70,40 @@ public final class YouTubeMusicClient: @unchecked Sendable {
         return YouTubeMusicParser.shelves(from: answer)
     }
 
+    public func explorePage() async throws -> MusicExplorePage {
+        async let shelvesResult = capture { try await self.explore() }
+        async let moodsResult = capture { try await self.moodsAndGenres() }
+        async let releasesResult = capture { try await self.newReleases() }
+        async let chartsResult = capture { try await self.charts() }
+
+        let results = await (shelvesResult, moodsResult, releasesResult, chartsResult)
+        try Task.checkCancellation()
+
+        let errors = [
+            results.0.failureError,
+            results.1.failureError,
+            results.2.failureError,
+            results.3.failureError,
+        ].compactMap { $0 }
+        if errors.contains(.cancelled) { throw MusicError.cancelled }
+
+        let successCount = [
+            results.0.successValue != nil,
+            results.1.successValue != nil,
+            results.2.successValue != nil,
+            results.3.successValue != nil,
+        ].filter { $0 }.count
+        guard successCount > 0 else { throw errors.first ?? MusicError.emptyFeed }
+
+        return MusicExplorePage(
+            shelves: results.0.successValue ?? [],
+            moods: results.1.successValue ?? [],
+            newReleases: results.2.successValue ?? [],
+            charts: results.3.successValue ?? [],
+            errors: errors
+        )
+    }
+
     /// Catégories « humeurs & genres » (boutons de navigation browse).
     public func moodsAndGenres() async throws -> [MusicMoodGenre] {
         let answer = try await post("browse", body: ["browseId": Browse.moodsAndGenres])
@@ -126,6 +160,20 @@ public final class YouTubeMusicClient: @unchecked Sendable {
         if let params { body["params"] = params }
         let answer = try await post("browse", body: body)
         return YouTubeMusicParser.collectionPage(from: answer)
+    }
+
+    private func capture<T: Sendable>(
+        _ operation: @Sendable () async throws -> T
+    ) async -> Result<T, MusicError> {
+        do {
+            return .success(try await operation())
+        } catch let error as MusicError {
+            return .failure(error)
+        } catch is CancellationError {
+            return .failure(.cancelled)
+        } catch {
+            return .failure(.transport)
+        }
     }
 
     // MARK: - Transport
@@ -239,5 +287,16 @@ public final class YouTubeMusicClient: @unchecked Sendable {
             // Repli silencieux : la version figée répond encore.
         }
         return fallbackClientVersion
+    }
+}
+
+private extension Result where Failure == MusicError {
+    var successValue: Success? {
+        try? get()
+    }
+
+    var failureError: MusicError? {
+        guard case .failure(let error) = self else { return nil }
+        return error
     }
 }
