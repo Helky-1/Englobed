@@ -128,7 +128,8 @@ struct CardPreview: View {
                 }
                 var options: [String: Any] = [:]
                 if !stream.httpHeaders.isEmpty {
-                    options[AVURLAssetHTTPHeaderFieldsKey] = stream.httpHeaders
+                    // AVURLAssetHTTPHeaderFieldsKey is unavailable on tvOS; use its raw string value.
+                    options["AVURLAssetHTTPHeaderFields"] = stream.httpHeaders
                 }
                 return AVURLAsset(url: url, options: options)
             } else if let text = trailer.url, YouTubeURLParser.isYouTubeURL(text) {

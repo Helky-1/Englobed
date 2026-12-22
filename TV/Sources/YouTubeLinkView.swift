@@ -59,7 +59,6 @@ struct YouTubeLinkView: View {
                         Text(errorMessage)
                             .font(Theme.font(Theme.sm))
                             .foregroundStyle(Color(red: 1, green: 0.45, blue: 0.45))
-                            .accessibilityLiveRegion(.assertive)
                     }
                 }
                 .pagePadding()
