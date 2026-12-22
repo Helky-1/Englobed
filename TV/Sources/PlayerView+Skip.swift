@@ -273,7 +273,7 @@ extension PlayerModel {
             guard let url = track.webVTTURL else { return nil }
             return ExternalSubtitleTrack(
                 url: url,
-                name: track.name,
+                name: track.isAutomatic ? track.name + " — " + L("Auto") : track.name,
                 language: track.languageCode,
                 httpHeaders: request.source.requiredHttpHeaders,
                 formatHint: "vtt"
