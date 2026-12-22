@@ -1,4 +1,5 @@
 import Foundation
+import EnglobeDCore
 import SwiftUI
 import YouTubeKit
 
@@ -123,6 +124,7 @@ struct YouTubeLinkView: View {
                         YouTubeRecentRow(
                             videoID: item.videoID,
                             metadata: metadata(for: item),
+                            durationSeconds: item.durationSeconds,
                             onOpen: openDetail,
                             onRestart: restart
                         )
@@ -138,6 +140,7 @@ struct YouTubeLinkView: View {
                             YouTubeRecentRow(
                                 videoID: id,
                                 metadata: metadataByID[id.rawValue],
+                                durationSeconds: nil,
                                 onOpen: openDetail,
                                 onRestart: restart
                             )
@@ -281,6 +284,7 @@ struct YouTubeLinkView: View {
 private struct YouTubeRecentRow: View {
     let videoID: YouTubeVideoID
     let metadata: YouTubeOEmbedMetadata?
+    let durationSeconds: Int?
     let onOpen: (YouTubeVideoID, YouTubeOEmbedMetadata?) -> Void
     let onRestart: (YouTubeVideoID, YouTubeOEmbedMetadata?) -> Void
 
@@ -313,6 +317,12 @@ private struct YouTubeRecentRow: View {
                         }
                     }
                     Spacer(minLength: Theme.px(8))
+                    if let durationSeconds, durationSeconds > 0 {
+                        Text(PlayButtonInfoBuilder.clock(Double(durationSeconds) * 1_000))
+                            .font(Theme.font(Theme.sm, .medium))
+                            .foregroundStyle(Theme.gray400)
+                            .monospacedDigit()
+                    }
                 }
                 .padding(.horizontal, Theme.px(16))
                 .frame(height: Theme.px(72))
