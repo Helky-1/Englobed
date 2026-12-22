@@ -80,6 +80,7 @@ private let videoID = YouTubeVideoID("dQw4w9WgXcQ")!
     #expect(stream.kind == .progressive)
     #expect(stream.clientName == "SECOND")
     #expect(stream.captionTracks.isEmpty)
+    #expect(stream.audioTracks.isEmpty)
     #expect(stream.httpHeaders["User-Agent"] == "TestAgent/1.0")
     #expect(await http.recordedRequests().count == 2)
 }
@@ -107,6 +108,9 @@ private let videoID = YouTubeVideoID("dQw4w9WgXcQ")!
 
     #expect(stream.kind == .hls)
     #expect(stream.originalLanguage == "en-US")
+    #expect(stream.audioTracks.count == 1)
+    #expect(stream.audioTracks[0].languageCode == "en-US")
+    #expect(stream.audioTracks[0].isDefault)
     #expect(requests.count == 2)
     #expect(requests[1].value(forHTTPHeaderField: "X-Goog-Visitor-Id") == "visitor-123")
 }

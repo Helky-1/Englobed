@@ -100,7 +100,8 @@ public struct YouTubeResolver: YouTubeResolving, Sendable {
                 "Referer": "https://www.youtube.com/",
             ],
             clientName: client.name,
-            captionTracks: YouTubeCaptionParser.tracks(from: answer)
+            captionTracks: YouTubeCaptionParser.tracks(from: answer),
+            audioTracks: YouTubeAudioParser.tracks(from: streaming)
         )
     }
 
