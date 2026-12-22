@@ -7,6 +7,7 @@ struct YouTubeCollectionView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var page: YouTubeCollectionPage?
     @State private var isLoading = true
+    @State private var isLoadingMore = false
     @State private var errorMessage: String?
     @State private var detailItem: Item?
     @State private var selectedCollection: YouTubeDiscoveryItem?
@@ -53,6 +54,19 @@ struct YouTubeCollectionView: View {
                         YouTubeDiscoveryRow(item: entry) {
                             open(entry)
                         }
+                        .onAppear {
+                            loadMoreIfNeeded(for: entry)
+                        }
+                    }
+                    if page.nextContinuation != nil, !isLoadingMore {
+                        Button(L("Load more"), action: loadMoreFromButton)
+                        .buttonStyle(SoftPillStyle())
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    if isLoadingMore {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, Theme.px(8))
                     }
                 }
             }
@@ -167,6 +181,44 @@ struct YouTubeCollectionView: View {
             guard !Task.isCancelled else { return }
             errorMessage = YouTubeDiscoveryErrorMessage.text(for: error)
             isLoading = false
+        }
+    }
+
+    private func loadMoreIfNeeded(for entry: YouTubeDiscoveryItem) {
+        guard entry.id == page?.items.last?.id else { return }
+        Task { await loadMore() }
+    }
+
+    private func loadMoreFromButton() {
+        Task { await loadMore() }
+    }
+
+    private func loadMore() async {
+        guard let page,
+              let collection = item.collection,
+              let continuation = page.nextContinuation,
+              !isLoadingMore else {
+            return
+        }
+        isLoadingMore = true
+        defer { isLoadingMore = false }
+        do {
+            let loaded = try await Self.client.collection(
+                browseID: collection.browseID,
+                title: collection.title,
+                subtitle: collection.subtitle,
+                thumbnailURL: collection.thumbnailURL,
+                continuation: continuation
+            )
+            guard !Task.isCancelled else { return }
+            self.page = page.appending(loaded)
+        } catch is CancellationError {
+            return
+        } catch let error as YouTubeError where error == .cancelled {
+            return
+        } catch {
+            guard !Task.isCancelled else { return }
+            errorMessage = YouTubeDiscoveryErrorMessage.text(for: error)
         }
     }
 

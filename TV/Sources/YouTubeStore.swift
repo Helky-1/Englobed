@@ -1,0 +1,202 @@
+import Foundation
+import Observation
+import YouTubeKit
+
+@Observable
+@MainActor
+final class YouTubeStore {
+    private(set) var section: YouTubeBrowserSection = .home
+    private(set) var homePage: YouTubeDiscoveryPage?
+    private(set) var homePhase: YouTubeLoadPhase = .idle
+    private(set) var exploreCategory: YouTubeExploreCategory = .popular
+    private(set) var explorePage: YouTubeDiscoveryPage?
+    private(set) var explorePhase: YouTubeLoadPhase = .idle
+    private(set) var searchPage: YouTubeDiscoveryPage?
+    private(set) var searchPhase: YouTubeLoadPhase = .idle
+    private(set) var searchQuery = ""
+    private(set) var isLoadingMore = false
+    private(set) var paginationError: String?
+
+    private let client: YouTubeDiscoveryClient
+    private var loadedExploreCategory: YouTubeExploreCategory?
+    private var searchTask: Task<Void, Never>?
+
+    init(client: YouTubeDiscoveryClient = YouTubeDiscoveryClient()) {
+        self.client = client
+    }
+
+    var currentPage: YouTubeDiscoveryPage? {
+        switch section {
+        case .home: return homePage
+        case .explore: return explorePage
+        case .search: return searchPage
+        }
+    }
+
+    var currentPhase: YouTubeLoadPhase {
+        switch section {
+        case .home: return homePhase
+        case .explore: return explorePhase
+        case .search: return searchPhase
+        }
+    }
+
+    func select(_ section: YouTubeBrowserSection) {
+        self.section = section
+        paginationError = nil
+    }
+
+    func select(_ category: YouTubeExploreCategory) {
+        guard category != exploreCategory else { return }
+        exploreCategory = category
+        explorePage = nil
+        explorePhase = .idle
+        loadedExploreCategory = nil
+        paginationError = nil
+    }
+
+    func loadCurrent() async {
+        switch section {
+        case .home: await loadHome()
+        case .explore: await loadExplore()
+        case .search: break
+        }
+    }
+
+    func loadHome(refresh: Bool = false) async {
+        if case .loading = homePhase { return }
+        if !refresh, homePage != nil { return }
+        homePhase = .loading
+        paginationError = nil
+        do {
+            let page = try await client.homePage()
+            guard !Task.isCancelled else { return }
+            homePage = page
+            homePhase = .loaded
+        } catch is CancellationError {
+            if homePage == nil { homePhase = .idle }
+        } catch let error as YouTubeError where error == .cancelled {
+            if homePage == nil { homePhase = .idle }
+        } catch {
+            guard !Task.isCancelled else { return }
+            homePhase = .failed(YouTubeDiscoveryErrorMessage.text(for: error))
+        }
+    }
+
+    func loadExplore(refresh: Bool = false) async {
+        let category = exploreCategory
+        if case .loading = explorePhase, loadedExploreCategory == category { return }
+        if !refresh, loadedExploreCategory == category, explorePage != nil { return }
+        explorePhase = .loading
+        paginationError = nil
+        do {
+            let page = try await client.explore(category)
+            guard !Task.isCancelled, exploreCategory == category else { return }
+            explorePage = page
+            loadedExploreCategory = category
+            explorePhase = .loaded
+        } catch is CancellationError {
+            if loadedExploreCategory != category { explorePhase = .idle }
+        } catch let error as YouTubeError where error == .cancelled {
+            if loadedExploreCategory != category { explorePhase = .idle }
+        } catch {
+            guard !Task.isCancelled, exploreCategory == category else { return }
+            explorePhase = .failed(YouTubeDiscoveryErrorMessage.text(for: error))
+        }
+    }
+
+    func search(_ query: String) {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        searchTask?.cancel()
+        searchQuery = trimmed
+        section = .search
+        paginationError = nil
+        guard !trimmed.isEmpty else {
+            searchPage = nil
+            searchPhase = .idle
+            return
+        }
+        searchPhase = .loading
+        searchTask = Task { [weak self] in
+            await self?.performSearch(trimmed)
+        }
+    }
+
+    func clearSearch() {
+        searchTask?.cancel()
+        searchQuery = ""
+        searchPage = nil
+        searchPhase = .idle
+        paginationError = nil
+    }
+
+    func retry() async {
+        switch section {
+        case .home: await loadHome(refresh: true)
+        case .explore: await loadExplore(refresh: true)
+        case .search: search(searchQuery)
+        }
+    }
+
+    func loadMore() async {
+        guard !isLoadingMore else { return }
+        let targetSection = section
+        let targetCategory = exploreCategory
+        let targetQuery = searchQuery
+        let continuation: String?
+        switch targetSection {
+        case .home: continuation = homePage?.nextContinuation
+        case .explore: continuation = explorePage?.nextContinuation
+        case .search: continuation = searchPage?.nextContinuation
+        }
+        guard let continuation else { return }
+        isLoadingMore = true
+        paginationError = nil
+        defer { isLoadingMore = false }
+        do {
+            let newPage: YouTubeDiscoveryPage
+            switch targetSection {
+            case .home:
+                newPage = try await client.homePage(continuation: continuation)
+            case .explore:
+                newPage = try await client.explore(targetCategory, continuation: continuation)
+            case .search:
+                newPage = try await client.searchPage(targetQuery, continuation: continuation)
+            }
+            guard !Task.isCancelled, section == targetSection else { return }
+            switch targetSection {
+            case .home:
+                homePage = homePage?.appending(newPage)
+            case .explore:
+                guard exploreCategory == targetCategory else { return }
+                explorePage = explorePage?.appending(newPage)
+            case .search:
+                guard searchQuery == targetQuery else { return }
+                searchPage = searchPage?.appending(newPage)
+            }
+        } catch is CancellationError {
+            return
+        } catch let error as YouTubeError where error == .cancelled {
+            return
+        } catch {
+            guard !Task.isCancelled, section == targetSection else { return }
+            paginationError = YouTubeDiscoveryErrorMessage.text(for: error)
+        }
+    }
+
+    private func performSearch(_ query: String) async {
+        do {
+            let page = try await client.searchPage(query)
+            guard !Task.isCancelled, searchQuery == query else { return }
+            searchPage = page
+            searchPhase = .loaded
+        } catch is CancellationError {
+            if searchQuery == query { searchPhase = .idle }
+        } catch let error as YouTubeError where error == .cancelled {
+            if searchQuery == query { searchPhase = .idle }
+        } catch {
+            guard !Task.isCancelled, searchQuery == query else { return }
+            searchPhase = .failed(YouTubeDiscoveryErrorMessage.text(for: error))
+        }
+    }
+}

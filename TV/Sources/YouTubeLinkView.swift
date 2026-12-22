@@ -70,7 +70,7 @@ struct YouTubeLinkView: View {
                 .pagePadding()
                 .focusScope(scope)
 
-                YouTubeDiscoveryView()
+                YouTubeBrowserView()
 
                 if !recentIDs.isEmpty {
                     VStack(alignment: .leading, spacing: Theme.px(8)) {

@@ -1,23 +1,29 @@
-# YouTube Link Player — MVP
+# YouTube — navigateur invité et link player
 
 ## Objectif et limites
 
-Ouvrir et lire une vidéo YouTube dans EnglobeD **sans compte Google et sans compte Stremio**. SmartTube sert uniquement de référence architecturale : aucun code, credential OAuth ou player SmartTube n’est importé.
+Ouvrir, découvrir et lire des vidéos YouTube dans EnglobeD **sans compte Google et sans compte Stremio**. SmartTube sert uniquement de référence architecturale : aucun code, credential OAuth ou player SmartTube n’est importé.
 
-Le MVP ne comprend pas la recherche, le browse, les abonnements, les playlists, les commentaires, Shorts, SponsorBlock, DeArrow ou la 4K/HDR. L’API InnerTube utilisée par `YouTubeKit` est non officielle : les profils clients et les URLs résolues peuvent cesser de fonctionner sans préavis.
+Le navigateur invité comprend l’accueil, Explore, la recherche, les chaînes, les playlists, les continuations et les récents locaux. Il ne comprend pas encore la connexion Google, les abonnements et l’historique synchronisés, les likes, les commentaires, SponsorBlock, DeArrow, un player Shorts vertical ou la 4K/HDR. Les tendances affichées sont des recherches **Popular / catégories**, pas l’ancien endpoint `FEtrending`, qui n’est plus valide.
+
+L’API InnerTube reste non officielle : les profils clients, renderers et URLs résolues peuvent changer sans préavis.
 
 ## Architecture
 
 ```text
-Saisie / deep link / stream Stremio / trailer
+URL / ID / deep link / stream Stremio / trailer
+                  │
+                  ▼
+       YouTubeLinkView / YouTubeBrowserView
+                  │
+             YouTubeStore
                   │
                   ▼
              YouTubeKit
-       parsing + résolution bornée
+     transport + feeds + recherche + collections
                   │
                   ▼
          YouTubeItemBridge
-    item `youtube:video:<id>` + source
                   │
                   ▼
                PlayFlow
@@ -27,15 +33,21 @@ Saisie / deep link / stream Stremio / trailer
 ```
 
 - `Packages/YouTubeKit` ne contient ni SwiftUI, ni player, ni OAuth. Son HTTP est injectable et ses tests n’utilisent pas le réseau.
+- `YouTubeDiscoveryClient` relit la configuration InnerTube de la coquille YouTube, conserve `visitorData` et réessaie une fois après certain HTTP 400/403 avec une configuration rafraîchie.
+- `YouTubeInnerTubeAuthorizationProviding` permet d’injecter plus tard une autorisation TVHTML5 sans changer les feeds ou les vues. Aucun provider OAuth n’est fourni dans cette branche.
 - `StremioKit` partage le parseur YouTubeKit pour classifier `ytId`, `externalUrl` et les liens YouTube placés dans `url`.
-- `TV/Sources/Shared/YouTube.swift` est le point d’accès commun au résolveur pour le plein écran, les bandes-annonces et les previews.
+- `TV/Sources/Shared/YouTube.swift` reste le point d’accès commun au résolveur pour le plein écran, les bandes-annonces et les previews.
 - Le plein écran utilise AetherEngine. **Exception explicite** : `CardPreview` conserve son `AVPlayer` inline pour la preview de bande-annonce.
 
 ## Points d’entrée
 
 | Entrée | Comportement |
 | --- | --- |
-| Onglet YouTube | URL ou ID à 11 caractères, lecture et 8 récents locaux validés et dédoublonnés |
+| Onglet YouTube | URL ou ID à 11 caractères, navigateur Home / Explore / Search et 8 récents locaux validés et dédoublonnés |
+| Home | `FEwhat_to_watch` ; réponse vide ou `feedNudgeRenderer` → recherche `popular` avec source `popularFallback` |
+| Explore | Popular, Music, Gaming, News, Live, Sports et Shorts via des recherches catégorielles paginées |
+| Search | Vidéos, chaînes et playlists, résultats en grille tvOS et continuations |
+| Collection | Page chaîne/playlist, « Tout lire », file des vidéos et pagination |
 | Mode invité | Shell limité à YouTube et au retour vers la connexion Stremio ; aucune page Stremio montée |
 | Deep link | ID, paramètre `id` ou URL encodée dans `url` |
 | Stream Stremio | `ytId`, `externalUrl` YouTube ou URL YouTube dans `url` résolus avant lecture |
@@ -50,6 +62,14 @@ englobed://youtube?id=dQw4w9WgXcQ
 englobed://youtube?url=https%3A%2F%2Fyoutu.be%2FdQw4w9WgXcQ
 ```
 
+## Feeds et parsing
+
+- Les tableaux JSON conservent l’ordre de l’API. Les conteneurs fréquents sont suivis par chemins explicites ; les autres clés sont triées pour un repli déterministe.
+- Les parseurs acceptent les anciens `videoRenderer`, `gridVideoRenderer`, `compactVideoRenderer` et `playlistVideoRenderer`, ainsi que `richItemRenderer`, `lockupViewModel`, `shortsLockupViewModel`, `reelItemRenderer` et `tileRenderer`.
+- `YouTubeDiscoveryPageParser` extrait les rayons `richShelfRenderer` / `reelShelfRenderer`, les tokens de continuation et les états de personnalisation limitée.
+- Les parcours sont limités en profondeur, les identifiants sont dédoublonnés sans réordonner les éléments et les pages suivantes sont ajoutées sans faire sauter le focus.
+- Les vignettes sont dimensionnées pour tvOS. La grille utilise des `LazyVStack` de quatre cartes plutôt qu’une grande `LazyVGrid`, pour conserver une navigation Siri Remote prévisible.
+
 ## Invariants player
 
 - Une référence YouTube n’est jamais ouverte comme URL média directe ; une référence malformée est non jouable plutôt que de charger une page HTML.
@@ -57,34 +77,29 @@ englobed://youtube?url=https%3A%2F%2Fyoutu.be%2FdQw4w9WgXcQ
 - `LiveStartupPlan` désactive pour YouTube ShowPicks, la bibliothèque, les sous-titres addons, l’anime upscaling et les extras IntroDB / épisode suivant.
 - La file d’épisodes Stremio n’est pas transmise à une lecture YouTube.
 - Les identifiants de versions YouTube incluent le video ID pour éviter les collisions de déduplication.
-- Les URLs YouTube sont temporaires. Le retry du link player, des streams Stremio et des trailers YouTube résout à nouveau la vidéo en conservant la requête (item, source, position, drapeau trailer et choix audio) ; son comportement reste à valider sur device.
+- Les URLs YouTube sont temporaires. Le retry du link player, des streams Stremio et des trailers YouTube résout à nouveau la vidéo en conservant la requête.
 - Un `PlayRequest` porte l’ID YouTube même quand un trailer conserve l’item Stremio pour ses métadonnées.
-- Une résolution de trailer échouée ou une référence YouTube malformée passe au trailer suivant : elle ne recharge jamais la page `watch` comme média, dans le player comme dans la preview. Les trailers HTTP non YouTube restent inchangés.
+- Une résolution de trailer échouée ou une référence YouTube malformée passe au trailer suivant : elle ne recharge jamais la page `watch` comme média.
 
-## Validation et spike restant
+## Validation
 
-Sur le poste Windows de développement :
+Les tests YouTubeKit couvrent les anciens et nouveaux renderers, les rayons, Shorts, les continuations, le fallback Popular, la configuration dynamique et l’autorisation TVHTML5 injectée avec des doubles HTTP sans réseau.
 
-- `swift test --package-path Packages/YouTubeKit` : 7 tests mockés passent.
-- `swift build --package-path Packages/StremioKit` : le package et sa nouvelle dépendance compilent.
-- Harnais isolés hors repo : 4 tests Stremio et 9 tests deep link / startup passent, soit **20 tests verts au total** avec YouTubeKit. Les fichiers app modifiés passent aussi `swiftc -parse` (validation syntaxique seulement).
-- Les suites complètes EnglobeDCore / StremioKit restent bloquées par des problèmes Windows préexistants (`FoundationNetworking`, `waitsForConnectivity`, concurrence du stub HTTP de tests). Ils ne sont pas attribués au code YouTube.
-- Xcode, XcodeGen, le SDK tvOS et une Apple TV ne sont pas disponibles ici : **aucun build app ni test device n’a été exécuté**.
+Commandes à exécuter sur un poste Swift / macOS :
 
-À valider sur macOS / Apple TV :
+```bash
+swift test --package-path Packages/YouTubeKit
+swift test --package-path Packages/YouTubeMusicKit
+xcodegen generate
+scripts/make-ipa.sh
+```
 
-1. `xcodegen generate` puis build de l’app avec le graphe local YouTubeKit ↔ StremioKit.
-2. Lecture HLS et fallback progressif, y compris les en-têtes sur les playlists et segments.
-3. Ouverture à froid et à chaud des deep links, en mode invité et connecté.
-4. Streams Stremio `ytId` / `externalUrl`, sélecteur de versions et épisode suivant.
-5. Absence d’écriture bibliothèque et d’appels IntroDB / sous-titres addons pendant YouTube.
-6. Bandes-annonces, previews et choix de la langue audio.
-7. Expiration des URLs et bouton « Réessayer », y compris le cas des trailers.
-
-## Migration tvOS 26.6 — chantier séparé
-
-La cible souhaitée à terme est tvOS 26.6+, mais elle n’est **pas appliquée par ce MVP**. L’état statique audité reste `project.yml` en tvOS 18.0 et tous les packages locaux en tvOS 18. La migration transverse devra aligner l’app, le Top Shelf, tous les packages, le SDK Xcode de la CI et les devices de test, puis rejouer les tests de non-régression. Elle ne doit pas être déclarée terminée sans ce build et ces devices.
+Restent à valider sur Apple TV : configuration InnerTube réelle, focus des carrousels et de la grille, pagination, ouverture des chaînes/playlists, lecture HLS et fallback progressif, en-têtes HTTP, deep links et expiration des URLs. Les tests mockés ne prouvent ni la compatibilité du réseau ni celle d’AetherEngine.
 
 ## Localisation
 
-Les nouvelles clés sont dans `scripts/localization/tv-strings.json` et dans le catalogue FR. Les langues sans traduction dédiée utilisent temporairement le texte anglais via le fallback de `L(...)`. Le générateur complet nécessite le checkout upstream AIOStreams, absent du poste Windows.
+Les nouveaux libellés passent par `L()` et utilisent temporairement le fallback anglais. `TV/Localization` et `scripts/localization` ne sont pas modifiés dans ce changement ; les catalogues devront être régénérés séparément.
+
+## Migration tvOS 26.6 — chantier séparé
+
+La cible souhaitée à terme est tvOS 26.6+, mais elle n’est **pas appliquée par ce navigateur**. L’état statique reste `project.yml` en tvOS 18.0 et tous les packages locaux en tvOS 18. La migration transverse devra aligner l’app, le Top Shelf, tous les packages, le SDK Xcode de la CI et les devices de test, puis rejouer les tests de non-régression.
