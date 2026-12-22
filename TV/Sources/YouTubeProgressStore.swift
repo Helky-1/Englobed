@@ -17,6 +17,13 @@ enum YouTubeProgressStore {
         return resumeMs
     }
 
+    static func clear(_ videoID: YouTubeVideoID) {
+        var entries = read()
+        if entries.removeValue(forKey: videoID.rawValue) != nil {
+            write(entries)
+        }
+    }
+
     static func record(videoID: YouTubeVideoID, position: Double, duration: Double) {
         let key = videoID.rawValue
         let positionMs = position * 1_000

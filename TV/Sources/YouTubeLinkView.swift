@@ -45,6 +45,9 @@ struct YouTubeLinkView: View {
                         Button(L("Play")) { openInput() }
                             .buttonStyle(PrimaryPillStyle())
                             .disabled(input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        Button(L("From the start")) { openInput(fromStart: true) }
+                            .buttonStyle(SoftPillStyle())
+                            .disabled(input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         if errorMessage != nil {
                             Button(L("Clear")) {
                                 input = ""
@@ -73,7 +76,8 @@ struct YouTubeLinkView: View {
                             YouTubeRecentRow(
                                 videoID: id,
                                 metadata: metadataByID[id.rawValue],
-                                onOpen: open
+                                onOpen: open,
+                                onRestart: restart
                             )
                         }
                     }
@@ -122,13 +126,17 @@ struct YouTubeLinkView: View {
         }
     }
 
-    private func openInput() {
+    private func openInput(fromStart: Bool = false) {
         guard let id = YouTubeURLParser.videoID(from: input) else {
             errorMessage = L("Enter a valid YouTube URL or video ID.")
             inputFocused = true
             return
         }
-        open(id)
+        if fromStart {
+            restart(id)
+        } else {
+            open(id)
+        }
     }
 
     private func open(_ id: YouTubeVideoID) {
@@ -136,50 +144,62 @@ struct YouTubeLinkView: View {
         inputFocused = false
         onOpen(id)
     }
+
+    private func restart(_ id: YouTubeVideoID) {
+        YouTubeProgressStore.clear(id)
+        open(id)
+    }
 }
 
 private struct YouTubeRecentRow: View {
     let videoID: YouTubeVideoID
     let metadata: YouTubeOEmbedMetadata?
     let onOpen: (YouTubeVideoID) -> Void
+    let onRestart: (YouTubeVideoID) -> Void
 
     private static let thumbnailSize = CGSize(width: Theme.px(96), height: Theme.px(54))
 
     var body: some View {
-        Button { onOpen(videoID) } label: {
-            HStack(spacing: Theme.px(12)) {
-                if let thumbnailURL {
-                    RemoteImage(url: thumbnailURL, targetSize: Self.thumbnailSize)
-                        .clipShape(.rect(cornerRadius: Theme.px(6)))
-                } else {
-                    Image(systemName: "play.rectangle")
-                        .font(Theme.symbol(20))
-                        .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
-                        .background(Theme.gray800)
-                        .clipShape(.rect(cornerRadius: Theme.px(6)))
-                        .accessibilityHidden(true)
-                }
-                VStack(alignment: .leading, spacing: Theme.px(4)) {
-                    Text(metadata?.title ?? "youtu.be/\(videoID.rawValue)")
-                        .font(Theme.font(Theme.base, .medium))
-                        .lineLimit(2)
-                    if let authorName = metadata?.authorName, !authorName.isEmpty {
-                        Text(authorName)
-                            .font(Theme.font(Theme.sm))
-                            .foregroundStyle(Theme.gray400)
-                            .lineLimit(1)
+        HStack(spacing: Theme.px(8)) {
+            Button { onOpen(videoID) } label: {
+                HStack(spacing: Theme.px(12)) {
+                    if let thumbnailURL {
+                        RemoteImage(url: thumbnailURL, targetSize: Self.thumbnailSize)
+                            .clipShape(.rect(cornerRadius: Theme.px(6)))
+                    } else {
+                        Image(systemName: "play.rectangle")
+                            .font(Theme.symbol(20))
+                            .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
+                            .background(Theme.gray800)
+                            .clipShape(.rect(cornerRadius: Theme.px(6)))
+                            .accessibilityHidden(true)
                     }
+                    VStack(alignment: .leading, spacing: Theme.px(4)) {
+                        Text(metadata?.title ?? "youtu.be/\(videoID.rawValue)")
+                            .font(Theme.font(Theme.base, .medium))
+                            .lineLimit(2)
+                        if let authorName = metadata?.authorName, !authorName.isEmpty {
+                            Text(authorName)
+                                .font(Theme.font(Theme.sm))
+                                .foregroundStyle(Theme.gray400)
+                                .lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: Theme.px(8))
                 }
-                Spacer(minLength: Theme.px(8))
-                Image(systemName: "arrow.right")
-                    .font(Theme.symbol(14))
+                .padding(.horizontal, Theme.px(16))
+                .frame(height: Theme.px(72))
+            }
+            .buttonStyle(RowStyle())
+            .frame(maxWidth: .infinity)
+            .accessibilityLabel(Text(L("Open YouTube video %@", metadata?.title ?? videoID.rawValue)))
+
+            Button { onRestart(videoID) } label: {
+                Image(systemName: "arrow.counterclockwise")
                     .accessibilityHidden(true)
             }
-            .padding(.horizontal, Theme.px(16))
-            .frame(height: Theme.px(72))
+            .buttonStyle(CircleIconStyle(caption: L("From the start")))
         }
-        .buttonStyle(RowStyle())
-        .accessibilityLabel(Text(L("Open YouTube video %@", metadata?.title ?? videoID.rawValue)))
     }
 
     private var thumbnailURL: URL? {
