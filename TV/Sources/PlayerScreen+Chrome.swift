@@ -256,9 +256,11 @@ struct PlayerChrome: View {
             }
 
             // Pas de spinner sur le freeze-frame : l’image précédente tient déjà l’écran.
-            if model.waiting && model.failure == nil && model.zapFreezeImage == nil {
-                ProgressView().scaleEffect(1.6)
-            }
+            PlayerWaitingOverlay(
+                engine: model.engine,
+                waiting: model.waiting && model.failure == nil,
+                hasFreezeFrame: model.zapFreezeImage != nil
+            )
             if let failure = model.failure { failureCard(failure) }
 
             if shown {

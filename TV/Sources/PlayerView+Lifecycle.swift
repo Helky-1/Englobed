@@ -20,38 +20,6 @@ extension PlayerModel {
                     return
                 }
                 switch state {
-                case .playing:
-                    let firstPlayback = !self.started
-                    self.started = true
-                    if firstPlayback { self.onPlaybackStart?() }
-                    self.setPaused(false)
-                    self.reloadingQuality = false
-                    self.startupWatch?.cancel()
-                    self.startupWatch = nil
-                    self.stallWatch?.cancel()
-                    self.stallWatch = nil
-                    if self.request.item.isChannel {
-                        self.livePlaybackEstablished = true
-                        self.liveStableBeganAt = Date()
-                        ZapPhaseModel.shared.set(.idle)
-                        IPTVStore.shared.notePlaybackSuccess(channelId: self.request.item.id)
-                        IPTVStore.shared.logZap(
-                            "playing",
-                            fields: "pipeline=\(self.engine.videoRoute.rawValue)"
-                        )
-                        if !self.didLogFirstFrame, self.engine.hasFirstFrameReadyForDisplay {
-                            self.didLogFirstFrame = true
-                            IPTVStore.shared.logZap(
-                                "first-frame",
-                                fields: "pipeline=\(self.engine.videoRoute.rawValue)"
-                            )
-                            IPTVStore.shared.endZapTrace()
-                        }
-                        if self.engine.hasFirstFrameReadyForDisplay {
-                            self.clearZapFreezeFrame()
-                        }
-                    }
-                case .paused: self.setPaused(true)
                 case .ended:
                     // Génération antérieure (stop / zap / repli) ou load pas encore commis.
                     guard self.committedGeneration > 0,
@@ -87,39 +55,33 @@ extension PlayerModel {
                 }
             }
             .store(in: &bag)
-        Publishers.CombineLatest3(engine.$isBuffering, engine.$isSeeking, engine.$hasFirstFrameReadyForDisplay)
-            .sink { [weak self] buffering, seeking, ready in
+        Publishers.CombineLatest(engine.$playbackPhase, engine.$hasFirstFrameReadyForDisplay)
+            .sink { [weak self] phase, ready in
                 guard let self else { return }
-                let nextWaiting = buffering || seeking || !ready
-                let becameWaiting = nextWaiting && !self.waiting
-                let leftWaiting = !nextWaiting && self.waiting
-                self.waiting = nextWaiting
-                if becameWaiting, self.started, self.request.item.isChannel, self.failure == nil {
-                    if case .reconnecting = ZapPhaseModel.shared.phase {
-                        // Pastille reconnexion prioritaire sur « tampon ».
-                    } else {
-                        ZapPhaseModel.shared.set(.buffering)
-                    }
-                    self.armStallWatchdog()
-                } else if leftWaiting {
+                if self.ignoreInitialPlaybackPhase {
+                    self.ignoreInitialPlaybackPhase = false
+                    return
+                }
+                self.handle(playbackPhase: phase, hasFirstFrame: ready)
+            }
+            .store(in: &bag)
+        engine.liveResumeClamped
+            .sink { [weak self] clamp in
+                guard let self, self.request.item.isChannel, self.isLive else { return }
+                AppLog.info(
+                    "player",
+                    "live resume clamped cause=\(clamp.cause) skipped=\(clamp.skippedSeconds) behind=\(clamp.behindLiveSeconds)"
+                )
+                switch clamp.cause {
+                case .pause:
+                    break
+                case .stall, .outage:
                     self.stallWatch?.cancel()
                     self.stallWatch = nil
-                    if self.started, self.request.item.isChannel,
-                       ZapPhaseModel.shared.phase == .buffering {
-                        ZapPhaseModel.shared.set(.idle)
-                    }
-                }
-                if ready, self.started, self.isLive, self.request.item.isChannel,
-                   !self.didLogFirstFrame, self.loadGeneration > 0 {
-                    self.didLogFirstFrame = true
-                    IPTVStore.shared.logZap(
-                        "first-frame",
-                        fields: "pipeline=\(self.engine.videoRoute.rawValue)"
-                    )
-                    IPTVStore.shared.endZapTrace()
-                }
-                if ready, self.loadGeneration > 0 {
-                    self.clearZapFreezeFrame()
+                    self.recoveryTask?.cancel()
+                    self.recoveryTask = nil
+                    self.recoveryGeneration = nil
+                    self.liveStableBeganAt = Date.now
                 }
             }
             .store(in: &bag)
@@ -168,6 +130,7 @@ extension PlayerModel {
 
     func start() {
         guard loadTask == nil else { return }
+        nativeHLSFallbackActive = false
         let resolved = request.source.path.flatMap(URL.init(string:))
         guard let url = resolved, isPlayablePlaybackURL(url) else {
             failure = L("This version has no address to play.")
@@ -225,6 +188,7 @@ extension PlayerModel {
         if isLive {
             // Live-only : fenêtre glissante + éviction moteur (pas de DVR / soft-reload app).
             options.dvrWindowSeconds = nil
+            options.liveRebufferResumeSeconds = LivePlaybackPolicy.rebufferResumeSeconds
             // Host sticky : l’app pose HDMI une fois, puis ne renégocie plus au zap (pas de logo HDR).
             options.displayCriteriaOwner = .host
         }
@@ -238,14 +202,20 @@ extension PlayerModel {
                 options.liveEdgeCushionSeconds = cushion
             }
         }
-        // Twitch Enhanced Broadcasting (Gotaga, etc.) sert du HLS fMP4 (`#EXT-X-MAP` + `.mp4`).
-        // L’ingest live d’AetherEngine ne gère que du MPEG-TS → `unsupportedSegmentFormat`.
-        // AVPlayer via `nativeRemoteHLS` lit les deux formes (TS classique et fMP4).
+        // L’ingest fMP4 est opt-in pendant sa validation ; le bypass natif reste le fallback.
         if request.item.isTwitchStream {
-            options.nativeRemoteHLS = true
+            options.nativeRemoteHLS = LiveHLSFallbackPolicy.shouldUseNativeRemoteHLS(
+                isLive: isLive,
+                fallbackAlreadyActive: nativeHLSFallbackActive,
+                ingestOptIn: Self.storedLocalFlag("twitch.engineLiveIngest")
+            )
         }
         if request.isYouTubePlayback, isLive {
-            options.nativeRemoteHLS = true
+            options.nativeRemoteHLS = LiveHLSFallbackPolicy.shouldUseNativeRemoteHLS(
+                isLive: isLive,
+                fallbackAlreadyActive: nativeHLSFallbackActive,
+                ingestOptIn: Self.storedLocalFlag("youtube.engineLiveIngest")
+            )
         }
         return options
     }
@@ -315,6 +285,12 @@ extension PlayerModel {
                 self.configureTwitchAdProtectionAfterLoad()
             } catch is CancellationError {
             } catch {
+                if self.fallbackToNativeHLS(
+                    url: url, options: loadOptions, reportStart: reportStart,
+                    generation: generation, error: error
+                ) {
+                    return
+                }
                 AppLog.warn("player", "load failed: \(error)")
                 self.reloadingQuality = false
                 self.startupWatch?.cancel()

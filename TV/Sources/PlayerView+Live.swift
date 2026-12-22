@@ -24,22 +24,20 @@ extension PlayerModel {
         // Invalide la génération courante avant `stop` : le `.ended` ne ferme pas l’écran.
         loadGeneration &+= 1
         committedGeneration = 0
-        // Masque la surface noire pendant le trou stop → 1ʳᵉ frame.
-        captureZapFreezeFrame()
+        started = false
+        livePlaybackEstablished = false
+        liveStableBeganAt = nil
         // Handoff : ferme la session/réseau, garde HDMI + host/vue liés pour le prochain `load`.
         // (`finalTeardown` reste false — défaut = `resetDisplayCriteria` — pour ne pas détruire la surface.)
         engine.stop(resetDisplayCriteria: false)
         IPTVStore.shared.endPlayback()
         IPTVStore.shared.logZap("closed", fields: "soft=1")
-        started = false
         failure = nil
         finished = false
         waiting = true
         didLogFirstFrame = false
         recoveryGeneration = nil
-        livePlaybackEstablished = false
         liveReconnectAttempt = 0
-        liveStableBeganAt = nil
         audioTracks = []
         subtitleTracks = []
         activeAudio = nil
@@ -47,8 +45,28 @@ extension PlayerModel {
         overlay.clear()
     }
 
-    /// Snapshot opaque de la dernière image affichée (best-effort ; no-op si la vue est vide).
-    func captureZapFreezeFrame() {
+    func captureZapFreezeFrame(generation: UInt64) async {
+        guard !stopped, generation == loadGeneration else { return }
+        zapFreezeCaptureID &+= 1
+        let captureID = zapFreezeCaptureID
+        isCapturingZapFreeze = true
+        defer {
+            if captureID == zapFreezeCaptureID {
+                isCapturingZapFreeze = false
+            }
+        }
+        captureViewHierarchyZapFreezeFrame()
+        let captured = await engine.captureDisplayedFrame()
+        guard captureID == zapFreezeCaptureID, let captured, generation == loadGeneration, !stopped else {
+            return
+        }
+        let image = UIImage(cgImage: captured.image)
+        guard image.size.width > 1, image.size.height > 1 else { return }
+        zapFreezeImage = image
+        applyZapFreezeToBoundView(image)
+    }
+
+    private func captureViewHierarchyZapFreezeFrame() {
         guard let view = boundVideoView, view.bounds.width > 1, view.bounds.height > 1 else { return }
         let format = UIGraphicsImageRendererFormat()
         format.scale = view.window?.screen.scale ?? 1
@@ -93,6 +111,7 @@ extension PlayerModel {
             isChannel: true, isTrailer: false, hasStremioAuth: false, animeUpscaling: animeUpscaling
         )
         iptvUserAgent = Self.storedIPTVUserAgent()
+        nativeHLSFallbackActive = false
         let options = makeLoadOptions()
         liveLoadOptions = options
         switchingLiveChannel = false
@@ -119,6 +138,75 @@ extension PlayerModel {
         return LiveStabilityProfile(rawValue: raw) ?? .balanced
     }
 
+    static func storedLocalFlag(_ key: String) -> Bool {
+        let custom = Preferences.dictionary(.englobedPrefsCustom) as? [String: String]
+        return custom?[key] == "1"
+    }
+
+    var liveIngestOptIn: Bool {
+        if request.item.isTwitchStream {
+            return Self.storedLocalFlag("twitch.engineLiveIngest")
+        }
+        if request.isYouTubePlayback {
+            return Self.storedLocalFlag("youtube.engineLiveIngest")
+        }
+        return false
+    }
+
+    func fallbackToNativeHLS(
+        url: URL,
+        options: LoadOptions,
+        reportStart: Bool,
+        generation: UInt64,
+        error: Error
+    ) -> Bool {
+        guard generation == loadGeneration, !stopped, !Task.isCancelled else { return false }
+        guard LiveHLSFallbackPolicy.shouldFallback(
+            isLive: isLive,
+            ingestOptIn: liveIngestOptIn,
+            fallbackAlreadyActive: nativeHLSFallbackActive,
+            nativeRemoteHLS: options.nativeRemoteHLS,
+            compatibilityFailure: Self.isNativeHLSCompatibilityFailure(error)
+        ) else {
+            return false
+        }
+        nativeHLSFallbackActive = true
+        var fallback = options
+        fallback.nativeRemoteHLS = true
+        liveLoadOptions = fallback
+        AppLog.warn(
+            "player",
+            "live ingest fallback to native HLS error=\(AppLog.redact(String(describing: error)))"
+        )
+        beginLoad(url: url, options: fallback, reportStart: reportStart)
+        return true
+    }
+
+    private static func isNativeHLSCompatibilityFailure(_ error: Error) -> Bool {
+        if let ingestError = error as? HLSIngestError {
+            switch ingestError {
+            case .unsupportedSegmentFormat, .ingestStalled, .demuxedAudioNotSupported:
+                return true
+            default:
+                return false
+            }
+        }
+        let fallbackCodes = [
+            HLSIngestError.unsupportedSegmentFormat.errorCode,
+            HLSIngestError.ingestStalled.errorCode,
+            HLSIngestError.demuxedAudioNotSupported.errorCode,
+        ]
+        var current: NSError? = error as NSError
+        for _ in 0..<6 {
+            guard let nsError = current else { return false }
+            if nsError.domain == HLSIngestError.errorDomain,
+               fallbackCodes.contains(nsError.code) {
+                return true
+            }
+            current = nsError.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        return false
+    }
 
     func failOrRecoverLive(message: String, generation: UInt64) async {
         guard generation == loadGeneration, !stopped, !Task.isCancelled else { return }
@@ -171,16 +259,38 @@ extension PlayerModel {
         failure = IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
     }
 
-    /// Tampon bloqué > 12 s après un `.playing` → même chemin qu’une coupure.
     func armStallWatchdog() {
         stallWatch?.cancel()
-        guard request.item.isChannel, isLive, livePlaybackEstablished, failure == nil else { return }
+        stallWatch = nil
+        let phase = livePlaybackPhase(engine.playbackPhase)
+        guard recoveryTask == nil,
+              LivePlaybackPolicy.shouldArmStallWatchdog(
+                  phase: phase,
+                  isChannel: request.item.isChannel,
+                  isLive: isLive,
+                  hasEstablishedPlayback: livePlaybackEstablished,
+                  hasFailure: failure != nil
+              )
+        else {
+            return
+        }
         let generation = loadGeneration
         stallWatch = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(12))
+            try? await Task.sleep(for: .seconds(LivePlaybackPolicy.stallWatchdogSeconds))
             guard let self, !Task.isCancelled else { return }
+            let currentPhase = self.livePlaybackPhase(self.engine.playbackPhase)
             guard generation == self.loadGeneration, self.waiting, self.failure == nil,
-                  self.livePlaybackEstablished, !self.stopped else { return }
+                  self.livePlaybackEstablished, !self.stopped, self.recoveryTask == nil,
+                  LivePlaybackPolicy.shouldArmStallWatchdog(
+                      phase: currentPhase,
+                      isChannel: self.request.item.isChannel,
+                      isLive: self.isLive,
+                      hasEstablishedPlayback: self.livePlaybackEstablished,
+                      hasFailure: self.failure != nil
+                  )
+            else {
+                return
+            }
             self.recoveryTask?.cancel()
             self.recoveryTask = Task { @MainActor in
                 await self.failOrRecoverLive(message: "stall watchdog", generation: generation)
@@ -191,7 +301,7 @@ extension PlayerModel {
     /// Reprise mid-stream : freeze + phase reconnecting, **sans** `endPlayback` tant que `.retry`.
     func reconnectLiveAfterCutoff(issue: String, generation: UInt64) async {
         finished = false
-        captureZapFreezeFrame()
+        await captureZapFreezeFrame(generation: generation)
 
         let ban = IPTVStore.shared.isStreamBanSignal(issue)
         let preference = IPTVStore.shared.liveReconnectPreference

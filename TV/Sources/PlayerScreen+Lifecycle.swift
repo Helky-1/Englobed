@@ -333,6 +333,9 @@ extension PlayerScreen {
         let reuse = prefetched?.item.id == next.id ? prefetched : nil
         // Zap doux : même PlayerModel / VideoSurface / bag ; HDMI non remis à nil.
         if let live = model, live.canSwitchLiveChannel {
+            // Masque la surface noire pendant le trou stop → 1ʳᵉ frame.
+            await live.captureZapFreezeFrame(generation: live.loadGeneration)
+            guard zapTurn.isCurrent(token) else { return }
             live.prepareLiveChannelSwitch()
             guard zapTurn.isCurrent(token) else { return }
             guard let request = await IPTVStore.shared.makePlayRequest(for: next, prefetched: reuse) else {

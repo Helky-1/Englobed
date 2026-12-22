@@ -246,13 +246,17 @@ final class PlayerModel {
     /// Premier événement de `engine.$state` : valeur rejouée à l’abonnement (flux précédent).
     @ObservationIgnored
     var ignoreInitialState = true
+    @ObservationIgnored
+    var ignoreInitialPlaybackPhase = true
+    @ObservationIgnored
+    var lastPlaybackPhase: PlaybackPhase?
     /// Dernière génération déjà prise en charge par `failOrRecoverLive` (évite sink + catch).
     @ObservationIgnored
     var recoveryGeneration: UInt64?
     /// Reprise max-connections / repli HLS / reconnexion live lancée hors de `loadTask`.
     @ObservationIgnored
     var recoveryTask: Task<Void, Never>?
-    /// Watchdog tampon bloqué (> 12 s après un `.playing`).
+    /// Watchdog tampon bloqué, armé selon `LivePlaybackPolicy`.
     @ObservationIgnored
     var stallWatch: Task<Void, Never>?
     @ObservationIgnored
@@ -303,6 +307,10 @@ final class PlayerModel {
     /// Vue vidéo liée par `VideoSurface` (snapshot freeze).
     @ObservationIgnored
     weak var boundVideoView: UIView?
+    @ObservationIgnored
+    var isCapturingZapFreeze = false
+    @ObservationIgnored
+    var zapFreezeCaptureID: UInt64 = 0
     /// The audio stream picked before the load, where the server describes the streams.
     @ObservationIgnored
     var audioStreamIndex: Int32?
@@ -326,6 +334,8 @@ final class PlayerModel {
     /// Options du dernier load live, réutilisées pour un changement de qualité.
     @ObservationIgnored
     var liveLoadOptions: LoadOptions?
+    @ObservationIgnored
+    var nativeHLSFallbackActive = false
     /// Ignore un `.ended` transitoire pendant un reload de qualité Twitch.
     @ObservationIgnored
     var reloadingQuality = false
