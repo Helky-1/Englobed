@@ -5,7 +5,7 @@ import YouTubeKit
 /// Lightweight YouTube entry point shared by the signed-in shell and guest mode.
 /// Playback is owned by the parent so there is only one PlayFlow/player presenter.
 struct YouTubeLinkView: View {
-    let onOpen: (YouTubeVideoID) -> Void
+    let onOpen: (YouTubeVideoID, YouTubeOEmbedMetadata?) -> Void
 
     @State private var input = ""
     @State private var errorMessage: String?
@@ -249,30 +249,30 @@ struct YouTubeLinkView: View {
         }
     }
 
-    private func open(_ id: YouTubeVideoID) {
+    private func open(_ id: YouTubeVideoID, metadata: YouTubeOEmbedMetadata? = nil) {
         errorMessage = nil
         inputFocused = false
         searchFocused = false
-        onOpen(id)
+        onOpen(id, metadata)
     }
 
-    private func restart(_ id: YouTubeVideoID) {
+    private func restart(_ id: YouTubeVideoID, metadata: YouTubeOEmbedMetadata? = nil) {
         YouTubeProgressStore.clear(id)
-        open(id)
+        open(id, metadata: metadata)
     }
 }
 
 private struct YouTubeRecentRow: View {
     let videoID: YouTubeVideoID
     let metadata: YouTubeOEmbedMetadata?
-    let onOpen: (YouTubeVideoID) -> Void
-    let onRestart: (YouTubeVideoID) -> Void
+    let onOpen: (YouTubeVideoID, YouTubeOEmbedMetadata?) -> Void
+    let onRestart: (YouTubeVideoID, YouTubeOEmbedMetadata?) -> Void
 
     private static let thumbnailSize = CGSize(width: Theme.px(96), height: Theme.px(54))
 
     var body: some View {
         HStack(spacing: Theme.px(8)) {
-            Button { onOpen(videoID) } label: {
+            Button { onOpen(videoID, metadata) } label: {
                 HStack(spacing: Theme.px(12)) {
                     if let thumbnailURL {
                         RemoteImage(url: thumbnailURL, targetSize: Self.thumbnailSize)
@@ -305,7 +305,7 @@ private struct YouTubeRecentRow: View {
             .frame(maxWidth: .infinity)
             .accessibilityLabel(Text(L("Open YouTube video %@", metadata?.title ?? videoID.rawValue)))
 
-            Button { onRestart(videoID) } label: {
+            Button { onRestart(videoID, metadata) } label: {
                 Image(systemName: "arrow.counterclockwise")
                     .accessibilityHidden(true)
             }

@@ -348,13 +348,18 @@ struct MainView: View {
         }
     }
 
-    private func openYouTube(_ id: YouTubeVideoID) {
+    private func openYouTube(_ id: YouTubeVideoID, metadata: YouTubeOEmbedMetadata? = nil) {
         let now = Date().timeIntervalSince1970
         let gate = InteractionGate.accepting(lastAcceptedAt: lastPlayOpenAt, now: now)
         guard gate.accepted else { return }
         lastPlayOpenAt = gate.nextStamp
         var version = VersionChoice(
-            item: YouTubeItemBridge.item(for: id),
+            item: YouTubeItemBridge.item(
+                for: id,
+                name: metadata?.title,
+                overview: metadata?.authorName,
+                thumbnailURL: metadata?.thumbnailURL
+            ),
             startMs: nil,
             mode: .straight
         )
