@@ -364,6 +364,7 @@ struct PlayRequest: Identifiable {
     /// Mode VOD-delay : rester ~N secondes derrière le live edge (anti-pub).
     var twitchVodDelaySeconds: Double? = nil
     var rememberYouTubeRecent = false
+    var youtubeCaptionTracks: [YouTubeCaptionTrack] = []
 
     var resolvedYouTubeVideoID: YouTubeVideoID? { youtubeVideoID ?? item.youtubeVideoID }
     var isYouTubePlayback: Bool { resolvedYouTubeVideoID != nil }

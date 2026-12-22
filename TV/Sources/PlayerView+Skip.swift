@@ -256,7 +256,7 @@ extension PlayerModel {
     }
 
     func serverSubtitles() -> [ExternalSubtitleTrack] {
-        serverStreams().compactMap { stream in
+        let subtitles = serverStreams().compactMap { stream in
             guard let address = stream.deliveryUrl, let url = URL(string: address), url.scheme != nil else { return nil }
             return ExternalSubtitleTrack(
                 url: url,
@@ -264,6 +264,19 @@ extension PlayerModel {
                 language: stream.language,
                 isForced: stream.isForced ?? false,
                 httpHeaders: [:]
+            )
+        }
+        guard request.isYouTubePlayback, !request.isMusicPlayback, !request.isTrailer else {
+            return subtitles
+        }
+        return subtitles + request.youtubeCaptionTracks.compactMap { track in
+            guard let url = track.webVTTURL else { return nil }
+            return ExternalSubtitleTrack(
+                url: url,
+                name: track.name,
+                language: track.languageCode,
+                httpHeaders: request.source.requiredHttpHeaders,
+                formatHint: "vtt"
             )
         }
     }

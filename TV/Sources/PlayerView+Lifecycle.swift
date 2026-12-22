@@ -497,6 +497,7 @@ extension PlayerModel {
             source.path = stream.url.absoluteString
             source.requiredHttpHeaders = stream.httpHeaders.isEmpty ? nil : stream.httpHeaders
             request.source = source
+            request.youtubeCaptionTracks = stream.captionTracks
             if request.rememberYouTubeRecent {
                 request.startMs = YouTubeProgressStore.resumeMs(for: videoID)
             }

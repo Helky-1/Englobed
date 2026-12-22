@@ -71,3 +71,36 @@ import Testing
     #expect(YouTubeCaptionParser.tracks(from: [:]).isEmpty)
     #expect(YouTubeCaptionParser.tracks(from: ["captions": [:]]).isEmpty)
 }
+
+@Test func captionWebVTTURLAppendsFormatAndPreservesQuery() {
+    let track = YouTubeCaptionTrack(
+        id: "en",
+        languageCode: "en",
+        name: "English",
+        url: URL(string: "https://www.youtube.com/api/timedtext?v=abc&lang=en")!
+    )
+
+    #expect(track.webVTTURL?.absoluteString == "https://www.youtube.com/api/timedtext?v=abc&lang=en&fmt=vtt")
+}
+
+@Test func captionWebVTTURLReplacesExistingFormat() {
+    let track = YouTubeCaptionTrack(
+        id: "fr",
+        languageCode: "fr",
+        name: "French",
+        url: URL(string: "https://www.youtube.com/api/timedtext?v=abc&fmt=srv3&lang=fr")!
+    )
+
+    #expect(track.webVTTURL?.absoluteString == "https://www.youtube.com/api/timedtext?v=abc&lang=fr&fmt=vtt")
+}
+
+@Test func captionWebVTTURLPreservesPercentEncodedParameters() {
+    let track = YouTubeCaptionTrack(
+        id: "fr",
+        languageCode: "fr",
+        name: "French",
+        url: URL(string: "https://www.youtube.com/api/timedtext?v=abc&signature=a%2Bb%2F%3D&fmt=srv3&name=French%20%28auto%29")!
+    )
+
+    #expect(track.webVTTURL?.absoluteString == "https://www.youtube.com/api/timedtext?v=abc&signature=a%2Bb%2F%3D&name=French%20%28auto%29&fmt=vtt")
+}

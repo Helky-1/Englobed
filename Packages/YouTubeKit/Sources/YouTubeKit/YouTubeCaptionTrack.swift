@@ -11,6 +11,21 @@ public struct YouTubeCaptionTrack: Equatable, Sendable {
         kind == "asr"
     }
 
+    public var webVTTURL: URL? {
+        guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            return nil
+        }
+        let query = components.percentEncodedQuery ?? ""
+        let items = query.isEmpty
+            ? []
+            : query.split(separator: "&", omittingEmptySubsequences: false).map(String.init)
+        let retained = items.filter { item in
+            item.split(separator: "=", maxSplits: 1).first != "fmt"
+        }
+        components.percentEncodedQuery = (retained + ["fmt=vtt"]).joined(separator: "&")
+        return components.url
+    }
+
     public init(
         id: String,
         languageCode: String,
