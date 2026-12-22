@@ -10,6 +10,11 @@ struct MusicSongMenu: View {
     let onAlbum: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @State private var favoritesStore = MusicFavoritesStore.shared
+
+    private var isFavorite: Bool {
+        favoritesStore.isFavorite(song)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(16)) {
@@ -24,6 +29,18 @@ struct MusicSongMenu: View {
                         .lineLimit(1)
                 }
             }
+
+            Button {
+                favoritesStore.toggle(song)
+                dismiss()
+            } label: {
+                Label(
+                    isFavorite ? L("Remove from favorites") : L("Add to favorites"),
+                    systemImage: isFavorite ? "heart.fill" : "heart"
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(MenuRowStyle())
 
             Button {
                 onRadio()

@@ -1,7 +1,7 @@
 import Foundation
 
 /// A validated YouTube video identifier (11 ASCII letters, digits, `_` or `-`).
-public struct YouTubeVideoID: Hashable, Sendable, CustomStringConvertible {
+public struct YouTubeVideoID: Hashable, Sendable, CustomStringConvertible, Codable {
     public let rawValue: String
 
     private static let allowedBytes = Set(
@@ -15,6 +15,23 @@ public struct YouTubeVideoID: Hashable, Sendable, CustomStringConvertible {
             return nil
         }
         self.rawValue = candidate
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let rawValue = try container.decode(String.self)
+        guard let videoID = YouTubeVideoID(rawValue) else {
+            throw DecodingError.dataCorruptedError(
+                in: container,
+                debugDescription: "Invalid YouTube video ID"
+            )
+        }
+        self = videoID
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
     }
 
     public var description: String { rawValue }

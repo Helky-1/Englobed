@@ -18,7 +18,7 @@ final class MusicStore {
 
     /// Section affichée par la page Music.
     enum Section: String, CaseIterable {
-        case home, explore, search
+        case home, explore, search, favorites
     }
 
     private(set) var section: Section = .home
