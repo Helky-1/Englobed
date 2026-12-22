@@ -248,7 +248,7 @@ extension PlayerModel {
     }
 
     func serverSubtitles() -> [ExternalSubtitleTrack] {
-        let subtitles = serverStreams().compactMap { stream in
+        let subtitles = serverStreams().compactMap { stream -> ExternalSubtitleTrack? in
             guard let address = stream.deliveryUrl, let url = URL(string: address), url.scheme != nil else { return nil }
             return ExternalSubtitleTrack(
                 url: url,

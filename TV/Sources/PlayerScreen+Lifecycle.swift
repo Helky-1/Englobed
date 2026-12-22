@@ -4,6 +4,7 @@ import IPTVKit
 import StremioKit
 import SwiftUI
 import TwitchKit
+import YouTubeKit
 // MARK: - Lifecycle / zap
 
 extension PlayerScreen {
