@@ -264,6 +264,48 @@ final class Preferences {
     var autoplayNext: Bool { configuration["EnableNextEpisodeAutoPlay"] as? Bool ?? false }
     var autoplayYouTubeNext: Bool { configuration["EnableYouTubeAutoPlay"] as? Bool ?? autoplayNext }
 
+    // MARK: YouTube
+
+    /// Nombre maximum de vidéos récentes conservées (défaut 8).
+    var youtubeMaxRecents: Int = Preferences.integer(.youtubeMaxRecents) > 0
+        ? Preferences.integer(.youtubeMaxRecents) : 8 {
+        didSet { Preferences.set(youtubeMaxRecents, for: .youtubeMaxRecents) }
+    }
+
+    /// Qualité vidéo préférée (itag). nil = auto.
+    var youtubePreferredQuality: Int? {
+        get { Preferences.object(.youtubePreferredQuality) as? Int }
+        set { Preferences.set(newValue, for: .youtubePreferredQuality) }
+    }
+
+    /// Sous-titres automatiques sur les lives YouTube.
+    var youtubeLiveCaptions: Bool = Preferences.object(.youtubeLiveCaptions) as? Bool ?? true {
+        didSet { Preferences.set(youtubeLiveCaptions, for: .youtubeLiveCaptions) }
+    }
+
+    // MARK: YouTube Music
+
+    /// Lecture automatique du titre suivant dans la file.
+    var youtubeMusicAutoplayNext: Bool = Preferences.object(.youtubeMusicAutoplayNext) as? Bool ?? false {
+        didSet { Preferences.set(youtubeMusicAutoplayNext, for: .youtubeMusicAutoplayNext) }
+    }
+
+    /// Afficher les paroles synchronisées LrcLib.
+    var youtubeMusicLyrics: Bool = Preferences.object(.youtubeMusicLyrics) as? Bool ?? true {
+        didSet { Preferences.set(youtubeMusicLyrics, for: .youtubeMusicLyrics) }
+    }
+
+    /// Continuer la lecture audio en arrière-plan.
+    var youtubeMusicBackgroundAudio: Bool = Preferences.object(.youtubeMusicBackgroundAudio) as? Bool ?? true {
+        didSet { Preferences.set(youtubeMusicBackgroundAudio, for: .youtubeMusicBackgroundAudio) }
+    }
+
+    /// Taille max de l'historique de file (défaut 50).
+    var youtubeMusicMaxHistory: Int = Preferences.integer(.youtubeMusicMaxHistory) > 0
+        ? Preferences.integer(.youtubeMusicMaxHistory) : 50 {
+        didSet { Preferences.set(youtubeMusicMaxHistory, for: .youtubeMusicMaxHistory) }
+    }
+
     /// Play starts the first version rather than listing them (the web app's `autoPlayFirst`).
     var autoPlayFirst: Bool { flag("autoPlayFirst", false) }
 

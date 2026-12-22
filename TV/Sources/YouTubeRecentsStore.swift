@@ -17,4 +17,9 @@ enum YouTubeRecentsStore {
         UserDefaults.standard.set(ids.map(\.rawValue), forKey: recentsKey)
         NotificationCenter.default.post(name: didChange, object: videoID.rawValue)
     }
+
+    static func clearAll() {
+        UserDefaults.standard.removeObject(forKey: recentsKey)
+        NotificationCenter.default.post(name: didChange, object: nil)
+    }
 }

@@ -39,12 +39,6 @@ extension SettingsView {
                    options: [(L("Never"), "0")] + [2, 3, 4, 5, 8].map { (L("After %ld episodes", $0), String($0)) })
             note(L("Par défaut, la fin d’un épisode ferme le lecteur et rouvre la fiche de la série. L’auto-play et l’offre « suivant » restent optionnels."))
         }
-        section(L("YouTube"), note: L("Kept on this Apple TV.")) {
-            row([L("Up next"), L("Automatic")].joined(separator: " — "),
-                value: prefs.autoplayYouTubeNext ? L("On") : L("Off")) {
-                prefs.configure(["EnableYouTubeAutoPlay": !prefs.autoplayYouTubeNext])
-            }
-        }
         section(L("Player controls"), note: L("Kept on this Apple TV.")) {
             row(L("Skip step"), value: L("%ld seconds", prefs.seekStep)) {
                 chooser = Chooser(title: L("Skip step"), options: [5, 10, 15, 30].map { (L("%ld seconds", $0), String($0)) },

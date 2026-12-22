@@ -26,6 +26,14 @@ enum PrefKey: String, Sendable {
     case preventAccidentalExit = "app.preventAccidentalExit"
     case animeUpscaling = "video.animeUpscaling"
     case startPage = "app.startPage"
+    case youtubeAutoplayNext = "youtube.autoplayNext"
+    case youtubeMaxRecents = "youtube.maxRecents"
+    case youtubePreferredQuality = "youtube.preferredQuality"
+    case youtubeLiveCaptions = "youtube.liveCaptions"
+    case youtubeMusicAutoplayNext = "youtubeMusic.autoplayNext"
+    case youtubeMusicLyrics = "youtubeMusic.lyrics"
+    case youtubeMusicBackgroundAudio = "youtubeMusic.backgroundAudio"
+    case youtubeMusicMaxHistory = "youtubeMusic.maxHistory"
 
     // MARK: Live / shell
 
