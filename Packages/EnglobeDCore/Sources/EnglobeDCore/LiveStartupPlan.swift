@@ -23,21 +23,34 @@ public struct LiveStartupPlan: Equatable, Sendable {
         self.loadExtras = loadExtras
     }
 
-    /// Plan de démarrage. Chaîne IPTV ou vidéo YouTube → tout désactivé ; sinon comportement historique.
+    /// Plan de démarrage. Chaîne IPTV → tout désactivé. YouTube (link player ou
+    /// YouTube Music) → seuls les extras : le « up next » (recommandations YouTube
+    /// pour le link player, file musicale pour Music) — pas d'IntroDB, sous-titres
+    /// addons ni bibliothèque Stremio. Sinon comportement historique.
     public static func make(
         isChannel: Bool,
         isTrailer: Bool,
         hasStremioAuth: Bool,
         animeUpscaling: Bool,
-        isYouTubeVideo: Bool = false
+        isYouTubeVideo: Bool = false,
+        isMusicPlayback: Bool = false
     ) -> LiveStartupPlan {
-        if isChannel || isYouTubeVideo {
+        if isChannel {
             return LiveStartupPlan(
                 loadShowPicks: false,
                 loadEpisodeIDs: false,
                 loadStremioSubtitles: false,
                 checkAnime: false,
                 loadExtras: false
+            )
+        }
+        if isYouTubeVideo || isMusicPlayback {
+            return LiveStartupPlan(
+                loadShowPicks: false,
+                loadEpisodeIDs: false,
+                loadStremioSubtitles: false,
+                checkAnime: false,
+                loadExtras: !isTrailer
             )
         }
         return LiveStartupPlan(

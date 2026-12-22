@@ -344,6 +344,9 @@ struct PlayRequest: Identifiable {
     var isTrailer = false
     /// YouTube reste identifiable même quand un trailer garde l’item Stremio pour ses métadonnées.
     var youtubeVideoID: YouTubeVideoID? = nil
+    /// Lecture YouTube Music : la file d’attente musicale alimente le « up next »
+    /// (LiveStartupPlan garde loadExtras, sans IntroDB ni bibliothèque Stremio).
+    var isMusicPlayback = false
     /// File d’attente optionnelle (épisodes suivants).
     var queue: [Item] = []
     /// Audio languages in place of the account's, as a trailer's own language stands in for Original.

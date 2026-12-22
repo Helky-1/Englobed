@@ -28,7 +28,8 @@ extension PlayerScreen {
             isTrailer: request.isTrailer,
             hasStremioAuth: session.authKey != nil,
             animeUpscaling: prefs.animeUpscaling,
-            isYouTubeVideo: request.isYouTubePlayback
+            isYouTubeVideo: request.isYouTubePlayback,
+            isMusicPlayback: request.isMusicPlayback
         )
         if plan.loadShowPicks {
             await ShowPicks.shared.load()
@@ -116,7 +117,28 @@ extension PlayerScreen {
     /// group, else the only or first one where allowed. Without one, its versions are listed.
     func playOn(_ next: Item) async {
         guard finding == nil, let current = model else { return }
+        // File YouTube Music : le titre suivant se résout par le même résolveur YouTube.
+        if next.isYouTubeVideo {
+            await playOnYouTube(next, from: current)
+            return
+        }
         await playOnStremio(next, from: current)
+    }
+
+    /// Titre suivant d'une file YouTube / YouTube Music : résolution InnerTube puis
+    /// démarrage dans ce player, comme `playOnStremio` le fait pour les streams addon.
+    func playOnYouTube(_ next: Item, from current: PlayerModel) async {
+        finding = next
+        defer { finding = nil }
+        let rest = Array(current.request.queue.drop { $0.id != next.id }.dropFirst())
+        let request = await YouTubeItemBridge.makePlayRequest(for: next, startMs: nil, queue: rest)
+        guard !Task.isCancelled else { return }
+        guard let request else {
+            finish()
+            return
+        }
+        current.stop()
+        await start(request)
     }
 
     /// Même logique bingeGroup / fallback, avec les streams des addons Stremio.

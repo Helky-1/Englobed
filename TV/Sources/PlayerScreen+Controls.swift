@@ -220,6 +220,12 @@ extension PlayerChrome {
                         .focused($focus, equals: .chapters)
                         .accessibilityLabel(Text(L("Chapters")))
                 }
+                if !model.lyrics.isEmpty {
+                    Button { open(.lyrics) } label: { Image(systemName: "text.quote") }
+                        .buttonStyle(ControlIconStyle(caption: L("Lyrics")))
+                        .focused($focus, equals: .lyrics)
+                        .accessibilityLabel(Text(L("Lyrics")))
+                }
                 Button { stats.toggle() } label: { Image(systemName: stats ? "chart.bar.fill" : "chart.bar") }
                     .buttonStyle(ControlIconStyle(caption: L("Stats")))
                     .focused($focus, equals: .stats)

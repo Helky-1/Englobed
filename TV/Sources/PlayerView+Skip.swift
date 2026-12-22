@@ -6,6 +6,7 @@ import StremioKit
 import SwiftUI
 import TwitchKit
 import UIKit
+import YouTubeMusicKit
 // MARK: - Skip / chapters / extras
 
 extension PlayerModel {
@@ -27,8 +28,13 @@ extension PlayerModel {
 
     /// The segments and the next episode, alongside the load.
     func loadExtras() async {
-        guard !isLive, !request.isTrailer, !request.isYouTubePlayback else { return }
-        if rules.introDB {
+        guard !isLive, !request.isTrailer else { return }
+        // Paroles du titre musical (LrcLib) — en parallèle, sans retarder le
+        // « up next » ; le bouton du chrome apparaît quand elles arrivent.
+        if request.isMusicPlayback {
+            Task { await loadLyrics() }
+        }
+        if rules.introDB, !request.isYouTubePlayback {
             let duration = self.duration > 0 ? self.duration : nil
             serverSegments = await IntroDB.segments(for: request.item, duration: duration)
             guard !Task.isCancelled else { return }
@@ -40,6 +46,16 @@ extension PlayerModel {
             mergeChapters()
             return
         }
+        if request.isYouTubePlayback {
+            // Up next YouTube : recommandations de la vidéo courante (link player).
+            // La file musicale est passée par request.queue ci-dessus.
+            if !request.isMusicPlayback {
+                nextEpisode = await YouTubeUpNext.fetch(for: request)
+            }
+            guard !Task.isCancelled else { return }
+            mergeChapters()
+            return
+        }
         if let resolveNextEpisode {
             nextEpisode = await resolveNextEpisode()
         }
@@ -47,9 +63,35 @@ extension PlayerModel {
         mergeChapters()
     }
 
+    /// Paroles du titre musical via LrcLib (métadonnées de l'item : titre,
+    /// artistes, album, durée). Sans paroles, le bouton du chrome reste masqué.
+    func loadLyrics() async {
+        let item = request.item
+        let track = (item.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !track.isEmpty else { return }
+        let artist = (item.seriesName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let album = item.overview
+        let duration = item.runTimeTicks.map { Int($0 / 10_000_000) }
+        do {
+            let found = try await Self.lyricsClient.lyrics(
+                track: track,
+                artist: artist,
+                album: album,
+                durationSeconds: duration
+            )
+            guard !Task.isCancelled else { return }
+            lyrics = found?.lines ?? []
+        } catch is CancellationError {
+            return
+        } catch {
+            AppLog.warn("music", "lyrics failed: \(error.localizedDescription)")
+        }
+    }
+
     /// Prefetch IntroDB de l’épisode suivant une fois la lecture au-delà de 70 %.
     func maybePrefetchNextIntro() {
-        guard !didPrefetchNextIntro, !isLive, startupPlan.loadExtras, rules.introDB, duration > 0 else { return }
+        guard !didPrefetchNextIntro, !isLive, startupPlan.loadExtras, rules.introDB, duration > 0,
+              !request.isYouTubePlayback else { return }
         guard position / duration >= 0.7 else { return }
         didPrefetchNextIntro = true
         IntroDB.prefetchNext(nextEpisode)

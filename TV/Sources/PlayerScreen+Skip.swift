@@ -177,7 +177,8 @@ extension PlayerChrome {
                     .clipShape(.rect(cornerRadius: Theme.px(8)))
             }
             VStack(alignment: .leading, spacing: Theme.px(6)) {
-                Text(model.request.queue.isEmpty ? L("Next episode") : L("Up next")).font(Theme.font(Theme.xs, .medium)).foregroundStyle(Theme.gray400)
+                // YouTube (link player ou Music) : recommandation / file, pas un « épisode ».
+                Text(model.request.queue.isEmpty && !model.request.isYouTubePlayback ? L("Next episode") : L("Up next")).font(Theme.font(Theme.xs, .medium)).foregroundStyle(Theme.gray400)
                 Text(next.displayTitle).font(Theme.font(Theme.base, .semibold)).lineLimit(1)
                 Button { playOn(auto: false) } label: {
                     Label(counting ? L("Playing in %@s", "\(max(1, Int(countdownLeft.rounded(.up))))") : L("Play next"),

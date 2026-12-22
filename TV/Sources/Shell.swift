@@ -17,16 +17,16 @@ import YouTubeKit
 // Les écrans (Settings pairing, panels player, etc.) posent leur propre `onExitCommand`
 // pour le cas (1). `MainView.exitAction` couvre (5)–(6) quand la pile est vide.
 
-/// The places the rail leads to (EnglobeD : Home, Discover, Twitch, YouTube, Search, Live TV, Settings).
+/// The places the rail leads to (EnglobeD : Home, Discover, Twitch, YouTube, Music, Search, Live TV, Settings).
 enum Place: String, CaseIterable, Identifiable {
-    case account, home, discover, twitch, youtube, live, search, settings
+    case account, home, discover, twitch, youtube, music, live, search, settings
 
     var id: String { rawValue }
 
-    static let main: [Place] = [.home, .discover, .twitch, .youtube, .search, .live]
+    static let main: [Place] = [.home, .discover, .twitch, .youtube, .music, .search, .live]
 
     /// Pages de démarrage proposées dans les réglages.
-    static let startPages: [Place] = [.home, .discover, .twitch, .youtube, .search, .live]
+    static let startPages: [Place] = [.home, .discover, .twitch, .youtube, .music, .search, .live]
 
     var name: String {
         switch self {
@@ -35,6 +35,7 @@ enum Place: String, CaseIterable, Identifiable {
         case .discover: return L("Discover")
         case .twitch: return L("Twitch")
         case .youtube: return L("YouTube")
+        case .music: return L("Music")
         case .live: return L("Live TV")
         case .search: return L("Search")
         case .settings: return L("Settings")
@@ -48,6 +49,7 @@ enum Place: String, CaseIterable, Identifiable {
         case .discover: return "square.grid.2x2"
         case .twitch: return "dot.radiowaves.left.and.right"
         case .youtube: return "play.rectangle"
+        case .music: return "music.note"
         case .live: return "play.tv"
         case .search: return "magnifyingglass"
         case .settings: return "gearshape"
@@ -201,6 +203,13 @@ struct MainView: View {
                     }
                 }
             })
+            .environment(\.playMusic, { item, queue in
+                let now = Date().timeIntervalSince1970
+                let gate = InteractionGate.accepting(lastAcceptedAt: lastPlayOpenAt, now: now)
+                guard gate.accepted else { return }
+                lastPlayOpenAt = gate.nextStamp
+                choice = VersionChoice(item: item, startMs: nil, mode: .straight, queue: queue)
+            })
             .padding(.leading, Theme.railInset)
             .padding(.top, Theme.topBarInset)
             .mask { pageEdge }
@@ -331,6 +340,7 @@ struct MainView: View {
         case .discover: DiscoverView()
         case .twitch: TwitchLiveView()
         case .youtube: YouTubeLinkView(onOpen: openYouTube)
+        case .music: MusicView()
         case .live: LiveTVView()
         case .search: SearchView()
         case .account: SettingsView(start: .account)

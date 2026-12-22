@@ -30,9 +30,15 @@ struct PlayerPanelView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.px(20)) {
-                switch panel {
+        Group {
+            // Paroles : panneau dédié (son propre ScrollView + auto-scroll),
+            // qui court-circuite la liste ci-dessous.
+            if panel == .lyrics {
+                LyricsPanelView(model: model)
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Theme.px(20)) {
+                        switch panel {
                 case .tracks:
                     group(L("Subtitles")) {
                         row(L("Off"), on: model.activeSubtitle == nil) { model.selectSubtitle(nil) }
@@ -101,11 +107,16 @@ struct PlayerPanelView: View {
                             }
                         }
                     }
+                case .lyrics:
+                    // Court-circuité par le Group ci-dessus (panneau dédié).
+                    EmptyView()
                 }
             }
             .padding(Theme.px(20))
         }
-        .frame(width: Theme.px(400))
+        }
+        }
+        .frame(width: panel == .lyrics ? Theme.px(560) : Theme.px(400))
         .frame(maxHeight: .infinity)
         .background(Color(white: 11 / 255).opacity(0.95))
         .focusSection()

@@ -1,0 +1,59 @@
+import SwiftUI
+import YouTubeMusicKit
+
+/// Panneau « Paroles » du player : les lignes LrcLib du titre musical, avec la
+/// ligne courante surlignée et un défilement automatique qui suit la position.
+///
+/// La position est lue sur `PlayerClock` (observable, ~4 Hz) — seule cette vue
+/// se redessine à chaque tick, pas toute la chrome. Les paroles non synchronisées
+/// (texte simple) s'affichent sans surlignage.
+struct LyricsPanelView: View {
+    @Bindable var model: PlayerModel
+
+    /// ID de la ligne courante : la dernière dont le timestamp est dépassé.
+    /// `nil` avant la première ligne synchronisée ou si les paroles ne le sont pas.
+    private var currentLineID: String? {
+        let position = model.clock.position
+        var current: String?
+        for line in model.lyrics {
+            guard let start = line.startSeconds else { continue }
+            if start <= position {
+                current = line.id
+            } else {
+                break
+            }
+        }
+        return current
+    }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: Theme.px(18)) {
+                    ForEach(model.lyrics) { line in
+                        Text(line.text)
+                            .font(Theme.font(Theme.xl, line.id == currentLineID ? .semibold : .regular))
+                            .foregroundStyle(line.id == currentLineID ? Color.white : Theme.gray400)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .animation(Motion.ease(Motion.base), value: line.id == currentLineID)
+                            .id(line.id)
+                    }
+                }
+                .padding(Theme.px(28))
+                .padding(.vertical, Theme.px(120))
+            }
+            .onChange(of: currentLineID) { _, id in
+                guard let id else { return }
+                withAnimation(Motion.ease(Motion.base)) {
+                    proxy.scrollTo(id, anchor: .center)
+                }
+            }
+            .task {
+                // Position initiale : centrer la ligne courante à l'ouverture.
+                try? await Task.sleep(for: .milliseconds(200))
+                guard !Task.isCancelled, let id = currentLineID else { return }
+                proxy.scrollTo(id, anchor: .center)
+            }
+        }
+    }
+}

@@ -127,6 +127,8 @@ enum YouTubeItemBridge {
             )
             request.youtubeVideoID = videoID
             request.audioLanguages = stream.originalLanguage.map { [$0] }
+            // Un titre YouTube Music garde sa file d’attente pour le « up next » du player.
+            request.isMusicPlayback = item.isMusicTrack
             return request
         } catch is CancellationError {
             return nil

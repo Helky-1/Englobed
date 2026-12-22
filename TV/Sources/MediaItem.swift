@@ -43,6 +43,8 @@ enum MediaKind: String, Hashable {
     case twitchStream = "TwitchStream"
     case twitchGame = "TwitchGame"
     case youtubeVideo = "YouTubeVideo"
+    /// Titre YouTube Music — video ID YouTube, lecture via le même résolveur.
+    case musicTrack = "MusicTrack"
     case folder
     case other
 
@@ -59,6 +61,7 @@ enum MediaKind: String, Hashable {
         case "TwitchStream": self = .twitchStream
         case "TwitchGame": self = .twitchGame
         case "YouTubeVideo": self = .youtubeVideo
+        case "MusicTrack": self = .musicTrack
         case "CollectionFolder", "BoxSet", "Folder": self = .folder
         default: self = .other
         }
@@ -136,6 +139,8 @@ struct MediaItem: Decodable, Identifiable, Hashable {
     var isFolder: Bool { type == "CollectionFolder" || type == "BoxSet" || type == "Folder" }
     /// Chaîne IPTV (`TvChannel`) — lecture via IPTVStore, pas les addons Stremio.
     var isChannel: Bool { type == "TvChannel" }
+    /// Titre YouTube Music — id `youtube:video:` comme le link player, type dédié.
+    var isMusicTrack: Bool { type == MediaKind.musicTrack.rawValue }
     /// Live Stremio (`tv` / `channel`) — lecture via streams d’addons (ex. Nuvio Sports).
     var isStremioLive: Bool { type == "Tv" || type == "Channel" }
 
@@ -173,6 +178,7 @@ struct MediaItem: Decodable, Identifiable, Hashable {
 
     var playable: Bool {
         isSeries || isChannel || isStremioLive || type == MediaKind.youtubeVideo.rawValue
+            || type == MediaKind.musicTrack.rawValue
             || ((type == "Movie" || isEpisode) && locationType != "Virtual")
     }
 

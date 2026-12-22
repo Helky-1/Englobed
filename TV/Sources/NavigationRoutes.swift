@@ -1,10 +1,13 @@
 import EnglobeDCore
 import SwiftUI
+import YouTubeMusicKit
 
 /// Destination navigation : fiche titre ou grille catalogue Stremio.
 enum Route: Hashable {
     case item(Item)
     case catalog(StremioCatalogRef)
+    /// Collection YouTube Music (album, playlist, artiste, mix).
+    case musicCollection(MusicCollectionRef)
 }
 
 /// After an episode ends, the series page focuses the next episode card once.
@@ -27,6 +30,27 @@ struct StremioCatalogRef: Hashable, Identifiable {
     }
 }
 
+/// Référence d'une collection YouTube Music pour `Route.musicCollection`.
+struct MusicCollectionRef: Hashable, Identifiable {
+    var browseID: String
+    var title: String
+    var params: String?
+
+    var id: String { browseID }
+
+    init(browseID: String, title: String, params: String? = nil) {
+        self.browseID = browseID
+        self.title = title
+        self.params = params
+    }
+
+    init(from collection: MusicCollection) {
+        self.browseID = collection.browseID
+        self.title = collection.title
+        self.params = collection.params
+    }
+}
+
 extension View {
     func routes() -> some View {
         navigationDestination(for: Route.self) { route in
@@ -36,6 +60,9 @@ extension View {
                     .toolbar(.hidden, for: .navigationBar)
             case .catalog(let catalog):
                 CatalogBrowseView(catalog: catalog)
+                    .toolbar(.hidden, for: .navigationBar)
+            case .musicCollection(let ref):
+                MusicCollectionView(ref: ref)
                     .toolbar(.hidden, for: .navigationBar)
             }
         }

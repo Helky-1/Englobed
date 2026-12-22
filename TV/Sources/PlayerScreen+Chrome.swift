@@ -7,11 +7,11 @@ import TwitchKit
 // MARK: - Player chrome
 
 enum PlayerFocus: Hashable {
-    case surface, bar, play, previous, back, forward, tracks, audio, chapters, skip, next, keepWatching, stop, sync, episodes, stats, quality
+    case surface, bar, play, previous, back, forward, tracks, audio, chapters, skip, next, keepWatching, stop, sync, episodes, stats, quality, lyrics
 }
 
 enum PlayerPanel: Hashable {
-    case tracks, audio, chapters, sync, episodes, quality
+    case tracks, audio, chapters, sync, episodes, quality, lyrics
 }
 
 struct PlayerChrome: View {

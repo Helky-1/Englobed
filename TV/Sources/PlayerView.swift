@@ -7,6 +7,7 @@ import StremioKit
 import SwiftUI
 import TwitchKit
 import UIKit
+import YouTubeMusicKit
 
 /// One engine for the app's life, as AetherEngine is built to be reused across titles.
 @MainActor
@@ -121,6 +122,11 @@ final class PlayerModel {
     var subtitleTracks: [TrackInfo] = []
     var activeAudio: Int?
     var activeSubtitle: Int?
+    /// Paroles du titre musical (LrcLib), chargées par `loadLyrics()` — alimente
+    /// le panneau « Paroles » du chrome. Vide hors YouTube Music ou sans paroles.
+    var lyrics: [LyricLine] = []
+    /// Client LrcLib partagé (session HTTP réutilisée).
+    static let lyricsClient = LrcLibClient()
     var failure: String? {
         didSet { if failure != oldValue { refreshSkipCursor() } }
     }

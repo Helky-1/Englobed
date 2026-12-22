@@ -1,6 +1,6 @@
 # EnglobeD
 
-Client **Apple TV** (tvOS 18+) **natif SwiftUI** pour **Stremio + IPTV + Twitch + YouTube**. Lecteur [AetherEngine](https://github.com/superuser404notfound/AetherEngine) 7.78.0. **Plus de Jellyfin.**
+Client **Apple TV** (tvOS 18+) **natif SwiftUI** pour **Stremio + IPTV + Twitch + YouTube + YouTube Music**. Lecteur [AetherEngine](https://github.com/superuser404notfound/AetherEngine) 7.78.0. **Plus de Jellyfin.**
 
 Fork AGPL-3.0 de la partie `TV/` de [aiostreams-ios](https://github.com/wizaarddlabs/aiostreams-ios) — sans serveur AIOStreams / Jellyfin.
 
@@ -50,6 +50,7 @@ open EnglobeD.xcodeproj
 | **IPTV** | Multi-providers **Xtream / M3U**, live, guide EPG fenêtré, zapping borné, anti-ban, SWR catalogue, reconnexion / stabilité live |
 | **Twitch** | Device Flow (QR), Following / Recommended / Trending / Categories, lecture live, choix de qualité, chat IRC |
 | **YouTube** | MVP link player sans compte Google ou Stremio : URL / ID, deep links, récents locaux, streams Stremio `ytId` / `externalUrl`, bande-annonces ; plein écran AetherEngine |
+| **YouTube Music** | Mode invité : accueil, explorer (humeurs/genres, nouveautés, charts), recherche filtrée, pages album/playlist/artiste, file d'attente « up next » + radio auto, paroles LrcLib ; lecture via le même player ([docs](docs/youtube-music.md)) |
 | **Lecteur** | AetherEngine (HTTP), contrôles tvOS, skip IntroDB + chapitres, anime upscaling optionnel |
 | **Compte / réglages** | Prefs locales, Mode Allégé, aide Settings, TMDB (affichage FR via QR), ordre / off addons locaux, Top Shelf |
 
@@ -70,6 +71,8 @@ Packages/StremioKit → API Stremio (auth, addons, catalog, streams, library, TM
 Packages/IPTVKit    → Xtream / M3U, parsers, EPG XMLTV, anti-ban, catalogue indexé
 Packages/TwitchKit  → Helix, Device Flow, HLS, chat IRC
 Packages/YouTubeKit → parsing d’URLs / IDs et résolution InnerTube isolée, sans UI ni OAuth
+Packages/YouTubeMusicKit → navigateur YouTube Music invité (InnerTube WEB_REMIX : browse / search / next),
+                        paroles LrcLib ; réutilise YouTubeKit pour les flux, sans UI ni OAuth
 Packages/EnglobeDCore → logique pure testable : Shell/menu, ContentPhase (SWR), pairing HTTP,
                         IntroDB (api.introdb.app), deep links, live reconnect / stabilité,
                         PerformanceProfile (Mode Allégé), aide Settings, ZapPhase, EPGRowState
@@ -79,6 +82,7 @@ Packages/AetherEngineHeights   → même module + TrueHD / DTS:X height (HEIGHT_
 
 - **Modèle média découplé** : `MediaItem` / bridges Stremio·IPTV·Twitch·YouTube — plus de `JellyfinClient` ni de modèle serveur Jellyfin.
 - **YouTube** : entrées → `YouTubeKit` → `YouTubeItemBridge` → `PlayFlow` → `PlayerScreen` / AetherEngine. Le mode invité ne monte aucune page Stremio ; les détails et limites sont dans [`docs/youtube-link-player.md`](docs/youtube-link-player.md).
+- **YouTube Music** : onglet Music → `MusicStore` → `YouTubeMusicKit` → `MusicItemBridge` (id `youtube:video:`, type `MusicTrack`) → même `PlayFlow` / player. `PlayRequest.isMusicPlayback` n'active que le « up next » de la file (`LiveStartupPlan.loadExtras`) — pas d'IntroDB ni d'écriture bibliothèque. Détails : [`docs/youtube-music.md`](docs/youtube-music.md).
 - **Shell / SWR** : onglets visités restent montés ; `ContentPhase` (`EnglobeDCore`) orchestre offline / loading / error / contenu déjà affiché (Home, Discover, Live, Detail).
 - **Settings** : shell dans `Settings.swift` + pages `SettingsView+*.swift` (`SettingsPage`, chrome + panneau d’aide focus) ; prefs locales dans `Preferences.swift` (Mode Allégé, stabilité du direct IPTV).
 - **IPTV** : plusieurs providers fusionnés (ids **`providerId:local`**), index O(1) + fingerprint (skip apply si inchangé), catalogue **SWR** disque (TTL 6 h, plist) + **SQLite indexé** (`IPTVIndexedCatalogStore`) pour pages UI, pont **`IPTVNamespacedID`** (SQL local ↔ store namespacé), fenêtre UI bornée (`LiveTVChannelUIWindow`, softCap 400), grille SwiftUI + **guide UIKit** (`GuideUIKitChannelList`), EPG à la demande (viewport + caches bornés), zapping borné, barrier, parse M3U **en flux** hors MainActor, reconnexion / stabilité live.
@@ -124,6 +128,7 @@ Implémenté dans `Packages/IPTVKit` (`AntiBan.swift`) + orchestration `IPTVStor
 | **Compte** — pairing TMDB / IPTV / Twitch (PIN session, timeout 3 min) | OK |
 | **CI** — tests EnglobeDCore + YouTubeKit + StremioKit + IPTVKit + TwitchKit, IPA non signée | Configurée ; run CI requis |
 | **YouTube** — link player, invité, deep links et streams Stremio | Implémenté ; validation Xcode / Apple TV requise |
+| **YouTube Music** — invité : accueil, explorer, recherche, collections, file + radio, paroles LrcLib | Implémenté ; 21 tests package verts ; validation Xcode / Apple TV requise |
 | **UpdateCheck** — `Helky-1/Englobed` releases/latest | OK |
 
 ## IPTV — notes performance
@@ -157,7 +162,7 @@ Conçu pour des catalogues de **plusieurs milliers à dizaines de milliers** de 
 | Voie | Détail |
 | --- | --- |
 | Local | `xcodegen generate` · `scripts/make-ipa.sh` → `build/EnglobeD.ipa` |
-| **GitHub Actions** | workflow `Build IPA` → artefact `EnglobeD-tvOS-ipa` ; `swift test` EnglobeDCore, YouTubeKit, StremioKit, IPTVKit, TwitchKit |
+| **GitHub Actions** | workflow `Build IPA` → artefact `EnglobeD-tvOS-ipa` ; `swift test` EnglobeDCore, YouTubeKit, YouTubeMusicKit, StremioKit, IPTVKit, TwitchKit |
 | **Codemagic** | `codemagic.yaml` workflow `englobed-tvos` ; groupe secrets `englobed` (`TWITCH_CLIENT_ID`, `TMDB_BEARER_TOKEN`) |
 | Signature | **Signulous** (ou équivalent) hors CI — pas de certificats dans le repo |
 
@@ -166,6 +171,7 @@ Tests packages sans Xcode app :
 ```bash
 swift test --package-path Packages/EnglobeDCore
 swift test --package-path Packages/YouTubeKit
+swift test --package-path Packages/YouTubeMusicKit
 swift test --package-path Packages/StremioKit
 swift test --package-path Packages/IPTVKit
 swift test --package-path Packages/TwitchKit
@@ -174,7 +180,8 @@ swift test --package-path Packages/TwitchKit
 ## Limites connues
 
 - Pas de lecture **torrent** native sur Apple TV (`infoHash` affiché, non jouable)
-- YouTube : MVP sans recherche, abonnements, compte Google, Shorts, commentaires, SponsorBlock ou 4K/HDR ; API InnerTube non officielle et URLs temporaires à valider sur Apple TV
+- YouTube : MVP sans recherche, abonnements, compte Google, Shorts, commentaires, SponsorBlock ou 4K/HDR ; « up next » par recommandations YouTube (endpoint `next` www.youtube.com) ; API InnerTube non officielle et URLs temporaires à valider sur Apple TV
+- YouTube Music : mode invité uniquement (pas de bibliothèque perso / likés / historique) ; paroles synchronisées via LrcLib dans un panneau du player ; pas de downloads, WebDAV/Navidrome, Party mode, Last.fm ni égaliseur ; API InnerTube non officielle à revalider sur device
 - IPTV : **live uniquement** — pas de replay / catch-up / VOD Xtream / favoris IPTV
 - Un seul lecteur plein écran (pas de MultiView)
 - TMDB : ids non-IMDb (`kitsu:`, `mal:`, …) restent sur les métadonnées addon

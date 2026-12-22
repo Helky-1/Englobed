@@ -1,0 +1,243 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+import YouTubeKit
+
+/// Client InnerTube « WEB_REMIX » de music.youtube.com, en mode invité.
+///
+/// Aucune credential OAuth : les endpoints `browse` / `search` / `next` répondents
+/// anonymement. L'identité client est celle du player web de YouTube Music ; la
+/// version est relue sur la coquille HTML du site quand possible (comme le fait
+/// le client de référence), avec repli sur une version connue qui répond encore.
+///
+/// Le visitor data est memorisé entre les appels : YouTube le délivre dans
+/// `responseContext.visitorData` et attend ensuite l'en-tête `X-Goog-Visitor-Id`.
+public final class YouTubeMusicClient: @unchecked Sendable {
+    public static let origin = "https://music.youtube.com"
+    public static let base = "https://music.youtube.com/youtubei/v1"
+    public static let clientName = "WEB_REMIX"
+    public static let clientID = "67"
+    /// Repli tant que la coquille HTML n'a pas été lue.
+    public static let fallbackClientVersion = "1.20250101.01.00"
+    public static let userAgent =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+
+    /// Browse IDs des pages publiques (invité).
+    public enum Browse {
+        public static let home = "FEmusic_home"
+        public static let explore = "FEmusic_explore"
+        public static let moodsAndGenres = "FEmusic_moods_and_genres"
+        public static let newReleases = "FEmusic_new_releases"
+        public static let charts = "FEmusic_charts"
+    }
+
+    private let http: any YouTubeHTTPPerforming
+    private let clientVersion: String
+    private let lock = NSLock()
+    private var _visitorData: String?
+
+    public init(
+        http: any YouTubeHTTPPerforming = YouTubeURLSessionHTTP(),
+        clientVersion: String = YouTubeMusicClient.fallbackClientVersion
+    ) {
+        self.http = http
+        self.clientVersion = clientVersion
+    }
+
+    private var visitorData: String? {
+        lock.lock(); defer { lock.unlock() }
+        return _visitorData
+    }
+
+    private func rememberVisitorData(_ value: String?) {
+        guard let value, !value.isEmpty else { return }
+        lock.lock(); defer { lock.unlock() }
+        _visitorData = value
+    }
+
+    // MARK: - Endpoints
+
+    /// Accueil invité : carrousels de mixes, playlists et albums.
+    public func home() async throws -> [MusicShelf] {
+        let answer = try await post("browse", body: ["browseId": Browse.home])
+        return YouTubeMusicParser.shelves(from: answer)
+    }
+
+    /// Explorer : nouveautés, humeurs, charts côté invité.
+    public func explore() async throws -> [MusicShelf] {
+        let answer = try await post("browse", body: ["browseId": Browse.explore])
+        return YouTubeMusicParser.shelves(from: answer)
+    }
+
+    /// Catégories « humeurs & genres » (boutons de navigation browse).
+    public func moodsAndGenres() async throws -> [MusicMoodGenre] {
+        let answer = try await post("browse", body: ["browseId": Browse.moodsAndGenres])
+        return YouTubeMusicParser.moodGenres(from: answer)
+    }
+
+    /// Nouveaux albums et singles.
+    public func newReleases() async throws -> [MusicShelf] {
+        let answer = try await post("browse", body: ["browseId": Browse.newReleases])
+        return YouTubeMusicParser.shelves(from: answer)
+    }
+
+    /// Charts (titres, artistes, playlists en tendance).
+    public func charts() async throws -> [MusicShelf] {
+        let answer = try await post("browse", body: ["browseId": Browse.charts])
+        return YouTubeMusicParser.shelves(from: answer)
+    }
+
+    /// Recherche, éventuellement filtrée (titres, videos, albums, artistes, playlists).
+    public func search(_ query: String, filter: MusicSearchFilter = .all) async throws -> MusicSearchPage {
+        var body: [String: Any] = ["query": query]
+        if let params = filter.params {
+            body["params"] = params
+        }
+        let answer = try await post("search", body: body)
+        return MusicSearchPage(shelves: YouTubeMusicParser.shelves(from: answer))
+    }
+
+    /// File d'attente « radio » d'un titre : ce que YouTube Music jouerait ensuite
+    /// (`RDAMVM<videoId>`). Le premier item est souvent le titre lui-même.
+    public func watchQueue(videoID: YouTubeVideoID) async throws -> [MusicSong] {
+        let answer = try await post("next", body: [
+            "videoId": videoID.rawValue,
+            "playlistId": "RDAMVM" + videoID.rawValue,
+            "isAudioOnly": true,
+        ])
+        return YouTubeMusicParser.watchQueue(from: answer)
+    }
+
+    /// File d'attente d'une playlist ou d'un mix (`watchPlaylistEndpoint`).
+    public func watchQueue(playlistID: String, params: String? = nil) async throws -> [MusicSong] {
+        var body: [String: Any] = [
+            "playlistId": playlistID,
+            "isAudioOnly": true,
+        ]
+        if let params { body["params"] = params }
+        let answer = try await post("next", body: body)
+        return YouTubeMusicParser.watchQueue(from: answer)
+    }
+
+    /// Page d'une collection (album `MPREb…`, playlist `VL…`, artiste) : en-tête + rayons.
+    public func collection(browseID: String, params: String? = nil) async throws -> MusicCollectionPage {
+        var body: [String: Any] = ["browseId": browseID]
+        if let params { body["params"] = params }
+        let answer = try await post("browse", body: body)
+        return YouTubeMusicParser.collectionPage(from: answer)
+    }
+
+    // MARK: - Transport
+
+    private func post(_ endpoint: String, body: [String: Any]) async throws -> [String: Any] {
+        // YouTube délivre un visitor ID dans `responseContext` : on le memorise
+        // pour les appels suivants et on rejoue une fois la première requête qui
+        // ne l'avait pas, comme le résolveur YouTubeKit.
+        var sentVisitor = visitorData
+        for attempt in 0..<2 {
+            try Task.checkCancellation()
+            let answer = try await postOnce(endpoint, body: body, visitorData: sentVisitor)
+            guard let next = (answer["responseContext"] as? [String: Any])?["visitorData"] as? String,
+                  !next.isEmpty else {
+                return answer
+            }
+            let isNew = sentVisitor != next
+            rememberVisitorData(next)
+            if attempt == 0 && isNew {
+                sentVisitor = next
+                continue
+            }
+            return answer
+        }
+        throw MusicError.invalidResponse
+    }
+
+    private func postOnce(_ endpoint: String, body: [String: Any], visitorData: String?) async throws -> [String: Any] {
+        var client: [String: Any] = [
+            "clientName": Self.clientName,
+            "clientVersion": clientVersion,
+            "hl": "en",
+            "gl": "US",
+        ]
+        if let visitorData { client["visitorData"] = visitorData }
+
+        var payload = body
+        payload["context"] = ["client": client]
+
+        guard let bodyData = try? JSONSerialization.data(withJSONObject: payload) else {
+            throw MusicError.invalidResponse
+        }
+        guard let url = URL(string: "\(Self.base)/\(endpoint)?prettyPrint=false") else {
+            throw MusicError.invalidResponse
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.httpBody = bodyData
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
+        request.setValue(Self.origin, forHTTPHeaderField: "Origin")
+        request.setValue(Self.origin + "/", forHTTPHeaderField: "Referer")
+        request.setValue(Self.clientID, forHTTPHeaderField: "X-YouTube-Client-Name")
+        request.setValue(clientVersion, forHTTPHeaderField: "X-YouTube-Client-Version")
+        if let visitorData {
+            request.setValue(visitorData, forHTTPHeaderField: "X-Goog-Visitor-Id")
+        }
+
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await http.data(for: request)
+        } catch is CancellationError {
+            throw MusicError.cancelled
+        } catch let error as MusicError where error == .cancelled {
+            throw error
+        } catch {
+            throw MusicError.transport
+        }
+
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw MusicError.invalidResponse
+        }
+        guard (200..<300).contains(httpResponse.statusCode) else {
+            throw MusicError.httpStatus(httpResponse.statusCode)
+        }
+        guard let object = try? JSONSerialization.jsonObject(with: data),
+              let answer = object as? [String: Any] else {
+            throw MusicError.invalidResponse
+        }
+        return answer
+    }
+
+    // MARK: - Version client vivante
+
+    /// Relit `INNERTUBE_CLIENT_VERSION` sur la coquille HTML de music.youtube.com,
+    /// comme le client web lui-même. Renvoie le repli si la lecture échoue.
+    public static func fetchLiveClientVersion(
+        http: any YouTubeHTTPPerforming = YouTubeURLSessionHTTP()
+    ) async -> String {
+        guard let url = URL(string: origin + "/") else { return fallbackClientVersion }
+        var request = URLRequest(url: url)
+        request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+        do {
+            let (data, response) = try await http.data(for: request)
+            guard let httpResponse = response as? HTTPURLResponse,
+                  (200..<300).contains(httpResponse.statusCode),
+                  let html = String(data: data, encoding: .utf8) else {
+                return fallbackClientVersion
+            }
+            // "INNERTUBE_CLIENT_VERSION":"1.20250721.01.00"
+            let pattern = #""INNERTUBE_CLIENT_VERSION"\s*:\s*"([^"]+)""#
+            if let regex = try? NSRegularExpression(pattern: pattern),
+               let match = regex.firstMatch(in: html, range: NSRange(html.startIndex..., in: html)),
+               let range = Range(match.range(at: 1), in: html) {
+                let version = String(html[range])
+                if !version.isEmpty { return version }
+            }
+        } catch {
+            // Repli silencieux : la version figée répond encore.
+        }
+        return fallbackClientVersion
+    }
+}

@@ -22,6 +22,8 @@ packages:
     path: Packages/EnglobeDCore
   YouTubeKit:
     path: Packages/YouTubeKit
+  YouTubeMusicKit:
+    path: Packages/YouTubeMusicKit
   StremioKit:
     path: Packages/StremioKit
   IPTVKit:
@@ -46,6 +48,8 @@ targets:
         product: EnglobeDCore
       - package: YouTubeKit
         product: YouTubeKit
+      - package: YouTubeMusicKit
+        product: YouTubeMusicKit
       - package: StremioKit
         product: StremioKit
       - package: IPTVKit
