@@ -4,6 +4,7 @@ import IPTVKit
 import StremioKit
 import SwiftUI
 import TwitchKit
+import YouTubeKit
 // MARK: - Skip / up next
 
 extension PlayerChrome {
@@ -37,7 +38,15 @@ extension PlayerChrome {
     /// Offre up-next active (seuil calculé dans `PlayerModel`, pas à chaque tick chrome).
     var upNextDue: Bool { model.upNextEligible }
     var upNextShown: Bool { upNextDue && !upNextDismissed && !askingStill && !playingOn && finding == nil }
-    var counting: Bool { upNextShown && prefs.autoplayNext && !model.paused }
+    var autoplayNext: Bool {
+        YouTubePlaybackPolicy.autoplayEnabled(
+            isYouTubePlayback: model.request.isYouTubePlayback,
+            isMusicPlayback: model.request.isMusicPlayback,
+            youTubeAutoplay: prefs.autoplayYouTubeNext,
+            defaultAutoplay: prefs.autoplayNext
+        )
+    }
+    var counting: Bool { upNextShown && autoplayNext && !model.paused }
     var isUpNextFocused: Bool {
         guard let focus else { return false }
         switch focus {
@@ -74,7 +83,7 @@ extension PlayerChrome {
             }
             // Credits before the next episode's offer are left to it (pas de double déclenchement).
             if segment.type == "Outro" && endsEpisode(segment),
-               model.nextEpisode != nil, prefs.nextPrompt != "off" {
+               model.nextEpisode != nil, model.upNextPromptEnabled {
                 model.consumeSkipSegment(sid)
                 return
             }

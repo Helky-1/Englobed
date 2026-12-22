@@ -6,6 +6,7 @@ import StremioKit
 import SwiftUI
 import TwitchKit
 import UIKit
+import YouTubeKit
 import YouTubeMusicKit
 // MARK: - Skip / chapters / extras
 
@@ -143,10 +144,25 @@ extension PlayerModel {
         }
     }
 
+    var usesYouTubeUpNext: Bool {
+        YouTubePlaybackPolicy.usesUpNextList(
+            isYouTubePlayback: request.isYouTubePlayback,
+            isMusicPlayback: request.isMusicPlayback
+        )
+    }
+
+    var upNextPromptEnabled: Bool {
+        YouTubePlaybackPolicy.promptEnabled(
+            isYouTubePlayback: request.isYouTubePlayback,
+            isMusicPlayback: request.isMusicPlayback,
+            nextPrompt: nextPrompt
+        )
+    }
+
     func computeUpNextEligible(at position: Double) -> Bool {
-        guard started, nextEpisode != nil, duration >= 40, nextPrompt != "off" else { return false }
+        guard started, nextEpisode != nil, duration >= 40, upNextPromptEnabled else { return false }
         let threshold: Double
-        if nextPrompt == "credits",
+        if !usesYouTubeUpNext, nextPrompt == "credits",
            let credits = segments.first(where: {
                $0.type == "Outro" && IntroDBSkipLogic.endsEpisode(
                    IntroDBSegment(type: $0.type, start: $0.start, end: $0.end),

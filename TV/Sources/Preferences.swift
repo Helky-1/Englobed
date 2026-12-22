@@ -262,6 +262,7 @@ final class Preferences {
 
     /// Lecture auto de l’épisode suivant. Défaut off (spécif. EnglobeD : retour fiche).
     var autoplayNext: Bool { configuration["EnableNextEpisodeAutoPlay"] as? Bool ?? false }
+    var autoplayYouTubeNext: Bool { configuration["EnableYouTubeAutoPlay"] as? Bool ?? autoplayNext }
 
     /// Play starts the first version rather than listing them (the web app's `autoPlayFirst`).
     var autoPlayFirst: Bool { flag("autoPlayFirst", false) }

@@ -303,8 +303,7 @@ struct PlayerChrome: View {
                     }
                     if askingStill {
                         stillWatchingCard
-                    } else if upNextShown, model.request.isYouTubePlayback,
-                              !model.request.isMusicPlayback, !model.youTubeUpNext.isEmpty {
+                    } else if upNextShown, model.usesYouTubeUpNext, !model.youTubeUpNext.isEmpty {
                         youTubeUpNextCard
                     } else if upNextShown, let next = model.nextEpisode {
                         upNextCard(next)
@@ -393,7 +392,7 @@ struct PlayerChrome: View {
         // Fin d’épisode : retour fiche série (pas d’auto-next — spécif. EnglobeD).
         .onChange(of: model.finished) { _, done in
             guard done else { return }
-            if prefs.autoplayNext, model.nextEpisode != nil {
+            if autoplayNext, model.nextEpisode != nil {
                 playOn(auto: true)
                 return
             }
