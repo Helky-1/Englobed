@@ -9,6 +9,7 @@ struct YouTubeDetailView: View {
     @State private var choice: VersionChoice?
     @State private var resumeMs: Double?
     @State private var upNext: [Item] = []
+    @State private var details: YouTubeVideoDetails?
     @State private var lastPlayAt: TimeInterval?
     @FocusState private var playFocused: Bool
     @Namespace private var detailScope
@@ -20,9 +21,46 @@ struct YouTubeDetailView: View {
         item.youtubeVideoID
     }
 
+    private var displayDetails: YouTubeVideoDetails? {
+        guard let videoID, let details, details.videoID == videoID else { return nil }
+        return details
+    }
+
+    private var displayItem: Item {
+        guard let details = displayDetails else { return item }
+        var merged = item
+        merged.name = details.title
+        if let channelName = details.channelName { merged.overview = channelName }
+        if let duration = details.durationSeconds, duration > 0 {
+            merged.runTimeTicks = Int64(duration) * 10_000_000
+        }
+        if let thumbnail = details.thumbnailURL {
+            var images = merged.imageTags ?? [:]
+            images["primary"] = thumbnail
+            merged.imageTags = images
+            merged.backdropImageTags = [thumbnail]
+        }
+        return merged
+    }
+
+    private var metadataText: String? {
+        var parts: [String] = []
+        if let duration = durationText(for: displayItem) { parts.append(duration) }
+        if let details = displayDetails, let viewCount = details.viewCount {
+            let formatted = viewCount.formatted(.number.grouping(.automatic).locale(AppLanguage.locale))
+            parts.append(L("%@ views", formatted))
+        }
+        if let publishedAt = displayDetails?.publishedAt {
+            parts.append(publishedAt.formatted(
+                .dateTime.year().month(.wide).day().locale(AppLanguage.locale)
+            ))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
     var body: some View {
         ZStack(alignment: .topLeading) {
-            ItemBackdrop(item: item)
+            ItemBackdrop(item: displayItem)
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.px(32)) {
                     Button {
@@ -33,7 +71,7 @@ struct YouTubeDetailView: View {
                     .buttonStyle(SoftPillStyle())
 
                     HStack(alignment: .bottom, spacing: Theme.px(32)) {
-                        RemoteImage(url: ArtURL.poster(item), targetSize: Self.thumbnailSize)
+                        RemoteImage(url: ArtURL.poster(displayItem), targetSize: Self.thumbnailSize)
                             .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
                             .clipShape(.rect(cornerRadius: Theme.px(12)))
                             .overlay {
@@ -46,17 +84,17 @@ struct YouTubeDetailView: View {
                             Text(L("YouTube"))
                                 .font(Theme.font(Theme.sm, .semibold))
                                 .foregroundStyle(Theme.gray400)
-                            Text(item.name ?? videoID?.rawValue ?? "")
+                            Text(displayItem.name ?? videoID?.rawValue ?? "")
                                 .font(Theme.font(Theme.xl3, .bold))
                                 .lineLimit(3)
-                            if let overview = item.overview, !overview.isEmpty {
+                            if let overview = displayItem.overview, !overview.isEmpty {
                                 Text(overview)
                                     .font(Theme.font(Theme.base))
                                     .foregroundStyle(Theme.gray300)
                                     .lineLimit(3)
                             }
-                            if let duration = durationText(for: item) {
-                                Text(duration)
+                            if let metadata = metadataText {
+                                Text(metadata)
                                     .font(Theme.font(Theme.sm, .medium))
                                     .foregroundStyle(Theme.gray400)
                                     .monospacedDigit()
@@ -64,6 +102,15 @@ struct YouTubeDetailView: View {
                             actions
                         }
                         .frame(maxWidth: Theme.px(640), alignment: .leading)
+                    }
+
+                    if let description = displayDetails?.description, !description.isEmpty {
+                        Text(description)
+                            .font(Theme.font(Theme.base))
+                            .foregroundStyle(Theme.gray300)
+                            .frame(maxWidth: Theme.px(960), alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .focusable()
                     }
 
                     if !upNext.isEmpty {
@@ -79,6 +126,13 @@ struct YouTubeDetailView: View {
         .focusScope(detailScope)
         .task(id: item.id) {
             reloadProgress()
+            details = nil
+            guard let videoID else { return }
+            let fetchedDetails = await YouTubeDetails.fetch(videoID: videoID)
+            guard !Task.isCancelled else { return }
+            details = fetchedDetails
+        }
+        .task(id: item.id) {
             upNext = []
             guard let videoID else { return }
             let recommendations = await YouTubeUpNext.fetch(videoID: videoID)
@@ -94,7 +148,7 @@ struct YouTubeDetailView: View {
         .onExitCommand {
             dismiss()
         }
-        .washed(by: item)
+        .washed(by: displayItem)
     }
 
     private var upNextSection: some View {
@@ -192,7 +246,7 @@ struct YouTubeDetailView: View {
         startMs: Double?,
         rememberRecent: Bool = true
     ) {
-        let selectedItem = selected ?? item
+        let selectedItem = selected ?? displayItem
         guard selectedItem.youtubeVideoID != nil else { return }
         let now = Date().timeIntervalSince1970
         let gate = InteractionGate.accepting(lastAcceptedAt: lastPlayAt, now: now)

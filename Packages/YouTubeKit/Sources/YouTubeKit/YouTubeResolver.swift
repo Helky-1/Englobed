@@ -5,6 +5,7 @@ import FoundationNetworking
 
 public protocol YouTubeResolving: Sendable {
     func resolve(videoID: YouTubeVideoID, itag: Int?) async throws -> YouTubeStream
+    func details(videoID: YouTubeVideoID) async throws -> YouTubeVideoDetails
 }
 
 public extension YouTubeResolving {
@@ -48,11 +49,50 @@ public struct YouTubeResolver: YouTubeResolving, Sendable {
         throw lastError
     }
 
+    public func details(videoID: YouTubeVideoID) async throws -> YouTubeVideoDetails {
+        var lastError: YouTubeError = .invalidResponse
+
+        for client in clients {
+            try Task.checkCancellation()
+            do {
+                return try await details(using: client, videoID: videoID)
+            } catch is CancellationError {
+                throw YouTubeError.cancelled
+            } catch let error as YouTubeError {
+                if error == .cancelled { throw error }
+                lastError = error
+            } catch {
+                lastError = .transport
+            }
+        }
+
+        throw lastError
+    }
+
     private func resolve(
         using client: YouTubeClientProfile,
         videoID: YouTubeVideoID,
         itag: Int?
     ) async throws -> YouTubeStream {
+        let answer = try await playerAnswer(using: client, videoID: videoID)
+        return try stream(from: answer, client: client, itag: itag)
+    }
+
+    private func details(
+        using client: YouTubeClientProfile,
+        videoID: YouTubeVideoID
+    ) async throws -> YouTubeVideoDetails {
+        let answer = try await playerAnswer(using: client, videoID: videoID)
+        guard let details = YouTubeVideoDetailsParser.details(from: answer) else {
+            throw YouTubeError.invalidResponse
+        }
+        return details
+    }
+
+    private func playerAnswer(
+        using client: YouTubeClientProfile,
+        videoID: YouTubeVideoID
+    ) async throws -> [String: Any] {
         var visitorData: String?
 
         // YouTube can issue a visitor ID on the first refused request. Retry
@@ -62,9 +102,7 @@ public struct YouTubeResolver: YouTubeResolving, Sendable {
             let answer = try await player(client: client, videoID: videoID, visitorData: visitorData)
             let status = (answer["playabilityStatus"] as? [String: Any])?["status"] as? String
 
-            if status == "OK" {
-                return try stream(from: answer, client: client, itag: itag)
-            }
+            if status == "OK" { return answer }
 
             if let nextVisitor = (answer["responseContext"] as? [String: Any])?["visitorData"] as? String,
                !nextVisitor.isEmpty {

@@ -21,6 +21,10 @@ enum YouTube {
         try await resolver.resolve(videoID: videoID, itag: itag)
     }
 
+    static func details(videoID: YouTubeVideoID) async throws -> YouTubeVideoDetails {
+        try await resolver.details(videoID: videoID)
+    }
+
     /// Optional adapter for trailer UI. Full-screen playback uses the throwing overload
     /// above so PlayFlow can present a resolution error instead of silently doing nothing.
     static func resolve(_ videoId: String) async -> Stream? {

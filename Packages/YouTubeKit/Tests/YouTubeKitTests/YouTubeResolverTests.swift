@@ -319,6 +319,50 @@ private let videoID = YouTubeVideoID("dQw4w9WgXcQ")!
     }
 }
 
+@Test func detailsDoNotRequireStreamingData() async throws {
+    let http = MockHTTP([
+        .json(json([
+            "playabilityStatus": ["status": "OK"],
+            "videoDetails": [
+                "videoId": videoID.rawValue,
+                "title": "Metadata only",
+                "shortDescription": "Description",
+                "author": "Channel",
+            ],
+        ])),
+    ])
+    let resolver = YouTubeResolver(http: http, clients: [client("FIRST", hls: true)])
+
+    let details = try await resolver.details(videoID: videoID)
+
+    #expect(details.title == "Metadata only")
+    #expect(details.description == "Description")
+    #expect(details.channelName == "Channel")
+    #expect(await http.recordedRequests().count == 1)
+}
+
+@Test func detailsFallBackToTheNextClient() async throws {
+    let http = MockHTTP([
+        .json(json(["playabilityStatus": ["status": "ERROR"]])),
+        .json(json([
+            "playabilityStatus": ["status": "OK"],
+            "videoDetails": [
+                "videoId": videoID.rawValue,
+                "title": "Second client",
+            ],
+        ])),
+    ])
+    let resolver = YouTubeResolver(
+        http: http,
+        clients: [client("FIRST", hls: true), client("SECOND", hls: false)]
+    )
+
+    let details = try await resolver.details(videoID: videoID)
+
+    #expect(details.title == "Second client")
+    #expect(await http.recordedRequests().count == 2)
+}
+
 @Test func resolverExposesCaptionTracks() async throws {
     let http = MockHTTP([
         .json(json([
