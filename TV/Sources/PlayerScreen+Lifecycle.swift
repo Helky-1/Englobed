@@ -56,6 +56,9 @@ extension PlayerScreen {
             startupPlan: plan,
             iptvUserAgent: prefs.text("iptv.userAgent", "")
         )
+        if request.rememberYouTubeRecent, let videoID = request.resolvedYouTubeVideoID {
+            player.onPlaybackStart = { YouTubeRecentsStore.remember(videoID) }
+        }
         player.scrubPreviews = prefs.seekPreviews
         if plan.loadEpisodeIDs {
             let item = request.item

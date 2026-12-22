@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 import YouTubeKit
 
@@ -13,8 +14,6 @@ struct YouTubeLinkView: View {
     @FocusState private var inputFocused: Bool
     @Namespace private var scope
 
-    private static let recentsKey = "youtube.recentVideoIDs"
-    private static let recentsLimit = 8
     private static let metadataClient = YouTubeOEmbedClient()
 
     var body: some View {
@@ -85,21 +84,20 @@ struct YouTubeLinkView: View {
         }
         .edgeToEdge()
         .task {
-            recentIDs = Self.validatedRecents(
-                UserDefaults.standard.stringArray(forKey: Self.recentsKey) ?? []
-            )
+            reloadRecents()
         }
         .task(id: recentIDs) {
             await loadMetadata()
         }
+        .onReceive(NotificationCenter.default.publisher(for: YouTubeRecentsStore.didChange)) { _ in
+            reloadRecents()
+        }
     }
 
-    private static func validatedRecents(_ rawIDs: [String]) -> [YouTubeVideoID] {
-        var seen = Set<String>()
-        let ids = rawIDs.compactMap { YouTubeVideoID($0) }.filter { id in
-            seen.insert(id.rawValue).inserted
-        }
-        return Array(ids.prefix(Self.recentsLimit))
+    private func reloadRecents() {
+        recentIDs = YouTubeRecentsStore.loadIDs()
+        let retainedIDs = Set(recentIDs.map(\.rawValue))
+        metadataByID = metadataByID.filter { retainedIDs.contains($0.key) }
     }
 
     private func loadMetadata() async {
@@ -135,19 +133,8 @@ struct YouTubeLinkView: View {
 
     private func open(_ id: YouTubeVideoID) {
         errorMessage = nil
-        remember(id)
         inputFocused = false
         onOpen(id)
-    }
-
-    private func remember(_ id: YouTubeVideoID) {
-        var ids = recentIDs.filter { $0.rawValue != id.rawValue }
-        ids.insert(id, at: 0)
-        ids = Array(ids.prefix(Self.recentsLimit))
-        recentIDs = ids
-        let retainedIDs = Set(ids.map(\.rawValue))
-        metadataByID = metadataByID.filter { retainedIDs.contains($0.key) }
-        UserDefaults.standard.set(ids.map(\.rawValue), forKey: Self.recentsKey)
     }
 }
 

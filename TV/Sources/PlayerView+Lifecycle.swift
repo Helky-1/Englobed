@@ -21,7 +21,9 @@ extension PlayerModel {
                 }
                 switch state {
                 case .playing:
+                    let firstPlayback = !self.started
                     self.started = true
+                    if firstPlayback { self.onPlaybackStart?() }
                     self.setPaused(false)
                     self.reloadingQuality = false
                     self.startupWatch?.cancel()

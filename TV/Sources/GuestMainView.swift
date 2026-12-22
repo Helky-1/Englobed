@@ -57,11 +57,13 @@ struct GuestMainView: View {
         let gate = InteractionGate.accepting(lastAcceptedAt: lastPlayOpenAt, now: now)
         guard gate.accepted else { return }
         lastPlayOpenAt = gate.nextStamp
-        choice = VersionChoice(
+        var version = VersionChoice(
             item: YouTubeItemBridge.item(for: id),
             startMs: nil,
             mode: .straight
         )
+        version.rememberYouTubeRecent = true
+        choice = version
     }
 
     private func followLink() {

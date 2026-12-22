@@ -353,11 +353,13 @@ struct MainView: View {
         let gate = InteractionGate.accepting(lastAcceptedAt: lastPlayOpenAt, now: now)
         guard gate.accepted else { return }
         lastPlayOpenAt = gate.nextStamp
-        choice = VersionChoice(
+        var version = VersionChoice(
             item: YouTubeItemBridge.item(for: id),
             startMs: nil,
             mode: .straight
         )
+        version.rememberYouTubeRecent = true
+        choice = version
     }
 
     /// Opens or plays the title a link names (Top Shelf), from Home — froid ou déjà ouverte.

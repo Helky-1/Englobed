@@ -15,6 +15,7 @@ struct VersionChoice: Identifiable {
     var mode: PlayMode = .usual
     /// File d’attente optionnelle (épisodes suivants).
     var queue: [Item] = []
+    var rememberYouTubeRecent = false
 }
 
 /// The version each title last played in, kept on this device, which resuming goes back to.
@@ -215,12 +216,13 @@ struct PlayFlow: ViewModifier {
         }
 
         if choice.item.isYouTubeVideo {
-            if let request = await YouTubeItemBridge.makePlayRequest(
+            if var request = await YouTubeItemBridge.makePlayRequest(
                 for: choice.item,
                 startMs: choice.startMs,
                 queue: choice.queue
             ) {
                 guard playGeneration == token, !Task.isCancelled else { return }
+                request.rememberYouTubeRecent = choice.rememberYouTubeRecent
                 present(request)
             } else if playGeneration == token, !Task.isCancelled {
                 playError = YouTubeItemBridge.lastPlayError ?? L("This YouTube video didn't play.")
@@ -361,6 +363,7 @@ struct PlayRequest: Identifiable {
     var twitchAdMonitorURL: URL? = nil
     /// Mode VOD-delay : rester ~N secondes derrière le live edge (anti-pub).
     var twitchVodDelaySeconds: Double? = nil
+    var rememberYouTubeRecent = false
 
     var resolvedYouTubeVideoID: YouTubeVideoID? { youtubeVideoID ?? item.youtubeVideoID }
     var isYouTubePlayback: Bool { resolvedYouTubeVideoID != nil }

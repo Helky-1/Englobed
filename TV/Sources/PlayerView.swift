@@ -268,6 +268,8 @@ final class PlayerModel {
     /// Début de la plage de lecture stable (après `.playing` sans coupure).
     @ObservationIgnored
     var liveStableBeganAt: Date?
+    @ObservationIgnored
+    var onPlaybackStart: (() -> Void)?
     /// Stremio library sync: position/duration in seconds, `immediate` skips debounce.
     @ObservationIgnored
     var onProgress: ((Double, Double, Bool) -> Void)?
