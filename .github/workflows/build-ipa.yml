@@ -53,12 +53,15 @@ jobs:
 
       - name: Unit tests (EnglobeDCore + YouTubeKit + YouTubeMusicKit + StremioKit + IPTVKit + TwitchKit)
         run: |
-          swift test --package-path Packages/EnglobeDCore
-          swift test --package-path Packages/YouTubeKit
-          swift test --package-path Packages/YouTubeMusicKit
-          swift test --package-path Packages/StremioKit
-          swift test --package-path Packages/IPTVKit
-          swift test --package-path Packages/TwitchKit
+          status=0
+          for package in EnglobeDCore YouTubeKit YouTubeMusicKit StremioKit IPTVKit TwitchKit; do
+            echo "::group::$package"
+            if ! swift test --package-path "Packages/$package"; then
+              status=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$status"
 
       - name: Build unsigned tvOS IPA
         env:
