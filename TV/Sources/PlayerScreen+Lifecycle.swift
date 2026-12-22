@@ -7,7 +7,11 @@ import TwitchKit
 // MARK: - Lifecycle / zap
 
 extension PlayerScreen {
-    func start(_ request: PlayRequest) async {
+    func start(_ originalRequest: PlayRequest) async {
+        var request = originalRequest
+        if request.rememberYouTubeRecent, let videoID = request.resolvedYouTubeVideoID {
+            request.startMs = YouTubeProgressStore.resumeMs(for: videoID)
+        }
         // A title in Picture in Picture gives way to this one.
         TVPictureInPicture.shared.stop()
         startupFailure = nil
@@ -92,6 +96,12 @@ extension PlayerScreen {
             }
             player.resolveNextEpisode = { [session] in
                 await stremioNextEpisode(after: item, session: session, markUnaired: markUnaired)
+            }
+        }
+        if request.rememberYouTubeRecent, let videoID = request.resolvedYouTubeVideoID {
+            player.onProgress = { [weak player] position, duration, _ in
+                guard player?.started == true else { return }
+                YouTubeProgressStore.record(videoID: videoID, position: position, duration: duration)
             }
         }
         model = player

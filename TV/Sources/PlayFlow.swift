@@ -341,7 +341,7 @@ struct PlayRequest: Identifiable {
     let item: Item
     var source: MediaSource
     let playSessionId: String?
-    let startMs: Double?
+    var startMs: Double?
     /// Trailer : ne met pas à jour la progression Stremio du titre.
     var isTrailer = false
     /// YouTube reste identifiable même quand un trailer garde l’item Stremio pour ses métadonnées.
