@@ -33,6 +33,7 @@ workflows:
         script: |
           set -euo pipefail
           swift test --package-path Packages/EnglobeDCore
+          swift test --package-path Packages/YouTubeKit
           swift test --package-path Packages/StremioKit
           swift test --package-path Packages/IPTVKit
       - name: Build unsigned IPA

@@ -27,13 +27,14 @@ extension PlayerScreen {
             isChannel: request.item.isChannel,
             isTrailer: request.isTrailer,
             hasStremioAuth: session.authKey != nil,
-            animeUpscaling: prefs.animeUpscaling
+            animeUpscaling: prefs.animeUpscaling,
+            isYouTubeVideo: request.isYouTubePlayback
         )
         if plan.loadShowPicks {
             await ShowPicks.shared.load()
         }
         let base = prefs.trackRules(audioLanguages: request.audioLanguages)
-        let tracks = request.isTrailer || request.item.isChannel
+        let tracks = request.isTrailer || request.item.isChannel || request.isYouTubePlayback
             ? base
             : ShowPicks.shared.rules(base, for: request.item, rememberAudio: prefs.rememberAudio, rememberSubtitles: prefs.rememberSubtitles)
         let player = PlayerModel(
@@ -134,16 +135,24 @@ extension PlayerScreen {
         let group = current.request.source.extra?.bingeGroup
         let carried = group.flatMap { group in sources.first { $0.extra?.bingeGroup == group } }
             ?? (sources.count == 1 || prefs.nextFallbackFirst ? sources.first : nil)
-        guard let source = carried else {
+        guard let source = carried,
+              let option = options.first(where: { $0.id == source.ownId }) else {
             listVersions(next)
             finish()
             return
         }
-        LastVersions.set(next.id, source)
-        current.stop()
         let startMs = next.userData?.played == true ? nil : next.resumeMs
         let rest = Array(current.request.queue.drop { $0.id != next.id }.dropFirst())
-        await start(PlayRequest(item: next, source: source, playSessionId: nil, startMs: startMs, queue: rest))
+        let request = await option.makePlayRequest(for: next, startMs: startMs, queue: rest)
+        guard !Task.isCancelled else { return }
+        guard let request else {
+            listVersions(next)
+            finish()
+            return
+        }
+        LastVersions.set(next.id, request.source)
+        current.stop()
+        await start(request)
     }
 
     func finish() {

@@ -1,6 +1,7 @@
 import EnglobeDCore
 import StremioKit
 import SwiftUI
+import YouTubeKit
 
 extension DetailView {
     // MARK: Seasons and episodes
@@ -91,15 +92,17 @@ extension DetailView {
         guard !findingTrailer, let trailers = shown.remoteTrailers else { return }
         findingTrailer = true
         defer { findingTrailer = false }
-        var found: (url: String, language: String?)?
+        var found: (url: String, language: String?, headers: [String: String], videoID: YouTubeVideoID?)?
         for candidate in trailers {
-            if let id = candidate.youTubeId {
-                let stream: YouTube.Stream? = await withCheckedContinuation { done in
-                    YouTube.resolve(id) { done.resume(returning: $0) }
+            if let id = candidate.youTubeId, let videoID = YouTubeVideoID(id) {
+                if let stream = await YouTube.resolve(id) {
+                    found = (stream.url, stream.originalLanguage, stream.httpHeaders, videoID)
                 }
-                if let stream { found = (stream.url, stream.originalLanguage) }
+            } else if let text = candidate.url, YouTubeURLParser.isYouTubeURL(text) {
+                // A malformed YouTube reference is not a direct HTTP trailer.
+                continue
             } else if let url = candidate.url, url.lowercased().hasPrefix("http") {
-                found = (url, nil)
+                found = (url, nil, [:], nil)
             }
             if found != nil { break }
         }
@@ -113,10 +116,16 @@ extension DetailView {
         if languages.isEmpty, let original = found.language { languages = [original] }
         trailer = PlayRequest(
             item: shown,
-            source: MediaSource(id: "trailer", name: L("Trailer"), path: found.url),
+            source: MediaSource(
+                id: "trailer",
+                name: L("Trailer"),
+                path: found.url,
+                requiredHttpHeaders: found.headers.isEmpty ? nil : found.headers
+            ),
             playSessionId: nil,
             startMs: nil,
             isTrailer: true,
+            youtubeVideoID: found.videoID,
             audioLanguages: languages
         )
     }

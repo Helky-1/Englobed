@@ -1,5 +1,6 @@
 import AVFoundation
 import SwiftUI
+import YouTubeKit
 
 // Card previews, after the web app's (components/media/card-preview.tsx): focus resting on a poster
 // in a row opens it out into a wide card with the title's artwork and details, and a moment later its
@@ -11,6 +12,7 @@ enum CardPreviewTiming {
 }
 
 /// Un seul resolve YouTube / AVPlayer actif à la fois — annule le précédent au blur / autre focus.
+/// Exception volontaire : cette preview inline garde AVPlayer ; le plein écran passe par AetherEngine.
 @MainActor
 enum CardPreviewTrailerGate {
     private static var generation: UInt64 = 0
@@ -95,28 +97,45 @@ struct CardPreview: View {
         trailerToken = token
         try? await Task.sleep(for: CardPreviewTiming.trailer)
         guard !Task.isCancelled, CardPreviewTrailerGate.isCurrent(token), PerformanceRuntime.profile.cardTrailers else { return }
-        guard let url = await trailerURL(item.remoteTrailers ?? []) else { return }
+        guard let asset = await trailerAsset(item.remoteTrailers ?? []) else { return }
         guard CardPreviewTrailerGate.isCurrent(token) else { return }
-        let next = AVPlayer(url: url)
+        let next = AVPlayer(playerItem: AVPlayerItem(asset: asset))
         next.isMuted = !chrome.trailerSound
         next.play()
         player = next
         // Shown once frames are coming, so the artwork doesn't blink to black first.
         while !Task.isCancelled, CardPreviewTrailerGate.isCurrent(token), next.timeControlStatus != .playing {
+            if next.currentItem?.status == .failed { break }
             try? await Task.sleep(for: .milliseconds(150))
         }
-        if !Task.isCancelled, CardPreviewTrailerGate.isCurrent(token) { playing = true }
+        guard !Task.isCancelled, CardPreviewTrailerGate.isCurrent(token) else { return }
+        guard next.currentItem?.status != .failed else {
+            next.pause()
+            player = nil
+            playing = false
+            return
+        }
+        playing = true
     }
 
-    private func trailerURL(_ trailers: [RemoteTrailer]) async -> URL? {
+    private func trailerAsset(_ trailers: [RemoteTrailer]) async -> AVURLAsset? {
         for trailer in trailers {
             if let id = trailer.youTubeId {
-                let stream: YouTube.Stream? = await withCheckedContinuation { done in
-                    YouTube.resolve(id) { done.resume(returning: $0) }
+                // A failed YouTube resolve must try the next trailer, never fall back
+                // to the watch-page HTML URL carried by this same candidate.
+                guard let stream = await YouTube.resolve(id), let url = URL(string: stream.url) else {
+                    continue
                 }
-                if let stream, let url = URL(string: stream.url) { return url }
+                var options: [String: Any] = [:]
+                if !stream.httpHeaders.isEmpty {
+                    options[AVURLAssetHTTPHeaderFieldsKey] = stream.httpHeaders
+                }
+                return AVURLAsset(url: url, options: options)
+            } else if let text = trailer.url, YouTubeURLParser.isYouTubeURL(text) {
+                // A malformed YouTube reference is not a direct HTTP trailer.
+                continue
             } else if let text = trailer.url, text.lowercased().hasPrefix("http"), let url = URL(string: text) {
-                return url
+                return AVURLAsset(url: url)
             }
         }
         return nil

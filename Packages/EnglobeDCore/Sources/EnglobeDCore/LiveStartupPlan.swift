@@ -23,14 +23,15 @@ public struct LiveStartupPlan: Equatable, Sendable {
         self.loadExtras = loadExtras
     }
 
-    /// Plan de démarrage. Chaîne IPTV → tout désactivé ; sinon comportement historique.
+    /// Plan de démarrage. Chaîne IPTV ou vidéo YouTube → tout désactivé ; sinon comportement historique.
     public static func make(
         isChannel: Bool,
         isTrailer: Bool,
         hasStremioAuth: Bool,
-        animeUpscaling: Bool
+        animeUpscaling: Bool,
+        isYouTubeVideo: Bool = false
     ) -> LiveStartupPlan {
-        if isChannel {
+        if isChannel || isYouTubeVideo {
             return LiveStartupPlan(
                 loadShowPicks: false,
                 loadEpisodeIDs: false,

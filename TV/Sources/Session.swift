@@ -9,6 +9,7 @@ import SwiftUI
 final class Session {
     enum Stage: Equatable {
         case needsSignIn
+        case guest
         case signedIn
     }
 
@@ -41,11 +42,27 @@ final class Session {
             stage = .signedIn
             // Cold start Accueil : manifests disque avant le refresh réseau (TVApp.task).
             host.hydrateCachedAddons()
+        } else if defaults.bool(forKey: Keys.guestMode) {
+            stage = .guest
         }
+    }
+
+    /// Opens the deliberately small, Stremio-free YouTube shell.
+    func continueAsGuest() {
+        authKey = nil
+        stage = .guest
+        defaults.set(true, forKey: Keys.guestMode)
+    }
+
+    /// Returns to the existing Stremio QR sign-in screen.
+    func leaveGuestMode() {
+        stage = .needsSignIn
+        defaults.set(false, forKey: Keys.guestMode)
     }
 
     func signIn(authKey: String, email: String?) {
         self.authKey = authKey
+        defaults.set(false, forKey: Keys.guestMode)
         Keychain.write(Keys.authKey, authKey)
         if let email, !email.isEmpty {
             userEmail = email
@@ -65,6 +82,7 @@ final class Session {
 
     func signOut() {
         authKey = nil
+        defaults.set(false, forKey: Keys.guestMode)
         userEmail = nil
         userName = nil
         services.clearAddons()
@@ -108,6 +126,7 @@ final class Session {
     private enum Keys {
         static let authKey = "stremio.authKey"
         static let email = "stremio.email"
+        static let guestMode = "englobed.guestMode"
     }
 }
 

@@ -270,7 +270,7 @@ extension PlayerChrome {
                     if isChannel {
                         model.retryLiveLoad()
                     } else {
-                        model.retryPlayback()
+                        Task { await model.retryPlayback() }
                     }
                     wake()
                 }

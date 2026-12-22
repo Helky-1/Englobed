@@ -1,4 +1,5 @@
 import Foundation
+import YouTubeKit
 
 // MARK: - Domaine UI / player (Stremio + IPTV + Twitch)
 
@@ -41,6 +42,7 @@ enum MediaKind: String, Hashable {
     case program = "Program"
     case twitchStream = "TwitchStream"
     case twitchGame = "TwitchGame"
+    case youtubeVideo = "YouTubeVideo"
     case folder
     case other
 
@@ -56,6 +58,7 @@ enum MediaKind: String, Hashable {
         case "Program": self = .program
         case "TwitchStream": self = .twitchStream
         case "TwitchGame": self = .twitchGame
+        case "YouTubeVideo": self = .youtubeVideo
         case "CollectionFolder", "BoxSet", "Folder": self = .folder
         default: self = .other
         }
@@ -169,7 +172,7 @@ struct MediaItem: Decodable, Identifiable, Hashable {
     }
 
     var playable: Bool {
-        isSeries || isChannel || isStremioLive
+        isSeries || isChannel || isStremioLive || type == MediaKind.youtubeVideo.rawValue
             || ((type == "Movie" || isEpisode) && locationType != "Virtual")
     }
 
@@ -210,20 +213,8 @@ struct RemoteTrailer: Decodable, Hashable {
     var name: String?
 
     var youTubeId: String? {
-        guard let url, let parsed = URLComponents(string: url), let host = parsed.host?.lowercased() else { return nil }
-        let bare = host.replacingOccurrences(of: #"^(www|m)\."#, with: "", options: .regularExpression)
-        let id: String?
-        if bare == "youtu.be" {
-            id = String(parsed.path.dropFirst())
-        } else if bare == "youtube.com" || bare == "youtube-nocookie.com" {
-            id = parsed.queryItems?.first { $0.name == "v" }?.value
-                ?? parsed.path.range(of: #"^/(embed|shorts|v)/[^/]+"#, options: .regularExpression)
-                    .map { String(parsed.path[$0].split(separator: "/").last ?? "") }
-        } else {
-            id = nil
-        }
-        guard let id, id.range(of: #"^[\w-]{11}$"#, options: .regularExpression) != nil else { return nil }
-        return id
+        guard let url else { return nil }
+        return YouTubeURLParser.videoID(from: url)?.rawValue
     }
 }
 

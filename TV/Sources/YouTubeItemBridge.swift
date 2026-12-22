@@ -1,0 +1,141 @@
+import Foundation
+import YouTubeKit
+
+enum YouTubeItemID {
+    static let prefix = "youtube:video:"
+
+    static func id(for videoID: YouTubeVideoID) -> String {
+        prefix + videoID.rawValue
+    }
+
+    static func videoID(from itemID: String) -> YouTubeVideoID? {
+        guard itemID.hasPrefix(prefix) else { return nil }
+        return YouTubeVideoID(String(itemID.dropFirst(prefix.count)))
+    }
+}
+
+extension MediaItem {
+    var isYouTubeVideo: Bool {
+        YouTubeItemID.videoID(from: id) != nil
+    }
+
+    var youtubeVideoID: YouTubeVideoID? {
+        YouTubeItemID.videoID(from: id)
+    }
+}
+
+/// Converts the small YouTube link-player domain into EnglobeD's existing
+/// media and playback models. It deliberately does not call Stremio services.
+enum YouTubeItemBridge {
+    private(set) static var lastPlayError: String?
+
+    static func item(
+        for videoID: YouTubeVideoID,
+        name: String? = nil,
+        overview: String? = nil
+    ) -> MediaItem {
+        var item = MediaItem(
+            id: YouTubeItemID.id(for: videoID),
+            name: name ?? videoID.rawValue,
+            type: MediaKind.youtubeVideo.rawValue
+        )
+        item.seriesName = L("YouTube")
+        item.overview = overview ?? L("YouTube video")
+        item.locationType = "File"
+        let thumbnail = "https://i.ytimg.com/vi/\(videoID.rawValue)/hqdefault.jpg"
+        item.imageTags = ["primary": thumbnail]
+        item.backdropImageTags = [thumbnail]
+        return item
+    }
+
+    /// Opens a standalone YouTube item created by the link screen or a deep link.
+    static func makePlayRequest(
+        for item: MediaItem,
+        startMs: Double? = nil,
+        queue: [Item] = []
+    ) async -> PlayRequest? {
+        lastPlayError = nil
+        guard let videoID = item.youtubeVideoID else {
+            lastPlayError = L("This YouTube video didn't play.")
+            return nil
+        }
+        return await makeResolvedPlayRequest(
+            item: item,
+            videoID: videoID,
+            sourceID: item.id,
+            sourceName: L("YouTube"),
+            startMs: startMs,
+            queue: queue
+        )
+    }
+
+    /// Opens a Stremio `ytId` / YouTube `externalUrl` without retaining the Stremio
+    /// item in the player. This keeps library, IntroDB and next-episode work out
+    /// of YouTube playback while preserving the title as display metadata.
+    static func makePlayRequest(
+        for stremioItem: MediaItem,
+        videoID: YouTubeVideoID,
+        sourceID: String,
+        sourceName: String,
+        startMs: Double?
+    ) async -> PlayRequest? {
+        let youtubeItem = item(
+            for: videoID,
+            name: stremioItem.name,
+            overview: stremioItem.overview
+        )
+        return await makeResolvedPlayRequest(
+            item: youtubeItem,
+            videoID: videoID,
+            sourceID: sourceID,
+            sourceName: sourceName,
+            startMs: startMs,
+            // A Stremio next-episode queue must not leak into standalone YouTube playback.
+            queue: []
+        )
+    }
+
+    private static func makeResolvedPlayRequest(
+        item: MediaItem,
+        videoID: YouTubeVideoID,
+        sourceID: String,
+        sourceName: String,
+        startMs: Double?,
+        queue: [Item]
+    ) async -> PlayRequest? {
+        lastPlayError = nil
+        do {
+            let stream = try await YouTube.resolve(videoID: videoID)
+            let source = MediaSource(
+                id: sourceID,
+                name: sourceName,
+                path: stream.url.absoluteString,
+                requiredHttpHeaders: stream.httpHeaders,
+                extra: SourceMetadata(
+                    id: sourceID,
+                    name: sourceName,
+                    description: item.overview ?? L("YouTube video"),
+                    ytId: videoID.rawValue
+                )
+            )
+            var request = PlayRequest(
+                item: item,
+                source: source,
+                playSessionId: nil,
+                startMs: startMs ?? item.resumeMs,
+                queue: queue
+            )
+            request.youtubeVideoID = videoID
+            request.audioLanguages = stream.originalLanguage.map { [$0] }
+            return request
+        } catch is CancellationError {
+            return nil
+        } catch let error as YouTubeError where error == .cancelled {
+            return nil
+        } catch {
+            AppLog.warn("youtube", "playback resolution failed: \(error.localizedDescription)")
+            lastPlayError = L("This YouTube video didn't play.")
+            return nil
+        }
+    }
+}

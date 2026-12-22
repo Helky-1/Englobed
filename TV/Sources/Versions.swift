@@ -121,6 +121,10 @@ struct VersionsView: View {
                 .disabled(!finished && error == nil && rows.isEmpty)
             }
             .focusSection()
+            if let error, !rows.isEmpty {
+                ErrorText(text: error)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             if let resumeMs {
                 HStack(spacing: Theme.px(4)) {
                     Button(L("Resume from %@", "\(clock(resumeMs))")) { fromStart = false }
@@ -240,6 +244,23 @@ struct VersionsView: View {
             selectedAddonID = nil
             finished = false
         }
+        if item.isYouTubeVideo {
+            // Defensive path for an explicitly requested version sheet: never query addons
+            // with a YouTube item, even if a caller bypasses PlayFlow's straight-play guard.
+            finished = true
+            let request = await YouTubeItemBridge.makePlayRequest(
+                for: item,
+                startMs: choice.startMs,
+                queue: choice.queue
+            )
+            guard !Task.isCancelled else { return }
+            if let request {
+                play(request)
+            } else {
+                error = YouTubeItemBridge.lastPlayError ?? L("This YouTube video didn't play.")
+            }
+            return
+        }
         if session.services.installed.isEmpty {
             await session.refreshAddons()
         }
@@ -284,16 +305,22 @@ struct VersionsView: View {
     private func open(_ option: StreamOption) async {
         guard option.isPlayableOnTV else { return }
         opening = option.id
+        error = nil
         defer { opening = nil }
-        let source = option.asMediaSource()
-        LastVersions.set(item.id, source)
-        play(PlayRequest(
-            item: item,
-            source: source,
-            playSessionId: nil,
+        let request = await option.makePlayRequest(
+            for: item,
             startMs: fromStart ? 0 : choice.startMs,
             queue: choice.queue
-        ))
+        )
+        guard !Task.isCancelled else { return }
+        guard let request else {
+            if option.stream.hasYouTubeReference {
+                error = YouTubeItemBridge.lastPlayError ?? L("This YouTube video didn't play.")
+            }
+            return
+        }
+        LastVersions.set(item.id, request.source)
+        play(request)
     }
 
     private func clock(_ ms: Double) -> String {

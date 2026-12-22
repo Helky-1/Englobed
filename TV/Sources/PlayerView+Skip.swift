@@ -27,7 +27,7 @@ extension PlayerModel {
 
     /// The segments and the next episode, alongside the load.
     func loadExtras() async {
-        guard !isLive, !request.isTrailer else { return }
+        guard !isLive, !request.isTrailer, !request.isYouTubePlayback else { return }
         if rules.introDB {
             let duration = self.duration > 0 ? self.duration : nil
             serverSegments = await IntroDB.segments(for: request.item, duration: duration)
@@ -49,7 +49,7 @@ extension PlayerModel {
 
     /// Prefetch IntroDB de l’épisode suivant une fois la lecture au-delà de 70 %.
     func maybePrefetchNextIntro() {
-        guard !didPrefetchNextIntro, !isLive, rules.introDB, duration > 0 else { return }
+        guard !didPrefetchNextIntro, !isLive, startupPlan.loadExtras, rules.introDB, duration > 0 else { return }
         guard position / duration >= 0.7 else { return }
         didPrefetchNextIntro = true
         IntroDB.prefetchNext(nextEpisode)

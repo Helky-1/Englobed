@@ -12,8 +12,14 @@ let package = Package(
     products: [
         .library(name: "StremioKit", targets: ["StremioKit"]),
     ],
+    dependencies: [
+        .package(path: "../YouTubeKit"),
+    ],
     targets: [
-        .target(name: "StremioKit"),
+        .target(
+            name: "StremioKit",
+            dependencies: [.product(name: "YouTubeKit", package: "YouTubeKit")]
+        ),
         .testTarget(
             name: "StremioKitTests",
             dependencies: ["StremioKit"],

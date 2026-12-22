@@ -1,5 +1,6 @@
 import SwiftUI
 import TwitchKit
+import YouTubeKit
 
 /// How Play picks a version: as the settings say, by listing them, or by starting the first.
 enum PlayMode {
@@ -75,6 +76,8 @@ struct PlayFlow: ViewModifier {
     @State private var playGeneration: UInt64 = 0
 
     private func straight(_ choice: VersionChoice) -> Bool {
+        // A YouTube link has one resolved playback request, not a Stremio version sheet.
+        if choice.item.isYouTubeVideo { return true }
         switch choice.mode {
         case .list: return false
         case .straight: return true
@@ -128,7 +131,8 @@ struct PlayFlow: ViewModifier {
             .onChange(of: choice?.id) { _, _ in
                 guard let choice else { return }
                 // Prefetch IntroDB dès le choix (avant ouverture du lecteur / collecte des streams).
-                if prefs.introDB, !choice.item.isChannel, !choice.item.isStremioLive, !choice.item.isTwitchStream {
+                if prefs.introDB, !choice.item.isChannel, !choice.item.isStremioLive,
+                   !choice.item.isTwitchStream, !choice.item.isYouTubeVideo {
                     IntroDB.prefetch(for: choice.item)
                 }
                 guard straight(choice) else { return }
@@ -145,8 +149,10 @@ struct PlayFlow: ViewModifier {
                 }
             }) { choice in
                 VersionsView(choice: choice) { request in
-                    LastVersions.set(request.item.id, request.source)
-                    if prefs.introDB {
+                    // A YouTube request has its own player item; keep the version
+                    // attached to the Stremio title whose sheet produced it.
+                    LastVersions.set(choice.item.id, request.source)
+                    if prefs.introDB, !request.isYouTubePlayback {
                         IntroDB.prefetch(for: request.item)
                     }
                     pendingPlay = request
@@ -186,6 +192,9 @@ struct PlayFlow: ViewModifier {
     }
 
     private func findingStatusText(for item: Item) -> String {
+        if item.isYouTubeVideo {
+            return L("Opening YouTube video…")
+        }
         if item.isTwitchStream {
             return L("Ouverture du live Twitch…")
         }
@@ -203,6 +212,20 @@ struct PlayFlow: ViewModifier {
         finding = choice.item
         defer {
             if playGeneration == token { finding = nil }
+        }
+
+        if choice.item.isYouTubeVideo {
+            if let request = await YouTubeItemBridge.makePlayRequest(
+                for: choice.item,
+                startMs: choice.startMs,
+                queue: choice.queue
+            ) {
+                guard playGeneration == token, !Task.isCancelled else { return }
+                present(request)
+            } else if playGeneration == token, !Task.isCancelled {
+                playError = YouTubeItemBridge.lastPlayError ?? L("This YouTube video didn't play.")
+            }
+            return
         }
 
         if choice.item.isTwitchStream {
@@ -247,9 +270,24 @@ struct PlayFlow: ViewModifier {
             self.choice = VersionChoice(item: choice.item, startMs: choice.startMs, mode: .list)
             return
         }
-        LastVersions.set(choice.item.id, source)
-        present(PlayRequest(item: choice.item, source: source, playSessionId: nil,
-                            startMs: choice.startMs, queue: choice.queue))
+        guard let option = options.first(where: { $0.id == source.ownId }) else {
+            playError = L("This version didn't play")
+            return
+        }
+        let request = await option.makePlayRequest(
+            for: choice.item,
+            startMs: choice.startMs,
+            queue: choice.queue
+        )
+        guard playGeneration == token, !Task.isCancelled else { return }
+        if let request {
+            LastVersions.set(choice.item.id, request.source)
+            present(request)
+        } else {
+            playError = option.stream.hasYouTubeReference
+                ? (YouTubeItemBridge.lastPlayError ?? L("This YouTube video didn't play."))
+                : L("This version didn't play")
+        }
     }
 
 }
@@ -299,11 +337,13 @@ extension EnvironmentValues {
 struct PlayRequest: Identifiable {
     let id = UUID()
     let item: Item
-    let source: MediaSource
+    var source: MediaSource
     let playSessionId: String?
     let startMs: Double?
     /// Trailer : ne met pas à jour la progression Stremio du titre.
     var isTrailer = false
+    /// YouTube reste identifiable même quand un trailer garde l’item Stremio pour ses métadonnées.
+    var youtubeVideoID: YouTubeVideoID? = nil
     /// File d’attente optionnelle (épisodes suivants).
     var queue: [Item] = []
     /// Audio languages in place of the account's, as a trailer's own language stands in for Original.
@@ -318,4 +358,7 @@ struct PlayRequest: Identifiable {
     var twitchAdMonitorURL: URL? = nil
     /// Mode VOD-delay : rester ~N secondes derrière le live edge (anti-pub).
     var twitchVodDelaySeconds: Double? = nil
+
+    var resolvedYouTubeVideoID: YouTubeVideoID? { youtubeVideoID ?? item.youtubeVideoID }
+    var isYouTubePlayback: Bool { resolvedYouTubeVideoID != nil }
 }

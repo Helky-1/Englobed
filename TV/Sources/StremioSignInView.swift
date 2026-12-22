@@ -67,6 +67,12 @@ struct StremioSignInView: View {
                 }
 
                 ErrorText(text: error)
+
+                Button(L("Continue without Stremio")) {
+                    session.continueAsGuest()
+                }
+                .buttonStyle(SecondaryPillStyle())
+                .accessibilityHint(L("Opens the YouTube link player without a Stremio account."))
             }
             .foregroundStyle(.white)
         }

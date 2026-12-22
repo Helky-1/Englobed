@@ -18,5 +18,18 @@ import Testing
     #expect(DeepLinkParse.parse("englobed://other/tt") == .invalid)
     #expect(DeepLinkParse.parse("englobed://item/") == .missingContent)
     #expect(DeepLinkParse.parse("englobed://play") == .missingContent)
+    #expect(DeepLinkParse.parse("englobed://youtube") == .missingContent)
     #expect(DeepLinkParse.parse("not a url") == .invalid)
+}
+
+@Test func parsesYouTubeIDAndEncodedURL() throws {
+    let id = "dQw4w9WgXcQ"
+    #expect(DeepLinkParse.parse("englobed://youtube/\(id)") == .ok(.youtube(value: id)))
+    #expect(DeepLinkParse.parse("englobed://youtube?id=\(id)") == .ok(.youtube(value: id)))
+
+    let videoURL = "https://youtu.be/\(id)?t=42"
+    var components = try #require(URLComponents(string: "englobed://youtube"))
+    components.queryItems = [URLQueryItem(name: "url", value: videoURL)]
+    let link = try #require(components.url?.absoluteString)
+    #expect(DeepLinkParse.parse(link) == .ok(.youtube(value: videoURL)))
 }

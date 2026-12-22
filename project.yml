@@ -20,6 +20,8 @@ packages:
     path: Packages/AetherEngineFeatures
   EnglobeDCore:
     path: Packages/EnglobeDCore
+  YouTubeKit:
+    path: Packages/YouTubeKit
   StremioKit:
     path: Packages/StremioKit
   IPTVKit:
@@ -42,6 +44,8 @@ targets:
         product: AetherEngineFeatures
       - package: EnglobeDCore
         product: EnglobeDCore
+      - package: YouTubeKit
+        product: YouTubeKit
       - package: StremioKit
         product: StremioKit
       - package: IPTVKit

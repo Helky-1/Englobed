@@ -1,4 +1,5 @@
 import Foundation
+import YouTubeKit
 
 /// `behaviorHints.proxyHeaders`: SDK form `{ request, response }`, or flat `[String:String]` (EngloB).
 public struct StreamProxyHeaders: Hashable, Sendable {
@@ -106,8 +107,31 @@ public struct StremioStream: Codable, Hashable, Sendable {
             .max(by: { $0.count < $1.count }) ?? name ?? title ?? description ?? "Stream"
     }
 
+    /// A valid YouTube video carried by Stremio's `ytId`, `externalUrl` or `url` fields.
+    /// These streams are resolved asynchronously by the app, never opened as direct media URLs.
+    public var youtubeVideoID: YouTubeVideoID? {
+        if let ytId, !ytId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return YouTubeURLParser.videoID(from: ytId)
+        }
+        for candidate in [externalUrl, url] {
+            guard let candidate, YouTubeURLParser.isYouTubeURL(candidate) else { continue }
+            return YouTubeURLParser.videoID(from: candidate)
+        }
+        return nil
+    }
+
+    /// True even for a malformed YouTube reference, so it cannot fall back to direct playback.
+    public var hasYouTubeReference: Bool {
+        if let ytId, !ytId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return true
+        }
+        return [externalUrl, url].contains { $0.map(YouTubeURLParser.isYouTubeURL) == true }
+    }
+
     /// URL HTTP(S) pour lecture / affichage : `url`, puis média déballé (`/watch?url=`), puis `externalUrl` brut.
+    /// Une page YouTube est une référence à résoudre, pas un média direct.
     public var playbackURL: String? {
+        if hasYouTubeReference { return nil }
         if Self.isHTTPURLString(url) {
             return url?.trimmingCharacters(in: .whitespacesAndNewlines)
         }
@@ -123,7 +147,7 @@ public struct StremioStream: Codable, Hashable, Sendable {
     public var isHTTPPlayable: Bool { playbackURL != nil }
 
     public var isTorrentOnly: Bool {
-        !isHTTPPlayable && infoHash != nil && (ytId == nil || ytId?.isEmpty == true)
+        !isHTTPPlayable && infoHash != nil && !hasYouTubeReference
     }
 
     public var requestHeaders: [String: String] {
@@ -173,6 +197,7 @@ public struct StremioStream: Codable, Hashable, Sendable {
 
     /// Promeut `externalUrl` (média déballé ou lien http brut, y compris relatif) vers `url`.
     public func resolvingPlayback(baseURL: String? = nil) -> StremioStream {
+        if hasYouTubeReference { return self }
         if Self.isHTTPURLString(url) { return self }
         if let media = Self.unwrapMediaURL(externalUrl, base: baseURL) {
             var copy = self
@@ -202,8 +227,15 @@ public struct StreamOption: Hashable, Sendable, Identifiable {
     public var addonName: String
     public var stream: StremioStream
 
+    private var identity: String {
+        if stream.hasYouTubeReference {
+            return stream.youtubeVideoID?.rawValue ?? stream.ytId ?? stream.externalUrl ?? stream.url ?? ""
+        }
+        return stream.playbackURL ?? stream.url ?? stream.infoHash ?? ""
+    }
+
     public var id: String {
-        "\(addonID)|\(stream.playbackURL ?? stream.url ?? stream.infoHash ?? "")|\(stream.displayLabel)"
+        "\(addonID)|\(identity)|\(stream.displayLabel)"
     }
 
     public init(addonID: String, addonName: String, stream: StremioStream) {
@@ -213,7 +245,7 @@ public struct StreamOption: Hashable, Sendable, Identifiable {
     }
 
     public var dedupeKey: String {
-        "\(addonID.lowercased())|\(stream.playbackURL ?? stream.url ?? "")|\(stream.displayLabel)"
+        "\(addonID.lowercased())|\(identity)|\(stream.displayLabel)"
     }
 }
 

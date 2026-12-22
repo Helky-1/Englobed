@@ -367,7 +367,8 @@ final class PlayerModel {
             isChannel: request.item.isChannel,
             isTrailer: request.isTrailer,
             hasStremioAuth: false,
-            animeUpscaling: animeUpscaling
+            animeUpscaling: animeUpscaling,
+            isYouTubeVideo: request.isYouTubePlayback
         )
         self.iptvUserAgent = iptvUserAgent
         overlay = SubtitleOverlayView()

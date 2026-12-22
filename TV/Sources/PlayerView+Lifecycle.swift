@@ -6,6 +6,7 @@ import StremioKit
 import SwiftUI
 import TwitchKit
 import UIKit
+import YouTubeKit
 // MARK: - Lifecycle / load
 
 extension PlayerModel {
@@ -438,14 +439,20 @@ extension PlayerModel {
         onProgress = nil
         extrasTask?.cancel()
         stopTwitchAdMonitor(restoreVolume: true)
-        IntroDB.cancelInFlight()
+        if !request.isYouTubePlayback {
+            IntroDB.cancelInFlight()
+        }
         bag.removeAll()
         overlay.clear()
         engine.stop(resetDisplayCriteria: true, finalTeardown: true)
     }
 
-    func retryPlayback() {
+    func retryPlayback() async {
         guard !stopped, !isLive else { return }
+        if request.isYouTubePlayback {
+            await retryYouTubePlayback()
+            return
+        }
         guard let url = request.source.path.flatMap(URL.init(string:)),
               let scheme = url.scheme?.lowercased(),
               scheme == "http" || scheme == "https" else {
@@ -457,6 +464,44 @@ extension PlayerModel {
         waiting = true
         loadTask?.cancel()
         beginLoad(url: url, options: makeLoadOptions(), reportStart: true)
+    }
+
+    /// Resolved YouTube URLs expire. Invalidate the failed load while resolving,
+    /// then commit only the newest URL so an older retry cannot win the race.
+    /// Keep the request identity, item, trailer flag, position, queue and audio choices intact.
+    private func retryYouTubePlayback() async {
+        guard let videoID = request.resolvedYouTubeVideoID else {
+            failure = L("This YouTube video didn't play.")
+            waiting = false
+            return
+        }
+        let generation = loadGeneration &+ 1
+        loadGeneration = generation
+        loadTask?.cancel()
+        failure = nil
+        finished = false
+        waiting = true
+
+        do {
+            let stream = try await YouTube.resolve(videoID: videoID)
+            guard !Task.isCancelled, !stopped, generation == loadGeneration else { return }
+            guard let scheme = stream.url.scheme?.lowercased(),
+                  scheme == "http" || scheme == "https" else {
+                failure = L("This version has no address to play.")
+                waiting = false
+                return
+            }
+            var source = request.source
+            source.path = stream.url.absoluteString
+            source.requiredHttpHeaders = stream.httpHeaders.isEmpty ? nil : stream.httpHeaders
+            request.source = source
+            beginLoad(url: stream.url, options: makeLoadOptions(), reportStart: true)
+        } catch {
+            guard !Task.isCancelled, !stopped, generation == loadGeneration else { return }
+            AppLog.warn("youtube", "playback retry failed: \(error.localizedDescription)")
+            failure = L("This YouTube video didn't play.")
+            waiting = false
+        }
     }
 
     /// Relance le même flux live après une erreur (sans recreer le modèle).

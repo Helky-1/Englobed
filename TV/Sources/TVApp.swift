@@ -20,6 +20,9 @@ struct EnglobeDTVApp: App {
                 switch session.stage {
                 case .needsSignIn:
                     StremioSignInView()
+                case .guest:
+                    GuestMainView()
+                        .environment(session.services)
                 case .signedIn:
                     MainView()
                         .environment(session.services)
@@ -44,7 +47,7 @@ struct EnglobeDTVApp: App {
                 if phase == .background { session.left() } else if phase == .active { session.returned() }
             }
             .onChange(of: session.stage) { _, stage in
-                if stage == .needsSignIn {
+                if stage != .signedIn {
                     homeStore.clear()
                     ImageMemoryCache.clear()
                     session.services.catalogs.clearCache()

@@ -49,3 +49,37 @@ import Testing
     #expect(!plan.checkAnime)
     #expect(!plan.loadExtras)
 }
+
+@Test func youtubeVideoDisablesAllStartupWork() {
+    let plan = LiveStartupPlan.make(
+        isChannel: false,
+        isTrailer: false,
+        hasStremioAuth: true,
+        animeUpscaling: true,
+        isYouTubeVideo: true
+    )
+    #expect(plan == LiveStartupPlan(
+        loadShowPicks: false,
+        loadEpisodeIDs: false,
+        loadStremioSubtitles: false,
+        checkAnime: false,
+        loadExtras: false
+    ))
+}
+
+@Test func youtubeTrailerDisablesAllStartupWork() {
+    let plan = LiveStartupPlan.make(
+        isChannel: false,
+        isTrailer: true,
+        hasStremioAuth: true,
+        animeUpscaling: true,
+        isYouTubeVideo: true
+    )
+    #expect(plan == LiveStartupPlan(
+        loadShowPicks: false,
+        loadEpisodeIDs: false,
+        loadStremioSubtitles: false,
+        checkAnime: false,
+        loadExtras: false
+    ))
+}

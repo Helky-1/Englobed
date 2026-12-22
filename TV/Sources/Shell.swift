@@ -2,6 +2,7 @@ import EnglobeDCore
 import StremioKit
 import SwiftUI
 import TwitchKit
+import YouTubeKit
 
 // MARK: - Bouton Menu (Back) — table de comportements
 //
@@ -16,16 +17,16 @@ import TwitchKit
 // Les écrans (Settings pairing, panels player, etc.) posent leur propre `onExitCommand`
 // pour le cas (1). `MainView.exitAction` couvre (5)–(6) quand la pile est vide.
 
-/// The places the rail leads to (EnglobeD : Home, Discover, Twitch, Search, Live TV, Settings).
+/// The places the rail leads to (EnglobeD : Home, Discover, Twitch, YouTube, Search, Live TV, Settings).
 enum Place: String, CaseIterable, Identifiable {
-    case account, home, discover, twitch, live, search, settings
+    case account, home, discover, twitch, youtube, live, search, settings
 
     var id: String { rawValue }
 
-    static let main: [Place] = [.home, .discover, .twitch, .search, .live]
+    static let main: [Place] = [.home, .discover, .twitch, .youtube, .search, .live]
 
     /// Pages de démarrage proposées dans les réglages.
-    static let startPages: [Place] = [.home, .discover, .twitch, .search, .live]
+    static let startPages: [Place] = [.home, .discover, .twitch, .youtube, .search, .live]
 
     var name: String {
         switch self {
@@ -33,6 +34,7 @@ enum Place: String, CaseIterable, Identifiable {
         case .home: return L("Home")
         case .discover: return L("Discover")
         case .twitch: return L("Twitch")
+        case .youtube: return L("YouTube")
         case .live: return L("Live TV")
         case .search: return L("Search")
         case .settings: return L("Settings")
@@ -45,6 +47,7 @@ enum Place: String, CaseIterable, Identifiable {
         case .home: return "house"
         case .discover: return "square.grid.2x2"
         case .twitch: return "dot.radiowaves.left.and.right"
+        case .youtube: return "play.rectangle"
         case .live: return "play.tv"
         case .search: return "magnifyingglass"
         case .settings: return "gearshape"
@@ -327,11 +330,24 @@ struct MainView: View {
         case .home: HomeView()
         case .discover: DiscoverView()
         case .twitch: TwitchLiveView()
+        case .youtube: YouTubeLinkView(onOpen: openYouTube)
         case .live: LiveTVView()
         case .search: SearchView()
         case .account: SettingsView(start: .account)
         case .settings: SettingsView()
         }
+    }
+
+    private func openYouTube(_ id: YouTubeVideoID) {
+        let now = Date().timeIntervalSince1970
+        let gate = InteractionGate.accepting(lastAcceptedAt: lastPlayOpenAt, now: now)
+        guard gate.accepted else { return }
+        lastPlayOpenAt = gate.nextStamp
+        choice = VersionChoice(
+            item: YouTubeItemBridge.item(for: id),
+            startMs: nil,
+            mode: .straight
+        )
     }
 
     /// Opens or plays the title a link names (Top Shelf), from Home — froid ou déjà ouverte.
@@ -350,6 +366,15 @@ struct MainView: View {
     }
 
     private func openDeepLink(_ target: DeepLinkTarget) async {
+        if case .youtube(let value) = target {
+            guard let id = YouTubeURLParser.videoID(from: value) else {
+                deepLinkNotice = L("This link isn't a valid YouTube video link.")
+                return
+            }
+            openYouTube(id)
+            return
+        }
+
         place = .home
         mountedPlaces.insert(.home)
         let id = target.id
