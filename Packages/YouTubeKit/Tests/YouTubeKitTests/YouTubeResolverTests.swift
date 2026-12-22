@@ -79,6 +79,7 @@ private let videoID = YouTubeVideoID("dQw4w9WgXcQ")!
     #expect(stream.url.absoluteString == "https://media.example/progressive.mp4")
     #expect(stream.kind == .progressive)
     #expect(stream.clientName == "SECOND")
+    #expect(stream.captionTracks.isEmpty)
     #expect(stream.httpHeaders["User-Agent"] == "TestAgent/1.0")
     #expect(await http.recordedRequests().count == 2)
 }
@@ -166,6 +167,36 @@ private let videoID = YouTubeVideoID("dQw4w9WgXcQ")!
     ])
 
     #expect(stream.url.absoluteString == "https://media.example/unknown.mp4")
+}
+
+@Test func resolverExposesCaptionTracks() async throws {
+    let http = MockHTTP([
+        .json(json([
+            "playabilityStatus": ["status": "OK"],
+            "streamingData": [
+                "formats": [["url": "https://media.example/progressive.mp4"]],
+            ],
+            "captions": [
+                "playerCaptionsTracklistRenderer": [
+                    "captionTracks": [
+                        [
+                            "id": "en",
+                            "languageCode": "en",
+                            "name": ["simpleText": "English"],
+                            "baseUrl": "https://media.example/captions/en?v=abc",
+                        ],
+                    ],
+                ],
+            ],
+        ])),
+    ])
+    let resolver = YouTubeResolver(http: http, clients: [client("ANDROID", hls: false)])
+
+    let stream = try await resolver.resolve(videoID: videoID)
+
+    #expect(stream.captionTracks.count == 1)
+    #expect(stream.captionTracks[0].languageCode == "en")
+    #expect(stream.captionTracks[0].name == "English")
 }
 
 private func resolveProgressive(formats: [[String: Any]]) async throws -> YouTubeStream {

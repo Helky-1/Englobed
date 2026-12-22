@@ -12,19 +12,22 @@ public struct YouTubeStream: Equatable, Sendable {
     public let kind: YouTubeStreamKind
     public let httpHeaders: [String: String]
     public let clientName: String
+    public let captionTracks: [YouTubeCaptionTrack]
 
     public init(
         url: URL,
         originalLanguage: String? = nil,
         kind: YouTubeStreamKind,
         httpHeaders: [String: String] = [:],
-        clientName: String = ""
+        clientName: String = "",
+        captionTracks: [YouTubeCaptionTrack] = []
     ) {
         self.url = url
         self.originalLanguage = originalLanguage
         self.kind = kind
         self.httpHeaders = httpHeaders
         self.clientName = clientName
+        self.captionTracks = captionTracks
     }
 }
 
