@@ -6,7 +6,7 @@ public enum LiveStabilityProfile: String, Sendable, Equatable, CaseIterable {
     case balanced
     case stable
 
-    /// Bornes relevées dans AetherEngine 7.78.0 (checkout du tag).
+    /// Bornes relevées dans AetherEngine 7.85.0 (checkout du tag).
     ///
     /// `LoadOptions.liveJoinProfile` : `LiveJoinProfile`, défaut `.fastZap`.
     /// - `.fastZap` : cible de coupe `0,5` s (`HLSVideoEngine.fastZapLiveCutTargetSeconds`).

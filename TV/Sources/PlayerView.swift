@@ -84,7 +84,7 @@ final class PlayerScrubState {
 
 /// Plays one request and reports it to the server as the web app's `PlaybackReporter` does.
 ///
-/// AetherEngine 7.78.0 : `LoadOptions` live = `isLive`, `dvrWindowSeconds`, `liveJoinProfile`,
+/// AetherEngine 7.85.0 : `LoadOptions` live = `isLive`, `dvrWindowSeconds`, `liveJoinProfile`,
 /// `liveEdgeCushionSeconds`, `nativeRemoteHLS`, `httpHeaders`, `displayCriteriaOwner`, désentrelacement.
 /// `stop(resetDisplayCriteria:finalTeardown:)` → `.idle`, ferme session/réseau ; `false` garde HDMI.
 /// `load` appelle `stopInternal` avant la nouvelle source. Après `stop`/`load` : buffering/1ʳᵉ image à false.

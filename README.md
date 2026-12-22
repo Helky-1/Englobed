@@ -1,6 +1,6 @@
 # EnglobeD
 
-Client **Apple TV** (tvOS 18+) **natif SwiftUI** pour **Stremio + IPTV + Twitch + YouTube + YouTube Music**. Lecteur [AetherEngine](https://github.com/superuser404notfound/AetherEngine) 7.78.0. **Plus de Jellyfin.**
+Client **Apple TV** (tvOS 18+) **natif SwiftUI** pour **Stremio + IPTV + Twitch + YouTube + YouTube Music**. Lecteur [AetherEngine](https://github.com/superuser404notfound/AetherEngine) 7.85.0. **Plus de Jellyfin.**
 
 Fork AGPL-3.0 de la partie `TV/` de [aiostreams-ios](https://github.com/wizaarddlabs/aiostreams-ios) — sans serveur AIOStreams / Jellyfin.
 
@@ -76,7 +76,7 @@ Packages/YouTubeMusicKit → navigateur YouTube Music invité (InnerTube WEB_REM
 Packages/EnglobeDCore → logique pure testable : Shell/menu, ContentPhase (SWR), pairing HTTP,
                         IntroDB (api.introdb.app), deep links, live reconnect / stabilité,
                         PerformanceProfile (Mode Allégé), aide Settings, ZapPhase, EPGRowState
-Packages/AetherEngineFeatures  → re-export AetherEngine 7.78.0 (+ Dolby Vision FEL curves)
+Packages/AetherEngineFeatures  → re-export AetherEngine 7.85.0 (+ Dolby Vision FEL curves)
 Packages/AetherEngineHeights   → même module + TrueHD / DTS:X height (HEIGHT_CHANNELS=on)
 ```
 
