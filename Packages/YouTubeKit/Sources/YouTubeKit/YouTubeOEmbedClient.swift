@@ -8,17 +8,20 @@ public struct YouTubeOEmbedMetadata: Equatable, Sendable {
     public let title: String
     public let authorName: String?
     public let thumbnailURL: String?
+    public let durationSeconds: Int?
 
     public init(
         videoID: YouTubeVideoID,
         title: String,
         authorName: String? = nil,
-        thumbnailURL: String? = nil
+        thumbnailURL: String? = nil,
+        durationSeconds: Int? = nil
     ) {
         self.videoID = videoID
         self.title = title
         self.authorName = authorName
         self.thumbnailURL = thumbnailURL
+        self.durationSeconds = durationSeconds
     }
 }
 

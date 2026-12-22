@@ -19,7 +19,8 @@ enum YouTubeUpNext {
                     for: item.videoID,
                     name: item.title,
                     overview: item.channelName,
-                    thumbnailURL: item.thumbnailURL
+                    thumbnailURL: item.thumbnailURL,
+                    durationSeconds: item.durationSeconds
                 )
             }
         } catch is CancellationError {

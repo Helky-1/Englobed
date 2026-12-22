@@ -33,7 +33,8 @@ enum YouTubeItemBridge {
         for videoID: YouTubeVideoID,
         name: String? = nil,
         overview: String? = nil,
-        thumbnailURL: String? = nil
+        thumbnailURL: String? = nil,
+        durationSeconds: Int? = nil
     ) -> MediaItem {
         var item = MediaItem(
             id: YouTubeItemID.id(for: videoID),
@@ -43,6 +44,9 @@ enum YouTubeItemBridge {
         item.seriesName = L("YouTube")
         item.overview = overview ?? L("YouTube video")
         item.locationType = "File"
+        if let durationSeconds, durationSeconds > 0 {
+            item.runTimeTicks = Int64(durationSeconds) * 10_000_000
+        }
         let thumbnail = thumbnailURL ?? "https://i.ytimg.com/vi/\(videoID.rawValue)/hqdefault.jpg"
         item.imageTags = ["primary": thumbnail]
         item.backdropImageTags = [thumbnail]

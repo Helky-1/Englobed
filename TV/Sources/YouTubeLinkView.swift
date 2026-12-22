@@ -211,7 +211,8 @@ struct YouTubeLinkView: View {
             videoID: item.videoID,
             title: item.title,
             authorName: item.channelName,
-            thumbnailURL: item.thumbnailURL
+            thumbnailURL: item.thumbnailURL,
+            durationSeconds: item.durationSeconds
         )
     }
 
@@ -264,7 +265,8 @@ struct YouTubeLinkView: View {
             for: id,
             name: metadata?.title,
             overview: metadata?.authorName,
-            thumbnailURL: metadata?.thumbnailURL
+            thumbnailURL: metadata?.thumbnailURL,
+            durationSeconds: metadata?.durationSeconds
         )
     }
 

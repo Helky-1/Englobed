@@ -60,6 +60,7 @@ private func oEmbedJSON(_ value: String) -> Data {
     #expect(metadata.title == "Video title")
     #expect(metadata.authorName == "Channel")
     #expect(metadata.thumbnailURL == "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg")
+    #expect(metadata.durationSeconds == nil)
 
     let requests = await http.recordedRequests()
     #expect(requests.count == 1)
@@ -70,6 +71,16 @@ private func oEmbedJSON(_ value: String) -> Data {
     #expect(components?.path == "/oembed")
     #expect(components?.queryItems?.first(where: { $0.name == "format" })?.value == "json")
     #expect(components?.queryItems?.first(where: { $0.name == "url" })?.value == videoID.watchURL.absoluteString)
+}
+
+@Test func oEmbedMetadataAcceptsDuration() {
+    let metadata = YouTubeOEmbedMetadata(
+        videoID: YouTubeVideoID("dQw4w9WgXcQ")!,
+        title: "Video title",
+        durationSeconds: 225
+    )
+
+    #expect(metadata.durationSeconds == 225)
 }
 
 @Test func oEmbedRejectsMissingTitle() async {

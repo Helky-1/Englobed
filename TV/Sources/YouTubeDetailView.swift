@@ -1,3 +1,4 @@
+import EnglobeDCore
 import SwiftUI
 import YouTubeKit
 
@@ -53,6 +54,12 @@ struct YouTubeDetailView: View {
                                     .font(Theme.font(Theme.base))
                                     .foregroundStyle(Theme.gray300)
                                     .lineLimit(3)
+                            }
+                            if let duration = durationText(for: item) {
+                                Text(duration)
+                                    .font(Theme.font(Theme.sm, .medium))
+                                    .foregroundStyle(Theme.gray400)
+                                    .monospacedDigit()
                             }
                             actions
                         }
@@ -120,6 +127,12 @@ struct YouTubeDetailView: View {
                             }
                         }
                         Spacer(minLength: Theme.px(8))
+                        if let duration = durationText(for: recommendation) {
+                            Text(duration)
+                                .font(Theme.font(Theme.sm, .medium))
+                                .foregroundStyle(Theme.gray400)
+                                .monospacedDigit()
+                        }
                         Image(systemName: "play.fill")
                             .font(Theme.symbol(16))
                             .accessibilityHidden(true)
@@ -134,6 +147,11 @@ struct YouTubeDetailView: View {
         }
         .frame(maxWidth: Theme.px(960), alignment: .leading)
         .focusSection()
+    }
+
+    private func durationText(for item: Item) -> String? {
+        guard let ticks = item.runTimeTicks, ticks > 0 else { return nil }
+        return PlayButtonInfoBuilder.clock(Double(ticks) / 10_000)
     }
 
     private var actions: some View {
