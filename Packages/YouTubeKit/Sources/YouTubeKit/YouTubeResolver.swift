@@ -90,9 +90,13 @@ public struct YouTubeResolver: YouTubeResolving, Sendable {
             kind = .progressive
         }
 
+        let audioTracks = YouTubeAudioParser.tracks(from: streaming)
+        let originalLanguage = audioTracks.first { $0.isDefault }?.languageCode
+            ?? audioTracks.first?.languageCode
+
         return YouTubeStream(
             url: url,
-            originalLanguage: originalLanguage(from: streaming),
+            originalLanguage: originalLanguage,
             kind: kind,
             httpHeaders: [
                 "User-Agent": client.userAgent,
@@ -101,7 +105,7 @@ public struct YouTubeResolver: YouTubeResolving, Sendable {
             ],
             clientName: client.name,
             captionTracks: YouTubeCaptionParser.tracks(from: answer),
-            audioTracks: YouTubeAudioParser.tracks(from: streaming)
+            audioTracks: audioTracks
         )
     }
 
@@ -136,17 +140,6 @@ public struct YouTubeResolver: YouTubeResolving, Sendable {
             }
             return lhs.index < rhs.index
         }.first?.url
-    }
-
-    private func originalLanguage(from streaming: [String: Any]) -> String? {
-        let formats = streaming["adaptiveFormats"] as? [[String: Any]] ?? []
-        let track = formats.lazy
-            .compactMap { $0["audioTrack"] as? [String: Any] }
-            .first { $0["audioIsDefault"] as? Bool == true }
-        return (track?["id"] as? String)?
-            .split(separator: ".")
-            .first
-            .map(String.init)
     }
 
     private func player(

@@ -115,6 +115,47 @@ private let videoID = YouTubeVideoID("dQw4w9WgXcQ")!
     #expect(requests[1].value(forHTTPHeaderField: "X-Goog-Visitor-Id") == "visitor-123")
 }
 
+@Test func originalLanguagePrefersDefaultAudioTrack() async throws {
+    let http = MockHTTP([
+        .json(json([
+            "playabilityStatus": ["status": "OK"],
+            "streamingData": [
+                "hlsManifestUrl": "https://media.example/master.m3u8",
+                "adaptiveFormats": [
+                    ["audioTrack": ["id": "fr.2", "audioIsDefault": false]],
+                    ["audioTrack": ["id": "en-US.4", "audioIsDefault": true]],
+                ],
+            ],
+        ])),
+    ])
+    let resolver = YouTubeResolver(http: http, clients: [client("FIRST", hls: true)])
+
+    let stream = try await resolver.resolve(videoID: videoID)
+
+    #expect(stream.originalLanguage == "en-US")
+}
+
+@Test func originalLanguageFallsBackToFirstAudioTrack() async throws {
+    let http = MockHTTP([
+        .json(json([
+            "playabilityStatus": ["status": "OK"],
+            "streamingData": [
+                "hlsManifestUrl": "https://media.example/master.m3u8",
+                "adaptiveFormats": [
+                    ["audioTrack": ["id": "fr.2", "audioIsDefault": false]],
+                    ["audioTrack": ["id": "en-US.4", "audioIsDefault": false]],
+                ],
+            ],
+        ])),
+    ])
+    let resolver = YouTubeResolver(http: http, clients: [client("FIRST", hls: true)])
+
+    let stream = try await resolver.resolve(videoID: videoID)
+
+    #expect(stream.originalLanguage == "fr")
+    #expect(stream.audioTracks.map(\.languageCode) == ["fr", "en-US"])
+}
+
 @Test func mapsHTTPFailuresAndExhaustsClients() async {
     let http = MockHTTP([.json(Data(), status: 503)])
     let resolver = YouTubeResolver(http: http, clients: [client("FIRST", hls: true)])
