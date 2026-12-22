@@ -9,11 +9,13 @@ struct YouTubeLinkView: View {
     @State private var input = ""
     @State private var errorMessage: String?
     @State private var recentIDs: [YouTubeVideoID] = []
+    @State private var metadataByID: [String: YouTubeOEmbedMetadata] = [:]
     @FocusState private var inputFocused: Bool
     @Namespace private var scope
 
     private static let recentsKey = "youtube.recentVideoIDs"
     private static let recentsLimit = 8
+    private static let metadataClient = YouTubeOEmbedClient()
 
     var body: some View {
         ScrollView {
@@ -69,7 +71,11 @@ struct YouTubeLinkView: View {
                         Text(L("Recent"))
                             .font(Theme.font(Theme.xl, .semibold))
                         ForEach(recentIDs, id: \.rawValue) { id in
-                            YouTubeRecentRow(videoID: id, onOpen: open)
+                            YouTubeRecentRow(
+                                videoID: id,
+                                metadata: metadataByID[id.rawValue],
+                                onOpen: open
+                            )
                         }
                     }
                     .pagePadding()
@@ -83,6 +89,9 @@ struct YouTubeLinkView: View {
                 UserDefaults.standard.stringArray(forKey: Self.recentsKey) ?? []
             )
         }
+        .task(id: recentIDs) {
+            await loadMetadata()
+        }
     }
 
     private static func validatedRecents(_ rawIDs: [String]) -> [YouTubeVideoID] {
@@ -91,6 +100,28 @@ struct YouTubeLinkView: View {
             seen.insert(id.rawValue).inserted
         }
         return Array(ids.prefix(Self.recentsLimit))
+    }
+
+    private func loadMetadata() async {
+        let ids = recentIDs.filter { metadataByID[$0.rawValue] == nil }
+        guard !ids.isEmpty else { return }
+        let client = Self.metadataClient
+        let loaded = await withTaskGroup(of: YouTubeOEmbedMetadata?.self) { group -> [YouTubeOEmbedMetadata] in
+            for id in ids {
+                group.addTask {
+                    try? await client.metadata(for: id)
+                }
+            }
+            var items: [YouTubeOEmbedMetadata] = []
+            for await item in group {
+                if let item { items.append(item) }
+            }
+            return items
+        }
+        guard !Task.isCancelled else { return }
+        for item in loaded {
+            metadataByID[item.videoID.rawValue] = item
+        }
     }
 
     private func openInput() {
@@ -114,32 +145,58 @@ struct YouTubeLinkView: View {
         ids.insert(id, at: 0)
         ids = Array(ids.prefix(Self.recentsLimit))
         recentIDs = ids
+        let retainedIDs = Set(ids.map(\.rawValue))
+        metadataByID = metadataByID.filter { retainedIDs.contains($0.key) }
         UserDefaults.standard.set(ids.map(\.rawValue), forKey: Self.recentsKey)
     }
 }
 
 private struct YouTubeRecentRow: View {
     let videoID: YouTubeVideoID
+    let metadata: YouTubeOEmbedMetadata?
     let onOpen: (YouTubeVideoID) -> Void
+
+    private static let thumbnailSize = CGSize(width: Theme.px(96), height: Theme.px(54))
 
     var body: some View {
         Button { onOpen(videoID) } label: {
             HStack(spacing: Theme.px(12)) {
-                Image(systemName: "play.rectangle")
-                    .font(Theme.symbol(20))
-                    .accessibilityHidden(true)
-                Text(verbatim: "youtu.be/\(videoID.rawValue)")
-                    .font(Theme.font(Theme.base, .medium))
-                    .lineLimit(1)
-                Spacer()
+                if let thumbnailURL {
+                    RemoteImage(url: thumbnailURL, targetSize: Self.thumbnailSize)
+                        .clipShape(.rect(cornerRadius: Theme.px(6)))
+                } else {
+                    Image(systemName: "play.rectangle")
+                        .font(Theme.symbol(20))
+                        .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
+                        .background(Theme.gray800)
+                        .clipShape(.rect(cornerRadius: Theme.px(6)))
+                        .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: Theme.px(4)) {
+                    Text(metadata?.title ?? "youtu.be/\(videoID.rawValue)")
+                        .font(Theme.font(Theme.base, .medium))
+                        .lineLimit(2)
+                    if let authorName = metadata?.authorName, !authorName.isEmpty {
+                        Text(authorName)
+                            .font(Theme.font(Theme.sm))
+                            .foregroundStyle(Theme.gray400)
+                            .lineLimit(1)
+                    }
+                }
+                Spacer(minLength: Theme.px(8))
                 Image(systemName: "arrow.right")
                     .font(Theme.symbol(14))
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, Theme.px(16))
-            .frame(height: Theme.px(52))
+            .frame(height: Theme.px(72))
         }
         .buttonStyle(RowStyle())
-        .accessibilityLabel(Text(L("Open YouTube video %@", videoID.rawValue)))
+        .accessibilityLabel(Text(L("Open YouTube video %@", metadata?.title ?? videoID.rawValue)))
+    }
+
+    private var thumbnailURL: URL? {
+        guard let value = metadata?.thumbnailURL else { return nil }
+        return URL(string: value)
     }
 }
