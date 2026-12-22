@@ -7,6 +7,9 @@ public enum YouTubeDiscoveryParser: Sendable {
         "compactVideoRenderer",
         "playlistVideoRenderer",
         "playlistPanelVideoRenderer",
+        "reelItemRenderer",
+        "shortsLockupViewModel",
+        "tileRenderer",
         "lockupViewModel",
         "channelRenderer",
         "playlistRenderer",
@@ -45,35 +48,39 @@ public enum YouTubeDiscoveryParser: Sendable {
 
     private static func collectPlaylistVideos(
         _ node: Any,
-        into found: inout [YouTubeDiscoveryItem]
+        into found: inout [YouTubeDiscoveryItem],
+        depth: Int = 0
     ) {
+        guard depth < 32 else { return }
         if let array = node as? [Any] {
             for value in array {
                 if !found.isEmpty { return }
-                collectPlaylistVideos(value, into: &found)
+                collectPlaylistVideos(value, into: &found, depth: depth + 1)
             }
             return
         }
         guard let dictionary = node as? [String: Any] else { return }
         if let list = dictionary["playlistVideoListRenderer"] as? [String: Any] {
             for content in list["contents"] as? [[String: Any]] ?? [] {
-                walk(content, into: &found)
+                walk(content, into: &found, depth: depth + 1)
             }
             return
         }
-        for value in dictionary.values {
+        for value in YouTubeJSON.orderedChildren(dictionary) {
             if !found.isEmpty { return }
-            collectPlaylistVideos(value, into: &found)
+            collectPlaylistVideos(value, into: &found, depth: depth + 1)
         }
     }
 
     private static func walk(
         _ node: Any,
-        into found: inout [YouTubeDiscoveryItem]
+        into found: inout [YouTubeDiscoveryItem],
+        depth: Int = 0
     ) {
+        guard depth < 32 else { return }
         if let array = node as? [Any] {
             for value in array {
-                walk(value, into: &found)
+                walk(value, into: &found, depth: depth + 1)
             }
             return
         }
@@ -83,8 +90,8 @@ public enum YouTubeDiscoveryParser: Sendable {
             parseRenderer(key: key, value: value, from: dictionary, into: &found)
             return
         }
-        for value in dictionary.values {
-            walk(value, into: &found)
+        for value in YouTubeJSON.orderedChildren(dictionary) {
+            walk(value, into: &found, depth: depth + 1)
         }
     }
 
@@ -139,7 +146,8 @@ public enum YouTubeDiscoveryParser: Sendable {
             }.joined(separator: " ")
             return value.isEmpty ? nil : value
         }.joined(separator: " · ")
-        let sources = (((lockup["contentImage"] as? [String: Any])?["thumbnailViewModel"] as? [String: Any])?["image"] as? [String: Any])?["sources"] as? [[String: Any]]
+        let image = (((lockup["contentImage"] as? [String: Any])?["thumbnailViewModel"] as? [String: Any])?["image"] as? [String: Any])
+        let sources = image?["sources"] as? [[String: Any]] ?? image?["thumbnails"] as? [[String: Any]]
         var browseID = id
         if isPlaylist, !browseID.hasPrefix("VL") {
             browseID = "VL" + browseID
@@ -203,15 +211,6 @@ public enum YouTubeDiscoveryParser: Sendable {
     }
 
     private static func text(of object: Any?) -> String? {
-        if let string = object as? String {
-            return nonEmpty(string)
-        }
-        guard let dictionary = object as? [String: Any] else { return nil }
-        if let simple = dictionary["simpleText"] as? String {
-            return nonEmpty(simple)
-        }
-        guard let runs = dictionary["runs"] as? [[String: Any]] else { return nil }
-        let joined = runs.compactMap { $0["text"] as? String }.joined()
-        return nonEmpty(joined)
+        nonEmpty(YouTubeJSON.text(of: object))
     }
 }

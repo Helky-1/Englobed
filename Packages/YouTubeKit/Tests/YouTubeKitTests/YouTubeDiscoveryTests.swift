@@ -224,15 +224,15 @@ private let playlistCollectionJSON = #"""
 
 @Test func discoveryClientPostsBrowseSearchAndCollectionRequests() async throws {
     let http = DiscoveryMockHTTP([
-        discoveryData(#"{"contents": []}"#),
-        discoveryData(#"{"contents": []}"#),
+        discoveryData(legacyDiscoveryJSON),
+        discoveryData(legacyDiscoveryJSON),
         discoveryData(legacyDiscoveryJSON),
         discoveryData(playlistCollectionJSON),
     ])
     let client = YouTubeDiscoveryClient(http: http, clientVersion: "2.20250101.00.00")
 
     _ = try await client.home()
-    _ = try await client.trending()
+    _ = try await client.explore(.popular)
     let results = try await client.search("  public query  ", limit: 2)
     let page = try await client.collection(
         browseID: "VLPL123",
@@ -246,12 +246,14 @@ private let playlistCollectionJSON = #"""
     let requests = await http.recordedRequests()
     #expect(requests.count == 4)
     #expect(requests[0].url?.absoluteString.hasPrefix("https://www.youtube.com/youtubei/v1/browse") == true)
+    #expect(requests[1].url?.absoluteString.hasPrefix("https://www.youtube.com/youtubei/v1/search") == true)
     #expect(requests[2].url?.absoluteString.hasPrefix("https://www.youtube.com/youtubei/v1/search") == true)
+    #expect(requests[3].url?.absoluteString.hasPrefix("https://www.youtube.com/youtubei/v1/browse") == true)
     let bodies = try requests.map { request in
         try JSONSerialization.jsonObject(with: request.httpBody!) as! [String: Any]
     }
     #expect(bodies[0]["browseId"] as? String == "FEwhat_to_watch")
-    #expect(bodies[1]["browseId"] as? String == "FEtrending")
+    #expect(bodies[1]["query"] as? String == "popular")
     #expect(bodies[2]["query"] as? String == "public query")
     #expect(bodies[3]["browseId"] as? String == "VLPL123")
 }
@@ -264,4 +266,110 @@ private let playlistCollectionJSON = #"""
 
     #expect(items.isEmpty)
     #expect(await http.recordedRequests().isEmpty)
+}
+
+private let shelfDiscoveryJSON = #"""
+{
+  "contents": [
+    { "richShelfRenderer": {
+      "title": { "simpleText": "Recommended" },
+      "contents": [
+        { "richItemRenderer": { "content": { "videoRenderer": {
+          "videoId": "abcdefghijk",
+          "title": { "simpleText": "Shelf video" },
+          "longBylineText": { "simpleText": "Shelf channel" },
+          "lengthText": { "simpleText": "3:45" }
+        } } } },
+        { "richItemRenderer": { "content": { "shortsLockupViewModel": {
+          "onTap": { "innertubeCommand": { "reelWatchEndpoint": {
+            "videoId": "G_ubF-FALIw",
+            "thumbnail": { "thumbnails": [ { "url": "https://i.ytimg.com/vi/G_ubF-FALIw/short.jpg" } ] }
+          } } },
+          "overlayMetadata": {
+            "primaryText": { "content": "Short video" },
+            "secondaryText": { "content": "1K views" }
+          },
+          "thumbnailViewModel": { "image": { "sources": [
+            { "url": "https://i.ytimg.com/vi/G_ubF-FALIw/short.jpg" }
+          ] } }
+        } } } }
+      ]
+    } },
+    { "continuationItemRenderer": {
+      "continuationEndpoint": { "continuationCommand": { "token": "next-page" } }
+    } }
+  ]
+}
+"""#
+
+@Test func discoveryPageReadsShelvesShortsAndContinuation() throws {
+    let answer = try discoveryAnswer(shelfDiscoveryJSON)
+
+    let page = YouTubeDiscoveryPageParser.page(from: answer, source: .browse)
+
+    #expect(page.shelves.count == 1)
+    #expect(page.shelves[0].title == "Recommended")
+    #expect(page.items.count == 2)
+    #expect(page.items[0].title == "Shelf video")
+    #expect(page.items[1].video?.isShort == true)
+    #expect(page.items[1].video?.viewCountText == "1K views")
+    #expect(page.nextContinuation == "next-page")
+}
+
+@Test func discoveryHomeFallsBackToPopularWhenPersonalizationIsLimited() async throws {
+    let limited = #"{"contents":[{"richSectionRenderer":{"content":{"feedNudgeRenderer":{"text":{"simpleText":"History off"}}}}}]}"#
+    let http = DiscoveryMockHTTP([
+        discoveryData(limited),
+        discoveryData(legacyDiscoveryJSON),
+    ])
+    let client = YouTubeDiscoveryClient(http: http, clientVersion: "2.20250101.00.00")
+
+    let page = try await client.homePage()
+
+    #expect(page.source == .popularFallback)
+    #expect(page.isPersonalizationLimited)
+    #expect(page.items.count == 3)
+    #expect(page.shelves[0].title == "Popular")
+    let requests = await http.recordedRequests()
+    #expect(requests.count == 2)
+    #expect(requests[0].url?.absoluteString.hasPrefix("https://www.youtube.com/youtubei/v1/browse") == true)
+    #expect(requests[1].url?.absoluteString.hasPrefix("https://www.youtube.com/youtubei/v1/search") == true)
+    let body = try JSONSerialization.jsonObject(with: requests[1].httpBody!) as! [String: Any]
+    #expect(body["query"] as? String == "popular")
+}
+
+@Test func discoveryPageAppendingDeduplicatesAndAdvancesContinuation() throws {
+    let answer = try discoveryAnswer(legacyDiscoveryJSON)
+    let items = YouTubeDiscoveryParser.items(from: answer)
+    let initial = YouTubeDiscoveryPage(
+        shelves: [YouTubeDiscoveryShelf(id: "results", items: Array(items.prefix(1)))],
+        source: .search
+    )
+    let next = YouTubeDiscoveryPage(
+        shelves: [YouTubeDiscoveryShelf(id: "results", items: items)],
+        nextContinuation: "next",
+        source: .search
+    )
+
+    let merged = initial.appending(next)
+
+    #expect(merged.items.count == 3)
+    #expect(merged.nextContinuation == "next")
+}
+
+@Test func discoveryClientRefreshesLiveConfiguration() async throws {
+    let html = #"{"INNERTUBE_CLIENT_VERSION":"2.20261201.00.00","INNERTUBE_API_KEY":"unit-test-configuration"}"#
+    let http = DiscoveryMockHTTP([
+        discoveryData(html),
+        discoveryData(legacyDiscoveryJSON),
+    ])
+    let client = YouTubeDiscoveryClient(http: http)
+
+    _ = try await client.home()
+
+    let requests = await http.recordedRequests()
+    #expect(requests.count == 2)
+    #expect(requests[0].url?.absoluteString == "https://www.youtube.com/")
+    #expect(requests[1].url?.absoluteString.contains("key=unit-test-configuration") == true)
+    #expect(requests[1].value(forHTTPHeaderField: "X-YouTube-Client-Version") == "2.20261201.00.00")
 }

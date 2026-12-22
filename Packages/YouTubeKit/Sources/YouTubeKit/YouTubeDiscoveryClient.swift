@@ -2,30 +2,83 @@ import Foundation
 
 public final class YouTubeDiscoveryClient: Sendable {
     private let web: YouTubeUpNextClient
+    private let refreshesLiveConfiguration: Bool
 
     public init(
         http: any YouTubeHTTPPerforming = YouTubeURLSessionHTTP(),
-        clientVersion: String = YouTubeUpNextClient.fallbackClientVersion
+        clientVersion: String? = nil,
+        apiKey: String? = nil,
+        authorizationProvider: (any YouTubeInnerTubeAuthorizationProviding)? = nil
     ) {
-        web = YouTubeUpNextClient(http: http, clientVersion: clientVersion)
+        refreshesLiveConfiguration = clientVersion == nil && apiKey == nil && authorizationProvider == nil
+        web = YouTubeUpNextClient(
+            http: http,
+            clientVersion: clientVersion ?? YouTubeUpNextClient.fallbackClientVersion,
+            apiKey: apiKey,
+            authorizationProvider: authorizationProvider
+        )
+    }
+
+    public func homePage(
+        continuation: String? = nil,
+        limit: Int = 24
+    ) async throws -> YouTubeDiscoveryPage {
+        var body: [String: Any] = [:]
+        if let continuation {
+            body["continuation"] = continuation
+        } else {
+            body["browseId"] = "FEwhat_to_watch"
+        }
+        let answer = try await post("browse", body: body)
+        let page = YouTubeDiscoveryPageParser.page(from: answer, limit: limit, source: .browse)
+        guard continuation == nil, page.isEmpty else { return page }
+        let fallback = try await searchPage("popular", limit: limit)
+        return YouTubeDiscoveryPage(
+            shelves: [
+                YouTubeDiscoveryShelf(id: "popular", title: "Popular", items: fallback.items),
+            ],
+            nextContinuation: fallback.nextContinuation,
+            source: .popularFallback,
+            isPersonalizationLimited: page.isPersonalizationLimited
+        )
     }
 
     public func home(limit: Int = 30) async throws -> [YouTubeDiscoveryItem] {
-        try await browse("FEwhat_to_watch", limit: limit)
+        try await homePage(limit: limit).items
     }
 
-    public func trending(limit: Int = 30) async throws -> [YouTubeDiscoveryItem] {
-        try await browse("FEtrending", limit: limit)
+    public func explore(
+        _ category: YouTubeExploreCategory,
+        continuation: String? = nil,
+        limit: Int = 24
+    ) async throws -> YouTubeDiscoveryPage {
+        try await searchPage(category.query, continuation: continuation, limit: limit)
+    }
+
+    public func searchPage(
+        _ query: String,
+        continuation: String? = nil,
+        limit: Int = 20
+    ) async throws -> YouTubeDiscoveryPage {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            return YouTubeDiscoveryPage(shelves: [], source: .search)
+        }
+        var body: [String: Any] = [:]
+        if let continuation {
+            body["continuation"] = continuation
+        } else {
+            body["query"] = trimmed
+        }
+        let answer = try await post("search", body: body)
+        return YouTubeDiscoveryPageParser.page(from: answer, limit: limit, source: .search)
     }
 
     public func search(
         _ query: String,
         limit: Int = 20
     ) async throws -> [YouTubeDiscoveryItem] {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return [] }
-        let answer = try await web.post("search", body: ["query": trimmed])
-        return YouTubeDiscoveryParser.items(from: answer, limit: limit)
+        try await searchPage(query, limit: limit).items
     }
 
     public func collection(
@@ -33,11 +86,18 @@ public final class YouTubeDiscoveryClient: Sendable {
         title: String,
         subtitle: String? = nil,
         thumbnailURL: String? = nil,
+        continuation: String? = nil,
         limit: Int = 100
     ) async throws -> YouTubeCollectionPage {
         let trimmed = browseID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw YouTubeError.invalidResponse }
-        let answer = try await web.post("browse", body: ["browseId": trimmed])
+        var body: [String: Any] = [:]
+        if let continuation {
+            body["continuation"] = continuation
+        } else {
+            body["browseId"] = trimmed
+        }
+        let answer = try await post("browse", body: body)
         let items = trimmed.hasPrefix("VL")
             ? YouTubeDiscoveryParser.playlistItems(from: answer, limit: limit)
             : YouTubeDiscoveryParser.items(from: answer, limit: limit)
@@ -46,15 +106,24 @@ public final class YouTubeDiscoveryClient: Sendable {
             title: title,
             subtitle: subtitle,
             thumbnailURL: thumbnailURL,
-            items: items
+            items: items,
+            nextContinuation: YouTubeDiscoveryPageParser.continuation(from: answer)
         )
     }
 
-    private func browse(
-        _ browseID: String,
-        limit: Int
-    ) async throws -> [YouTubeDiscoveryItem] {
-        let answer = try await web.post("browse", body: ["browseId": browseID])
-        return YouTubeDiscoveryParser.items(from: answer, limit: limit)
+    private func post(_ endpoint: String, body: [String: Any]) async throws -> [String: Any] {
+        if refreshesLiveConfiguration {
+            await web.refreshLiveConfigurationIfNeeded()
+        }
+        do {
+            return try await web.post(endpoint, body: body)
+        } catch let error as YouTubeError {
+            guard refreshesLiveConfiguration,
+                  error == .httpStatus(400) || error == .httpStatus(403) else {
+                throw error
+            }
+            await web.refreshLiveConfigurationIfNeeded(force: true)
+            return try await web.post(endpoint, body: body)
+        }
     }
 }

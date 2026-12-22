@@ -1,43 +1,35 @@
 import Foundation
 
-/// Parsing défensif des recommandations de l'endpoint `next` de www.youtube.com.
-///
-/// YouTube a migré ses renderers : les recommandations sont aujourd'hui des
-/// `lockupViewModel` (`contentType` VIDEO), autrefois des `compactVideoRenderer` ;
-/// dans un contexte de playlist ce sont des `playlistPanelVideoRenderer`.
-///
-/// L'ordre compte (la première recommandation est celle proposée) : les
-/// dictionnaires Swift n'itèrent pas dans l'ordre du document, donc l'extraction
-/// suit des **chemins explicites** — les tableaux JSON, eux, préservent l'ordre —
-/// avec un repli en parcours profond pour les formes inattendues.
 public enum YouTubeUpNextParser: Sendable {
-
-    /// Les recommandations d'une réponse `next`, dédoublonnées par video ID.
     public static func items(from answer: [String: Any]) -> [YouTubeUpNextItem] {
         var found: [YouTubeUpNextItem] = []
-
-        // 1. Recommandations « watch next » (chemin principal).
-        if let contents = dig(answer, "contents", "twoColumnWatchNextResults", "secondaryResults", "secondaryResultsRenderer", "contents") as? [[String: Any]] {
+        if let contents = YouTubeJSON.dig(
+            answer,
+            "contents",
+            "twoColumnWatchNextResults",
+            "secondaryResults",
+            "secondaryResultsRenderer",
+            "contents"
+        ) as? [[String: Any]] {
             for content in contents {
                 collectRenderer(in: content, into: &found)
             }
         }
-        // 2. File de playlist (queueDatas).
         if let queueDatas = answer["queueDatas"] as? [[String: Any]] {
             for data in queueDatas {
-                guard let panel = (data["content"] as? [String: Any])?["playlistPanelRenderer"] as? [String: Any] else { continue }
+                guard let panel = (data["content"] as? [String: Any])?["playlistPanelRenderer"] as? [String: Any] else {
+                    continue
+                }
                 for content in panel["contents"] as? [[String: Any]] ?? [] {
                     collectRenderer(in: content, into: &found)
                 }
             }
         }
-        // 3. Repli : formes inattendues (ordre au mieux).
         if found.isEmpty {
             walk(answer) { node in
-                collectRenderer(in: node, into: &found)
+                _ = appendDirectRenderer(in: node, into: &found)
             }
         }
-
         var seen = Set<String>()
         return found.filter { seen.insert($0.videoID.rawValue).inserted }
     }
@@ -51,176 +43,296 @@ public enum YouTubeUpNextParser: Sendable {
         return Array(items.prefix(max(0, limit)))
     }
 
-    /// Extrait le renderer vidéo d'un élément de contenu (clé directe, sinon
-    /// parcours de l'élément — qui ne porte en pratique qu'un renderer).
-    private static func collectRenderer(in content: [String: Any], into found: inout [YouTubeUpNextItem]) {
-        if let lockup = content["lockupViewModel"] as? [String: Any] {
-            if let item = parseLockup(lockup) { found.append(item) }
+    private static func collectRenderer(
+        in content: [String: Any],
+        into found: inout [YouTubeUpNextItem]
+    ) {
+        if appendDirectRenderer(in: content, into: &found) {
             return
         }
-        if let compact = content["compactVideoRenderer"] as? [String: Any] {
-            if let item = parseCompact(compact) { found.append(item) }
-            return
-        }
-        if let video = content["videoRenderer"] as? [String: Any] {
-            if let item = parseCompact(video) { found.append(item) }
-            return
-        }
-        if let video = content["gridVideoRenderer"] as? [String: Any] {
-            if let item = parseCompact(video) { found.append(item) }
-            return
-        }
-        if let video = content["playlistVideoRenderer"] as? [String: Any] {
-            if let item = parseCompact(video) { found.append(item) }
-            return
-        }
-        if let panel = content["playlistPanelVideoRenderer"] as? [String: Any] {
-            if let item = parsePanelVideo(panel) { found.append(item) }
+        if let rich = content["richItemRenderer"] as? [String: Any],
+           let richContent = rich["content"] as? [String: Any],
+           appendDirectRenderer(in: richContent, into: &found) {
             return
         }
         walk(content) { node in
-            if let lockup = node["lockupViewModel"] as? [String: Any] {
-                if let item = parseLockup(lockup) { found.append(item) }
-            } else if let compact = node["compactVideoRenderer"] as? [String: Any] {
-                if let item = parseCompact(compact) { found.append(item) }
-            } else if let video = node["videoRenderer"] as? [String: Any] {
-                if let item = parseCompact(video) { found.append(item) }
-            } else if let video = node["gridVideoRenderer"] as? [String: Any] {
-                if let item = parseCompact(video) { found.append(item) }
-            } else if let video = node["playlistVideoRenderer"] as? [String: Any] {
-                if let item = parseCompact(video) { found.append(item) }
-            } else if let panel = node["playlistPanelVideoRenderer"] as? [String: Any] {
-                if let item = parsePanelVideo(panel) { found.append(item) }
-            }
+            _ = appendDirectRenderer(in: node, into: &found)
         }
     }
 
-    /// Navigation par chemin de clés.
-    private static func dig(_ node: [String: Any], _ keys: String...) -> Any? {
-        var current: Any? = node
-        for key in keys {
-            guard let dict = current as? [String: Any] else { return nil }
-            current = dict[key]
+    private static func appendDirectRenderer(
+        in content: [String: Any],
+        into found: inout [YouTubeUpNextItem]
+    ) -> Bool {
+        if let lockup = content["lockupViewModel"] as? [String: Any] {
+            if let item = parseLockup(lockup) { found.append(item) }
+            return true
         }
-        return current
+        if let short = content["shortsLockupViewModel"] as? [String: Any] {
+            if let item = parseShort(short) { found.append(item) }
+            return true
+        }
+        if let reel = content["reelItemRenderer"] as? [String: Any] {
+            if let item = parseReel(reel) { found.append(item) }
+            return true
+        }
+        if let tile = content["tileRenderer"] as? [String: Any] {
+            if let item = parseTile(tile) { found.append(item) }
+            return true
+        }
+        if let compact = content["compactVideoRenderer"] as? [String: Any] {
+            if let item = parseCompact(compact) { found.append(item) }
+            return true
+        }
+        if let video = content["videoRenderer"] as? [String: Any] {
+            if let item = parseCompact(video) { found.append(item) }
+            return true
+        }
+        if let video = content["gridVideoRenderer"] as? [String: Any] {
+            if let item = parseCompact(video) { found.append(item) }
+            return true
+        }
+        if let video = content["playlistVideoRenderer"] as? [String: Any] {
+            if let item = parseCompact(video) { found.append(item) }
+            return true
+        }
+        if let panel = content["playlistPanelVideoRenderer"] as? [String: Any] {
+            if let item = parsePanelVideo(panel) { found.append(item) }
+            return true
+        }
+        return false
     }
-
-    // MARK: - lockupViewModel (renderer courant, 2025+)
 
     private static func parseLockup(_ lockup: [String: Any]) -> YouTubeUpNextItem? {
-        // Les lockups playlist / chaîne / short ne sont pas des vidéos à enchaîner.
         let contentType = lockup["contentType"] as? String ?? ""
-        guard contentType.contains("VIDEO") else { return nil }
-        guard let rawID = lockup["contentId"] as? String,
-              let videoID = YouTubeVideoID(rawID) else { return nil }
-
+        guard contentType.contains("VIDEO"),
+              let rawID = lockup["contentId"] as? String,
+              let videoID = YouTubeVideoID(rawID) else {
+            return nil
+        }
         let metadata = (lockup["metadata"] as? [String: Any])?["lockupMetadataViewModel"] as? [String: Any]
-        let title = (metadata?["title"] as? [String: Any])?["content"] as? String ?? ""
+        let title = YouTubeJSON.text(of: metadata?["title"]) ?? ""
         guard !title.isEmpty else { return nil }
-
-        // Chaîne : première ligne des métadonnées.
-        var channel: String?
-        let rows = ((metadata?["metadata"] as? [String: Any])?["contentMetadataViewModel"] as? [String: Any])?["metadataRows"] as? [[String: Any]]
-        if let parts = rows?.first?["metadataParts"] as? [[String: Any]],
-           let text = (parts.first?["text"] as? [String: Any])?["content"] as? String {
-            channel = text
-        }
-
-        // Vignette : dernière source (meilleure résolution).
-        let sources = (((lockup["contentImage"] as? [String: Any])?["thumbnailViewModel"] as? [String: Any])?["image"] as? [String: Any])?["sources"] as? [[String: Any]]
-        let thumbnail = sources?.last?["url"] as? String
-
-        // Durée : badge en bas de vignette (« 11:57 ») ; les badges « Live »,
-        // « New »… ne parsent pas et sont ignorés.
+        let rows = ((metadata?["metadata"] as? [String: Any])?["contentMetadataViewModel"] as? [String: Any])?["metadataRows"] as? [[String: Any]] ?? []
+        let channel = rows.first.flatMap { rowTexts($0).first }
+        let secondary: [String] = rows.dropFirst().first.map { rowTexts($0) } ?? []
+        let command = lockupCommand(lockup)
+        let watch = command?["watchEndpoint"] as? [String: Any]
+        let reel = command?["reelWatchEndpoint"] as? [String: Any]
         var duration: Int?
+        var isLive = false
         walk(lockup) { node in
-            guard duration == nil,
-                  let badge = node["thumbnailBadgeViewModel"] as? [String: Any],
-                  let text = badge["text"] as? String else { return }
-            duration = parseDuration(text)
+            guard let badge = node["thumbnailBadgeViewModel"] as? [String: Any] else { return }
+            let text = YouTubeJSON.text(of: badge["text"])
+            if duration == nil, let text {
+                duration = parseDuration(text)
+            }
+            let style = (badge["badgeStyle"] as? String ?? "").uppercased()
+            if style.contains("LIVE") || text?.uppercased() == "LIVE" {
+                isLive = true
+            }
         }
-
         return YouTubeUpNextItem(
             videoID: videoID,
             title: title,
             channelName: channel,
+            channelID: watch?["channelId"] as? String ?? reel?["channelId"] as? String,
             durationSeconds: duration,
-            thumbnailURL: thumbnail
+            thumbnailURL: lockupThumbnail(lockup),
+            viewCountText: secondary.first,
+            publishedTimeText: secondary.count > 1 ? secondary.dropFirst().joined(separator: " · ") : nil,
+            isLive: isLive,
+            isShort: reel != nil || contentType.contains("SHORT")
         )
     }
 
-    // MARK: - compactVideoRenderer (legacy)
-
     private static func parseCompact(_ compact: [String: Any]) -> YouTubeUpNextItem? {
         guard let rawID = compact["videoId"] as? String,
-              let videoID = YouTubeVideoID(rawID) else { return nil }
-        let title = text(of: compact["title"]) ?? ""
+              let videoID = YouTubeVideoID(rawID) else {
+            return nil
+        }
+        let title = YouTubeJSON.text(of: compact["title"]) ?? ""
         guard !title.isEmpty else { return nil }
-        let channel = text(of: compact["longBylineText"]) ?? text(of: compact["shortBylineText"])
+        let channel = YouTubeJSON.text(of: compact["longBylineText"])
+            ?? YouTubeJSON.text(of: compact["shortBylineText"])
+            ?? YouTubeJSON.text(of: compact["ownerText"])
         let duration = (compact["lengthSeconds"] as? String).flatMap { Int($0) }
-            ?? text(of: compact["lengthText"]).flatMap { parseDuration($0) }
+            ?? YouTubeJSON.text(of: compact["lengthText"]).flatMap { parseDuration($0) }
         let thumbnails = (compact["thumbnail"] as? [String: Any])?["thumbnails"] as? [[String: Any]]
         return YouTubeUpNextItem(
             videoID: videoID,
             title: title,
             channelName: channel,
+            channelID: channelID(from: compact),
             durationSeconds: duration,
-            thumbnailURL: thumbnails?.last?["url"] as? String
+            thumbnailURL: thumbnails?.last?["url"] as? String,
+            viewCountText: YouTubeJSON.text(of: compact["viewCountText"])
+                ?? YouTubeJSON.text(of: compact["shortViewCountText"]),
+            publishedTimeText: YouTubeJSON.text(of: compact["publishedTimeText"]),
+            isLive: containsLiveBadge(in: compact),
+            isShort: false
         )
     }
 
-    // MARK: - playlistPanelVideoRenderer (contexte playlist)
-
     private static func parsePanelVideo(_ video: [String: Any]) -> YouTubeUpNextItem? {
-        var rawID = video["videoId"] as? String
-        if rawID == nil {
-            rawID = ((video["navigationEndpoint"] as? [String: Any])?["watchEndpoint"] as? [String: Any])?["videoId"] as? String
+        var normalized = video
+        if normalized["videoId"] == nil {
+            normalized["videoId"] = YouTubeJSON.dig(
+                video,
+                "navigationEndpoint",
+                "watchEndpoint",
+                "videoId"
+            )
         }
-        guard let rawID, let videoID = YouTubeVideoID(rawID) else { return nil }
-        let title = text(of: video["title"]) ?? ""
+        return parseCompact(normalized)
+    }
+
+    private static func parseReel(_ reel: [String: Any]) -> YouTubeUpNextItem? {
+        var normalized = reel
+        if normalized["videoId"] == nil {
+            normalized["videoId"] = YouTubeJSON.dig(
+                reel,
+                "navigationEndpoint",
+                "reelWatchEndpoint",
+                "videoId"
+            ) ?? YouTubeJSON.dig(reel, "navigationEndpoint", "watchEndpoint", "videoId")
+        }
+        guard let item = parseCompact(normalized) else { return nil }
+        return YouTubeUpNextItem(
+            videoID: item.videoID,
+            title: item.title,
+            channelName: item.channelName,
+            channelID: item.channelID,
+            durationSeconds: item.durationSeconds,
+            thumbnailURL: item.thumbnailURL,
+            viewCountText: item.viewCountText,
+            publishedTimeText: item.publishedTimeText,
+            isLive: item.isLive,
+            isShort: true
+        )
+    }
+
+    private static func parseShort(_ short: [String: Any]) -> YouTubeUpNextItem? {
+        let command = short["onTap"] as? [String: Any]
+        let reel = (command?["innertubeCommand"] as? [String: Any])?["reelWatchEndpoint"] as? [String: Any]
+        guard let rawID = reel?["videoId"] as? String,
+              let videoID = YouTubeVideoID(rawID) else {
+            return nil
+        }
+        let overlay = short["overlayMetadata"] as? [String: Any]
+        let title = YouTubeJSON.text(of: overlay?["primaryText"]) ?? ""
         guard !title.isEmpty else { return nil }
-        let channel = text(of: video["longBylineText"]) ?? text(of: video["shortBylineText"])
-        let duration = (video["lengthSeconds"] as? String).flatMap { Int($0) }
-        let thumbnails = (video["thumbnail"] as? [String: Any])?["thumbnails"] as? [[String: Any]]
+        let reelThumbnails = (reel?["thumbnail"] as? [String: Any])?["thumbnails"] as? [[String: Any]]
+        let image = (short["thumbnailViewModel"] as? [String: Any])?["image"] as? [String: Any]
+        let sources = image?["sources"] as? [[String: Any]] ?? image?["thumbnails"] as? [[String: Any]]
         return YouTubeUpNextItem(
             videoID: videoID,
             title: title,
-            channelName: channel,
-            durationSeconds: duration,
-            thumbnailURL: thumbnails?.last?["url"] as? String
+            channelName: nil,
+            channelID: reel?["channelId"] as? String,
+            durationSeconds: nil,
+            thumbnailURL: reelThumbnails?.last?["url"] as? String ?? sources?.last?["url"] as? String,
+            viewCountText: YouTubeJSON.text(of: overlay?["secondaryText"]),
+            publishedTimeText: nil,
+            isLive: false,
+            isShort: true
         )
     }
 
-    // MARK: - Helpers
+    private static func parseTile(_ tile: [String: Any]) -> YouTubeUpNextItem? {
+        var normalized = tile
+        if normalized["videoId"] == nil {
+            normalized["videoId"] = YouTubeJSON.dig(
+                tile,
+                "navigationEndpoint",
+                "watchEndpoint",
+                "videoId"
+            )
+        }
+        if normalized["title"] == nil {
+            normalized["title"] = YouTubeJSON.dig(tile, "metadata", "title")
+        }
+        if normalized["longBylineText"] == nil {
+            normalized["longBylineText"] = tile["channelName"]
+        }
+        return parseCompact(normalized)
+    }
 
-    /// Parcours en profondeur d'abord, dans l'ordre du document.
-    private static func walk(_ node: Any, _ visit: ([String: Any]) -> Void) {
-        if let dict = node as? [String: Any] {
-            visit(dict)
-            for value in dict.values {
-                walk(value, visit)
+    private static func lockupCommand(_ lockup: [String: Any]) -> [String: Any]? {
+        if let command = YouTubeJSON.dig(
+            lockup,
+            "rendererContext",
+            "commandContext",
+            "onTap",
+            "innertubeCommand"
+        ) as? [String: Any] {
+            return command
+        }
+        return YouTubeJSON.dig(lockup, "onTap", "innertubeCommand") as? [String: Any]
+    }
+
+    private static func lockupThumbnail(_ lockup: [String: Any]) -> String? {
+        let image = YouTubeJSON.dig(lockup, "contentImage", "thumbnailViewModel", "image") as? [String: Any]
+            ?? YouTubeJSON.dig(lockup, "thumbnailViewModel", "image") as? [String: Any]
+        let sources = image?["sources"] as? [[String: Any]] ?? image?["thumbnails"] as? [[String: Any]]
+        return sources?.last?["url"] as? String
+    }
+
+    private static func rowTexts(_ row: [String: Any]) -> [String] {
+        let parts = row["metadataParts"] as? [[String: Any]] ?? []
+        return parts.compactMap { YouTubeJSON.text(of: $0["text"]) }
+    }
+
+    private static func channelID(from renderer: [String: Any]) -> String? {
+        if let value = YouTubeJSON.dig(renderer, "navigationEndpoint", "watchEndpoint", "channelId") as? String {
+            return value
+        }
+        for key in ["ownerText", "longBylineText", "shortBylineText"] {
+            guard let runs = renderer[key] as? [String: Any],
+                  let values = runs["runs"] as? [[String: Any]] else {
+                continue
+            }
+            for run in values {
+                if let value = YouTubeJSON.dig(run, "navigationEndpoint", "browseEndpoint", "browseId") as? String {
+                    return value
+                }
+            }
+        }
+        return nil
+    }
+
+    private static func containsLiveBadge(in renderer: [String: Any]) -> Bool {
+        var found = false
+        walk(renderer) { node in
+            let style = (node["badgeStyle"] as? String ?? "").uppercased()
+            let text = YouTubeJSON.text(of: node["text"])?.uppercased()
+            if style.contains("LIVE") || text == "LIVE" {
+                found = true
+            }
+        }
+        return found
+    }
+
+    private static func walk(_ node: Any, _ visit: ([String: Any]) -> Void, depth: Int = 0) {
+        guard depth < 32 else { return }
+        if let dictionary = node as? [String: Any] {
+            visit(dictionary)
+            for value in YouTubeJSON.orderedChildren(dictionary) {
+                walk(value, visit, depth: depth + 1)
             }
         } else if let array = node as? [Any] {
             for value in array {
-                walk(value, visit)
+                walk(value, visit, depth: depth + 1)
             }
         }
     }
 
-    /// Texte concaténé des `runs`, ou `simpleText`.
-    private static func text(of object: Any?) -> String? {
-        guard let dict = object as? [String: Any] else { return nil }
-        if let simple = dict["simpleText"] as? String { return simple }
-        guard let runs = dict["runs"] as? [[String: Any]] else { return nil }
-        let joined = runs.compactMap { $0["text"] as? String }.joined()
-        return joined.isEmpty ? nil : joined
-    }
-
-    /// « 3:45 » → 225 ; « 1:02:03 » → 3723. Nil si ce n'est pas une durée.
     private static func parseDuration(_ text: String) -> Int? {
         let parts = text.split(separator: ":")
         guard parts.count == 2 || parts.count == 3,
-              parts.allSatisfy({ $0.allSatisfy(\.isNumber) }) else { return nil }
+              parts.allSatisfy({ $0.allSatisfy(\.isNumber) }) else {
+            return nil
+        }
         let numbers = parts.compactMap { Int($0) }
         guard numbers.count == parts.count else { return nil }
         if parts.count == 2 { return numbers[0] * 60 + numbers[1] }
