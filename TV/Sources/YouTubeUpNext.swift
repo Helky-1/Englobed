@@ -7,6 +7,10 @@ enum YouTubeUpNext {
 
     static func fetch(for request: PlayRequest) async -> [Item] {
         guard let videoID = request.resolvedYouTubeVideoID else { return [] }
+        return await fetch(videoID: videoID)
+    }
+
+    static func fetch(videoID: YouTubeVideoID) async -> [Item] {
         do {
             let items = try await client.upNext(videoID: videoID, limit: Self.limit)
             guard !Task.isCancelled else { return [] }
