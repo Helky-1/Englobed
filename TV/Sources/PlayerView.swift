@@ -165,6 +165,7 @@ final class PlayerModel {
     var nextEpisode: Item? {
         didSet { refreshSkipCursor() }
     }
+    var youTubeUpNext: [Item] = []
     /// What the pause screen says about the title, read where the item came without it.
     var overview: String?
     /// Seconds the subtitles are shown later (negative: earlier) than the file says.

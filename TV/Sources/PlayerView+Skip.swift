@@ -50,7 +50,9 @@ extension PlayerModel {
             // Up next YouTube : recommandations de la vidéo courante (link player).
             // La file musicale est passée par request.queue ci-dessus.
             if !request.isMusicPlayback {
-                nextEpisode = await YouTubeUpNext.fetch(for: request)
+                let recommendations = await YouTubeUpNext.fetch(for: request)
+                youTubeUpNext = recommendations
+                nextEpisode = recommendations.first
             }
             guard !Task.isCancelled else { return }
             mergeChapters()

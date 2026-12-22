@@ -175,9 +175,31 @@ private let legacyNextJSON = #"""
     #expect(items[1].durationSeconds == 248)
 }
 
+@Test func upNextFiltersCurrentVideoAndAppliesLimit() throws {
+    let answer = try JSONSerialization.jsonObject(with: jsonData(legacyNextJSON)) as! [String: Any]
+    let currentID = YouTubeVideoID("dQw4w9WgXcQ")!
+    let otherID = YouTubeVideoID("AAAAAAAAAAA")!
+
+    let excluded = YouTubeUpNextParser.items(from: answer, excluding: currentID, limit: 5)
+    let limited = YouTubeUpNextParser.items(from: answer, excluding: otherID, limit: 1)
+
+    #expect(excluded.map(\.videoID.rawValue) == ["abcdefghijk"])
+    #expect(limited.map(\.videoID.rawValue) == ["abcdefghijk"])
+}
+
 @Test func toleratesMalformedResponses() {
     #expect(YouTubeUpNextParser.items(from: [:]).isEmpty)
     #expect(YouTubeUpNextParser.items(from: ["contents": "nope"]).isEmpty)
+}
+
+@Test func upNextClientAppliesLimitAndExcludesCurrentVideo() async throws {
+    let http = UpNextMockHTTP([.json(jsonData(legacyNextJSON))])
+    let client = YouTubeUpNextClient(http: http, clientVersion: "2.20250101.00.00")
+    let videoID = YouTubeVideoID("dQw4w9WgXcQ")!
+
+    let items = try await client.upNext(videoID: videoID, limit: 1)
+
+    #expect(items.map(\.videoID.rawValue) == ["abcdefghijk"])
 }
 
 @Test func upNextPostsWEBContextToWWW() async throws {

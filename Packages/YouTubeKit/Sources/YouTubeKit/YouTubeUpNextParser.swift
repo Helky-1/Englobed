@@ -42,6 +42,15 @@ public enum YouTubeUpNextParser: Sendable {
         return found.filter { seen.insert($0.videoID.rawValue).inserted }
     }
 
+    public static func items(
+        from answer: [String: Any],
+        excluding videoID: YouTubeVideoID,
+        limit: Int
+    ) -> [YouTubeUpNextItem] {
+        let items = items(from: answer).filter { $0.videoID != videoID }
+        return Array(items.prefix(max(0, limit)))
+    }
+
     /// Extrait le renderer vidéo d'un élément de contenu (clé directe, sinon
     /// parcours de l'élément — qui ne porte en pratique qu'un renderer).
     private static func collectRenderer(in content: [String: Any], into found: inout [YouTubeUpNextItem]) {

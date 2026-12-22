@@ -73,6 +73,11 @@ public final class YouTubeUpNextClient: @unchecked Sendable {
         return YouTubeUpNextParser.items(from: answer)
     }
 
+    public func upNext(videoID: YouTubeVideoID, limit: Int) async throws -> [YouTubeUpNextItem] {
+        let answer = try await post("next", body: ["videoId": videoID.rawValue])
+        return YouTubeUpNextParser.items(from: answer, excluding: videoID, limit: limit)
+    }
+
     // MARK: - Transport
 
     private func post(_ endpoint: String, body: [String: Any]) async throws -> [String: Any] {

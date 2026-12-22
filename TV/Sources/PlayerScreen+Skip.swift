@@ -38,6 +38,13 @@ extension PlayerChrome {
     var upNextDue: Bool { model.upNextEligible }
     var upNextShown: Bool { upNextDue && !upNextDismissed && !askingStill && !playingOn && finding == nil }
     var counting: Bool { upNextShown && prefs.autoplayNext && !model.paused }
+    var isUpNextFocused: Bool {
+        guard let focus else { return false }
+        switch focus {
+        case .next, .nextItem: return true
+        default: return false
+        }
+    }
 
     var skipShown: Bool {
         guard skipAllowed, let offer, model.activeSkipSegment?.id == offer.id else { return false }
@@ -148,9 +155,9 @@ extension PlayerChrome {
     }
 
     /// Moves on to the next episode; by itself, after a run of them, it asks first.
-    func playOn(auto: Bool) {
+    func playOn(auto: Bool, item: Item? = nil) {
         guard !playingOn else { return }
-        guard let next = model.nextEpisode else {
+        guard let next = item ?? model.nextEpisode else {
             returnToSeriesDetail()
             return close()
         }
@@ -191,6 +198,53 @@ extension PlayerChrome {
         }
         .padding(Theme.px(14))
         .frame(maxWidth: Theme.px(440), alignment: .leading)
+        .background(Color(white: 17 / 255).opacity(0.95), in: .rect(cornerRadius: Theme.px(14)))
+        .overlay { RoundedRectangle(cornerRadius: Theme.px(14)).stroke(.white.opacity(0.1), lineWidth: Theme.px(1)) }
+        .transition(.opacity)
+    }
+
+    var youTubeUpNextCard: some View {
+        VStack(alignment: .leading, spacing: Theme.px(8)) {
+            Text(L("Up next"))
+                .font(Theme.font(Theme.lg, .semibold))
+            ForEach(Array(model.youTubeUpNext.prefix(5).enumerated()), id: \.element.id) { index, item in
+                Button { playOn(auto: false, item: item) } label: {
+                    HStack(spacing: Theme.px(12)) {
+                        if let url = ArtURL.still(item, height: 144) {
+                            RemoteImage(url: url)
+                                .frame(width: Theme.px(128), height: Theme.px(72))
+                                .clipShape(.rect(cornerRadius: Theme.px(8)))
+                        }
+                        VStack(alignment: .leading, spacing: Theme.px(4)) {
+                            Text(item.displayTitle)
+                                .font(Theme.font(Theme.base, .semibold))
+                                .lineLimit(2)
+                            if let channel = item.overview, !channel.isEmpty {
+                                Text(channel)
+                                    .font(Theme.font(Theme.sm))
+                                    .foregroundStyle(Theme.gray400)
+                                    .lineLimit(1)
+                            }
+                        }
+                        Spacer(minLength: Theme.px(8))
+                        if index == 0, counting {
+                            Text(L("Playing in %@s", "\(max(1, Int(countdownLeft.rounded(.up))))"))
+                                .font(Theme.font(Theme.xs, .medium))
+                                .monospacedDigit()
+                        } else {
+                            Image(systemName: "play.fill")
+                                .font(Theme.symbol(16))
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .padding(Theme.px(8))
+                    .frame(maxWidth: Theme.px(520), alignment: .leading)
+                }
+                .buttonStyle(SoftPillStyle(selected: index == 0))
+                .focused($focus, equals: index == 0 ? PlayerFocus.next : PlayerFocus.nextItem(item.id))
+            }
+        }
+        .padding(Theme.px(14))
         .background(Color(white: 17 / 255).opacity(0.95), in: .rect(cornerRadius: Theme.px(14)))
         .overlay { RoundedRectangle(cornerRadius: Theme.px(14)).stroke(.white.opacity(0.1), lineWidth: Theme.px(1)) }
         .transition(.opacity)

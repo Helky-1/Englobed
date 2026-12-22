@@ -8,6 +8,7 @@ import TwitchKit
 
 enum PlayerFocus: Hashable {
     case surface, bar, play, previous, back, forward, tracks, audio, chapters, skip, next, keepWatching, stop, sync, episodes, stats, quality, lyrics
+    case nextItem(String)
 }
 
 enum PlayerPanel: Hashable {
@@ -302,6 +303,9 @@ struct PlayerChrome: View {
                     }
                     if askingStill {
                         stillWatchingCard
+                    } else if upNextShown, model.request.isYouTubePlayback,
+                              !model.request.isMusicPlayback, !model.youTubeUpNext.isEmpty {
+                        youTubeUpNextCard
                     } else if upNextShown, let next = model.nextEpisode {
                         upNextCard(next)
                     } else if skipShown, let offer {
@@ -345,7 +349,7 @@ struct PlayerChrome: View {
             if channelBrowserOpen { return }
             else if askingStill { close() }
             else if panel != nil { closePanel() }
-            else if upNextShown && (focus == .next || !shown) {
+            else if upNextShown && (isUpNextFocused || !shown) {
                 upNextDismissed = true
                 focus = shown ? .play : .surface
             } else if skipShown && focus == .skip && !shown {
@@ -412,7 +416,7 @@ struct PlayerChrome: View {
             if showing && !shown { focus = .next }
             if !showing {
                 countdownLeft = prefs.nextCountdown
-                if focus == .next { focus = shown ? .play : .surface }
+                if isUpNextFocused { focus = shown ? .play : .surface }
             }
         }
         .onChange(of: upNextDue) { _, due in if !due { upNextDismissed = false } }
