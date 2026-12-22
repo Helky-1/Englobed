@@ -236,6 +236,12 @@ extension PlayerChrome {
                             }
                         }
                         Spacer(minLength: Theme.px(8))
+                        if let ticks = item.runTimeTicks, ticks > 0 {
+                            Text(PlayButtonInfoBuilder.clock(Double(ticks) / 10_000))
+                                .font(Theme.font(Theme.xs, .medium))
+                                .foregroundStyle(Theme.gray400)
+                                .monospacedDigit()
+                        }
                         if index == 0, counting {
                             Text(L("Playing in %@s", "\(max(1, Int(countdownLeft.rounded(.up))))"))
                                 .font(Theme.font(Theme.xs, .medium))
