@@ -66,6 +66,14 @@ public enum YouTubeUpNextParser: Sendable {
             if let item = parseCompact(video) { found.append(item) }
             return
         }
+        if let video = content["gridVideoRenderer"] as? [String: Any] {
+            if let item = parseCompact(video) { found.append(item) }
+            return
+        }
+        if let video = content["playlistVideoRenderer"] as? [String: Any] {
+            if let item = parseCompact(video) { found.append(item) }
+            return
+        }
         if let panel = content["playlistPanelVideoRenderer"] as? [String: Any] {
             if let item = parsePanelVideo(panel) { found.append(item) }
             return
@@ -76,6 +84,10 @@ public enum YouTubeUpNextParser: Sendable {
             } else if let compact = node["compactVideoRenderer"] as? [String: Any] {
                 if let item = parseCompact(compact) { found.append(item) }
             } else if let video = node["videoRenderer"] as? [String: Any] {
+                if let item = parseCompact(video) { found.append(item) }
+            } else if let video = node["gridVideoRenderer"] as? [String: Any] {
+                if let item = parseCompact(video) { found.append(item) }
+            } else if let video = node["playlistVideoRenderer"] as? [String: Any] {
                 if let item = parseCompact(video) { found.append(item) }
             } else if let panel = node["playlistPanelVideoRenderer"] as? [String: Any] {
                 if let item = parsePanelVideo(panel) { found.append(item) }

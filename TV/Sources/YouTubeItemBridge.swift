@@ -53,6 +53,20 @@ enum YouTubeItemBridge {
         return item
     }
 
+    static func item(for video: YouTubeUpNextItem) -> MediaItem {
+        item(
+            for: video.videoID,
+            name: video.title,
+            overview: video.channelName,
+            thumbnailURL: video.thumbnailURL,
+            durationSeconds: video.durationSeconds
+        )
+    }
+
+    static func items(for videos: [YouTubeUpNextItem]) -> [Item] {
+        videos.map { item(for: $0) }
+    }
+
     /// Opens a standalone YouTube item created by the link screen or a deep link.
     static func makePlayRequest(
         for item: MediaItem,
