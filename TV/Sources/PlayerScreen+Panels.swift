@@ -95,15 +95,19 @@ struct PlayerPanelView: View {
                         }
                     }
                 case .quality:
-                    group(L("Quality")) {
-                        ForEach(model.twitchQualities) { quality in
-                            row(
-                                twitchQualityLabel(quality),
-                                detail: twitchQualityDetail(quality),
-                                on: quality.id == model.selectedTwitchQualityID
-                            ) {
-                                model.selectTwitchQuality(quality)
-                                done()
+                    if model.request.isYouTubePlayback {
+                        youtubeQualityGroup
+                    } else {
+                        group(L("Quality")) {
+                            ForEach(model.twitchQualities) { quality in
+                                row(
+                                    twitchQualityLabel(quality),
+                                    detail: twitchQualityDetail(quality),
+                                    on: quality.id == model.selectedTwitchQualityID
+                                ) {
+                                    model.selectTwitchQuality(quality)
+                                    done()
+                                }
                             }
                         }
                     }

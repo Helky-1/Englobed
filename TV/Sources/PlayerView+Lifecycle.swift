@@ -297,7 +297,11 @@ extension PlayerModel {
                 if self.isLive, self.liveDisplay.rate || self.liveDisplay.range {
                     self.matchLiveDisplay()
                 }
-                self.engine.play()
+                if loadOptions.autoplay {
+                    self.engine.play()
+                } else {
+                    self.engine.pause()
+                }
                 self.preferFrenchAudioIfAvailable()
                 self.emitProgress(immediate: false)
                 self.armProgressTicks()
@@ -498,11 +502,15 @@ extension PlayerModel {
             source.requiredHttpHeaders = stream.httpHeaders.isEmpty ? nil : stream.httpHeaders
             request.source = source
             request.youtubeCaptionTracks = stream.captionTracks
-            request.youtubeProgressiveFormats = stream.progressiveFormats
+            if !stream.progressiveFormats.isEmpty {
+                request.youtubeProgressiveFormats = stream.progressiveFormats
+            }
             if request.rememberYouTubeRecent {
                 request.startMs = YouTubeProgressStore.resumeMs(for: videoID)
             }
-            beginLoad(url: stream.url, options: makeLoadOptions(), reportStart: true)
+            var options = makeLoadOptions()
+            options.autoplay = !paused
+            beginLoad(url: stream.url, options: options, reportStart: true)
         } catch {
             guard !Task.isCancelled, !stopped, generation == loadGeneration else { return }
             AppLog.warn("youtube", "playback retry failed: \(error.localizedDescription)")

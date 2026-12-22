@@ -192,6 +192,7 @@ extension PlayerChrome {
                     .padding(.leading, Theme.px(12))
                 }
                 Spacer()
+                youtubeQualityButton
                 if model.request.item.isEpisode {
                     Button { open(.episodes) } label: { Image(systemName: "list.and.film") }
                         .buttonStyle(ControlIconStyle(caption: L("Episodes")))
