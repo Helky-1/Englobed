@@ -177,8 +177,10 @@ struct PlayFlow: ViewModifier {
                 .environment(session)
                 .environment(prefs)
                 .environment(wash)
+                .environment(musicPlayback)
                 // The page stays in sight, dimmed, behind the panel.
                 .presentationBackground(.clear)
+                .musicMiniPlayerOverlay()
             }
             .fullScreenCover(item: $playing, onDismiss: {
                 restored = nil
@@ -227,9 +229,12 @@ struct PlayFlow: ViewModifier {
                 .environment(session)
                 .environment(prefs)
                 .environment(musicPlayback)
+                .musicMiniPlayerOverlay()
             }
             .fullScreenCover(item: $youtubeCollection) { collection in
                 YouTubeCollectionView(item: collection)
+                    .environment(musicPlayback)
+                    .musicMiniPlayerOverlay()
             }
             .onChange(of: playing?.id) { _, id in
                 // Pas d’animation de fond sous le player plein écran.
@@ -247,6 +252,9 @@ struct PlayFlow: ViewModifier {
     private func openExistingMusic() {
         guard let model = musicPlayback.model else { return }
         restored = nil
+        pendingPlay = nil
+        choice = nil
+        youtubeCollection = nil
         presentedRequestWasMusic = true
         restoreMiniFocusOnDismiss = true
         playing = model.request

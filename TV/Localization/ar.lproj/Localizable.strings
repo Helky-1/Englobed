@@ -154,8 +154,10 @@
 "Couldn't load new videos from your channels." = "تعذر تحميل الفيديوهات الجديدة من قنواتك.";
 "Couldn't open %@." = "تعذّر فتح %@.";
 "Couldn't reach %@." = "تعذّر الوصول إلى %@.";
+"Couldn't save the playlist." = "تعذر حفظ قائمة التشغيل.";
 "Countdown" = "العد التنازلي";
 "Create" = "إنشاء";
+"Create playlist" = "إنشاء قائمة تشغيل";
 "Credits" = "الشكر والتقدير";
 "Current track" = "المقطع الحالي";
 "Cursive" = "خط يدوي";
@@ -168,6 +170,7 @@
 "Default video quality for YouTube playback. Auto lets the resolver choose." = "جودة الفيديو الافتراضية لتشغيل YouTube. يترك «تلقائي» الاختيار للمحلّل.";
 "Delay: %@" = "التأخير: %@";
 "Delete playlist" = "حذف قائمة التشغيل";
+"Delete playlist?" = "هل تريد حذف قائمة التشغيل؟";
 "Delete this playlist?" = "حذف قائمة التشغيل هذه؟";
 "Deletes the saved resume position for each YouTube video." = "يحذف موضع الاستئناف المحفوظ لكل فيديو YouTube.";
 "Diagnostic" = "تشخيص";
@@ -390,6 +393,7 @@
 "Playing" = "قيد التشغيل";
 "Playing in %@s" = "التشغيل خلال %@ ث";
 "Playlist" = "قائمة التشغيل";
+"Playlist name" = "اسم قائمة التشغيل";
 "Playlists" = "قوائم التشغيل";
 "Plum" = "برقوقي";
 "Popular" = "رائج";

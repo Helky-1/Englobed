@@ -154,8 +154,10 @@
 "Couldn't load new videos from your channels." = "Video baharu daripada saluran anda tidak dapat dimuatkan.";
 "Couldn't open %@." = "Tidak dapat membuka %@.";
 "Couldn't reach %@." = "Tidak dapat menghubungi %@.";
+"Couldn't save the playlist." = "Tidak dapat menyimpan senarai main.";
 "Countdown" = "Pemeriksaan/Masa Undur";
 "Create" = "Cipta";
+"Create playlist" = "Cipta senarai main";
 "Credits" = "Penghargaan";
 "Current track" = "Lagu semasa";
 "Cursive" = "Kursif";
@@ -168,6 +170,7 @@
 "Default video quality for YouTube playback. Auto lets the resolver choose." = "Kualiti video lalai untuk main balik YouTube. Auto membiarkan resolver memilih.";
 "Delay: %@" = "Lengah masa: %@";
 "Delete playlist" = "Padam senarai main";
+"Delete playlist?" = "Padam senarai main?";
 "Delete this playlist?" = "Padam senarai main ini?";
 "Deletes the saved resume position for each YouTube video." = "Memadam posisi sambung yang disimpan untuk setiap video YouTube.";
 "Diagnostic" = "Diagnostik";
@@ -390,6 +393,7 @@
 "Playing" = "Sedang Memainkan";
 "Playing in %@s" = "Dimainkan dalam %@ saat";
 "Playlist" = "Senarai main";
+"Playlist name" = "Nama senarai main";
 "Playlists" = "Senarai main";
 "Plum" = "Plum";
 "Popular" = "Popular";

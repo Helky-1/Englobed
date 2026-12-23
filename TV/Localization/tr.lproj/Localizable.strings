@@ -154,8 +154,10 @@
 "Couldn't load new videos from your channels." = "Kanallarınızdaki yeni videolar yüklenemedi.";
 "Couldn't open %@." = "%@ açılamadı.";
 "Couldn't reach %@." = "%@ adresine ulaşılamadı.";
+"Couldn't save the playlist." = "Oynatma listesi kaydedilemedi.";
 "Countdown" = "Geri sayım";
 "Create" = "Oluştur";
+"Create playlist" = "Oynatma listesi oluştur";
 "Credits" = "Emeği geçenler";
 "Current track" = "Geçerli parça";
 "Cursive" = "El yazısı";
@@ -168,6 +170,7 @@
 "Default video quality for YouTube playback. Auto lets the resolver choose." = "YouTube için varsayılan video kalitesi. Otomatik mod, seçimleri çözücüye bırakır.";
 "Delay: %@" = "Gecikme: %@";
 "Delete playlist" = "Oynatma listesini sil";
+"Delete playlist?" = "Oynatma listesi silinsin mi?";
 "Delete this playlist?" = "Bu oynatma listesi silinsin mi?";
 "Deletes the saved resume position for each YouTube video." = "Her YouTube videosu için kaydedilen devam etme konumunu siler.";
 "Diagnostic" = "Tanılama";
@@ -390,6 +393,7 @@
 "Playing" = "Oynatılıyor";
 "Playing in %@s" = "%@ sn içinde oynatılacak";
 "Playlist" = "Oynatma listesi";
+"Playlist name" = "Oynatma listesi adı";
 "Playlists" = "Oynatma listeleri";
 "Plum" = "Erik";
 "Popular" = "Popüler";

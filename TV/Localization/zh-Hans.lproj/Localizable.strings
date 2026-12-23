@@ -154,8 +154,10 @@
 "Couldn't load new videos from your channels." = "无法加载你频道的新视频.";
 "Couldn't open %@." = "无法打开《%@》。";
 "Couldn't reach %@." = "无法连接到 %@。";
+"Couldn't save the playlist." = "无法保存播放列表。";
 "Countdown" = "倒计时";
 "Create" = "创建";
+"Create playlist" = "创建播放列表";
 "Credits" = "演职员表";
 "Current track" = "当前曲目";
 "Cursive" = "手写体";
@@ -168,6 +170,7 @@
 "Default video quality for YouTube playback. Auto lets the resolver choose." = "YouTube 播放的默认视频质量。“自动”由解析器选择。";
 "Delay: %@" = "延迟：%@";
 "Delete playlist" = "删除播放列表";
+"Delete playlist?" = "要删除播放列表吗？";
 "Delete this playlist?" = "删除此播放列表？";
 "Deletes the saved resume position for each YouTube video." = "删除每个 YouTube 视频保存的续播位置。";
 "Diagnostic" = "诊断";
@@ -390,6 +393,7 @@
 "Playing" = "正在播放";
 "Playing in %@s" = "%@ 秒后播放";
 "Playlist" = "播放列表";
+"Playlist name" = "播放列表名称";
 "Playlists" = "播放列表";
 "Plum" = "梅紫";
 "Popular" = "热门";

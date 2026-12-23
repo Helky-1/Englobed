@@ -89,6 +89,7 @@ struct MusicSongRow: View {
     let song: MusicSong
     let onPlay: () -> Void
     let onMenu: () -> Void
+    var onRemove: (() -> Void)? = nil
 
     private static let artSize = Theme.px(56)
 
@@ -115,6 +116,17 @@ struct MusicSongRow: View {
             }
             .buttonStyle(RowStyle())
             .accessibilityLabel(Text(L("Play %@", song.title)))
+
+            if let onRemove {
+                Button(action: onRemove) {
+                    Image(systemName: "minus.circle")
+                        .font(Theme.symbol(22))
+                        .foregroundStyle(Theme.gray300)
+                        .frame(width: Theme.px(48), height: Theme.px(48))
+                }
+                .buttonStyle(MusicMenuButtonStyle())
+                .accessibilityLabel(Text(L("Remove from playlist")))
+            }
 
             Button(action: onMenu) {
                 Image(systemName: "ellipsis.circle")

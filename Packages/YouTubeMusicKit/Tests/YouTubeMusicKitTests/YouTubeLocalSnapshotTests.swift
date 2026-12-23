@@ -5,6 +5,12 @@ import YouTubeKit
 
 @Test func localSnapshotRoundTripPreservesAllowedData() throws {
     var original = try makeLocalSnapshot().validated()
+    original.musicPlaylists = [try #require(YouTubeMusicPlaylistPolicy.making(
+        title: "Offline",
+        songs: [makeLocalSong(1), makeLocalSong(2)],
+        at: 1,
+        id: "123e4567-e89b-12d3-a456-426614174000"
+    ))]
     original.subscriptions = [YouTubeLocalSubscription(
         channelID: makeLocalChannelID(1),
         title: "Channel",
@@ -37,7 +43,7 @@ import YouTubeKit
     #expect(decoded == original)
 
     let migrated = try decoded.validated()
-    #expect(migrated.schemaVersion == 5)
+    #expect(migrated.schemaVersion == 6)
     #expect(migrated.settings == original.settings)
     #expect(migrated.recents == original.recents)
     #expect(migrated.progress == original.progress)
@@ -88,14 +94,14 @@ import YouTubeKit
     )]
     snapshot.watchLater = [YouTubeLocalWatchLaterEntry(metadata: makeLocalMetadata(2), addedAt: 3)]
     snapshot.searchHistory = ["daft punk"]
-    #expect(snapshot.schemaVersion == 5)
+    #expect(snapshot.schemaVersion == 6)
     let data = try JSONEncoder().encode(snapshot)
     let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     let settings = try #require(object["settings"] as? [String: Any])
 
     #expect(Set(object.keys) == Set([
         "schemaVersion", "settings", "recents", "progress", "favorites", "musicQueue",
-        "subscriptions", "history", "watchLater", "searchHistory", "playbackPreferences",
+        "musicPlaylists", "subscriptions", "history", "watchLater", "searchHistory", "playbackPreferences",
     ]))
     #expect(Set(settings.keys) == Set([
         "youtubeAutoplayNext", "youtubeMaxRecents", "youtubePreferredQualityItag",
@@ -121,7 +127,7 @@ import YouTubeKit
     }
 }
 
-@Test func schemaFiveValidationPreservesDuplicateVideosAndRepairsQueueEntryIDs() throws {
+@Test func schemaSixValidationPreservesDuplicateVideosAndRepairsQueueEntryIDs() throws {
     var snapshot = makeLocalSnapshot()
     snapshot.musicQueue = YouTubeMusicQueueSnapshot(
         current: makeLocalSong(1, queueEntryID: "shared"),
@@ -198,7 +204,7 @@ import YouTubeKit
     let migratedData = try JSONSerialization.data(withJSONObject: object)
     let migrated = try JSONDecoder().decode(YouTubeLocalSnapshot.self, from: migratedData).validated()
 
-    #expect(migrated.schemaVersion == 5)
+    #expect(migrated.schemaVersion == 6)
     #expect(migrated.settings.youtubeMusicAutoplayNext)
     #expect(migrated.settings.youtubeMusicMaxHistory == 75)
     #expect(migrated.settings.youtubeMusicShuffle == false)
@@ -208,12 +214,35 @@ import YouTubeKit
     #expect(migrated.musicQueue.originalQueueIDs == nil)
 }
 
+@Test func schemaFiveMigrationAddsEmptyLocalPlaylistsAndPreservesMusicSettings() throws {
+    var original = makeLocalSnapshot()
+    original.schemaVersion = 5
+    original.settings.youtubeMusicShuffle = true
+    original.settings.youtubeMusicRepeat = .all
+    original.musicPlaylists = [try #require(YouTubeMusicPlaylistPolicy.making(
+        title: "Unexpected future value",
+        at: 1,
+        id: "123e4567-e89b-12d3-a456-426614174000"
+    ))]
+    let data = try JSONEncoder().encode(original)
+    var object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    object["musicPlaylists"] = [["id": "unexpected"]]
+
+    let migratedData = try JSONSerialization.data(withJSONObject: object)
+    let migrated = try JSONDecoder().decode(YouTubeLocalSnapshot.self, from: migratedData).validated()
+
+    #expect(migrated.schemaVersion == 6)
+    #expect(migrated.musicPlaylists.isEmpty)
+    #expect(migrated.settings.youtubeMusicShuffle)
+    #expect(migrated.settings.youtubeMusicRepeat == .all)
+}
+
 @Test func localSnapshotRejectsFutureSchemaAndInvalidSettings() {
     var future = makeLocalSnapshot()
     future.schemaVersion += 1
     var invalid = makeLocalSnapshot()
     invalid.settings.youtubeMaxRecents = 0
 
-    #expect(throws: YouTubeLocalDataError.unsupportedSchemaVersion(6)) { try future.validated() }
+    #expect(throws: YouTubeLocalDataError.unsupportedSchemaVersion(7)) { try future.validated() }
     #expect(throws: YouTubeLocalDataError.invalidSettings) { try invalid.validated() }
 }

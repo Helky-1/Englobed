@@ -154,8 +154,10 @@
 "Couldn't load new videos from your channels." = "Nu s-au putut încărca videoclipurile noi de pe canalele tale.";
 "Couldn't open %@." = "Nu s-a putut deschide %@.";
 "Couldn't reach %@." = "Nu s-a putut conecta la %@.";
+"Couldn't save the playlist." = "Nu s-a putut salva playlistul.";
 "Countdown" = "Numărătoare inversă";
 "Create" = "Creează";
+"Create playlist" = "Creează playlist";
 "Credits" = "Distribuție";
 "Current track" = "Piesa curentă";
 "Cursive" = "Cursiv";
@@ -168,6 +170,7 @@
 "Default video quality for YouTube playback. Auto lets the resolver choose." = "Calitatea video implicită pentru YouTube. Modul automat lasă resolverul să aleagă.";
 "Delay: %@" = "Întârziere: %@";
 "Delete playlist" = "Șterge lista de redare";
+"Delete playlist?" = "Ștergi playlistul?";
 "Delete this playlist?" = "Ștergi acest playlist?";
 "Deletes the saved resume position for each YouTube video." = "Șterge poziția de reluare salvată pentru fiecare videoclip YouTube.";
 "Diagnostic" = "Diagnostic";
@@ -390,6 +393,7 @@
 "Playing" = "Se redă";
 "Playing in %@s" = "Pornește în %@ s";
 "Playlist" = "Listă de redare";
+"Playlist name" = "Numele playlistului";
 "Playlists" = "Liste de redare";
 "Plum" = "Prună";
 "Popular" = "Popular";

@@ -154,8 +154,10 @@
 "Couldn't load new videos from your channels." = "Impossibile caricare i nuovi video dei tuoi canali.";
 "Couldn't open %@." = "Impossibile aprire %@.";
 "Couldn't reach %@." = "Impossibile raggiungere %@.";
+"Couldn't save the playlist." = "Impossibile salvare la playlist.";
 "Countdown" = "Conto alla rovescia";
 "Create" = "Crea";
+"Create playlist" = "Crea playlist";
 "Credits" = "Crediti";
 "Current track" = "Brano attuale";
 "Cursive" = "Corsivo";
@@ -168,6 +170,7 @@
 "Default video quality for YouTube playback. Auto lets the resolver choose." = "Qualità video predefinita per YouTube. Automatica lascia scegliere al resolver.";
 "Delay: %@" = "Ritardo: %@";
 "Delete playlist" = "Elimina playlist";
+"Delete playlist?" = "Eliminare la playlist?";
 "Delete this playlist?" = "Eliminare questa playlist?";
 "Deletes the saved resume position for each YouTube video." = "Elimina la posizione di ripresa salvata per ogni video YouTube.";
 "Diagnostic" = "Diagnostica";
@@ -390,6 +393,7 @@
 "Playing" = "In riproduzione";
 "Playing in %@s" = "Parte tra %@ s";
 "Playlist" = "Playlist";
+"Playlist name" = "Nome della playlist";
 "Playlists" = "Playlist";
 "Plum" = "Prugna";
 "Popular" = "Popolari";

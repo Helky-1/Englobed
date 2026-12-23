@@ -1,8 +1,9 @@
 # YouTube Music — mode invité
 
 Navigateur **YouTube Music** dans EnglobeD, sans compte Google : accueil, explorer,
-recherche filtrée, pages de collection (album / playlist / artiste / mix), file
-d'attente avec « up next » et radio auto, paroles via LrcLib.
+recherche filtrée, pages de collection (album / playlist / artiste / mix), bibliothèque
+locale avec favoris et playlists créables, file d'attente avec « up next » et radio auto,
+paroles via LrcLib.
 
 Référence architecturale : le module Music de
 [NuvioPlusIPTV](https://github.com/homelessbrian/NuvioPlusIPTV) (BitChord / Nuvio One,
@@ -53,7 +54,7 @@ File « up next » via LiveStartupPlan.loadExtras
 
 | Entrée | Comportement |
 | --- | --- |
-| Onglet Music (rail) | Accueil (carrousels invité), Explorer (humeurs & genres, nouveautés, charts), Recherche |
+| Onglet Music (rail) | Accueil (carrousels invité), Explorer (humeurs & genres, nouveautés, charts), Recherche, Bibliothèque locale (favoris et playlists) |
 | Carte collection | Page collection : en-tête, Tout lire / Aléatoire, liste des titres, rayons associés |
 | Ligne de titre | Lecture ; file = titres suivants du rayon ; bouton « … » : radio, paroles, album |
 | Radio | `next` avec `RDAMVM<videoId>` (audio only) ; le premier titre joue, la file suit |
@@ -72,10 +73,11 @@ File « up next » via LiveStartupPlan.loadExtras
   dans YouTubeKit, renderers `lockupViewModel` / `compactVideoRenderer` /
   `playlistPanelVideoRenderer`). La recommandation se joue par le même résolveur et
   enchaîne ses propres recommandations. Les bandes-annonces n'ont pas d'up next.
-- Les titres Music partagent la chaîne de trois clients et les secours du résolveur,
-  mais restent en qualité Auto puisque la préférence existante est une qualité vidéo
-  et que leur lecture est `audioOnly`. Le diagnostic distingue la qualité demandée de
-  celle réellement résolue ; la validation audio HLS/progressive reste sur Apple TV.
+- Les titres Music partagent la chaîne de trois clients et les secours du résolveur.
+  Leur qualité vidéo maximale et leur vitesse ont des réglages indépendants de YouTube ;
+  Auto reste le défaut. La lecture est `audioOnly` : l’effet réel du cap vidéo sur les
+  renditions HLS/progressive et le son doit être mesuré sur Apple TV, sans prétendre
+  à un réglage de bitrate audio qui n’existe pas.
 - Les URLs YouTube restent temporaires : le retry du player résout à nouveau la
   vidéo (chemin YouTube existant, inchangé).
 - Le mode invité Stremio (`GuestMainView`) ne monte **pas** la page Music.
@@ -87,13 +89,15 @@ et réutilise `SharedEngine`. Le mini-lecteur est posé dans le shell et les des
 `NavigationStack` ; « En lecture » réutilise le même modèle sans reload. Les previews
 `CardPreview` et toute nouvelle lecture non Music sont exclus pendant une session active.
 
-**Périmètre arbitré « Shell + destinations Music »** : sur les autres covers/feuilles
-sans nouvelle lecture, Music ou non Music, l’audio continue mais le mini-lecteur est masqué ;
-une nouvelle lecture non Music arrête la session. Cette limite, les états, le focus, les
-politiques de génération/retry et la recette différée sont documentés dans
-[`youtube-lot7-now-playing.md`](youtube-lot7-now-playing.md). Radio infinie et gapless
-restent reportés. **Le code n’est ni compilé ni validé sur Apple TV dans l’environnement
-de développement.**
+**Périmètre lot 4 :** le mini-lecteur reste dans le Shell et est aussi posé dans les
+couvertures du `PlayFlow` (choix de version, player et collection YouTube). Ouvrir Now
+Playing depuis une couverture ferme d’abord celle-ci et annule toute lecture de version
+en attente, pour éviter deux présentations concurrentes. Les feuilles système autres que
+ce flux ne sont pas toutes couvertes ; le focus et la superposition restent à valider sur
+Apple TV. Une nouvelle lecture non Music arrête la session. Les politiques historiques et
+la recette différée sont documentées dans [`youtube-lot7-now-playing.md`](youtube-lot7-now-playing.md).
+Radio infinie et gapless restent reportés. **Le code n’est ni compilé ni validé sur Apple TV
+dans l’environnement de développement.**
 
 ## Lecture en arrière-plan
 
@@ -122,7 +126,7 @@ de développement.**
 
 ## Données locales et file persistée
 
-Le schéma 3 conserve les favoris, les réglages Music allowlistés et la file technique courante/historique, l’historique de lecture unifié YouTube / Music, « À regarder plus tard » et les préférences YouTube du lot 6 partiel dans [`youtube-local-data.md`](youtube-local-data.md). Les préférences avancées ne s’appliquent pas à Music. Les lectures Music explicites enregistrent leur origine, leurs dates et leur progression valide sans doublon par `videoID`. La file est enregistrée lors d'actions de lecture explicites ; sa restauration ne lance aucune lecture ni résolution réseau. Le gestionnaire du lot 7 permet réordonnancement, retrait, vidage et rejeu explicites ; la passe suivante ajoute statiquement le mini-lecteur Shell + destinations Music et « En lecture », synchronisés avec la file par `YouTubeLocalDataCenter.didChange`, sans nouveau champ persisté. Leurs limites et recettes sont dans [`youtube-lot7.md`](youtube-lot7.md) et [`youtube-lot7-now-playing.md`](youtube-lot7-now-playing.md). Radio infinie et gapless restent reportés. **L’import téléphone/QR est reporté par décision produit**, sans serveur ni synchronisation.
+Le schéma 6 conserve les favoris, les playlists locales, les réglages Music allowlistés et la file technique courante/historique, l’historique de lecture unifié YouTube / Music, « À regarder plus tard » et les préférences YouTube dans [`youtube-local-data.md`](youtube-local-data.md). Une playlist contient jusqu’à 500 occurrences et la bibliothèque jusqu’à 50 playlists ; aucune synchronisation cloud n’est ajoutée. Les préférences avancées de pistes YouTube ne s’appliquent pas à Music. Les lectures Music explicites enregistrent leur origine, leurs dates et leur progression valide sans doublon par `videoID`. La file est enregistrée lors d'actions de lecture explicites ; sa restauration ne lance aucune lecture ni résolution réseau. Le gestionnaire du lot 7 permet réordonnancement, retrait, vidage et rejeu explicites ; le mini-lecteur Shell + destinations Music et « En lecture » sont synchronisés avec la file par `YouTubeLocalDataCenter.didChange`, sans persister de session technique ; les playlists utilisent le champ allowlisté `musicPlaylists`. Leurs limites et recettes sont dans [`youtube-lot7.md`](youtube-lot7.md) et [`youtube-lot7-now-playing.md`](youtube-lot7-now-playing.md). Radio infinie et gapless restent reportés. **L’import téléphone/QR est reporté par décision produit**, sans serveur ni synchronisation.
 
 ## Validation
 
@@ -137,18 +141,21 @@ sur deux pages. Leur provenance est documentée dans `Packages/YouTubeMusicKit/T
 2. `xcodegen generate` puis build de l'app avec le graphe YouTubeMusicKit ↔ YouTubeKit.
 3. Ouverture réelle d'une playlist, d'un album et d'un mix ; « Tout lire » et « Aléatoire ».
 4. Playlist de plus de 100 titres jusqu'au dernier, sans doublon de focus ni page ignorée.
-5. Accueil / Explorer / Recherche réels contre l'API.
-6. Lecture audio HLS / progressive via AetherEngine, en-têtes HTTP conservés.
-7. Enchaînement « up next » de la file et radio RDAMVM de bout en bout.
-8. Paroles LrcLib (LRC synchronisé et texte simple).
-9. Lecture audio avec écran éteint / app en arrière-plan, pochette et commandes Now Playing,
-   interruptions audio, next/previous et enchaînement de toute la file sur Apple TV.
+5. Création d’une playlist locale, ajout d’un doublon, retrait de la bonne occurrence,
+   lecture de toute la playlist et conservation après deux redémarrages.
+6. Accueil / Explorer / Recherche réels contre l'API.
+7. Lecture audio HLS / progressive via AetherEngine, en-têtes HTTP conservés.
+8. Enchaînement « up next » de la file et radio RDAMVM de bout en bout.
+9. Paroles LrcLib (LRC synchronisé et texte simple).
+10. Lecture audio avec écran éteint / app en arrière-plan, pochette et commandes Now Playing,
+    interruptions audio, next/previous et enchaînement de toute la file sur Apple TV.
 
 ## Limites connues
 
-- Pas de compte Google : pas de bibliothèque perso, likés, historique cloud ni abonnements distants ; l’historique local unifié et « À regarder plus tard » restent disponibles.
-- Pas de télécharges, WebDAV / Navidrome, Party mode, Last.fm, égaliseur ni sleep
-  timer (présents dans NuvioPlusIPTV, hors scope ici).
+- Pas de compte Google : pas de favoris cloud, likés, historique cloud ni abonnements distants ; les favoris, playlists, l’historique local unifié et « À regarder plus tard » restent disponibles sur l’Apple TV.
+- Pas de téléchargements, WebDAV / Navidrome, Party mode, Last.fm ni égaliseur.
+  Le sleep timer local est disponible dans Now Playing ; les téléchargements et traitement
+  audio avancé restent subordonnés à leur validation légale et moteur.
 - Paroles : une seule langue à la fois (celle retournée par LrcLib) ; pas de
   traduction ni de recherche manuelle de paroles.
 - Lecture audio-only, y compris au premier plan : les clips vidéo ne sont pas affichés.

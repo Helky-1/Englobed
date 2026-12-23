@@ -2,7 +2,7 @@ import Foundation
 import YouTubeKit
 
 public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 5
+    public static let currentSchemaVersion = 6
     public static let progressLimit = 50
     public static let maximumPersistedQueueCount = 1_000
     public static let maximumSnapshotBytes = 2 * 1_024 * 1_024
@@ -13,6 +13,7 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
     public var progress: [String: YouTubeProgress]
     public var favorites: MusicFavorites
     public var musicQueue: YouTubeMusicQueueSnapshot
+    public var musicPlaylists: [YouTubeMusicPlaylist]
     public var subscriptions: [YouTubeLocalSubscription]
     public var history: [YouTubeLocalHistoryEntry]
     public var watchLater: [YouTubeLocalWatchLaterEntry]
@@ -26,6 +27,7 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         progress: [String: YouTubeProgress] = [:],
         favorites: MusicFavorites = MusicFavorites(),
         musicQueue: YouTubeMusicQueueSnapshot = .empty,
+        musicPlaylists: [YouTubeMusicPlaylist] = [],
         subscriptions: [YouTubeLocalSubscription] = [],
         history: [YouTubeLocalHistoryEntry] = [],
         watchLater: [YouTubeLocalWatchLaterEntry] = [],
@@ -38,6 +40,7 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         self.progress = progress
         self.favorites = favorites
         self.musicQueue = musicQueue
+        self.musicPlaylists = musicPlaylists
         self.subscriptions = subscriptions
         self.history = history
         self.watchLater = watchLater
@@ -53,6 +56,11 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         progress = try container.decode([String: YouTubeProgress].self, forKey: .progress)
         favorites = try container.decode(MusicFavorites.self, forKey: .favorites)
         musicQueue = try container.decode(YouTubeMusicQueueSnapshot.self, forKey: .musicQueue)
+        if schemaVersion >= 6 {
+            musicPlaylists = try container.decodeIfPresent([YouTubeMusicPlaylist].self, forKey: .musicPlaylists) ?? []
+        } else {
+            musicPlaylists = []
+        }
         subscriptions = try container.decodeIfPresent([YouTubeLocalSubscription].self, forKey: .subscriptions) ?? []
         history = try container.decodeIfPresent([YouTubeLocalHistoryEntry].self, forKey: .history) ?? []
         watchLater = try container.decodeIfPresent([YouTubeLocalWatchLaterEntry].self, forKey: .watchLater) ?? []
@@ -75,6 +83,9 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         try container.encode(progress, forKey: .progress)
         try container.encode(favorites, forKey: .favorites)
         try container.encode(musicQueue, forKey: .musicQueue)
+        if schemaVersion >= 6 {
+            try container.encode(musicPlaylists, forKey: .musicPlaylists)
+        }
         if schemaVersion >= 2 {
             try container.encode(subscriptions, forKey: .subscriptions)
             try container.encode(history, forKey: .history)
@@ -106,6 +117,9 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         if copy.schemaVersion == 4 {
             copy.migrateToSchema5()
         }
+        if copy.schemaVersion == 5 {
+            copy.migrateToSchema6()
+        }
         copy.schemaVersion = Self.currentSchemaVersion
         copy.recents = YouTubeRecents.validatedIDs(
             from: copy.recents.map(\.rawValue),
@@ -134,6 +148,7 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
             copy.musicQueue,
             historyLimit: copy.settings.youtubeMusicMaxHistory
         )
+        copy.musicPlaylists = YouTubeMusicPlaylistPolicy.validated(copy.musicPlaylists)
         copy.subscriptions = YouTubeLocalSubscriptionPolicy.validated(copy.subscriptions)
         copy.history = YouTubeLocalHistoryPolicy.validated(copy.history)
         copy.watchLater = YouTubeLocalWatchLaterPolicy.validated(copy.watchLater)
@@ -170,6 +185,7 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         case progress
         case favorites
         case musicQueue
+        case musicPlaylists
         case subscriptions
         case history
         case watchLater

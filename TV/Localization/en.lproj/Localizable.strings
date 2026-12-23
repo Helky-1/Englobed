@@ -19,6 +19,7 @@
 "90 min" = "90 min";
 "Actions for %@" = "Actions for %@";
 "Add to favorites" = "Add to favorites";
+"Add to playlist" = "Add to playlist";
 "Albums" = "Albums";
 "All" = "All";
 "Artists" = "Artists";
@@ -46,10 +47,13 @@
 "Could not connect to YouTube Music. Check your network and try again." = "Could not connect to YouTube Music. Check your network and try again.";
 "Could not connect to YouTube. Check your network and try again." = "Could not connect to YouTube. Check your network and try again.";
 "Couldn't load new videos from your channels." = "Couldn't load new videos from your channels.";
+"Couldn't save the playlist." = "Couldn't save the playlist.";
+"Create playlist" = "Create playlist";
 "Current track" = "Current track";
 "DVR" = "DVR";
 "Date and duration filters are unavailable because their API parameters aren't validated." = "Date and duration filters are unavailable because their API parameters aren't validated.";
 "Default video quality for YouTube playback. Auto lets the resolver choose." = "Default video quality for YouTube playback. Auto lets the resolver choose.";
+"Delete playlist?" = "Delete playlist?";
 "Deletes the saved resume position for each YouTube video." = "Deletes the saved resume position for each YouTube video.";
 "Dictation: hold the Siri button while this field is active." = "Dictation: hold the Siri button while this field is active.";
 "Enter a valid YouTube URL or video ID." = "Enter a valid YouTube URL or video ID.";
@@ -67,6 +71,7 @@
 "History size" = "History size";
 "Home" = "Home";
 "Kept on this Apple TV." = "Kept on this Apple TV.";
+"Library" = "Library";
 "Live" = "Live";
 "Live subtitles" = "Live subtitles";
 "Load more" = "Load more";
@@ -85,6 +90,7 @@
 "Move %@ up" = "Move %@ up";
 "Music" = "Music";
 "New from your channels" = "New from your channels";
+"New playlist" = "New playlist";
 "News" = "News";
 "Next" = "Next";
 "No YouTube or YouTube Music history yet." = "No YouTube or YouTube Music history yet.";
@@ -122,6 +128,7 @@
 "Playback, history and recommendations" = "Playback, history and recommendations";
 "Playing in %@s" = "Playing in %@s";
 "Playlist" = "Playlist";
+"Playlist name" = "Playlist name";
 "Playlists" = "Playlists";
 "Popular" = "Popular";
 "Preferred quality" = "Preferred quality";
@@ -141,6 +148,7 @@
 "Remove from Watch later" = "Remove from Watch later";
 "Remove from Watch later?" = "Remove from Watch later?";
 "Remove from favorites" = "Remove from favorites";
+"Remove from playlist" = "Remove from playlist";
 "Removes all titles added to YouTube Music favorites." = "Removes all titles added to YouTube Music favorites.";
 "Repeat" = "Repeat";
 "Resume" = "Resume";

@@ -154,8 +154,10 @@
 "Couldn't load new videos from your channels." = "Δεν ήταν δυνατή η φόρτωση νέων βίντεο από τα κανάλια σας.";
 "Couldn't open %@." = "Δεν ήταν δυνατό το άνοιγμα του %@.";
 "Couldn't reach %@." = "Δεν ήταν δυνατή η επικοινωνία με τον διακομιστή αναμετάδοσης %@.";
+"Couldn't save the playlist." = "Δεν ήταν δυνατή η αποθήκευση της λίστας αναπαραγωγής.";
 "Countdown" = "Αντίστροφη μέτρηση";
 "Create" = "Δημιουργία";
+"Create playlist" = "Δημιουργία λίστας αναπαραγωγής";
 "Credits" = "Συντελεστές";
 "Current track" = "Τρέχον κομμάτι";
 "Cursive" = "Καλλιγραφική";
@@ -168,6 +170,7 @@
 "Default video quality for YouTube playback. Auto lets the resolver choose." = "Προεπιλεγμένη ποιότητα βίντεο για YouTube. Το «Αυτόματο» αφήνει την επιλογή στον επιλυτή.";
 "Delay: %@" = "Καθυστέρηση: %@";
 "Delete playlist" = "Διαγραφή λίστας αναπαραγωγής";
+"Delete playlist?" = "Διαγραφή λίστας αναπαραγωγής;";
 "Delete this playlist?" = "Διαγραφή αυτής της λίστας;";
 "Deletes the saved resume position for each YouTube video." = "Διαγράφει την αποθηκευμένη θέση συνέχισης για κάθε βίντεο YouTube.";
 "Diagnostic" = "Διάγνωση";
@@ -390,6 +393,7 @@
 "Playing" = "Γίνεται αναπαραγωγή";
 "Playing in %@s" = "Αναπαραγωγή σε %@ δ";
 "Playlist" = "Λίστα αναπαραγωγής";
+"Playlist name" = "Όνομα λίστας αναπαραγωγής";
 "Playlists" = "Λίστες αναπαραγωγής";
 "Plum" = "Δαμασκηνί";
 "Popular" = "Δημοφιλή";

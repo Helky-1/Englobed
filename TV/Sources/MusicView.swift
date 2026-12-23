@@ -7,7 +7,6 @@ import YouTubeMusicKit
 /// les collections s'ouvrent par `openRoute(.musicCollection)`.
 struct MusicView: View {
     @State private var store = MusicStore()
-    @State private var favoritesStore = MusicFavoritesStore.shared
     /// Texte du champ de recherche — possédé par la vue (binding direct),
     /// propagé au store par `onChange` (pas de binding par closure).
     @State private var searchText = ""
@@ -23,6 +22,7 @@ struct MusicView: View {
     @State private var notice: String?
     @State private var radioSong: MusicSong?
     @State private var lyricsSong: MusicSong?
+    @State private var showingPlaylistPicker = false
     @FocusState private var searchFocused: Bool
     @FocusState private var queueButtonFocused: Bool
 
@@ -51,7 +51,14 @@ struct MusicView: View {
                 case .home: homeContent
                 case .explore: exploreContent
                 case .search: searchContent
-                case .favorites: favoritesContent
+                case .favorites:
+                    MusicLibraryView(
+                        onPlaySong: { song, queue in
+                            playMusic(MusicItemBridge.item(for: song), MusicItemBridge.items(for: queue))
+                        },
+                        onSongMenu: { menuSong = $0 },
+                        onCreatePlaylist: { showingPlaylistPicker = true }
+                    )
                 }
             }
             .padding(.bottom, Theme.px(40))
@@ -108,6 +115,9 @@ struct MusicView: View {
         .sheet(isPresented: $showingLyrics) {
             MusicLyricsView(store: store)
         }
+        .sheet(isPresented: $showingPlaylistPicker) {
+            MusicPlaylistPickerView(song: nil)
+        }
         .overlay(alignment: .bottom) {
             if let notice {
                 Text(notice)
@@ -150,7 +160,7 @@ struct MusicView: View {
         case .home: return L("Home")
         case .explore: return L("Explore")
         case .search: return L("Search")
-        case .favorites: return L("Favourites")
+        case .favorites: return L("Library")
         }
     }
 
@@ -177,31 +187,6 @@ struct MusicView: View {
                     onOpenCollection: { openRoute(.musicCollection(MusicCollectionRef(from: $0))) },
                     onSongMenu: { menuSong = $0 }
                 )
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var favoritesContent: some View {
-        let songs = favoritesStore.songs
-        if songs.isEmpty {
-            Text(L("Nothing to show yet."))
-                .font(Theme.font(Theme.base))
-                .foregroundStyle(Theme.gray400)
-                .pagePadding()
-        } else {
-            ForEach(songs.enumerated(), id: \.element.id) { index, song in
-                MusicSongRow(
-                    song: song,
-                    onPlay: {
-                        playMusic(
-                            MusicItemBridge.item(for: song),
-                            MusicItemBridge.items(for: Array(songs.dropFirst(index + 1)))
-                        )
-                    },
-                    onMenu: { menuSong = song }
-                )
-                .pagePadding()
             }
         }
     }
