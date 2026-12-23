@@ -17,6 +17,13 @@ public enum YouTubeMusicQueueUpdateAction: Equatable, Sendable {
     case ignoreMismatchedSession
 }
 
+public enum YouTubeMusicRetryAction: Equatable, Sendable {
+    case retryCurrentModel
+    case retryQueuedItem
+    case restartLastRequest
+    case none
+}
+
 public enum YouTubeMusicPlaybackSessionPolicy: Sendable {
     public static func presentation(
         requestIsMusic: Bool,
@@ -46,6 +53,19 @@ public enum YouTubeMusicPlaybackSessionPolicy: Sendable {
     ) -> Bool {
         guard requestID == activeRequestID else { return false }
         return generation.accepts(token, isCancelled: isCancelled)
+    }
+
+    public static func retryAction(
+        modelExists: Bool,
+        modelFailed: Bool,
+        retryItemExists: Bool,
+        lastRequestExists: Bool
+    ) -> YouTubeMusicRetryAction {
+        if modelExists && modelFailed { return .retryCurrentModel }
+        if modelExists && retryItemExists { return .retryQueuedItem }
+        if modelExists { return .retryCurrentModel }
+        if lastRequestExists { return .restartLastRequest }
+        return .none
     }
 
     public static func shouldShowMiniPlayer(
