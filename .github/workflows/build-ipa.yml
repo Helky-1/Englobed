@@ -18,12 +18,6 @@ on:
           - macos-15
           - macos-14
         default: macos-15
-  pull_request:
-  push:
-    branches:
-      - main
-    tags:
-      - 'v*'
 
 permissions:
   contents: write
