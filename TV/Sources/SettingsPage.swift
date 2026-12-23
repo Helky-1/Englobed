@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The settings' pages, as the web app's settings tabs, in its Watching and App groups.
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case playback, audio, subtitles, interface, theme, account, iptv, data, about
+    case playback, audio, subtitles, interface, theme, account, iptv, youtube, youtubeMusic, data, about
 
     var id: String { rawValue }
     var watching: Bool { self == .playback || self == .audio || self == .subtitles }
@@ -23,6 +23,8 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .theme: return L("Theme")
         case .account: return L("Account")
         case .iptv: return L("IPTV")
+        case .youtube: return L("YouTube")
+        case .youtubeMusic: return L("YouTube Music")
         case .data: return L("Données")
         case .about: return L("About")
         }
@@ -37,6 +39,8 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .theme: return L("Colours and background")
         case .account: return L("Who you are signed in as")
         case .iptv: return L("Fournisseurs, format du flux, stabilité")
+        case .youtube: return L("Lecture, historique et recommandations")
+        case .youtubeMusic: return L("Lecture audio, paroles et favoris")
         case .data: return L("Cache app, bibliothèque et réimport Stremio")
         case .about: return L("Versions and links")
         }
@@ -51,6 +55,8 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .theme: return "paintpalette"
         case .account: return "person"
         case .iptv: return "play.tv"
+        case .youtube: return "play.rectangle"
+        case .youtubeMusic: return "music.note"
         case .data: return "externaldrive"
         case .about: return "info.circle"
         }

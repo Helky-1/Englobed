@@ -31,4 +31,9 @@ final class MusicFavoritesStore {
         guard let data = try? JSONEncoder().encode(favorites) else { return }
         defaults.set(data, forKey: storageKey)
     }
+
+    func removeAll() {
+        favorites = MusicFavorites()
+        defaults.removeObject(forKey: storageKey)
+    }
 }

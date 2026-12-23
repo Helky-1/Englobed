@@ -180,6 +180,8 @@ struct SettingsView: View {
         case .theme: themeSettings
         case .account: accountSettings
         case .iptv: iptvSettings
+        case .youtube: youtubeSettings
+        case .youtubeMusic: youtubeMusicSettings
         case .data: dataSettings
         case .about: aboutSettings
         }

@@ -24,6 +24,10 @@ enum YouTubeProgressStore {
         }
     }
 
+    static func clearAll() {
+        UserDefaults.standard.removeObject(forKey: storageKey)
+    }
+
     static func record(videoID: YouTubeVideoID, position: Double, duration: Double) {
         let key = videoID.rawValue
         let positionMs = position * 1_000
