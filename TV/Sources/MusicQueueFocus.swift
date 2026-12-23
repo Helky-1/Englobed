@@ -11,16 +11,12 @@ enum MusicQueueFocus: Hashable, Sendable {
     case moveDown(videoID: String)
     case remove(section: MusicQueueSection, videoID: String)
 
-    var videoID: String? {
+    var rowID: String? {
         switch self {
-        case .replay(_, let videoID):
-            return videoID
-        case .moveUp(let videoID):
-            return videoID
-        case .moveDown(let videoID):
-            return videoID
-        case .remove(_, let videoID):
-            return videoID
+        case .replay(let section, let videoID), .remove(let section, let videoID):
+            return section.rowID(for: videoID)
+        case .moveUp(let videoID), .moveDown(let videoID):
+            return MusicQueueSection.upNext.rowID(for: videoID)
         case .back, .retry, .clearQueue, .clearHistory:
             return nil
         }

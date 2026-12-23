@@ -71,7 +71,7 @@ struct MusicQueueRowView: View {
                 action: onRemove
             )
         }
-        .id(videoID)
+        .id(section.rowID(for: videoID))
     }
 
     private var videoID: String {

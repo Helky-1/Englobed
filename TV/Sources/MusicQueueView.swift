@@ -61,8 +61,8 @@ struct MusicQueueView: View {
                 restoreFocus()
             }
             .task(id: scrollRequest) {
-                guard let scrollRequest, let videoID = scrollRequest.focus.videoID else { return }
-                scrollTo(videoID, proxy: proxy)
+                guard let scrollRequest, let rowID = scrollRequest.focus.rowID else { return }
+                scrollTo(rowID, proxy: proxy)
             }
             .onChange(of: store.phase) { _, _ in
                 restoreFocus()
@@ -82,15 +82,15 @@ struct MusicQueueView: View {
         scrollRequest = MusicQueueScrollRequest(focus: focus, generation: scrollGeneration)
     }
 
-    private func scrollTo(_ videoID: String, proxy: ScrollViewProxy) {
+    private func scrollTo(_ rowID: String, proxy: ScrollViewProxy) {
         guard reduceMotion else {
-            proxy.scrollTo(videoID, anchor: .center)
+            proxy.scrollTo(rowID, anchor: .center)
             return
         }
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) {
-            proxy.scrollTo(videoID, anchor: .center)
+            proxy.scrollTo(rowID, anchor: .center)
         }
     }
 
