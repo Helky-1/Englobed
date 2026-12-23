@@ -8,6 +8,10 @@ Le navigateur invité comprend l’accueil avec reprise, les abonnements locaux 
 
 L’API InnerTube reste non officielle : les profils clients, renderers et URLs résolues peuvent changer sans préavis.
 
+## Lot 10 proposé — optimisations SmartTubeIOS et réduction des publicités
+
+L’analyse de [milika/SmartTubeIOS](https://github.com/milika/SmartTubeIOS) a ajouté un lot séparé pour le filtrage des renderers publicitaires, SponsorBlock/DeArrow optionnels, les caches TTL/LRU bornés, le prefetch coalescé et la récupération qualité. Ce lot est **documenté mais non implémenté** ; il ne garantit pas « zéro pub » et n’ajoute aucun VPN, proxy, contournement ou connecteur WebDAV/Navidrome/Last.fm. Le périmètre, les gates Apple TV et les critères d’acceptation sont dans [`youtube-smarttube-optimizations.md`](youtube-smarttube-optimizations.md).
+
 ## Architecture
 
 ```text
