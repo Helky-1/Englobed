@@ -29,12 +29,16 @@
 "15 min" = "15 min";
 "24-hour" = "24 horas";
 "240p" = "240p";
+"30 min" = "30 min";
 "360p" = "360p";
+"45 min" = "45 min";
 "480p" = "480p";
 "5 min" = "5 min";
 "5.1 surround" = "5.1 surround";
+"60 min" = "60 min";
 "7.1 surround" = "7.1 surround";
 "720p" = "720p";
+"90 min" = "90 min";
 "About" = "Acerca de";
 "Accent colour" = "Color de acento";
 "Account" = "Cuenta";
@@ -341,6 +345,7 @@
 "Off: play the 7.1 channels" = "Desactivado: reproducir los canales 7.1";
 "Offer the next episode" = "Ofrecer el siguiente episodio";
 "On" = "Activado";
+"One" = "Una";
 "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Solo afecta a los directos de YouTube. La ventana de búsqueda puede ser más corta si el almacenamiento del dispositivo es limitado; «Desactivado» mantiene el comportamiento anterior de solo directo.";
 "Only forced" = "Solo forzados";
 "Only the host controls playback." = "Solo el anfitrión controla la reproducción.";
@@ -427,6 +432,7 @@
 "Remove from favorites" = "Quitar de favoritos";
 "Remove from playlist" = "Eliminar de la lista de reproducción";
 "Removes all titles added to YouTube Music favorites." = "Elimina todas las canciones añadidas a los favoritos de YouTube Music.";
+"Repeat" = "Repetir";
 "Report a problem" = "Reportar un problema";
 "Request failed (%@)" = "La solicitud falló (%@)";
 "Requested quality: %@" = "Calidad solicitada: %@";
@@ -507,6 +513,7 @@
 "Skipping and the next episode" = "Omisiones y siguiente episodio";
 "Sky" = "Celeste";
 "Slate" = "Pizarra";
+"Sleep timer" = "Temporizador de apagado";
 "Small" = "Pequeño";
 "Smart: when the audio isn't in your language" = "Inteligente: cuando el audio no está en tu idioma";
 "Solid" = "Sólido";

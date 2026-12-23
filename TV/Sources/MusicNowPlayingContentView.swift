@@ -6,6 +6,8 @@ struct MusicNowPlayingContentView: View {
     let focus: FocusState<MusicNowPlayingFocus?>.Binding
     let openQueue: (() -> Void)?
     let retry: () -> Void
+    let openSpeedChooser: () -> Void
+    let openSleepTimerChooser: () -> Void
 
     var body: some View {
         VStack(spacing: Theme.px(24)) {
@@ -37,7 +39,9 @@ struct MusicNowPlayingContentView: View {
                 model: model,
                 playback: playback,
                 focus: focus,
-                openQueue: openQueue
+                openQueue: openQueue,
+                openSpeedChooser: openSpeedChooser,
+                openSleepTimerChooser: openSleepTimerChooser
             )
         }
         .padding(.horizontal, Theme.px(48))

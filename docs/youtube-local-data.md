@@ -1,4 +1,6 @@
-# Données locales YouTube / YouTube Music — schéma 3 (lots 5 et 6)
+# Données locales YouTube / YouTube Music — schéma 5
+
+**État courant — lot 3 :** le schéma 5 ajoute le shuffle persistant, le repeat Off/All/One, la vitesse Music indépendante et la qualité Music indépendante. `musicQueue.originalQueueIDs` conserve l’ordre d’origine par occurrence `queueEntryID`, y compris pour les doublons de `videoID`. La migration 4 → 5 initialise shuffle à `false`, repeat à `.off`, la vitesse à `1` et la qualité Music à `nil`. Les sections ci-dessous décrivent aussi l’historique des lots précédents ; leurs numéros de schéma historiques ne sont pas la version courante.
 
 ## Périmètre et décisions
 
@@ -14,12 +16,12 @@ Point de départ vérifié : `origin/main` était à `48bb006`, qui contient `0a
 
 | Section | Contenu | Ordre / conflit | Limite et éviction |
 | --- | --- | --- | --- |
-| `settings` | Huit réglages allowlistés du lot 4 | Inchangé | Bornes existantes |
+| `settings` | Douze réglages allowlistés, dont shuffle, repeat, vitesse et qualité Music du lot 3 | Défauts de migration documentés ci-dessus | Bornes et listes de valeurs validées |
 | `playbackPreferences` | Vitesse YouTube, pistes audio/sous-titres stables et fenêtre DVR optionnelle — schéma 3 | Défaut 1×, aucun choix explicite, DVR off ; écritures sérialisées avec le snapshot | Vitesses 0,25–2× ; DVR nil/300/900 s ; textes et identifiants bornés |
 | `recents` | IDs YouTube du rail legacy | Plus récent d’abord | Réglage `youtubeMaxRecents`, distinct de l’historique |
 | `progress` | Positions de reprise par `videoID` | Éviction par `updatedAt`, ID à égalité | **50**, distinct des 500 entrées d’historique |
 | `favorites` | Favoris Music du lot 4 | Première métadonnée conservée | Inchangé |
-| `musicQueue` | `current`, `upNext`, `history` | Inchangé | 1000 titres à venir ; historique selon réglage |
+| `musicQueue` | `current`, `upNext`, `history`, `originalQueueIDs` optionnel | Ordre d’origine réconcilié par `queueEntryID` | 1000 titres à venir ; historique selon réglage |
 | `subscriptions` | ID de chaîne stable, titre, vignette éventuelle, `addedAt` | Ordre initial ; premier exemplaire gagnant | **500** ; un nouvel abonnement est refusé à capacité |
 | `history` | Métadonnée vidéo, origine YouTube/Music, `firstPlayedAt`, `lastPlayedAt`, progression valide éventuelle | `lastPlayedAt` décroissant, ID croissant à égalité ; entrée la plus récente gagnante, existant prioritaire à égalité | **500** ; les plus anciennes activités sont évincées |
 | `watchLater` | Métadonnée vidéo et `addedAt` | Ordre existant puis nouveautés ; métadonnée existante prioritaire | **500** ; `addedAt` le plus ancien évincé, ID décroissant à égalité |
@@ -37,7 +39,7 @@ Sont exclus des nouveaux modèles : URLs de flux ou manifestes, HLS, sous-titres
 - `history` décrit les lectures explicites YouTube et YouTube Music de l’app. Il ne concerne pas les lectures Stremio, IPTV ou Twitch et ne lance aucune lecture au démarrage. Une entrée reste présente même si sa progression devient invalide ou terminée ; dans ce cas, seule la progression est retirée.
 - Lors d’une nouvelle lecture du même `videoID`, les métadonnées les plus récentes sont conservées et `firstPlayedAt` reste la plus ancienne date connue. Si la migration avait laissé cette date à `0`, la première nouvelle lecture datée fournit la première date connue ; aucune date legacy n’est inventée. La progression est mise à jour sans changer `lastPlayedAt`.
 
-La migration 1 → 2 construit l’historique depuis l’union des récents, des progressions et de `musicQueue.current` / `musicQueue.history`, dédoublonnée par `videoID`. Les favoris ne sont pas des lectures et ne sont pas copiés. Une date absente dans le schéma 1 vaut **0 = date inconnue** : aucune date n’est inventée. Les progressions fournissent leurs vraies dates. Les sections du lot 4 sont conservées sans double comptage. La migration 2 → 3 conserve toutes les sections et initialise uniquement `playbackPreferences` avec les valeurs par défaut ; une éventuelle clé de préférence présente dans un fichier v2 est ignorée à la lecture et n’est donc pas reprise.
+La migration 1 → 2 construit l’historique depuis l’union des récents, des progressions et de `musicQueue.current` / `musicQueue.history`, dédoublonnée par `videoID`. Les favoris ne sont pas des lectures et ne sont pas copiés. Une date absente dans le schéma 1 vaut **0 = date inconnue** : aucune date n’est inventée. Les progressions fournissent leurs vraies dates. Les sections du lot 4 sont conservées sans double comptage. La migration 2 → 3 conserve toutes les sections et initialise uniquement `playbackPreferences` avec les valeurs par défaut ; une éventuelle clé de préférence présente dans un fichier v2 est ignorée à la lecture et n’est donc pas reprise. La migration 3 → 4 ajoute l’identité stable des occurrences de file ; la migration 4 → 5 conserve la file et ajoute les réglages Music avec leurs valeurs par défaut.
 
 ## Abonnements et flux distant
 
@@ -59,20 +61,22 @@ L’historique de recherche est écrit uniquement lors d’une soumission explic
 
 Emplacement : `Application Support/EnglobeD/YouTubeLocalData/`, jamais `Caches`.
 
-- `snapshot-v1.json`, `snapshot-v2.json` et leurs marqueurs `youtube.localData.migrated.v1` / `.v2` sont conservés.
-- `snapshot-v3.json` et `youtube.localData.migrated.v3` sont ajoutés pour les préférences de lecture.
-- Le repository lit la v3 puis, si absente, migre la v2 ou la v1. Un fichier courant corrompu n’est jamais remplacé silencieusement par une version plus ancienne ou les clés legacy. La plus haute version de fichier est inspectée : un `snapshot-v4.json` futur est refusé avec `unsupportedSchemaVersion`, sans écriture.
-- Si aucun fichier n’existe, les clés legacy allowlistées du lot 4 sont migrées directement vers la v3. Si un marqueur v1, v2 ou v3 existe sans aucun fichier, `snapshotMissing` est signalé au lieu de remigrer des données potentiellement obsolètes.
+- Les `snapshot-v1.json` à `snapshot-v4.json` et leurs marqueurs `youtube.localData.migrated.v1` à `.v4` sont conservés pour la migration et le retour arrière.
+- `snapshot-v5.json` et `youtube.localData.migrated.v5` sont ajoutés pour le shuffle, le repeat et les préférences Music indépendantes.
+- Le repository lit la v5 puis, si absente, migre la v4, v3, v2 ou v1. Un fichier courant corrompu n’est jamais remplacé silencieusement par une version plus ancienne ou les clés legacy. La plus haute version de fichier est inspectée : un `snapshot-v6.json` futur est refusé avec `unsupportedSchemaVersion`, sans écriture.
+- Si aucun fichier n’existe, les clés legacy allowlistées sont migrées directement vers la v5. Si un marqueur v1 à v5 existe sans aucun fichier, `snapshotMissing` est signalé au lieu de remigrer des données potentiellement obsolètes.
 - Chaque écriture est validée et encodée, écrite dans un fichier temporaire du même répertoire, déplacée/remplacée atomiquement puis **relue et comparée**. Le marqueur ne change qu’après ce contrôle.
 - En cas d’échec après remplacement, le repository tente de restaurer le fichier précédent ; sans précédent, il retire le nouveau fichier partiel. Les anciennes clés, la v1 et la v2 ne sont jamais supprimées.
 
 Pour revenir à l’IPA du lot 5 après une migration v2 → v3, l’ancien `snapshot-v2.json` reste disponible. Les changements effectués ensuite dans la v3, y compris les préférences de lecture, ne sont pas réinjectés dans la v2 ou `UserDefaults`. Pour revenir plus loin à l’IPA du lot 4, `snapshot-v1.json` reste également disponible selon le même principe. Sur une nouvelle installation sans snapshot, l’ancien IPA remigrera les clés legacy conservées. La suppression de l’app supprime tout le conteneur.
 
+Pour revenir à un IPA antérieur au lot 3, `snapshot-v4.json` reste disponible ; les réglages et l’ordre original ajoutés dans la v5 ne sont pas réinjectés dans la v4.
+
 La normalisation applique les limites documentées et écarte les entrées invalides. Elle ne s’effectue sur disque qu’après une écriture validée ; le fichier précédent reste en place en cas d’échec. La restauration après un défaut matériel simultané de l’écriture et de la restauration reste à valider sur Apple TV.
 
 ## File Music et gestionnaire partiel du lot 7
 
-La persistance technique `current` / `upNext` / `history` du lot 4 est conservée dans le schéma 3, sans migration ni nouveau champ. Le gestionnaire partiel du lot 7 permet des actions explicites de réordonnancement, retrait, vidage et rejeu ; il ne lance aucune lecture à la restauration et ne résout aucune URL au lancement. « Vider la file » conserve l’historique, qui possède sa propre action d’effacement. La passe mini-lecteur/« En lecture » synchronise la session active via `YouTubeLocalDataCenter.didChange`, y compris après fermeture de l’écran de file, sans persister de session technique. Les règles de conflit et les limites sont documentées dans [`youtube-lot7.md`](youtube-lot7.md) et [`youtube-lot7-now-playing.md`](youtube-lot7-now-playing.md). Radio infinie et gapless restent reportés ; le mini-lecteur et « En lecture » sont **implémentés statiquement, recette différée**.
+La persistance `current` / `upNext` / `history` est conservée dans le schéma 5. Le champ optionnel `originalQueueIDs` permet de désactiver le shuffle et de restaurer les titres à venir dans leur ordre d’origine sans confondre deux occurrences du même `videoID`. Le gestionnaire partiel du lot 7 permet des actions explicites de réordonnancement, retrait, vidage et rejeu ; il ne lance aucune lecture à la restauration et ne résout aucune URL au lancement. « Vider la file » conserve l’historique, qui possède sa propre action d’effacement. La passe mini-lecteur/« En lecture » synchronise la session active via `YouTubeLocalDataCenter.didChange`, y compris après fermeture de l’écran de file, sans persister de session technique. Les règles de conflit et les limites sont documentées dans [`youtube-lot7.md`](youtube-lot7.md) et [`youtube-lot7-now-playing.md`](youtube-lot7-now-playing.md). Radio infinie et gapless restent reportés ; le mini-lecteur et « En lecture » sont **implémentés statiquement, recette différée**.
 
 ## Vérification
 
@@ -95,3 +99,5 @@ git -c core.whitespace=cr-at-eol diff --check
 Les tests Swift sont donc **ajoutés mais non exécutés**. Sur macOS, exécuter réellement les six commandes, `xcodegen generate` et `scripts/make-ipa.sh`, puis la recette Apple TV : deux redémarrages après migration, conservation du lot 4, suivi hors ligne, historique YouTube/Music sans doublon, reprise et « From the start », limites, recherche/pagination/suggestions/dictée, focus/Retour/VoiceOver, 15 catalogues et smoke tests Stremio/IPTV/Twitch/AetherEngine. Les scénarios d’import réel sont reportés avec le mécanisme.
 
 Pour le lot 6 partiel, les six commandes `swift test` ont de nouveau retourné exit 127 (`swift: command not found`) ; la localisation et `git -c core.whitespace=cr-at-eol diff --check` ont réussi. Le périmètre livré/reporté et la checklist de migration v3, vitesse, pistes, DVR et fiche sont dans [`youtube-lot6.md`](youtube-lot6.md). Aucun test Swift, build IPA ou comportement device n’est présumé validé.
+
+Pour le lot 3, des tests hermétiques couvrent la migration 4 → 5, les nouveaux réglages Codable, le shuffle avec doublons, la restauration/réconciliation de l’ordre original, le repeat et le minuteur. Ils sont **ajoutés mais non exécutés** dans cet environnement sans Swift. La parité de localisation réussit avec **258 clés et 15 catalogues** ; la compilation, les tests Swift et la recette Siri Remote/Apple TV restent à exécuter sur macOS et Apple TV.

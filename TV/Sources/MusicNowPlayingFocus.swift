@@ -6,5 +6,9 @@ enum MusicNowPlayingFocus: Hashable {
     case play
     case next
     case queue
+    case shuffle
+    case repeatMode
+    case speed
+    case sleepTimer
     case retry
 }

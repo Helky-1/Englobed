@@ -5,6 +5,7 @@ import StremioKit
 import SwiftUI
 import TwitchKit
 import YouTubeKit
+import YouTubeMusicKit
 // MARK: - Lifecycle / zap
 
 extension PlayerScreen {
@@ -17,6 +18,20 @@ extension PlayerScreen {
             }
         }
         var request = originalRequest
+        if request.isMusicPlayback, request.musicOriginalQueueIDs == nil,
+           let queue = MusicItemBridge.queueSnapshot(
+               current: request.item,
+               upNext: request.queue,
+               history: request.youTubeQueueHistory
+           ) {
+            let adjusted = YouTubeMusicQueuePolicy.applyingShuffle(
+                YouTubeLocalDataCenter.shared.settings.youtubeMusicShuffle,
+                to: queue
+            )
+            request.queue = MusicItemBridge.items(for: adjusted.upNext)
+            request.youTubeQueueHistory = MusicItemBridge.items(for: adjusted.history)
+            request.musicOriginalQueueIDs = adjusted.originalQueueIDs
+        }
         if request.isMusicPlayback {
             request.youTubeQueueHistory = Array(
                 request.youTubeQueueHistory.prefix(max(1, prefs.youtubeMusicMaxHistory))
@@ -24,7 +39,8 @@ extension PlayerScreen {
             if let queue = MusicItemBridge.queueSnapshot(
                 current: request.item,
                 upNext: request.queue,
-                history: request.youTubeQueueHistory
+                history: request.youTubeQueueHistory,
+                originalQueueIDs: request.musicOriginalQueueIDs
             ) {
                 YouTubeLocalDataCenter.shared.save(musicQueue: queue)
             } else {
@@ -82,6 +98,7 @@ extension PlayerScreen {
             nextLead: prefs.nextLead,
             musicLyricsEnabled: prefs.youtubeMusicLyrics,
             musicAutoplayEnabled: prefs.youtubeMusicAutoplayNext,
+            musicPlaybackRate: prefs.youtubeMusicPlaybackRate,
             youTubeLiveCaptionsEnabled: prefs.youtubeLiveCaptions,
             youTubeCaptionLanguage: AppLanguage.current,
             youTubePreferences: prefs.youtubePlaybackPreferences,

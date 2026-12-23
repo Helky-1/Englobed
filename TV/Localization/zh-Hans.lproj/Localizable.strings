@@ -29,12 +29,16 @@
 "15 min" = "15 分钟";
 "24-hour" = "24 小时制";
 "240p" = "240p";
+"30 min" = "30 分钟";
 "360p" = "360p";
+"45 min" = "45 分钟";
 "480p" = "480p";
 "5 min" = "5 分钟";
 "5.1 surround" = "5.1 环绕声";
+"60 min" = "60 分钟";
 "7.1 surround" = "7.1 环绕声";
 "720p" = "720p";
+"90 min" = "90 分钟";
 "About" = "关于";
 "Accent colour" = "强调色";
 "Account" = "账户";
@@ -341,6 +345,7 @@
 "Off: play the 7.1 channels" = "关闭：播放 7.1 声道";
 "Offer the next episode" = "提示下一集";
 "On" = "开启";
+"One" = "单曲";
 "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "仅影响 YouTube 直播。设备存储空间有限时，可搜索窗口可能会更短；“关闭”可保留之前的仅直播行为。";
 "Only forced" = "仅强制字幕";
 "Only the host controls playback." = "只有主持人可以控制播放。";
@@ -427,6 +432,7 @@
 "Remove from favorites" = "从收藏中移除";
 "Remove from playlist" = "从播放列表中移除";
 "Removes all titles added to YouTube Music favorites." = "移除所有添加到 YouTube Music 收藏的曲目。";
+"Repeat" = "循环播放";
 "Report a problem" = "报告问题";
 "Request failed (%@)" = "请求失败（%@）";
 "Requested quality: %@" = "请求的质量：%@";
@@ -507,6 +513,7 @@
 "Skipping and the next episode" = "跳过与下一集";
 "Sky" = "天蓝";
 "Slate" = "石板灰";
+"Sleep timer" = "睡眠定时器";
 "Small" = "小";
 "Smart: when the audio isn't in your language" = "智能：音频不是你的语言时";
 "Solid" = "纯色";

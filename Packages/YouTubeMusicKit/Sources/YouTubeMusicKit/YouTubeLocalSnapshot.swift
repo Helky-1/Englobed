@@ -2,7 +2,7 @@ import Foundation
 import YouTubeKit
 
 public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 4
+    public static let currentSchemaVersion = 5
     public static let progressLimit = 50
     public static let maximumPersistedQueueCount = 1_000
     public static let maximumSnapshotBytes = 2 * 1_024 * 1_024
@@ -103,6 +103,9 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         if copy.schemaVersion == 3 {
             copy.migrateToSchema4()
         }
+        if copy.schemaVersion == 4 {
+            copy.migrateToSchema5()
+        }
         copy.schemaVersion = Self.currentSchemaVersion
         copy.recents = YouTubeRecents.validatedIDs(
             from: copy.recents.map(\.rawValue),
@@ -151,11 +154,13 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
             seen.insert(copy.queueEntryID)
             return copy
         }
-        return YouTubeMusicQueueSnapshot(
+        let validatedQueue = YouTubeMusicQueueSnapshot(
             current: queue.current.map(validated),
             upNext: queue.upNext.prefix(Self.maximumPersistedQueueCount).map(validated),
-            history: queue.history.prefix(max(0, historyLimit)).map(validated)
+            history: queue.history.prefix(max(0, historyLimit)).map(validated),
+            originalQueueIDs: queue.originalQueueIDs
         )
+        return YouTubeMusicQueuePolicy.reconcilingOriginalOrder(validatedQueue)
     }
 
     private enum CodingKeys: String, CodingKey {

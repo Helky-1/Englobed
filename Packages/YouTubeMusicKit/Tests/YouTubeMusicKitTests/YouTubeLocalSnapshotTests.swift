@@ -37,7 +37,7 @@ import YouTubeKit
     #expect(decoded == original)
 
     let migrated = try decoded.validated()
-    #expect(migrated.schemaVersion == 4)
+    #expect(migrated.schemaVersion == 5)
     #expect(migrated.settings == original.settings)
     #expect(migrated.recents == original.recents)
     #expect(migrated.progress == original.progress)
@@ -88,7 +88,7 @@ import YouTubeKit
     )]
     snapshot.watchLater = [YouTubeLocalWatchLaterEntry(metadata: makeLocalMetadata(2), addedAt: 3)]
     snapshot.searchHistory = ["daft punk"]
-    #expect(snapshot.schemaVersion == 4)
+    #expect(snapshot.schemaVersion == 5)
     let data = try JSONEncoder().encode(snapshot)
     let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     let settings = try #require(object["settings"] as? [String: Any])
@@ -100,7 +100,8 @@ import YouTubeKit
     #expect(Set(settings.keys) == Set([
         "youtubeAutoplayNext", "youtubeMaxRecents", "youtubePreferredQualityItag",
         "youtubeLiveCaptions", "youtubeMusicAutoplayNext", "youtubeMusicLyrics",
-        "youtubeMusicBackgroundAudio", "youtubeMusicMaxHistory",
+        "youtubeMusicBackgroundAudio", "youtubeMusicMaxHistory", "youtubeMusicShuffle",
+        "youtubeMusicRepeat", "youtubeMusicPlaybackRate",
     ]))
 
     let history = try #require(object["history"] as? [[String: Any]])
@@ -120,7 +121,7 @@ import YouTubeKit
     }
 }
 
-@Test func schemaFourValidationPreservesDuplicateVideosAndRepairsQueueEntryIDs() throws {
+@Test func schemaFiveValidationPreservesDuplicateVideosAndRepairsQueueEntryIDs() throws {
     var snapshot = makeLocalSnapshot()
     snapshot.musicQueue = YouTubeMusicQueueSnapshot(
         current: makeLocalSong(1, queueEntryID: "shared"),
@@ -175,12 +176,44 @@ import YouTubeKit
     #expect(try snapshot.validated().progress.isEmpty)
 }
 
+@Test func schemaFourMigrationAddsIndependentMusicPlaybackDefaults() throws {
+    var original = makeLocalSnapshot()
+    original.schemaVersion = 4
+    original.settings.youtubeMusicAutoplayNext = true
+    original.settings.youtubeMusicMaxHistory = 75
+    let data = try JSONEncoder().encode(original)
+    var object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    var settings = try #require(object["settings"] as? [String: Any])
+    for key in [
+        "youtubeMusicShuffle", "youtubeMusicRepeat",
+        "youtubeMusicPlaybackRate", "youtubeMusicPreferredQualityItag",
+    ] {
+        settings.removeValue(forKey: key)
+    }
+    object["settings"] = settings
+    var queue = try #require(object["musicQueue"] as? [String: Any])
+    queue.removeValue(forKey: "originalQueueIDs")
+    object["musicQueue"] = queue
+
+    let migratedData = try JSONSerialization.data(withJSONObject: object)
+    let migrated = try JSONDecoder().decode(YouTubeLocalSnapshot.self, from: migratedData).validated()
+
+    #expect(migrated.schemaVersion == 5)
+    #expect(migrated.settings.youtubeMusicAutoplayNext)
+    #expect(migrated.settings.youtubeMusicMaxHistory == 75)
+    #expect(migrated.settings.youtubeMusicShuffle == false)
+    #expect(migrated.settings.youtubeMusicRepeat == .off)
+    #expect(migrated.settings.youtubeMusicPlaybackRate == 1)
+    #expect(migrated.settings.youtubeMusicPreferredQualityItag == nil)
+    #expect(migrated.musicQueue.originalQueueIDs == nil)
+}
+
 @Test func localSnapshotRejectsFutureSchemaAndInvalidSettings() {
     var future = makeLocalSnapshot()
     future.schemaVersion += 1
     var invalid = makeLocalSnapshot()
     invalid.settings.youtubeMaxRecents = 0
 
-    #expect(throws: YouTubeLocalDataError.unsupportedSchemaVersion(5)) { try future.validated() }
+    #expect(throws: YouTubeLocalDataError.unsupportedSchemaVersion(6)) { try future.validated() }
     #expect(throws: YouTubeLocalDataError.invalidSettings) { try invalid.validated() }
 }

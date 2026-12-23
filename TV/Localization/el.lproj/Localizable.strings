@@ -29,12 +29,16 @@
 "15 min" = "15 λεπτά";
 "24-hour" = "24ωρη";
 "240p" = "240p";
+"30 min" = "30 λεπτά";
 "360p" = "360p";
+"45 min" = "45 λεπτά";
 "480p" = "480p";
 "5 min" = "5 λεπτά";
 "5.1 surround" = "Περιβάλλων ήχος 5.1";
+"60 min" = "60 λεπτά";
 "7.1 surround" = "Περιβάλλων ήχος 7.1";
 "720p" = "720p";
+"90 min" = "90 λεπτά";
 "About" = "Σχετικά";
 "Accent colour" = "Χρώμα έμφασης";
 "Account" = "Λογαριασμός";
@@ -341,6 +345,7 @@
 "Off: play the 7.1 channels" = "Ανενεργό: αναπαραγωγή των καναλιών 7.1";
 "Offer the next episode" = "Πρόταση επόμενου επεισοδίου";
 "On" = "Ενεργό";
+"One" = "Ένα";
 "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Επηρεάζει μόνο τις ζωντανές μεταδόσεις YouTube. Το διαθέσιμο παράθυρο αναζήτησης μπορεί να είναι μικρότερο όταν ο αποθηκευτικός χώρος της συσκευής είναι περιορισμένος· η απενεργοποίηση διατηρεί την προηγούμενη συμπεριφορά μόνο ζωντανής μετάδοσης.";
 "Only forced" = "Μόνο αναγκαστικοί";
 "Only the host controls playback." = "Μόνο ο οικοδεσπότης ελέγχει την αναπαραγωγή.";
@@ -427,6 +432,7 @@
 "Remove from favorites" = "Αφαίρεση από τα αγαπημένα";
 "Remove from playlist" = "Αφαίρεση από τη λίστα αναπαραγωγής";
 "Removes all titles added to YouTube Music favorites." = "Αφαιρεί όλα τα κομμάτια που προστέθηκαν στα αγαπημένα YouTube Music.";
+"Repeat" = "Επανάληψη";
 "Report a problem" = "Αναφορά προβλήματος";
 "Request failed (%@)" = "Το αίτημα απέτυχε (%@)";
 "Requested quality: %@" = "Ζητούμενη ποιότητα: %@";
@@ -507,6 +513,7 @@
 "Skipping and the next episode" = "Παράλειψη και επόμενο επεισόδιο";
 "Sky" = "Ουρανί";
 "Slate" = "Σχιστόλιθος";
+"Sleep timer" = "Χρονοδιακόπτης ύπνου";
 "Small" = "Μικρό";
 "Smart: when the audio isn't in your language" = "Έξυπνα: όταν ο ήχος δεν είναι στη γλώσσα σου";
 "Solid" = "Αδιαφανές";

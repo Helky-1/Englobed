@@ -9,10 +9,14 @@
 "144p" = "144p";
 "15 min" = "15 min";
 "240p" = "240p";
+"30 min" = "30 min";
 "360p" = "360p";
+"45 min" = "45 min";
 "480p" = "480p";
 "5 min" = "5 min";
+"60 min" = "60 min";
 "720p" = "720p";
+"90 min" = "90 min";
 "Actions for %@" = "Actions for %@";
 "Add to favorites" = "Add to favorites";
 "Albums" = "Albums";
@@ -100,6 +104,7 @@
 "Now Playing" = "Now Playing";
 "Off" = "Off";
 "On" = "On";
+"One" = "One";
 "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior.";
 "Open" = "Open";
 "Open Now Playing" = "Open Now Playing";
@@ -137,6 +142,7 @@
 "Remove from Watch later?" = "Remove from Watch later?";
 "Remove from favorites" = "Remove from favorites";
 "Removes all titles added to YouTube Music favorites." = "Removes all titles added to YouTube Music favorites.";
+"Repeat" = "Repeat";
 "Resume" = "Resume";
 "Retry" = "Retry";
 "No tracks to show." = "No tracks to show.";
@@ -152,6 +158,7 @@
 "Show more" = "Show more";
 "Shows LrcLib lyrics in a player side panel and highlights the current line." = "Shows LrcLib lyrics in a player side panel and highlights the current line.";
 "Shuffle" = "Shuffle";
+"Sleep timer" = "Sleep timer";
 "Some followed channels couldn't load. Your local subscriptions are unchanged." = "Some followed channels couldn't load. Your local subscriptions are unchanged.";
 "Songs" = "Songs";
 "Sports" = "Sports";

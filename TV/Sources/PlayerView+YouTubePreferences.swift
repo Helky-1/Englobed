@@ -49,6 +49,13 @@ extension PlayerModel {
 
     func restoreYouTubePlaybackPreferences() {
         guard loadGeneration > 0, committedGeneration == loadGeneration else { return }
+        if request.isMusicPlayback {
+            if !isLive {
+                setSpeed(musicPlaybackRate)
+            }
+            selectAutomaticYouTubeLiveCaption()
+            return
+        }
         guard isYouTubeAdvancedPlayback else {
             selectAutomaticYouTubeLiveCaption()
             return
@@ -59,9 +66,21 @@ extension PlayerModel {
         restoreYouTubeSubtitlePreference()
     }
 
-    func selectYouTubePlaybackRate(_ rate: Double) {
-        guard isYouTubeAdvancedPlayback, !isLive,
+    func selectMusicPlaybackRate(_ rate: Double) {
+        guard request.isMusicPlayback, !isLive,
               youTubePlaybackRates.contains(rate) else { return }
+        setSpeed(rate)
+        musicPlaybackRate = rate
+    }
+
+    func selectYouTubePlaybackRate(_ rate: Double) {
+        guard !isLive, youTubePlaybackRates.contains(rate) else { return }
+        if request.isMusicPlayback {
+            selectMusicPlaybackRate(rate)
+            YouTubeLocalDataCenter.shared.updateSettings { $0.youtubeMusicPlaybackRate = rate }
+            return
+        }
+        guard isYouTubeAdvancedPlayback else { return }
         setSpeed(rate)
         youTubePreferences.playbackRate = rate
         persistYouTubePreferences()

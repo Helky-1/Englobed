@@ -54,7 +54,8 @@ enum MusicItemBridge {
     static func queueSnapshot(
         current: Item,
         upNext: [Item],
-        history: [Item]
+        history: [Item],
+        originalQueueIDs: [String]? = nil
     ) -> YouTubeMusicQueueSnapshot? {
         guard let currentSong = current.musicSong else { return nil }
         let upcomingSongs = upNext.compactMap(\.musicSong)
@@ -65,7 +66,8 @@ enum MusicItemBridge {
         return YouTubeMusicQueueSnapshot(
             current: currentSong,
             upNext: upcomingSongs,
-            history: historySongs
+            history: historySongs,
+            originalQueueIDs: originalQueueIDs
         )
     }
 

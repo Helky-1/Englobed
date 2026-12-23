@@ -191,6 +191,7 @@ struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage, YouTubeLocalProgres
         case 2: return .youtubeLocalDataMigratedV2
         case 3: return .youtubeLocalDataMigratedV3
         case 4: return .youtubeLocalDataMigratedV4
+        case 5: return .youtubeLocalDataMigratedV5
         default: return nil
         }
     }

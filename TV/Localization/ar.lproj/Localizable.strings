@@ -29,12 +29,16 @@
 "15 min" = "15 د";
 "24-hour" = "24 ساعة";
 "240p" = "240p";
+"30 min" = "30 د";
 "360p" = "360p";
+"45 min" = "45 د";
 "480p" = "480p";
 "5 min" = "5 د";
 "5.1 surround" = "صوت محيطي 5.1";
+"60 min" = "60 د";
 "7.1 surround" = "صوت محيطي 7.1";
 "720p" = "720p";
+"90 min" = "90 د";
 "About" = "حول";
 "Accent colour" = "لون التمييز";
 "Account" = "الحساب";
@@ -341,6 +345,7 @@
 "Off: play the 7.1 channels" = "متوقف: تشغيل قنوات 7.1";
 "Offer the next episode" = "عرض الحلقة التالية";
 "On" = "مُفعّل";
+"One" = "واحدة";
 "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "يؤثر هذا على بث YouTube المباشر فقط. قد تكون نافذة البحث أقصر عندما تكون سعة تخزين الجهاز محدودة؛ إيقاف التشغيل يحافظ على سلوك البث المباشر السابق.";
 "Only forced" = "المفروضة فقط";
 "Only the host controls playback." = "المضيف وحده يتحكم بالتشغيل.";
@@ -427,6 +432,7 @@
 "Remove from favorites" = "إزالة من المفضلة";
 "Remove from playlist" = "إزالة من قائمة التشغيل";
 "Removes all titles added to YouTube Music favorites." = "يزيل جميع العناوين المضافة إلى مفضلة YouTube Music.";
+"Repeat" = "تكرار";
 "Report a problem" = "الإبلاغ عن مشكلة";
 "Request failed (%@)" = "فشل الطلب (%@)";
 "Requested quality: %@" = "الجودة المطلوبة: %@";
@@ -507,6 +513,7 @@
 "Skipping and the next episode" = "التخطي والحلقة التالية";
 "Sky" = "سماوي";
 "Slate" = "أردوازي";
+"Sleep timer" = "مؤقت النوم";
 "Small" = "صغير";
 "Smart: when the audio isn't in your language" = "ذكي: عندما لا يكون الصوت بلغتك";
 "Solid" = "مصمت";

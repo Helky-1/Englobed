@@ -29,12 +29,16 @@
 "15 min" = "15 dk";
 "24-hour" = "24 saat";
 "240p" = "240p";
+"30 min" = "30 dk";
 "360p" = "360p";
+"45 min" = "45 dk";
 "480p" = "480p";
 "5 min" = "5 dk";
 "5.1 surround" = "5.1 Surround";
+"60 min" = "60 dk";
 "7.1 surround" = "7.1 Surround";
 "720p" = "720p";
+"90 min" = "90 dk";
 "About" = "Hakkında";
 "Accent colour" = "Vurgu rengi";
 "Account" = "Hesap";
@@ -341,6 +345,7 @@
 "Off: play the 7.1 channels" = "Kapalı: 7.1 kanallarını oynat";
 "Offer the next episode" = "Sonraki bölümü öner";
 "On" = "Açık";
+"One" = "Bir";
 "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Yalnızca YouTube canlı yayınlarını etkiler. Cihaz depolama alanı sınırlıysa aranabilir pencere daha kısa olabilir; kapalı seçeneği önceki yalnızca canlı davranışını korur.";
 "Only forced" = "Yalnızca zorunlu";
 "Only the host controls playback." = "Oynatmayı yalnızca ev sahibi kontrol eder.";
@@ -427,6 +432,7 @@
 "Remove from favorites" = "Favorilerden çıkar";
 "Remove from playlist" = "Oynatma listesinden kaldır";
 "Removes all titles added to YouTube Music favorites." = "YouTube Music favorilerine eklenen tüm parçaları kaldırır.";
+"Repeat" = "Tekrarla";
 "Report a problem" = "Sorun bildir";
 "Request failed (%@)" = "İstek başarısız (%@)";
 "Requested quality: %@" = "İstenen kalite: %@";
@@ -507,6 +513,7 @@
 "Skipping and the next episode" = "Atlama ve sonraki bölüm";
 "Sky" = "Gök mavisi";
 "Slate" = "Arduvaz";
+"Sleep timer" = "Uyku zamanlayıcısı";
 "Small" = "Küçük";
 "Smart: when the audio isn't in your language" = "Akıllı: ses senin dilinde olmadığında";
 "Solid" = "Düz";

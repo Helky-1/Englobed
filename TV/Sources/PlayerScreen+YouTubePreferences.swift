@@ -15,7 +15,7 @@ extension PlayerChrome {
     }
 
     @ViewBuilder var youtubePlaybackRateButton: some View {
-        if model.isYouTubeAdvancedPlayback, !model.isLive {
+        if (model.isYouTubeAdvancedPlayback || model.request.isMusicPlayback), !model.isLive {
             Button { open(.speed) } label: {
                 Text(model.youTubePlaybackRateLabel)
             }

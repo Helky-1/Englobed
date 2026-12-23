@@ -150,6 +150,7 @@ final class PlayerModel {
         set { clock.setBuffered(newValue, minDelta: 0) }
     }
     var speed: Double = 1
+    var musicPlaybackRate: Double
     var youTubePreferences: YouTubeLocalPlaybackPreferences
     var youTubeAudioSelectionAvailable = false
     var youTubeAudioTrackFallbackMessage: String?
@@ -399,6 +400,7 @@ final class PlayerModel {
          nextPrompt: String = "off", nextLead: Double = 30,
          musicLyricsEnabled: Bool = true,
          musicAutoplayEnabled: Bool = false,
+         musicPlaybackRate: Double = 1,
          youTubeLiveCaptionsEnabled: Bool = true,
          youTubeCaptionLanguage: String? = nil,
          youTubePreferences: YouTubeLocalPlaybackPreferences = YouTubeLocalPlaybackPreferences(),
@@ -422,6 +424,7 @@ final class PlayerModel {
         self.nextLead = nextLead
         self.musicLyricsEnabled = musicLyricsEnabled
         self.musicAutoplayEnabled = musicAutoplayEnabled
+        self.musicPlaybackRate = YouTubeLocalSettings.supportedMusicPlaybackRates.contains(musicPlaybackRate) ? musicPlaybackRate : 1
         self.youTubeLiveCaptionsEnabled = youTubeLiveCaptionsEnabled
         self.youTubeCaptionLanguage = youTubeCaptionLanguage
         self.youTubePreferences = youTubePreferences
@@ -439,7 +442,9 @@ final class PlayerModel {
         selectedTwitchQualityID = request.twitchQualityID ?? TwitchStreamQuality.auto.id
         twitchMasterURL = request.twitchMasterURL
         twitchAdMonitorURL = request.twitchAdMonitorURL
-        if request.isYouTubePlayback, !request.isMusicPlayback, !request.isTrailer, !isLive {
+        if request.isMusicPlayback, !isLive {
+            speed = musicPlaybackRate
+        } else if request.isYouTubePlayback, !request.isTrailer, !isLive {
             speed = youTubePreferences.playbackRate
         }
         observe()

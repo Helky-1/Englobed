@@ -22,6 +22,7 @@ final class MusicPlaybackSession {
     private var currentToken: UInt64 = 0
     private var lastRequest: PlayRequest?
     private var retryItem: Item?
+    private let sleepTimer = MusicSleepTimerController()
 
     private(set) var model: PlayerModel?
     private(set) var phase: Phase = .idle
@@ -32,6 +33,9 @@ final class MusicPlaybackSession {
 
     init(center: YouTubeLocalDataCenter = .shared) {
         self.center = center
+        sleepTimer.onFire = { [weak self] in
+            self?.pauseForSleepTimer()
+        }
     }
 
     var nextItem: Item? {
@@ -40,6 +44,22 @@ final class MusicPlaybackSession {
 
     var previousItem: Item? {
         model?.request.youTubeQueueHistory.first { $0.playable && $0.locationType != "Virtual" }
+    }
+
+    var shuffleEnabled: Bool {
+        center.settings.youtubeMusicShuffle
+    }
+
+    var repeatMode: YouTubeMusicRepeatMode {
+        center.settings.youtubeMusicRepeat
+    }
+
+    var sleepTimerMinutes: Int? {
+        sleepTimer.minutes
+    }
+
+    var sleepTimerRemainingSeconds: TimeInterval {
+        sleepTimer.remainingSeconds
     }
 
     func setFullScreenPresented(_ presented: Bool) {
@@ -63,15 +83,31 @@ final class MusicPlaybackSession {
         prefs: Preferences
     ) async -> PlayerModel? {
         guard originalRequest.isMusicPlayback else { return nil }
+        await center.load()
+        var request = originalRequest
+        if request.musicOriginalQueueIDs == nil,
+           let queue = MusicItemBridge.queueSnapshot(
+               current: request.item,
+               upNext: request.queue,
+               history: request.youTubeQueueHistory
+           ) {
+            let adjusted = YouTubeMusicQueuePolicy.applyingShuffle(
+                center.settings.youtubeMusicShuffle,
+                to: queue
+            )
+            request.queue = MusicItemBridge.items(for: adjusted.upNext)
+            request.youTubeQueueHistory = MusicItemBridge.items(for: adjusted.history)
+            request.musicOriginalQueueIDs = adjusted.originalQueueIDs
+        }
         let token = beginOperation()
         phase = .loading
-        pendingItem = originalRequest.item
+        pendingItem = request.item
         failureMessage = nil
         failureKind = nil
         retryItem = nil
-        lastRequest = originalRequest
+        lastRequest = request
         let task = Task { @MainActor [weak self] in
-            _ = await self?.performStart(originalRequest, session: session, prefs: prefs, token: token)
+            _ = await self?.performStart(request, session: session, prefs: prefs, token: token)
         }
         operationTask = task
         await task.value
@@ -112,9 +148,67 @@ final class MusicPlaybackSession {
         model.setPaused(true)
     }
 
+    func toggleShuffle() async {
+        await center.load()
+        let enabled = !center.settings.youtubeMusicShuffle
+        await center.update { snapshot in
+            snapshot.settings.youtubeMusicShuffle = enabled
+            snapshot.musicQueue = YouTubeMusicQueuePolicy.applyingShuffle(
+                enabled,
+                to: snapshot.musicQueue
+            )
+        }
+        apply(queue: center.musicQueue)
+    }
+
+    func cycleRepeat() async {
+        await center.updateSettings { settings in
+            settings.youtubeMusicRepeat = YouTubeMusicQueuePolicy.nextRepeatMode(settings.youtubeMusicRepeat)
+        }
+    }
+
+    func selectPlaybackRate(_ rate: Double) {
+        guard YouTubeLocalSettings.supportedMusicPlaybackRates.contains(rate) else { return }
+        model?.selectMusicPlaybackRate(rate)
+        center.updateSettings { $0.youtubeMusicPlaybackRate = rate }
+    }
+
+    func startSleepTimer(minutes: Int?) {
+        sleepTimer.start(minutes: minutes)
+    }
+
+    private func pauseForSleepTimer() {
+        guard let model else { return }
+        model.emitProgress(immediate: true)
+        model.engine.pause()
+        model.setPaused(true)
+    }
+
     func replay(session: Session, prefs: Preferences) async {
         guard var request = model?.request else { return }
         request.startMs = 0
+        await start(request, session: session, prefs: prefs)
+    }
+
+    func restartQueue(session: Session, prefs: Preferences) async {
+        guard let current = model?.request else { return }
+        let items = Array(current.youTubeQueueHistory.reversed()) + [current.item] + current.queue
+        guard let first = items.first else {
+            await replay(session: session, prefs: prefs)
+            return
+        }
+        guard var request = await YouTubeItemBridge.makePlayRequest(
+            for: first,
+            startMs: 0,
+            queue: Array(items.dropFirst())
+        ) else {
+            fail(currentToken, message: L("This YouTube video didn't play."))
+            return
+        }
+        request.youTubeQueueHistory = []
+        request.rememberYouTubeRecent = current.rememberYouTubeRecent
+        request.recordYouTubeHistory = current.recordYouTubeHistory
+        request.musicOriginalQueueIDs = current.musicOriginalQueueIDs
         await start(request, session: session, prefs: prefs)
     }
 
@@ -145,7 +239,8 @@ final class MusicPlaybackSession {
         if let activeQueue = MusicItemBridge.queueSnapshot(
             current: model.request.item,
             upNext: model.request.queue,
-            history: model.request.youTubeQueueHistory
+            history: model.request.youTubeQueueHistory,
+            originalQueueIDs: model.request.musicOriginalQueueIDs
         ), activeQueue == queue {
             return
         }
@@ -157,6 +252,7 @@ final class MusicPlaybackSession {
         case .updateActiveQueue:
             model.request.queue = MusicItemBridge.items(for: queue.upNext)
             model.request.youTubeQueueHistory = MusicItemBridge.items(for: queue.history)
+            model.request.musicOriginalQueueIDs = queue.originalQueueIDs
             model.nextEpisode = nextItem
             lastRequest = model.request
             MusicNowPlaying.updateCommands(engine: model.engine, request: model.request)
@@ -171,6 +267,7 @@ final class MusicPlaybackSession {
         currentToken = operationGeneration.next()
         operationTask?.cancel()
         operationTask = nil
+        sleepTimer.cancel()
         model?.stop()
         model = nil
         lastRequest = nil
@@ -254,6 +351,7 @@ final class MusicPlaybackSession {
         request.youTubeQueueHistory = history
         request.rememberYouTubeRecent = current.request.rememberYouTubeRecent
         request.recordYouTubeHistory = current.request.recordYouTubeHistory
+        request.musicOriginalQueueIDs = current.request.musicOriginalQueueIDs
         await performStart(request, session: session, prefs: prefs, token: token)
     }
 
@@ -276,7 +374,8 @@ final class MusicPlaybackSession {
         if let queue = MusicItemBridge.queueSnapshot(
             current: request.item,
             upNext: request.queue,
-            history: request.youTubeQueueHistory
+            history: request.youTubeQueueHistory,
+            originalQueueIDs: request.musicOriginalQueueIDs
         ) {
             center.save(musicQueue: queue)
         }
@@ -323,6 +422,7 @@ final class MusicPlaybackSession {
             nextLead: prefs.nextLead,
             musicLyricsEnabled: prefs.youtubeMusicLyrics,
             musicAutoplayEnabled: prefs.youtubeMusicAutoplayNext,
+            musicPlaybackRate: prefs.youtubeMusicPlaybackRate,
             youTubeLiveCaptionsEnabled: prefs.youtubeLiveCaptions,
             youTubeCaptionLanguage: AppLanguage.current,
             youTubePreferences: prefs.youtubePlaybackPreferences,
@@ -351,13 +451,29 @@ final class MusicPlaybackSession {
         }
         player.onFinished = { [weak self, weak player] in
             guard let self, let player, self.model === player else { return }
-            if prefs.youtubeMusicAutoplayNext, let next = player.nextEpisode {
-                self.play(next, expecting: player.request.id, session: session, prefs: prefs)
-            } else {
-                self.pendingItem = nil
-                self.failureMessage = nil
-                self.failureKind = nil
-                self.phase = .ended
+            let action = YouTubeMusicQueuePolicy.repeatAction(
+                mode: self.center.settings.youtubeMusicRepeat,
+                hasNext: player.nextEpisode != nil,
+                hasHistory: !player.request.youTubeQueueHistory.isEmpty,
+                autoplay: prefs.youtubeMusicAutoplayNext
+            )
+            switch action {
+            case .next:
+                if let next = player.nextEpisode {
+                    self.play(next, expecting: player.request.id, session: session, prefs: prefs)
+                } else {
+                    self.finishPlayback()
+                }
+            case .replayCurrent:
+                Task { @MainActor in
+                    await self.replay(session: session, prefs: prefs)
+                }
+            case .restartQueue:
+                Task { @MainActor in
+                    await self.restartQueue(session: session, prefs: prefs)
+                }
+            case .stop:
+                self.finishPlayback()
             }
         }
 
@@ -409,6 +525,13 @@ final class MusicPlaybackSession {
             failureMessage = nil
             failureKind = nil
         }
+    }
+
+    private func finishPlayback() {
+        pendingItem = nil
+        failureMessage = nil
+        failureKind = nil
+        phase = .ended
     }
 
     private func fail(_ token: UInt64, message: String) {

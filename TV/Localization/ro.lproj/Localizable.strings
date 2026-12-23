@@ -29,12 +29,16 @@
 "15 min" = "15 min";
 "24-hour" = "24 de ore";
 "240p" = "240p";
+"30 min" = "30 min";
 "360p" = "360p";
+"45 min" = "45 min";
 "480p" = "480p";
 "5 min" = "5 min";
 "5.1 surround" = "5.1 surround";
+"60 min" = "60 min";
 "7.1 surround" = "7.1 surround";
 "720p" = "720p";
+"90 min" = "90 min";
 "About" = "Despre";
 "Accent colour" = "Culoare de accent";
 "Account" = "Cont";
@@ -341,6 +345,7 @@
 "Off: play the 7.1 channels" = "Oprit: redă canalele 7.1";
 "Offer the next episode" = "Propune episodul următor";
 "On" = "Pornit";
+"One" = "Una";
 "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Afectează numai transmisiunile live YouTube. Fereastra de căutare poate fi mai scurtă când spațiul de stocare al dispozitivului este limitat; „Dezactivat” păstrează comportamentul anterior doar live.";
 "Only forced" = "Doar forțate";
 "Only the host controls playback." = "Doar gazda controlează redarea.";
@@ -427,6 +432,7 @@
 "Remove from favorites" = "Elimină din favorite";
 "Remove from playlist" = "Elimină din lista de redare";
 "Removes all titles added to YouTube Music favorites." = "Elimină toate piesele adăugate la favoritele YouTube Music.";
+"Repeat" = "Repetă";
 "Report a problem" = "Raportează o problemă";
 "Request failed (%@)" = "Cererea a eșuat (%@)";
 "Requested quality: %@" = "Calitate solicitată: %@";
@@ -507,6 +513,7 @@
 "Skipping and the next episode" = "Omiteri și episodul următor";
 "Sky" = "Cer";
 "Slate" = "Ardezie";
+"Sleep timer" = "Timer de somn";
 "Small" = "Mic";
 "Smart: when the audio isn't in your language" = "Inteligent: când audio nu este în limba ta";
 "Solid" = "Solid";

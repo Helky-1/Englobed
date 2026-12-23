@@ -29,12 +29,16 @@
 "15 min" = "15 min";
 "24-hour" = "24 jam";
 "240p" = "240p";
+"30 min" = "30 min";
 "360p" = "360p";
+"45 min" = "45 min";
 "480p" = "480p";
 "5 min" = "5 min";
 "5.1 surround" = "Bunyi sekeliling 5.1";
+"60 min" = "60 min";
 "7.1 surround" = "Bunyi sekeliling 7.1";
 "720p" = "720p";
+"90 min" = "90 min";
 "About" = "Perihal";
 "Accent colour" = "Warna aksen";
 "Account" = "Akaun";
@@ -341,6 +345,7 @@
 "Off: play the 7.1 channels" = "Mati: mainkan saluran 7.1";
 "Offer the next episode" = "Tawarkan episod seterusnya";
 "On" = "Hidup";
+"One" = "Satu";
 "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Hanya menjejaskan strim langsung YouTube. Tetingkap carian boleh menjadi lebih pendek apabila storan peranti terhad; mati mengekalkan tingkah laku langsung sahaja sebelumnya.";
 "Only forced" = "Paksaan sahaja";
 "Only the host controls playback." = "Hanya hos mengawal main balik.";
@@ -427,6 +432,7 @@
 "Remove from favorites" = "Buang dari kegemaran";
 "Remove from playlist" = "Keluarkan daripada senarai main";
 "Removes all titles added to YouTube Music favorites." = "Memadam semua tajuk yang ditambah ke kegemaran YouTube Music.";
+"Repeat" = "Ulang";
 "Report a problem" = "Laporkan masalah";
 "Request failed (%@)" = "Permintaan gagal (%@)";
 "Requested quality: %@" = "Kualiti diminta: %@";
@@ -507,6 +513,7 @@
 "Skipping and the next episode" = "Melangkau dan episod seterusnya";
 "Sky" = "Langit";
 "Slate" = "Batu loh";
+"Sleep timer" = "Pemasa tidur";
 "Small" = "Kecil";
 "Smart: when the audio isn't in your language" = "Pintar: apabila audio bukan dalam bahasa anda";
 "Solid" = "Padu";

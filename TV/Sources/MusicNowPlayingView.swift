@@ -10,6 +10,8 @@ struct MusicNowPlayingView: View {
     @Environment(Session.self) private var session
     @Environment(Preferences.self) private var prefs
     @FocusState private var focus: MusicNowPlayingFocus?
+    @State private var chooser: Chooser?
+    @State private var focusAfterChooser: MusicNowPlayingFocus = .play
 
     var body: some View {
         ZStack {
@@ -32,7 +34,9 @@ struct MusicNowPlayingView: View {
                         playback: playback,
                         focus: $focus,
                         openQueue: openQueue,
-                        retry: retry
+                        retry: retry,
+                        openSpeedChooser: openSpeedChooser,
+                        openSleepTimerChooser: openSleepTimerChooser
                     )
                 } else {
                     MusicNowPlayingStateView(
@@ -42,6 +46,9 @@ struct MusicNowPlayingView: View {
                         message: playback.failureMessage
                     )
                 }
+            }
+            if let chooser {
+                ChooserPanel(chooser: chooser, done: closeChooser)
             }
         }
         .foregroundStyle(.white)
@@ -101,6 +108,39 @@ struct MusicNowPlayingView: View {
         } else {
             focus = .back
         }
+    }
+
+    private func openSpeedChooser() {
+        focusAfterChooser = .speed
+        let rates = YouTubeLocalSettings.supportedMusicPlaybackRates
+        let current = playback.model?.speed ?? prefs.youtubeMusicPlaybackRate
+        chooser = Chooser(
+            title: L("Playback speed"),
+            options: rates.map { (musicPlaybackRateLabel($0), String($0)) },
+            current: String(current)
+        ) { value in
+            guard let rate = Double(value) else { return }
+            playback.selectPlaybackRate(rate)
+        }
+    }
+
+    private func openSleepTimerChooser() {
+        focusAfterChooser = .sleepTimer
+        let options = [(L("Off"), "off")] + YouTubeMusicSleepTimerPolicy.allowedMinutes.map {
+            (musicSleepMinutesLabel($0), String($0))
+        }
+        chooser = Chooser(
+            title: L("Sleep timer"),
+            options: options,
+            current: playback.sleepTimerMinutes.map(String.init) ?? "off"
+        ) { value in
+            playback.startSleepTimer(value == "off" ? nil : Int(value))
+        }
+    }
+
+    private func closeChooser() {
+        chooser = nil
+        focus = focusAfterChooser
     }
 
     private func dismiss() {

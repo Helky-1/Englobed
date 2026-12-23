@@ -4,11 +4,18 @@ public struct YouTubeMusicQueueSnapshot: Codable, Equatable, Sendable {
     public var current: MusicSong?
     public var upNext: [MusicSong]
     public var history: [MusicSong]
+    public var originalQueueIDs: [String]?
 
-    public init(current: MusicSong? = nil, upNext: [MusicSong] = [], history: [MusicSong] = []) {
+    public init(
+        current: MusicSong? = nil,
+        upNext: [MusicSong] = [],
+        history: [MusicSong] = [],
+        originalQueueIDs: [String]? = nil
+    ) {
         self.current = current
         self.upNext = upNext
         self.history = history
+        self.originalQueueIDs = originalQueueIDs
     }
 
     public static var empty: YouTubeMusicQueueSnapshot {
@@ -34,6 +41,7 @@ public struct YouTubeMusicQueueSnapshot: Codable, Equatable, Sendable {
         }
         return sameCurrent(lhs.current, rhs.current) &&
             same(lhs.upNext, rhs.upNext) &&
-            same(lhs.history, rhs.history)
+            same(lhs.history, rhs.history) &&
+            lhs.originalQueueIDs == rhs.originalQueueIDs
     }
 }

@@ -29,12 +29,16 @@
 "15 min" = "15 min";
 "24-hour" = "24 heures";
 "240p" = "240p";
+"30 min" = "30 min";
 "360p" = "360p";
+"45 min" = "45 min";
 "480p" = "480p";
 "5 min" = "5 min";
 "5.1 surround" = "Surround 5.1";
+"60 min" = "60 min";
 "7.1 surround" = "Surround 7.1";
 "720p" = "720p";
+"90 min" = "90 min";
 "About" = "À propos";
 "Accent colour" = "Couleur d'accent";
 "Account" = "Compte";
@@ -320,6 +324,7 @@
 "Off: play the 7.1 channels" = "Désactivé : lire les canaux 7.1";
 "Offer the next episode" = "Proposer l'épisode suivant";
 "On" = "Activé";
+"One" = "Un";
 "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Concerne uniquement les directs YouTube. La fenêtre de recherche peut être plus courte si le stockage de l’appareil est limité ; « Désactivé » conserve le comportement live précédent.";
 "Only forced" = "Forcés uniquement";
 "Only the host controls playback." = "Seul l'hôte contrôle la lecture.";
@@ -399,6 +404,7 @@
 "Remove from favorites" = "Retirer des favoris";
 "Remove from playlist" = "Retirer de la playlist";
 "Removes all titles added to YouTube Music favorites." = "Supprime tous les titres ajoutés aux favoris YouTube Music.";
+"Repeat" = "Répéter";
 "Report a problem" = "Signaler un problème";
 "Request failed (%@)" = "Échec de la requête (%@)";
 "Reset" = "Réinitialiser";
@@ -456,6 +462,7 @@
 "Skip ad" = "Passer la publicité";
 "Skip automatically" = "Passer automatiquement";
 "Skip by the file's chapters" = "Passer selon les chapitres du fichier";
+"Sleep timer" = "Minuteur de veille";
 "Some followed channels couldn't load. Your local subscriptions are unchanged." = "Certaines chaînes suivies n’ont pas pu être chargées. Vos abonnements locaux sont inchangés.";
 "Songs" = "Titres";
 "Sports" = "Sports";

@@ -428,6 +428,7 @@ struct PlayRequest: Identifiable {
     /// File d’attente optionnelle (épisodes suivants).
     var queue: [Item] = []
     var youTubeQueueHistory: [Item] = []
+    var musicOriginalQueueIDs: [String]? = nil
     /// Audio languages in place of the account's, as a trailer's own language stands in for Original.
     var audioLanguages: [String]?
     /// Master HLS Twitch (pour Auto) et ladder de qualités.

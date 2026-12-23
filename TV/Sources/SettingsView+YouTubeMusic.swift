@@ -1,4 +1,5 @@
 import SwiftUI
+import YouTubeMusicKit
 
 extension SettingsView {
     @ViewBuilder var youtubeMusicSettings: some View {
@@ -7,6 +8,41 @@ extension SettingsView {
                 prefs.youtubeMusicAutoplayNext.toggle()
             }
             note(L("Automatically plays the next title in the queue at the end of the track."))
+            row(L("Repeat"), value: musicRepeatModeLabel(prefs.youtubeMusicRepeat)) {
+                chooser = Chooser(
+                    title: L("Repeat"),
+                    options: YouTubeMusicRepeatMode.allCases.map {
+                        (musicRepeatModeLabel($0), $0.rawValue)
+                    },
+                    current: prefs.youtubeMusicRepeat.rawValue
+                ) { value in
+                    guard let mode = YouTubeMusicRepeatMode(rawValue: value) else { return }
+                    prefs.youtubeMusicRepeat = mode
+                }
+            }
+            row(L("Playback speed"), value: musicPlaybackRateLabel(prefs.youtubeMusicPlaybackRate)) {
+                chooser = Chooser(
+                    title: L("Playback speed"),
+                    options: YouTubeLocalSettings.supportedMusicPlaybackRates.map {
+                        (musicPlaybackRateLabel($0), String($0))
+                    },
+                    current: String(prefs.youtubeMusicPlaybackRate)
+                ) { value in
+                    guard let rate = Double(value) else { return }
+                    prefs.youtubeMusicPlaybackRate = rate
+                }
+            }
+            row(L("Preferred quality"), value: musicQualityLabel(prefs.youtubeMusicPreferredQuality)) {
+                chooser = Chooser(
+                    title: L("Preferred quality"),
+                    options: [(L("Auto"), "0")] + YouTubeLocalSettings.supportedQualityItags.map {
+                        (musicQualityLabel($0), String($0))
+                    },
+                    current: prefs.youtubeMusicPreferredQuality.map(String.init) ?? "0"
+                ) { value in
+                    prefs.youtubeMusicPreferredQuality = Int(value).flatMap { $0 > 0 ? $0 : nil }
+                }
+            }
             row(L("Background audio"), value: prefs.youtubeMusicBackgroundAudio ? L("On") : L("Off")) {
                 prefs.youtubeMusicBackgroundAudio.toggle()
             }

@@ -29,10 +29,12 @@ extension MediaItem {
 enum YouTubeItemBridge {
     @MainActor private(set) static var lastPlayError: String?
 
-    @MainActor private static var preferredMaximumHeight: Int? {
-        guard let itag = YouTubeLocalDataCenter.shared.settings.youtubePreferredQualityItag else {
-            return nil
-        }
+    @MainActor private static func preferredMaximumHeight(for item: MediaItem) -> Int? {
+        let settings = YouTubeLocalDataCenter.shared.settings
+        let itag = item.isMusicTrack
+            ? settings.youtubeMusicPreferredQualityItag
+            : settings.youtubePreferredQualityItag
+        guard let itag else { return nil }
         return YouTubePlaybackPolicy.maximumHeight(forItag: itag)
     }
 
@@ -141,7 +143,7 @@ enum YouTubeItemBridge {
         do {
             let stream = try await YouTube.resolve(
                 videoID: videoID,
-                maximumHeight: item.isMusicTrack ? nil : preferredMaximumHeight
+                maximumHeight: preferredMaximumHeight(for: item)
             )
             let source = MediaSource(
                 id: sourceID,

@@ -327,6 +327,26 @@ final class Preferences {
         set { localData.updateSettings { $0.youtubeMusicMaxHistory = newValue } }
     }
 
+    var youtubeMusicShuffle: Bool {
+        get { localData.settings.youtubeMusicShuffle }
+        set { localData.updateSettings { $0.youtubeMusicShuffle = newValue } }
+    }
+
+    var youtubeMusicRepeat: YouTubeMusicRepeatMode {
+        get { localData.settings.youtubeMusicRepeat }
+        set { localData.updateSettings { $0.youtubeMusicRepeat = newValue } }
+    }
+
+    var youtubeMusicPlaybackRate: Double {
+        get { localData.settings.youtubeMusicPlaybackRate }
+        set { localData.updateSettings { $0.youtubeMusicPlaybackRate = newValue } }
+    }
+
+    var youtubeMusicPreferredQuality: Int? {
+        get { localData.settings.youtubeMusicPreferredQualityItag }
+        set { localData.updateSettings { $0.youtubeMusicPreferredQualityItag = newValue } }
+    }
+
     /// Play starts the first version rather than listing them (the web app's `autoPlayFirst`).
     var autoPlayFirst: Bool { flag("autoPlayFirst", false) }
 

@@ -91,10 +91,10 @@ struct MusicMiniPlayerView: View {
             .padding(.horizontal, Theme.px(40))
             .padding(.bottom, Theme.px(20))
             .focusSection()
-            .onChange(of: playback.previousItem?.id) { _, id in
+            .onChange(of: playback.previousItem?.musicSong?.queueEntryID) { _, id in
                 restoreOpenFocusIfNeeded(id, control: .previous)
             }
-            .onChange(of: playback.nextItem?.id) { _, id in
+            .onChange(of: playback.nextItem?.musicSong?.queueEntryID) { _, id in
                 restoreOpenFocusIfNeeded(id, control: .next)
             }
         }
