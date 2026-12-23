@@ -87,8 +87,9 @@ et réutilise `SharedEngine`. Le mini-lecteur est posé dans le shell et les des
 `NavigationStack` ; « En lecture » réutilise le même modèle sans reload. Les previews
 `CardPreview` et toute nouvelle lecture non Music sont exclus pendant une session active.
 
-**Périmètre arbitré « Shell + destinations Music »** : sur les covers/feuilles non Music,
-l’audio continue mais le mini-lecteur est masqué. Cette limite, les états, le focus, les
+**Périmètre arbitré « Shell + destinations Music »** : sur les autres covers/feuilles
+sans nouvelle lecture, Music ou non Music, l’audio continue mais le mini-lecteur est masqué ;
+une nouvelle lecture non Music arrête la session. Cette limite, les états, le focus, les
 politiques de génération/retry et la recette différée sont documentés dans
 [`youtube-lot7-now-playing.md`](youtube-lot7-now-playing.md). Radio infinie et gapless
 restent reportés. **Le code n’est ni compilé ni validé sur Apple TV dans l’environnement

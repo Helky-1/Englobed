@@ -12,8 +12,8 @@ L’utilisateur a retenu **« Shell + destinations Music »** :
 
 - le mini-lecteur est visible dans tous les onglets du shell principal et les destinations `NavigationStack`, y compris la file Music ;
 - « En lecture » plein écran masque le mini-lecteur pendant sa présentation, sans interrompre la session ;
-- sur les `fullScreenCover` et feuilles non Music (fiches, collections, réglages, players existants), **l’audio continue mais le mini-lecteur est masqué** ;
-- une visibilité du mini-lecteur sur toutes ces covers n’est **pas livrée**. Elle demanderait soit un modifier partagé sur chaque présentation, avec des risques de focus et de non-régression Stremio/IPTV/Twitch, soit une refonte transverse de la navigation, hors de cette passe.
+- sur les autres `fullScreenCover` et feuilles **sans nouvelle lecture**, Music ou non Music (fiches, collections, menus, paroles, réglages), **l’audio continue mais le mini-lecteur est masqué** ; une présentation qui lance une lecture non Music arrête au contraire la session Music ;
+- une visibilité du mini-lecteur sur toutes ces présentations n’est **pas livrée**. Elle demanderait soit un modifier partagé sur chaque présentation, avec des risques de focus et de non-régression Stremio/IPTV/Twitch, soit une refonte transverse de la navigation, hors de cette passe.
 
 Cette limite est volontaire et explicite ; le scope n’a pas été réduit silencieusement à Music.
 
@@ -22,7 +22,7 @@ Cette limite est volontaire et explicite ; le scope n’a pas été réduit sile
 ### Propriété unique et transitions
 
 - `EnglobeDTVApp` possède l’unique `MusicPlaybackSession` `@Observable @MainActor`. Celle-ci retient le `PlayerModel` Music et réutilise `SharedEngine` ; elle ne crée ni moteur ni `PlayerModel` concurrent.
-- `PlayFlow` présente `MusicNowPlayingView` pour Music et conserve `PlayerScreen` pour les autres sources. Une nouvelle lecture non Music arrête la session Music avant d’utiliser le moteur partagé. Les bande-annonces directes de `DetailView` appliquent la même règle.
+- `PlayFlow` présente `MusicNowPlayingView` pour Music et conserve `PlayerScreen` pour les autres sources. Une nouvelle lecture non Music arrête la session Music avant d’utiliser le moteur partagé. Les bande-annonces directes de `DetailView` appliquent la même règle dans `playTrailer()`, avant l’affectation qui présente le `PlayerScreen`, sans dépendre d’un `onChange` ultérieur.
 - Les previews inline `CardPreview`, qui utilisent un `AVPlayer` séparé, sont annulées et désactivées tant qu’une session Music est active. Elles ne reprennent pas automatiquement à la fin de celle-ci.
 - Mini-lecteur ↔ « En lecture » réutilise le même `request.id` et le même modèle, sans `load()` : position, vitesse, pistes et file restent dans le modèle/moteur existants. La conservation effective reste à mesurer sur Apple TV.
 - `videoID` identifie le titre, `request.id` identifie la présentation et une génération monotone identifie les opérations. Les réponses et commandes d’une ancienne génération sont rejetées.
@@ -57,7 +57,7 @@ Cette limite est volontaire et explicite ; le scope n’a pas été réduit sile
 
 ## Reporté ou non livré
 
-- Mini-lecteur visible sur les covers/feuilles non Music, comme détaillé dans le périmètre arbitré.
+- Mini-lecteur visible sur les autres covers/feuilles, Music ou non Music, comme détaillé dans le périmètre arbitré.
 - Radio infinie, gapless/préchargement, aléatoire, répétition un/tout, bascule audio/clip, paroles manuelles/décalage, volume homogène et lot 8.
 - Schéma 4, migration, compte Google/OAuth, backend, cloud automatique, télémétrie, nouvelle dépendance, package ou target.
 - Validation de compilation, tests Swift exécutés, build IPA et validation Apple TV : **non effectués ici**.
@@ -75,7 +75,7 @@ Les nouvelles vues n’écrivent aucun journal. Les métadonnées affichées ne 
 - `TV/Sources/MusicMiniPlayerView.swift`, `MusicMiniPlayerFocus.swift` : mini-lecteur et focus.
 - `TV/Sources/MusicNowPlayingView.swift`, `MusicNowPlayingContentView.swift`, `MusicNowPlayingControlsView.swift` : écran et commandes.
 - `TV/Sources/MusicNowPlayingArtworkView.swift`, `MusicNowPlayingBackground.swift`, `MusicNowPlayingLyricsView.swift`, `MusicNowPlayingStateView.swift` : contenu, fond, paroles et états.
-- `TV/Sources/PlayFlow.swift`, `Shell.swift`, `TVApp.swift`, `CardPreview.swift`, `DetailView.swift` : présentation et exclusion des players concurrents.
+- `TV/Sources/PlayFlow.swift`, `Shell.swift`, `TVApp.swift`, `CardPreview.swift`, `DetailView.swift`, `DetailView+Header.swift`, `DetailView+Sections.swift` : présentation, annulation et exclusion des players concurrents.
 - `Packages/YouTubeMusicKit/Sources/YouTubeMusicKit/YouTubeMusicPlaybackSessionPolicy.swift` : politiques pures de transition, file, focus et retry.
 - `Packages/YouTubeKit/Sources/YouTubeKit/YouTubeMusicPlaybackPolicy.swift` : politique de pause en arrière-plan.
 
@@ -95,7 +95,7 @@ Ces tests prouvent uniquement les politiques pures. Ils ne prouvent ni la conser
 
 ## Revue statique `swiftui-pro`
 
-Revue effectuée sur les API, vues, data flow, navigation, design, accessibilité, localisation, performance, concurrence et hygiène, avec la cible réelle **tvOS 18 / Swift 5 app, packages swift-tools 6.1**. Corrections intégrées : `@Entry`, anneaux de focus, zone de paroles focusable, labels VoiceOver, Reduce Motion, exclusion de `CardPreview`, synchronisation de file hors cycle de vie de la vue, priorité de retry et erreurs du modèle lues sans diagnostic brut.
+Revue effectuée sur les API, vues, data flow, navigation, design, accessibilité, localisation, performance, concurrence et hygiène, avec la cible réelle **tvOS 18 / Swift 5 app, packages swift-tools 6.1**. Corrections intégrées : `@Entry`, anneaux de focus, zone de paroles focusable, labels VoiceOver, Reduce Motion, exclusion de `CardPreview`, synchronisation de file hors cycle de vie de la vue, priorité de retry, erreurs du modèle lues sans diagnostic brut et arrêt de Music dans `playTrailer()` avant la présentation de la bande-annonce, afin de ne pas dépendre de l’ordre d’un `onChange` par rapport au démarrage du `PlayerScreen`. La tâche de résolution de la bande-annonce est aussi annulée au changement de titre ou à la disparition de la fiche, et sa complétion vérifie `Task.isCancelled` avant de pouvoir arrêter Music ou présenter un player.
 
 Aucun build ni analyseur Swift n’a été disponible : cette revue ne doit pas être transformée en preuve de compilation.
 
@@ -177,9 +177,10 @@ Consigner les commandes et erreurs exactes. Ne pas modifier silencieusement les 
 
 2. **Player unique et scope de navigation**
    - [ ] Naviguer dans Music puis dans tous les onglets et `NavigationStack` avec le mini-lecteur, sans second player ni interruption involontaire.
-   - [ ] Ouvrir fiches, collections, réglages et players non Music : vérifier que l’audio continue, que le mini est masqué comme documenté, puis qu’il réapparaît au Retour.
+   - [ ] Ouvrir fiches, collections, menus, feuilles de paroles Music, réglages et autres covers/feuilles sans lancer de nouvelle lecture : vérifier que l’audio continue, que le mini est masqué comme documenté, puis qu’il réapparaît au Retour.
    - [ ] Vérifier que les previews `CardPreview` ne démarrent pas pendant Music et ne reprennent pas automatiquement après.
    - [ ] Lancer Stremio, IPTV, Twitch, YouTube non Music et une bande-annonce : vérifier l’arrêt explicite de Music et l’absence de deux modèles moteurs actifs.
+   - [ ] Quitter la fiche ou changer de titre pendant la résolution d’une bande-annonce, puis démarrer Music : vérifier que l’ancienne complétion n’ouvre aucun player et n’arrête pas cette nouvelle session.
 
 3. **Transitions et focus**
    - [ ] Ouvrir/fermer « En lecture » par bouton et Menu/Retour, sans rupture audio ni reload ; vérifier position, vitesse, pistes et file.

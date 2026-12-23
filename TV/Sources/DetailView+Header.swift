@@ -198,7 +198,7 @@ extension DetailView {
 
             if shown.remoteTrailers?.contains(where: { $0.url != nil }) == true {
                 Button {
-                    Task { await playTrailer() }
+                    trailerTask = Task { await playTrailer() }
                 } label: {
                     if findingTrailer { ProgressView() } else { Image(systemName: "film") }
                 }

@@ -45,6 +45,7 @@ struct DetailView: View {
     @State var seasonProgressById: [String: SeasonProgress] = [:]
     /// Rechargement soft après retour réseau — annulé avec la fiche.
     @State var reconnectTask: Task<Void, Never>?
+    @State var trailerTask: Task<Void, Never>?
 
     var shown: Item { full ?? item }
 
@@ -140,6 +141,8 @@ struct DetailView: View {
         .focusScope(detailScope)
         // Soft pull : cache library local d’abord ; pas de force cloud à chaque push Navigation.
         .task(id: item.id) {
+            trailerTask?.cancel()
+            trailerTask = nil
             seasonTMDBByNumber = [:]
             seasonProgressById = [:]
             meta = nil
@@ -161,11 +164,6 @@ struct DetailView: View {
         // Vu / favori / fin de lecture : refresh local uniquement (pas de re-fetch méta/TMDB).
         .reloadOnWatchChange { refreshUserData() }
         .playFlow($choice) { refreshUserData() }
-        .onChange(of: trailer?.id) { _, _ in
-            if let trailer {
-                musicPlayback.prepare(for: trailer)
-            }
-        }
         .fullScreenCover(item: $trailer) { request in
             PlayerScreen(request: request, close: { trailer = nil })
                 .environment(session)
@@ -189,6 +187,8 @@ struct DetailView: View {
         .onDisappear {
             reconnectTask?.cancel()
             reconnectTask = nil
+            trailerTask?.cancel()
+            trailerTask = nil
         }
         // Background from artwork: this title's.
         .washed(by: shown)
