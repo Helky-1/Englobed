@@ -13,8 +13,9 @@ authentifiée ou privée n’est utilisée.
 | `playlist-long-page-2.json` | Suite réelle de cette playlist : 71 titres dans `onResponseReceivedActions[0].appendContinuationItemsAction.continuationItems`. |
 
 Les deux pages longues contiennent 171 entrées, 165 `videoId` distincts et 171
-`playlistSetVideoId` distincts. Les répétitions sont donc conservées avec une identité
-SwiftUI propre à chaque entrée.
+`playlistSetVideoId` distincts. Les répétitions sont conservées avec une identité
+d’occurrence `queueEntryID` propre à chaque entrée ; un `videoID` seul ne suffit pas à
+identifier une ligne ou une mutation.
 
 Les `responseContext`, visitor IDs, paramètres de suivi, menus et données de compte sont
 retirés. Les fixtures sont des extraits fonctionnels des réponses, pas des captures brutes.

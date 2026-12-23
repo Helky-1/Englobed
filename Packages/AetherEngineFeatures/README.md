@@ -10,7 +10,7 @@ Re-export **AetherEngine 7.85.0** avec traits SPM pour EnglobeD. XcodeGen ne peu
 
 ## Ne fait pas
 
-- UI, Stremio, IPTV, Twitch
+- UI ou logique métier des sources Stremio, IPTV, Twitch, YouTube et YouTube Music
 - `DualLayerDolbyVision` (volontairement off — brevets)
 - Canaux hauteur TrueHD / DTS:X → voir `Packages/AetherEngineHeights`
 
@@ -20,4 +20,4 @@ Re-export **AetherEngine 7.85.0** avec traits SPM pour EnglobeD. XcodeGen ne peu
 
 ## Tests
 
-Pas de tests locaux. Vérifier via build app / `scripts/make-ipa.sh`.
+Pas de tests locaux. Vérifier via `xcodegen generate` puis `bash scripts/make-ipa.sh`. Les résultats datés et le gate device sont dans [docs/validation.md](../../docs/validation.md).

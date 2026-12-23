@@ -5,8 +5,8 @@ Guide pour Claude Code (et tout agent). Aligné avec `.cursor/rules/`.
 ## Périmètre
 
 - App **Apple TV** native SwiftUI, **tvOS 18+**, Swift 5 (packages swift-tools 6.1)
-- Produit : **Stremio + IPTV + Twitch** uniquement
-- Packages locaux : `StremioKit`, `IPTVKit`, `TwitchKit`, `AetherEngineFeatures` / `AetherEngineHeights`, `EnglobeDCore`
+- Produit : **Stremio + IPTV + Twitch + YouTube + YouTube Music**
+- Packages locaux : `StremioKit`, `IPTVKit`, `TwitchKit`, `YouTubeKit`, `YouTubeMusicKit`, `AetherEngineFeatures` / `AetherEngineHeights`, `EnglobeDCore`
 - `EnglobeDCore` : Shell/ContentPhase, pairing HTTP, IntroDB, live reconnect/stabilité, `PerformanceProfile`, aide Settings, Zap/EPG helpers — **pas** d’UI TV
 - Settings UI : `Settings.swift` + `SettingsView+*.swift` ; ne pas regonfler un monolithe Settings
 - Lecteur : AetherEngine ; skip IntroDB (`api.introdb.app`) si activé ; stabilité live via `LiveStabilityProfile`
@@ -37,13 +37,23 @@ Guide pour Claude Code (et tout agent). Aligné avec `.cursor/rules/`.
 ## Tests (sans Mac / sans Xcode app)
 
 ```bash
+swift test --package-path Packages/EnglobeDCore
+swift test --package-path Packages/YouTubeKit
+swift test --package-path Packages/YouTubeMusicKit
 swift test --package-path Packages/StremioKit
 swift test --package-path Packages/IPTVKit
 swift test --package-path Packages/TwitchKit
-swift test --package-path Packages/EnglobeDCore
 ```
 
-Build IPA (Mac) : `scripts/make-ipa.sh` (XcodeGen → `project.yml`). CI : GitHub Actions / Codemagic.
+Build IPA (Mac) : `bash scripts/make-ipa.sh` (XcodeGen → `project.yml`). CI : GitHub Actions / Codemagic. Les preuves et gates de livraison sont dans `docs/validation.md`.
+
+## Documentation
+
+- `README.md` : vision produit et périmètre ; `docs/README.md` : index.
+- `docs/validation.md` : seule source de vérité datée pour CI, commandes et recette device.
+- `docs/youtube-roadmap-status.md` : état YouTube / Music **par capacité**, pas par numéro de lot.
+- Les fiches `docs/youtube-lot*.md` sont des **archives historiques** ; ne pas les utiliser comme état courant.
+- Toute évolution produit met à jour les documents concernés et vérifie les liens relatifs.
 
 ## Perf IPTV (critique)
 

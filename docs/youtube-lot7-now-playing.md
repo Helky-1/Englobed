@@ -1,8 +1,10 @@
-# Lot 7 — mini-lecteur Music et « En lecture »
+# Archive — lot 7 historique, mini-lecteur Music et « En lecture »
 
-## Statut
+> **Archive de la PR #42, mergée le 23 décembre 2026.** Cette fiche conserve le périmètre arbitré et les preuves de la première passe du mini-lecteur, avec le schéma 3 de l’époque. Elle ne décrit plus tout l’état courant : le schéma est désormais **7** et des overlays `PlayFlow`, playlists et contrôles Music ont été ajoutés ou corrigés. Pour le périmètre réel et les preuves actuelles, consulter [YouTube Music](youtube-music.md), [la roadmap](youtube-roadmap-status.md) et [la validation](validation.md).
 
-**Implémenté statiquement, recette différée.** Le code Swift et les tests ont été écrits et relus statiquement, mais **rien n’a été compilé ni exécuté avec Swift, Xcode ou une Apple TV dans l’environnement Linux de développement**. Aucun comportement, focus, transition audio ou migration n’est déclaré validé sur device. La PR est restée **draft** pendant le développement. Sur décision explicite de l’utilisateur, son merge dans `main` est autorisé sans recette préalable ; cette dérogation de livraison ne change ni le statut ni l’obligation de recette avant toute phase suivante.
+## Statut de la passe historique
+
+**Implémenté statiquement, recette différée à cette étape.** Le code Swift et les tests ont été écrits et relus statiquement, mais **rien n’a été compilé ni exécuté avec Swift, Xcode ou une Apple TV dans l’environnement Linux de développement de la passe**. Aucun comportement, focus, transition audio ou migration n’était alors déclaré validé sur device. La PR est restée **draft** pendant le développement. Sur décision explicite de l’utilisateur, son merge dans `main` a été autorisé sans recette préalable ; cette dérogation de livraison ne constituait pas une validation.
 
 Point de départ vérifié : `origin/main` à `76df3ad`, arbre propre, PR #40 et #41 mergées. Branche : `vibe/music-now-playing-lot7-c446f2`. Les branches du gestionnaire de file précédent n’ont pas été réutilisées.
 

@@ -24,7 +24,7 @@ Logique **pure / testable** partagée par l’app TV — sans UI SwiftUI ni dép
 ## Ne fait pas
 
 - UI Settings / Shell / Live TV / Player
-- Stremio / IPTV / Twitch réseau métier (`StremioKit`, `IPTVKit`, `TwitchKit`)
+- Réseau métier des sources : `StremioKit`, `IPTVKit`, `TwitchKit`, `YouTubeKit` et `YouTubeMusicKit`
 - Injection secrets / Keychain (app)
 
 ## Plateformes
@@ -36,3 +36,5 @@ tvOS 18+, macOS 14+ (tests locaux), iOS 18 (SPM).
 ```bash
 swift test --package-path Packages/EnglobeDCore
 ```
+
+Les résultats datés, les six suites requises et le gate Apple TV sont centralisés dans [docs/validation.md](../../docs/validation.md).

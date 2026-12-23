@@ -1,6 +1,8 @@
-# Lot 6 — paroles avancées et spike audio↔clip
+# Archive — passe historique des paroles avancées et spike audio↔clip
 
-## Implémenté statiquement
+> **Archive de la passe LrcLib mergée dans la PR #49.** Son titre « lot 6 » appartient à une numérotation distincte de [l’archive de lecture YouTube avancée](youtube-lot6.md). Les constats ci-dessous décrivent leur moment de rédaction, pas tout l’état courant. Pour les paroles et le schéma actuel, consulter [YouTube Music](youtube-music.md), [les données locales](youtube-local-data.md), [la roadmap](youtube-roadmap-status.md) et [la validation](validation.md).
+
+## Constats de la passe historique
 
 - Recherche LrcLib `/api/search` avec titre, artiste optionnel et limite bornée à 20 candidats.
 - Feuille de paroles existante enrichie : champs Track/Artist, bouton Search, liste de candidats et sélection explicite.

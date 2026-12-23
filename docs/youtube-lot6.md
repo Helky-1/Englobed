@@ -1,8 +1,10 @@
-# Lot 6 partiel — lecture YouTube avancée
+# Archive — lot 6 historique, lecture YouTube avancée
 
-## Statut
+> **Archive de la PR #40, mergée le 23 décembre 2026.** Cette fiche conserve le périmètre et les preuves de sa passe, notamment le schéma 3 de l’époque. Elle ne décrit plus `main` : le schéma courant est **7**, les fonctionnalités Music ont évolué et la PR #49 est mergée. Pour l’état actuel, consulter [le link player](youtube-link-player.md), [les données locales](youtube-local-data.md), [la roadmap](youtube-roadmap-status.md) et [la validation](validation.md).
 
-Cette passe livre un **périmètre partiel**, sur la branche `vibe/youtube-advanced-lot6-9106ee`, sans sonde réseau YouTube et sans nouvelle dépendance. Le code et les tests ont été relus statiquement, mais **la compilation, les tests Swift, le build IPA et les comportements sur Apple TV n’ont pas été exécutés dans l’environnement Linux de développement**. Aucune fonctionnalité ci-dessous ne doit être déclarée validée sur device avant la recette de ce document.
+## Statut de la passe historique
+
+Cette passe a livré un **périmètre partiel**, sur la branche `vibe/youtube-advanced-lot6-9106ee`, sans sonde réseau YouTube et sans nouvelle dépendance. Le code et les tests ont été relus statiquement, mais **la compilation, les tests Swift, le build IPA et les comportements sur Apple TV n’ont pas été exécutés dans l’environnement Linux de développement de cette passe**. Les constats ci-dessous sont historiques et ne constituent pas une validation de la révision courante.
 
 ## Périmètre écrit dans cette passe
 

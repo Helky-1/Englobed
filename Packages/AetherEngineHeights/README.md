@@ -18,4 +18,4 @@ Même module `AetherEngineFeatures` que le package Features, avec **canaux haute
 
 ## Tests
 
-Pas de tests locaux. Build : `HEIGHT_CHANNELS=on scripts/make-ipa.sh`.
+Pas de tests locaux. Build : `HEIGHT_CHANNELS=on bash scripts/make-ipa.sh`. Les résultats datés et le gate device sont dans [docs/validation.md](../../docs/validation.md).

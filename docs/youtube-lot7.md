@@ -1,8 +1,10 @@
-# Lot 7 partiel — gestionnaire de file Music
+# Archive — lot 7 historique, gestionnaire de file Music
 
-## Statut
+> **Archive de la PR #41, mergée le 23 décembre 2026.** Cette fiche décrit la première passe du gestionnaire de file et le schéma 3 de l’époque. Elle ne décrit plus `main` : le schéma courant est **7**, les playlists, contrôles Music et correctifs d’occurrences ont été ajoutés depuis. Pour l’état actuel, consulter [YouTube Music](youtube-music.md), [les données locales](youtube-local-data.md), [la roadmap](youtube-roadmap-status.md) et [la validation](validation.md).
 
-Périmètre partiel explicitement autorisé après un gate du lot 6 non levé. Cette passe ajoute uniquement le gestionnaire de file Music. **Le code Swift et les tests sont écrits mais ne sont pas compilés ni exécutés dans l’environnement Linux de développement.** Aucun comportement n’est déclaré validé sur Apple TV.
+## Statut de la passe historique
+
+Périmètre partiel explicitement autorisé après un gate du lot 6 non levé à cette étape. Cette passe a ajouté uniquement le gestionnaire de file Music. **Le code Swift et les tests étaient écrits mais n’étaient pas compilés ni exécutés dans l’environnement Linux de développement de la passe.** Aucun comportement n’était alors déclaré validé sur Apple TV.
 
 Point de départ : `origin/main` à `4a0b035`, arbre propre. Branche : `vibe/music-queue-lot7-203fb8`.
 

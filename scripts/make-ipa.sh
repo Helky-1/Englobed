@@ -2,14 +2,14 @@
 # Builds an unsigned tvOS IPA for Signulous / sideload tools:
 #   build/EnglobeD.ipa
 #
-#   scripts/make-ipa.sh
-#   BUNDLE_ID=com.example.tv scripts/make-ipa.sh
-#   HEIGHT_CHANNELS=on scripts/make-ipa.sh
+#   bash scripts/make-ipa.sh
+#   BUNDLE_ID=com.example.tv bash scripts/make-ipa.sh
+#   HEIGHT_CHANNELS=on bash scripts/make-ipa.sh
 #
 # Version from release tags (v0.1.0 → 0.1.0); build number = commit count.
 # APP_VERSION / BUILD_NUMBER override. RELEASE_TAG is set by the workflow on tag builds.
 #
-# Needs Xcode 27+ (AetherEngine 7.70 toolchain; 26.3 best-effort only) and XcodeGen. No secrets in the repo.
+# Needs Xcode 27+ (26.3 best-effort only) and XcodeGen. AetherEngine 7.85.0 is pinned in Packages/AetherEngine*. No secrets in the repo.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")/.." && pwd)"

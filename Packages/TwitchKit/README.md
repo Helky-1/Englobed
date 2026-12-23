@@ -24,3 +24,5 @@ Aucune dépendance SPM externe. Le Client ID est fourni par l’hôte au runtime
 ```bash
 swift test --package-path Packages/TwitchKit
 ```
+
+Les résultats datés, les six suites requises et le gate Apple TV sont centralisés dans [docs/validation.md](../../docs/validation.md).
