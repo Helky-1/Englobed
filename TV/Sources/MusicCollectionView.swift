@@ -15,6 +15,8 @@ struct MusicCollectionView: View {
     @State private var menuSong: MusicSong?
     @State private var showingLyrics = false
     @State private var notice: String?
+    @State private var radioSong: MusicSong?
+    @State private var lyricsSong: MusicSong?
 
     var body: some View {
         ScrollView {
@@ -49,6 +51,27 @@ struct MusicCollectionView: View {
             await YouTubeLocalDataCenter.shared.load()
             await store.openCollection(ref)
         }
+        .task(id: radioSong) {
+            guard let song = radioSong else { return }
+            let songs = await store.radio(for: song)
+            guard !Task.isCancelled else { return }
+            radioSong = nil
+            guard let first = songs.first else {
+                notice = L("This radio didn't start.")
+                return
+            }
+            playMusic(
+                MusicItemBridge.item(for: first),
+                MusicItemBridge.items(for: Array(songs.dropFirst()))
+            )
+        }
+        .task(id: lyricsSong) {
+            guard let song = lyricsSong else { return }
+            await store.loadLyrics(for: song, isEnabled: prefs.youtubeMusicLyrics)
+            guard !Task.isCancelled else { return }
+            lyricsSong = nil
+            showingLyrics = true
+        }
         .sheet(item: $menuSong) { song in
             MusicSongMenu(
                 song: song,
@@ -56,7 +79,7 @@ struct MusicCollectionView: View {
                 onRadio: { startRadio(for: song) },
                 onLyrics: {
                     menuSong = nil
-                    Task { await store.loadLyrics(for: song, isEnabled: prefs.youtubeMusicLyrics); showingLyrics = true }
+                    showLyrics(for: song)
                 },
                 onAlbum: { browseID in
                     menuSong = nil
@@ -196,18 +219,12 @@ struct MusicCollectionView: View {
         return ref.kind == .playlist || ref.kind == .album || ref.kind == .station
     }
 
+    private func showLyrics(for song: MusicSong) {
+        lyricsSong = song
+    }
+
     private func startRadio(for song: MusicSong) {
         menuSong = nil
-        Task {
-            let songs = await store.radio(for: song)
-            guard let first = songs.first else {
-                notice = L("This radio didn't start.")
-                return
-            }
-            playMusic(
-                MusicItemBridge.item(for: first),
-                MusicItemBridge.items(for: Array(songs.dropFirst()))
-            )
-        }
+        radioSong = song
     }
 }

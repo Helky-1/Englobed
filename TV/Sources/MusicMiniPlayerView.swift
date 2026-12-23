@@ -11,68 +11,83 @@ struct MusicMiniPlayerView: View {
 
     var body: some View {
         if let model = playback.model {
-            HStack(spacing: Theme.px(16)) {
-                Button(action: openFullScreen) {
-                    HStack(spacing: Theme.px(16)) {
-                        CachedImage(
-                            url: ArtURL.still(model.request.item, height: 128),
-                            targetSize: CGSize(width: Theme.px(64), height: Theme.px(64))
-                        ) { phase in
-                            if case .success(let image) = phase {
-                                image
-                                    .resizable()
-                                    .aspectRatio(contentMode: .fill)
-                            } else {
-                                ZStack {
-                                    Theme.gray800
-                                    Image(systemName: "music.note")
-                                        .foregroundStyle(Theme.gray300)
-                                }
-                            }
-                        }
-                        .frame(width: Theme.px(64), height: Theme.px(64))
-                        .clipShape(.rect(cornerRadius: Theme.px(8)))
-                        .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: Theme.px(4)) {
-                            Text(model.request.item.displayTitle)
-                                .font(Theme.font(Theme.base, .semibold))
-                                .lineLimit(1)
-                            Text(model.request.item.seriesName ?? L("YouTube Music"))
-                                .font(Theme.font(Theme.sm))
-                                .foregroundStyle(Theme.gray300)
-                                .lineLimit(1)
-                        }
-                        .frame(maxWidth: Theme.px(520), alignment: .leading)
+            VStack(spacing: Theme.px(8)) {
+                if playback.failureKind == .next, let message = playback.failureMessage {
+                    HStack(spacing: Theme.px(12)) {
+                        Text(message)
+                            .font(Theme.font(Theme.sm))
+                            .foregroundStyle(Theme.gray300)
+                            .lineLimit(2)
+                        Button(L("Retry"), action: retry)
+                            .buttonStyle(SoftPillStyle())
+                            .focused($controlFocus, equals: .retry)
                     }
                 }
-                .buttonStyle(.plain)
-                .focused(focus)
-                .focusRing(focus.wrappedValue, radius: Theme.px(12))
-                .accessibilityLabel(Text(L("Open Now Playing")))
-                .accessibilityValue(Text(model.request.item.displayTitle))
 
-                Spacer(minLength: Theme.px(16))
+                HStack(spacing: Theme.px(16)) {
+                    Button(action: openFullScreen) {
+                        HStack(spacing: Theme.px(16)) {
+                            CachedImage(
+                                url: ArtURL.still(model.request.item, height: 128),
+                                targetSize: CGSize(width: Theme.px(64), height: Theme.px(64))
+                            ) { phase in
+                                if case .success(let image) = phase {
+                                    image
+                                        .resizable()
+                                        .aspectRatio(contentMode: .fill)
+                                } else {
+                                    ZStack {
+                                        Theme.gray800
+                                        Image(systemName: "music.note")
+                                            .foregroundStyle(Theme.gray300)
+                                    }
+                                }
+                            }
+                            .frame(width: Theme.px(64), height: Theme.px(64))
+                            .clipShape(.rect(cornerRadius: Theme.px(8)))
+                            .accessibilityHidden(true)
 
-                if playback.previousItem != nil {
-                    Button(L("Previous"), systemImage: "backward.end.fill", action: previous)
+                            VStack(alignment: .leading, spacing: Theme.px(4)) {
+                                Text(model.request.item.displayTitle)
+                                    .font(Theme.font(Theme.base, .semibold))
+                                    .lineLimit(1)
+                                Text(model.request.item.seriesName ?? L("YouTube Music"))
+                                    .font(Theme.font(Theme.sm))
+                                    .foregroundStyle(Theme.gray300)
+                                    .lineLimit(1)
+                            }
+                            .frame(maxWidth: Theme.px(520), alignment: .leading)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .focused(focus)
+                    .focusRing(focus.wrappedValue, radius: Theme.px(12))
+                    .accessibilityLabel(Text(L("Open Now Playing")))
+                    .accessibilityValue(Text(model.request.item.displayTitle))
+
+                    Spacer(minLength: Theme.px(16))
+
+                    if playback.previousItem != nil {
+                        Button(L("Previous"), systemImage: "backward.end.fill", action: previous)
+                            .labelStyle(.iconOnly)
+                            .buttonStyle(ControlIconStyle(caption: L("Previous")))
+                            .focused($controlFocus, equals: .previous)
+                    }
+                    Button(playLabel, systemImage: playIcon, action: togglePlayback)
                         .labelStyle(.iconOnly)
-                        .buttonStyle(ControlIconStyle(caption: L("Previous")))
-                        .focused($controlFocus, equals: .previous)
+                        .buttonStyle(ControlIconStyle(caption: playLabel))
+                        .focused($controlFocus, equals: .play)
+                    if playback.nextItem != nil {
+                        Button(L("Next"), systemImage: "forward.end.fill", action: next)
+                            .labelStyle(.iconOnly)
+                            .buttonStyle(ControlIconStyle(caption: L("Next")))
+                            .focused($controlFocus, equals: .next)
+                    }
                 }
-                Button(playLabel, systemImage: playIcon, action: togglePlayback)
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(ControlIconStyle(caption: playLabel))
-                    .focused($controlFocus, equals: .play)
-                if playback.nextItem != nil {
-                    Button(L("Next"), systemImage: "forward.end.fill", action: next)
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(ControlIconStyle(caption: L("Next")))
-                        .focused($controlFocus, equals: .next)
-                }
+                .padding(.horizontal, Theme.px(20))
+                .padding(.vertical, Theme.px(12))
+                .background(Color(white: 17 / 255).opacity(0.97), in: .rect(cornerRadius: Theme.px(16)))
             }
-            .padding(.horizontal, Theme.px(20))
-            .padding(.vertical, Theme.px(12))
-            .background(Color(white: 17 / 255).opacity(0.97), in: .rect(cornerRadius: Theme.px(16)))
             .padding(.horizontal, Theme.px(40))
             .padding(.bottom, Theme.px(20))
             .focusSection()
@@ -117,6 +132,10 @@ struct MusicMiniPlayerView: View {
 
     private func next() {
         playback.next(session: session, prefs: prefs)
+    }
+
+    private func retry() {
+        Task { await playback.retry(session: session, prefs: prefs) }
     }
 
     private func togglePlayback() {

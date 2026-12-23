@@ -93,7 +93,8 @@ struct MusicNowPlayingView: View {
     }
 
     private func restoreFocus() {
-        if playback.failureMessage != nil || playback.model?.failure != nil {
+        if playback.model?.failure != nil ||
+            (playback.failureMessage != nil && playback.failureKind != .next) {
             focus = .retry
         } else if playback.model != nil {
             focus = .play

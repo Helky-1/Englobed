@@ -27,6 +27,7 @@ final class MusicPlaybackSession {
     private(set) var phase: Phase = .idle
     private(set) var pendingItem: Item?
     private(set) var failureMessage: String?
+    private(set) var failureKind: YouTubeMusicPlaybackFailureKind?
     private(set) var isFullScreenPresented = false
 
     init(center: YouTubeLocalDataCenter = .shared) {
@@ -66,6 +67,7 @@ final class MusicPlaybackSession {
         phase = .loading
         pendingItem = originalRequest.item
         failureMessage = nil
+        failureKind = nil
         retryItem = nil
         lastRequest = originalRequest
         let task = Task { @MainActor [weak self] in
@@ -174,6 +176,7 @@ final class MusicPlaybackSession {
         retryItem = nil
         pendingItem = nil
         failureMessage = nil
+        failureKind = nil
         phase = .idle
     }
 
@@ -205,6 +208,7 @@ final class MusicPlaybackSession {
         phase = .loading
         pendingItem = item
         failureMessage = nil
+        failureKind = nil
         retryItem = item
         let task = Task { @MainActor [weak self] in
             _ = await self?.performPlay(
@@ -351,6 +355,7 @@ final class MusicPlaybackSession {
             } else {
                 self.pendingItem = nil
                 self.failureMessage = nil
+                self.failureKind = nil
                 self.phase = .ended
             }
         }
@@ -369,9 +374,11 @@ final class MusicPlaybackSession {
         if player.failure != nil {
             phase = .failed
             failureMessage = L("This YouTube video didn't play.")
+            failureKind = .current
         } else {
             phase = .loaded
             failureMessage = nil
+            failureKind = nil
         }
     }
 
@@ -380,6 +387,7 @@ final class MusicPlaybackSession {
         retryItem = nil
         phase = .loading
         failureMessage = nil
+        failureKind = nil
         let task = Task { @MainActor [weak self] in
             _ = await self?.performRetry(model: model, token: token)
         }
@@ -394,9 +402,11 @@ final class MusicPlaybackSession {
         if model.failure != nil {
             phase = .failed
             failureMessage = L("This YouTube video didn't play.")
+            failureKind = .current
         } else {
             phase = .loaded
             failureMessage = nil
+            failureKind = nil
         }
     }
 
@@ -405,5 +415,10 @@ final class MusicPlaybackSession {
         pendingItem = nil
         phase = .failed
         failureMessage = message
+        failureKind = YouTubeMusicPlaybackSessionPolicy.failureKind(
+            modelExists: model != nil,
+            modelFailed: model?.failure != nil,
+            retryItemExists: retryItem != nil
+        )
     }
 }

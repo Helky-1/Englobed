@@ -27,6 +27,8 @@ final class MusicStore {
 
     private(set) var homeShelves: [MusicShelf] = []
     private(set) var homePhase: Phase = .idle
+    private var homeGeneration = 0
+    private var exploreGeneration = 0
     private(set) var exploreShelves: [MusicShelf] = []
     private(set) var moods: [MusicMoodGenre] = []
     private(set) var newReleaseShelves: [MusicShelf] = []
@@ -42,24 +44,29 @@ final class MusicStore {
     private(set) var searchPage: MusicSearchPage?
     private(set) var searchPhase: Phase = .idle
     private var searchTask: Task<Void, Never>?
+    private var searchGeneration = 0
 
     // MARK: Collection ouverte (album / playlist / artiste / mix)
 
     private(set) var collectionPage: MusicCollectionPage?
     private(set) var collectionPhase: Phase = .idle
+    private var collectionGeneration = 0
+    private var radioGeneration = 0
 
     // MARK: Paroles
 
     private(set) var lyrics: MusicLyrics?
     private(set) var lyricsPhase: Phase = .idle
     private(set) var lyricsSongTitle: String?
+    private var lyricsGeneration = 0
 
     let client: YouTubeMusicClient
     let lyricsClient: LrcLibClient
 
     init(
         client: YouTubeMusicClient = YouTubeMusicClient(
-            localeProvider: appYouTubeInnerTubeLocaleProvider
+            localeProvider: appYouTubeInnerTubeLocaleProvider,
+            configurationStore: YouTubeMusicConfigurationStore()
         ),
         lyricsClient: LrcLibClient = LrcLibClient()
     ) {
@@ -73,27 +80,40 @@ final class MusicStore {
 
     // MARK: - Chargements
 
-    func loadHome() async {
-        guard homePhase != .loading else { return }
-        if case .loaded = homePhase { return }
+    func loadHome(refresh: Bool = false) async {
+        if !refresh {
+            guard homePhase != .loading else { return }
+            if case .loaded = homePhase { return }
+        }
+        homeGeneration += 1
+        let generation = homeGeneration
         homePhase = .loading
         do {
-            homeShelves = try await client.home()
+            let shelves = try await client.home()
+            guard generation == homeGeneration, !Task.isCancelled else { return }
+            homeShelves = shelves
             homePhase = .loaded
         } catch is CancellationError {
+            guard generation == homeGeneration else { return }
             homePhase = .idle
         } catch {
+            guard generation == homeGeneration, !Task.isCancelled else { return }
             homePhase = .failed(MusicErrorMessage.text(for: error))
         }
     }
 
-    func loadExplore() async {
-        guard explorePhase != .loading else { return }
-        if case .loaded = explorePhase { return }
+    func loadExplore(refresh: Bool = false) async {
+        if !refresh {
+            guard explorePhase != .loading else { return }
+            if case .loaded = explorePhase { return }
+        }
+        exploreGeneration += 1
+        let generation = exploreGeneration
         explorePhase = .loading
         exploreErrors = []
         do {
             let page = try await client.explorePage()
+            guard generation == exploreGeneration, !Task.isCancelled else { return }
             exploreShelves = page.shelves
             moods = page.moods
             newReleaseShelves = page.newReleases
@@ -102,29 +122,36 @@ final class MusicStore {
             exploreIsEmpty = page.isEmpty
             explorePhase = .loaded
         } catch is CancellationError {
+            guard generation == exploreGeneration else { return }
             explorePhase = .idle
         } catch let error as MusicError where error == .cancelled {
+            guard generation == exploreGeneration else { return }
             explorePhase = .idle
         } catch {
-            exploreShelves = []
-            moods = []
-            newReleaseShelves = []
-            chartShelves = []
-            exploreIsEmpty = true
+            guard generation == exploreGeneration, !Task.isCancelled else { return }
             explorePhase = .failed(MusicErrorMessage.text(for: error))
         }
     }
 
     func retryExplore() async {
-        guard explorePhase != .loading else { return }
-        explorePhase = .idle
-        await loadExplore()
+        await loadExplore(refresh: true)
+    }
+
+    func refresh() async {
+        switch section {
+        case .home: await loadHome(refresh: true)
+        case .explore: await loadExplore(refresh: true)
+        case .search: search(searchQuery)
+        case .favorites: break
+        }
     }
 
     /// Recherche avec debounce : chaque frappe annule la précédente.
     func search(_ query: String) {
         searchQuery = query
         searchTask?.cancel()
+        searchGeneration += 1
+        let generation = searchGeneration
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             searchPage = nil
@@ -135,7 +162,7 @@ final class MusicStore {
         searchTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled else { return }
-            await self?.runSearch(trimmed)
+            await self?.runSearch(trimmed, generation: generation)
         }
     }
 
@@ -144,46 +171,58 @@ final class MusicStore {
         let trimmed = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         searchTask?.cancel()
+        searchGeneration += 1
+        let generation = searchGeneration
         searchTask = Task { [weak self] in
-            await self?.runSearch(trimmed)
+            await self?.runSearch(trimmed, generation: generation)
         }
     }
 
-    private func runSearch(_ query: String) async {
+    private func runSearch(_ query: String, generation: Int) async {
+        guard generation == searchGeneration else { return }
         searchPhase = .loading
         do {
             let page = try await client.search(query, filter: searchFilter)
-            guard !Task.isCancelled else { return }
+            guard generation == searchGeneration, !Task.isCancelled else { return }
             searchPage = page
             searchPhase = .loaded
         } catch is CancellationError {
+            guard generation == searchGeneration else { return }
             searchPhase = .idle
         } catch {
-            guard !Task.isCancelled else { return }
+            guard generation == searchGeneration, !Task.isCancelled else { return }
             searchPhase = .failed(MusicErrorMessage.text(for: error))
         }
     }
 
     func openCollection(_ ref: MusicCollectionRef) async {
+        collectionGeneration += 1
+        let generation = collectionGeneration
         collectionPhase = .loading
         collectionPage = nil
         do {
             let page = try await client.collection(ref.collection)
-            guard !Task.isCancelled else { return }
+            guard generation == collectionGeneration, !Task.isCancelled else { return }
             collectionPage = page
             collectionPhase = .loaded
         } catch is CancellationError {
+            guard generation == collectionGeneration else { return }
             collectionPhase = .idle
         } catch {
+            guard generation == collectionGeneration, !Task.isCancelled else { return }
             collectionPhase = .failed(MusicErrorMessage.text(for: error))
         }
     }
 
     /// File « radio » d'un titre (RDAMVM) : ce que YouTube Music jouerait ensuite.
     func radio(for song: MusicSong) async -> [MusicSong] {
+        radioGeneration += 1
+        let generation = radioGeneration
         do {
-            return try await client.watchQueue(videoID: song.videoID)
+            let songs = try await client.watchQueue(videoID: song.videoID)
+            return generation == radioGeneration && !Task.isCancelled ? songs : []
         } catch {
+            guard generation == radioGeneration else { return [] }
             AppLog.warn("music", "radio failed: \(error.localizedDescription)")
             return []
         }
@@ -191,9 +230,13 @@ final class MusicStore {
 
     /// File d'une playlist / d'un mix (watchPlaylistEndpoint).
     func radio(playlistID: String, params: String?) async -> [MusicSong] {
+        radioGeneration += 1
+        let generation = radioGeneration
         do {
-            return try await client.watchQueue(playlistID: playlistID, params: params)
+            let songs = try await client.watchQueue(playlistID: playlistID, params: params)
+            return generation == radioGeneration && !Task.isCancelled ? songs : []
         } catch {
+            guard generation == radioGeneration else { return [] }
             AppLog.warn("music", "playlist radio failed: \(error.localizedDescription)")
             return []
         }
@@ -202,6 +245,8 @@ final class MusicStore {
     // MARK: - Paroles (LrcLib)
 
     func loadLyrics(for song: MusicSong, isEnabled: Bool) async {
+        lyricsGeneration += 1
+        let generation = lyricsGeneration
         guard YouTubeMusicPlaybackPolicy.shouldFetchLyrics(
             isMusicPlayback: true,
             isEnabled: isEnabled
@@ -221,19 +266,23 @@ final class MusicStore {
                 album: song.album,
                 durationSeconds: song.durationSeconds
             )
-            guard !Task.isCancelled else { return }
+            guard generation == lyricsGeneration, !Task.isCancelled else { return }
             lyrics = found
             lyricsPhase = found == nil ? .failed(L("No lyrics found for this track.")) : .loaded
         } catch is CancellationError {
+            guard generation == lyricsGeneration else { return }
             lyricsPhase = .idle
         } catch {
+            guard generation == lyricsGeneration, !Task.isCancelled else { return }
             lyricsPhase = .failed(MusicErrorMessage.text(for: error))
         }
     }
 
     func clearLyrics() {
+        lyricsGeneration += 1
         lyrics = nil
         lyricsPhase = .idle
         lyricsSongTitle = nil
     }
+
 }

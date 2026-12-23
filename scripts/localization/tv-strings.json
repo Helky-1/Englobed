@@ -7149,6 +7149,22 @@
       "tr": "Daha Sonra İzle listesi boş",
       "zh-Hans": "“稍后观看”列表为空",
       "ar": "قائمة المشاهدة لاحقًا فارغة"
+    },
+    "Refresh": {
+      "ar": "تحديث",
+      "de": "Aktualisieren",
+      "el": "Ανανέωση",
+      "es": "Actualizar",
+      "fr": "Actualiser",
+      "id": "Muat ulang",
+      "it": "Aggiorna",
+      "ms": "Muat semula",
+      "pl": "Odśwież",
+      "pt-BR": "Atualizar",
+      "pt": "Atualizar",
+      "ro": "Reîmprospătează",
+      "tr": "Yenile",
+      "zh-Hans": "刷新"
     }
   },
   "plurals": {

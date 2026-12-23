@@ -178,3 +178,63 @@ import YouTubeKit
     let version = await YouTubeMusicClient.fetchLiveClientVersion(http: http)
     #expect(version == YouTubeMusicClient.fallbackClientVersion)
 }
+
+@Test func configurationStoreCachesLiveVersion() async {
+    let html = #"<script>{"INNERTUBE_CLIENT_VERSION":"1.20260101.01.00"}</script>"#
+    let http = MockHTTP([.json(jsonString(html))])
+    let store = YouTubeMusicConfigurationStore(http: http)
+
+    let first = await store.clientVersion()
+    let second = await store.clientVersion()
+
+    #expect(first == "1.20260101.01.00")
+    #expect(second == first)
+    let requests = await http.recordedRequests()
+    #expect(requests.count == 1)
+}
+
+@Test func configurationStoreRefreshesWhenTTLExpires() async {
+    let firstHTML = #"<script>{"INNERTUBE_CLIENT_VERSION":"1.20260101.01.00"}</script>"#
+    let secondHTML = #"<script>{"INNERTUBE_CLIENT_VERSION":"1.20260102.01.00"}</script>"#
+    let http = MockHTTP([
+        .json(jsonString(firstHTML)),
+        .json(jsonString(secondHTML)),
+    ])
+    let store = YouTubeMusicConfigurationStore(http: http, timeToLive: 0)
+
+    let first = await store.clientVersion()
+    let second = await store.clientVersion()
+
+    #expect(first == "1.20260101.01.00")
+    #expect(second == "1.20260102.01.00")
+    let requests = await http.recordedRequests()
+    #expect(requests.count == 2)
+}
+
+@Test func clientUsesConfigurationStoreVersion() async throws {
+    let html = #"<script>{"INNERTUBE_CLIENT_VERSION":"1.20260101.01.00"}</script>"#
+    let http = MockHTTP([
+        .json(jsonString(html)),
+        .json(jsonString(homeCarouselJSON)),
+    ])
+    let store = YouTubeMusicConfigurationStore(http: http)
+    let client = YouTubeMusicClient(http: http, configurationStore: store)
+
+    _ = try await client.home()
+
+    let requests = await http.recordedRequests()
+    #expect(requests.count == 2)
+    #expect(requests[1].value(forHTTPHeaderField: "X-YouTube-Client-Version") == "1.20260101.01.00")
+}
+
+@Test func clientRejectsOversizedResponse() async {
+    let http = MockHTTP([.json(jsonString(homeCarouselJSON))])
+    let client = YouTubeMusicClient(http: http, maximumResponseBytes: 8)
+
+    do {
+        _ = try await client.home()
+        Issue.record("Expected oversized response to fail")
+    } catch {
+        #expect(error as? MusicError == .invalidResponse)
+    }
+}

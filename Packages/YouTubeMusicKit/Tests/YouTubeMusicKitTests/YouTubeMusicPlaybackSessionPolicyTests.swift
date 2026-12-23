@@ -154,6 +154,29 @@ import YouTubeKit
     ))
 }
 
+@Test func failureKindDistinguishesCurrentNextAndStartupFailures() {
+    #expect(YouTubeMusicPlaybackSessionPolicy.failureKind(
+        modelExists: true,
+        modelFailed: false,
+        retryItemExists: true
+    ) == .next)
+    #expect(YouTubeMusicPlaybackSessionPolicy.failureKind(
+        modelExists: true,
+        modelFailed: true,
+        retryItemExists: true
+    ) == .current)
+    #expect(YouTubeMusicPlaybackSessionPolicy.failureKind(
+        modelExists: true,
+        modelFailed: false,
+        retryItemExists: false
+    ) == .current)
+    #expect(YouTubeMusicPlaybackSessionPolicy.failureKind(
+        modelExists: false,
+        modelFailed: false,
+        retryItemExists: false
+    ) == .startup)
+}
+
 @Test func backgroundPolicyPausesOnlyMusicThatDisabledBackgroundAudio() {
     #expect(YouTubeMusicPlaybackPolicy.shouldPauseForBackground(
         isMusicPlayback: true,

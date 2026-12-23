@@ -21,6 +21,8 @@ struct MusicView: View {
     /// Paroles affichées dans une feuille.
     @State private var showingLyrics = false
     @State private var notice: String?
+    @State private var radioSong: MusicSong?
+    @State private var lyricsSong: MusicSong?
     @FocusState private var searchFocused: Bool
     @FocusState private var queueButtonFocused: Bool
 
@@ -34,6 +36,10 @@ struct MusicView: View {
 
                 HStack {
                     Spacer()
+                    Button(L("Refresh"), systemImage: "arrow.clockwise") {
+                        Task { await store.refresh() }
+                    }
+                    .buttonStyle(SoftPillStyle())
                     Button(L("Queue"), systemImage: "list.bullets", action: openQueue)
                         .buttonStyle(SoftPillStyle())
                         .focused($queueButtonFocused)
@@ -63,6 +69,27 @@ struct MusicView: View {
             case .search, .favorites: break
             }
         }
+        .task(id: radioSong) {
+            guard let song = radioSong else { return }
+            let songs = await store.radio(for: song)
+            guard !Task.isCancelled else { return }
+            radioSong = nil
+            guard let first = songs.first else {
+                notice = L("This radio didn't start.")
+                return
+            }
+            playMusic(
+                MusicItemBridge.item(for: first),
+                MusicItemBridge.items(for: Array(songs.dropFirst()))
+            )
+        }
+        .task(id: lyricsSong) {
+            guard let song = lyricsSong else { return }
+            await store.loadLyrics(for: song, isEnabled: prefs.youtubeMusicLyrics)
+            guard !Task.isCancelled else { return }
+            lyricsSong = nil
+            showingLyrics = true
+        }
         .sheet(item: $menuSong) { song in
             MusicSongMenu(
                 song: song,
@@ -70,7 +97,7 @@ struct MusicView: View {
                 onRadio: { startRadio(for: song) },
                 onLyrics: {
                     menuSong = nil
-                    Task { await store.loadLyrics(for: song, isEnabled: prefs.youtubeMusicLyrics); showingLyrics = true }
+                    showLyrics(for: song)
                 },
                 onAlbum: { browseID in
                     menuSong = nil
@@ -314,20 +341,14 @@ struct MusicView: View {
         openRoute(.musicQueue)
     }
 
+    private func showLyrics(for song: MusicSong) {
+        lyricsSong = song
+    }
+
     /// Radio d'un titre : la file RDAMVM, lue depuis le premier titre.
     private func startRadio(for song: MusicSong) {
         menuSong = nil
-        Task {
-            let songs = await store.radio(for: song)
-            guard let first = songs.first else {
-                notice = L("This radio didn't start.")
-                return
-            }
-            playMusic(
-                MusicItemBridge.item(for: first),
-                MusicItemBridge.items(for: Array(songs.dropFirst()))
-            )
-        }
+        radioSong = song
     }
 }
 

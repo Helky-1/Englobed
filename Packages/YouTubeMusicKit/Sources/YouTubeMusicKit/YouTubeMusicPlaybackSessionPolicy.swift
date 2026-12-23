@@ -24,6 +24,12 @@ public enum YouTubeMusicRetryAction: Equatable, Sendable {
     case none
 }
 
+public enum YouTubeMusicPlaybackFailureKind: Equatable, Sendable {
+    case current
+    case next
+    case startup
+}
+
 public enum YouTubeMusicPlaybackSessionPolicy: Sendable {
     public static func presentation(
         requestIsMusic: Bool,
@@ -66,6 +72,16 @@ public enum YouTubeMusicPlaybackSessionPolicy: Sendable {
         if modelExists { return .retryCurrentModel }
         if lastRequestExists { return .restartLastRequest }
         return .none
+    }
+
+    public static func failureKind(
+        modelExists: Bool,
+        modelFailed: Bool,
+        retryItemExists: Bool
+    ) -> YouTubeMusicPlaybackFailureKind {
+        if modelExists && !modelFailed && retryItemExists { return .next }
+        if modelExists { return .current }
+        return .startup
     }
 
     public static func shouldShowMiniPlayer(

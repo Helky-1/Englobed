@@ -35,17 +35,23 @@ public final class YouTubeMusicClient: @unchecked Sendable {
     private let http: any YouTubeHTTPPerforming
     private let clientVersion: String
     private let localeProvider: YouTubeInnerTubeLocaleProvider
+    private let configurationStore: YouTubeMusicConfigurationStore?
+    private let maximumResponseBytes: Int
     private let lock = NSLock()
     private var _visitorData: String?
 
     public init(
         http: any YouTubeHTTPPerforming = YouTubeURLSessionHTTP(),
         clientVersion: String = YouTubeMusicClient.fallbackClientVersion,
-        localeProvider: @escaping YouTubeInnerTubeLocaleProvider = { .localFallback }
+        localeProvider: @escaping YouTubeInnerTubeLocaleProvider = { .localFallback },
+        configurationStore: YouTubeMusicConfigurationStore? = nil,
+        maximumResponseBytes: Int = 8 * 1024 * 1024
     ) {
         self.http = http
         self.clientVersion = clientVersion
         self.localeProvider = localeProvider
+        self.configurationStore = configurationStore
+        self.maximumResponseBytes = max(1, maximumResponseBytes)
     }
 
     private var visitorData: String? {
@@ -231,6 +237,13 @@ public final class YouTubeMusicClient: @unchecked Sendable {
 
     private func postOnce(_ endpoint: String, body: [String: Any], visitorData: String?) async throws -> [String: Any] {
         let locale = localeProvider()
+        let clientVersion: String
+        if let configurationStore {
+            clientVersion = await configurationStore.clientVersion()
+        } else {
+            clientVersion = self.clientVersion
+        }
+        try Task.checkCancellation()
         var client: [String: Any] = [
             "clientName": Self.clientName,
             "clientVersion": clientVersion,
@@ -280,6 +293,9 @@ public final class YouTubeMusicClient: @unchecked Sendable {
         guard (200..<300).contains(httpResponse.statusCode) else {
             throw MusicError.httpStatus(httpResponse.statusCode)
         }
+        guard data.count <= maximumResponseBytes else {
+            throw MusicError.invalidResponse
+        }
         guard let object = try? JSONSerialization.jsonObject(with: data),
               let answer = object as? [String: Any] else {
             throw MusicError.invalidResponse
@@ -292,7 +308,8 @@ public final class YouTubeMusicClient: @unchecked Sendable {
     /// Relit `INNERTUBE_CLIENT_VERSION` sur la coquille HTML de music.youtube.com,
     /// comme le client web lui-même. Renvoie le repli si la lecture échoue.
     public static func fetchLiveClientVersion(
-        http: any YouTubeHTTPPerforming = YouTubeURLSessionHTTP()
+        http: any YouTubeHTTPPerforming = YouTubeURLSessionHTTP(),
+        maximumResponseBytes: Int = 4 * 1024 * 1024
     ) async -> String {
         guard let url = URL(string: origin + "/") else { return fallbackClientVersion }
         var request = URLRequest(url: url)
@@ -301,6 +318,7 @@ public final class YouTubeMusicClient: @unchecked Sendable {
             let (data, response) = try await http.data(for: request)
             guard let httpResponse = response as? HTTPURLResponse,
                   (200..<300).contains(httpResponse.statusCode),
+                  data.count <= max(1, maximumResponseBytes),
                   let html = String(data: data, encoding: .utf8) else {
                 return fallbackClientVersion
             }
