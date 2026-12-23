@@ -274,6 +274,7 @@ extension PlayerModel {
                                            audioSourceStreamIndex: self.audioStreamIndex)
                 guard !Task.isCancelled, generation == self.loadGeneration else { return }
                 self.registerYouTubeLiveCaptions()
+                self.selectAutomaticYouTubeLiveCaption()
                 self.committedGeneration = generation
                 // Première écriture seulement (sticky) si Match frame rate et/ou dynamic range.
                 if self.isLive, self.liveDisplay.rate || self.liveDisplay.range {

@@ -47,3 +47,17 @@ private let recentTestIDs = [
     #expect(ids.filter { $0 == recentTestIDs[3] }.count == 1)
     #expect(Set(ids).count == ids.count)
 }
+
+@Test func recentsApplyReducedAndIncreasedLimitsWithoutReordering() {
+    let rawIDs = recentTestIDs.map(\.rawValue)
+    #expect(YouTubeRecents.validatedIDs(from: rawIDs, limit: 5) == Array(recentTestIDs.prefix(5)))
+
+    let remembered = YouTubeRecents.remembering(
+        recentTestIDs[8],
+        in: recentTestIDs.prefix(8).map(\.rawValue),
+        limit: 9
+    )
+    #expect(remembered.count == 9)
+    #expect(remembered.first == recentTestIDs[8])
+    #expect(remembered.dropFirst() == Array(recentTestIDs.prefix(8)))
+}

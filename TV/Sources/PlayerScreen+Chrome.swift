@@ -216,7 +216,7 @@ struct PlayerChrome: View {
                     reveal(.play)
                 }
                 .accessibilityAddTraits(.isButton)
-                .accessibilityLabel(Text(L("Lecture")))
+                .accessibilityLabel(Text(L("Play")))
 
             if let bannerId = zapBannerChannelId {
                 EngineZapBannerSlot(

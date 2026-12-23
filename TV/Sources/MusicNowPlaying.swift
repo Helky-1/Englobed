@@ -2,13 +2,18 @@ import AetherEngineFeatures
 import Foundation
 import MediaPlayer
 import UIKit
+import YouTubeKit
 
 @MainActor
 enum MusicNowPlaying {
     private static var artworkTask: Task<Void, Never>?
     private static var generation: UInt64 = 0
 
-    static func prepare(engine: AetherEngine, item: Item) {
+    static func prepare(
+        engine: AetherEngine,
+        item: Item,
+        backgroundAudioEnabled: Bool
+    ) {
         artworkTask?.cancel()
         artworkTask = nil
         generation &+= 1
@@ -16,8 +21,11 @@ enum MusicNowPlaying {
         engine.setNowPlayingTrackCommands(next: nil, previous: nil)
         engine.setAudioNowPlayingInfo([:])
         engine.ownsAudioNowPlaying = item.isMusicTrack
+        engine.backgroundPlaybackEnabled = YouTubeMusicPlaybackPolicy.backgroundAudioEnabled(
+            isMusicPlayback: item.isMusicTrack,
+            isEnabled: backgroundAudioEnabled
+        )
         guard item.isMusicTrack else { return }
-        engine.backgroundPlaybackEnabled = true
         var info = metadata(for: item)
         engine.setAudioNowPlayingInfo(info)
         guard let url = ArtURL.still(item, height: 512) else { return }
@@ -34,6 +42,7 @@ enum MusicNowPlaying {
         artworkTask = nil
         generation &+= 1
         engine.ownsAudioNowPlaying = false
+        engine.backgroundPlaybackEnabled = false
         engine.setNowPlayingTrackCommands(next: nil, previous: nil)
         engine.setAudioNowPlayingInfo([:])
     }

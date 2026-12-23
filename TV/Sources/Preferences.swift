@@ -262,14 +262,18 @@ final class Preferences {
 
     /// Lecture auto de l’épisode suivant. Défaut off (spécif. EnglobeD : retour fiche).
     var autoplayNext: Bool { configuration["EnableNextEpisodeAutoPlay"] as? Bool ?? false }
-    var autoplayYouTubeNext: Bool { configuration["EnableYouTubeAutoPlay"] as? Bool ?? autoplayNext }
+    var autoplayYouTubeNext: Bool { configuration["EnableYouTubeAutoPlay"] as? Bool ?? false }
 
     // MARK: YouTube
 
     /// Nombre maximum de vidéos récentes conservées (défaut 8).
     var youtubeMaxRecents: Int = Preferences.integer(.youtubeMaxRecents) > 0
         ? Preferences.integer(.youtubeMaxRecents) : 8 {
-        didSet { Preferences.set(youtubeMaxRecents, for: .youtubeMaxRecents) }
+        didSet {
+            let limit = max(1, youtubeMaxRecents)
+            Preferences.set(limit, for: .youtubeMaxRecents)
+            YouTubeRecentsStore.trimToLimit(limit)
+        }
     }
 
     /// Qualité vidéo préférée (itag). nil = auto.

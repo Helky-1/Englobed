@@ -5,9 +5,14 @@ public final class YouTubeSearchClient: Sendable {
 
     public init(
         http: any YouTubeHTTPPerforming = YouTubeURLSessionHTTP(),
-        clientVersion: String = YouTubeUpNextClient.fallbackClientVersion
+        clientVersion: String = YouTubeUpNextClient.fallbackClientVersion,
+        localeProvider: @escaping YouTubeInnerTubeLocaleProvider = { .localFallback }
     ) {
-        web = YouTubeUpNextClient(http: http, clientVersion: clientVersion)
+        web = YouTubeUpNextClient(
+            http: http,
+            clientVersion: clientVersion,
+            localeProvider: localeProvider
+        )
     }
 
     public func search(

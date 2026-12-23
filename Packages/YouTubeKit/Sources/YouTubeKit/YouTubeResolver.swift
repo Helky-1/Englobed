@@ -22,18 +22,21 @@ public struct YouTubeResolver: YouTubeResolving, Sendable {
     private let reporter: (any YouTubePlaybackReporting)?
     private let resolutionID: UUID
     private let manifestDirectory: URL
+    private let localeProvider: YouTubeInnerTubeLocaleProvider
 
     public init(
         http: any YouTubeHTTPPerforming = YouTubeURLSessionHTTP(),
         clients: [YouTubeClientProfile] = YouTubeClientProfile.defaultClients,
         reporter: (any YouTubePlaybackReporting)? = nil,
         resolutionID: UUID = UUID(),
-        manifestDirectory: URL? = nil
+        manifestDirectory: URL? = nil,
+        localeProvider: @escaping YouTubeInnerTubeLocaleProvider = { .localFallback }
     ) {
         self.http = http
         self.clients = clients
         self.reporter = reporter
         self.resolutionID = resolutionID
+        self.localeProvider = localeProvider
         if let manifestDirectory {
             self.manifestDirectory = manifestDirectory
         } else {
@@ -284,12 +287,13 @@ public struct YouTubeResolver: YouTubeResolving, Sendable {
         var context: [String: Any] = [
             "clientName": client.name,
             "clientVersion": client.version,
-            "hl": "en",
-            "gl": "US",
         ]
         for (key, value) in client.context {
             context[key] = value
         }
+        let locale = localeProvider()
+        context["hl"] = locale.hl
+        context["gl"] = locale.gl
         if let visitorData {
             context["visitorData"] = visitorData
         }

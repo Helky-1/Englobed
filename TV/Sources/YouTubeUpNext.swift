@@ -2,7 +2,9 @@ import Foundation
 import YouTubeKit
 
 enum YouTubeUpNext {
-    private static let client = YouTubeUpNextClient()
+    private static let client = YouTubeUpNextClient(
+        localeProvider: appYouTubeInnerTubeLocaleProvider
+    )
     private static let limit = 5
 
     static func fetch(for request: PlayRequest) async -> [Item] {

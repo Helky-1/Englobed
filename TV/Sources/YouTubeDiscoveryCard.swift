@@ -41,7 +41,7 @@ struct YouTubeDiscoveryCard: View {
         }
         .buttonStyle(CardStyle())
         .frame(width: Self.size.width)
-        .accessibilityLabel(Text("\(kindLabel): \(item.title)"))
+        .accessibilityLabel(Text(L("%@: %@", kindLabel, item.title)))
     }
 
     private var badge: String? {

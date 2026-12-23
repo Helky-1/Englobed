@@ -82,6 +82,26 @@
 			<string>%ld wersji</string>
 		</dict>
 	</dict>
+	<key>%ld videos</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%ld film</string>
+			<key>few</key>
+			<string>%ld filmy</string>
+			<key>many</key>
+			<string>%ld filmów</string>
+			<key>other</key>
+			<string>%ld filmu</string>
+		</dict>
+	</dict>
 	<key>After %ld episodes</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

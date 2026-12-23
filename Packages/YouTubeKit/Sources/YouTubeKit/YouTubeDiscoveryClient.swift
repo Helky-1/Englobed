@@ -8,14 +8,16 @@ public final class YouTubeDiscoveryClient: Sendable {
         http: any YouTubeHTTPPerforming = YouTubeURLSessionHTTP(),
         clientVersion: String? = nil,
         apiKey: String? = nil,
-        authorizationProvider: (any YouTubeInnerTubeAuthorizationProviding)? = nil
+        authorizationProvider: (any YouTubeInnerTubeAuthorizationProviding)? = nil,
+        localeProvider: @escaping YouTubeInnerTubeLocaleProvider = { .localFallback }
     ) {
         refreshesLiveConfiguration = clientVersion == nil && apiKey == nil && authorizationProvider == nil
         web = YouTubeUpNextClient(
             http: http,
             clientVersion: clientVersion ?? YouTubeUpNextClient.fallbackClientVersion,
             apiKey: apiKey,
-            authorizationProvider: authorizationProvider
+            authorizationProvider: authorizationProvider,
+            localeProvider: localeProvider
         )
     }
 

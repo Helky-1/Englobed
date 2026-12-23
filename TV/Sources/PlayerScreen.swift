@@ -177,6 +177,10 @@ struct PlayerScreen: View {
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .background else { return }
+            if model?.request.isMusicPlayback == true, !prefs.youtubeMusicBackgroundAudio {
+                model?.engine.pause()
+                model?.setPaused(true)
+            }
             let live = model?.request.item.isChannel == true || zapAnchorId != nil || request.item.isChannel
             guard live else { return }
             cancelZapWork()

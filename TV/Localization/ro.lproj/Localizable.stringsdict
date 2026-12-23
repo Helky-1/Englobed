@@ -68,6 +68,24 @@
 			<string>%ld versiuni</string>
 		</dict>
 	</dict>
+	<key>%ld videos</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%ld videoclip</string>
+			<key>few</key>
+			<string>%ld videoclipuri</string>
+			<key>other</key>
+			<string>%ld de videoclipuri</string>
+		</dict>
+	</dict>
 	<key>After %ld episodes</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

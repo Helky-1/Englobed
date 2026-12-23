@@ -39,8 +39,8 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .theme: return L("Colours and background")
         case .account: return L("Who you are signed in as")
         case .iptv: return L("Fournisseurs, format du flux, stabilité")
-        case .youtube: return L("Lecture, historique et recommandations")
-        case .youtubeMusic: return L("Lecture audio, paroles et favoris")
+        case .youtube: return L("Playback, history and recommendations")
+        case .youtubeMusic: return L("Audio playback, lyrics and favorites")
         case .data: return L("Cache app, bibliothèque et réimport Stremio")
         case .about: return L("Versions and links")
         }

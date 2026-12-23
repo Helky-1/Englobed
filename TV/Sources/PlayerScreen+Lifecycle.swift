@@ -10,6 +10,11 @@ import YouTubeKit
 extension PlayerScreen {
     func start(_ originalRequest: PlayRequest) async {
         var request = originalRequest
+        if request.isMusicPlayback {
+            request.youTubeQueueHistory = Array(
+                request.youTubeQueueHistory.prefix(max(1, prefs.youtubeMusicMaxHistory))
+            )
+        }
         if request.rememberYouTubeRecent, let videoID = request.resolvedYouTubeVideoID {
             request.startMs = YouTubeProgressStore.resumeMs(for: videoID)
         }
@@ -59,6 +64,10 @@ extension PlayerScreen {
             rules: prefs.playerRules,
             nextPrompt: prefs.nextPrompt,
             nextLead: prefs.nextLead,
+            musicLyricsEnabled: prefs.youtubeMusicLyrics,
+            musicAutoplayEnabled: prefs.youtubeMusicAutoplayNext,
+            youTubeLiveCaptionsEnabled: prefs.youtubeLiveCaptions,
+            youTubeCaptionLanguage: AppLanguage.current,
             startupPlan: plan,
             iptvUserAgent: prefs.text("iptv.userAgent", "")
         )
@@ -109,7 +118,11 @@ extension PlayerScreen {
         model = player
         startupFailure = nil
         zapAnchorId = request.item.isChannel ? request.item.id : nil
-        MusicNowPlaying.prepare(engine: engine, item: request.item)
+        MusicNowPlaying.prepare(
+            engine: engine,
+            item: request.item,
+            backgroundAudioEnabled: prefs.youtubeMusicBackgroundAudio
+        )
         MusicNowPlaying.updateCommands(engine: engine, request: request)
         player.start()
         // Sous-titres addons en arrière-plan après le démarrage (timeout 2,5 s / addon).
@@ -151,7 +164,8 @@ extension PlayerScreen {
             currentID: current.request.item.id,
             queueIDs: current.request.queue.map(\.id),
             historyIDs: current.request.youTubeQueueHistory.map(\.id),
-            nextID: next.id
+            nextID: next.id,
+            historyLimit: max(1, prefs.youtubeMusicMaxHistory)
         )
         guard let transition else { return }
         var itemsByID: [String: Item] = [:]

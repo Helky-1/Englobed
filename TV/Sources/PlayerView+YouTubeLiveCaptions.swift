@@ -46,6 +46,21 @@ extension PlayerModel {
         }
     }
 
+    func selectAutomaticYouTubeLiveCaption() {
+        let tracks = request.youtubeCaptionTracks
+        guard let index = YouTubeLiveCaptionPolicy.automaticTrackIndex(
+            in: tracks,
+            preferredLanguage: youTubeCaptionLanguage,
+            isEnabled: youTubeLiveCaptionsEnabled
+        ), tracks.indices.contains(index),
+              let registration = youtubeLiveCaptionRegistrations.first(where: {
+                  $0.value.track == tracks[index]
+              }) else {
+            return
+        }
+        selectYouTubeLiveCaption(registration.key)
+    }
+
     @discardableResult
     func selectYouTubeLiveCaption(_ id: Int) -> Bool {
         guard isYouTubeLiveCaptionPlayback,

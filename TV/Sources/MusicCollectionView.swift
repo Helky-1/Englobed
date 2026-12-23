@@ -8,6 +8,7 @@ struct MusicCollectionView: View {
 
     @State private var store = MusicStore()
     @Environment(\.playMusic) private var playMusic
+    @Environment(Preferences.self) private var prefs
     @Environment(\.openRoute) private var openRoute
     @Environment(\.isShellPlaceActive) private var isActive
 
@@ -50,10 +51,11 @@ struct MusicCollectionView: View {
         .sheet(item: $menuSong) { song in
             MusicSongMenu(
                 song: song,
+                lyricsEnabled: prefs.youtubeMusicLyrics,
                 onRadio: { startRadio(for: song) },
                 onLyrics: {
                     menuSong = nil
-                    Task { await store.loadLyrics(for: song); showingLyrics = true }
+                    Task { await store.loadLyrics(for: song, isEnabled: prefs.youtubeMusicLyrics); showingLyrics = true }
                 },
                 onAlbum: { browseID in
                     menuSong = nil

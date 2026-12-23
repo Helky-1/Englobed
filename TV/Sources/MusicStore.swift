@@ -58,7 +58,9 @@ final class MusicStore {
     let lyricsClient: LrcLibClient
 
     init(
-        client: YouTubeMusicClient = YouTubeMusicClient(),
+        client: YouTubeMusicClient = YouTubeMusicClient(
+            localeProvider: appYouTubeInnerTubeLocaleProvider
+        ),
         lyricsClient: LrcLibClient = LrcLibClient()
     ) {
         self.client = client
@@ -81,7 +83,7 @@ final class MusicStore {
         } catch is CancellationError {
             homePhase = .idle
         } catch {
-            homePhase = .failed(error.localizedDescription)
+            homePhase = .failed(MusicErrorMessage.text(for: error))
         }
     }
 
@@ -109,7 +111,7 @@ final class MusicStore {
             newReleaseShelves = []
             chartShelves = []
             exploreIsEmpty = true
-            explorePhase = .failed(error.localizedDescription)
+            explorePhase = .failed(MusicErrorMessage.text(for: error))
         }
     }
 
@@ -158,7 +160,7 @@ final class MusicStore {
             searchPhase = .idle
         } catch {
             guard !Task.isCancelled else { return }
-            searchPhase = .failed(error.localizedDescription)
+            searchPhase = .failed(MusicErrorMessage.text(for: error))
         }
     }
 
@@ -173,7 +175,7 @@ final class MusicStore {
         } catch is CancellationError {
             collectionPhase = .idle
         } catch {
-            collectionPhase = .failed(error.localizedDescription)
+            collectionPhase = .failed(MusicErrorMessage.text(for: error))
         }
     }
 
@@ -199,7 +201,16 @@ final class MusicStore {
 
     // MARK: - Paroles (LrcLib)
 
-    func loadLyrics(for song: MusicSong) async {
+    func loadLyrics(for song: MusicSong, isEnabled: Bool) async {
+        guard YouTubeMusicPlaybackPolicy.shouldFetchLyrics(
+            isMusicPlayback: true,
+            isEnabled: isEnabled
+        ) else {
+            lyrics = nil
+            lyricsSongTitle = song.title
+            lyricsPhase = .failed(L("Lyrics are turned off in YouTube Music settings."))
+            return
+        }
         lyricsPhase = .loading
         lyrics = nil
         lyricsSongTitle = song.title
@@ -216,7 +227,7 @@ final class MusicStore {
         } catch is CancellationError {
             lyricsPhase = .idle
         } catch {
-            lyricsPhase = .failed(error.localizedDescription)
+            lyricsPhase = .failed(MusicErrorMessage.text(for: error))
         }
     }
 

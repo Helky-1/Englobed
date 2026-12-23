@@ -51,3 +51,26 @@ import Testing
     #expect(transition?.historyIDs.first == "current")
     #expect(transition?.historyIDs.last == "old-48")
 }
+
+@Test func queuePolicyAppliesReducedLimitForwardAndBackward() {
+    let history = (0..<60).map { "old-\($0)" }
+    let forward = YouTubeQueuePolicy.transition(
+        currentID: "current",
+        queueIDs: ["next"],
+        historyIDs: history,
+        nextID: "next",
+        historyLimit: 25
+    )
+    #expect(forward?.historyIDs.count == 25)
+    #expect(forward?.historyIDs.first == "current")
+    #expect(forward?.historyIDs.last == "old-23")
+
+    let backward = YouTubeQueuePolicy.transition(
+        currentID: "b",
+        queueIDs: ["c"],
+        historyIDs: ["a", "old", "older"],
+        nextID: "a",
+        historyLimit: 1
+    )
+    #expect(backward == YouTubeQueueTransition(queueIDs: ["b", "c"], historyIDs: ["old"]))
+}

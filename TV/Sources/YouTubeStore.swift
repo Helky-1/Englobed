@@ -21,7 +21,9 @@ final class YouTubeStore {
     private var loadedExploreCategory: YouTubeExploreCategory?
     private var searchTask: Task<Void, Never>?
 
-    init(client: YouTubeDiscoveryClient = YouTubeDiscoveryClient()) {
+    init(client: YouTubeDiscoveryClient = YouTubeDiscoveryClient(
+        localeProvider: appYouTubeInnerTubeLocaleProvider
+    )) {
         self.client = client
     }
 

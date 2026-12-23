@@ -30,6 +30,7 @@ struct SettingsView: View {
     @State var showHomeRowsReport = false
     @State var showIPTVJournal = false
     @State var showYouTubeDiagnostic = false
+    @State var youtubeRecentsCount = 0
     @State var helpModel = SettingsHelpModel()
 
     @State private var page: SettingsPage

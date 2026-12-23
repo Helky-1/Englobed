@@ -31,7 +31,8 @@ enum YouTube {
         let resolver = YouTubeResolver(
             clients: clients,
             reporter: reporter,
-            resolutionID: resolutionID
+            resolutionID: resolutionID,
+            localeProvider: appYouTubeInnerTubeLocaleProvider
         )
         return try await resolver.resolve(videoID: videoID, maximumHeight: maximumHeight)
     }
@@ -39,7 +40,10 @@ enum YouTube {
     static func details(videoID: YouTubeVideoID) async throws -> YouTubeVideoDetails {
         let configuration = await configurationStore.snapshot()
         scheduleConfigurationRefresh()
-        let resolver = YouTubeResolver(clients: configuration.configuration.clients)
+        let resolver = YouTubeResolver(
+            clients: configuration.configuration.clients,
+            localeProvider: appYouTubeInnerTubeLocaleProvider
+        )
         return try await resolver.details(videoID: videoID)
     }
 

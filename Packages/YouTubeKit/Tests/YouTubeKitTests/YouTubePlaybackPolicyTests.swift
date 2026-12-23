@@ -8,53 +8,72 @@ import Testing
     #expect(!YouTubePlaybackPolicy.usesUpNextList(isYouTubePlayback: false, isMusicPlayback: false))
 }
 
-@Test func autoplayUsesIndependentYouTubePreferenceOnlyForUpNextList() {
-    #expect(YouTubePlaybackPolicy.autoplayEnabled(
-        isYouTubePlayback: true,
-        isMusicPlayback: false,
-        youTubeAutoplay: true,
-        defaultAutoplay: false
-    ))
-    #expect(!YouTubePlaybackPolicy.autoplayEnabled(
-        isYouTubePlayback: true,
-        isMusicPlayback: false,
-        youTubeAutoplay: false,
-        defaultAutoplay: true
-    ))
-    #expect(YouTubePlaybackPolicy.autoplayEnabled(
-        isYouTubePlayback: true,
-        isMusicPlayback: true,
-        youTubeAutoplay: false,
-        defaultAutoplay: true
-    ))
-    #expect(!YouTubePlaybackPolicy.autoplayEnabled(
-        isYouTubePlayback: false,
-        isMusicPlayback: false,
-        youTubeAutoplay: true,
-        defaultAutoplay: false
-    ))
+@Test func autoplayPreferencesAreIndependentAcrossAllDomainCombinations() {
+    for stremio in [false, true] {
+        for youTube in [false, true] {
+            for music in [false, true] {
+                #expect(YouTubePlaybackPolicy.autoplayEnabled(
+                    isYouTubePlayback: false,
+                    isMusicPlayback: false,
+                    youTubeAutoplay: youTube,
+                    musicAutoplay: music,
+                    defaultAutoplay: stremio
+                ) == stremio)
+                #expect(YouTubePlaybackPolicy.autoplayEnabled(
+                    isYouTubePlayback: true,
+                    isMusicPlayback: false,
+                    youTubeAutoplay: youTube,
+                    musicAutoplay: music,
+                    defaultAutoplay: stremio
+                ) == youTube)
+                #expect(YouTubePlaybackPolicy.autoplayEnabled(
+                    isYouTubePlayback: true,
+                    isMusicPlayback: true,
+                    youTubeAutoplay: youTube,
+                    musicAutoplay: music,
+                    defaultAutoplay: stremio
+                ) == music)
+            }
+        }
+    }
 }
 
-@Test func upNextPromptIsIndependentOnlyForUpNextList() {
+@Test func upNextPromptDoesNotLeakStremioIntoMusic() {
     #expect(YouTubePlaybackPolicy.promptEnabled(
         isYouTubePlayback: true,
         isMusicPlayback: false,
-        nextPrompt: "off"
+        nextPrompt: "off",
+        musicAutoplay: false
     ))
     #expect(!YouTubePlaybackPolicy.promptEnabled(
         isYouTubePlayback: true,
         isMusicPlayback: true,
-        nextPrompt: "off"
+        nextPrompt: "off",
+        musicAutoplay: false
+    ))
+    #expect(YouTubePlaybackPolicy.promptEnabled(
+        isYouTubePlayback: true,
+        isMusicPlayback: true,
+        nextPrompt: "off",
+        musicAutoplay: true
+    ))
+    #expect(!YouTubePlaybackPolicy.promptEnabled(
+        isYouTubePlayback: true,
+        isMusicPlayback: true,
+        nextPrompt: "end",
+        musicAutoplay: false
     ))
     #expect(YouTubePlaybackPolicy.promptEnabled(
         isYouTubePlayback: false,
         isMusicPlayback: false,
-        nextPrompt: "end"
+        nextPrompt: "end",
+        musicAutoplay: false
     ))
     #expect(!YouTubePlaybackPolicy.promptEnabled(
         isYouTubePlayback: false,
         isMusicPlayback: false,
-        nextPrompt: "off"
+        nextPrompt: "off",
+        musicAutoplay: true
     ))
 }
 

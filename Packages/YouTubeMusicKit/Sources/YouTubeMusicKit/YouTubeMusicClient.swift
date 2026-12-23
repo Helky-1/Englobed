@@ -34,15 +34,18 @@ public final class YouTubeMusicClient: @unchecked Sendable {
 
     private let http: any YouTubeHTTPPerforming
     private let clientVersion: String
+    private let localeProvider: YouTubeInnerTubeLocaleProvider
     private let lock = NSLock()
     private var _visitorData: String?
 
     public init(
         http: any YouTubeHTTPPerforming = YouTubeURLSessionHTTP(),
-        clientVersion: String = YouTubeMusicClient.fallbackClientVersion
+        clientVersion: String = YouTubeMusicClient.fallbackClientVersion,
+        localeProvider: @escaping YouTubeInnerTubeLocaleProvider = { .localFallback }
     ) {
         self.http = http
         self.clientVersion = clientVersion
+        self.localeProvider = localeProvider
     }
 
     private var visitorData: String? {
@@ -227,11 +230,12 @@ public final class YouTubeMusicClient: @unchecked Sendable {
     }
 
     private func postOnce(_ endpoint: String, body: [String: Any], visitorData: String?) async throws -> [String: Any] {
+        let locale = localeProvider()
         var client: [String: Any] = [
             "clientName": Self.clientName,
             "clientVersion": clientVersion,
-            "hl": "en",
-            "gl": "US",
+            "hl": locale.hl,
+            "gl": locale.gl,
         ]
         if let visitorData { client["visitorData"] = visitorData }
 

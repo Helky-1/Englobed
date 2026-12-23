@@ -32,7 +32,10 @@ extension PlayerModel {
         guard !isLive, !request.isTrailer else { return }
         // Paroles du titre musical (LrcLib) — en parallèle, sans retarder le
         // « up next » ; le bouton du chrome apparaît quand elles arrivent.
-        if request.isMusicPlayback {
+        if YouTubeMusicPlaybackPolicy.shouldFetchLyrics(
+            isMusicPlayback: request.isMusicPlayback,
+            isEnabled: musicLyricsEnabled
+        ) {
             Task { await loadLyrics() }
         }
         if rules.introDB, !request.isYouTubePlayback {
@@ -69,6 +72,13 @@ extension PlayerModel {
     /// Paroles du titre musical via LrcLib (métadonnées de l'item : titre,
     /// artistes, album, durée). Sans paroles, le bouton du chrome reste masqué.
     func loadLyrics() async {
+        guard YouTubeMusicPlaybackPolicy.shouldFetchLyrics(
+            isMusicPlayback: request.isMusicPlayback,
+            isEnabled: musicLyricsEnabled
+        ) else {
+            lyrics = []
+            return
+        }
         let item = request.item
         let track = (item.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !track.isEmpty else { return }
@@ -155,14 +165,15 @@ extension PlayerModel {
         YouTubePlaybackPolicy.promptEnabled(
             isYouTubePlayback: request.isYouTubePlayback,
             isMusicPlayback: request.isMusicPlayback,
-            nextPrompt: nextPrompt
+            nextPrompt: nextPrompt,
+            musicAutoplay: musicAutoplayEnabled
         )
     }
 
     func computeUpNextEligible(at position: Double) -> Bool {
         guard started, nextEpisode != nil, duration >= 40, upNextPromptEnabled else { return false }
         let threshold: Double
-        if !usesYouTubeUpNext, nextPrompt == "credits",
+        if !request.isYouTubePlayback, !usesYouTubeUpNext, nextPrompt == "credits",
            let credits = segments.first(where: {
                $0.type == "Outro" && IntroDBSkipLogic.endsEpisode(
                    IntroDBSegment(type: $0.type, start: $0.start, end: $0.end),

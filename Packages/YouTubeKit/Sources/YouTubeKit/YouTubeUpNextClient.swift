@@ -14,6 +14,7 @@ public final class YouTubeUpNextClient: @unchecked Sendable {
 
     private let http: any YouTubeHTTPPerforming
     private let authorizationProvider: (any YouTubeInnerTubeAuthorizationProviding)?
+    private let localeProvider: YouTubeInnerTubeLocaleProvider
     private let lock = NSLock()
     private var _clientVersion: String
     private var _apiKey: String?
@@ -24,12 +25,14 @@ public final class YouTubeUpNextClient: @unchecked Sendable {
         http: any YouTubeHTTPPerforming = YouTubeURLSessionHTTP(),
         clientVersion: String = YouTubeUpNextClient.fallbackClientVersion,
         apiKey: String? = nil,
-        authorizationProvider: (any YouTubeInnerTubeAuthorizationProviding)? = nil
+        authorizationProvider: (any YouTubeInnerTubeAuthorizationProviding)? = nil,
+        localeProvider: @escaping YouTubeInnerTubeLocaleProvider = { .localFallback }
     ) {
         self.http = http
         self._clientVersion = clientVersion
         self._apiKey = apiKey
         self.authorizationProvider = authorizationProvider
+        self.localeProvider = localeProvider
     }
 
     private var configuration: (version: String, apiKey: String?) {
@@ -118,11 +121,12 @@ public final class YouTubeUpNextClient: @unchecked Sendable {
         let clientVersion = authorization?.clientVersion ?? currentConfiguration.version
         let origin = authorization?.origin ?? Self.origin
         let base = authorization?.baseURL.absoluteString ?? Self.base
+        let locale = localeProvider()
         var client: [String: Any] = [
             "clientName": clientName,
             "clientVersion": clientVersion,
-            "hl": "en",
-            "gl": "US",
+            "hl": locale.hl,
+            "gl": locale.gl,
         ]
         if let visitorData {
             client["visitorData"] = visitorData

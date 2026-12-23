@@ -13,7 +13,9 @@ struct YouTubeCollectionView: View {
     @State private var selectedCollection: YouTubeDiscoveryItem?
     @State private var choice: VersionChoice?
 
-    private static let client = YouTubeDiscoveryClient()
+    private static let client = YouTubeDiscoveryClient(
+        localeProvider: appYouTubeInnerTubeLocaleProvider
+    )
     private static let thumbnailSize = CGSize(width: Theme.px(240), height: Theme.px(135))
 
     var body: some View {

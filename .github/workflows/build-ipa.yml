@@ -51,6 +51,9 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
+      - name: YouTube localization parity
+        run: python3 scripts/localization/build.py --check-youtube
+
       - name: Unit tests (EnglobeDCore + YouTubeKit + YouTubeMusicKit + StremioKit + IPTVKit + TwitchKit)
         run: |
           swift test --package-path Packages/EnglobeDCore

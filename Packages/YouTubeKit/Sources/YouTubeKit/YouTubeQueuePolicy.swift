@@ -17,13 +17,14 @@ public enum YouTubeQueuePolicy: Sendable {
         currentID: String,
         queueIDs: [String],
         historyIDs: [String],
-        nextID: String
+        nextID: String,
+        historyLimit: Int = YouTubeQueuePolicy.maximumHistoryCount
     ) -> YouTubeQueueTransition? {
         guard !currentID.isEmpty, !nextID.isEmpty, currentID != nextID else { return nil }
         if historyIDs.first == nextID {
             return YouTubeQueueTransition(
                 queueIDs: [currentID] + queueIDs,
-                historyIDs: Array(historyIDs.dropFirst())
+                historyIDs: Array(historyIDs.dropFirst().prefix(max(0, historyLimit)))
             )
         }
         let queue: [String]
@@ -34,7 +35,7 @@ public enum YouTubeQueuePolicy: Sendable {
         }
         return YouTubeQueueTransition(
             queueIDs: queue,
-            historyIDs: Array(([currentID] + historyIDs).prefix(maximumHistoryCount))
+            historyIDs: Array(([currentID] + historyIDs).prefix(max(0, historyLimit)))
         )
     }
 }

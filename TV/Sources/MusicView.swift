@@ -12,6 +12,7 @@ struct MusicView: View {
     /// propagé au store par `onChange` (pas de binding par closure).
     @State private var searchText = ""
     @Environment(\.playMusic) private var playMusic
+    @Environment(Preferences.self) private var prefs
     @Environment(\.openRoute) private var openRoute
     @Environment(\.isShellPlaceActive) private var isActive
 
@@ -51,10 +52,11 @@ struct MusicView: View {
         .sheet(item: $menuSong) { song in
             MusicSongMenu(
                 song: song,
+                lyricsEnabled: prefs.youtubeMusicLyrics,
                 onRadio: { startRadio(for: song) },
                 onLyrics: {
                     menuSong = nil
-                    Task { await store.loadLyrics(for: song); showingLyrics = true }
+                    Task { await store.loadLyrics(for: song, isEnabled: prefs.youtubeMusicLyrics); showingLyrics = true }
                 },
                 onAlbum: { browseID in
                     menuSong = nil
@@ -174,7 +176,7 @@ struct MusicView: View {
             MusicErrorRow(message: message) { Task { await store.retryExplore() } }
         case .loaded:
             if let error = store.exploreErrors.first {
-                MusicErrorRow(message: error.localizedDescription) { Task { await store.retryExplore() } }
+                MusicErrorRow(message: MusicErrorMessage.text(for: error)) { Task { await store.retryExplore() } }
             }
             if store.exploreIsEmpty, store.exploreErrors.isEmpty {
                 Text(L("Nothing to show yet."))

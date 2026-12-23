@@ -98,9 +98,15 @@ scripts/make-ipa.sh
 
 Restent à valider sur Apple TV : configuration InnerTube réelle et refresh GitHub Raw, focus des carrousels et de la grille, pagination, ouverture des chaînes/playlists, bascule entre les trois clients, master HLS local filtré et fallback progressif, son des groupes audio, qualité effective, en-têtes HTTP, deep links, expiration des URLs, diagnostic et QR code. Les tests mockés ne prouvent ni la compatibilité du réseau ni celle d’AetherEngine. Les mesures et limites des sondes réelles sont dans [`youtube-playback-clients.md`](youtube-playback-clients.md).
 
+## Langue et région InnerTube
+
+`YouTubeInnerTubeLocalePolicy` produit `hl` et `gl` dans YouTubeKit. Le provider injecté depuis `TV/Sources` est relu à chaque requête player, browse, search, collection, up next et YouTube Music : il utilise la langue de l’app, `Locale.autoupdatingCurrent` pour la région et les langues système en repli. `hl` conserve le script BCP 47 éventuel (`zh-Hans`, par exemple) ; `gl` prend la région ISO de l’appareil, puis celle de la langue de l’app, puis celle du système. Une valeur absente, indéterminée ou invalide est ignorée. `en` / `US` n’est utilisé que si aucune langue ou région exploitable ne subsiste.
+
+Un changement de langue ou de région s’applique aux prochaines requêtes sans nouvelle IPA. Il ne modifie pas le flux déjà en cours. La pertinence réelle des charts et recommandations reste à valider sur Apple TV.
+
 ## Localisation
 
-Les nouveaux libellés du lot 2 passent par `L()` et ont été ajoutés aux catalogues français et anglais. Les autres langues conservent le fallback anglais ; leur traduction complète reste au lot 3. `scripts/localization` n’est pas modifié.
+Tous les libellés du périmètre YouTube / YouTube Music passent par `L()` et sont présents dans les 15 catalogues supportés. `python3 scripts/localization/build.py --sync-youtube` fusionne les traductions de `tv-strings.json` sans réordonner les entrées hors périmètre. `python3 scripts/localization/build.py --check-youtube` vérifie les clés, les placeholders et les pluriels de ce périmètre dans tous les catalogues.
 
 ## Migration tvOS 26.6 — chantier séparé
 

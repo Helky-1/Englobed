@@ -61,8 +61,9 @@ PlayerScreen / AetherEngine  (+ file « up next » via LiveStartupPlan.loadExtra
 - Une lecture musicale n'écrit **jamais** dans la bibliothèque Stremio
   (`loadEpisodeIDs` désactivé) et ne déclenche ni IntroDB ni sous-titres addons.
 - La file d'attente musicale alimente le « up next » du player : avance manuelle
-  (carte) ou automatique si « Lecture automatique de l'épisode suivant » est activé
-  dans les réglages (préférence existante, off par défaut).
+  (carte ou Now Playing) ou automatique si « Lecture automatique de la file » est
+  activé dans les réglages YouTube Music. Cette préférence est off par défaut et
+  indépendante de Stremio et de YouTube.
 - **Link player YouTube** : le « up next » propose la première recommandation de la
   vidéo courante (endpoint `next` de www.youtube.com, client WEB — `YouTubeUpNextClient`
   dans YouTubeKit, renderers `lockupViewModel` / `compactVideoRenderer` /
@@ -79,15 +80,18 @@ PlayerScreen / AetherEngine  (+ file « up next » via LiveStartupPlan.loadExtra
 ## Lecture en arrière-plan
 
 - Les titres YouTube Music utilisent `LoadOptions.audioOnly` d’AetherEngine, y compris au premier plan : les clips vidéo ne sont pas affichés.
-- Le backend audio conserve la lecture quand l’app passe en arrière-plan ; `UIBackgroundModes: audio` était déjà déclaré dans `project.yml`.
+- Quand « Audio en arrière-plan » est activé, le backend audio conserve la lecture quand l’app passe en arrière-plan ; `UIBackgroundModes: audio` était déjà déclaré dans `project.yml`.
 - Now Playing publie le titre, les artistes, l’album et la pochette, avec play/pause et les commandes de file next/previous.
-- L’historique de file est borné à 50 titres. Les commandes système reprises par l’app conservent les titres à venir et la préférence de récents YouTube.
+- L’historique de file est borné par « Taille de l’historique » (50 titres par défaut), y compris après diminution de la limite. Les commandes previous/next conservent les titres à venir et la préférence de récents YouTube.
+- « Audio en arrière-plan » active la continuation et Now Playing. Off désactive le drapeau de lecture d’arrière-plan d’AetherEngine et met la lecture en pause lors du passage en arrière-plan ; le comportement écran verrouillé et les interruptions restent à valider sur Apple TV.
 - Le moteur étant partagé, une lecture non musicale ou l’arrêt d’un titre Music réinitialise le ownership Now Playing et les métadonnées audio.
 
 ## Paroles synchronisées
 
 - Au démarrage d'un titre musical, `PlayerModel.loadLyrics()` interroge LrcLib
-  (titre / artistes / album / durée de l'item) ; sans paroles, rien ne change.
+  (titre / artistes / album / durée de l'item) uniquement si « Paroles synchronisées »
+  est activé. Off ne lance aucune recherche, masque l'action des menus Music et affiche
+  une explication localisée ; sans paroles, rien ne change.
 - Un bouton **« Lyrics »** apparaît dans les contrôles du player quand des paroles
   existent : panneau latéral (`PlayerPanel.lyrics`, `LyricsPanelView`) avec la
   **ligne courante surlignée** et **défilement automatique** suivant la position

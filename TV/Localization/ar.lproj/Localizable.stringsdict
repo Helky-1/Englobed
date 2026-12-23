@@ -98,6 +98,30 @@
 			<string>%ld نسخة</string>
 		</dict>
 	</dict>
+	<key>%ld videos</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>zero</key>
+			<string>لا فيديوهات</string>
+			<key>one</key>
+			<string>فيديو واحد</string>
+			<key>two</key>
+			<string>فيديوهان</string>
+			<key>few</key>
+			<string>%ld فيديوهات</string>
+			<key>many</key>
+			<string>%ld فيديوًا</string>
+			<key>other</key>
+			<string>%ld فيديو</string>
+		</dict>
+	</dict>
 	<key>After %ld episodes</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

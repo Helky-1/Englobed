@@ -4,6 +4,7 @@ import YouTubeMusicKit
 /// Feuille d'actions d'un titre musical : radio, paroles, album.
 struct MusicSongMenu: View {
     let song: MusicSong
+    let lyricsEnabled: Bool
     let onRadio: () -> Void
     let onLyrics: () -> Void
     /// Browse ID de l'album, si connu.
@@ -50,13 +51,20 @@ struct MusicSongMenu: View {
             }
             .buttonStyle(MenuRowStyle())
 
-            Button {
-                onLyrics()
-            } label: {
-                Label(L("View lyrics"), systemImage: "text.quote")
+            if lyricsEnabled {
+                Button {
+                    onLyrics()
+                } label: {
+                    Label(L("View lyrics"), systemImage: "text.quote")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(MenuRowStyle())
+            } else {
+                Text(L("Lyrics are turned off in YouTube Music settings."))
+                    .font(Theme.font(Theme.sm))
+                    .foregroundStyle(Theme.gray400)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .buttonStyle(MenuRowStyle())
 
             if let albumID = song.albumBrowseID, !albumID.isEmpty {
                 Button {

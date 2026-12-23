@@ -189,6 +189,14 @@ final class PlayerModel {
     let nextPrompt: String
     @ObservationIgnored
     let nextLead: Double
+    @ObservationIgnored
+    let musicLyricsEnabled: Bool
+    @ObservationIgnored
+    let musicAutoplayEnabled: Bool
+    @ObservationIgnored
+    let youTubeLiveCaptionsEnabled: Bool
+    @ObservationIgnored
+    let youTubeCaptionLanguage: String?
 
     func setSubtitleDelay(_ seconds: Double) {
         subtitleDelay = (seconds * 10).rounded() / 10
@@ -377,6 +385,10 @@ final class PlayerModel {
          look: SubtitleLook = SubtitleLook(), speakers: SpatialSpeakerLayout? = .l714, animeUpscaling: Bool = false,
          animeUpscalingOverride: Bool? = nil, deinterlaceDecomb: Bool = false, rules: PlayerRules = PlayerRules(),
          nextPrompt: String = "off", nextLead: Double = 30,
+         musicLyricsEnabled: Bool = true,
+         musicAutoplayEnabled: Bool = false,
+         youTubeLiveCaptionsEnabled: Bool = true,
+         youTubeCaptionLanguage: String? = nil,
          startupPlan: LiveStartupPlan? = nil,
          iptvUserAgent: String = "") {
         self.request = request
@@ -395,6 +407,10 @@ final class PlayerModel {
         self.rules = rules
         self.nextPrompt = nextPrompt
         self.nextLead = nextLead
+        self.musicLyricsEnabled = musicLyricsEnabled
+        self.musicAutoplayEnabled = musicAutoplayEnabled
+        self.youTubeLiveCaptionsEnabled = youTubeLiveCaptionsEnabled
+        self.youTubeCaptionLanguage = youTubeCaptionLanguage
         self.startupPlan = startupPlan ?? LiveStartupPlan.make(
             isChannel: request.item.isChannel,
             isTrailer: request.isTrailer,

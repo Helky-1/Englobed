@@ -43,6 +43,7 @@ extension PlayerChrome {
             isYouTubePlayback: model.request.isYouTubePlayback,
             isMusicPlayback: model.request.isMusicPlayback,
             youTubeAutoplay: prefs.autoplayYouTubeNext,
+            musicAutoplay: prefs.youtubeMusicAutoplayNext,
             defaultAutoplay: prefs.autoplayNext
         )
     }
@@ -170,7 +171,7 @@ extension PlayerChrome {
             returnToSeriesDetail()
             return close()
         }
-        if auto {
+        if auto, !model.request.isYouTubePlayback {
             let limit = prefs.stillWatching
             if limit > 0 && UnattendedPlays.count + 1 >= limit {
                 askingStill = true

@@ -10,20 +10,27 @@ public enum YouTubePlaybackPolicy: Sendable {
         isYouTubePlayback: Bool,
         isMusicPlayback: Bool,
         youTubeAutoplay: Bool,
+        musicAutoplay: Bool,
         defaultAutoplay: Bool
     ) -> Bool {
-        usesUpNextList(isYouTubePlayback: isYouTubePlayback, isMusicPlayback: isMusicPlayback)
-            ? youTubeAutoplay
-            : defaultAutoplay
+        if isMusicPlayback { return musicAutoplay }
+        return usesUpNextList(
+            isYouTubePlayback: isYouTubePlayback,
+            isMusicPlayback: isMusicPlayback
+        ) ? youTubeAutoplay : defaultAutoplay
     }
 
     public static func promptEnabled(
         isYouTubePlayback: Bool,
         isMusicPlayback: Bool,
-        nextPrompt: String
+        nextPrompt: String,
+        musicAutoplay: Bool
     ) -> Bool {
-        usesUpNextList(isYouTubePlayback: isYouTubePlayback, isMusicPlayback: isMusicPlayback)
-            || nextPrompt != "off"
+        if usesUpNextList(isYouTubePlayback: isYouTubePlayback, isMusicPlayback: isMusicPlayback) {
+            return true
+        }
+        if isMusicPlayback { return musicAutoplay }
+        return nextPrompt != "off"
     }
 
     public static func clients(
