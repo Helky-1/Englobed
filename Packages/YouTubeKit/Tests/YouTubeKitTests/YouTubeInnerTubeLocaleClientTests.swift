@@ -23,7 +23,8 @@ import Testing
     _ = try await resolver.resolve(videoID: videoID)
 
     let requests = await http.recordedRequests()
-    let context = try #require(try clientContext(from: #require(requests.first)))
+    let request = try #require(requests.first)
+    let context = try #require(try clientContext(from: request))
     #expect(context["hl"] as? String == "fr")
     #expect(context["gl"] as? String == "CA")
 }
@@ -39,7 +40,8 @@ import Testing
     _ = try await client.searchPage("journal")
 
     let requests = await http.allRecordedRequests()
-    let context = try #require(try clientContext(from: #require(requests.first)))
+    let request = try #require(requests.first)
+    let context = try #require(try clientContext(from: request))
     #expect(context["hl"] as? String == "en")
     #expect(context["gl"] as? String == "GB")
 }
@@ -58,8 +60,10 @@ import Testing
 
     let requests = await http.allRecordedRequests()
     #expect(requests.count == 2)
-    let first = try #require(try clientContext(from: #require(requests.first)))
-    let second = try #require(try clientContext(from: #require(requests.last)))
+    let firstRequest = try #require(requests.first)
+    let lastRequest = try #require(requests.last)
+    let first = try #require(try clientContext(from: firstRequest))
+    let second = try #require(try clientContext(from: lastRequest))
     #expect(first["hl"] as? String == "fr")
     #expect(first["gl"] as? String == "FR")
     #expect(second["hl"] as? String == "de")
