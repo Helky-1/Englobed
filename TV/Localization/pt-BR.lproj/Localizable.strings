@@ -72,6 +72,7 @@
 "Approved. The other device is signing in." = "Aprovado. O outro dispositivo está entrando.";
 "Approving…" = "Aprovando…";
 "Are you still watching?" = "Você ainda está assistindo?";
+"Artist" = "Artista";
 "Artists" = "Artistas";
 "Ask if you are still watching" = "Perguntar se você ainda está assistindo";
 "Ask when the app opens" = "Perguntar ao abrir o aplicativo";
@@ -314,6 +315,7 @@
 "No guide for this channel" = "Sem guia para este canal";
 "No history yet" = "Ainda não há histórico";
 "No lyrics available." = "Letra indisponível.";
+"No lyrics found for this search." = "Nenhuma letra encontrada para esta pesquisa.";
 "No lyrics found for this track." = "Letra não encontrada para esta faixa.";
 "No messages yet." = "Nenhuma mensagem ainda.";
 "No new videos from your channels yet." = "Ainda não há novos vídeos dos seus canais.";
@@ -347,6 +349,7 @@
 "Off, the TV keeps the mode it's in when a channel starts, so channels start sooner, without the blank of a mode change." = "Desativado, a TV mantém o modo atual ao iniciar um canal, então os canais começam mais rápido, sem a tela preta de uma troca de modo.";
 "Off: play the 7.1 channels" = "Desativado: tocar os canais 7.1";
 "Offer the next episode" = "Oferecer o próximo episódio";
+"Offset: %@" = "Deslocamento: %@";
 "On" = "Ativado";
 "One" = "Uma";
 "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Afeta apenas as transmissões ao vivo do YouTube. A janela de busca pode ser menor quando o armazenamento do dispositivo é limitado; «Desativado» mantém o comportamento anterior somente ao vivo.";
@@ -617,6 +620,7 @@
 "Too many requests. Try again shortly." = "Solicitações demais. Tente novamente em instantes.";
 "Too many tries. Wait a moment and try again." = "Tentativas em excesso. Aguarde um momento e tente novamente.";
 "Top bar" = "Barra superior";
+"Track" = "Faixa";
 "Track %@" = "Faixa %@";
 "Trailer" = "Trailer";
 "Trailer sound" = "Som dos trailers";

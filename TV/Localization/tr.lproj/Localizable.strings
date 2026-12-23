@@ -72,6 +72,7 @@
 "Approved. The other device is signing in." = "Onaylandı. Diğer cihaz giriş yapıyor.";
 "Approving…" = "Onaylanıyor…";
 "Are you still watching?" = "Hâlâ izliyor musun?";
+"Artist" = "Sanatçı";
 "Artists" = "Sanatçılar";
 "Ask if you are still watching" = "Hâlâ izlenip izlenmediğini sor";
 "Ask when the app opens" = "Uygulama açıldığı zaman sor";
@@ -314,6 +315,7 @@
 "No guide for this channel" = "Bu kanal için yayın akışı yok";
 "No history yet" = "Henüz geçmiş yok";
 "No lyrics available." = "Şarkı sözü mevcut değil.";
+"No lyrics found for this search." = "Bu arama için şarkı sözü bulunamadı.";
 "No lyrics found for this track." = "Bu parça için şarkı sözü bulunamadı.";
 "No messages yet." = "Henüz mesaj yok.";
 "No new videos from your channels yet." = "Kanallarınızdan henüz yeni video yok.";
@@ -347,6 +349,7 @@
 "Off, the TV keeps the mode it's in when a channel starts, so channels start sooner, without the blank of a mode change." = "Kapalıyken TV, kanal başladığında mevcut modunu korur; böylece kanallar mod değişiminin siyah ekranı olmadan daha hızlı başlar.";
 "Off: play the 7.1 channels" = "Kapalı: 7.1 kanallarını oynat";
 "Offer the next episode" = "Sonraki bölümü öner";
+"Offset: %@" = "Ofset: %@";
 "On" = "Açık";
 "One" = "Bir";
 "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Yalnızca YouTube canlı yayınlarını etkiler. Cihaz depolama alanı sınırlıysa aranabilir pencere daha kısa olabilir; kapalı seçeneği önceki yalnızca canlı davranışını korur.";
@@ -617,6 +620,7 @@
 "Too many requests. Try again shortly." = "Çok fazla istek. Birazdan tekrar dene.";
 "Too many tries. Wait a moment and try again." = "Çok fazla deneme yapıldı. Biraz bekleyip yeniden dene.";
 "Top bar" = "Üst çubuk";
+"Track" = "Parça";
 "Track %@" = "%@. parça";
 "Trailer" = "Fragman";
 "Trailer sound" = "Fragman sesi";

@@ -127,8 +127,10 @@ final class PlayerModel {
     /// Paroles du titre musical (LrcLib), chargées par `loadLyrics()` — alimente
     /// le panneau « Paroles » du chrome. Vide hors YouTube Music ou sans paroles.
     var lyrics: [LyricLine] = []
+    var lyricsOffset: TimeInterval = 0
+    var unadjustedLyrics: MusicLyrics?
     /// Client LrcLib partagé (session HTTP réutilisée).
-    static let lyricsClient = LrcLibClient()
+    static let lyricsClient = LrcLibClient(cache: .shared)
     var failure: String? {
         didSet { if failure != oldValue { refreshSkipCursor() } }
     }

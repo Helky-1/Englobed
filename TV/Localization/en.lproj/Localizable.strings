@@ -22,6 +22,7 @@
 "Add to playlist" = "Add to playlist";
 "Albums" = "Albums";
 "All" = "All";
+"Artist" = "Artist";
 "Artists" = "Artists";
 "Audio playback, lyrics and favorites" = "Audio playback, lyrics and favorites";
 "Audio track selection is unavailable for this playback route." = "Audio track selection is unavailable for this playback route.";
@@ -97,6 +98,7 @@
 "No YouTube recommendations yet." = "No YouTube recommendations yet.";
 "No history yet" = "No history yet";
 "No lyrics available." = "No lyrics available.";
+"No lyrics found for this search." = "No lyrics found for this search.";
 "No lyrics found for this track." = "No lyrics found for this track.";
 "No new videos from your channels yet." = "No new videos from your channels yet.";
 "No result for this search." = "No result for this search.";
@@ -109,6 +111,7 @@
 "Nothing to show yet." = "Nothing to show yet.";
 "Now Playing" = "Now Playing";
 "Off" = "Off";
+"Offset: %@" = "Offset: %@";
 "On" = "On";
 "One" = "One";
 "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior.";
@@ -194,6 +197,7 @@
 "This removes the current track and up next titles. History is kept." = "This removes the current track and up next titles. History is kept.";
 "This version has no address to play." = "This version has no address to play.";
 "Too many requests. Try again shortly." = "Too many requests. Try again shortly.";
+"Track" = "Track";
 "Translated" = "Translated";
 "Try again" = "Try again";
 "Unable to load the queue." = "Unable to load the queue.";

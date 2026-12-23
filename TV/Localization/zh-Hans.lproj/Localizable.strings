@@ -72,6 +72,7 @@
 "Approved. The other device is signing in." = "已批准。另一台设备正在登录。";
 "Approving…" = "正在批准…";
 "Are you still watching?" = "你还在观看吗？";
+"Artist" = "艺术家";
 "Artists" = "艺人";
 "Ask if you are still watching" = "询问是否仍在观看";
 "Ask when the app opens" = "应用打开时询问";
@@ -314,6 +315,7 @@
 "No guide for this channel" = "此频道没有节目指南";
 "No history yet" = "暂无历史记录";
 "No lyrics available." = "暂无歌词。";
+"No lyrics found for this search." = "未找到此搜索的歌词。";
 "No lyrics found for this track." = "未找到此曲目的歌词。";
 "No messages yet." = "还没有消息。";
 "No new videos from your channels yet." = "你关注的频道尚无新视频.";
@@ -347,6 +349,7 @@
 "Off, the TV keeps the mode it's in when a channel starts, so channels start sooner, without the blank of a mode change." = "关闭时，频道开始播放时电视保持当前模式，频道因此启动更快，不会出现切换模式时的黑屏。";
 "Off: play the 7.1 channels" = "关闭：播放 7.1 声道";
 "Offer the next episode" = "提示下一集";
+"Offset: %@" = "偏移：%@";
 "On" = "开启";
 "One" = "单曲";
 "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "仅影响 YouTube 直播。设备存储空间有限时，可搜索窗口可能会更短；“关闭”可保留之前的仅直播行为。";
@@ -617,6 +620,7 @@
 "Too many requests. Try again shortly." = "请求过多。请稍后再试。";
 "Too many tries. Wait a moment and try again." = "尝试次数过多，请稍后重试。";
 "Top bar" = "顶部栏";
+"Track" = "曲目";
 "Track %@" = "音轨 %@";
 "Trailer" = "预告片";
 "Trailer sound" = "预告片声音";

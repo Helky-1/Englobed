@@ -72,6 +72,7 @@
 "Approved. The other device is signing in." = "Bestätigt. Das andere Gerät meldet sich an.";
 "Approving…" = "Wird bestätigt…";
 "Are you still watching?" = "Bist du noch da?";
+"Artist" = "Künstler";
 "Artists" = "Künstler";
 "Ask if you are still watching" = "Fragen, ob du noch zuschaust";
 "Ask when the app opens" = "Bei jedem Start nachfragen";
@@ -314,6 +315,7 @@
 "No guide for this channel" = "Kein Programm für diesen Sender";
 "No history yet" = "Noch kein Verlauf";
 "No lyrics available." = "Keine Songtexte verfügbar.";
+"No lyrics found for this search." = "Keine Liedtexte für diese Suche gefunden.";
 "No lyrics found for this track." = "Kein Songtext für diesen Titel gefunden.";
 "No messages yet." = "Noch keine Nachrichten.";
 "No new videos from your channels yet." = "Noch keine neuen Videos von deinen Kanälen.";
@@ -347,6 +349,7 @@
 "Off, the TV keeps the mode it's in when a channel starts, so channels start sooner, without the blank of a mode change." = "Aus behält der Fernseher beim Start eines Senders seinen Modus bei, sodass Sender schneller starten, ohne das Schwarzbild eines Moduswechsels.";
 "Off: play the 7.1 channels" = "Aus: die 7.1-Kanäle abspielen";
 "Offer the next episode" = "Nächste Folge anbieten";
+"Offset: %@" = "Offset: %@";
 "On" = "An";
 "One" = "Einmal";
 "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Betrifft nur YouTube-Livestreams. Das suchbare Fenster kann bei begrenztem Gerätespeicher kürzer sein; „Aus“ behält das bisherige Live-only-Verhalten bei.";
@@ -617,6 +620,7 @@
 "Too many requests. Try again shortly." = "Zu viele Anfragen. Versuche es gleich noch einmal.";
 "Too many tries. Wait a moment and try again." = "Zu viele Versuche. Warte einen Moment und versuche es erneut.";
 "Top bar" = "Obere Leiste";
+"Track" = "Titel";
 "Track %@" = "Spur %@";
 "Trailer" = "Trailer";
 "Trailer sound" = "Trailer-Ton";

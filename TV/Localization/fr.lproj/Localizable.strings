@@ -70,6 +70,7 @@
 "Approved. The other device is signing in." = "Approuvé. L'autre appareil se connecte.";
 "Approving…" = "Approbation…";
 "Are you still watching?" = "Êtes-vous toujours là ?";
+"Artist" = "Artiste";
 "Artists" = "Artistes";
 "Ask if you are still watching" = "Demander si vous êtes toujours là";
 "Ask when the app opens" = "Demander à l'ouverture de l'application";
@@ -293,6 +294,7 @@
 "No guide for this channel" = "Pas de guide pour cette chaîne";
 "No history yet" = "Aucun historique pour le moment";
 "No lyrics available." = "Aucune parole disponible.";
+"No lyrics found for this search." = "Aucune parole trouvée pour cette recherche.";
 "No lyrics found for this track." = "Aucune parole trouvée pour ce titre.";
 "No new videos from your channels yet." = "Aucune nouvelle vidéo de vos chaînes pour le moment.";
 "No result for this search." = "Aucun résultat pour cette recherche.";
@@ -326,6 +328,7 @@
 "Off, the TV keeps the mode it's in when a channel starts, so channels start sooner, without the blank of a mode change." = "Désactivé, le téléviseur garde son mode au lancement d’une chaîne : les chaînes démarrent plus vite, sans l’écran noir d’un changement de mode.";
 "Off: play the 7.1 channels" = "Désactivé : lire les canaux 7.1";
 "Offer the next episode" = "Proposer l'épisode suivant";
+"Offset: %@" = "Décalage : %@";
 "On" = "Activé";
 "One" = "Un";
 "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Concerne uniquement les directs YouTube. La fenêtre de recherche peut être plus courte si le stockage de l’appareil est limité ; « Désactivé » conserve le comportement live précédent.";
@@ -490,6 +493,7 @@
 "This radio didn't start." = "Impossible de lancer la radio.";
 "This removes only the local entry on this Apple TV." = "Cette action retire uniquement l’entrée locale sur cette Apple TV.";
 "This removes the current track and up next titles. History is kept." = "Cette action retire le titre actuel et les titres « À suivre ». L’historique est conservé.";
+"Track" = "Titre";
 "Translated" = "Traduit";
 "Unable to load the queue." = "Impossible de charger la file d’attente.";
 "Unable to update the queue." = "Impossible de mettre à jour la file d’attente.";

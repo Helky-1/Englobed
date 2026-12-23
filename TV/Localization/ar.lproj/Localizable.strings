@@ -72,6 +72,7 @@
 "Approved. The other device is signing in." = "تمت الموافقة. الجهاز الآخر يسجّل الدخول.";
 "Approving…" = "جارٍ الموافقة…";
 "Are you still watching?" = "هل ما زلت تشاهد؟";
+"Artist" = "الفنان";
 "Artists" = "فنانون";
 "Ask if you are still watching" = "اسأل إن كنت ما زلت تشاهد";
 "Ask when the app opens" = "اسأل عند فتح التطبيق";
@@ -314,6 +315,7 @@
 "No guide for this channel" = "لا يوجد دليل لهذه القناة";
 "No history yet" = "لا يوجد سجل بعد";
 "No lyrics available." = "لا تتوفر كلمات.";
+"No lyrics found for this search." = "لم يتم العثور على كلمات لهذا البحث.";
 "No lyrics found for this track." = "لم يتم العثور على كلمات لهذه الأغنية.";
 "No messages yet." = "لا رسائل بعد.";
 "No new videos from your channels yet." = "لا توجد فيديوهات جديدة من قنواتك بعد.";
@@ -347,6 +349,7 @@
 "Off, the TV keeps the mode it's in when a channel starts, so channels start sooner, without the blank of a mode change." = "عند الإيقاف، يحتفظ التلفاز بوضعه الحالي عند بدء القناة، فتبدأ القنوات أسرع دون الشاشة السوداء لتغيير الوضع.";
 "Off: play the 7.1 channels" = "متوقف: تشغيل قنوات 7.1";
 "Offer the next episode" = "عرض الحلقة التالية";
+"Offset: %@" = "الإزاحة: %@";
 "On" = "مُفعّل";
 "One" = "واحدة";
 "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "يؤثر هذا على بث YouTube المباشر فقط. قد تكون نافذة البحث أقصر عندما تكون سعة تخزين الجهاز محدودة؛ إيقاف التشغيل يحافظ على سلوك البث المباشر السابق.";
@@ -617,6 +620,7 @@
 "Too many requests. Try again shortly." = "طلبات كثيرة جدًا. حاول مجددًا بعد قليل.";
 "Too many tries. Wait a moment and try again." = "محاولات كثيرة جدًا. انتظر لحظة ثم حاول مرة أخرى.";
 "Top bar" = "الشريط العلوي";
+"Track" = "المقطع";
 "Track %@" = "المسار %@";
 "Trailer" = "إعلان تشويقي";
 "Trailer sound" = "صوت الإعلان التشويقي";

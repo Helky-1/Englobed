@@ -72,6 +72,7 @@
 "Approved. The other device is signing in." = "Aprobat. Celălalt dispozitiv se conectează.";
 "Approving…" = "Se aprobă…";
 "Are you still watching?" = "Mai urmărești?";
+"Artist" = "Artist";
 "Artists" = "Artiști";
 "Ask if you are still watching" = "Întreabă dacă mai urmărești";
 "Ask when the app opens" = "Întreabă la deschiderea aplicației";
@@ -314,6 +315,7 @@
 "No guide for this channel" = "Niciun ghid pentru acest canal";
 "No history yet" = "Încă nu există istoric";
 "No lyrics available." = "Versurile nu sunt disponibile.";
+"No lyrics found for this search." = "Nu s-au găsit versuri pentru această căutare.";
 "No lyrics found for this track." = "Nu s-au găsit versuri pentru această piesă.";
 "No messages yet." = "Încă niciun mesaj.";
 "No new videos from your channels yet." = "Încă nu există videoclipuri noi de pe canalele tale.";
@@ -347,6 +349,7 @@
 "Off, the TV keeps the mode it's in when a channel starts, so channels start sooner, without the blank of a mode change." = "Dezactivat, televizorul își păstrează modul la pornirea unui canal, așa că canalele pornesc mai repede, fără ecranul negru al schimbării de mod.";
 "Off: play the 7.1 channels" = "Oprit: redă canalele 7.1";
 "Offer the next episode" = "Propune episodul următor";
+"Offset: %@" = "Decalaj: %@";
 "On" = "Pornit";
 "One" = "Una";
 "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Afectează numai transmisiunile live YouTube. Fereastra de căutare poate fi mai scurtă când spațiul de stocare al dispozitivului este limitat; „Dezactivat” păstrează comportamentul anterior doar live.";
@@ -617,6 +620,7 @@
 "Too many requests. Try again shortly." = "Prea multe cereri. Încearcă din nou în curând.";
 "Too many tries. Wait a moment and try again." = "Prea multe încercări. Așteaptă o clipă și încearcă din nou.";
 "Top bar" = "Bara de sus";
+"Track" = "Piesă";
 "Track %@" = "Pista %@";
 "Trailer" = "Trailer";
 "Trailer sound" = "Sunetul trailerelor";

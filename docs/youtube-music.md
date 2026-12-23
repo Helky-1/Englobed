@@ -121,7 +121,8 @@ dans l’environnement de développement.**
 - Au démarrage d'un titre musical, `PlayerModel.loadLyrics()` interroge LrcLib
   (titre / artistes / album / durée de l'item) uniquement si « Paroles synchronisées »
   est activé. Off ne lance aucune recherche, masque l'action des menus Music et affiche
-  une explication localisée ; sans paroles, rien ne change.
+  une explication localisée ; sans paroles, rien ne change. Le player et la feuille
+  partagent un cache mémoire de 50 entrées avec TTL de 6 h.
 - Un bouton **« Lyrics »** apparaît dans les contrôles du player quand des paroles
   existent : panneau latéral (`PlayerPanel.lyrics`, `LyricsPanelView`) avec la
   **ligne courante surlignée** et **défilement automatique** suivant la position
@@ -129,8 +130,12 @@ dans l’environnement de développement.**
   écran « En lecture » réutilise le même composant et affiche un état vide localisé
   si aucune parole n’existe.
 - Les paroles non synchronisées (texte simple LrcLib) s'affichent sans surlignage.
-- La feuille de paroles de la page Music (menu « … » d'un titre) reste disponible
-  pour consulter les paroles hors lecture.
+  Now Playing et la feuille proposent un offset local borné à ±120 s, recalculé depuis
+  les paroles originales.
+- La feuille de paroles de la page Music (menu « … » d'un titre) permet une recherche
+  manuelle titre/artiste et le choix parmi les candidats LrcLib. Le mapping audio↔clip,
+  les providers supplémentaires et la recette device sont détaillés dans
+  [`youtube-lot6-lyrics.md`](youtube-lot6-lyrics.md) ; aucun mapping n’est activé sans spike.
 
 ## Données locales et file persistée
 
@@ -166,8 +171,9 @@ sur deux pages. Leur provenance est documentée dans `Packages/YouTubeMusicKit/T
 - Téléchargements exclus par décision produit ; pas de WebDAV / Navidrome, Party mode ou Last.fm.
   Le sleep timer local est disponible dans Now Playing ; égaliseur, normalisation et
   skip-silence restent subordonnés à leur validation moteur.
-- Paroles : une seule langue à la fois (celle retournée par LrcLib) ; pas de
-  traduction ni de recherche manuelle de paroles.
+- Paroles : une seule langue à la fois (celle retournée par LrcLib) et pas de
+  traduction automatique. La recherche manuelle et l’offset sont locaux ; les providers
+  supplémentaires et le mapping audio↔clip restent hors périmètre validé.
 - Lecture audio-only, y compris au premier plan : les clips vidéo ne sont pas affichés.
 - API InnerTube non officielle : profils client et réponses à revalider sur device.
 - Ordre des recommandations : l'extraction suit des chemins JSON explicites (les

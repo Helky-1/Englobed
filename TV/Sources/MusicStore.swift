@@ -58,6 +58,9 @@ final class MusicStore {
     private(set) var lyrics: MusicLyrics?
     private(set) var lyricsPhase: Phase = .idle
     private(set) var lyricsSongTitle: String?
+    private(set) var lyricsCandidates: [LrcLibSearchResult] = []
+    private(set) var lyricsOffset: TimeInterval = 0
+    private var unadjustedLyrics: MusicLyrics?
     private var lyricsGeneration = 0
 
     let client: YouTubeMusicClient
@@ -68,7 +71,7 @@ final class MusicStore {
             localeProvider: appYouTubeInnerTubeLocaleProvider,
             configurationStore: YouTubeMusicConfigurationStore()
         ),
-        lyricsClient: LrcLibClient = LrcLibClient()
+        lyricsClient: LrcLibClient = LrcLibClient(cache: .shared)
     ) {
         self.client = client
         self.lyricsClient = lyricsClient
@@ -247,6 +250,10 @@ final class MusicStore {
     func loadLyrics(for song: MusicSong, isEnabled: Bool) async {
         lyricsGeneration += 1
         let generation = lyricsGeneration
+        lyrics = nil
+        unadjustedLyrics = nil
+        lyricsCandidates = []
+        lyricsOffset = 0
         guard YouTubeMusicPlaybackPolicy.shouldFetchLyrics(
             isMusicPlayback: true,
             isEnabled: isEnabled
@@ -267,7 +274,8 @@ final class MusicStore {
                 durationSeconds: song.durationSeconds
             )
             guard generation == lyricsGeneration, !Task.isCancelled else { return }
-            lyrics = found
+            unadjustedLyrics = found
+            lyrics = found?.adjusted(offset: lyricsOffset)
             lyricsPhase = found == nil ? .failed(L("No lyrics found for this track.")) : .loaded
         } catch is CancellationError {
             guard generation == lyricsGeneration else { return }
@@ -278,9 +286,57 @@ final class MusicStore {
         }
     }
 
+    func searchLyrics(track: String, artist: String) async {
+        lyricsGeneration += 1
+        let generation = lyricsGeneration
+        let track = track.trimmingCharacters(in: .whitespacesAndNewlines)
+        let artist = artist.trimmingCharacters(in: .whitespacesAndNewlines)
+        lyrics = nil
+        unadjustedLyrics = nil
+        lyricsCandidates = []
+        lyricsOffset = 0
+        lyricsSongTitle = track
+        guard !track.isEmpty else {
+            lyricsPhase = .failed(L("No lyrics found for this search."))
+            return
+        }
+        lyricsPhase = .loading
+        do {
+            let results = try await lyricsClient.search(track: track, artist: artist)
+            guard generation == lyricsGeneration, !Task.isCancelled else { return }
+            lyricsCandidates = results
+            lyricsPhase = results.isEmpty
+                ? .failed(L("No lyrics found for this search."))
+                : .loaded
+        } catch is CancellationError {
+            guard generation == lyricsGeneration else { return }
+            lyricsPhase = .idle
+        } catch {
+            guard generation == lyricsGeneration, !Task.isCancelled else { return }
+            lyricsPhase = .failed(MusicErrorMessage.text(for: error))
+        }
+    }
+
+    func selectLyrics(_ candidate: LrcLibSearchResult) {
+        lyricsGeneration += 1
+        unadjustedLyrics = candidate.lyrics
+        lyrics = candidate.lyrics.adjusted(offset: lyricsOffset)
+        lyricsSongTitle = candidate.trackName
+        lyricsCandidates = []
+        lyricsPhase = .loaded
+    }
+
+    func adjustLyricsOffset(by delta: TimeInterval) {
+        lyricsOffset = MusicLyricsOffsetPolicy.clamped(lyricsOffset + delta)
+        lyrics = unadjustedLyrics?.adjusted(offset: lyricsOffset)
+    }
+
     func clearLyrics() {
         lyricsGeneration += 1
         lyrics = nil
+        unadjustedLyrics = nil
+        lyricsCandidates = []
+        lyricsOffset = 0
         lyricsPhase = .idle
         lyricsSongTitle = nil
     }

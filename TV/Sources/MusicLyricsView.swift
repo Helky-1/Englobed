@@ -8,6 +8,8 @@ struct MusicLyricsView: View {
     let store: MusicStore
 
     @Environment(\.dismiss) private var dismiss
+    @State private var track = ""
+    @State private var artist = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(16)) {
@@ -27,6 +29,44 @@ struct MusicLyricsView: View {
                     .buttonStyle(SoftPillStyle())
             }
 
+            VStack(spacing: Theme.px(8)) {
+                TextField(L("Track"), text: $track)
+                    .padding(.horizontal, Theme.px(12))
+                    .frame(height: Theme.px(44))
+                    .background(Theme.gray800, in: .rect(cornerRadius: Theme.px(8)))
+                TextField(L("Artist"), text: $artist)
+                    .padding(.horizontal, Theme.px(12))
+                    .frame(height: Theme.px(44))
+                    .background(Theme.gray800, in: .rect(cornerRadius: Theme.px(8)))
+                Button(L("Search")) {
+                    Task { await store.searchLyrics(track: track, artist: artist) }
+                }
+                .buttonStyle(SoftPillStyle())
+                .disabled(track.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+
+            if store.lyrics != nil {
+                HStack(spacing: Theme.px(12)) {
+                    Button {
+                        store.adjustLyricsOffset(by: -1)
+                    } label: {
+                        Image(systemName: "minus")
+                    }
+                    .buttonStyle(SoftPillStyle())
+                    .accessibilityLabel(Text(L("Previous")))
+                    Text(L("Offset: %@", String(format: "%+.0f s", store.lyricsOffset)))
+                        .font(Theme.font(Theme.sm))
+                        .monospacedDigit()
+                    Button {
+                        store.adjustLyricsOffset(by: 1)
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .buttonStyle(SoftPillStyle())
+                    .accessibilityLabel(Text(L("Next")))
+                }
+            }
+
             ScrollView {
                 switch store.lyricsPhase {
                 case .idle, .loading:
@@ -38,7 +78,25 @@ struct MusicLyricsView: View {
                         .font(Theme.font(Theme.base))
                         .foregroundStyle(Theme.gray400)
                 case .loaded:
-                    if let lyrics = store.lyrics {
+                    if !store.lyricsCandidates.isEmpty {
+                        LazyVStack(alignment: .leading, spacing: Theme.px(8)) {
+                            ForEach(store.lyricsCandidates) { candidate in
+                                Button {
+                                    store.selectLyrics(candidate)
+                                } label: {
+                                    VStack(alignment: .leading, spacing: Theme.px(4)) {
+                                        Text(candidate.trackName)
+                                            .font(Theme.font(Theme.base, .medium))
+                                        Text(candidate.artistName)
+                                            .font(Theme.font(Theme.sm))
+                                            .foregroundStyle(Theme.gray400)
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                                .buttonStyle(RowStyle())
+                            }
+                        }
+                    } else if let lyrics = store.lyrics {
                         LazyVStack(alignment: .leading, spacing: Theme.px(10)) {
                             ForEach(lyrics.lines) { line in
                                 HStack(alignment: .top, spacing: Theme.px(12)) {

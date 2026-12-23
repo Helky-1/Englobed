@@ -72,6 +72,7 @@
 "Approved. The other device is signing in." = "Aprobado. El otro dispositivo está iniciando sesión.";
 "Approving…" = "Aprobando…";
 "Are you still watching?" = "¿Todavía estás viendo?";
+"Artist" = "Artista";
 "Artists" = "Artistas";
 "Ask if you are still watching" = "Preguntar si todavía estás mirando";
 "Ask when the app opens" = "Preguntar al abrir la aplicación";
@@ -314,6 +315,7 @@
 "No guide for this channel" = "No hay guía para este canal";
 "No history yet" = "Aún no hay historial";
 "No lyrics available." = "No hay letras disponibles.";
+"No lyrics found for this search." = "No se encontraron letras para esta búsqueda.";
 "No lyrics found for this track." = "No se encontró la letra de esta canción.";
 "No messages yet." = "Aún no hay mensajes.";
 "No new videos from your channels yet." = "Aún no hay vídeos nuevos de tus canales.";
@@ -347,6 +349,7 @@
 "Off, the TV keeps the mode it's in when a channel starts, so channels start sooner, without the blank of a mode change." = "Desactivado, el televisor mantiene su modo al empezar un canal, así los canales empiezan antes, sin el negro de un cambio de modo.";
 "Off: play the 7.1 channels" = "Desactivado: reproducir los canales 7.1";
 "Offer the next episode" = "Ofrecer el siguiente episodio";
+"Offset: %@" = "Desfase: %@";
 "On" = "Activado";
 "One" = "Una";
 "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Solo afecta a los directos de YouTube. La ventana de búsqueda puede ser más corta si el almacenamiento del dispositivo es limitado; «Desactivado» mantiene el comportamiento anterior de solo directo.";
@@ -617,6 +620,7 @@
 "Too many requests. Try again shortly." = "Demasiadas solicitudes. Inténtalo de nuevo en un momento.";
 "Too many tries. Wait a moment and try again." = "Demasiados intentos. Espera un momento y vuelve a intentarlo.";
 "Top bar" = "Barra superior";
+"Track" = "Pista";
 "Track %@" = "Pista %@";
 "Trailer" = "Traíler";
 "Trailer sound" = "Sonido del tráiler";

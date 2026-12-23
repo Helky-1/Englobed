@@ -72,6 +72,7 @@
 "Approved. The other device is signing in." = "Εγκρίθηκε. Η άλλη συσκευή συνδέεται.";
 "Approving…" = "Έγκριση…";
 "Are you still watching?" = "Συνεχίζεις να παρακολουθείς;";
+"Artist" = "Καλλιτέχνης";
 "Artists" = "Καλλιτέχνες";
 "Ask if you are still watching" = "Ερώτηση αν συνεχίζεις να παρακολουθείς";
 "Ask when the app opens" = "Ερώτηση κατά το άνοιγμα της εφαρμογής";
@@ -314,6 +315,7 @@
 "No guide for this channel" = "Δεν υπάρχει πρόγραμμα για αυτό το κανάλι";
 "No history yet" = "Δεν υπάρχει ακόμη ιστορικό";
 "No lyrics available." = "Δεν υπάρχουν διαθέσιμοι στίχοι.";
+"No lyrics found for this search." = "Δεν βρέθηκαν στίχοι για αυτήν την αναζήτηση.";
 "No lyrics found for this track." = "Δεν βρέθηκαν στίχοι για αυτό το κομμάτι.";
 "No messages yet." = "Δεν υπάρχουν μηνύματα ακόμα.";
 "No new videos from your channels yet." = "Δεν υπάρχουν ακόμη νέα βίντεο από τα κανάλια σας.";
@@ -347,6 +349,7 @@
 "Off, the TV keeps the mode it's in when a channel starts, so channels start sooner, without the blank of a mode change." = "Όταν είναι απενεργοποιημένο, η τηλεόραση κρατά τη λειτουργία της όταν ξεκινά ένα κανάλι, ώστε τα κανάλια να ξεκινούν πιο γρήγορα, χωρίς το μαύρο κενό μιας αλλαγής λειτουργίας.";
 "Off: play the 7.1 channels" = "Ανενεργό: αναπαραγωγή των καναλιών 7.1";
 "Offer the next episode" = "Πρόταση επόμενου επεισοδίου";
+"Offset: %@" = "Μετατόπιση: %@";
 "On" = "Ενεργό";
 "One" = "Ένα";
 "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Επηρεάζει μόνο τις ζωντανές μεταδόσεις YouTube. Το διαθέσιμο παράθυρο αναζήτησης μπορεί να είναι μικρότερο όταν ο αποθηκευτικός χώρος της συσκευής είναι περιορισμένος· η απενεργοποίηση διατηρεί την προηγούμενη συμπεριφορά μόνο ζωντανής μετάδοσης.";
@@ -617,6 +620,7 @@
 "Too many requests. Try again shortly." = "Πάρα πολλά αιτήματα. Δοκίμασε ξανά σε λίγο.";
 "Too many tries. Wait a moment and try again." = "Πάρα πολλές προσπάθειες. Περίμενε λίγο και δοκίμασε ξανά.";
 "Top bar" = "Επάνω γραμμή";
+"Track" = "Κομμάτι";
 "Track %@" = "Κομμάτι %@";
 "Trailer" = "Τρέιλερ";
 "Trailer sound" = "Ήχος τρέιλερ";

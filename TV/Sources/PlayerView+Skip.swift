@@ -72,6 +72,9 @@ extension PlayerModel {
     /// Paroles du titre musical via LrcLib (métadonnées de l'item : titre,
     /// artistes, album, durée). Sans paroles, le bouton du chrome reste masqué.
     func loadLyrics() async {
+        lyrics = []
+        unadjustedLyrics = nil
+        lyricsOffset = 0
         guard YouTubeMusicPlaybackPolicy.shouldFetchLyrics(
             isMusicPlayback: request.isMusicPlayback,
             isEnabled: musicLyricsEnabled
@@ -93,12 +96,18 @@ extension PlayerModel {
                 durationSeconds: duration
             )
             guard !Task.isCancelled else { return }
-            lyrics = found?.lines ?? []
+            unadjustedLyrics = found
+            lyrics = found?.adjusted(offset: lyricsOffset).lines ?? []
         } catch is CancellationError {
             return
         } catch {
             AppLog.warn("music", "lyrics failed: \(error.localizedDescription)")
         }
+    }
+
+    func adjustLyricsOffset(by delta: TimeInterval) {
+        lyricsOffset = MusicLyricsOffsetPolicy.clamped(lyricsOffset + delta)
+        lyrics = unadjustedLyrics?.adjusted(offset: lyricsOffset).lines ?? []
     }
 
     /// Prefetch IntroDB de l’épisode suivant une fois la lecture au-delà de 70 %.

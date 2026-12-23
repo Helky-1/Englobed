@@ -72,6 +72,7 @@
 "Approved. The other device is signing in." = "Approvato. L'altro dispositivo sta accedendo.";
 "Approving…" = "Approvazione…";
 "Are you still watching?" = "Stai ancora guardando?";
+"Artist" = "Artista";
 "Artists" = "Artisti";
 "Ask if you are still watching" = "Chiedi se stai ancora guardando";
 "Ask when the app opens" = "Chiedi quando si apre l'app";
@@ -314,6 +315,7 @@
 "No guide for this channel" = "Nessuna guida per questo canale";
 "No history yet" = "Nessuna cronologia";
 "No lyrics available." = "Testo non disponibile.";
+"No lyrics found for this search." = "Nessun testo trovato per questa ricerca.";
 "No lyrics found for this track." = "Testo non trovato per questo brano.";
 "No messages yet." = "Ancora nessun messaggio.";
 "No new videos from your channels yet." = "Nessun nuovo video dai tuoi canali.";
@@ -347,6 +349,7 @@
 "Off, the TV keeps the mode it's in when a channel starts, so channels start sooner, without the blank of a mode change." = "Disattivata, la TV mantiene la modalità attuale all’avvio di un canale, così i canali partono prima, senza lo schermo nero di un cambio di modalità.";
 "Off: play the 7.1 channels" = "Disattivato: riproduci i canali 7.1";
 "Offer the next episode" = "Proponi il prossimo episodio";
+"Offset: %@" = "Offset: %@";
 "On" = "Attivato";
 "One" = "Uno";
 "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Interessa solo le dirette YouTube. La finestra di ricerca può essere più breve quando lo spazio di archiviazione del dispositivo è limitato; «Disattivato» mantiene il comportamento precedente solo in diretta.";
@@ -617,6 +620,7 @@
 "Too many requests. Try again shortly." = "Troppe richieste. Riprova tra poco.";
 "Too many tries. Wait a moment and try again." = "Troppi tentativi. Attendi qualche istante e riprova.";
 "Top bar" = "Barra superiore";
+"Track" = "Brano";
 "Track %@" = "Traccia %@";
 "Trailer" = "Trailer";
 "Trailer sound" = "Audio dei trailer";

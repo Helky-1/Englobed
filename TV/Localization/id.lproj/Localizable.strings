@@ -72,6 +72,7 @@
 "Approved. The other device is signing in." = "Disetujui. Perangkat lain sedang masuk.";
 "Approving…" = "Menyetujui…";
 "Are you still watching?" = "Apakah Anda masih menonton?";
+"Artist" = "Artis";
 "Artists" = "Artis";
 "Ask if you are still watching" = "Tanyakan apakah Anda masih menonton";
 "Ask when the app opens" = "Tanyakan saat aplikasi dibuka";
@@ -314,6 +315,7 @@
 "No guide for this channel" = "Tidak ada panduan untuk saluran ini";
 "No history yet" = "Belum ada riwayat";
 "No lyrics available." = "Lirik tidak tersedia.";
+"No lyrics found for this search." = "Tidak ada lirik yang ditemukan untuk pencarian ini.";
 "No lyrics found for this track." = "Lirik untuk lagu ini tidak ditemukan.";
 "No messages yet." = "Belum ada pesan.";
 "No new videos from your channels yet." = "Belum ada video baru dari channel Anda.";
@@ -347,6 +349,7 @@
 "Off, the TV keeps the mode it's in when a channel starts, so channels start sooner, without the blank of a mode change." = "Jika mati, TV mempertahankan modenya saat saluran dimulai, sehingga saluran mulai lebih cepat, tanpa layar hitam akibat pergantian mode.";
 "Off: play the 7.1 channels" = "Nonaktif: putar kanal 7.1";
 "Offer the next episode" = "Tawarkan episode berikutnya";
+"Offset: %@" = "Offset: %@";
 "On" = "Aktif";
 "One" = "Satu";
 "Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Hanya memengaruhi siaran langsung YouTube. Jendela pencarian dapat lebih pendek jika penyimpanan perangkat terbatas; nonaktif menjaga perilaku khusus siaran langsung sebelumnya.";
@@ -617,6 +620,7 @@
 "Too many requests. Try again shortly." = "Terlalu banyak permintaan. Coba lagi sebentar lagi.";
 "Too many tries. Wait a moment and try again." = "Terlalu banyak percobaan. Tunggu sebentar dan coba lagi.";
 "Top bar" = "Bilah atas";
+"Track" = "Trek";
 "Track %@" = "Trek %@";
 "Trailer" = "Cuplikan";
 "Trailer sound" = "Suara trailer";
