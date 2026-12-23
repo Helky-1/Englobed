@@ -59,5 +59,5 @@ private let recentTestIDs = [
     )
     #expect(remembered.count == 9)
     #expect(remembered.first == recentTestIDs[8])
-    #expect(remembered.dropFirst() == Array(recentTestIDs.prefix(8)))
+    #expect(Array(remembered.dropFirst()) == Array(recentTestIDs.prefix(8)))
 }
