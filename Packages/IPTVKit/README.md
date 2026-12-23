@@ -12,7 +12,7 @@ Couche **IPTV** (Xtream + M3U + XMLTV) pour EnglobeD — catalogues volumineux s
   (`channelsById`, `channelsByCategoryId`, `orderedIds`, `orderedIndexById`, `IPTVCatalogContentFingerprint`)
 - Catalogue **SWR** (`IPTVCatalog`) : disque frais (TTL **6 h**) sans réseau ; périmé → sert le disque + revalidation fond ;  
   codec disque préféré **propertyListBinary** (`IPTVCatalogDiskCache`)
-- Catalogue **indexé** : `IPTVIndexedCatalogStore` (SQLite) — pages `channelIds` / `channelCount` / `absoluteIndex` pour l’UI TV (fenêtre Live)
+- Catalogue **indexé** : `IPTVIndexedCatalogStore` (SQLite) — pages `channelIds` / `channelCount` / `absoluteIndex` pour l’UI TV, bornées à `maximumPageChannels` (**200**), distinctes de la page de fenêtre `LiveTVChannelUIWindow` (**128**)
 - **Ids** : le service / SQLite garde les ids **locaux** ; l’app préfixe via `namespaced(forProvider:)` → `providerId:local`. Pont UI : `IPTVNamespacedID` (`local` / `global` / `localCategory`)
 - **Multi-provider** : le paging SQLite ne s’applique que si **un seul** provider est enabled ; sinon `IPTVStore` reste sur la mémoire fusionnée namespacée (pas de merge SQL cross-providers)
 - EPG XMLTV à la demande, caches bornés (`maxCachedEPGChannels`, `maxProgrammesPerChannel`), backoff retry ; repli Xtream `get_short_epg` si index XMLTV pas prêt
@@ -38,3 +38,5 @@ swift test --package-path Packages/IPTVKit
 ```
 
 Couvre parsers (dont flux M3U), index / fingerprint / cache SWR, catalogue SQLite indexé, `IPTVNamespacedID`, `ImageFetchPolicy`, URLs Xtream/M3U et invariants anti-ban (`AntiBanTests`).
+
+Les résultats datés, les six suites requises et le gate Apple TV sont centralisés dans [docs/validation.md](../../docs/validation.md).

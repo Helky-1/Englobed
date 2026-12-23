@@ -4,19 +4,20 @@ Couche réseau / modèles **Stremio** pour EnglobeD (tvOS 18+).
 
 ## Rôle
 
-- Auth / session API Stremio, manifests d’addons, catalogues, meta, streams HTTP, sous-titres
-- Bibliothèque / sync (`libraryItem`, watched bitfield)
-- Client TMDB optionnel (métadonnées d’affichage ; ids Stremio restent la référence lecture)
+- Auth / session API Stremio, manifests d’addons, catalogues, meta, streams HTTP et sous-titres.
+- Bibliothèque / sync (`libraryItem`, watched bitfield).
+- Client TMDB optionnel pour les métadonnées d’affichage ; les ids Stremio restent la référence de lecture.
+- Classification des streams et liens YouTube (`ytId`, `externalUrl` et URL placée dans `url`) via la dépendance locale **YouTubeKit**, sans dupliquer la validation des hôtes.
 
 ## Ne fait pas
 
-- UI SwiftUI, lecteur, IPTV, Twitch
-- Torrents / magnet (les streams `infoHash` restent côté app, non lus)
-- Jellyfin, Trakt, scoring de streams (IntroDB : `EnglobeDCore` + pont player TV)
+- UI SwiftUI, lecteur ou logique réseau des autres sources (IPTV, Twitch, YouTube / Music).
+- Torrents / magnet : les streams `infoHash` restent côté app, non lus.
+- Jellyfin, Trakt ou scoring de streams. IntroDB reste dans `EnglobeDCore` avec son pont player dans `TV/Sources`.
 
 ## Dépendances
 
-Aucune dépendance SPM externe (Foundation / URLSession).
+Aucune dépendance SPM externe (Foundation / URLSession). Dépendance locale : `../YouTubeKit`.
 
 ## Tests
 
@@ -24,4 +25,4 @@ Aucune dépendance SPM externe (Foundation / URLSession).
 swift test --package-path Packages/StremioKit
 ```
 
-Fixtures JSON sous `Tests/StremioKitTests/Fixtures/`.
+Fixtures JSON sous `Tests/StremioKitTests/Fixtures/`. Les résultats datés, les six suites requises et le gate Apple TV sont centralisés dans [docs/validation.md](../../docs/validation.md).

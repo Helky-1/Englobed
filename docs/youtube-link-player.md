@@ -1,16 +1,14 @@
 # YouTube — navigateur invité et link player
 
-## Objectif et limites
+## Objectif et périmètre courant
 
 Ouvrir, découvrir et lire des vidéos YouTube dans EnglobeD **sans compte Google et sans compte Stremio**. SmartTube sert uniquement de référence architecturale : aucun code, credential OAuth ou player SmartTube n’est importé.
 
-Le navigateur invité comprend l’accueil avec reprise, les abonnements locaux et leurs nouveautés, « À regarder plus tard », l’historique YouTube / Music unifié, Explore, la recherche avec suggestions/filtres/historique local, les chaînes, les playlists et les continuations. Le lot 6 **partiel** ajoute le code de vitesse persistée, les préférences stables de pistes, un DVR YouTube optionnel basé sur la plage réelle du moteur et des améliorations de la fiche existante. Il ne comprend ni connexion Google, ni abonnements/historique synchronisés, ni likes, commentaires, intégration SponsorBlock/DeArrow, chapitres YouTube, player Shorts vertical, chat des directs, onglets chaîne complets ou 4K/HDR. Les tendances affichées sont des recherches **Popular / catégories**, pas l’ancien endpoint `FEtrending`, qui n’est plus valide.
+Le navigateur invité comprend l’accueil avec reprise, les abonnements locaux et leurs nouveautés, « À regarder plus tard », l’historique YouTube / Music unifié, Explore, la recherche avec suggestions/filtres/historique local, les chaînes, les playlists et les continuations. La lecture avancée comprend la vitesse persistée, les préférences stables de pistes, un DVR YouTube optionnel basé sur la plage réelle du moteur et une fiche enrichie.
 
-L’API InnerTube reste non officielle : les profils clients, renderers et URLs résolues peuvent changer sans préavis.
+Sont absents : connexion Google, abonnements/historique synchronisés, likes, commentaires, intégration SponsorBlock/DeArrow, chapitres YouTube, player Shorts vertical, chat des directs, onglets chaîne complets et 4K/HDR validée. Explore utilise des recherches **Popular / catégories**, pas l’ancien endpoint `FEtrending`.
 
-## Lot 10 partiel — optimisations SmartTubeIOS et réduction des publicités
-
-L’analyse de [milika/SmartTubeIOS](https://github.com/milika/SmartTubeIOS) a ajouté un lot séparé pour le filtrage des renderers publicitaires, SponsorBlock/DeArrow optionnels, les caches TTL/LRU bornés, le prefetch coalescé et la récupération qualité. **Seuls les points 1–2 du socle 10A sont présents** dans le commit `0fa7b6c` : une politique défensive de filtrage de renderers, une politique SponsorBlock pure et leurs fixtures. Ces politiques ne sont ni intégrées au parsing ou au player, ni compilées dans l’environnement Linux. Les caches/recovery, le prefetch coalescé, les réglages et les clients SponsorBlock/DeArrow restent non implémentés. Le lot ne garantit pas « zéro pub » et n’ajoute aucun VPN, proxy, contournement ou connecteur WebDAV/Navidrome/Last.fm. Le périmètre, les gates Apple TV et les critères d’acceptation sont dans [`youtube-smarttube-optimizations.md`](youtube-smarttube-optimizations.md) ; l’état global est dans [`youtube-roadmap-status.md`](youtube-roadmap-status.md).
+L’API InnerTube reste non officielle : profils clients, renderers et URLs résolues peuvent changer sans préavis. L’état par capacité est dans [la roadmap](youtube-roadmap-status.md) ; les preuves de validation sont dans [validation.md](validation.md).
 
 ## Architecture
 
@@ -37,14 +35,14 @@ URL / ID / deep link / stream Stremio / trailer
 ```
 
 - `Packages/YouTubeKit` ne contient ni SwiftUI, ni player, ni OAuth. Son HTTP est injectable et ses tests n’utilisent pas le réseau.
-- `YouTubeDiscoveryClient` relit la configuration InnerTube de la coquille YouTube, conserve `visitorData` et réessaie une fois après certain HTTP 400/403 avec une configuration rafraîchie.
-- `YouTubeInnerTubeAuthorizationProviding` permet d’injecter plus tard une autorisation TVHTML5 sans changer les feeds ou les vues. Aucun provider OAuth n’est fourni dans cette branche.
+- `YouTubeDiscoveryClient` relit la configuration InnerTube de la coquille YouTube, conserve `visitorData` et réessaie une fois après certains HTTP 400/403 avec une configuration rafraîchie.
+- `YouTubeInnerTubeAuthorizationProviding` permet d’injecter plus tard une autorisation sans changer les feeds ou les vues. **Aucun provider OAuth n’est livré.**
 - `StremioKit` partage le parseur YouTubeKit pour classifier `ytId`, `externalUrl` et les liens YouTube placés dans `url`.
-- `TV/Sources/Shared/YouTube.swift` reste le point d’accès commun au résolveur pour le plein écran, les bandes-annonces et les previews. Il applique la configuration statique versionnée, son cache local et le repli embarqué documentés dans [`youtube-playback-clients.md`](youtube-playback-clients.md).
-- La chaîne de lecture contient `VISIONOS`, `ANDROID` et `ANDROID_VR`. Les résultats réseau réellement observés, leurs limites et les preuves de PO token sont consignés dans ce document dédié.
-- La préférence de qualité est convertie en hauteur maximale. Le diagnostic distingue la hauteur demandée de celle réellement résolue ; le mode Auto HLS reste explicitement adaptatif.
+- `TV/Sources/Shared/YouTube.swift` est le point d’accès commun au résolveur pour le plein écran, les bandes-annonces et les previews. Il applique la configuration statique versionnée, son cache local et le repli embarqué documentés dans [youtube-playback-clients.md](youtube-playback-clients.md).
+- La chaîne de lecture courante contient **quatre profils** : `VISIONOS`, `ANDROID`, `ANDROID_VR` et `IOS`. Les résultats des sondes historiques et leurs limites sont consignés dans le document dédié ; ils ne couvrent pas uniformément ces quatre profils.
+- La préférence de qualité est convertie en hauteur maximale. Le diagnostic distingue la hauteur demandée de celle réellement résolue ; le mode Auto HLS reste adaptatif.
 - Le plein écran utilise AetherEngine. **Exception explicite** : `CardPreview` conserve son `AVPlayer` inline pour la preview de bande-annonce.
-- Les préférences avancées de vitesse/pistes/DVR sont limitées à YouTube hors Music et hors bande-annonce. Leur persistance et leur isolation sont locales ; leur fonctionnement réel reste à valider sur Apple TV.
+- Les préférences YouTube de vitesse/pistes/DVR sont distinctes de celles de Music et hors bande-annonce. Music possède ses propres réglages de vitesse et de qualité, sans reprendre les préférences de pistes/DVR YouTube. Leur persistance et leur isolation sont locales ; leur fonctionnement réel reste à valider sur Apple TV.
 
 ## Points d’entrée
 
@@ -76,6 +74,7 @@ englobed://youtube?url=https%3A%2F%2Fyoutu.be%2FdQw4w9WgXcQ
 - `YouTubeDiscoveryPageParser` extrait les rayons `richShelfRenderer` / `reelShelfRenderer`, les tokens de continuation et les états de personnalisation limitée.
 - Les parcours sont limités en profondeur, les identifiants sont dédoublonnés sans réordonner les éléments et les pages suivantes sont ajoutées sans faire sauter le focus.
 - Les vignettes sont dimensionnées pour tvOS. La grille utilise des `LazyVStack` de quatre cartes plutôt qu’une grande `LazyVGrid`, pour conserver une navigation Siri Remote prévisible.
+- `YouTubeRendererFilterPolicy` sait filtrer défensivement certains renderers publicitaires, mais **cette politique pure n’est pas intégrée aux parseurs**. Elle ne doit pas être présentée comme un blocage de publicités livré.
 
 ## Invariants player
 
@@ -90,36 +89,35 @@ englobed://youtube?url=https%3A%2F%2Fyoutu.be%2FdQw4w9WgXcQ
 - La vitesse est restaurée après le chargement validé de la génération courante. Les pistes sont retrouvées par des préférences stables, avec repli localisé si elles ont disparu ; les index AetherEngine ne sont jamais persistés.
 - Le DVR est désactivé par défaut. Une timeline n’est montrée que pour une `seekableLiveRange` finie et non vide publiée pour la génération courante ; les seeks sont bornés et le retour au direct utilise l’API du moteur.
 - Les publishers live antérieurs à la génération validée ne peuvent pas alimenter la nouvelle timeline. Cette protection statique ne remplace pas les tests de concurrence sur device.
+- `SponsorBlockPolicy` est une politique de décision pure, sans client réseau ni adaptateur player. Aucun skip SponsorBlock n’est intégré.
 
 ## Données locales
 
-Le schéma 7 unifie les réglages allowlistés, récents, 50 positions de reprise, favoris, playlists Music locales, file Music, 500 abonnements, 500 entrées d’historique YouTube / Music, 500 titres « À regarder plus tard », 50 recherches et les préférences de lecture YouTube. La migration conserve les snapshots v1 à v6, écrit et relit `snapshot-v7.json` avant de poser son marqueur. Les schémas antérieurs ignorent les clés des versions futures et reçoivent les nouvelles sections avec leurs valeurs par défaut. L’inventaire, les conflits, les limites et l’atomicité sont documentés dans [`youtube-local-data.md`](youtube-local-data.md). **L’import téléphone/QR est reporté** : aucun serveur, tunnel ou QR de transfert n’est ajouté. La dictée reste celle du `TextField` système tvOS.
+Le **schéma 7** unifie 13 réglages allowlistés, récents, 50 positions de reprise, favoris, playlists Music locales, file Music, 500 abonnements, 500 entrées d’historique YouTube / Music, 500 titres « À regarder plus tard », 50 recherches et les préférences de lecture YouTube. La migration conserve les snapshots v1 à v6, écrit et relit `snapshot-v7.json` avant de poser son marqueur.
 
-## Validation
+L’inventaire, les conflits, les limites et l’atomicité sont documentés dans [youtube-local-data.md](youtube-local-data.md). **L’import téléphone/QR est reporté** : aucun serveur, tunnel ou QR de transfert n’est ajouté. La dictée reste celle du `TextField` système tvOS.
 
-Les tests YouTubeKit ajoutés couvrent les anciens et nouveaux renderers, les rayons, Shorts, les continuations, le fallback Popular, la configuration dynamique, l’autorisation TVHTML5 injectée, la sélection stable des pistes, les bornes DVR et les politiques pures 10A avec des doubles HTTP et fixtures sans réseau. YouTubeMusicKit ajoute les tests des préférences, playlists, radios bornées et migrations jusqu’à v7. **Aucun de ces tests n’a pu être exécuté dans l’environnement Linux : `swift`, `xcodebuild` et `xcodegen` sont absents.** Le périmètre exact, les commandes et leurs résultats, les fonctionnalités reportées et la checklist Apple TV sont consignés dans [`youtube-lot6.md`](youtube-lot6.md) et [`youtube-roadmap-status.md`](youtube-roadmap-status.md).
-
-Commandes à exécuter sur un poste Swift / macOS :
-
-```bash
-swift test --package-path Packages/YouTubeKit
-swift test --package-path Packages/YouTubeMusicKit
-xcodegen generate
-scripts/make-ipa.sh
-```
-
-Restent à valider sur Apple TV : configuration InnerTube réelle et refresh GitHub Raw, focus des carrousels et de la grille, pagination, ouverture des chaînes/playlists, bascule entre les trois clients, master HLS local filtré et fallback progressif, son des groupes audio, qualité effective, en-têtes HTTP, deep links, expiration des URLs, diagnostic et QR code. Les tests mockés ne prouvent ni la compatibilité du réseau ni celle d’AetherEngine. Les mesures et limites des sondes réelles sont dans [`youtube-playback-clients.md`](youtube-playback-clients.md).
-
-## Langue et région InnerTube
+## Langue, région et localisation
 
 `YouTubeInnerTubeLocalePolicy` produit `hl` et `gl` dans YouTubeKit. Le provider injecté depuis `TV/Sources` est relu à chaque requête player, browse, search, collection, up next et YouTube Music : il utilise la langue de l’app, `Locale.autoupdatingCurrent` pour la région et les langues système en repli. `hl` conserve le script BCP 47 éventuel (`zh-Hans`, par exemple) ; `gl` prend la région ISO de l’appareil, puis celle de la langue de l’app, puis celle du système. Une valeur absente, indéterminée ou invalide est ignorée. `en` / `US` n’est utilisé que si aucune langue ou région exploitable ne subsiste.
 
 Un changement de langue ou de région s’applique aux prochaines requêtes sans nouvelle IPA. Il ne modifie pas le flux déjà en cours. La pertinence réelle des charts et recommandations reste à valider sur Apple TV.
 
-## Localisation
+Tous les libellés du périmètre YouTube / YouTube Music passent par `L()` et sont présents dans les 15 catalogues supportés :
 
-Tous les libellés du périmètre YouTube / YouTube Music passent par `L()` et sont présents dans les 15 catalogues supportés. `python3 scripts/localization/build.py --sync-youtube` fusionne les traductions de `tv-strings.json` sans réordonner les entrées hors périmètre. `python3 scripts/localization/build.py --check-youtube` vérifie les clés, les placeholders et les pluriels de ce périmètre dans tous les catalogues.
+```bash
+python3 scripts/localization/build.py --sync-youtube
+python3 scripts/localization/build.py --check-youtube
+```
 
-## Migration tvOS 26.6 — chantier séparé
+La première commande modifie les catalogues ; la seconde est le contrôle à utiliser en vérification. Ne pas lancer la synchronisation pour un simple contrôle en lecture seule.
 
-La cible souhaitée à terme est tvOS 26.6+, mais elle n’est **pas appliquée par ce navigateur**. L’état statique reste `project.yml` en tvOS 18.0 et tous les packages locaux en tvOS 18. La migration transverse devra aligner l’app, le Top Shelf, tous les packages, le SDK Xcode de la CI et les devices de test, puis rejouer les tests de non-régression.
+## Validation
+
+Les tests YouTubeKit et YouTubeMusicKit utilisent des fixtures et doubles HTTP sans réseau. Ils couvrent notamment les renderers, rayons, Shorts, continuations, fallback Popular, configuration dynamique, autorisation injectée, pistes, DVR, migrations jusqu’à v7 et politiques pures 10A. **Leur présence ne prouve ni leur exécution sur la révision courante, ni la compatibilité du réseau réel ou d’AetherEngine.**
+
+Commandes et état daté : [validation.md](validation.md). La recette Apple TV doit notamment couvrir la configuration InnerTube réelle et son refresh GitHub Raw, le focus, la pagination, les chaînes/playlists, les quatre clients, le master HLS local et le fallback progressif, les groupes audio, la qualité effective, les en-têtes HTTP, les deep links, l’expiration des URLs, le diagnostic et le QR code.
+
+## Migration tvOS — chantier séparé
+
+La cible souhaitée à terme est tvOS 26.6+, mais elle n’est **pas appliquée** par ce navigateur. L’état inspecté reste `project.yml` en tvOS 18.0 et les packages locaux en tvOS 18. Une migration transverse devra aligner l’app, le Top Shelf, tous les packages, le SDK Xcode de la CI et les devices de test, puis rejouer les non-régressions.

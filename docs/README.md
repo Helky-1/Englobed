@@ -1,11 +1,66 @@
-# docs/
+# Documentation EnglobeD
 
-Captures d’écran Apple TV sous [`screenshots/`](screenshots/) — aperçu UI (connexion Stremio, rail, accueil, fiche, versions, lecteur, réglages).
+EnglobeD est une application **Apple TV native SwiftUI, tvOS 18+**, dont le périmètre courant est **Stremio + IPTV + Twitch + YouTube + YouTube Music**, avec lecture AetherEngine et skip IntroDB optionnel. Jellyfin, Party, MultiView, VOD Xtream, catch-up, favoris IPTV et Trakt restent hors scope.
 
-**Périmètre produit documenté :** Stremio + IPTV + Twitch uniquement (lecteur AetherEngine, skip IntroDB via `api.introdb.app`). Pas de Jellyfin, Party, MultiView, VOD Xtream, catch-up, favoris IPTV, Trakt, etc.
+## Sources de vérité
 
-La doc contributeur / architecture / build / anti-ban IPTV / perf (SWR + SQLite indexé, fenêtre UI, ids namespacés, M3U stream, Mode Allégé, reconnexion live, guide UIKit) est dans le [README racine](../README.md). Contraintes agents : [`CLAUDE.md`](../CLAUDE.md) et [`.cursor/rules/`](../.cursor/rules/) (dont `englobed-iptv-perf.mdc`). Packages : [`StremioKit`](../Packages/StremioKit/), [`IPTVKit`](../Packages/IPTVKit/), [`TwitchKit`](../Packages/TwitchKit/), [`EnglobeDCore`](../Packages/EnglobeDCore/).
+| Besoin | Document |
+| --- | --- |
+| Vision produit, périmètre, architecture, build et limites | [README racine](../README.md) |
+| Index et règles de maintenance documentaires | Présent fichier |
+| Preuves CI, commandes et critères de recette Apple TV | [Validation et critères de livraison](validation.md) |
+| État par capacité et priorités YouTube / YouTube Music | [Roadmap YouTube](youtube-roadmap-status.md) |
+| Contraintes des agents | [Guide agent](../CLAUDE.md) et [règles Cursor](../.cursor/rules/) |
 
-## Scripts dev
+**Règle de lecture :** « mergé » décrit la présence du code dans `main`, pas sa validation. Les mesures réseau sont datées et les fiches de lots sont des archives. Pour savoir si une révision est compilée, testée ou recettée, consulter [validation.md](validation.md).
 
-- [`scripts/dev/diagnose-stremio-watched.ps1`](../scripts/dev/diagnose-stremio-watched.ps1) — diagnostique local bitfield `state.watched` Stremio vs épisodes Cinemeta (même logique qu’EnglobeD) ; n’envoie les identifiants qu’à api.strem.io / Cinemeta.
+## Guides fonctionnels courants
+
+| Domaine | Document |
+| --- | --- |
+| Navigateur YouTube invité, deep links, parsing et lecture | [YouTube — navigateur et link player](youtube-link-player.md) |
+| YouTube Music, file, playlists, mini-lecteur, arrière-plan et paroles | [YouTube Music — mode invité](youtube-music.md) |
+| Snapshot local **schéma 7**, migrations, limites et confidentialité | [Données locales YouTube / YouTube Music](youtube-local-data.md) |
+| Clients de lecture, secours, qualité et diagnostic | [Lecture YouTube — clients et qualité](youtube-playback-clients.md) |
+| État livré, partiel, bloqué et priorités produit | [Roadmap YouTube / YouTube Music](youtube-roadmap-status.md) |
+| Proposition d’optimisations SmartTubeIOS et socle 10A | [Optimisations et réduction des publicités](youtube-smarttube-optimizations.md) |
+
+Les sondes et chiffres de `youtube-playback-clients.md` décrivent leurs dates et vidéos de test ; ils ne constituent ni une mesure de couverture générale ni une validation AetherEngine sur Apple TV.
+
+## Packages
+
+- [AetherEngineFeatures](../Packages/AetherEngineFeatures/README.md) et [AetherEngineHeights](../Packages/AetherEngineHeights/README.md) — wrappers du lecteur et traits de build.
+- [EnglobeDCore](../Packages/EnglobeDCore/README.md) — logique pure partagée, pairing, IntroDB, live et performance.
+- [StremioKit](../Packages/StremioKit/README.md) — API Stremio, bibliothèque et classification des liens YouTube.
+- [IPTVKit](../Packages/IPTVKit/README.md) — Xtream, M3U, XMLTV, catalogues indexés et anti-ban.
+- [TwitchKit](../Packages/TwitchKit/README.md) — Helix, Device Flow, HLS et chat IRC.
+- [YouTubeKit](../Packages/YouTubeKit/README.md) — discovery InnerTube, résolution de flux et politiques pures.
+- [YouTubeMusicKit](../Packages/YouTubeMusicKit/README.md) — navigation Music, file, playlists, données locales et LrcLib.
+- [Fixtures YouTubeMusicKit](../Packages/YouTubeMusicKit/Tests/YouTubeMusicKitTests/Fixtures/README.md) — provenance et assainissement des réponses de test.
+
+## Archives historiques
+
+Ces documents conservent le contexte de passes déjà mergées. Leurs numéros de schéma, périmètres et statuts décrivent **leur moment de rédaction**, pas la révision courante.
+
+| Archive | Passe concernée |
+| --- | --- |
+| [Lot 6 — lecture YouTube avancée](youtube-lot6.md) | PR #40, préférences de lecture et schéma 3 de l’époque |
+| [Lot 7 — gestionnaire de file Music](youtube-lot7.md) | PR #41, première passe du gestionnaire de file |
+| [Lot 7 — mini-lecteur et « En lecture »](youtube-lot7-now-playing.md) | PR #42, première passe du mini-lecteur |
+| [Lot 6 — paroles avancées](youtube-lot6-lyrics.md) | Passe LrcLib distincte, dont la numérotation réutilise « lot 6 » |
+
+La [roadmap](youtube-roadmap-status.md) lève l’ambiguïté de numérotation et donne l’état actuel par capacité.
+
+## Autres ressources
+
+- Captures d’écran Apple TV : [`screenshots/`](screenshots/).
+- [Diagnostic Stremio watched](../scripts/dev/diagnose-stremio-watched.ps1) — compare le bitfield local `state.watched` aux épisodes Cinemeta ; les identifiants ne sont envoyés qu’à api.strem.io / Cinemeta.
+- Performances IPTV : [règle dédiée](../.cursor/rules/englobed-iptv-perf.mdc).
+
+## Maintenance
+
+1. Décrire le comportement réel du code, sans transformer une intention ou une fixture en fonctionnalité livrée.
+2. Séparer **état courant**, **preuve datée**, **proposition** et **archive**.
+3. Mettre à jour le README racine, la validation, la roadmap et les guides concernés lors d’un changement produit.
+4. Vérifier les liens relatifs, les commandes et `git -c core.whitespace=cr-at-eol diff --check`.
+5. Ne jamais documenter ni committer de token, cookie, credential, URL signée ou donnée personnelle.

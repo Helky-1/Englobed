@@ -1,28 +1,20 @@
 # YouTubeMusicKit
 
-Navigateur **YouTube Music en mode invité** pour EnglobeD : accueil, explorer,
-recherche filtrée, pages de collection (album / playlist / artiste) et file
-d'attente « radio ».
+Navigateur **YouTube Music en mode invité** pour EnglobeD : accueil, Explorer, recherche filtrée, collections (album / playlist / artiste / mix), favoris, playlists locales, file d’attente, radio bornée et paroles LrcLib.
 
-- Client InnerTube `WEB_REMIX` contre `https://music.youtube.com/youtubei/v1`
-  (endpoints `browse`, `search`, `next`) — **sans compte Google, sans OAuth**.
-- La version client est relue sur la coquille HTML du site
-  (`fetchLiveClientVersion`) avec repli sur une version connue.
-- Le visitor data délivré par `responseContext` est memorisé et renvoyé en
-  en-tête `X-Goog-Visitor-Id`, comme `YouTubeResolver`.
-- **Paroles** via [LrcLib](https://lrclib.net) (`LrcLibClient`) : LRC synchronisé
-  ou texte simple ; 404 → `nil`.
-- **Lecture** : un `MusicSong` porte un video ID YouTube ; la résolution du flux
-  réutilise `YouTubeResolver` (YouTubeKit) côté app. Ce package ne fait ni player
-  ni SwiftUI.
+- Client InnerTube `WEB_REMIX` contre `https://music.youtube.com/youtubei/v1` (endpoints `browse`, `search`, `next`) — **sans compte Google, sans OAuth**.
+- La version client est relue sur la coquille HTML du site (`fetchLiveClientVersion`) avec repli sur une version connue.
+- Le `visitorData` délivré par `responseContext` est mémorisé et renvoyé dans l’en-tête `X-Goog-Visitor-Id`, comme `YouTubeResolver`.
+- **Paroles** via [LrcLib](https://lrclib.net) : `/api/get` pour le LRC synchronisé ou le texte simple, `/api/search` pour la recherche manuelle bornée à 20 candidats ; 404 → `nil` sur `/get`.
+- **Cache LrcLib** : acteur mémoire de 50 entrées, TTL 6 h par défaut et 24 h maximum, pour les recherches exactes `/get`. Offset de session borné à ±120 s via `MusicLyricsOffsetPolicy`.
+- **Lecture** : un `MusicSong` porte un video ID YouTube ; la résolution du flux réutilise `YouTubeResolver` (YouTubeKit) côté app. Ce package ne fait ni player ni SwiftUI.
 - HTTP injectable (`YouTubeHTTPPerforming`) ; tests hermétiques sans réseau.
 
-Référence architecturale : le module Music de NuvioPlusIPTV (BitChord / Nuvio One,
-GPL-3.0) — **aucun code importé**, implémentation Swiftclean-room comme YouTubeKit
-l'a fait pour SmartTube. API InnerTube non officielle : les réponses peuvent
-changer sans préavis ; le parseur est défensif (renderers inconnus ignorés).
+Référence architecturale : le module Music de NuvioPlusIPTV (BitChord / Nuvio One, GPL-3.0) — **aucun code importé**, implémentation Swift clean-room. API InnerTube non officielle : les réponses peuvent changer sans préavis ; le parseur est défensif et ignore les renderers inconnus.
 
-## API
+Guide fonctionnel : [docs/youtube-music.md](../../docs/youtube-music.md). État par capacité : [roadmap](../../docs/youtube-roadmap-status.md).
+
+## API principale
 
 | Méthode | Endpoint | Retour |
 | --- | --- | --- |
@@ -32,19 +24,42 @@ changer sans préavis ; le parseur est défensif (renderers inconnus ignorés).
 | `newReleases()` | `browse FEmusic_new_releases` | `[MusicShelf]` |
 | `charts()` | `browse FEmusic_charts` | `[MusicShelf]` |
 | `search(_:filter:)` | `search` (+ params de filtre) | `MusicSearchPage` |
-| `watchQueue(videoID:)` | `next` (`RDAMVM<id>`, audio only) | `[MusicSong]` |
-| `watchQueue(playlistID:params:)` | `next` (playlist / mix) | `[MusicSong]` |
+| `watchQueue(videoID:)` | `next` (`RDAMVM<id>`, audio only) | file / page de `MusicSong` |
+| `watchQueue(playlistID:params:)` | `next` (playlist / mix) | file / page de `MusicSong` |
 | `collection(browseID:params:)` | `browse VL…` / `MPREb…`, continuations du rayon de titres | `MusicCollectionPage` |
 | `collection(_:)` | `browse` pour une collection, `next` pour un mix / une radio | `MusicCollectionPage` |
-| `LrcLibClient.lyrics(track:artist:album:durationSeconds:)` | `GET lrclib.net/api/get` | `MusicLyrics?` |
+| `LrcLibClient.lyrics(...)` | `GET lrclib.net/api/get` | `MusicLyrics?` |
+| `LrcLibClient.search(...)` | `GET lrclib.net/api/search` | `[LrcLibSearchResult]` |
 
-Les pages `twoColumnBrowseResultsRenderer` lisent les titres dans `secondaryContents`,
-y compris `musicPlaylistShelfRenderer`. Les pages de continuation fusionnent dans le
-rayon de lecture principal ; les continuations de rayons associés ne sont pas suivies.
+Les pages `twoColumnBrowseResultsRenderer` lisent les titres dans `secondaryContents`, y compris `musicPlaylistShelfRenderer`. Les pages de continuation fusionnent dans le rayon de lecture principal ; les continuations de rayons associés ne sont pas suivies.
 
-## Données locales
+## Identité des occurrences
 
-Le package contient aussi les politiques pures du snapshot schéma 3 (abonnements, historique unifié, « À regarder plus tard », recherches et préférences de lecture YouTube), le repository acteur versionné et les transitions d'une file restaurée. Le schéma 3 ajoute la vitesse, les pistes stables et le DVR optionnel, avec les valeurs par défaut du comportement précédent. Le stockage fichier et la lecture des clés legacy sont injectés depuis `TV/Sources` ; ce package ne fait ni UI, ni player, ni export/import. Voir [`docs/youtube-local-data.md`](../../docs/youtube-local-data.md) pour les migrations v1/v2 → v3, l’atomicité et le report de l’import téléphone/QR. Les tests ajoutés n’ont pas été exécutés dans l’environnement Linux du lot 6 (`swift` absent).
+- `videoID` identifie la vidéo YouTube ; **`queueEntryID` identifie une occurrence** dans une file ou une playlist.
+- `MusicSong` inclut `queueEntryID` dans son égalité et son hashage. Les doublons de `videoID` restent donc distincts dans les politiques, les tests et les listes de l’app.
+- `YouTubeMusicQueuePolicy` conserve `originalQueueIDs` par occurrence pour restaurer l’ordre après shuffle.
+- `YouTubeMusicQueueEditor` et `YouTubeMusicPlaylistPolicy` ciblent les mutations par `queueEntryID`, pas par index ou seul `videoID`.
+- Les stores `TV/Sources` attendent la complétion des écritures asynchrones avant de retourner le résultat d’une mutation de playlist.
+
+## Radio et prefetch
+
+- `YouTubeMusicRadioPolicy` borne les radios à **2 continuations / 100 titres** par défaut, avec plafonds absolus de **5 pages / 250 titres**, dédoublonnage par `videoID` et arrêt sur token répété.
+- `YouTubeMusicPrefetchPolicy` conditionne le prefetch à un réglage opt-in, une lecture Music, un titre jouable et une occurrence différente du courant.
+- `MusicNextItemPrefetcher` côté app conserve au maximum une tâche et un `PlayRequest`, avec annulation par génération et occurrence.
+- Ces politiques ne livrent ni radio infinie, ni gapless, ni crossfade, ni le prefetch coalescé général de la proposition 10C.
+
+## Données locales — schéma 7
+
+Le package contient les modèles et politiques pures du snapshot **schéma 7**, le repository acteur versionné et les migrations v1→v7 :
+
+- réglages allowlistés, récents et 50 positions de reprise ;
+- favoris, file Music et ordre original par occurrence ;
+- 50 playlists locales de 500 titres maximum ;
+- 500 abonnements, 500 entrées d’historique unifié, 500 titres Watch Later et 50 recherches ;
+- préférences de vitesse, pistes stables et DVR YouTube ;
+- prefetch Music `youtubeMusicPrefetchNext`, **false par défaut** en migration 6→7.
+
+Le stockage fichier et la lecture des clés legacy sont injectés depuis `TV/Sources` ; ce package ne fait ni UI, ni player, ni export/import. Voir [docs/youtube-local-data.md](../../docs/youtube-local-data.md) pour l’inventaire, les migrations, l’atomicité, les limites et la confidentialité.
 
 ## Tests
 
@@ -52,6 +67,6 @@ Le package contient aussi les politiques pures du snapshot schéma 3 (abonnement
 swift test --package-path Packages/YouTubeMusicKit
 ```
 
-Les fixtures de `Tests/YouTubeMusicKitTests/Fixtures` sont des extraits assainis de
-réponses publiques réelles : playlist, album, mix et playlist de 171 titres sur deux pages.
-Leur provenance et les données retirées sont documentées dans le dossier.
+Les fixtures de `Tests/YouTubeMusicKitTests/Fixtures` sont des extraits assainis de réponses publiques réelles : playlist, album, mix et playlist de 171 titres sur deux pages. Leur provenance et les données retirées sont documentées dans [le dossier de fixtures](Tests/YouTubeMusicKitTests/Fixtures/README.md).
+
+Les tests couvrent notamment les collections, radios, prefetch, files, playlists, occurrences dupliquées, migrations jusqu’à v7, repository et cache LrcLib. Leur présence ne prouve pas leur exécution sur la révision courante : commandes, résultats datés et gate Apple TV sont dans [docs/validation.md](../../docs/validation.md).

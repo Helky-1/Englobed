@@ -12,4 +12,5 @@ alwaysApply: true
 - Après un gros diff ou si l’agent dérive : **nouveau chat**.
 - Pour un prompt ciblé : `@` dossiers/fichiers concernés ; ne pas attacher tout le repo.
 - Exécuter **uniquement** le prompt demandé, puis **arrêter** et résumer.
+- Pour une demande documentation, auditer le README racine, `docs/README.md`, `docs/validation.md`, la roadmap, les guides et les README de packages ; distinguer état courant, preuve datée, proposition et archive.
 - S’applique à **Cursor** et **Claude Code** (`CLAUDE.md` à la racine).
