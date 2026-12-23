@@ -187,6 +187,7 @@
 "Featured on YouTube" = "Recomandat pe YouTube";
 "Featured on home" = "Recomandat pe pagina principală";
 "Find versions when a title opens" = "Caută versiuni la deschiderea unui titlu";
+"Find videos, channels and playlists. Use the search field above or pick a suggestion." = "Găsește videoclipuri, canale și liste de redare. Folosește câmpul de căutare de mai sus sau alege o sugestie.";
 "Finding a version of %@…" = "Se caută o versiune pentru %@…";
 "Finding versions" = "Se caută versiuni";
 "Follow" = "Urmărește";
@@ -304,6 +305,7 @@
 "No YouTube recommendations yet." = "Încă nu există recomandări YouTube.";
 "No channels in this group." = "Niciun canal în acest grup.";
 "No guide for this channel" = "Niciun ghid pentru acest canal";
+"No history yet" = "Încă nu există istoric";
 "No lyrics available." = "Versurile nu sunt disponibile.";
 "No lyrics found for this track." = "Nu s-au găsit versuri pentru această piesă.";
 "No messages yet." = "Încă niciun mesaj.";
@@ -313,9 +315,11 @@
 "No playable versions found. Only streams with a link play: use debrid or Usenet." = "Nu s-au găsit versiuni redabile. Se redau doar fluxurile cu link: folosește debrid sau Usenet.";
 "No result for this search." = "Niciun rezultat pentru această căutare.";
 "No results for “%@”." = "Niciun rezultat pentru „%@”.";
+"No subscriptions yet" = "Încă nu există abonamente";
 "No tracks to show." = "Nu există piese de afișat.";
 "No version of %@ plays here." = "Nicio versiune a %@ nu poate fi redată aici.";
 "No video to resume yet." = "Nu există videoclipuri de reluat.";
+"No videos are available in this collection yet." = "Nu există încă videoclipuri disponibile în această colecție.";
 "No videos saved for later." = "Nu există videoclipuri salvate pentru mai târziu.";
 "None" = "Niciunul";
 "Normal" = "Normal";
@@ -326,6 +330,7 @@
 "Nothing here yet. Add catalogs to your configuration." = "Încă nimic aici. Adaugă cataloage în configurația ta.";
 "Nothing in this library." = "Nimic în această bibliotecă.";
 "Nothing in this playlist yet." = "Încă nimic în acest playlist.";
+"Nothing to resume" = "Nimic de reluat";
 "Nothing to show yet." = "Încă nu este nimic de afișat.";
 "Nothing with %@ on this server." = "Nimic cu %@ pe acest server.";
 "Nothing's playing. Play a title and it starts for everyone." = "Nu rulează nimic. Redă un titlu și pornește pentru toată lumea.";
@@ -437,6 +442,7 @@
 "Runtime" = "Durată";
 "SDH, with sounds described" = "SDH, cu sunetele descrise";
 "Sans serif" = "Fără serife";
+"Save videos to watch them later from any video page." = "Salvează videoclipuri pentru a le viziona mai târziu de pe orice pagină video.";
 "Saved to your account, so the web app and your other devices use them too." = "Salvate în contul tău, astfel încât aplicația web și celelalte dispozitive ale tale le folosesc și ele.";
 "Scan this code with a local QR reader." = "Scanați acest cod cu un cititor QR local.";
 "Search" = "Caută";
@@ -512,6 +518,7 @@
 "Start a party" = "Pornește o sesiune Watch party";
 "Start page" = "Pagina de start";
 "Start radio" = "Pornește radio";
+"Start watching a video and it will appear here for quick resume." = "Începe să vizionezi un videoclip și acesta va apărea aici pentru reluare rapidă.";
 "Stereo" = "Stereo";
 "Stop" = "Oprește";
 "Stored locally on this Apple TV." = "Stocate local pe acest Apple TV.";
@@ -573,6 +580,7 @@
 "This YouTube Music page was not found." = "Această pagină YouTube Music nu a fost găsită.";
 "This YouTube video didn't play." = "Acest videoclip YouTube nu a putut fi redat.";
 "This clears only the queue history on this Apple TV." = "Aceasta golește doar istoricul cozii de pe acest Apple TV.";
+"This collection is empty" = "Această colecție este goală";
 "This collection is empty." = "Această colecție este goală.";
 "This device couldn't read what the party is playing." = "Acest dispozitiv nu a putut citi ce redă sesiunea Watch party.";
 "This is how subtitles will look." = "Așa vor arăta subtitrările.";
@@ -619,12 +627,14 @@
 "Versions and links" = "Versiuni și linkuri";
 "Video" = "Video";
 "Videos" = "Videoclipuri";
+"Videos you watch on YouTube and YouTube Music will appear here." = "Videoclipurile vizionate pe YouTube și YouTube Music vor apărea aici.";
 "View history" = "Vezi istoricul";
 "View lyrics" = "Vezi versurile";
 "Violet" = "Violet";
 "Wait for episodes to air" = "Așteaptă difuzarea episoadelor";
 "Watch" = "Vizionează";
 "Watch later" = "Vizionează mai târziu";
+"Watch later is empty" = "Lista Vizionează mai târziu este goală";
 "Watch later is full; the oldest entry will be removed." = "„Vizionează mai târziu” este plin; cea mai veche intrare va fi eliminată.";
 "Watch together" = "Vizionează împreună";
 "Watch with friends, each on their own device: what one plays, pauses or skips to, everyone does." = "Vizionează cu prietenii, fiecare pe dispozitivul lui: ce redă, pune pe pauză sau sare unul, se întâmplă la toți.";

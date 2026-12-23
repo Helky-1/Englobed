@@ -187,6 +187,7 @@
 "Featured on YouTube" = "In evidenza su YouTube";
 "Featured on home" = "In evidenza nella home";
 "Find versions when a title opens" = "Trova le versioni quando si apre un titolo";
+"Find videos, channels and playlists. Use the search field above or pick a suggestion." = "Trova video, canali e playlist. Usa il campo di ricerca sopra o scegli un suggerimento.";
 "Finding a version of %@…" = "Ricerca di una versione di %@…";
 "Finding versions" = "Ricerca di versioni";
 "Follow" = "Segui";
@@ -304,6 +305,7 @@
 "No YouTube recommendations yet." = "Nessun consiglio YouTube al momento.";
 "No channels in this group." = "Nessun canale presente nel gruppo.";
 "No guide for this channel" = "Nessuna guida per questo canale";
+"No history yet" = "Nessuna cronologia";
 "No lyrics available." = "Testo non disponibile.";
 "No lyrics found for this track." = "Testo non trovato per questo brano.";
 "No messages yet." = "Ancora nessun messaggio.";
@@ -313,9 +315,11 @@
 "No playable versions found. Only streams with a link play: use debrid or Usenet." = "Nessuna versione riproducibile trovata. Si riproducono solo gli stream con un link: usa debrid o Usenet.";
 "No result for this search." = "Nessun risultato per questa ricerca.";
 "No results for “%@”." = "Nessun risultato per “%@”.";
+"No subscriptions yet" = "Nessuna iscrizione";
 "No tracks to show." = "Nessun brano da mostrare.";
 "No version of %@ plays here." = "Nessuna versione di %@ è riproducibile su questo dispositivo.";
 "No video to resume yet." = "Nessun video da riprendere.";
+"No videos are available in this collection yet." = "Non ci sono ancora video disponibili in questa raccolta.";
 "No videos saved for later." = "Nessun video salvato per dopo.";
 "None" = "Nessuno";
 "Normal" = "Normale";
@@ -326,6 +330,7 @@
 "Nothing here yet. Add catalogs to your configuration." = "Ancora niente. Aggiungi dei cataloghi alla tua configurazione.";
 "Nothing in this library." = "Niente in questa libreria.";
 "Nothing in this playlist yet." = "Ancora niente in questa playlist.";
+"Nothing to resume" = "Nessun contenuto da riprendere";
 "Nothing to show yet." = "Nessun contenuto da mostrare.";
 "Nothing with %@ on this server." = "Niente con %@ su questo server.";
 "Nothing's playing. Play a title and it starts for everyone." = "Non c'è niente in riproduzione. Riproduci un titolo e partirà per tutti.";
@@ -437,6 +442,7 @@
 "Runtime" = "Durata";
 "SDH, with sounds described" = "SDH, con descrizione dei suoni";
 "Sans serif" = "Senza grazie";
+"Save videos to watch them later from any video page." = "Salva i video per guardarli più tardi da qualsiasi pagina video.";
 "Saved to your account, so the web app and your other devices use them too." = "Salvate nel tuo account, così le usano anche la web app e gli altri tuoi dispositivi.";
 "Scan this code with a local QR reader." = "Scansiona questo codice con un lettore QR locale.";
 "Search" = "Cerca";
@@ -512,6 +518,7 @@
 "Start a party" = "Avvia un watch party";
 "Start page" = "Pagina iniziale";
 "Start radio" = "Avvia radio";
+"Start watching a video and it will appear here for quick resume." = "Inizia a guardare un video: apparirà qui per riprenderlo rapidamente.";
 "Stereo" = "Stereo";
 "Stop" = "Interrompi";
 "Stored locally on this Apple TV." = "Salvati localmente su questo Apple TV.";
@@ -573,6 +580,7 @@
 "This YouTube Music page was not found." = "Pagina YouTube Music non trovata.";
 "This YouTube video didn't play." = "Questo video YouTube non è stato riprodotto.";
 "This clears only the queue history on this Apple TV." = "Verrà cancellata solo la cronologia della coda su questo Apple TV.";
+"This collection is empty" = "Questa raccolta è vuota";
 "This collection is empty." = "Questa raccolta è vuota.";
 "This device couldn't read what the party is playing." = "Questo dispositivo non è riuscito a leggere il contenuto in riproduzione nel watch party.";
 "This is how subtitles will look." = "Anteprima di visualizzazione dei sottotitoli.";
@@ -619,12 +627,14 @@
 "Versions and links" = "Versioni e collegamenti";
 "Video" = "Video";
 "Videos" = "Video";
+"Videos you watch on YouTube and YouTube Music will appear here." = "I video guardati su YouTube e YouTube Music appariranno qui.";
 "View history" = "Vedi cronologia";
 "View lyrics" = "Mostra testo";
 "Violet" = "Viola";
 "Wait for episodes to air" = "Aspetta che gli episodi vadano in onda";
 "Watch" = "Guarda";
 "Watch later" = "Guarda più tardi";
+"Watch later is empty" = "Guardare più tardi è vuoto";
 "Watch later is full; the oldest entry will be removed." = "Guarda più tardi è pieno; la voce più vecchia verrà rimossa.";
 "Watch together" = "Visione condivisa";
 "Watch with friends, each on their own device: what one plays, pauses or skips to, everyone does." = "Guarda con gli amici, ognuno sul proprio dispositivo: ciò che uno avvia, mette in pausa o salta, lo fanno tutti.";

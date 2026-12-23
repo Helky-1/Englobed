@@ -52,6 +52,7 @@
 "Explore" = "Explore";
 "Favourites" = "Favourites";
 "Featured on YouTube" = "Featured on YouTube";
+"Find videos, channels and playlists. Use the search field above or pick a suggestion." = "Find videos, channels and playlists. Use the search field above or pick a suggestion.";
 "Follow" = "Follow";
 "Follow a channel to keep it here without a Google account." = "Follow a channel to keep it here without a Google account.";
 "From the start" = "From the start";
@@ -84,13 +85,17 @@
 "Next" = "Next";
 "No YouTube or YouTube Music history yet." = "No YouTube or YouTube Music history yet.";
 "No YouTube recommendations yet." = "No YouTube recommendations yet.";
+"No history yet" = "No history yet";
 "No lyrics available." = "No lyrics available.";
 "No lyrics found for this track." = "No lyrics found for this track.";
 "No new videos from your channels yet." = "No new videos from your channels yet.";
 "No result for this search." = "No result for this search.";
+"No subscriptions yet" = "No subscriptions yet";
 "No video to resume yet." = "No video to resume yet.";
+"No videos are available in this collection yet." = "No videos are available in this collection yet.";
 "No videos saved for later." = "No videos saved for later.";
 "Nothing airs this month from your shows or watchlist." = "Nothing airs this month from your shows or watchlist.";
+"Nothing to resume" = "Nothing to resume";
 "Nothing to show yet." = "Nothing to show yet.";
 "Now Playing" = "Now Playing";
 "Off" = "Off";
@@ -135,6 +140,7 @@
 "Retry" = "Retry";
 "No tracks to show." = "No tracks to show.";
 "Return to live" = "Return to live";
+"Save videos to watch them later from any video page." = "Save videos to watch them later from any video page.";
 "Search" = "Search";
 "Search YouTube" = "Search YouTube";
 "Search YouTube Music" = "Search YouTube Music";
@@ -149,6 +155,7 @@
 "Songs" = "Songs";
 "Sports" = "Sports";
 "Start radio" = "Start radio";
+"Start watching a video and it will appear here for quick resume." = "Start watching a video and it will appear here for quick resume.";
 "Stored locally on this Apple TV." = "Stored locally on this Apple TV.";
 "Subscriptions" = "Subscriptions";
 "Suggestions" = "Suggestions";
@@ -161,6 +168,7 @@
 "This YouTube Music page was not found." = "This YouTube Music page was not found.";
 "This YouTube video didn't play." = "This YouTube video didn't play.";
 "This clears only the queue history on this Apple TV." = "This clears only the queue history on this Apple TV.";
+"This collection is empty" = "This collection is empty";
 "This collection is empty." = "This collection is empty.";
 "This local change couldn't be saved. Try again." = "This local change couldn't be saved. Try again.";
 "This radio didn't start." = "This radio didn't start.";
@@ -178,9 +186,11 @@
 "Up next" = "Up next";
 "Video" = "Video";
 "Videos" = "Videos";
+"Videos you watch on YouTube and YouTube Music will appear here." = "Videos you watch on YouTube and YouTube Music will appear here.";
 "View history" = "View history";
 "View lyrics" = "View lyrics";
 "Watch later" = "Watch later";
+"Watch later is empty" = "Watch later is empty";
 "Watch later is full; the oldest entry will be removed." = "Watch later is full; the oldest entry will be removed.";
 "You can follow up to 500 channels on this Apple TV." = "You can follow up to 500 channels on this Apple TV.";
 "YouTube" = "YouTube";

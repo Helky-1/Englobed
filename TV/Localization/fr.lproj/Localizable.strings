@@ -171,6 +171,7 @@
 "Featured on YouTube" = "À la une sur YouTube";
 "Featured on home" = "À la une sur l'accueil";
 "Find versions when a title opens" = "Trouver des versions quand un titre s'ouvre";
+"Find videos, channels and playlists. Use the search field above or pick a suggestion." = "Trouvez des vidéos, chaînes et playlists. Utilisez le champ de recherche ci-dessus ou choisissez une suggestion.";
 "Finding a version of %@…" = "Recherche d'une version de %@…";
 "Finding versions" = "Recherche des versions";
 "Follow" = "Suivre";
@@ -283,12 +284,16 @@
 "No YouTube recommendations yet." = "Aucune recommandation YouTube pour le moment.";
 "No channels in this group." = "Pas de canaux dans ce groupe.";
 "No guide for this channel" = "Pas de guide pour cette chaîne";
+"No history yet" = "Aucun historique pour le moment";
 "No lyrics available." = "Aucune parole disponible.";
 "No lyrics found for this track." = "Aucune parole trouvée pour ce titre.";
 "No new videos from your channels yet." = "Aucune nouvelle vidéo de vos chaînes pour le moment.";
 "No result for this search." = "Aucun résultat pour cette recherche.";
+"No subscriptions yet" = "Aucun abonnement pour le moment";
 "No video to resume yet." = "Aucune vidéo à reprendre pour le moment.";
+"No videos are available in this collection yet." = "Aucune vidéo n’est encore disponible dans cette collection.";
 "No videos saved for later." = "Aucune vidéo enregistrée pour plus tard.";
+"Nothing to resume" = "Rien à reprendre";
 "Nothing to show yet." = "Rien à afficher pour le moment.";
 "Now" = "Maintenant";
 "Now Playing" = "En lecture";
@@ -406,6 +411,7 @@
 "Runtime" = "Durée";
 "SDH, with sounds described" = "SME / SDH, avec description des sons";
 "Sans serif" = "Sans-serif";
+"Save videos to watch them later from any video page." = "Enregistrez des vidéos pour les regarder plus tard depuis n’importe quelle page vidéo.";
 "Saved to your account, so the web app and your other devices use them too." = "Enregistrés dans votre compte, pour que l'application web et vos autres appareils les utilisent aussi.";
 "Search" = "Rechercher";
 "Search YouTube" = "Rechercher sur YouTube";
@@ -454,6 +460,7 @@
 "Songs" = "Titres";
 "Sports" = "Sports";
 "Start radio" = "Lancer la radio";
+"Start watching a video and it will appear here for quick resume." = "Commencez à regarder une vidéo et elle apparaîtra ici pour une reprise rapide.";
 "Stored locally on this Apple TV." = "Données stockées localement sur cette Apple TV.";
 "Subscriptions" = "Abonnements";
 "Suggestions" = "Suggestions";
@@ -464,6 +471,7 @@
 "The saved subtitle track is unavailable. Subtitles are off; your choice is kept for the next video." = "La piste de sous-titres enregistrée est indisponible. Les sous-titres sont désactivés ; votre choix est conservé pour la vidéo suivante.";
 "This YouTube Music page was not found." = "Cette page YouTube Music est introuvable.";
 "This clears only the queue history on this Apple TV." = "Cette action efface uniquement l’historique de la file sur cette Apple TV.";
+"This collection is empty" = "Cette collection est vide";
 "This collection is empty." = "Cette collection est vide.";
 "This local change couldn't be saved. Try again." = "Cette modification locale n’a pas pu être enregistrée. Réessayez.";
 "This radio didn't start." = "Impossible de lancer la radio.";
@@ -476,9 +484,11 @@
 "Use IntroDB" = "Utiliser IntroDB";
 "Intros, recaps and credits come from IntroDB when an IMDb id is known, and from the file's chapters when present." = "Les intros, récaps et génériques viennent d’IntroDB quand un id IMDb est connu, et des chapitres du fichier s’ils sont présents.";
 "Videos" = "Vidéos";
+"Videos you watch on YouTube and YouTube Music will appear here." = "Les vidéos que vous regardez sur YouTube et YouTube Music apparaîtront ici.";
 "View history" = "Voir l’historique";
 "View lyrics" = "Voir les paroles";
 "Watch later" = "À regarder plus tard";
+"Watch later is empty" = "« À regarder plus tard » est vide";
 "Watch later is full; the oldest entry will be removed." = "« À regarder plus tard » est plein ; l’entrée la plus ancienne sera retirée.";
 "When on, the player looks up intro, recap and credits times on IntroDB for the current episode or movie." = "Activé, le lecteur récupère les temps d’intro, de récap et de générique sur IntroDB pour l’épisode ou le film en cours.";
 "The skip intro button is offered during the intro; it is never skipped automatically." = "Le bouton « Passer l’intro » est proposé pendant l’intro ; elle n’est jamais sautée automatiquement.";

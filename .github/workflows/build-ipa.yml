@@ -18,6 +18,12 @@ on:
           - macos-15
           - macos-14
         default: macos-15
+  pull_request:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
 
 permissions:
   contents: write
@@ -52,16 +58,22 @@ jobs:
         run: brew install xcodegen
 
       - name: YouTube localization parity
-        run: python3 scripts/localization/build.py --check-youtube
+        run: |
+          python3 scripts/localization/build.py --check-youtube
+          python3 -m json.tool scripts/localization/tv-strings.json > /dev/null
 
       - name: Unit tests (EnglobeDCore + YouTubeKit + YouTubeMusicKit + StremioKit + IPTVKit + TwitchKit)
+        shell: bash
         run: |
-          swift test --package-path Packages/EnglobeDCore
-          swift test --package-path Packages/YouTubeKit
-          swift test --package-path Packages/YouTubeMusicKit
-          swift test --package-path Packages/StremioKit
-          swift test --package-path Packages/IPTVKit
-          swift test --package-path Packages/TwitchKit
+          status=0
+          for package in EnglobeDCore YouTubeKit YouTubeMusicKit StremioKit IPTVKit TwitchKit; do
+            echo "::group::swift test --package-path Packages/$package"
+            if ! swift test --package-path "Packages/$package"; then
+              status=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$status"
 
       - name: Build unsigned tvOS IPA
         env:

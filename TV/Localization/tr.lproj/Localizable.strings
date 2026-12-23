@@ -187,6 +187,7 @@
 "Featured on YouTube" = "YouTube'da öne çıkan";
 "Featured on home" = "Ana sayfada öne çıkanlar";
 "Find versions when a title opens" = "Bir başlık açıldığında sürümleri bul";
+"Find videos, channels and playlists. Use the search field above or pick a suggestion." = "Videolar, kanallar ve oynatma listeleri bulun. Yukarıdaki arama alanını kullanın veya bir öneri seçin.";
 "Finding a version of %@…" = "%@ için sürüm aranıyor…";
 "Finding versions" = "Sürümler aranıyor";
 "Follow" = "Takip et";
@@ -304,6 +305,7 @@
 "No YouTube recommendations yet." = "Henüz YouTube önerisi yok.";
 "No channels in this group." = "Bu grupta kanal yok.";
 "No guide for this channel" = "Bu kanal için yayın akışı yok";
+"No history yet" = "Henüz geçmiş yok";
 "No lyrics available." = "Şarkı sözü mevcut değil.";
 "No lyrics found for this track." = "Bu parça için şarkı sözü bulunamadı.";
 "No messages yet." = "Henüz mesaj yok.";
@@ -313,9 +315,11 @@
 "No playable versions found. Only streams with a link play: use debrid or Usenet." = "Oynatılabilir sürüm bulunamadı. Yalnızca bağlantısı olan yayınlar oynatılır: debrid veya Usenet kullan.";
 "No result for this search." = "Bu arama için sonuç yok.";
 "No results for “%@”." = "“%@” için sonuç yok.";
+"No subscriptions yet" = "Henüz abonelik yok";
 "No tracks to show." = "Gösterilecek parça yok.";
 "No version of %@ plays here." = "%@ için hiçbir sürüm burada oynatılamıyor.";
 "No video to resume yet." = "Devam ettirilecek video yok.";
+"No videos are available in this collection yet." = "Bu koleksiyonda henüz video yok.";
 "No videos saved for later." = "Daha sonra izlenmek üzere kaydedilmiş video yok.";
 "None" = "Yok";
 "Normal" = "Normal";
@@ -326,6 +330,7 @@
 "Nothing here yet. Add catalogs to your configuration." = "Henüz burada bir şey yok. Yapılandırmana katalog ekle.";
 "Nothing in this library." = "Bu kütüphanede hiçbir şey yok.";
 "Nothing in this playlist yet." = "Bu oynatma listesinde henüz bir şey yok.";
+"Nothing to resume" = "Devam edilecek bir şey yok";
 "Nothing to show yet." = "Henüz gösterilecek bir şey yok.";
 "Nothing with %@ on this server." = "Bu sunucuda %@ ile ilgili hiçbir şey yok.";
 "Nothing's playing. Play a title and it starts for everyone." = "Şu an bir şey oynatılmıyor. Bir içerik oynat, herkes için başlasın.";
@@ -437,6 +442,7 @@
 "Runtime" = "Süre";
 "SDH, with sounds described" = "SDH, sesleri betimleyen altyazı";
 "Sans serif" = "Serifsiz";
+"Save videos to watch them later from any video page." = "Herhangi bir video sayfasından videoları daha sonra izlemek üzere kaydedin.";
 "Saved to your account, so the web app and your other devices use them too." = "Hesabına kaydedilir, böylece web uygulaması ve diğer cihazların da bunları kullanır.";
 "Scan this code with a local QR reader." = "Bu kodu yerel bir QR okuyucuyla tarayın.";
 "Search" = "Ara";
@@ -512,6 +518,7 @@
 "Start a party" = "Birlikte izlemeyi başlat";
 "Start page" = "Başlangıç sayfası";
 "Start radio" = "Radyoyu başlat";
+"Start watching a video and it will appear here for quick resume." = "Bir video izlemeye başlayın; hızlıca devam etmek için burada görünsün.";
 "Stereo" = "Stereo";
 "Stop" = "Dur";
 "Stored locally on this Apple TV." = "Bu Apple TV’de yerel olarak saklanır.";
@@ -573,6 +580,7 @@
 "This YouTube Music page was not found." = "Bu YouTube Music sayfası bulunamadı.";
 "This YouTube video didn't play." = "Bu YouTube videosu oynatılamadı.";
 "This clears only the queue history on this Apple TV." = "Bu işlem yalnızca bu Apple TV’deki sıra geçmişini temizler.";
+"This collection is empty" = "Bu koleksiyon boş";
 "This collection is empty." = "Bu koleksiyon boş.";
 "This device couldn't read what the party is playing." = "Bu cihaz birlikte izlemede oynatılan içeriği okuyamadı.";
 "This is how subtitles will look." = "Altyazılar böyle görünecek.";
@@ -619,12 +627,14 @@
 "Versions and links" = "Sürümler ve bağlantılar";
 "Video" = "Video";
 "Videos" = "Videolar";
+"Videos you watch on YouTube and YouTube Music will appear here." = "YouTube ve YouTube Music’te izlediğiniz videolar burada görünecek.";
 "View history" = "Geçmişi görüntüle";
 "View lyrics" = "Şarkı sözlerini göster";
 "Violet" = "Mor";
 "Wait for episodes to air" = "Bölümlerin yayınlanmasını bekle";
 "Watch" = "İzle";
 "Watch later" = "Daha Sonra İzle";
+"Watch later is empty" = "Daha Sonra İzle listesi boş";
 "Watch later is full; the oldest entry will be removed." = "Daha Sonra İzle dolu; en eski giriş kaldırılacak.";
 "Watch together" = "Birlikte izle";
 "Watch with friends, each on their own device: what one plays, pauses or skips to, everyone does." = "Arkadaşlarınla, herkes kendi cihazında izle: biri neyi oynatır, duraklatır ya da atlarsa herkeste olur.";

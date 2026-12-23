@@ -187,6 +187,7 @@
 "Featured on YouTube" = "مميز على YouTube";
 "Featured on home" = "مميز في الرئيسية";
 "Find versions when a title opens" = "البحث عن النسخ عند فتح عنوان";
+"Find videos, channels and playlists. Use the search field above or pick a suggestion." = "اعثر على مقاطع فيديو وقنوات وقوائم تشغيل. استخدم حقل البحث أعلاه أو اختر اقتراحًا.";
 "Finding a version of %@…" = "جارٍ البحث عن نسخة من %@…";
 "Finding versions" = "جارٍ البحث عن النسخ";
 "Follow" = "متابعة";
@@ -304,6 +305,7 @@
 "No YouTube recommendations yet." = "لا توجد توصيات YouTube بعد.";
 "No channels in this group." = "لا توجد قنوات في هذه المجموعة.";
 "No guide for this channel" = "لا يوجد دليل لهذه القناة";
+"No history yet" = "لا يوجد سجل بعد";
 "No lyrics available." = "لا تتوفر كلمات.";
 "No lyrics found for this track." = "لم يتم العثور على كلمات لهذه الأغنية.";
 "No messages yet." = "لا رسائل بعد.";
@@ -313,9 +315,11 @@
 "No playable versions found. Only streams with a link play: use debrid or Usenet." = "لم يُعثر على نسخ قابلة للتشغيل. تُشغَّل فقط البثوث التي لها رابط: استخدم debrid أو Usenet.";
 "No result for this search." = "لا نتائج لهذا البحث.";
 "No results for “%@”." = "لا نتائج لـ «%@».";
+"No subscriptions yet" = "لا توجد اشتراكات بعد";
 "No tracks to show." = "لا توجد مقاطع لعرضها.";
 "No version of %@ plays here." = "لا توجد نسخة من %@ تعمل هنا.";
 "No video to resume yet." = "لا يوجد فيديو لمتابعته بعد.";
+"No videos are available in this collection yet." = "لا تتوفر مقاطع فيديو في هذه المجموعة بعد.";
 "No videos saved for later." = "لا توجد فيديوهات محفوظة للمشاهدة لاحقاً.";
 "None" = "بلا";
 "Normal" = "عادي";
@@ -326,6 +330,7 @@
 "Nothing here yet. Add catalogs to your configuration." = "لا شيء هنا بعد. أضف كتالوجات إلى إعداداتك.";
 "Nothing in this library." = "لا شيء في هذه المكتبة.";
 "Nothing in this playlist yet." = "لا شيء في قائمة التشغيل هذه بعد.";
+"Nothing to resume" = "لا يوجد ما يمكن متابعته";
 "Nothing to show yet." = "لا يوجد شيء للعرض بعد.";
 "Nothing with %@ on this server." = "لا شيء مع %@ على هذا الخادم.";
 "Nothing's playing. Play a title and it starts for everyone." = "لا شيء قيد التشغيل. شغّل عنوانًا ليبدأ للجميع.";
@@ -437,6 +442,7 @@
 "Runtime" = "مدة العرض";
 "SDH, with sounds described" = "SDH، مع وصف الأصوات";
 "Sans serif" = "خط بلا زوائد";
+"Save videos to watch them later from any video page." = "احفظ مقاطع الفيديو لمشاهدتها لاحقًا من أي صفحة فيديو.";
 "Saved to your account, so the web app and your other devices use them too." = "تُحفظ في حسابك، فيستخدمها تطبيق الويب وأجهزتك الأخرى أيضًا.";
 "Scan this code with a local QR reader." = "امسح هذا الرمز باستخدام قارئ QR محلي.";
 "Search" = "بحث";
@@ -512,6 +518,7 @@
 "Start a party" = "بدء جلسة مشاهدة";
 "Start page" = "صفحة البدء";
 "Start radio" = "بدء الراديو";
+"Start watching a video and it will appear here for quick resume." = "ابدأ مشاهدة مقطع فيديو وسيظهر هنا لمتابعة سريعة.";
 "Stereo" = "ستيريو";
 "Stop" = "إيقاف";
 "Stored locally on this Apple TV." = "مخزنة محليًا على Apple TV هذا.";
@@ -573,6 +580,7 @@
 "This YouTube Music page was not found." = "لم يتم العثور على صفحة YouTube Music هذه.";
 "This YouTube video didn't play." = "تعذر تشغيل فيديو YouTube هذا.";
 "This clears only the queue history on this Apple TV." = "سيؤدي هذا إلى مسح سجل قائمة الانتظار فقط على Apple TV هذا.";
+"This collection is empty" = "هذه المجموعة فارغة";
 "This collection is empty." = "هذه المجموعة فارغة.";
 "This device couldn't read what the party is playing." = "تعذّر على هذا الجهاز قراءة ما تشغّله جلسة المشاهدة.";
 "This is how subtitles will look." = "هكذا ستبدو الترجمة.";
@@ -619,12 +627,14 @@
 "Versions and links" = "النسخ والروابط";
 "Video" = "الفيديو";
 "Videos" = "فيديوهات";
+"Videos you watch on YouTube and YouTube Music will appear here." = "ستظهر هنا مقاطع الفيديو التي تشاهدها على YouTube وYouTube Music.";
 "View history" = "عرض السجل";
 "View lyrics" = "عرض الكلمات";
 "Violet" = "بنفسجي";
 "Wait for episodes to air" = "انتظار بث الحلقات";
 "Watch" = "مشاهدة";
 "Watch later" = "المشاهدة لاحقاً";
+"Watch later is empty" = "قائمة المشاهدة لاحقًا فارغة";
 "Watch later is full; the oldest entry will be removed." = "قائمة «المشاهدة لاحقاً» ممتلئة؛ ستتم إزالة أقدم إدخال.";
 "Watch together" = "المشاهدة معًا";
 "Watch with friends, each on their own device: what one plays, pauses or skips to, everyone does." = "شاهد مع أصدقائك، كلٌّ على جهازه: ما يشغّله أحدكم أو يوقفه أو يتخطى إليه، يحدث عند الجميع.";

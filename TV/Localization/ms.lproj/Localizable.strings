@@ -187,6 +187,7 @@
 "Featured on YouTube" = "Ditampilkan di YouTube";
 "Featured on home" = "Ditampilkan di laman utama";
 "Find versions when a title opens" = "Cari versi apabila tajuk dibuka";
+"Find videos, channels and playlists. Use the search field above or pick a suggestion." = "Cari video, saluran dan senarai main. Gunakan medan carian di atas atau pilih cadangan.";
 "Finding a version of %@…" = "Mencari versi %@…";
 "Finding versions" = "Mencari versi";
 "Follow" = "Ikuti";
@@ -304,6 +305,7 @@
 "No YouTube recommendations yet." = "Belum ada syor YouTube.";
 "No channels in this group." = "Tiada saluran dalam kumpulan ini.";
 "No guide for this channel" = "Tiada panduan untuk saluran ini";
+"No history yet" = "Belum ada sejarah";
 "No lyrics available." = "Lirik tidak tersedia.";
 "No lyrics found for this track." = "Lirik untuk lagu ini tidak ditemui.";
 "No messages yet." = "Belum ada mesej.";
@@ -313,9 +315,11 @@
 "No playable versions found. Only streams with a link play: use debrid or Usenet." = "Tiada versi yang boleh dimainkan ditemui. Hanya strim dengan pautan dimainkan: gunakan debrid atau Usenet.";
 "No result for this search." = "Tiada hasil untuk carian ini.";
 "No results for “%@”." = "Tiada hasil untuk “%@”.";
+"No subscriptions yet" = "Belum ada langganan";
 "No tracks to show." = "Tiada lagu untuk ditunjukkan.";
 "No version of %@ plays here." = "Tiada versi %@ yang dimainkan di sini.";
 "No video to resume yet." = "Belum ada video untuk disambung semula.";
+"No videos are available in this collection yet." = "Belum ada video tersedia dalam koleksi ini.";
 "No videos saved for later." = "Tiada video disimpan untuk ditonton kemudian.";
 "None" = "Tiada";
 "Normal" = "Biasa";
@@ -326,6 +330,7 @@
 "Nothing here yet. Add catalogs to your configuration." = "Belum ada apa-apa lagi. Tambah katalog pada konfigurasi anda.";
 "Nothing in this library." = "Tiada apa-apa dalam pustaka ini.";
 "Nothing in this playlist yet." = "Belum ada apa-apa dalam senarai main ini.";
+"Nothing to resume" = "Tiada apa-apa untuk disambung";
 "Nothing to show yet." = "Belum ada apa-apa untuk ditunjukkan.";
 "Nothing with %@ on this server." = "Tiada apa-apa dengan %@ pada pelayan ini.";
 "Nothing's playing. Play a title and it starts for everyone." = "Tiada apa-apa dimainkan. Mainkan tajuk dan ia bermula untuk semua.";
@@ -437,6 +442,7 @@
 "Runtime" = "Tempoh tayangan";
 "SDH, with sounds described" = "SDH, dengan penerangan bunyi";
 "Sans serif" = "Sans serif";
+"Save videos to watch them later from any video page." = "Simpan video untuk ditonton kemudian daripada mana-mana halaman video.";
 "Saved to your account, so the web app and your other devices use them too." = "Disimpan pada akaun anda, supaya apl web dan peranti anda yang lain turut menggunakannya.";
 "Scan this code with a local QR reader." = "Imbas kod ini dengan pembaca QR tempatan.";
 "Search" = "Cari";
@@ -512,6 +518,7 @@
 "Start a party" = "Mulakan sesi tontonan";
 "Start page" = "Halaman permulaan";
 "Start radio" = "Mulakan radio";
+"Start watching a video and it will appear here for quick resume." = "Mula menonton video dan ia akan muncul di sini untuk sambungan pantas.";
 "Stereo" = "Stereo";
 "Stop" = "Henti";
 "Stored locally on this Apple TV." = "Disimpan secara tempatan pada Apple TV ini.";
@@ -573,6 +580,7 @@
 "This YouTube Music page was not found." = "Halaman YouTube Music ini tidak ditemui.";
 "This YouTube video didn't play." = "Video YouTube ini tidak dapat dimainkan.";
 "This clears only the queue history on this Apple TV." = "Tindakan ini hanya mengosongkan sejarah baris gilir pada Apple TV ini.";
+"This collection is empty" = "Koleksi ini kosong";
 "This collection is empty." = "Koleksi ini kosong.";
 "This device couldn't read what the party is playing." = "Peranti ini tidak dapat membaca apa yang sedang dimainkan oleh sesi.";
 "This is how subtitles will look." = "Beginilah rupa sarikata nanti.";
@@ -619,12 +627,14 @@
 "Versions and links" = "Versi dan pautan";
 "Video" = "Video";
 "Videos" = "Video";
+"Videos you watch on YouTube and YouTube Music will appear here." = "Video yang anda tonton di YouTube dan YouTube Music akan muncul di sini.";
 "View history" = "Lihat sejarah";
 "View lyrics" = "Lihat lirik";
 "Violet" = "Ungu";
 "Wait for episodes to air" = "Tunggu episod disiarkan";
 "Watch" = "Tonton";
 "Watch later" = "Tonton kemudian";
+"Watch later is empty" = "Senarai Tonton kemudian kosong";
 "Watch later is full; the oldest entry will be removed." = "Tonton kemudian penuh; entri terlama akan dialih keluar.";
 "Watch together" = "Tonton bersama";
 "Watch with friends, each on their own device: what one plays, pauses or skips to, everyone does." = "Tonton dengan rakan, masing-masing pada peranti sendiri: apa yang seorang mainkan, jeda atau langkau, semua turut sama.";

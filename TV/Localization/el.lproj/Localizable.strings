@@ -187,6 +187,7 @@
 "Featured on YouTube" = "Προτείνεται στο YouTube";
 "Featured on home" = "Προβεβλημένα στην αρχική";
 "Find versions when a title opens" = "Αναζήτηση εκδόσεων κατά το άνοιγμα ενός τίτλου";
+"Find videos, channels and playlists. Use the search field above or pick a suggestion." = "Βρείτε βίντεο, κανάλια και λίστες αναπαραγωγής. Χρησιμοποιήστε το πεδίο αναζήτησης παραπάνω ή επιλέξτε μια πρόταση.";
 "Finding a version of %@…" = "Αναζήτηση έκδοσης για %@…";
 "Finding versions" = "Αναζήτηση εκδόσεων";
 "Follow" = "Ακολουθήστε";
@@ -304,6 +305,7 @@
 "No YouTube recommendations yet." = "Δεν υπάρχουν προτάσεις YouTube ακόμη.";
 "No channels in this group." = "Δεν υπάρχουν κανάλια σε αυτή την ομάδα.";
 "No guide for this channel" = "Δεν υπάρχει πρόγραμμα για αυτό το κανάλι";
+"No history yet" = "Δεν υπάρχει ακόμη ιστορικό";
 "No lyrics available." = "Δεν υπάρχουν διαθέσιμοι στίχοι.";
 "No lyrics found for this track." = "Δεν βρέθηκαν στίχοι για αυτό το κομμάτι.";
 "No messages yet." = "Δεν υπάρχουν μηνύματα ακόμα.";
@@ -313,9 +315,11 @@
 "No playable versions found. Only streams with a link play: use debrid or Usenet." = "Δεν βρέθηκαν εκδόσεις για αναπαραγωγή. Παίζουν μόνο ροές με σύνδεσμο: χρησιμοποίησε debrid ή Usenet.";
 "No result for this search." = "Κανένα αποτέλεσμα για αυτή την αναζήτηση.";
 "No results for “%@”." = "Κανένα αποτέλεσμα για «%@».";
+"No subscriptions yet" = "Δεν υπάρχουν ακόμη συνδρομές";
 "No tracks to show." = "Δεν υπάρχουν κομμάτια για προβολή.";
 "No version of %@ plays here." = "Καμία έκδοση του %@ δεν μπορεί να αναπαραχθεί εδώ.";
 "No video to resume yet." = "Δεν υπάρχει βίντεο για συνέχεια.";
+"No videos are available in this collection yet." = "Δεν υπάρχουν ακόμη διαθέσιμα βίντεο σε αυτήν τη συλλογή.";
 "No videos saved for later." = "Δεν υπάρχουν αποθηκευμένα βίντεο για αργότερα.";
 "None" = "Κανένα";
 "Normal" = "Κανονική";
@@ -326,6 +330,7 @@
 "Nothing here yet. Add catalogs to your configuration." = "Δεν υπάρχει τίποτα ακόμα. Πρόσθεσε καταλόγους στη διαμόρφωσή σου.";
 "Nothing in this library." = "Δεν υπάρχει τίποτα σε αυτή τη βιβλιοθήκη.";
 "Nothing in this playlist yet." = "Δεν υπάρχει τίποτα ακόμα σε αυτή τη λίστα.";
+"Nothing to resume" = "Δεν υπάρχει κάτι για συνέχεια";
 "Nothing to show yet." = "Δεν υπάρχει ακόμη περιεχόμενο.";
 "Nothing with %@ on this server." = "Δεν υπάρχει τίποτα με %@ σε αυτόν τον διακομιστή.";
 "Nothing's playing. Play a title and it starts for everyone." = "Δεν παίζει τίποτα. Βάλε έναν τίτλο και ξεκινά για όλους.";
@@ -437,6 +442,7 @@
 "Runtime" = "Διάρκεια";
 "SDH, with sounds described" = "SDH, με περιγραφή ήχων";
 "Sans serif" = "Χωρίς πατούρες";
+"Save videos to watch them later from any video page." = "Αποθηκεύστε βίντεο για να τα παρακολουθήσετε αργότερα από οποιαδήποτε σελίδα βίντεο.";
 "Saved to your account, so the web app and your other devices use them too." = "Αποθηκεύονται στον λογαριασμό σου, ώστε να τις χρησιμοποιούν και η εφαρμογή web και οι άλλες συσκευές σου.";
 "Scan this code with a local QR reader." = "Σαρώστε αυτόν τον κωδικό με ένα τοπικό πρόγραμμα ανάγνωσης QR.";
 "Search" = "Αναζήτηση";
@@ -512,6 +518,7 @@
 "Start a party" = "Έναρξη ομαδικής προβολής";
 "Start page" = "Αρχική σελίδα";
 "Start radio" = "Έναρξη ραδιοφώνου";
+"Start watching a video and it will appear here for quick resume." = "Ξεκινήστε να παρακολουθείτε ένα βίντεο και θα εμφανιστεί εδώ για γρήγορη συνέχεια.";
 "Stereo" = "Στερεοφωνικός ήχος";
 "Stop" = "Διακοπή";
 "Stored locally on this Apple TV." = "Αποθηκεύονται τοπικά σε αυτό το Apple TV.";
@@ -573,6 +580,7 @@
 "This YouTube Music page was not found." = "Αυτή η σελίδα YouTube Music δεν βρέθηκε.";
 "This YouTube video didn't play." = "Αυτό το βίντεο YouTube δεν αναπαράχθηκε.";
 "This clears only the queue history on this Apple TV." = "Αυτή η ενέργεια εκκαθαρίζει μόνο το ιστορικό της ουράς σε αυτό το Apple TV.";
+"This collection is empty" = "Αυτή η συλλογή είναι κενή";
 "This collection is empty." = "Αυτή η συλλογή είναι κενή.";
 "This device couldn't read what the party is playing." = "Αυτή η συσκευή δεν μπόρεσε να διαβάσει τι αναπαράγεται στην ομαδική προβολή.";
 "This is how subtitles will look." = "Έτσι θα εμφανίζονται οι υπότιτλοι.";
@@ -619,12 +627,14 @@
 "Versions and links" = "Εκδόσεις και σύνδεσμοι";
 "Video" = "Βίντεο";
 "Videos" = "Βίντεο";
+"Videos you watch on YouTube and YouTube Music will appear here." = "Τα βίντεο που παρακολουθείτε στο YouTube και το YouTube Music θα εμφανιστούν εδώ.";
 "View history" = "Προβολή ιστορικού";
 "View lyrics" = "Προβολή στίχων";
 "Violet" = "Βιολετί";
 "Wait for episodes to air" = "Αναμονή για την προβολή επεισοδίων";
 "Watch" = "Παρακολούθηση";
 "Watch later" = "Παρακολουθήστε αργότερα";
+"Watch later is empty" = "Η λίστα Παρακολουθήστε αργότερα είναι κενή";
 "Watch later is full; the oldest entry will be removed." = "Το «Παρακολουθήστε αργότερα» είναι πλήρες· θα αφαιρεθεί η παλαιότερη καταχώριση.";
 "Watch together" = "Δείτε μαζί";
 "Watch with friends, each on their own device: what one plays, pauses or skips to, everyone does." = "Δες με φίλους, ο καθένας στη συσκευή του: ό,τι βάζει, σταματά ή προσπερνά ένας, το κάνουν όλοι.";
