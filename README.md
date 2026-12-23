@@ -128,7 +128,7 @@ Implémenté dans `Packages/IPTVKit` (`AntiBan.swift`) + orchestration `IPTVStor
 | **Compte** — pairing TMDB / IPTV / Twitch (PIN session, timeout 3 min) | OK |
 | **CI** — tests EnglobeDCore + YouTubeKit + StremioKit + IPTVKit + TwitchKit, IPA non signée | Configurée ; run CI requis |
 | **YouTube** — navigateur invité Home / Explore / Recherche, collections paginées, deep links et streams Stremio | Implémenté ; validation Xcode / Apple TV requise |
-| **YouTube Music** — invité : accueil, explorer, recherche, collections, file + radio, paroles LrcLib | Implémenté ; 21 tests package verts ; validation Xcode / Apple TV requise |
+| **YouTube Music** — invité : accueil, explorer, recherche, collections, file + radio, paroles LrcLib | Implémenté ; tests package et validation Xcode / Apple TV requis |
 | **UpdateCheck** — `Helky-1/Englobed` releases/latest | OK |
 
 ## IPTV — notes performance

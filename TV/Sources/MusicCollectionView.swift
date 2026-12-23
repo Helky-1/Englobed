@@ -23,12 +23,17 @@ struct MusicCollectionView: View {
                 switch store.collectionPhase {
                 case .idle, .loading:
                     ProgressView().pagePadding()
-                case .failed(let message):
-                    MusicErrorRow(message: message) {
-                        Task { await store.openCollection(browseID: ref.browseID, params: ref.params) }
+                case .failed:
+                    MusicErrorRow(message: L("Unable to load this collection.")) {
+                        Task { await store.openCollection(ref) }
                     }
                 case .loaded:
                     if let page = store.collectionPage {
+                        if shouldShowEmptyState(page) {
+                            MusicErrorRow(message: L("No tracks to show.")) {
+                                Task { await store.openCollection(ref) }
+                            }
+                        }
                         actionButtons(page: page)
                         trackList(page: page)
                         relatedShelves(page: page)
@@ -38,9 +43,9 @@ struct MusicCollectionView: View {
             .padding(.bottom, Theme.px(40))
         }
         .edgeToEdge()
-        .task(id: "\(ref.browseID)|\(isActive)") {
+        .task(id: "\(ref.kind.rawValue):\(ref.browseID)|\(isActive)") {
             guard isActive else { return }
-            await store.openCollection(browseID: ref.browseID, params: ref.params)
+            await store.openCollection(ref)
         }
         .sheet(item: $menuSong) { song in
             MusicSongMenu(
@@ -83,16 +88,16 @@ struct MusicCollectionView: View {
     private var header: some View {
         let page = store.collectionPage
         HStack(alignment: .bottom, spacing: Theme.px(24)) {
-            if let thumbnail = (page?.thumbnailURL).flatMap(URL.init(string:)) {
+            if let thumbnail = (page?.thumbnailURL ?? ref.thumbnailURL).flatMap(URL.init(string:)) {
                 RemoteImage(url: thumbnail, targetSize: CGSize(width: Theme.px(200), height: Theme.px(200)))
                     .frame(width: Theme.px(200), height: Theme.px(200))
                     .clipShape(.rect(cornerRadius: Theme.px(12)))
             }
             VStack(alignment: .leading, spacing: Theme.px(8)) {
-                Text(page?.title.isEmpty == false ? page!.title : ref.title)
+                Text(page.flatMap { $0.title.isEmpty ? nil : $0.title } ?? ref.title)
                     .font(Theme.font(Theme.xl3, .bold))
                     .lineLimit(2)
-                if let subtitle = page?.subtitle, !subtitle.isEmpty {
+                if let subtitle = page?.subtitle ?? ref.subtitle, !subtitle.isEmpty {
                     Text(subtitle)
                         .font(Theme.font(Theme.base))
                         .foregroundStyle(Theme.gray400)
@@ -108,7 +113,7 @@ struct MusicCollectionView: View {
 
     @ViewBuilder
     private func actionButtons(page: MusicCollectionPage) -> some View {
-        let tracks = trackShelf(page)?.songs ?? []
+        let tracks = page.playbackTracks
         if !tracks.isEmpty {
             HStack(spacing: Theme.px(12)) {
                 Button {
@@ -145,10 +150,10 @@ struct MusicCollectionView: View {
 
     @ViewBuilder
     private func trackList(page: MusicCollectionPage) -> some View {
-        if let shelf = trackShelf(page), !shelf.songs.isEmpty {
-            let songs = shelf.songs
-            VStack(spacing: Theme.px(4)) {
-                ForEach(songs.enumerated(), id: \.element.id) { index, song in
+        let songs = page.playbackTracks
+        if !songs.isEmpty {
+            LazyVStack(spacing: Theme.px(4)) {
+                ForEach(Array(songs.enumerated()), id: \.element.id) { index, song in
                     MusicSongRow(
                         song: song,
                         onPlay: {
@@ -168,8 +173,8 @@ struct MusicCollectionView: View {
     @ViewBuilder
     private func relatedShelves(page: MusicCollectionPage) -> some View {
         // Préfiltré hors du ForEach : lignes unaires et identité stable.
-        let trackShelfID = trackShelf(page)?.title
-        let related = page.shelves.filter { $0.title != trackShelfID || $0.songs.isEmpty }
+        let playbackShelfID = page.playbackShelf?.id
+        let related = page.shelves.filter { $0.id != playbackShelfID }
         ForEach(related) { shelf in
             MusicShelfRow(
                 shelf: shelf,
@@ -182,9 +187,10 @@ struct MusicCollectionView: View {
         }
     }
 
-    /// Le premier rayon contenant des titres = la liste de piste de la collection.
-    private func trackShelf(_ page: MusicCollectionPage) -> MusicShelf? {
-        page.shelves.first { !$0.songs.isEmpty }
+    private func shouldShowEmptyState(_ page: MusicCollectionPage) -> Bool {
+        guard page.songs.isEmpty else { return false }
+        if page.shelves.isEmpty { return true }
+        return ref.kind == .playlist || ref.kind == .album || ref.kind == .station
     }
 
     private func startRadio(for song: MusicSong) {

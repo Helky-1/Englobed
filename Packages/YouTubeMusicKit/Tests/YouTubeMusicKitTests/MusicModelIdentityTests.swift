@@ -6,9 +6,31 @@ import YouTubeKit
 /// Identités stables des modèles pour ForEach / scrollTo (règle SwiftUI :
 /// jamais `\.offset` pour du contenu dynamique).
 
-@Test func songIdentityIsVideoID() {
+@Test func songIdentityFallsBackToVideoID() {
     let song = MusicSong(videoID: YouTubeVideoID("dQw4w9WgXcQ")!, title: "Get Lucky")
     #expect(song.id == "dQw4w9WgXcQ")
+}
+
+@Test func songListIdentityDistinguishesRepeatedVideoAndSurvivesCodable() throws {
+    let videoID = try #require(YouTubeVideoID("dQw4w9WgXcQ"))
+    let first = MusicSong(videoID: videoID, title: "Get Lucky", listItemID: "list-item-1")
+    let repeated = MusicSong(videoID: videoID, title: "Get Lucky", listItemID: "list-item-2")
+
+    #expect(first.id == "list-item-1")
+    #expect(repeated.id == "list-item-2")
+    #expect(first.id != repeated.id)
+    #expect(first.videoID == repeated.videoID)
+
+    let decoded = try JSONDecoder().decode(MusicSong.self, from: JSONEncoder().encode(first))
+    #expect(decoded == first)
+    #expect(decoded.id == "list-item-1")
+
+    let legacy = try JSONDecoder().decode(
+        MusicSong.self,
+        from: Data(#"{"videoID":"dQw4w9WgXcQ","title":"Get Lucky"}"#.utf8)
+    )
+    #expect(legacy.listItemID == nil)
+    #expect(legacy.id == "dQw4w9WgXcQ")
 }
 
 @Test func collectionIdentityIsBrowseID() {

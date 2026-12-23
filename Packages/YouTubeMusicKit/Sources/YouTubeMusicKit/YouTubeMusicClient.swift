@@ -158,8 +158,33 @@ public final class YouTubeMusicClient: @unchecked Sendable {
     public func collection(browseID: String, params: String? = nil) async throws -> MusicCollectionPage {
         var body: [String: Any] = ["browseId": browseID]
         if let params { body["params"] = params }
-        let answer = try await post("browse", body: body)
-        return YouTubeMusicParser.collectionPage(from: answer)
+        var answer = try await post("browse", body: body)
+        var page = YouTubeMusicParser.collectionPage(from: answer)
+        var seenContinuations = Set<String>()
+        let followsContinuations = browseID.hasPrefix("VL") || browseID.hasPrefix("MPREb")
+        while followsContinuations,
+              let token = YouTubeMusicParser.collectionContinuation(from: answer),
+              seenContinuations.insert(token).inserted {
+            try Task.checkCancellation()
+            answer = try await post("browse", body: ["continuation": token])
+            page = page.appending(YouTubeMusicParser.collectionPage(from: answer))
+        }
+        return page
+    }
+
+    public func collection(_ item: MusicCollection) async throws -> MusicCollectionPage {
+        guard item.kind == .station else {
+            return try await collection(browseID: item.browseID, params: item.params)
+        }
+        let songs = try await watchQueue(playlistID: item.browseID, params: item.params)
+        let items = songs.map { MusicShelfItem.song($0) }
+        let shelves: [MusicShelf] = songs.isEmpty ? [] : [MusicShelf(title: "", items: items)]
+        return MusicCollectionPage(
+            title: item.title,
+            subtitle: item.subtitle,
+            thumbnailURL: item.thumbnailURL,
+            shelves: shelves
+        )
     }
 
     private func capture<T: Sendable>(

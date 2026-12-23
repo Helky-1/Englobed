@@ -43,7 +43,7 @@ final class MusicStore {
     private(set) var searchPhase: Phase = .idle
     private var searchTask: Task<Void, Never>?
 
-    // MARK: Collection ouverte (album / playlist / artiste)
+    // MARK: Collection ouverte (album / playlist / artiste / mix)
 
     private(set) var collectionPage: MusicCollectionPage?
     private(set) var collectionPhase: Phase = .idle
@@ -162,11 +162,11 @@ final class MusicStore {
         }
     }
 
-    func openCollection(browseID: String, params: String?) async {
+    func openCollection(_ ref: MusicCollectionRef) async {
         collectionPhase = .loading
         collectionPage = nil
         do {
-            let page = try await client.collection(browseID: browseID, params: params)
+            let page = try await client.collection(ref.collection)
             guard !Task.isCancelled else { return }
             collectionPage = page
             collectionPhase = .loaded

@@ -33,7 +33,11 @@ PlayerScreen / AetherEngine  (+ file « up next » via LiveStartupPlan.loadExtra
 
 - `Packages/YouTubeMusicKit` ne contient ni SwiftUI, ni player, ni OAuth. Son HTTP
   est injectable (`YouTubeHTTPPerforming` de YouTubeKit) et ses tests n'utilisent
-  pas le réseau (21 tests mockés).
+  pas le réseau.
+- Les albums et playlists lisent `twoColumnBrowseResultsRenderer.secondaryContents`,
+  `musicShelfRenderer` et `musicPlaylistShelfRenderer`. Les continuations du rayon de
+  titres sont suivies et fusionnées dans la file de lecture ; celles des rayons associés
+  sont ignorées. Les mixes et radios ouvrent leur file par `next`, pas par `browse`.
 - Un titre musical garde un id `youtube:video:` : **la résolution du flux, le retry
   et le player sont ceux du link player YouTube**, sans duplication. Le type
   `MusicTrack` le distingue pour la file d'attente et l'UI.
@@ -88,34 +92,24 @@ PlayerScreen / AetherEngine  (+ file « up next » via LiveStartupPlan.loadExtra
 - La feuille de paroles de la page Music (menu « … » d'un titre) reste disponible
   pour consulter les paroles hors lecture.
 
-## Validation et spike restant
+## Validation
 
-Sur le poste Windows de développement :
-
-- `swift test --package-path Packages/YouTubeMusicKit` : **21 tests mockés passent**
-  (parseur sur fixtures modélisées d'après une vraie réponse `FEmusic_home`, client
-  InnerTube, LrcLib).
-- `swift test --package-path Packages/YouTubeKit` : **16 tests passent**, dont 9 nouveaux
-  pour `YouTubeUpNextClient` (fixtures modélisées d'après une vraie réponse `next` de
-  www.youtube.com — renderers `lockupViewModel`).
-- `LiveStartupPlan` (EnglobeDCore) : 9 tests passent en package isolé (up-next link
-  player, file musicale, trailer sans extras, comportement Stremio inchangé).
-- Les fichiers app modifiés/créés passent `swiftc -parse` (validation syntaxique).
-- Xcode, XcodeGen, le SDK tvOS et une Apple TV ne sont pas disponibles ici :
-  **aucun build app ni test device n'a été exécuté**.
+Les tests du package sont hermétiques. Les collections utilisent des extraits assainis
+de réponses publiques réelles : playlist éditoriale, album, mix et playlist de 171 titres
+sur deux pages. Leur provenance est documentée dans `Packages/YouTubeMusicKit/Tests`.
 
 À valider sur macOS / Apple TV :
 
-1. `xcodegen generate` puis build de l'app avec le graphe YouTubeMusicKit ↔ YouTubeKit.
-2. Accueil / Explorer / Recherche réels contre l'API (les fixtures de tests sont
-   modélisées sur une vraie réponse home ; les formes `search` / `next` / pages
-   collection suivent les structures documentées et le parseur de référence).
-3. Lecture audio HLS / progressive via AetherEngine, en-têtes HTTP conservés.
-4. Enchaînement « up next » de la file et radio RDAMVM de bout en bout.
-5. Paroles LrcLib (LRC synchronisé et texte simple).
-6. Traductions FR des nouvelles chaînes (`L()` retombe sur l'anglais en l'état :
-   `TV/Localization` n'a pas été modifié, conformément aux contraintes du repo).
-7. Lecture audio avec écran éteint / app en arrière-plan, pochette et commandes Now Playing,
+1. `swift test --package-path Packages/YouTubeMusicKit` et
+   `swift test --package-path Packages/YouTubeKit`.
+2. `xcodegen generate` puis build de l'app avec le graphe YouTubeMusicKit ↔ YouTubeKit.
+3. Ouverture réelle d'une playlist, d'un album et d'un mix ; « Tout lire » et « Aléatoire ».
+4. Playlist de plus de 100 titres jusqu'au dernier, sans doublon de focus ni page ignorée.
+5. Accueil / Explorer / Recherche réels contre l'API.
+6. Lecture audio HLS / progressive via AetherEngine, en-têtes HTTP conservés.
+7. Enchaînement « up next » de la file et radio RDAMVM de bout en bout.
+8. Paroles LrcLib (LRC synchronisé et texte simple).
+9. Lecture audio avec écran éteint / app en arrière-plan, pochette et commandes Now Playing,
    interruptions audio, next/previous et enchaînement de toute la file sur Apple TV.
 
 ## Limites connues

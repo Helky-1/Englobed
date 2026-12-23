@@ -10,7 +10,7 @@ import YouTubeKit
 /// Un titre jouable : video ID YouTube + métadonnées musicales.
 public struct MusicSong: Equatable, Identifiable, Sendable, Codable {
     /// Stable pour les listes et feuilles SwiftUI.
-    public var id: String { videoID.rawValue }
+    public var id: String { listItemID ?? videoID.rawValue }
 
     public let videoID: YouTubeVideoID
     public let title: String
@@ -23,6 +23,7 @@ public struct MusicSong: Equatable, Identifiable, Sendable, Codable {
     public let artistBrowseIDs: [String]
     public let durationSeconds: Int?
     public let thumbnailURL: String?
+    public let listItemID: String?
 
     public init(
         videoID: YouTubeVideoID,
@@ -32,7 +33,8 @@ public struct MusicSong: Equatable, Identifiable, Sendable, Codable {
         albumBrowseID: String? = nil,
         artistBrowseIDs: [String] = [],
         durationSeconds: Int? = nil,
-        thumbnailURL: String? = nil
+        thumbnailURL: String? = nil,
+        listItemID: String? = nil
     ) {
         self.videoID = videoID
         self.title = title
@@ -42,6 +44,7 @@ public struct MusicSong: Equatable, Identifiable, Sendable, Codable {
         self.artistBrowseIDs = artistBrowseIDs
         self.durationSeconds = durationSeconds
         self.thumbnailURL = thumbnailURL
+        self.listItemID = listItemID
     }
 
     /// « Artiste1, Artiste2 » pour l'affichage.
@@ -55,8 +58,8 @@ public struct MusicSong: Equatable, Identifiable, Sendable, Codable {
     }
 }
 
-/// Le type d'une collection navigable (page browse).
-public enum MusicCollectionKind: String, Sendable {
+/// Le type d'une collection navigable.
+public enum MusicCollectionKind: String, Hashable, Sendable {
     case album
     case playlist
     case artist
@@ -109,7 +112,7 @@ public struct MusicShelf: Equatable, Identifiable, Sendable {
     public var id: String {
         let first = items.first.map { item -> String in
             switch item {
-            case .song(let song): return "song:\(song.videoID.rawValue)"
+            case .song(let song): return "song:\(song.id)"
             case .collection(let collection): return "collection:\(collection.browseID)"
             }
         } ?? "empty"
@@ -150,7 +153,7 @@ public struct MusicMoodGenre: Equatable, Sendable {
     }
 }
 
-/// Une page de collection ouverte (album, playlist, artiste) : en-tête + rayons.
+/// Une page de collection ouverte (album, playlist, artiste, mix) : en-tête + rayons.
 public struct MusicCollectionPage: Equatable, Sendable {
     public let title: String
     public let subtitle: String?
@@ -167,6 +170,38 @@ public struct MusicCollectionPage: Equatable, Sendable {
     /// Tous les titres de la page, dans l'ordre des rayons.
     public var songs: [MusicSong] {
         shelves.flatMap { $0.songs }
+    }
+
+    public var playbackShelf: MusicShelf? {
+        shelves.first { !$0.songs.isEmpty }
+    }
+
+    public var playbackTracks: [MusicSong] {
+        playbackShelf?.songs ?? []
+    }
+
+    public func appending(_ next: MusicCollectionPage) -> MusicCollectionPage {
+        var merged = shelves
+        let nextPrimaryIndex = next.shelves.firstIndex { !$0.songs.isEmpty }
+        for (index, shelf) in next.shelves.enumerated() {
+            if index == nextPrimaryIndex,
+               let currentIndex = merged.firstIndex(where: { !$0.songs.isEmpty }) {
+                let current = merged[currentIndex]
+                merged[currentIndex] = MusicShelf(
+                    title: current.title,
+                    strapline: current.strapline,
+                    items: current.items + shelf.items
+                )
+            } else {
+                merged.append(shelf)
+            }
+        }
+        return MusicCollectionPage(
+            title: title.isEmpty ? next.title : title,
+            subtitle: subtitle ?? next.subtitle,
+            thumbnailURL: thumbnailURL ?? next.thumbnailURL,
+            shelves: merged
+        )
     }
 }
 

@@ -564,3 +564,7 @@
 "YouTube URL or video ID" = "URL YouTube ou identifiant de vidéo";
 "Enter a valid YouTube URL or video ID." = "Saisissez une URL YouTube ou un identifiant de vidéo valide.";
 "Open YouTube video %@" = "Ouvrir la vidéo YouTube %@";
+"Play all" = "Tout lire";
+"Retry" = "Réessayer";
+"No tracks to show." = "Aucun titre à afficher.";
+"Unable to load this collection." = "Impossible de charger cette collection.";

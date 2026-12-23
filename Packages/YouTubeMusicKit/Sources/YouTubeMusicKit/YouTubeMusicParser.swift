@@ -5,7 +5,8 @@ import YouTubeKit
 ///
 /// Les chemins exacts varient selon les endpoints et les versions du client web :
 /// plutôt que des chemins figés, le parseur parcourt le JSON en profondeur et
-/// reconnaît les renderers connus (`musicShelfRenderer`, `musicCarouselShelfRenderer`,
+/// reconnaît les renderers connus (`musicShelfRenderer`, `musicPlaylistShelfRenderer`,
+/// `musicCarouselShelfRenderer`,
 /// `musicResponsiveListItemRenderer`, `musicTwoRowItemRenderer`,
 /// `playlistPanelVideoRenderer`, `musicNavigationButtonRenderer`), dans l'ordre
 /// du document. Un renderer non reconnu est ignoré, jamais fatal.
@@ -23,10 +24,19 @@ public enum YouTubeMusicParser: Sendable {
         for tab in browseTabs(answer) {
             collectShelves(inTab: tab, into: &found)
         }
+        if let contents = answer["contents"] as? [String: Any],
+           let twoColumn = contents["twoColumnBrowseResultsRenderer"] as? [String: Any],
+           let sectionList = (twoColumn["secondaryContents"] as? [String: Any])?["sectionListRenderer"] as? [String: Any] {
+            collectShelves(inSectionList: sectionList, into: &found)
+        }
+        collectContinuationShelves(from: answer, into: &found)
         if found.isEmpty {
             walk(answer) { node in
                 if let renderer = node["musicShelfRenderer"] as? [String: Any],
                    let shelf = parseShelf(renderer, carousel: false) {
+                    found.append(shelf)
+                } else if let renderer = node["musicPlaylistShelfRenderer"] as? [String: Any],
+                          let shelf = parseShelf(renderer, carousel: false) {
                     found.append(shelf)
                 } else if let renderer = node["musicCarouselShelfRenderer"] as? [String: Any],
                           let shelf = parseShelf(renderer, carousel: true) {
@@ -37,15 +47,13 @@ public enum YouTubeMusicParser: Sendable {
         return found.filter { !$0.items.isEmpty }
     }
 
-    /// Les onglets d'une réponse browse (`singleColumnBrowseResultsRenderer`)
-    /// ou search (`tabbedSearchResultsRenderer`), dans l'ordre.
-    private static func browseTabs(_ answer: [String: Any]) -> [[String: Any]] {
+    /// Les onglets d'une réponse browse ou search, dans l'ordre.
+    static func browseTabs(_ answer: [String: Any]) -> [[String: Any]] {
         guard let contents = answer["contents"] as? [String: Any] else { return [] }
-        if let tabs = (contents["singleColumnBrowseResultsRenderer"] as? [String: Any])?["tabs"] as? [[String: Any]] {
-            return tabs
-        }
-        if let tabs = (contents["tabbedSearchResultsRenderer"] as? [String: Any])?["tabs"] as? [[String: Any]] {
-            return tabs
+        for key in ["singleColumnBrowseResultsRenderer", "twoColumnBrowseResultsRenderer", "tabbedSearchResultsRenderer"] {
+            if let tabs = (contents[key] as? [String: Any])?["tabs"] as? [[String: Any]] {
+                return tabs
+            }
         }
         return []
     }
@@ -57,9 +65,11 @@ public enum YouTubeMusicParser: Sendable {
     }
 
     /// Rayons d'une sectionList : `contents` puis `continuationContents`, dans l'ordre.
-    private static func collectShelves(inSectionList sectionList: [String: Any], into found: inout [MusicShelf]) {
+    static func collectShelves(inSectionList sectionList: [String: Any], into found: inout [MusicShelf]) {
         for content in sectionList["contents"] as? [[String: Any]] ?? [] {
             if let renderer = content["musicShelfRenderer"] as? [String: Any] {
+                if let shelf = parseShelf(renderer, carousel: false) { found.append(shelf) }
+            } else if let renderer = content["musicPlaylistShelfRenderer"] as? [String: Any] {
                 if let shelf = parseShelf(renderer, carousel: false) { found.append(shelf) }
             } else if let renderer = content["musicCarouselShelfRenderer"] as? [String: Any] {
                 if let shelf = parseShelf(renderer, carousel: true) { found.append(shelf) }
@@ -125,35 +135,9 @@ public enum YouTubeMusicParser: Sendable {
         return songs.filter { seen.insert($0.videoID.rawValue).inserted }
     }
 
-    // MARK: - Page de collection (album, playlist, artiste)
-
-    public static func collectionPage(from answer: [String: Any]) -> MusicCollectionPage {
-        var title = ""
-        var subtitle: String?
-        var thumbnail: String?
-        walk(answer) { node in
-            guard title.isEmpty else { return }
-            for key in ["musicDetailHeaderRenderer", "musicEditablePlaylistDetailHeaderRenderer",
-                        "musicImmersiveHeaderRenderer", "musicResponsiveHeaderRenderer",
-                        "musicVisualHeaderRenderer"] {
-                guard let header = node[key] as? [String: Any] else { continue }
-                title = firstText(in: header, key: "title") ?? ""
-                subtitle = firstText(in: header, key: "subtitle") ?? firstText(in: header, key: "strapline")
-                thumbnail = firstThumbnail(in: header)
-                if !title.isEmpty { return }
-            }
-        }
-        return MusicCollectionPage(
-            title: title,
-            subtitle: subtitle,
-            thumbnailURL: thumbnail,
-            shelves: shelves(from: answer)
-        )
-    }
-
     // MARK: - Renderers
 
-    private static func parseShelf(_ renderer: [String: Any], carousel: Bool) -> MusicShelf? {
+    static func parseShelf(_ renderer: [String: Any], carousel: Bool) -> MusicShelf? {
         let header = (renderer["header"] as? [String: Any])?[
             carousel ? "musicCarouselShelfBasicHeaderRenderer" : "musicShelfBasicHeaderRenderer"
         ] as? [String: Any]
@@ -233,7 +217,7 @@ public enum YouTubeMusicParser: Sendable {
     }
 
     /// `musicResponsiveListItemRenderer` : ligne de liste — titre, artistes, album, durée.
-    private static func parseResponsiveListItem(_ item: [String: Any]) -> MusicSong? {
+    static func parseResponsiveListItem(_ item: [String: Any]) -> MusicSong? {
         let flexColumns = item["flexColumns"] as? [[String: Any]] ?? []
         let columnRuns: [[[String: Any]]] = flexColumns.compactMap { column in
             (column["musicResponsiveListItemFlexColumnRenderer"] as? [String: Any])?["text"]
@@ -243,7 +227,9 @@ public enum YouTubeMusicParser: Sendable {
         guard !title.isEmpty else { return nil }
 
         // video ID : playlistItemData, endpoint principal, ou endpoint du titre.
-        var rawID = (item["playlistItemData"] as? [String: Any])?["videoId"] as? String
+        let playlistItemData = item["playlistItemData"] as? [String: Any]
+        let listItemID = playlistItemData?["playlistSetVideoId"] as? String
+        var rawID = playlistItemData?["videoId"] as? String
         if rawID == nil, let watch = (item["navigationEndpoint"] as? [String: Any])?["watchEndpoint"] as? [String: Any] {
             rawID = watch["videoId"] as? String
         }
@@ -293,7 +279,8 @@ public enum YouTubeMusicParser: Sendable {
             albumBrowseID: albumID,
             artistBrowseIDs: artistIDs,
             durationSeconds: duration,
-            thumbnailURL: firstThumbnail(in: item)
+            thumbnailURL: firstThumbnail(in: item),
+            listItemID: listItemID
         )
     }
 
@@ -347,7 +334,7 @@ public enum YouTubeMusicParser: Sendable {
     // MARK: - Helpers
 
     /// Parcours en profondeur d'abord, dans l'ordre du document.
-    private static func walk(_ node: Any, _ visit: ([String: Any]) -> Void) {
+    static func walk(_ node: Any, _ visit: ([String: Any]) -> Void) {
         if let dict = node as? [String: Any] {
             visit(dict)
             for value in dict.values {
@@ -375,7 +362,7 @@ public enum YouTubeMusicParser: Sendable {
     }
 
     /// Premier texte trouvé pour une clé, en profondeur (en-têtes de collection).
-    private static func firstText(in node: [String: Any], key: String) -> String? {
+    static func firstText(in node: [String: Any], key: String) -> String? {
         var found: String?
         walk(node) { dict in
             if found == nil, let value = dict[key] {
@@ -386,7 +373,7 @@ public enum YouTubeMusicParser: Sendable {
     }
 
     /// Première vignette trouvée en profondeur (dernière déclinaison = meilleure résolution).
-    private static func firstThumbnail(in node: [String: Any]) -> String? {
+    static func firstThumbnail(in node: [String: Any]) -> String? {
         var found: String?
         walk(node) { dict in
             if found == nil, let thumbnails = dict["thumbnails"] as? [[String: Any]] {

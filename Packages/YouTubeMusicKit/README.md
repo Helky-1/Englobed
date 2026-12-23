@@ -34,11 +34,20 @@ changer sans préavis ; le parseur est défensif (renderers inconnus ignorés).
 | `search(_:filter:)` | `search` (+ params de filtre) | `MusicSearchPage` |
 | `watchQueue(videoID:)` | `next` (`RDAMVM<id>`, audio only) | `[MusicSong]` |
 | `watchQueue(playlistID:params:)` | `next` (playlist / mix) | `[MusicSong]` |
-| `collection(browseID:params:)` | `browse VL…` / `MPREb…` | `MusicCollectionPage` |
+| `collection(browseID:params:)` | `browse VL…` / `MPREb…`, continuations du rayon de titres | `MusicCollectionPage` |
+| `collection(_:)` | `browse` pour une collection, `next` pour un mix / une radio | `MusicCollectionPage` |
 | `LrcLibClient.lyrics(track:artist:album:durationSeconds:)` | `GET lrclib.net/api/get` | `MusicLyrics?` |
+
+Les pages `twoColumnBrowseResultsRenderer` lisent les titres dans `secondaryContents`,
+y compris `musicPlaylistShelfRenderer`. Les pages de continuation fusionnent dans le
+rayon de lecture principal ; les continuations de rayons associés ne sont pas suivies.
 
 ## Tests
 
 ```bash
 swift test --package-path Packages/YouTubeMusicKit
 ```
+
+Les fixtures de `Tests/YouTubeMusicKitTests/Fixtures` sont des extraits assainis de
+réponses publiques réelles : playlist, album, mix et playlist de 171 titres sur deux pages.
+Leur provenance et les données retirées sont documentées dans le dossier.

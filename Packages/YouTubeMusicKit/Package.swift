@@ -26,7 +26,8 @@ let package = Package(
         ),
         .testTarget(
             name: "YouTubeMusicKitTests",
-            dependencies: ["YouTubeMusicKit"]
+            dependencies: ["YouTubeMusicKit"],
+            resources: [.copy("Fixtures")]
         ),
     ]
 )

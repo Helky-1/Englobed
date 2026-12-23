@@ -35,19 +35,45 @@ struct MusicCollectionRef: Hashable, Identifiable {
     var browseID: String
     var title: String
     var params: String?
+    var kind: MusicCollectionKind
+    var subtitle: String?
+    var thumbnailURL: String?
 
     var id: String { browseID }
+    var collection: MusicCollection {
+        MusicCollection(
+            browseID: browseID,
+            title: title,
+            subtitle: subtitle,
+            kind: kind,
+            thumbnailURL: thumbnailURL,
+            params: params
+        )
+    }
 
-    init(browseID: String, title: String, params: String? = nil) {
+    init(
+        browseID: String,
+        title: String,
+        params: String? = nil,
+        kind: MusicCollectionKind = .unknown,
+        subtitle: String? = nil,
+        thumbnailURL: String? = nil
+    ) {
         self.browseID = browseID
         self.title = title
         self.params = params
+        self.kind = kind
+        self.subtitle = subtitle
+        self.thumbnailURL = thumbnailURL
     }
 
     init(from collection: MusicCollection) {
         self.browseID = collection.browseID
         self.title = collection.title
         self.params = collection.params
+        self.kind = collection.kind
+        self.subtitle = collection.subtitle
+        self.thumbnailURL = collection.thumbnailURL
     }
 }
 
