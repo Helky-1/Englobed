@@ -13,7 +13,7 @@ struct YouTubeShelfRow: View {
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: Theme.px(16)) {
                     ForEach(shelf.items) { item in
-                        YouTubeDiscoveryCard(item: item) {
+                        YouTubeCard(item: item) {
                             onOpen(item)
                         }
                         .onAppear {

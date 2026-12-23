@@ -14,12 +14,14 @@ struct YouTubeHistoryView: View {
                     .buttonStyle(SoftPillStyle())
                 PageTitle(text: L("History"))
                 if entries.isEmpty {
-                    Text(L("No YouTube or YouTube Music history yet."))
-                        .font(Theme.font(Theme.base))
-                        .foregroundStyle(Theme.gray400)
+                    YouTubeEmptyState(
+                        systemImage: "clock",
+                        title: L("No history yet"),
+                        message: L("Videos you watch on YouTube and YouTube Music will appear here.")
+                    )
                 } else {
                     ForEach(entries) { entry in
-                        YouTubeLocalVideoRowView(entry: entry) {
+                        YouTubeRow(entry: entry) {
                             detailItem = YouTubeLocalItemBridge.item(for: entry.metadata)
                         }
                     }

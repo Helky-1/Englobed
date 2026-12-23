@@ -11,7 +11,7 @@ struct YouTubeSectionPicker: View {
                     Button(section.title) {
                         onSelect(section)
                     }
-                    .buttonStyle(SoftPillStyle(selected: selection == section))
+                    .buttonStyle(UnifiedPillStyle(current: selection == section))
                     .accessibilityAddTraits(selection == section ? .isSelected : AccessibilityTraits())
                 }
             }

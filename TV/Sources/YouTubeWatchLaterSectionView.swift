@@ -15,14 +15,16 @@ struct YouTubeWatchLaterSectionView: View {
             Text(L("Watch later"))
                 .font(Theme.font(Theme.xl, .semibold))
             if entries.isEmpty {
-                Text(L("No videos saved for later."))
-                    .font(Theme.font(Theme.base))
-                    .foregroundStyle(Theme.gray400)
+                YouTubeEmptyState(
+                    systemImage: "clock",
+                    title: L("Watch later is empty"),
+                    message: L("Save videos to watch them later from any video page.")
+                )
             } else {
                 ScrollView(.horizontal) {
                     LazyHStack(alignment: .top, spacing: Theme.px(16)) {
                         ForEach(entries) { entry in
-                            YouTubeLocalVideoCardView(
+                            YouTubeCard(
                                 metadata: entry.metadata,
                                 progress: nil,
                                 onOpen: { onOpen(YouTubeLocalItemBridge.item(for: entry.metadata)) },

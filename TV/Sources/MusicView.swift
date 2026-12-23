@@ -112,7 +112,7 @@ struct MusicView: View {
                         .padding(.horizontal, Theme.px(20))
                         .frame(height: Theme.px(44))
                 }
-                .buttonStyle(SectionPillStyle(current: store.section == section))
+                .buttonStyle(UnifiedPillStyle(current: store.section == section))
             }
         }
         .focusSection()
@@ -260,7 +260,7 @@ struct MusicView: View {
                                 .padding(.horizontal, Theme.px(16))
                                 .frame(height: Theme.px(36))
                         }
-                        .buttonStyle(SectionPillStyle(current: store.searchFilter == filter))
+                        .buttonStyle(UnifiedPillStyle(current: store.searchFilter == filter))
                     }
                 }
             }
@@ -332,30 +332,6 @@ struct MusicView: View {
 }
 
 // MARK: - Styles partagés
-
-/// Pilule de section / filtre : remplie quand elle est courante, anneau au focus.
-struct SectionPillStyle: ButtonStyle {
-    let current: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        Focused { focused in
-            configuration.label
-                .foregroundStyle(current || focused ? Color.white : Theme.gray400)
-                .background(
-                    Color.white.opacity(current ? 0.14 : (focused ? 0.08 : 0.04)),
-                    in: Capsule()
-                )
-                .overlay {
-                    if focused {
-                        Capsule()
-                            .strokeBorder(Theme.ring, lineWidth: Theme.ringWidth)
-                            .padding(-(Theme.ringWidth + Theme.ringOffset))
-                    }
-                }
-                .opacity(configuration.isPressed ? 0.8 : 1)
-        }
-    }
-}
 
 struct MusicErrorRow: View {
     let message: String

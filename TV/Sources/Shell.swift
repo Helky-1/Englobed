@@ -378,7 +378,7 @@ struct MainView: View {
         case .home: HomeView()
         case .discover: DiscoverView()
         case .twitch: TwitchLiveView()
-        case .youtube: YouTubeLinkView(onOpen: openYouTube)
+        case .youtube: YouTubeLinkView()
         case .music: MusicView()
         case .live: LiveTVView()
         case .search: SearchView()

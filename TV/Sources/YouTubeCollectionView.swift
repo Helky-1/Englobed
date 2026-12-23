@@ -56,12 +56,14 @@ struct YouTubeCollectionView: View {
                 if let page {
                     actions(for: page)
                     if page.items.isEmpty, !isLoading {
-                        Text(L("This collection is empty."))
-                            .font(Theme.font(Theme.base))
-                            .foregroundStyle(Theme.gray400)
+                        YouTubeEmptyState(
+                            systemImage: "film",
+                            title: L("This collection is empty"),
+                            message: L("No videos are available in this collection yet.")
+                        )
                     }
                     ForEach(page.items) { entry in
-                        YouTubeDiscoveryRow(item: entry) {
+                        YouTubeRow(item: entry) {
                             open(entry)
                         }
                         .onAppear {

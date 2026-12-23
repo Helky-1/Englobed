@@ -13,9 +13,11 @@ struct YouTubeSubscriptionsSectionView: View {
             Text(L("Subscriptions"))
                 .font(Theme.font(Theme.xl, .semibold))
             if subscriptions.isEmpty {
-                Text(L("Follow a channel to keep it here without a Google account."))
-                    .font(Theme.font(Theme.base))
-                    .foregroundStyle(Theme.gray400)
+                YouTubeEmptyState(
+                    systemImage: "person.crop.circle.badge.plus",
+                    title: L("No subscriptions yet"),
+                    message: L("Follow a channel to keep it here without a Google account.")
+                )
             } else {
                 ScrollView(.horizontal) {
                     LazyHStack(alignment: .top, spacing: Theme.px(16)) {

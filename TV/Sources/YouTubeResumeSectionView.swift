@@ -19,14 +19,16 @@ struct YouTubeResumeSectionView: View {
                 }
             }
             if entries.isEmpty {
-                Text(L("No video to resume yet."))
-                    .font(Theme.font(Theme.base))
-                    .foregroundStyle(Theme.gray400)
+                YouTubeEmptyState(
+                    systemImage: "play.circle",
+                    title: L("Nothing to resume"),
+                    message: L("Start watching a video and it will appear here for quick resume.")
+                )
             } else {
                 ScrollView(.horizontal) {
                     LazyHStack(alignment: .top, spacing: Theme.px(16)) {
                         ForEach(entries) { entry in
-                            YouTubeLocalVideoCardView(
+                            YouTubeCard(
                                 metadata: entry.metadata,
                                 progress: entry.progress,
                                 onOpen: { onOpen(YouTubeLocalItemBridge.item(for: entry.metadata)) }

@@ -13,15 +13,12 @@ struct YouTubeSearchFiltersView: View {
                         Button(filter.title) {
                             onSelect(filter)
                         }
-                        .buttonStyle(SoftPillStyle(selected: selection == filter))
+                        .buttonStyle(UnifiedPillStyle(current: selection == filter))
                         .accessibilityAddTraits(selection == filter ? .isSelected : AccessibilityTraits())
                     }
                 }
             }
             .scrollIndicators(.hidden)
-            Text(L("Date and duration filters are unavailable because their API parameters aren't validated."))
-                .font(Theme.font(Theme.sm))
-                .foregroundStyle(Theme.gray400)
         }
         .focusSection()
     }

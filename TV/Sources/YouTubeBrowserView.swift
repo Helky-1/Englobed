@@ -24,21 +24,28 @@ struct YouTubeBrowserView: View {
                     onSubmit: submitSearch,
                     onClear: clearSearch
                 )
-                YouTubeSearchAuxiliaryView(
-                    suggestions: store.suggestions,
-                    history: store.searchQuery.isEmpty ? localData.searchHistory : [],
-                    suggestionsUnavailable: store.suggestionsUnavailable,
-                    onSelect: selectSuggestion,
-                    onClearHistory: clearSearchHistory
-                )
             } else if store.section == .explore {
                 YouTubeExplorePicker(selection: store.exploreCategory, onSelect: selectCategory)
             }
-            YouTubeBrowserContentView(
-                store: store,
-                onOpen: open,
-                onOpenItem: openItem
-            )
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.px(20)) {
+                    if store.section == .search {
+                        YouTubeSearchAuxiliaryView(
+                            suggestions: store.suggestions,
+                            history: store.searchQuery.isEmpty ? localData.searchHistory : [],
+                            suggestionsUnavailable: store.suggestionsUnavailable,
+                            onSelect: selectSuggestion,
+                            onClearHistory: clearSearchHistory
+                        )
+                    }
+                    YouTubeBrowserContentView(
+                        store: store,
+                        onOpen: open,
+                        onOpenItem: openItem
+                    )
+                }
+            }
+            .scrollIndicators(.hidden)
         }
         .pagePadding()
         .focusScope(scope)

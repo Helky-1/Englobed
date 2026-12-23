@@ -72,6 +72,51 @@ private struct SoftPillLabel: View {
     }
 }
 
+/// Unified pill for section pickers, filter chips, and category selectors.
+/// Combines the best of SoftPillStyle (Discover/YouTube) and SectionPillStyle (Music):
+/// filled when current, ring at focus, smooth selection animation.
+struct UnifiedPillStyle: ButtonStyle {
+    var current = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        UnifiedPillLabel(
+            label: configuration.label,
+            isPressed: configuration.isPressed,
+            current: current
+        )
+    }
+}
+
+private struct UnifiedPillLabel: View {
+    let label: ButtonStyleConfiguration.Label
+    let isPressed: Bool
+    let current: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isFocused) private var focused
+
+    var body: some View {
+        label
+            .font(Theme.font(Theme.sm, .medium))
+            .foregroundStyle(current || focused ? Color.white : Theme.gray400)
+            .padding(.horizontal, Theme.px(20))
+            .frame(height: Theme.px(44))
+            .background(
+                Color.white.opacity(current ? 0.14 : (focused ? 0.08 : 0.04)),
+                in: Capsule()
+            )
+            .overlay {
+                if focused {
+                    Capsule()
+                        .strokeBorder(Theme.ring, lineWidth: Theme.ringWidth)
+                        .padding(-(Theme.ringWidth + Theme.ringOffset))
+                }
+            }
+            .focusLift(.button, showsRing: false)
+            .opacity(isPressed ? 0.8 : 1)
+            .animation(Motion.selection(reduceMotion: reduceMotion), value: current)
+    }
+}
+
 /// A round outlined icon button, as a title's actions are.
 struct CircleIconStyle: ButtonStyle {
     var active = false

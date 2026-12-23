@@ -147,7 +147,7 @@ struct DiscoverView: View {
                     Button(discoverTypeTitle(type)) {
                         selectedType = type
                     }
-                    .buttonStyle(SoftPillStyle(selected: selectedType?.caseInsensitiveCompare(type) == .orderedSame))
+                    .buttonStyle(UnifiedPillStyle(current: selectedType?.caseInsensitiveCompare(type) == .orderedSame))
                     .prefersDefaultFocus(type == selectedType || (selectedType == nil && type == types.first), in: discoverScope)
                 }
             }
@@ -166,7 +166,7 @@ struct DiscoverView: View {
                     Button(catalog.title(showingAddon: showAddonInTitle)) {
                         selectedCatalogID = catalog.id
                     }
-                    .buttonStyle(SoftPillStyle(selected: selectedCatalogID == catalog.id))
+                    .buttonStyle(UnifiedPillStyle(current: selectedCatalogID == catalog.id))
                 }
             }
             .pagePadding()
@@ -189,12 +189,12 @@ struct DiscoverView: View {
                     Button(L("All")) {
                         selectedAddonID = nil
                     }
-                    .buttonStyle(SoftPillStyle(selected: selectedAddonID == nil))
+                    .buttonStyle(UnifiedPillStyle(current: selectedAddonID == nil))
                     ForEach(addons, id: \.id) { addon in
                         Button(addon.name) {
                             selectedAddonID = addon.id
                         }
-                        .buttonStyle(SoftPillStyle(selected: selectedAddonID == addon.id))
+                        .buttonStyle(UnifiedPillStyle(current: selectedAddonID == addon.id))
                     }
                 }
                 .pagePadding()
@@ -228,13 +228,13 @@ struct DiscoverView: View {
                     Button(L("All")) {
                         selectedExtras.removeValue(forKey: filter.name)
                     }
-                    .buttonStyle(SoftPillStyle(selected: current == nil))
+                    .buttonStyle(UnifiedPillStyle(current: current == nil))
                 }
                 ForEach(options, id: \.self) { option in
                     Button(option) {
                         selectedExtras[filter.name] = option
                     }
-                    .buttonStyle(SoftPillStyle(selected: current == option))
+                    .buttonStyle(UnifiedPillStyle(current: current == option))
                 }
             }
             .pagePadding()

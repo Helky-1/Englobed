@@ -12,7 +12,7 @@ struct YouTubeExplorePicker: View {
                     Button(category.title) {
                         onSelect(category)
                     }
-                    .buttonStyle(SoftPillStyle(selected: selection == category))
+                    .buttonStyle(UnifiedPillStyle(current: selection == category))
                     .accessibilityAddTraits(selection == category ? .isSelected : AccessibilityTraits())
                 }
             }
