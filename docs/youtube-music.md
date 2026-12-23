@@ -28,7 +28,10 @@ MusicItemBridge ──► MediaItem `youtube:video:<id>`, type `MusicTrack`
 YouTubeItemBridge ──► YouTubeResolver (YouTubeKit) ──► PlayRequest
         │  isMusicPlayback = true
         ▼
-PlayerScreen / AetherEngine  (+ file « up next » via LiveStartupPlan.loadExtras)
+MusicPlaybackSession ──► MusicNowPlayingView / MusicMiniPlayerView
+        │  unique PlayerModel + SharedEngine / AetherEngine
+        ▼
+File « up next » via LiveStartupPlan.loadExtras
 ```
 
 - `Packages/YouTubeMusicKit` ne contient ni SwiftUI, ni player, ni OAuth. Son HTTP
@@ -43,8 +46,8 @@ PlayerScreen / AetherEngine  (+ file « up next » via LiveStartupPlan.loadExtra
   `MusicTrack` le distingue pour la file d'attente et l'UI.
 - `PlayRequest.isMusicPlayback` active dans `LiveStartupPlan` le seul `loadExtras`
   (file « up next ») — sans IntroDB, sous-titres addons ni écriture bibliothèque
-  Stremio. `PlayerScreen.playOnYouTube` enchaîne le titre suivant par le même
-  résolveur InnerTube.
+  Stremio. `MusicPlaybackSession` enchaîne les titres Music par le même
+  résolveur InnerTube ; `PlayerScreen` reste utilisé pour les autres sources.
 
 ## Points d'entrée
 
@@ -77,6 +80,20 @@ PlayerScreen / AetherEngine  (+ file « up next » via LiveStartupPlan.loadExtra
   vidéo (chemin YouTube existant, inchangé).
 - Le mode invité Stremio (`GuestMainView`) ne monte **pas** la page Music.
 
+## Mini-lecteur et « En lecture » — lot 7 statique
+
+`EnglobeDTVApp` possède l’unique `MusicPlaybackSession`, qui retient le `PlayerModel`
+et réutilise `SharedEngine`. Le mini-lecteur est posé dans le shell et les destinations
+`NavigationStack` ; « En lecture » réutilise le même modèle sans reload. Les previews
+`CardPreview` et toute nouvelle lecture non Music sont exclus pendant une session active.
+
+**Périmètre arbitré « Shell + destinations Music »** : sur les covers/feuilles non Music,
+l’audio continue mais le mini-lecteur est masqué. Cette limite, les états, le focus, les
+politiques de génération/retry et la recette différée sont documentés dans
+[`youtube-lot7-now-playing.md`](youtube-lot7-now-playing.md). Radio infinie et gapless
+restent reportés. **Le code n’est ni compilé ni validé sur Apple TV dans l’environnement
+de développement.**
+
 ## Lecture en arrière-plan
 
 - Les titres YouTube Music utilisent `LoadOptions.audioOnly` d’AetherEngine, y compris au premier plan : les clips vidéo ne sont pas affichés.
@@ -95,14 +112,16 @@ PlayerScreen / AetherEngine  (+ file « up next » via LiveStartupPlan.loadExtra
 - Un bouton **« Lyrics »** apparaît dans les contrôles du player quand des paroles
   existent : panneau latéral (`PlayerPanel.lyrics`, `LyricsPanelView`) avec la
   **ligne courante surlignée** et **défilement automatique** suivant la position
-  (lecture de `PlayerClock`, ~4 Hz — seule la vue paroles se redessine).
+  (lecture de `PlayerClock`, ~4 Hz — seule la vue paroles se redessine). Le nouvel
+  écran « En lecture » réutilise le même composant et affiche un état vide localisé
+  si aucune parole n’existe.
 - Les paroles non synchronisées (texte simple LrcLib) s'affichent sans surlignage.
 - La feuille de paroles de la page Music (menu « … » d'un titre) reste disponible
   pour consulter les paroles hors lecture.
 
 ## Données locales et file persistée
 
-Le schéma 3 conserve les favoris, les réglages Music allowlistés et la file technique courante/historique, l’historique de lecture unifié YouTube / Music, « À regarder plus tard » et les préférences YouTube du lot 6 partiel dans [`youtube-local-data.md`](youtube-local-data.md). Les préférences avancées ne s’appliquent pas à Music. Les lectures Music explicites enregistrent leur origine, leurs dates et leur progression valide sans doublon par `videoID`. La file est enregistrée lors d'actions de lecture explicites ; sa restauration ne lance aucune lecture ni résolution réseau. Le gestionnaire partiel du lot 7 ajoute un écran de file avec réordonnancement, retrait, vidage et rejeu explicites, sans mini-lecteur, radio infinie ni gapless ; son statut non compilé et ses règles de conflit sont dans [`youtube-lot7.md`](youtube-lot7.md). **L’import téléphone/QR est reporté par décision produit**, sans serveur ni synchronisation.
+Le schéma 3 conserve les favoris, les réglages Music allowlistés et la file technique courante/historique, l’historique de lecture unifié YouTube / Music, « À regarder plus tard » et les préférences YouTube du lot 6 partiel dans [`youtube-local-data.md`](youtube-local-data.md). Les préférences avancées ne s’appliquent pas à Music. Les lectures Music explicites enregistrent leur origine, leurs dates et leur progression valide sans doublon par `videoID`. La file est enregistrée lors d'actions de lecture explicites ; sa restauration ne lance aucune lecture ni résolution réseau. Le gestionnaire du lot 7 permet réordonnancement, retrait, vidage et rejeu explicites ; la passe suivante ajoute statiquement le mini-lecteur Shell + destinations Music et « En lecture », synchronisés avec la file par `YouTubeLocalDataCenter.didChange`, sans nouveau champ persisté. Leurs limites et recettes sont dans [`youtube-lot7.md`](youtube-lot7.md) et [`youtube-lot7-now-playing.md`](youtube-lot7-now-playing.md). Radio infinie et gapless restent reportés. **L’import téléphone/QR est reporté par décision produit**, sans serveur ni synchronisation.
 
 ## Validation
 

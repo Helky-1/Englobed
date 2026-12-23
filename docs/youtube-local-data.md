@@ -72,7 +72,7 @@ La normalisation applique les limites documentées et écarte les entrées inval
 
 ## File Music et gestionnaire partiel du lot 7
 
-La persistance technique `current` / `upNext` / `history` du lot 4 est conservée dans le schéma 3, sans migration ni nouveau champ. Le gestionnaire partiel du lot 7 permet des actions explicites de réordonnancement, retrait, vidage et rejeu ; il ne lance aucune lecture à la restauration et ne résout aucune URL au lancement. « Vider la file » conserve l’historique, qui possède sa propre action d’effacement. Les règles de conflit et les limites du périmètre sont documentées dans [`youtube-lot7.md`](youtube-lot7.md). Mini-lecteur, radio infinie et gapless restent reportés.
+La persistance technique `current` / `upNext` / `history` du lot 4 est conservée dans le schéma 3, sans migration ni nouveau champ. Le gestionnaire partiel du lot 7 permet des actions explicites de réordonnancement, retrait, vidage et rejeu ; il ne lance aucune lecture à la restauration et ne résout aucune URL au lancement. « Vider la file » conserve l’historique, qui possède sa propre action d’effacement. La passe mini-lecteur/« En lecture » synchronise la session active via `YouTubeLocalDataCenter.didChange`, y compris après fermeture de l’écran de file, sans persister de session technique. Les règles de conflit et les limites sont documentées dans [`youtube-lot7.md`](youtube-lot7.md) et [`youtube-lot7-now-playing.md`](youtube-lot7-now-playing.md). Radio infinie et gapless restent reportés ; le mini-lecteur et « En lecture » sont **implémentés statiquement, recette différée**.
 
 ## Vérification
 
