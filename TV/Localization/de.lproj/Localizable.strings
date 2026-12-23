@@ -400,6 +400,7 @@
 "Poster size" = "Postergröße";
 "Poster text" = "Text unter Postern";
 "Preferred quality" = "Bevorzugte Qualität";
+"Prefetch next track" = "Nächsten Titel vorab laden";
 "Press Back again to leave" = "Erneut \"Zurück\" drücken zum Beenden";
 "Press Back to pick another version." = "Drücke „Zurück“, um eine andere Version zu wählen.";
 "Prevent accidental exit" = "Versehentliches Beenden verhindern";
@@ -443,6 +444,7 @@
 "Requested: %@ · Selected: %@" = "Angefordert: %@ · Ausgewählt: %@";
 "Required" = "Erforderlich";
 "Reset" = "Zurücksetzen";
+"Resolves one next track in memory. Signed URLs are never saved." = "Löst einen nächsten Titel im Speicher auf. Signierte URLs werden niemals gespeichert.";
 "Resume" = "Fortsetzen";
 "Resume %@" = "%@ fortsetzen";
 "Resume from %@" = "Ab %@ fortsetzen";

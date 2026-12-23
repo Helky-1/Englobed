@@ -347,6 +347,11 @@ final class Preferences {
         set { localData.updateSettings { $0.youtubeMusicPreferredQualityItag = newValue } }
     }
 
+    var youtubeMusicPrefetchNext: Bool {
+        get { localData.settings.youtubeMusicPrefetchNext }
+        set { localData.updateSettings { $0.youtubeMusicPrefetchNext = newValue } }
+    }
+
     /// Play starts the first version rather than listing them (the web app's `autoPlayFirst`).
     var autoPlayFirst: Bool { flag("autoPlayFirst", false) }
 

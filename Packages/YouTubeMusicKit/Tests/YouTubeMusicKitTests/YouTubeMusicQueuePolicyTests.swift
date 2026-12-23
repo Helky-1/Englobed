@@ -102,6 +102,7 @@ import YouTubeKit
     #expect(defaults.youtubeMusicRepeat == .off)
     #expect(defaults.youtubeMusicPlaybackRate == 1)
     #expect(defaults.youtubeMusicPreferredQualityItag == nil)
+    #expect(defaults.youtubeMusicPrefetchNext == false)
     #expect(YouTubeLocalSettings.supportedMusicPlaybackRates == [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2])
 
     var configured = defaults
@@ -109,6 +110,7 @@ import YouTubeKit
     configured.youtubeMusicRepeat = .one
     configured.youtubeMusicPlaybackRate = 1.5
     configured.youtubeMusicPreferredQualityItag = 136
+    configured.youtubeMusicPrefetchNext = true
     configured.youtubePreferredQualityItag = 160
 
     let data = try JSONEncoder().encode(configured)
@@ -116,6 +118,7 @@ import YouTubeKit
 
     #expect(decoded == configured)
     #expect(decoded.youtubeMusicPreferredQualityItag == 136)
+    #expect(decoded.youtubeMusicPrefetchNext)
     #expect(decoded.youtubePreferredQualityItag == 160)
     try decoded.validate()
 

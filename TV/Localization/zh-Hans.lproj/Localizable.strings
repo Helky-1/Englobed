@@ -400,6 +400,7 @@
 "Poster size" = "海报大小";
 "Poster text" = "海报文字";
 "Preferred quality" = "首选质量";
+"Prefetch next track" = "预加载下一首曲目";
 "Press Back again to leave" = "再次按返回键退出";
 "Press Back to pick another version." = "按返回键选择其他版本。";
 "Prevent accidental exit" = "防止误退出";
@@ -443,6 +444,7 @@
 "Requested: %@ · Selected: %@" = "请求：%@ · 已选择：%@";
 "Required" = "必需";
 "Reset" = "重置";
+"Resolves one next track in memory. Signed URLs are never saved." = "在内存中解析下一首曲目。从不保存签名 URL。";
 "Resume" = "继续播放";
 "Resume %@" = "继续播放 %@";
 "Resume from %@" = "从 %@ 继续播放";

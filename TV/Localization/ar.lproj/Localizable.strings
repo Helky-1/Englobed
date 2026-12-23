@@ -400,6 +400,7 @@
 "Poster size" = "حجم الملصق";
 "Poster text" = "نص الملصق";
 "Preferred quality" = "الجودة المفضلة";
+"Prefetch next track" = "الجلب المسبق للمقطع التالي";
 "Press Back again to leave" = "اضغط رجوع مرة أخرى للمغادرة";
 "Press Back to pick another version." = "اضغط رجوع لاختيار نسخة أخرى.";
 "Prevent accidental exit" = "منع الخروج غير المقصود";
@@ -443,6 +444,7 @@
 "Requested: %@ · Selected: %@" = "المطلوب: %@ · المحدد: %@";
 "Required" = "مطلوب";
 "Reset" = "إعادة ضبط";
+"Resolves one next track in memory. Signed URLs are never saved." = "يحلّ مقطعًا واحدًا تاليًا في الذاكرة. ولا تُحفظ عناوين URL الموقّعة أبدًا.";
 "Resume" = "استئناف";
 "Resume %@" = "استئناف %@";
 "Resume from %@" = "الاستئناف من %@";

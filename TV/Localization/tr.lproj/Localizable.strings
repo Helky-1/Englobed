@@ -400,6 +400,7 @@
 "Poster size" = "Afiş boyutu";
 "Poster text" = "Afiş metni";
 "Preferred quality" = "Tercih edilen kalite";
+"Prefetch next track" = "Sonraki parçayı önceden yükle";
 "Press Back again to leave" = "Çıkmak için Geri tuşuna tekrar bas";
 "Press Back to pick another version." = "Başka bir sürüm seçmek için Geri'ye bas.";
 "Prevent accidental exit" = "Yanlışlıkla çıkmayı önle";
@@ -443,6 +444,7 @@
 "Requested: %@ · Selected: %@" = "İstenen: %@ · Seçilen: %@";
 "Required" = "Gerekli";
 "Reset" = "Sıfırla";
+"Resolves one next track in memory. Signed URLs are never saved." = "Bellekte bir sonraki parçayı çözer. İmzalı URL'ler asla kaydedilmez.";
 "Resume" = "Devam et";
 "Resume %@" = "%@ devam et";
 "Resume from %@" = "%@ konumundan devam et";

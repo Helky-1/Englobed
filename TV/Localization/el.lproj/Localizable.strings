@@ -400,6 +400,7 @@
 "Poster size" = "Μέγεθος αφίσας";
 "Poster text" = "Κείμενο αφίσας";
 "Preferred quality" = "Προτιμώμενη ποιότητα";
+"Prefetch next track" = "Προφόρτωση επόμενου κομματιού";
 "Press Back again to leave" = "Πάτησε ξανά «Πίσω» για έξοδο";
 "Press Back to pick another version." = "Πάτησε «Πίσω» για να επιλέξεις άλλη έκδοση.";
 "Prevent accidental exit" = "Αποτροπή κατά λάθος εξόδου";
@@ -443,6 +444,7 @@
 "Requested: %@ · Selected: %@" = "Ζητήθηκε: %@ · Επιλέχθηκε: %@";
 "Required" = "Απαιτείται";
 "Reset" = "Επαναφορά";
+"Resolves one next track in memory. Signed URLs are never saved." = "Επιλύει ένα επόμενο κομμάτι στη μνήμη. Οι υπογεγραμμένες διευθύνσεις URL δεν αποθηκεύονται ποτέ.";
 "Resume" = "Συνέχιση";
 "Resume %@" = "Συνέχιση %@";
 "Resume from %@" = "Συνέχιση από %@";

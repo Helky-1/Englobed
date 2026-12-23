@@ -18,6 +18,7 @@ public struct YouTubeLocalSettings: Codable, Equatable, Sendable {
     public var youtubeMusicRepeat: YouTubeMusicRepeatMode
     public var youtubeMusicPlaybackRate: Double
     public var youtubeMusicPreferredQualityItag: Int?
+    public var youtubeMusicPrefetchNext: Bool
 
     public init(
         youtubeAutoplayNext: Bool = false,
@@ -31,7 +32,8 @@ public struct YouTubeLocalSettings: Codable, Equatable, Sendable {
         youtubeMusicShuffle: Bool = false,
         youtubeMusicRepeat: YouTubeMusicRepeatMode = .off,
         youtubeMusicPlaybackRate: Double = 1,
-        youtubeMusicPreferredQualityItag: Int? = nil
+        youtubeMusicPreferredQualityItag: Int? = nil,
+        youtubeMusicPrefetchNext: Bool = false
     ) {
         self.youtubeAutoplayNext = youtubeAutoplayNext
         self.youtubeMaxRecents = youtubeMaxRecents
@@ -45,6 +47,7 @@ public struct YouTubeLocalSettings: Codable, Equatable, Sendable {
         self.youtubeMusicRepeat = youtubeMusicRepeat
         self.youtubeMusicPlaybackRate = youtubeMusicPlaybackRate
         self.youtubeMusicPreferredQualityItag = youtubeMusicPreferredQualityItag
+        self.youtubeMusicPrefetchNext = youtubeMusicPrefetchNext
     }
 
     public init(from decoder: Decoder) throws {
@@ -61,6 +64,7 @@ public struct YouTubeLocalSettings: Codable, Equatable, Sendable {
         youtubeMusicRepeat = try container.decodeIfPresent(YouTubeMusicRepeatMode.self, forKey: .youtubeMusicRepeat) ?? .off
         youtubeMusicPlaybackRate = try container.decodeIfPresent(Double.self, forKey: .youtubeMusicPlaybackRate) ?? 1
         youtubeMusicPreferredQualityItag = try container.decodeIfPresent(Int.self, forKey: .youtubeMusicPreferredQualityItag)
+        youtubeMusicPrefetchNext = try container.decodeIfPresent(Bool.self, forKey: .youtubeMusicPrefetchNext) ?? false
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -77,6 +81,7 @@ public struct YouTubeLocalSettings: Codable, Equatable, Sendable {
         try container.encode(youtubeMusicRepeat, forKey: .youtubeMusicRepeat)
         try container.encode(youtubeMusicPlaybackRate, forKey: .youtubeMusicPlaybackRate)
         try container.encodeIfPresent(youtubeMusicPreferredQualityItag, forKey: .youtubeMusicPreferredQualityItag)
+        try container.encode(youtubeMusicPrefetchNext, forKey: .youtubeMusicPrefetchNext)
     }
 
     public func clamped() -> YouTubeLocalSettings {
@@ -118,5 +123,6 @@ public struct YouTubeLocalSettings: Codable, Equatable, Sendable {
         case youtubeMusicRepeat
         case youtubeMusicPlaybackRate
         case youtubeMusicPreferredQualityItag
+        case youtubeMusicPrefetchNext
     }
 }

@@ -87,7 +87,8 @@ L’expression « no ads » est volontairement remplacée par **réduction des p
 - Blocage des publicités du player officiel et garantie « zéro pub ».
 - Télémetry, analytics, vote SponsorBlock, soumission de segments et identifiant publicitaire persistant.
 - WebDAV, Navidrome, Last.fm, Party Mode, Jellyfin et tout connecteur exclu du lot 8.
-- Downloads, égaliseur, normalisation et skip-silence tant que les gates légaux/moteur du lot 9 ne sont pas levés.
+- Téléchargements, exclus par décision produit.
+- Égaliseur, normalisation et skip-silence tant que les gates moteur du lot 9 ne sont pas levés.
 - Copie de code SmartTubeIOS ou ajout d’une dépendance GPL sans revue de licence.
 
 ## Ordre d’intégration

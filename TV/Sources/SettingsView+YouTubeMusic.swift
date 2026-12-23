@@ -47,6 +47,10 @@ extension SettingsView {
                 prefs.youtubeMusicBackgroundAudio.toggle()
             }
             note(L("Continues audio playback when the app goes into the background or the screen turns off."))
+            row(L("Prefetch next track"), value: prefs.youtubeMusicPrefetchNext ? L("On") : L("Off")) {
+                prefs.youtubeMusicPrefetchNext.toggle()
+            }
+            note(L("Resolves one next track in memory. Signed URLs are never saved."))
         }
         section(L("Lyrics"), note: nil) {
             row(L("Synchronized lyrics"), value: prefs.youtubeMusicLyrics ? L("On") : L("Off")) {

@@ -400,6 +400,7 @@
 "Poster size" = "Saiz poster";
 "Poster text" = "Teks poster";
 "Preferred quality" = "Kualiti pilihan";
+"Prefetch next track" = "Pra-muat trek seterusnya";
 "Press Back again to leave" = "Tekan Kembali sekali lagi untuk keluar";
 "Press Back to pick another version." = "Tekan Kembali untuk memilih versi lain.";
 "Prevent accidental exit" = "Elak keluar secara tidak sengaja";
@@ -443,6 +444,7 @@
 "Requested: %@ · Selected: %@" = "Diminta: %@ · Dipilih: %@";
 "Required" = "Diperlukan";
 "Reset" = "Tetap semula";
+"Resolves one next track in memory. Signed URLs are never saved." = "Menyelesaikan satu trek seterusnya dalam memori. URL bertandatangan tidak pernah disimpan.";
 "Resume" = "Sambung semula";
 "Resume %@" = "Sambung %@";
 "Resume from %@" = "Sambung dari %@";

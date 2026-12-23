@@ -7389,6 +7389,38 @@
       "ro": "Elimină din lista de redare",
       "tr": "Oynatma listesinden kaldır",
       "zh-Hans": "从播放列表中移除"
+    },
+    "Prefetch next track": {
+      "ar": "الجلب المسبق للمقطع التالي",
+      "de": "Nächsten Titel vorab laden",
+      "el": "Προφόρτωση επόμενου κομματιού",
+      "es": "Precargar la siguiente pista",
+      "fr": "Précharger le titre suivant",
+      "id": "Muat sebelumnya trek berikutnya",
+      "it": "Precarica il brano successivo",
+      "ms": "Pra-muat trek seterusnya",
+      "pl": "Wstępnie ładuj następny utwór",
+      "pt-BR": "Pré-carregar a próxima faixa",
+      "pt": "Pré-carregar a faixa seguinte",
+      "ro": "Preîncarcă piesa următoare",
+      "tr": "Sonraki parçayı önceden yükle",
+      "zh-Hans": "预加载下一首曲目"
+    },
+    "Resolves one next track in memory. Signed URLs are never saved.": {
+      "ar": "يحلّ مقطعًا واحدًا تاليًا في الذاكرة. ولا تُحفظ عناوين URL الموقّعة أبدًا.",
+      "de": "Löst einen nächsten Titel im Speicher auf. Signierte URLs werden niemals gespeichert.",
+      "el": "Επιλύει ένα επόμενο κομμάτι στη μνήμη. Οι υπογεγραμμένες διευθύνσεις URL δεν αποθηκεύονται ποτέ.",
+      "es": "Resuelve una siguiente pista en memoria. Las URL firmadas nunca se guardan.",
+      "fr": "Résout un titre suivant en mémoire. Les URL signées ne sont jamais enregistrées.",
+      "id": "Menyelesaikan satu trek berikutnya dalam memori. URL bertanda tangan tidak pernah disimpan.",
+      "it": "Risolve un brano successivo in memoria. Gli URL firmati non vengono mai salvati.",
+      "ms": "Menyelesaikan satu trek seterusnya dalam memori. URL bertandatangan tidak pernah disimpan.",
+      "pl": "Rozwiązuje jeden następny utwór w pamięci. Podpisane adresy URL nie są nigdy zapisywane.",
+      "pt-BR": "Resolve uma próxima faixa na memória. URLs assinadas nunca são salvas.",
+      "pt": "Resolve uma faixa seguinte na memória. URLs assinados nunca são guardados.",
+      "ro": "Rezolvă o piesă următoare în memorie. URL-urile semnate nu sunt salvate niciodată.",
+      "tr": "Bellekte bir sonraki parçayı çözer. İmzalı URL'ler asla kaydedilmez.",
+      "zh-Hans": "在内存中解析下一首曲目。从不保存签名 URL。"
     }
   },
   "plurals": {

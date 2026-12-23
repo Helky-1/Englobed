@@ -400,6 +400,7 @@
 "Poster size" = "Dimensiunea posterului";
 "Poster text" = "Textul posterului";
 "Preferred quality" = "Calitate preferată";
+"Prefetch next track" = "Preîncarcă piesa următoare";
 "Press Back again to leave" = "Apasă din nou Înapoi pentru a ieși";
 "Press Back to pick another version." = "Apasă Înapoi pentru a alege altă versiune.";
 "Prevent accidental exit" = "Previne ieșirea accidentală";
@@ -443,6 +444,7 @@
 "Requested: %@ · Selected: %@" = "Solicitată: %@ · Selectată: %@";
 "Required" = "Necessar";
 "Reset" = "Resetează";
+"Resolves one next track in memory. Signed URLs are never saved." = "Rezolvă o piesă următoare în memorie. URL-urile semnate nu sunt salvate niciodată.";
 "Resume" = "Reia";
 "Resume %@" = "Reia %@";
 "Resume from %@" = "Reia de la %@";

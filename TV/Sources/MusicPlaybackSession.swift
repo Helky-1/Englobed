@@ -23,6 +23,7 @@ final class MusicPlaybackSession {
     private var lastRequest: PlayRequest?
     private var retryItem: Item?
     private let sleepTimer = MusicSleepTimerController()
+    private let nextItemPrefetcher = MusicNextItemPrefetcher()
 
     private(set) var model: PlayerModel?
     private(set) var phase: Phase = .idle
@@ -242,6 +243,7 @@ final class MusicPlaybackSession {
             history: model.request.youTubeQueueHistory,
             originalQueueIDs: model.request.musicOriginalQueueIDs
         ), activeQueue == queue {
+            prefetchNext(after: model.request)
             return
         }
         let action = YouTubeMusicPlaybackSessionPolicy.queueUpdate(
@@ -256,6 +258,7 @@ final class MusicPlaybackSession {
             model.nextEpisode = nextItem
             lastRequest = model.request
             MusicNowPlaying.updateCommands(engine: model.engine, request: model.request)
+            prefetchNext(after: model.request)
         case .stopActiveSession:
             stop()
         case .ignoreMismatchedSession:
@@ -268,6 +271,7 @@ final class MusicPlaybackSession {
         operationTask?.cancel()
         operationTask = nil
         sleepTimer.cancel()
+        nextItemPrefetcher.cancel()
         model?.stop()
         model = nil
         lastRequest = nil
@@ -342,7 +346,14 @@ final class MusicPlaybackSession {
         itemsByID[MusicItemBridge.queueIdentity(for: next)] = next
         let rest = transition.queueIDs.compactMap { itemsByID[$0] }
         let history = transition.historyIDs.compactMap { itemsByID[$0] }
-        let resolved = await YouTubeItemBridge.makePlayRequest(for: next, startMs: nil, queue: rest)
+        let resolved: PlayRequest?
+        if let prefetched = await nextItemPrefetcher.take(item: next, activeRequestID: current.request.id) {
+            var request = prefetched
+            request.queue = rest
+            resolved = request
+        } else {
+            resolved = await YouTubeItemBridge.makePlayRequest(for: next, startMs: nil, queue: rest)
+        }
         guard accepts(token), model === current else { return }
         guard var request = resolved else {
             fail(token, message: L("This YouTube video didn't play."))
@@ -392,6 +403,7 @@ final class MusicPlaybackSession {
             return
         }
         guard accepts(token) else { return }
+        nextItemPrefetcher.cancel()
         model?.stop()
         model = nil
 
@@ -497,6 +509,21 @@ final class MusicPlaybackSession {
             failureMessage = nil
             failureKind = nil
         }
+        prefetchNext(after: request)
+    }
+
+    private func prefetchNext(after request: PlayRequest) {
+        guard phase == .loaded else {
+            nextItemPrefetcher.cancel()
+            return
+        }
+        let next = request.queue.first { $0.playable && $0.locationType != "Virtual" }
+        nextItemPrefetcher.prefetch(
+            item: next,
+            activeRequestID: request.id,
+            currentQueueEntryID: MusicItemBridge.queueIdentity(for: request.item),
+            isEnabled: center.settings.youtubeMusicPrefetchNext
+        )
     }
 
     private func retryCurrentModel(_ model: PlayerModel) async {

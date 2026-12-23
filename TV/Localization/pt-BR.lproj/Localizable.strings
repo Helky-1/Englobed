@@ -400,6 +400,7 @@
 "Poster size" = "Tamanho dos pôsteres";
 "Poster text" = "Texto dos pôsteres";
 "Preferred quality" = "Qualidade preferida";
+"Prefetch next track" = "Pré-carregar a próxima faixa";
 "Press Back again to leave" = "Pressione Voltar novamente para sair";
 "Press Back to pick another version." = "Pressione Voltar para escolher outra versão.";
 "Prevent accidental exit" = "Evitar sair sem querer";
@@ -443,6 +444,7 @@
 "Requested: %@ · Selected: %@" = "Solicitada: %@ · Selecionada: %@";
 "Required" = "Necessário";
 "Reset" = "Redefinir";
+"Resolves one next track in memory. Signed URLs are never saved." = "Resolve uma próxima faixa na memória. URLs assinadas nunca são salvas.";
 "Resume" = "Retomar";
 "Resume %@" = "Retomar %@";
 "Resume from %@" = "Retomar de %@";

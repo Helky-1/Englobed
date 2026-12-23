@@ -373,6 +373,7 @@
 "Poster size" = "Taille des affiches";
 "Poster text" = "Texte des affiches";
 "Preferred quality" = "Qualité préférée";
+"Prefetch next track" = "Précharger le titre suivant";
 "Previous" = "Précédent";
 "Previous day" = "Jour précédent";
 "Previous month" = "Mois précédent";
@@ -412,6 +413,7 @@
 "Report a problem" = "Signaler un problème";
 "Request failed (%@)" = "Échec de la requête (%@)";
 "Reset" = "Réinitialiser";
+"Resolves one next track in memory. Signed URLs are never saved." = "Résout un titre suivant en mémoire. Les URL signées ne sont jamais enregistrées.";
 "Resume" = "Reprendre";
 "Resume %@" = "Reprendre %@";
 "Resume from %@" = "Reprendre à %@";

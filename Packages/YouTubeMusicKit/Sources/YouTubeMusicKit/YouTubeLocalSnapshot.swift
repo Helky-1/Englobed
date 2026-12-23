@@ -2,7 +2,7 @@ import Foundation
 import YouTubeKit
 
 public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 6
+    public static let currentSchemaVersion = 7
     public static let progressLimit = 50
     public static let maximumPersistedQueueCount = 1_000
     public static let maximumSnapshotBytes = 2 * 1_024 * 1_024
@@ -119,6 +119,9 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         }
         if copy.schemaVersion == 5 {
             copy.migrateToSchema6()
+        }
+        if copy.schemaVersion == 6 {
+            copy.migrateToSchema7()
         }
         copy.schemaVersion = Self.currentSchemaVersion
         copy.recents = YouTubeRecents.validatedIDs(

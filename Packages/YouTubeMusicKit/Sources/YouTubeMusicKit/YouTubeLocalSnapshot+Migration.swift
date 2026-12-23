@@ -2,6 +2,12 @@ import Foundation
 import YouTubeKit
 
 extension YouTubeLocalSnapshot {
+    mutating func migrateToSchema7() {
+        guard schemaVersion == 6 else { return }
+        schemaVersion = 7
+        settings.youtubeMusicPrefetchNext = false
+    }
+
     mutating func migrateToSchema6() {
         guard schemaVersion == 5 else { return }
         schemaVersion = 6

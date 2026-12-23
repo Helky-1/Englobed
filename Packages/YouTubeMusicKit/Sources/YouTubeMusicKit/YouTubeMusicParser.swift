@@ -108,12 +108,17 @@ public enum YouTubeMusicParser: Sendable {
 
     /// Les titres de la file « watch » (radio RDAMVM, playlist, mix).
     public static func watchQueue(from answer: [String: Any]) -> [MusicSong] {
+        watchQueuePage(from: answer).songs
+    }
+
+    public static func watchQueuePage(from answer: [String: Any]) -> MusicWatchQueuePage {
         var songs: [MusicSong] = []
-        var seenPanel = false
-        walk(answer) { node in
-            guard let panel = node["playlistPanelRenderer"] as? [String: Any] else { return }
-            seenPanel = true
-            for content in panel["contents"] as? [[String: Any]] ?? [] {
+        var continuation: String?
+        var seenQueueContainer = false
+
+        func process(_ contents: [[String: Any]]) {
+            seenQueueContainer = true
+            for content in contents {
                 if let video = content["playlistPanelVideoRenderer"] as? [String: Any],
                    let song = parsePanelVideo(video) {
                     songs.append(song)
@@ -124,15 +129,66 @@ public enum YouTubeMusicParser: Sendable {
                           case .song(let song)? = parseTwoRowItem(item) {
                     songs.append(song)
                 }
+                if continuation == nil, content["continuationItemRenderer"] != nil {
+                    continuation = watchQueueToken(in: content)
+                }
             }
         }
-        if songs.isEmpty, !seenPanel {
-            // Certaines réponses `next` exposent la file en rayons classiques.
+
+        walk(answer) { node in
+            for key in [
+                "playlistPanelRenderer", "playlistPanelContinuationRenderer",
+                "musicPlaylistShelfContinuationRenderer", "musicShelfContinuationRenderer",
+            ] {
+                guard let container = node[key] as? [String: Any] else { continue }
+                if let contents = container["contents"] as? [[String: Any]] {
+                    process(contents)
+                }
+                if let items = container["continuationItems"] as? [[String: Any]] {
+                    process(items)
+                }
+            }
+            if let items = node["continuationItems"] as? [[String: Any]] {
+                process(items)
+            }
+        }
+        if songs.isEmpty, !seenQueueContainer {
             songs = shelves(from: answer).flatMap { $0.songs }
         }
-        // Dédoublonne par video ID en gardant l'ordre (le seed revient souvent en tête).
         var seen = Set<String>()
-        return songs.filter { seen.insert($0.videoID.rawValue).inserted }
+        let uniqueSongs = songs.filter { seen.insert($0.videoID.rawValue).inserted }
+        return MusicWatchQueuePage(songs: uniqueSongs, continuation: continuation)
+    }
+
+    private static func watchQueueToken(in node: Any, depth: Int = 0) -> String? {
+        guard depth < 24 else { return nil }
+        if let array = node as? [Any] {
+            for value in array {
+                if let token = watchQueueToken(in: value, depth: depth + 1) {
+                    return token
+                }
+            }
+            return nil
+        }
+        guard let dictionary = node as? [String: Any] else { return nil }
+        if let token = (dictionary["nextContinuationData"] as? [String: Any])?["continuation"] as? String,
+           !token.isEmpty {
+            return token
+        }
+        if let token = (dictionary["continuationCommand"] as? [String: Any])?["token"] as? String,
+           !token.isEmpty {
+            return token
+        }
+        for key in [
+            "continuationItemRenderer", "continuationEndpoint", "commandExecutorCommand",
+            "commands", "contents", "continuationItems", "continuationContents", "button",
+        ] {
+            guard let value = dictionary[key] else { continue }
+            if let token = watchQueueToken(in: value, depth: depth + 1) {
+                return token
+            }
+        }
+        return nil
     }
 
     // MARK: - Renderers

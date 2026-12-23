@@ -132,6 +132,7 @@
 "Playlists" = "Playlists";
 "Popular" = "Popular";
 "Preferred quality" = "Preferred quality";
+"Prefetch next track" = "Prefetch next track";
 "Previous" = "Previous";
 "Previous month" = "Previous month";
 "Next month" = "Next month";
@@ -151,6 +152,7 @@
 "Remove from playlist" = "Remove from playlist";
 "Removes all titles added to YouTube Music favorites." = "Removes all titles added to YouTube Music favorites.";
 "Repeat" = "Repeat";
+"Resolves one next track in memory. Signed URLs are never saved." = "Resolves one next track in memory. Signed URLs are never saved.";
 "Resume" = "Resume";
 "Retry" = "Retry";
 "No tracks to show." = "No tracks to show.";

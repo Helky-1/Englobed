@@ -144,23 +144,90 @@ public final class YouTubeMusicClient: @unchecked Sendable {
     /// File d'attente « radio » d'un titre : ce que YouTube Music jouerait ensuite
     /// (`RDAMVM<videoId>`). Le premier item est souvent le titre lui-même.
     public func watchQueue(videoID: YouTubeVideoID) async throws -> [MusicSong] {
-        let answer = try await post("next", body: [
-            "videoId": videoID.rawValue,
-            "playlistId": "RDAMVM" + videoID.rawValue,
-            "isAudioOnly": true,
-        ])
-        return YouTubeMusicParser.watchQueue(from: answer)
+        let page = try await watchQueuePage(videoID: videoID)
+        return page.songs
+    }
+
+    public func watchQueuePage(
+        videoID: YouTubeVideoID,
+        maximumSongs: Int = YouTubeMusicRadioPolicy.defaultMaximumSongs,
+        maximumContinuationPages: Int = YouTubeMusicRadioPolicy.defaultMaximumContinuationPages
+    ) async throws -> MusicWatchQueuePage {
+        try await watchQueuePage(
+            initialBody: [
+                "videoId": videoID.rawValue,
+                "playlistId": "RDAMVM" + videoID.rawValue,
+                "isAudioOnly": true,
+            ],
+            maximumSongs: maximumSongs,
+            maximumContinuationPages: maximumContinuationPages
+        )
     }
 
     /// File d'attente d'une playlist ou d'un mix (`watchPlaylistEndpoint`).
     public func watchQueue(playlistID: String, params: String? = nil) async throws -> [MusicSong] {
+        let page = try await watchQueuePage(playlistID: playlistID, params: params)
+        return page.songs
+    }
+
+    public func watchQueuePage(
+        playlistID: String,
+        params: String? = nil,
+        maximumSongs: Int = YouTubeMusicRadioPolicy.defaultMaximumSongs,
+        maximumContinuationPages: Int = YouTubeMusicRadioPolicy.defaultMaximumContinuationPages
+    ) async throws -> MusicWatchQueuePage {
         var body: [String: Any] = [
             "playlistId": playlistID,
             "isAudioOnly": true,
         ]
         if let params { body["params"] = params }
-        let answer = try await post("next", body: body)
-        return YouTubeMusicParser.watchQueue(from: answer)
+        return try await watchQueuePage(
+            initialBody: body,
+            maximumSongs: maximumSongs,
+            maximumContinuationPages: maximumContinuationPages
+        )
+    }
+
+    private func watchQueuePage(
+        initialBody: [String: Any],
+        maximumSongs: Int,
+        maximumContinuationPages: Int
+    ) async throws -> MusicWatchQueuePage {
+        var answer = try await post("next", body: initialBody)
+        let initial = YouTubeMusicParser.watchQueuePage(from: answer)
+        var page = MusicWatchQueuePage(
+            songs: Array(initial.songs.prefix(YouTubeMusicRadioPolicy.normalizedMaximumSongs(maximumSongs))),
+            continuation: initial.continuation
+        )
+        var seenTokens: Set<String> = []
+        var pageCount = 0
+
+        while YouTubeMusicRadioPolicy.shouldContinue(
+            pageCount: pageCount,
+            songCount: page.songs.count,
+            maximumSongs: maximumSongs,
+            maximumContinuationPages: maximumContinuationPages,
+            token: page.continuation,
+            seenTokens: seenTokens
+        ) {
+            guard let token = page.continuation else { break }
+            _ = seenTokens.insert(token)
+            answer = try await post("next", body: [
+                "continuation": token,
+                "isAudioOnly": true,
+            ])
+            let next = YouTubeMusicParser.watchQueuePage(from: answer)
+            page = YouTubeMusicRadioPolicy.appending(page, next, maximumSongs: maximumSongs)
+            pageCount += 1
+            if next.songs.isEmpty {
+                page.continuation = nil
+                break
+            }
+        }
+        if let token = page.continuation, seenTokens.contains(token) {
+            page.continuation = nil
+        }
+        return page
     }
 
     /// Page d'une collection (album `MPREb…`, playlist `VL…`, artiste) : en-tête + rayons.
