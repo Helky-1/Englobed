@@ -12,4 +12,12 @@ public enum YouTubeMusicPlaybackPolicy: Sendable {
     ) -> Bool {
         isMusicPlayback && isEnabled
     }
+
+    public static func shouldPauseForBackground(
+        isMusicPlayback: Bool,
+        isEnabled: Bool,
+        isBackgrounded: Bool
+    ) -> Bool {
+        isBackgrounded && isMusicPlayback && !isEnabled
+    }
 }
