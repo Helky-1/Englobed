@@ -93,6 +93,7 @@ struct YouTubeLinkView: View {
         }
         .edgeToEdge()
         .task {
+            await YouTubeLocalDataCenter.shared.load()
             reloadRecents()
         }
         .task(id: recentIDs) {

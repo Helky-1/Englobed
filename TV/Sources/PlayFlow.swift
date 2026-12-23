@@ -209,7 +209,7 @@ struct PlayFlow: ViewModifier {
     }
 
     /// The version that was playing, else the first when auto-play / Play straight; else the list.
-    private func playStraight(_ choice: VersionChoice, token: UInt64) async {
+    @MainActor private func playStraight(_ choice: VersionChoice, token: UInt64) async {
         finding = choice.item
         defer {
             if playGeneration == token { finding = nil }

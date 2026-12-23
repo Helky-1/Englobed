@@ -42,6 +42,10 @@ Les pages `twoColumnBrowseResultsRenderer` lisent les titres dans `secondaryCont
 y compris `musicPlaylistShelfRenderer`. Les pages de continuation fusionnent dans le
 rayon de lecture principal ; les continuations de rayons associés ne sont pas suivies.
 
+## Données locales
+
+Le package contient aussi les politiques pures du snapshot YouTube / Music, le repository acteur et les transitions d'une file restaurée. Le stockage fichier et la lecture des clés legacy sont injectés depuis `TV/Sources` ; ce package ne fait ni UI, ni player, ni export/import. Voir [`docs/youtube-local-data.md`](../../docs/youtube-local-data.md) pour le schéma, la migration et le blocage tvOS du transfert de fichiers.
+
 ## Tests
 
 ```bash

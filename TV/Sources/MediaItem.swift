@@ -1,6 +1,7 @@
 import EnglobeDCore
 import Foundation
 import YouTubeKit
+import YouTubeMusicKit
 
 // MARK: - Domaine UI / player (Stremio + IPTV + Twitch)
 
@@ -75,6 +76,7 @@ struct MediaItem: Decodable, Identifiable, Hashable {
     var name: String?
     /// Type d’affichage (`Movie`, `Series`, `Episode`, `TvChannel`, …).
     var type: String?
+    var musicSong: MusicSong?
     var seriesName: String?
     var seriesId: String?
     var childCount: Int?

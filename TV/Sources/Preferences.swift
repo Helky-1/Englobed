@@ -262,52 +262,57 @@ final class Preferences {
 
     /// Lecture auto de l’épisode suivant. Défaut off (spécif. EnglobeD : retour fiche).
     var autoplayNext: Bool { configuration["EnableNextEpisodeAutoPlay"] as? Bool ?? false }
-    var autoplayYouTubeNext: Bool { configuration["EnableYouTubeAutoPlay"] as? Bool ?? false }
+    var autoplayYouTubeNext: Bool {
+        get { localData.settings.youtubeAutoplayNext }
+        set { localData.updateSettings { $0.youtubeAutoplayNext = newValue } }
+    }
 
     // MARK: YouTube
 
+    private var localData: YouTubeLocalDataCenter { .shared }
+
     /// Nombre maximum de vidéos récentes conservées (défaut 8).
-    var youtubeMaxRecents: Int = Preferences.integer(.youtubeMaxRecents) > 0
-        ? Preferences.integer(.youtubeMaxRecents) : 8 {
-        didSet {
-            let limit = max(1, youtubeMaxRecents)
-            Preferences.set(limit, for: .youtubeMaxRecents)
-            YouTubeRecentsStore.trimToLimit(limit)
-        }
+    var youtubeMaxRecents: Int {
+        get { localData.settings.youtubeMaxRecents }
+        set { localData.updateSettings { $0.youtubeMaxRecents = newValue } }
     }
 
     /// Qualité vidéo préférée (itag). nil = auto.
     var youtubePreferredQuality: Int? {
-        get { Preferences.object(.youtubePreferredQuality) as? Int }
-        set { Preferences.set(newValue, for: .youtubePreferredQuality) }
+        get { localData.settings.youtubePreferredQualityItag }
+        set { localData.updateSettings { $0.youtubePreferredQualityItag = newValue } }
     }
 
     /// Sous-titres automatiques sur les lives YouTube.
-    var youtubeLiveCaptions: Bool = Preferences.object(.youtubeLiveCaptions) as? Bool ?? true {
-        didSet { Preferences.set(youtubeLiveCaptions, for: .youtubeLiveCaptions) }
+    var youtubeLiveCaptions: Bool {
+        get { localData.settings.youtubeLiveCaptions }
+        set { localData.updateSettings { $0.youtubeLiveCaptions = newValue } }
     }
 
     // MARK: YouTube Music
 
     /// Lecture automatique du titre suivant dans la file.
-    var youtubeMusicAutoplayNext: Bool = Preferences.object(.youtubeMusicAutoplayNext) as? Bool ?? false {
-        didSet { Preferences.set(youtubeMusicAutoplayNext, for: .youtubeMusicAutoplayNext) }
+    var youtubeMusicAutoplayNext: Bool {
+        get { localData.settings.youtubeMusicAutoplayNext }
+        set { localData.updateSettings { $0.youtubeMusicAutoplayNext = newValue } }
     }
 
     /// Afficher les paroles synchronisées LrcLib.
-    var youtubeMusicLyrics: Bool = Preferences.object(.youtubeMusicLyrics) as? Bool ?? true {
-        didSet { Preferences.set(youtubeMusicLyrics, for: .youtubeMusicLyrics) }
+    var youtubeMusicLyrics: Bool {
+        get { localData.settings.youtubeMusicLyrics }
+        set { localData.updateSettings { $0.youtubeMusicLyrics = newValue } }
     }
 
     /// Continuer la lecture audio en arrière-plan.
-    var youtubeMusicBackgroundAudio: Bool = Preferences.object(.youtubeMusicBackgroundAudio) as? Bool ?? true {
-        didSet { Preferences.set(youtubeMusicBackgroundAudio, for: .youtubeMusicBackgroundAudio) }
+    var youtubeMusicBackgroundAudio: Bool {
+        get { localData.settings.youtubeMusicBackgroundAudio }
+        set { localData.updateSettings { $0.youtubeMusicBackgroundAudio = newValue } }
     }
 
     /// Taille max de l'historique de file (défaut 50).
-    var youtubeMusicMaxHistory: Int = Preferences.integer(.youtubeMusicMaxHistory) > 0
-        ? Preferences.integer(.youtubeMusicMaxHistory) : 50 {
-        didSet { Preferences.set(youtubeMusicMaxHistory, for: .youtubeMusicMaxHistory) }
+    var youtubeMusicMaxHistory: Int {
+        get { localData.settings.youtubeMusicMaxHistory }
+        set { localData.updateSettings { $0.youtubeMusicMaxHistory = newValue } }
     }
 
     /// Play starts the first version rather than listing them (the web app's `autoPlayFirst`).

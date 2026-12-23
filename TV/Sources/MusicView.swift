@@ -43,6 +43,7 @@ struct MusicView: View {
         .edgeToEdge()
         .task(id: "\(store.section.rawValue)|\(isActive)") {
             guard isActive else { return }
+            await YouTubeLocalDataCenter.shared.load()
             switch store.section {
             case .home: await store.loadHome()
             case .explore: await store.loadExplore()

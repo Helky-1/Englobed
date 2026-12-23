@@ -41,7 +41,10 @@ struct EnglobeDTVApp: App {
             .environment(wash)
             .environment(homeStore)
             .preferredColorScheme(.dark)
-            .task { prefs.loadLocal() }
+            .task {
+                prefs.loadLocal()
+                await YouTubeLocalDataCenter.shared.load()
+            }
             .onOpenURL { DeepLink.open($0) }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background { session.left() } else if phase == .active { session.returned() }

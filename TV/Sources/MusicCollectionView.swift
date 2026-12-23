@@ -46,6 +46,7 @@ struct MusicCollectionView: View {
         .edgeToEdge()
         .task(id: "\(ref.kind.rawValue):\(ref.browseID)|\(isActive)") {
             guard isActive else { return }
+            await YouTubeLocalDataCenter.shared.load()
             await store.openCollection(ref)
         }
         .sheet(item: $menuSong) { song in

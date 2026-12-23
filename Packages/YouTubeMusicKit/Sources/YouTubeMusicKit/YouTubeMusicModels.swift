@@ -8,7 +8,7 @@ import YouTubeKit
 // comme le link player. Ce package ne fait ni OAuth ni player.
 
 /// Un titre jouable : video ID YouTube + métadonnées musicales.
-public struct MusicSong: Equatable, Identifiable, Sendable, Codable {
+public struct MusicSong: Hashable, Identifiable, Sendable, Codable {
     /// Stable pour les listes et feuilles SwiftUI.
     public var id: String { listItemID ?? videoID.rawValue }
 

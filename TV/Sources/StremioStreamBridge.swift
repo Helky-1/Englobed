@@ -45,7 +45,7 @@ extension StreamOption {
 
     /// Creates either a direct request or resolves a YouTube reference first.
     /// A YouTube request carries a dedicated item, never the originating Stremio item.
-    func makePlayRequest(
+    @MainActor func makePlayRequest(
         for item: Item,
         startMs: Double?,
         queue: [Item] = []

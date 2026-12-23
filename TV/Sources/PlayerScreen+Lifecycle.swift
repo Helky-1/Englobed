@@ -9,11 +9,27 @@ import YouTubeKit
 
 extension PlayerScreen {
     func start(_ originalRequest: PlayRequest) async {
+        if originalRequest.isYouTubePlayback {
+            await YouTubeLocalDataCenter.shared.load()
+            guard YouTubeLocalDataCenter.shared.isLoaded else {
+                startupFailure = L("The player couldn't start.")
+                return
+            }
+        }
         var request = originalRequest
         if request.isMusicPlayback {
             request.youTubeQueueHistory = Array(
                 request.youTubeQueueHistory.prefix(max(1, prefs.youtubeMusicMaxHistory))
             )
+            if let queue = MusicItemBridge.queueSnapshot(
+                current: request.item,
+                upNext: request.queue,
+                history: request.youTubeQueueHistory
+            ) {
+                YouTubeLocalDataCenter.shared.save(musicQueue: queue)
+            } else {
+                AppLog.warn("youtube-data", "music queue not persisted: incomplete metadata")
+            }
         }
         if request.rememberYouTubeRecent, let videoID = request.resolvedYouTubeVideoID {
             request.startMs = YouTubeProgressStore.resumeMs(for: videoID)
@@ -110,9 +126,14 @@ extension PlayerScreen {
             }
         }
         if request.rememberYouTubeRecent, let videoID = request.resolvedYouTubeVideoID {
-            player.onProgress = { [weak player] position, duration, _ in
+            player.onProgress = { [weak player] position, duration, immediate in
                 guard player?.started == true else { return }
-                YouTubeProgressStore.record(videoID: videoID, position: position, duration: duration)
+                YouTubeProgressStore.record(
+                    videoID: videoID,
+                    position: position,
+                    duration: duration,
+                    immediate: immediate
+                )
             }
         }
         model = player

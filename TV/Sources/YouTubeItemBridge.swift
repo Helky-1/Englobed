@@ -27,10 +27,12 @@ extension MediaItem {
 /// Converts the small YouTube link-player domain into EnglobeD's existing
 /// media and playback models. It deliberately does not call Stremio services.
 enum YouTubeItemBridge {
-    private(set) static var lastPlayError: String?
+    @MainActor private(set) static var lastPlayError: String?
 
-    private static var preferredMaximumHeight: Int? {
-        guard let itag = Preferences.object(.youtubePreferredQuality) as? Int else { return nil }
+    @MainActor private static var preferredMaximumHeight: Int? {
+        guard let itag = YouTubeLocalDataCenter.shared.settings.youtubePreferredQualityItag else {
+            return nil
+        }
         return YouTubePlaybackPolicy.maximumHeight(forItag: itag)
     }
 
@@ -73,7 +75,7 @@ enum YouTubeItemBridge {
     }
 
     /// Opens a standalone YouTube item created by the link screen or a deep link.
-    static func makePlayRequest(
+    @MainActor static func makePlayRequest(
         for item: MediaItem,
         startMs: Double? = nil,
         queue: [Item] = []
@@ -96,7 +98,7 @@ enum YouTubeItemBridge {
     /// Opens a Stremio `ytId` / YouTube `externalUrl` without retaining the Stremio
     /// item in the player. This keeps library, IntroDB and next-episode work out
     /// of YouTube playback while preserving the title as display metadata.
-    static func makePlayRequest(
+    @MainActor static func makePlayRequest(
         for stremioItem: MediaItem,
         videoID: YouTubeVideoID,
         sourceID: String,
@@ -119,7 +121,7 @@ enum YouTubeItemBridge {
         )
     }
 
-    private static func makeResolvedPlayRequest(
+    @MainActor private static func makeResolvedPlayRequest(
         item: MediaItem,
         videoID: YouTubeVideoID,
         sourceID: String,
@@ -128,6 +130,11 @@ enum YouTubeItemBridge {
         queue: [Item]
     ) async -> PlayRequest? {
         lastPlayError = nil
+        await YouTubeLocalDataCenter.shared.load()
+        guard YouTubeLocalDataCenter.shared.isLoaded else {
+            lastPlayError = L("This YouTube video didn't play.")
+            return nil
+        }
         do {
             let stream = try await YouTube.resolve(
                 videoID: videoID,

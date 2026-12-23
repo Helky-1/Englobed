@@ -29,6 +29,7 @@ enum MusicItemBridge {
             name: song.title,
             type: MediaKind.musicTrack.rawValue
         )
+        item.musicSong = song
         item.seriesName = song.artistsText.isEmpty ? L("YouTube Music") : song.artistsText
         item.overview = song.album
         item.locationType = "File"
@@ -44,5 +45,33 @@ enum MusicItemBridge {
 
     static func items(for songs: [MusicSong]) -> [Item] {
         songs.map { item(for: $0) }
+    }
+
+    static func queueSnapshot(
+        current: Item,
+        upNext: [Item],
+        history: [Item]
+    ) -> YouTubeMusicQueueSnapshot? {
+        guard let currentSong = current.musicSong else { return nil }
+        let upcomingSongs = upNext.compactMap(\.musicSong)
+        let historySongs = history.compactMap(\.musicSong)
+        guard upcomingSongs.count == upNext.count, historySongs.count == history.count else {
+            return nil
+        }
+        return YouTubeMusicQueueSnapshot(
+            current: currentSong,
+            upNext: upcomingSongs,
+            history: historySongs
+        )
+    }
+
+    static func restoredItems(
+        for queue: YouTubeMusicQueueSnapshot
+    ) -> (current: Item?, upNext: [Item], history: [Item]) {
+        (
+            current: queue.current.map { item(for: $0) },
+            upNext: items(for: queue.upNext),
+            history: items(for: queue.history)
+        )
     }
 }

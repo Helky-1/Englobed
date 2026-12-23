@@ -6,7 +6,7 @@ extension SettingsView {
         VStack(alignment: .leading, spacing: Theme.px(28)) {
             section(L("Playback"), note: L("Kept on this Apple TV.")) {
                 row(L("Automatic up next"), value: prefs.autoplayYouTubeNext ? L("On") : L("Off")) {
-                    prefs.configure(["EnableYouTubeAutoPlay": !prefs.autoplayYouTubeNext])
+                    prefs.autoplayYouTubeNext.toggle()
                 }
                 note(L("Automatically plays the first YouTube recommendation at the end of the video."))
                 row(L("Preferred quality"), value: youtubeQualityLabel) {
@@ -43,7 +43,6 @@ extension SettingsView {
                 note(L("Maximum number of videos kept in YouTube recents."))
                 row(L("Clear recents"), value: "") {
                     YouTubeRecentsStore.clearAll()
-                    youtubeRecentsCount = 0
                 }
                 row(L("Clear playback progress"), value: "") {
                     YouTubeProgressStore.clearAll()
@@ -58,6 +57,7 @@ extension SettingsView {
             }
         }
         .task(id: prefs.youtubeMaxRecents) {
+            await YouTubeLocalDataCenter.shared.load()
             refreshYouTubeRecentsCount()
         }
         .onReceive(NotificationCenter.default.publisher(for: YouTubeRecentsStore.didChange)) { _ in

@@ -125,6 +125,7 @@ struct YouTubeDetailView: View {
         }
         .focusScope(detailScope)
         .task(id: item.id) {
+            await YouTubeLocalDataCenter.shared.load()
             reloadProgress()
             details = nil
             guard let videoID else { return }

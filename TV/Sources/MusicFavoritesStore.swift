@@ -1,4 +1,3 @@
-import Foundation
 import Observation
 import YouTubeMusicKit
 
@@ -7,19 +6,13 @@ import YouTubeMusicKit
 final class MusicFavoritesStore {
     static let shared = MusicFavoritesStore()
 
-    private let defaults: UserDefaults
-    private let storageKey = "youtubeMusic.favorites.v1"
-    private(set) var favorites = MusicFavorites()
+    private let center: YouTubeLocalDataCenter
 
+    var favorites: MusicFavorites { center.favorites }
     var songs: [MusicSong] { favorites.songs }
 
-    init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
-        guard let data = defaults.data(forKey: storageKey),
-              let favorites = try? JSONDecoder().decode(MusicFavorites.self, from: data) else {
-            return
-        }
-        self.favorites = favorites
+    init(center: YouTubeLocalDataCenter = .shared) {
+        self.center = center
     }
 
     func isFavorite(_ song: MusicSong) -> Bool {
@@ -27,13 +20,14 @@ final class MusicFavoritesStore {
     }
 
     func toggle(_ song: MusicSong) {
-        favorites.toggle(song)
-        guard let data = try? JSONEncoder().encode(favorites) else { return }
-        defaults.set(data, forKey: storageKey)
+        center.update { snapshot in
+            snapshot.toggle(favorite: song)
+        }
     }
 
     func removeAll() {
-        favorites = MusicFavorites()
-        defaults.removeObject(forKey: storageKey)
+        center.update { snapshot in
+            snapshot.favorites = MusicFavorites()
+        }
     }
 }

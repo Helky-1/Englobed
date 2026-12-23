@@ -83,6 +83,10 @@ englobed://youtube?url=https%3A%2F%2Fyoutu.be%2FdQw4w9WgXcQ
 - Un `PlayRequest` porte l’ID YouTube même quand un trailer conserve l’item Stremio pour ses métadonnées.
 - Une résolution de trailer échouée ou une référence YouTube malformée passe au trailer suivant : elle ne recharge jamais la page `watch` comme média.
 
+## Données locales
+
+Le socle du lot 4 unifie les récents, la progression et les réglages YouTube allowlistés dans un snapshot versionné, avec migration sans suppression des anciennes clés. L'inventaire, le stockage atomique, les limites et le blocage tvOS de l'export/import sont documentés dans [`youtube-local-data.md`](youtube-local-data.md). Cette livraison partielle ne contient ni export ni import.
+
 ## Validation
 
 Les tests YouTubeKit couvrent les anciens et nouveaux renderers, les rayons, Shorts, les continuations, le fallback Popular, la configuration dynamique et l’autorisation TVHTML5 injectée avec des doubles HTTP sans réseau.

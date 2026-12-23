@@ -529,6 +529,12 @@ extension PlayerModel {
             }
             request.apply(youtube: stream)
             if request.rememberYouTubeRecent {
+                await YouTubeLocalDataCenter.shared.load()
+                guard YouTubeLocalDataCenter.shared.isLoaded else {
+                    failure = L("The player couldn't start.")
+                    waiting = false
+                    return
+                }
                 request.startMs = YouTubeProgressStore.resumeMs(for: videoID)
             }
             var options = makeLoadOptions()

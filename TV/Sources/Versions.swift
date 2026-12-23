@@ -237,7 +237,7 @@ struct VersionsView: View {
         }
     }
 
-    private func load(refresh: Bool) async {
+    @MainActor private func load(refresh: Bool) async {
         error = nil
         if refresh {
             rows = []
@@ -302,7 +302,7 @@ struct VersionsView: View {
         }
     }
 
-    private func open(_ option: StreamOption) async {
+    @MainActor private func open(_ option: StreamOption) async {
         guard option.isPlayableOnTV else { return }
         opening = option.id
         error = nil

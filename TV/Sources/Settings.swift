@@ -78,7 +78,10 @@ struct SettingsView: View {
             tmdbConfigured = TMDBAuth.isConfigured
         }
         .onChange(of: page) { _, _ in helpModel.clear() }
-        .task { newer = await UpdateCheck.newer() }
+        .task {
+            await YouTubeLocalDataCenter.shared.load()
+            newer = await UpdateCheck.newer()
+        }
         .fullScreenCover(isPresented: $pairingTMDB) {
             ZStack {
                 Color.black.opacity(0.7).ignoresSafeArea()

@@ -100,6 +100,10 @@ PlayerScreen / AetherEngine  (+ file « up next » via LiveStartupPlan.loadExtra
 - La feuille de paroles de la page Music (menu « … » d'un titre) reste disponible
   pour consulter les paroles hors lecture.
 
+## Données locales et file persistée
+
+Le socle du lot 4 unifie les favoris, les réglages Music allowlistés et la file technique courante/historique dans le snapshot local décrit dans [`youtube-local-data.md`](youtube-local-data.md). La file est enregistrée lors d'actions de lecture explicites ; sa restauration ne lance aucune lecture ni résolution réseau et aucune interface de restauration n'est ajoutée dans cette livraison partielle. L'export/import reste bloqué par l'absence d'API de transfert de fichiers sur tvOS 18.
+
 ## Validation
 
 Les tests du package sont hermétiques. Les collections utilisent des extraits assainis
