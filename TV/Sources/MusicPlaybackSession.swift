@@ -1,0 +1,408 @@
+import AetherEngineFeatures
+import Foundation
+import Observation
+import YouTubeKit
+import YouTubeMusicKit
+
+@Observable
+@MainActor
+final class MusicPlaybackSession {
+    enum Phase: Equatable {
+        case idle
+        case loading
+        case loaded
+        case ended
+        case failed
+    }
+
+    private let center: YouTubeLocalDataCenter
+    private var operationTask: Task<Void, Never>?
+    private var operationGeneration = YouTubeMusicQueueGeneration()
+    private var currentToken: UInt64 = 0
+    private var lastRequest: PlayRequest?
+    private var retryItem: Item?
+
+    private(set) var model: PlayerModel?
+    private(set) var phase: Phase = .idle
+    private(set) var pendingItem: Item?
+    private(set) var failureMessage: String?
+    private(set) var isFullScreenPresented = false
+
+    init(center: YouTubeLocalDataCenter = .shared) {
+        self.center = center
+    }
+
+    var nextItem: Item? {
+        model?.request.queue.first { $0.playable && $0.locationType != "Virtual" }
+    }
+
+    var previousItem: Item? {
+        model?.request.youTubeQueueHistory.first { $0.playable && $0.locationType != "Virtual" }
+    }
+
+    func setFullScreenPresented(_ presented: Bool) {
+        isFullScreenPresented = presented
+    }
+
+    func prepare(for request: PlayRequest) {
+        let transition = YouTubeMusicPlaybackSessionPolicy.presentation(
+            requestIsMusic: request.isMusicPlayback,
+            requestID: request.id,
+            activeRequestID: model?.request.id
+        )
+        if transition == .stopActiveSession {
+            stop()
+        }
+    }
+
+    func start(
+        _ originalRequest: PlayRequest,
+        session: Session,
+        prefs: Preferences
+    ) async -> PlayerModel? {
+        guard originalRequest.isMusicPlayback else { return nil }
+        let token = beginOperation()
+        phase = .loading
+        pendingItem = originalRequest.item
+        failureMessage = nil
+        retryItem = nil
+        lastRequest = originalRequest
+        let task = Task { @MainActor [weak self] in
+            await self?.performStart(originalRequest, session: session, prefs: prefs, token: token)
+        }
+        operationTask = task
+        await task.value
+        guard accepts(token) else { return nil }
+        return model
+    }
+
+    func next(session: Session, prefs: Preferences) {
+        guard let nextItem, let requestID = model?.request.id else { return }
+        play(nextItem, expecting: requestID, session: session, prefs: prefs)
+    }
+
+    func previous(session: Session, prefs: Preferences) {
+        guard let previousItem, let requestID = model?.request.id else { return }
+        play(previousItem, expecting: requestID, session: session, prefs: prefs)
+    }
+
+    func handle(_ notification: Notification, session: Session, prefs: Preferences) {
+        guard let requestID = notification.object as? UUID,
+              let item = YouTubeQueueCommand.item(from: notification) else { return }
+        play(item, expecting: requestID, session: session, prefs: prefs)
+    }
+
+    func togglePause() {
+        guard let model, phase != .ended else { return }
+        model.togglePause()
+    }
+
+    func pauseForBackground(isMusicPlayback: Bool, isEnabled: Bool, isBackgrounded: Bool) {
+        guard let model,
+              YouTubeMusicPlaybackPolicy.shouldPauseForBackground(
+                  isMusicPlayback: isMusicPlayback,
+                  isEnabled: isEnabled,
+                  isBackgrounded: isBackgrounded
+              ) else { return }
+        model.engine.pause()
+        model.setPaused(true)
+    }
+
+    func replay(session: Session, prefs: Preferences) async {
+        guard var request = model?.request else { return }
+        request.startMs = 0
+        await start(request, session: session, prefs: prefs)
+    }
+
+    func retry(session: Session, prefs: Preferences) async {
+        let action = YouTubeMusicPlaybackSessionPolicy.retryAction(
+            modelExists: model != nil,
+            modelFailed: model?.failure != nil,
+            retryItemExists: retryItem != nil,
+            lastRequestExists: lastRequest != nil
+        )
+        switch action {
+        case .retryCurrentModel:
+            guard let model else { return }
+            await retryCurrentModel(model)
+        case .retryQueuedItem:
+            guard let retryItem, let requestID = model?.request.id else { return }
+            play(retryItem, expecting: requestID, session: session, prefs: prefs)
+        case .restartLastRequest:
+            guard let lastRequest else { return }
+            await start(lastRequest, session: session, prefs: prefs)
+        case .none:
+            break
+        }
+    }
+
+    func apply(queue: YouTubeMusicQueueSnapshot) {
+        guard let model else { return }
+        if let activeQueue = MusicItemBridge.queueSnapshot(
+            current: model.request.item,
+            upNext: model.request.queue,
+            history: model.request.youTubeQueueHistory
+        ), activeQueue == queue {
+            return
+        }
+        let action = YouTubeMusicPlaybackSessionPolicy.queueUpdate(
+            currentVideoID: model.request.resolvedYouTubeVideoID,
+            queue: queue
+        )
+        switch action {
+        case .updateActiveQueue:
+            model.request.queue = MusicItemBridge.items(for: queue.upNext)
+            model.request.youTubeQueueHistory = MusicItemBridge.items(for: queue.history)
+            model.nextEpisode = nextItem
+            lastRequest = model.request
+            MusicNowPlaying.updateCommands(engine: model.engine, request: model.request)
+        case .stopActiveSession:
+            stop()
+        case .ignoreMismatchedSession:
+            break
+        }
+    }
+
+    func stop() {
+        currentToken = operationGeneration.next()
+        operationTask?.cancel()
+        operationTask = nil
+        model?.stop()
+        model = nil
+        lastRequest = nil
+        retryItem = nil
+        pendingItem = nil
+        failureMessage = nil
+        phase = .idle
+    }
+
+    private func beginOperation() -> UInt64 {
+        operationTask?.cancel()
+        currentToken = operationGeneration.next()
+        return currentToken
+    }
+
+    private func accepts(_ token: UInt64) -> Bool {
+        operationGeneration.accepts(token, isCancelled: Task.isCancelled)
+    }
+
+    private func play(
+        _ item: Item,
+        expecting requestID: UUID,
+        session: Session,
+        prefs: Preferences
+    ) {
+        guard let model,
+              YouTubeMusicPlaybackSessionPolicy.acceptsCommand(
+                  requestID: requestID,
+                  activeRequestID: model.request.id,
+                  token: currentToken,
+                  generation: operationGeneration,
+                  isCancelled: false
+              ) else { return }
+        let token = beginOperation()
+        phase = .loading
+        pendingItem = item
+        failureMessage = nil
+        retryItem = item
+        let task = Task { @MainActor [weak self] in
+            await self?.performPlay(
+                item,
+                from: model,
+                session: session,
+                prefs: prefs,
+                token: token
+            )
+        }
+        operationTask = task
+    }
+
+    private func performPlay(
+        _ next: Item,
+        from current: PlayerModel,
+        session: Session,
+        prefs: Preferences,
+        token: UInt64
+    ) async {
+        let transition = YouTubeQueuePolicy.transition(
+            currentID: current.request.item.id,
+            queueIDs: current.request.queue.map(\.id),
+            historyIDs: current.request.youTubeQueueHistory.map(\.id),
+            nextID: next.id,
+            historyLimit: max(1, prefs.youtubeMusicMaxHistory)
+        )
+        guard let transition, accepts(token), model === current else { return }
+        var itemsByID: [String: Item] = [:]
+        for item in [current.request.item] + current.request.queue + current.request.youTubeQueueHistory {
+            itemsByID[item.id] = item
+        }
+        itemsByID[next.id] = next
+        let rest = transition.queueIDs.compactMap { itemsByID[$0] }
+        let history = transition.historyIDs.compactMap { itemsByID[$0] }
+        let resolved = await YouTubeItemBridge.makePlayRequest(for: next, startMs: nil, queue: rest)
+        guard accepts(token), model === current else { return }
+        guard var request = resolved else {
+            fail(token, message: L("This YouTube video didn't play."))
+            return
+        }
+        request.youTubeQueueHistory = history
+        request.rememberYouTubeRecent = current.request.rememberYouTubeRecent
+        request.recordYouTubeHistory = current.request.recordYouTubeHistory
+        await performStart(request, session: session, prefs: prefs, token: token)
+    }
+
+    private func performStart(
+        _ originalRequest: PlayRequest,
+        session: Session,
+        prefs: Preferences,
+        token: UInt64
+    ) async {
+        var request = originalRequest
+        await center.load()
+        guard accepts(token) else { return }
+        guard center.isLoaded else {
+            fail(token, message: L("The player couldn't start."))
+            return
+        }
+        request.youTubeQueueHistory = Array(
+            request.youTubeQueueHistory.prefix(max(1, prefs.youtubeMusicMaxHistory))
+        )
+        if let queue = MusicItemBridge.queueSnapshot(
+            current: request.item,
+            upNext: request.queue,
+            history: request.youTubeQueueHistory
+        ) {
+            center.save(musicQueue: queue)
+        }
+        if request.usesYouTubeLocalActivity, request.startMs == nil,
+           let videoID = request.resolvedYouTubeVideoID {
+            request.startMs = YouTubeProgressStore.resumeMs(for: videoID)
+        }
+        TVPictureInPicture.shared.stop()
+        let engine: AetherEngine
+        do {
+            engine = try SharedEngine.resolve()
+        } catch {
+            fail(token, message: L("The player couldn't start."))
+            return
+        }
+        guard accepts(token) else { return }
+        model?.stop()
+        model = nil
+
+        let plan = LiveStartupPlan.make(
+            isChannel: false,
+            isTrailer: request.isTrailer,
+            hasStremioAuth: session.authKey != nil,
+            isYouTubeVideo: true,
+            isMusicPlayback: true
+        )
+        let base = prefs.trackRules(audioLanguages: request.audioLanguages)
+        let player = PlayerModel(
+            request: request,
+            engine: engine,
+            tracks: base,
+            baseTracks: base,
+            remember: (prefs.rememberAudio, prefs.rememberSubtitles),
+            audioShaping: prefs.audioShaping,
+            audioDelay: Double(prefs.audioDelayMs) / 1000,
+            liveDisplay: (prefs.liveMatchFrameRate, prefs.liveMatchDynamicRange),
+            look: prefs.subtitleLook,
+            speakers: prefs.speakers,
+            animeUpscaling: false,
+            animeUpscalingOverride: false,
+            deinterlaceDecomb: false,
+            rules: prefs.playerRules,
+            nextPrompt: prefs.nextPrompt,
+            nextLead: prefs.nextLead,
+            musicLyricsEnabled: prefs.youtubeMusicLyrics,
+            musicAutoplayEnabled: prefs.youtubeMusicAutoplayNext,
+            youTubeLiveCaptionsEnabled: prefs.youtubeLiveCaptions,
+            youTubeCaptionLanguage: AppLanguage.current,
+            youTubePreferences: prefs.youtubePlaybackPreferences,
+            startupPlan: plan,
+            iptvUserAgent: ""
+        )
+        player.scrubPreviews = prefs.seekPreviews
+        player.onPlaybackStart = { [weak self, weak player] in
+            guard let self, let player,
+                  let metadata = YouTubeLocalItemBridge.metadata(for: player.request.item) else { return }
+            self.center.recordPlayback(
+                metadata: metadata,
+                rememberRecent: player.request.rememberYouTubeRecent,
+                recordHistory: player.request.recordYouTubeHistory
+            )
+        }
+        player.onProgress = { [weak player] position, duration, immediate in
+            guard let player, player.started,
+                  let videoID = player.request.resolvedYouTubeVideoID else { return }
+            YouTubeProgressStore.record(
+                videoID: videoID,
+                position: position,
+                duration: duration,
+                immediate: immediate
+            )
+        }
+        player.onFinished = { [weak self, weak player] in
+            guard let self, let player, self.model === player else { return }
+            if prefs.youtubeMusicAutoplayNext, let next = player.nextEpisode {
+                self.play(next, expecting: player.request.id, session: session, prefs: prefs)
+            } else {
+                self.pendingItem = nil
+                self.failureMessage = nil
+                self.phase = .ended
+            }
+        }
+
+        model = player
+        lastRequest = request
+        MusicNowPlaying.prepare(
+            engine: engine,
+            item: request.item,
+            backgroundAudioEnabled: prefs.youtubeMusicBackgroundAudio
+        )
+        MusicNowPlaying.updateCommands(engine: engine, request: request)
+        player.start()
+        pendingItem = nil
+        retryItem = nil
+        if player.failure != nil {
+            phase = .failed
+            failureMessage = L("This YouTube video didn't play.")
+        } else {
+            phase = .loaded
+            failureMessage = nil
+        }
+    }
+
+    private func retryCurrentModel(_ model: PlayerModel) async {
+        let token = beginOperation()
+        retryItem = nil
+        phase = .loading
+        failureMessage = nil
+        let task = Task { @MainActor [weak self] in
+            await self?.performRetry(model: model, token: token)
+        }
+        operationTask = task
+        await task.value
+    }
+
+    private func performRetry(model: PlayerModel, token: UInt64) async {
+        await model.retryPlayback()
+        guard accepts(token), self.model === model else { return }
+        pendingItem = nil
+        if model.failure != nil {
+            phase = .failed
+            failureMessage = L("This YouTube video didn't play.")
+        } else {
+            phase = .loaded
+            failureMessage = nil
+        }
+    }
+
+    private func fail(_ token: UInt64, message: String) {
+        guard accepts(token) else { return }
+        pendingItem = nil
+        phase = .failed
+        failureMessage = message
+    }
+}

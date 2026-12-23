@@ -248,6 +248,7 @@
 "Live TV" = "TV în direct";
 "Live subtitles" = "Subtitrări live";
 "Load more" = "Încarcă mai mult";
+"Loading Music…" = "Se încarcă muzica…";
 "Loading diagnostic…" = "Se încarcă diagnosticul…";
 "Loading local data…" = "Se încarcă datele locale…";
 "Loading new videos…" = "Se încarcă videoclipuri noi…";
@@ -291,6 +292,7 @@
 "New from your channels" = "Noutăți de pe canalele tale";
 "New playlist" = "Listă de redare nouă";
 "News" = "Știri";
+"Next" = "Următorul";
 "Next %@: %@" = "Urmează %@: %@";
 "Next episode" = "Episodul următor";
 "Next episode, controls and players" = "Episodul următor, comenzi și playere";
@@ -302,6 +304,7 @@
 "No YouTube recommendations yet." = "Încă nu există recomandări YouTube.";
 "No channels in this group." = "Niciun canal în acest grup.";
 "No guide for this channel" = "Niciun ghid pentru acest canal";
+"No lyrics available." = "Versurile nu sunt disponibile.";
 "No lyrics found for this track." = "Nu s-au găsit versuri pentru această piesă.";
 "No messages yet." = "Încă niciun mesaj.";
 "No new videos from your channels yet." = "Încă nu există videoclipuri noi de pe canalele tale.";
@@ -326,6 +329,7 @@
 "Nothing to show yet." = "Încă nu este nimic de afișat.";
 "Nothing with %@ on this server." = "Nimic cu %@ pe acest server.";
 "Nothing's playing. Play a title and it starts for everyone." = "Nu rulează nimic. Redă un titlu și pornește pentru toată lumea.";
+"Now Playing" = "În redare";
 "OK" = "OK";
 "Off" = "Oprit";
 "Off, the TV keeps the mode it's in when a channel starts, so channels start sooner, without the blank of a mode change." = "Dezactivat, televizorul își păstrează modul la pornirea unui canal, așa că canalele pornesc mai repede, fără ecranul negru al schimbării de mod.";
@@ -336,6 +340,7 @@
 "Only forced" = "Doar forțate";
 "Only the host controls playback." = "Doar gazda controlează redarea.";
 "Open" = "Deschide";
+"Open Now Playing" = "Deschide «În redare»";
 "Open YouTube video %@" = "Deschide videoclipul YouTube %@";
 "Open a YouTube link" = "Deschide un link YouTube";
 "Open channel %@" = "Deschide canalul %@";
@@ -354,6 +359,7 @@
 "Password for %@" = "Parola pentru %@";
 "Password, and /PIN if the user has one" = "Parola și /PIN, dacă utilizatorul are unul";
 "Paste a YouTube URL or enter an 11-character video ID." = "Lipiți un URL YouTube sau introduceți un ID de videoclip de 11 caractere.";
+"Pause" = "Pauză";
 "Pink" = "Roz";
 "Play" = "Redă";
 "Play %@" = "Redă %@";
@@ -366,6 +372,7 @@
 "Play the next episode automatically" = "Redă automat episodul următor";
 "Playback" = "Redare";
 "Playback didn't start in time. Check the stream and try again." = "Redarea nu a început la timp. Verificați fluxul și încercați din nou.";
+"Playback finished." = "Redare încheiată.";
 "Playback speed" = "Viteza de redare";
 "Playback, history and recommendations" = "Redare, istoric și recomandări";
 "Player" = "Player";
@@ -383,6 +390,7 @@
 "Press Back to pick another version." = "Apasă Înapoi pentru a alege altă versiune.";
 "Prevent accidental exit" = "Previne ieșirea accidentală";
 "Previews" = "Previzualizări";
+"Previous" = "Anteriorul";
 "Progressive" = "Progresiv";
 "QR code" = "QR code";
 "Quality" = "Calitate";
@@ -549,6 +557,7 @@
 "The next episode plays in the version that matches the one you're watching. Where none does, the first plays, or with that off, the versions are listed. Back hides the offer." = "Episodul următor rulează în versiunea care se potrivește cu cea pe care o vizionezi. Dacă niciuna nu se potrivește, rulează prima sau, cu opțiunea dezactivată, sunt afișate versiunile. Înapoi ascunde propunerea.";
 "The party ended after a long time with nothing playing." = "Sesiunea Watch party s-a încheiat după mult timp fără nimic redat.";
 "The party ended." = "Sesiunea Watch party s-a încheiat.";
+"The player couldn't start." = "Playerul nu a putut porni.";
 "The player's own" = "Cel al playerului";
 "The player's subtitle menu lists subtitles in your languages, ones without a language and the one on. The rest wait under More languages." = "Meniul de subtitrări al playerului listează subtitrările în limbile tale, cele fără limbă și cea activă. Restul așteaptă la Mai multe limbi.";
 "The redacted report is still available in the journal." = "Raportul redactat este încă disponibil în jurnal.";

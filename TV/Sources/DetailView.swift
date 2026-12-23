@@ -9,6 +9,7 @@ import SwiftUI
 struct DetailView: View {
     @Environment(Session.self) var session
     @Environment(Preferences.self) var prefs
+    @Environment(\.musicPlaybackSession) var musicPlayback
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     let item: Item
     /// The trailer playing, or being found.
@@ -160,6 +161,11 @@ struct DetailView: View {
         // Vu / favori / fin de lecture : refresh local uniquement (pas de re-fetch méta/TMDB).
         .reloadOnWatchChange { refreshUserData() }
         .playFlow($choice) { refreshUserData() }
+        .onChange(of: trailer?.id) { _, _ in
+            if let trailer {
+                musicPlayback?.prepare(for: trailer)
+            }
+        }
         .fullScreenCover(item: $trailer) { request in
             PlayerScreen(request: request, close: { trailer = nil })
                 .environment(session)

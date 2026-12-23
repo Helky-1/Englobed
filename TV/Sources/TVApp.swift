@@ -7,6 +7,7 @@ struct EnglobeDTVApp: App {
     @State private var prefs = Preferences()
     @State private var wash = ArtWash()
     @State private var homeStore = HomeStore()
+    @State private var musicPlayback = MusicPlaybackSession()
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -40,17 +41,28 @@ struct EnglobeDTVApp: App {
             .environment(prefs)
             .environment(wash)
             .environment(homeStore)
+            .environment(musicPlayback)
+            .environment(\.musicPlaybackSession, musicPlayback)
             .preferredColorScheme(.dark)
             .task {
                 prefs.loadLocal()
                 await YouTubeLocalDataCenter.shared.load()
             }
             .onOpenURL { DeepLink.open($0) }
+            .onReceive(NotificationCenter.default.publisher(for: YouTubeLocalDataCenter.didChange)) { _ in
+                musicPlayback.apply(queue: YouTubeLocalDataCenter.shared.musicQueue)
+            }
             .onChange(of: scenePhase) { _, phase in
+                musicPlayback.pauseForBackground(
+                    isMusicPlayback: musicPlayback.model?.request.isMusicPlayback ?? false,
+                    isEnabled: prefs.youtubeMusicBackgroundAudio,
+                    isBackgrounded: phase == .background
+                )
                 if phase == .background { session.left() } else if phase == .active { session.returned() }
             }
             .onChange(of: session.stage) { _, stage in
                 if stage != .signedIn {
+                    musicPlayback.stop()
                     homeStore.clear()
                     ImageMemoryCache.clear()
                     session.services.catalogs.clearCache()

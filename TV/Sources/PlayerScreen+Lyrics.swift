@@ -9,6 +9,8 @@ import YouTubeMusicKit
 /// (texte simple) s'affichent sans surlignage.
 struct LyricsPanelView: View {
     @Bindable var model: PlayerModel
+    var verticalPadding: CGFloat = Theme.px(120)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// ID de la ligne courante : la dernière dont le timestamp est dépassé.
     /// `nil` avant la première ligne synchronisée ou si les paroles ne le sont pas.
@@ -35,17 +37,21 @@ struct LyricsPanelView: View {
                             .font(Theme.font(Theme.xl, line.id == currentLineID ? .semibold : .regular))
                             .foregroundStyle(line.id == currentLineID ? Color.white : Theme.gray400)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .animation(Motion.ease(Motion.base), value: line.id == currentLineID)
+                            .animation(reduceMotion ? nil : Motion.ease(Motion.base), value: line.id == currentLineID)
                             .id(line.id)
                     }
                 }
                 .padding(Theme.px(28))
-                .padding(.vertical, Theme.px(120))
+                .padding(.vertical, verticalPadding)
             }
             .onChange(of: currentLineID) { _, id in
                 guard let id else { return }
-                withAnimation(Motion.ease(Motion.base)) {
+                if reduceMotion {
                     proxy.scrollTo(id, anchor: .center)
+                } else {
+                    withAnimation(Motion.ease(Motion.base)) {
+                        proxy.scrollTo(id, anchor: .center)
+                    }
                 }
             }
             .task {

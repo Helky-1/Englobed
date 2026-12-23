@@ -248,6 +248,7 @@
 "Live TV" = "电视直播";
 "Live subtitles" = "直播字幕";
 "Load more" = "加载更多";
+"Loading Music…" = "正在加载音乐…";
 "Loading diagnostic…" = "正在加载诊断…";
 "Loading local data…" = "正在加载本地数据…";
 "Loading new videos…" = "正在加载新视频…";
@@ -291,6 +292,7 @@
 "New from your channels" = "你关注的频道的新内容";
 "New playlist" = "新建播放列表";
 "News" = "新闻";
+"Next" = "下一首";
 "Next %@: %@" = "接下来 %@：%@";
 "Next episode" = "下一集";
 "Next episode, controls and players" = "下一集、控制项和播放器";
@@ -302,6 +304,7 @@
 "No YouTube recommendations yet." = "暂无 YouTube 推荐。";
 "No channels in this group." = "此分组中没有频道。";
 "No guide for this channel" = "此频道没有节目指南";
+"No lyrics available." = "暂无歌词。";
 "No lyrics found for this track." = "未找到此曲目的歌词。";
 "No messages yet." = "还没有消息。";
 "No new videos from your channels yet." = "你关注的频道尚无新视频.";
@@ -326,6 +329,7 @@
 "Nothing to show yet." = "暂无内容。";
 "Nothing with %@ on this server." = "此服务器上没有与 %@ 相关的内容。";
 "Nothing's playing. Play a title and it starts for everyone." = "当前没有播放内容。播放一部影片，所有人都会一起开始。";
+"Now Playing" = "正在播放";
 "OK" = "好";
 "Off" = "关闭";
 "Off, the TV keeps the mode it's in when a channel starts, so channels start sooner, without the blank of a mode change." = "关闭时，频道开始播放时电视保持当前模式，频道因此启动更快，不会出现切换模式时的黑屏。";
@@ -336,6 +340,7 @@
 "Only forced" = "仅强制字幕";
 "Only the host controls playback." = "只有主持人可以控制播放。";
 "Open" = "打开";
+"Open Now Playing" = "打开“正在播放”";
 "Open YouTube video %@" = "打开 YouTube 视频 %@";
 "Open a YouTube link" = "打开 YouTube 链接";
 "Open channel %@" = "打开频道 %@";
@@ -354,6 +359,7 @@
 "Password for %@" = "%@ 的密码";
 "Password, and /PIN if the user has one" = "密码，若用户有 PIN 则加上 /PIN";
 "Paste a YouTube URL or enter an 11-character video ID." = "粘贴 YouTube URL 或输入 11 个字符的视频 ID。";
+"Pause" = "暂停";
 "Pink" = "粉色";
 "Play" = "播放";
 "Play %@" = "播放 %@";
@@ -366,6 +372,7 @@
 "Play the next episode automatically" = "自动播放下一集";
 "Playback" = "播放";
 "Playback didn't start in time. Check the stream and try again." = "播放未及时开始。请检查流并重试。";
+"Playback finished." = "播放已完成.";
 "Playback speed" = "播放速度";
 "Playback, history and recommendations" = "播放、历史记录和推荐";
 "Player" = "播放器";
@@ -383,6 +390,7 @@
 "Press Back to pick another version." = "按返回键选择其他版本。";
 "Prevent accidental exit" = "防止误退出";
 "Previews" = "预告";
+"Previous" = "上一首";
 "Progressive" = "渐进式";
 "QR code" = "QR code";
 "Quality" = "画质";
@@ -549,6 +557,7 @@
 "The next episode plays in the version that matches the one you're watching. Where none does, the first plays, or with that off, the versions are listed. Back hides the offer." = "下一集会以与你正在观看的版本相匹配的版本播放。没有匹配的版本时，会播放第一个版本；若关闭此选项，则列出各个版本。按返回键可隐藏提示。";
 "The party ended after a long time with nothing playing." = "由于长时间没有播放内容，一起观看已结束。";
 "The party ended." = "一起观看已结束。";
+"The player couldn't start." = "无法启动播放器.";
 "The player's own" = "播放器默认";
 "The player's subtitle menu lists subtitles in your languages, ones without a language and the one on. The rest wait under More languages." = "播放器的字幕菜单会列出你所用语言的字幕、未标注语言的字幕以及当前启用的字幕。其他字幕位于「更多语言」中。";
 "The redacted report is still available in the journal." = "已编辑的报告仍可在日志中查看。";

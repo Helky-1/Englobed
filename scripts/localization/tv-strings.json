@@ -564,7 +564,20 @@
       "ro": "Apasă Înapoi pentru a alege altă versiune."
     },
     "The player couldn't start.": {
-      "fr": "Le lecteur n'a pas pu démarrer."
+      "fr": "Le lecteur n'a pas pu démarrer.",
+      "ar": "تعذر بدء المشغّل.",
+      "de": "Der Player konnte nicht gestartet werden.",
+      "el": "Δεν ήταν δυνατή η εκκίνηση του προγράμματος αναπαραγωγής.",
+      "es": "No se pudo iniciar el reproductor.",
+      "id": "Pemutar tidak dapat dimulai.",
+      "it": "Impossibile avviare il player.",
+      "ms": "Pemain tidak dapat dimulakan.",
+      "pl": "Nie udało się uruchomić odtwarzacza.",
+      "pt-BR": "Não foi possível iniciar o player.",
+      "pt": "Não foi possível iniciar o leitor.",
+      "ro": "Playerul nu a putut porni.",
+      "tr": "Oynatıcı başlatılamadı.",
+      "zh-Hans": "无法启动播放器."
     },
     "Skipped": {
       "de": "Übersprungen",
@@ -1974,7 +1987,6 @@
       "ar": "اتصل بخادمك",
       "ro": "Conectează-te la serverul tău"
     },
-
     "Connecting…": {
       "de": "Verbinde…",
       "el": "Σύνδεση…",
@@ -2071,7 +2083,6 @@
       "ar": "كلمة المرور، و/PIN إن كان لدى المستخدم رمز",
       "ro": "Parola și /PIN, dacă utilizatorul are unul"
     },
-
     "That password doesn't match.": {
       "de": "Das Passwort stimmt nicht.",
       "el": "Ο κωδικός πρόσβασης δεν ταιριάζει.",
@@ -6850,6 +6861,134 @@
       "ro": "DVR pentru transmisiuni live YouTube",
       "tr": "YouTube canlı yayın DVR",
       "zh-Hans": "YouTube 直播 DVR"
+    },
+    "Loading Music…": {
+      "ar": "جارٍ تحميل الموسيقى…",
+      "de": "Musik wird geladen…",
+      "el": "Φόρτωση μουσικής…",
+      "es": "Cargando música…",
+      "fr": "Chargement de la musique…",
+      "id": "Memuat musik…",
+      "it": "Caricamento della musica…",
+      "ms": "Memuatkan muzik…",
+      "pl": "Ładowanie muzyki…",
+      "pt-BR": "Carregando música…",
+      "pt": "A carregar música…",
+      "ro": "Se încarcă muzica…",
+      "tr": "Müzik yükleniyor…",
+      "zh-Hans": "正在加载音乐…"
+    },
+    "Next": {
+      "ar": "التالي",
+      "de": "Weiter",
+      "el": "Επόμενο",
+      "es": "Siguiente",
+      "fr": "Suivant",
+      "id": "Berikutnya",
+      "it": "Avanti",
+      "ms": "Seterusnya",
+      "pl": "Dalej",
+      "pt-BR": "Próxima",
+      "pt": "Seguinte",
+      "ro": "Următorul",
+      "tr": "İleri",
+      "zh-Hans": "下一首"
+    },
+    "No lyrics available.": {
+      "ar": "لا تتوفر كلمات.",
+      "de": "Keine Songtexte verfügbar.",
+      "el": "Δεν υπάρχουν διαθέσιμοι στίχοι.",
+      "es": "No hay letras disponibles.",
+      "fr": "Aucune parole disponible.",
+      "id": "Lirik tidak tersedia.",
+      "it": "Testo non disponibile.",
+      "ms": "Lirik tidak tersedia.",
+      "pl": "Tekst piosenki niedostępny.",
+      "pt-BR": "Letra indisponível.",
+      "pt": "Letra não disponível.",
+      "ro": "Versurile nu sunt disponibile.",
+      "tr": "Şarkı sözü mevcut değil.",
+      "zh-Hans": "暂无歌词。"
+    },
+    "Now Playing": {
+      "ar": "قيد التشغيل",
+      "de": "Wiedergabe",
+      "el": "Τώρα σε αναπαραγωγή",
+      "es": "En reproducción",
+      "fr": "En lecture",
+      "id": "Sedang diputar",
+      "it": "In riproduzione",
+      "ms": "Sedang dimainkan",
+      "pl": "Teraz odtwarzane",
+      "pt-BR": "Em reprodução",
+      "pt": "Em reprodução",
+      "ro": "În redare",
+      "tr": "Şimdi çalınıyor",
+      "zh-Hans": "正在播放"
+    },
+    "Open Now Playing": {
+      "ar": "فتح «قيد التشغيل»",
+      "de": "„Wiedergabe“ öffnen",
+      "el": "Άνοιγμα «Τώρα σε αναπαραγωγή»",
+      "es": "Abrir «En reproducción»",
+      "fr": "Ouvrir « En lecture »",
+      "id": "Buka «Sedang diputar»",
+      "it": "Apri «In riproduzione»",
+      "ms": "Buka «Sedang dimainkan»",
+      "pl": "Otwórz „Teraz odtwarzane”",
+      "pt-BR": "Abrir «Em reprodução»",
+      "pt": "Abrir «Em reprodução»",
+      "ro": "Deschide «În redare»",
+      "tr": "«Şimdi çalınıyor» ekranını aç",
+      "zh-Hans": "打开“正在播放”"
+    },
+    "Pause": {
+      "ar": "إيقاف مؤقت",
+      "de": "Pause",
+      "el": "Παύση",
+      "es": "Pausa",
+      "fr": "Pause",
+      "id": "Jeda",
+      "it": "Pausa",
+      "ms": "Jeda",
+      "pl": "Pauza",
+      "pt-BR": "Pausar",
+      "pt": "Pausa",
+      "ro": "Pauză",
+      "tr": "Duraklat",
+      "zh-Hans": "暂停"
+    },
+    "Playback finished.": {
+      "ar": "انتهى التشغيل.",
+      "de": "Wiedergabe beendet.",
+      "el": "Η αναπαραγωγή ολοκληρώθηκε.",
+      "es": "Reproducción finalizada.",
+      "fr": "Lecture terminée.",
+      "id": "Pemutaran selesai.",
+      "it": "Riproduzione terminata.",
+      "ms": "Main balik selesai.",
+      "pl": "Odtwarzanie zakończone.",
+      "pt-BR": "Reprodução concluída.",
+      "pt": "Reprodução terminada.",
+      "ro": "Redare încheiată.",
+      "tr": "Oynatma tamamlandı.",
+      "zh-Hans": "播放已完成."
+    },
+    "Previous": {
+      "ar": "السابق",
+      "de": "Zurück",
+      "el": "Προηγούμενο",
+      "es": "Anterior",
+      "fr": "Précédent",
+      "id": "Sebelumnya",
+      "it": "Indietro",
+      "ms": "Sebelumnya",
+      "pl": "Wstecz",
+      "pt-BR": "Anterior",
+      "pt": "Anterior",
+      "ro": "Anteriorul",
+      "tr": "Geri",
+      "zh-Hans": "上一首"
     }
   },
   "plurals": {

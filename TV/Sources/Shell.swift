@@ -3,6 +3,7 @@ import StremioKit
 import SwiftUI
 import TwitchKit
 import YouTubeKit
+import YouTubeMusicKit
 
 // MARK: - Bouton Menu (Back) — table de comportements
 //
@@ -70,6 +71,8 @@ struct MainView: View {
     @FocusState private var railFocus: Place?
     /// What a card's menu asked to play, from any page.
     @State private var choice: VersionChoice?
+    @Environment(MusicPlaybackSession.self) private var musicPlayback
+    @FocusState private var miniPlayerFocused: Bool
     @Namespace private var railScope
     /// The whole screen, rail and page, which focus is re-picked within after a rail choice.
     @Namespace private var shellScope
@@ -154,6 +157,13 @@ struct MainView: View {
         version.youTubeQueueHistory = playback.history
         version.recordYouTubeHistory = true
         choice = version
+    }
+
+    private func openQueueFromMusic() {
+        place = .music
+        mountedPlaces.insert(.music)
+        paths[.music] = NavigationPath([Route.musicQueue])
+        persistShellState()
     }
 
     /// Where the shade stops being solid: past the open rail's widest name.
@@ -289,7 +299,22 @@ struct MainView: View {
         .font(Theme.font(Theme.base))
         .foregroundStyle(.white)
         .animation(Motion.ease(Motion.base), value: open)
-        .playFlow($choice, restoresPictureInPicture: true) {
+        .environment(\.musicPlaybackSession, musicPlayback)
+        .safeAreaInset(edge: .bottom) {
+            if YouTubeMusicPlaybackSessionPolicy.shouldShowMiniPlayer(
+                   hasActiveSession: musicPlayback.model != nil,
+                   isFullScreenPresented: musicPlayback.isFullScreenPresented
+               ) {
+                MusicMiniPlayerView(playback: musicPlayback, focus: $miniPlayerFocused)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: YouTubeQueueCommand.notification)) { notification in
+            musicPlayback.handle(notification, session: session, prefs: prefs)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: MusicNowPlayingNavigation.didClose)) { _ in
+            miniPlayerFocused = musicPlayback.model != nil
+        }
+        .playFlow($choice, restoresPictureInPicture: true, openMusicQueue: openQueueFromMusic) {
             NotificationCenter.default.post(name: .watchStateChanged, object: nil)
         }
         .onReceive(NotificationCenter.default.publisher(for: DeepLink.opened)) { _ in
