@@ -189,7 +189,3 @@ final class MockLocalDataStorage: @unchecked Sendable, YouTubeLocalDataStorage {
         return writes
     }
 }
-
-struct MockLocalDataFailure: Error, Equatable, Sendable {
-    let message: String
-}

@@ -98,6 +98,19 @@ import YouTubeKit
     #expect(recorded.first?.lastPlayedAt == 20)
     #expect(recorded.first?.metadata.title == "New")
 
+    let unknownFirstPlay = YouTubeLocalHistoryEntry(
+        metadata: makeLocalMetadata(2, title: "Migrated"),
+        firstPlayedAt: 0,
+        lastPlayedAt: 0
+    )
+    let dated = YouTubeLocalHistoryPolicy.recording(
+        metadata: makeLocalMetadata(2, title: "Played"),
+        at: 20,
+        in: [unknownFirstPlay]
+    )
+    #expect(dated.first?.firstPlayedAt == 20)
+    #expect(dated.first?.lastPlayedAt == 20)
+
     let updated = YouTubeLocalHistoryPolicy.updatingProgress(
         makeLocalProgress(1, updatedAt: 21),
         for: makeLocalID(1),

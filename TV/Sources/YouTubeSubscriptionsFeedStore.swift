@@ -13,6 +13,7 @@ final class YouTubeSubscriptionsFeedStore {
     private let client: YouTubeDiscoveryClient
     private let center: YouTubeLocalDataCenter
     private var loadedSubscriptionIDs: [String]?
+    private var loadingSubscriptionIDs: [String]?
     private var loadGeneration = 0
 
     init(
@@ -26,11 +27,27 @@ final class YouTubeSubscriptionsFeedStore {
     }
 
     func load(force: Bool = false) async {
-        loadGeneration += 1
-        let generation = loadGeneration
         let subscriptions = center.subscriptions
         let identifiers = subscriptions.map(\.id)
-        if !force, loadedSubscriptionIDs == identifiers { return }
+        if loadingSubscriptionIDs == identifiers { return }
+        if !force, loadingSubscriptionIDs == nil, loadedSubscriptionIDs == identifiers { return }
+        let previousPhase = phase
+        let previousPartialError = partialError
+        loadGeneration += 1
+        let generation = loadGeneration
+        loadingSubscriptionIDs = identifiers
+        defer {
+            guard generation == loadGeneration else { return }
+            loadingSubscriptionIDs = nil
+            if Task.isCancelled {
+                if case .loading = previousPhase {
+                    phase = loadedSubscriptionIDs == identifiers ? .loaded : .idle
+                } else {
+                    phase = previousPhase
+                    partialError = previousPartialError
+                }
+            }
+        }
         if subscriptions.isEmpty {
             videos = []
             partialError = nil

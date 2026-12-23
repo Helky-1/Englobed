@@ -60,7 +60,7 @@ struct MusicSongMenu: View {
                 )
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .buttonStyle(MenuRowStyle())
+            .buttonStyle(MusicSongMenuRowStyle())
 
             Button(action: toggleWatchLater) {
                 Label(
@@ -69,7 +69,7 @@ struct MusicSongMenu: View {
                 )
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .buttonStyle(MenuRowStyle())
+            .buttonStyle(MusicSongMenuRowStyle())
             if !isInWatchLater, localData.watchLater.count >= YouTubeLocalWatchLaterPolicy.limit {
                 Text(L("Watch later is full; the oldest entry will be removed."))
                     .font(Theme.font(Theme.sm))
@@ -82,7 +82,7 @@ struct MusicSongMenu: View {
                 Label(L("Start radio"), systemImage: "dot.radiowaves.left.and.right")
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .buttonStyle(MenuRowStyle())
+            .buttonStyle(MusicSongMenuRowStyle())
 
             if lyricsEnabled {
                 Button {
@@ -91,7 +91,7 @@ struct MusicSongMenu: View {
                     Label(L("View lyrics"), systemImage: "text.quote")
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .buttonStyle(MenuRowStyle())
+                .buttonStyle(MusicSongMenuRowStyle())
             } else {
                 Text(L("Lyrics are turned off in YouTube Music settings."))
                     .font(Theme.font(Theme.sm))
@@ -106,7 +106,7 @@ struct MusicSongMenu: View {
                     Label(L("Go to album"), systemImage: "square.stack")
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .buttonStyle(MenuRowStyle())
+                .buttonStyle(MusicSongMenuRowStyle())
             }
 
             Button(L("Cancel")) { dismiss() }
@@ -137,25 +137,5 @@ struct MusicSongMenu: View {
     private func confirmWatchLaterRemoval() {
         _ = localData.removeWatchLater(song.videoID)
         dismiss()
-    }
-}
-
-private struct MenuRowStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        Focused { focused in
-            configuration.label
-                .font(Theme.font(Theme.base, .medium))
-                .padding(.horizontal, Theme.px(16))
-                .frame(height: Theme.px(52))
-                .background(
-                    focused ? Color.white.opacity(0.08) : Color.white.opacity(0.03),
-                    in: .rect(cornerRadius: Theme.px(10))
-                )
-                .overlay {
-                    RoundedRectangle(cornerRadius: Theme.px(10))
-                        .stroke(focused ? Theme.ring : Theme.gray700, lineWidth: Theme.px(1))
-                }
-                .opacity(configuration.isPressed ? 0.8 : 1)
-        }
     }
 }

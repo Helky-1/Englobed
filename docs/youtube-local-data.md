@@ -34,7 +34,7 @@ Sont exclus des nouveaux modèles : URLs de flux ou manifestes, HLS, sous-titres
 - `recents` conserve l’ancien rail d’IDs et son réglage ; il n’est pas utilisé comme historique descriptif.
 - `progress` conserve les positions utilisées par le player pour la reprise. Le minimum de 5 s, le ratio de fin de 95 %, les valeurs finies et l’éviction existante restent appliqués.
 - `history` décrit les lectures explicites YouTube et YouTube Music de l’app. Il ne concerne pas les lectures Stremio, IPTV ou Twitch et ne lance aucune lecture au démarrage. Une entrée reste présente même si sa progression devient invalide ou terminée ; dans ce cas, seule la progression est retirée.
-- Lors d’une nouvelle lecture du même `videoID`, les métadonnées les plus récentes sont conservées et `firstPlayedAt` reste la plus ancienne date connue. La progression est mise à jour sans changer `lastPlayedAt`.
+- Lors d’une nouvelle lecture du même `videoID`, les métadonnées les plus récentes sont conservées et `firstPlayedAt` reste la plus ancienne date connue. Si la migration avait laissé cette date à `0`, la première nouvelle lecture datée fournit la première date connue ; aucune date legacy n’est inventée. La progression est mise à jour sans changer `lastPlayedAt`.
 
 La migration 1 → 2 construit l’historique depuis l’union des récents, des progressions et de `musicQueue.current` / `musicQueue.history`, dédoublonnée par `videoID`. Les favoris ne sont pas des lectures et ne sont pas copiés. Une date absente dans le schéma 1 vaut **0 = date inconnue** : aucune date n’est inventée. Les progressions fournissent leurs vraies dates. Les sections du lot 4 sont conservées sans double comptage.
 
@@ -42,13 +42,13 @@ La migration 1 → 2 construit l’historique depuis l’union des récents, des
 
 Suivre ou ne plus suivre une chaîne est une écriture locale sur sa page chaîne, sans requête supplémentaire pour connaître l’état. Les IDs invalides ne peuvent pas être suivis. Les doublons conservent l’ordre et la métadonnée initiaux.
 
-L’accueil affiche les chaînes locales même hors ligne. Les nouvelles vidéos sont chargées depuis les pages publiques des chaînes, par groupes de **6 requêtes**, avec au maximum **5 vidéos par chaîne**, puis dédoublonnées par `videoID` dans l’ordre des abonnements. Une génération invalide les réponses d’une ancienne liste. Les états chargement, vide, erreur, erreur partielle et contenu ont une action Réessayer. Une erreur InnerTube ne modifie jamais les abonnements locaux.
+L’accueil affiche les chaînes locales même hors ligne. Les nouvelles vidéos sont chargées depuis les pages publiques des chaînes, par groupes de **6 requêtes**, avec au maximum **5 vidéos par chaîne**, puis dédoublonnées par `videoID` dans l’ordre des abonnements. Une génération invalide les réponses d’une ancienne liste. Les états chargement, vide, erreur, erreur partielle et contenu sont distingués ; l’erreur et l’erreur partielle ont une action Réessayer. Une erreur InnerTube ne modifie jamais les abonnements locaux.
 
 Ce flux n’est pas un flux de compte Google : il agrège les pages publiques des chaînes suivies localement.
 
 ## « À regarder plus tard » et recherche
 
-L’ajout est disponible sur la fiche vidéo et dans le menu Music. La section de l’onglet YouTube reste visible avec ses états chargement, vide, erreur/Réessayer et contenu. Les retraits demandent une confirmation localisée. À capacité, l’ajout évince l’entrée au `addedAt` le plus ancien ; à date égale, les ID lexicographiquement plus grands sont évincés en premier. L’ordre relatif des entrées conservées ne change pas.
+L’ajout est disponible sur la fiche vidéo et dans le menu Music. L’accueil local porte les états chargement et erreur/Réessayer ; après chargement, la section « À regarder plus tard » de l’onglet YouTube affiche ses états vide ou contenu. Les retraits demandent une confirmation localisée. À capacité, l’ajout évince l’entrée au `addedAt` le plus ancien ; à date égale, les ID lexicographiquement plus grands sont évincés en premier. L’ordre relatif des entrées conservées ne change pas.
 
 La recherche réutilise `YouTubeDiscoveryClient` et ses transports injectables : filtres vidéo/chaîne/playlist par `params`, continuations avec dédoublonnage stable et identité `(requête, filtre)`. Les filtres date/durée sont explicitement expliqués comme indisponibles, car leurs paramètres ne sont pas validés. Les suggestions utilisent un client HTTP injectable, une réponse bornée à 64 Kio et des fixtures JSON/JSONP. Elles sont annulées par `.task(id:)` et leurs erreurs ne bloquent pas la recherche.
 

@@ -24,6 +24,7 @@ final class YouTubeStore {
     private let suggestionClient: YouTubeSearchSuggestionClient
     private var loadedExploreCategory: YouTubeExploreCategory?
     private var searchTask: Task<Void, Never>?
+    private var searchGeneration = 0
     private var suggestionQuery = ""
 
     init(
@@ -129,6 +130,8 @@ final class YouTubeStore {
 
     func search(_ query: String, recordHistory: Bool = true) {
         let normalized = YouTubeSearchQuery.normalized(query) ?? ""
+        searchGeneration &+= 1
+        let generation = searchGeneration
         searchTask?.cancel()
         searchQuery = normalized
         section = .search
@@ -144,7 +147,7 @@ final class YouTubeStore {
         searchPhase = .loading
         let filter = searchFilter
         searchTask = Task { [weak self] in
-            await self?.performSearch(normalized, filter: filter)
+            await self?.performSearch(normalized, filter: filter, generation: generation)
         }
         if recordHistory {
             Task { @MainActor in
@@ -178,6 +181,7 @@ final class YouTubeStore {
     }
 
     func clearSearch() {
+        searchGeneration &+= 1
         searchTask?.cancel()
         searchQuery = ""
         suggestionQuery = ""
@@ -202,6 +206,7 @@ final class YouTubeStore {
         let targetCategory = exploreCategory
         let targetQuery = searchQuery
         let targetFilter = searchFilter
+        let targetSearchGeneration = searchGeneration
         let continuation: String?
         switch targetSection {
         case .home: continuation = homePage?.nextContinuation
@@ -234,7 +239,9 @@ final class YouTubeStore {
                 guard exploreCategory == targetCategory else { return }
                 explorePage = explorePage?.appending(newPage)
             case .search:
-                guard searchQuery == targetQuery, searchFilter == targetFilter else { return }
+                guard searchGeneration == targetSearchGeneration,
+                      searchQuery == targetQuery,
+                      searchFilter == targetFilter else { return }
                 searchPage = searchPage?.appending(newPage)
             }
         } catch is CancellationError {
@@ -243,22 +250,35 @@ final class YouTubeStore {
             return
         } catch {
             guard !Task.isCancelled, section == targetSection else { return }
+            if targetSection == .search, searchGeneration != targetSearchGeneration { return }
             paginationError = YouTubeDiscoveryErrorMessage.text(for: error)
         }
     }
 
-    private func performSearch(_ query: String, filter: YouTubeSearchFilter) async {
+    private func performSearch(
+        _ query: String,
+        filter: YouTubeSearchFilter,
+        generation: Int
+    ) async {
         do {
             let page = try await client.searchPage(query, filter: filter)
-            guard !Task.isCancelled, searchQuery == query, searchFilter == filter else { return }
+            guard !Task.isCancelled,
+                  generation == searchGeneration,
+                  searchQuery == query,
+                  searchFilter == filter else { return }
             searchPage = page
             searchPhase = .loaded
         } catch is CancellationError {
-            if searchQuery == query { searchPhase = .idle }
+            guard generation == searchGeneration, searchQuery == query, searchFilter == filter else { return }
+            searchPhase = .idle
         } catch let error as YouTubeError where error == .cancelled {
-            if searchQuery == query { searchPhase = .idle }
+            guard generation == searchGeneration, searchQuery == query, searchFilter == filter else { return }
+            searchPhase = .idle
         } catch {
-            guard !Task.isCancelled, searchQuery == query, searchFilter == filter else { return }
+            guard !Task.isCancelled,
+                  generation == searchGeneration,
+                  searchQuery == query,
+                  searchFilter == filter else { return }
             searchPhase = .failed(YouTubeDiscoveryErrorMessage.text(for: error))
         }
     }

@@ -49,7 +49,7 @@ public enum YouTubeLocalHistoryPolicy: Sendable {
             let existing = current[index]
             guard date > existing.lastPlayedAt else { return current }
             let firstPlayedAt = existing.firstPlayedAt == 0
-                ? 0
+                ? date
                 : min(existing.firstPlayedAt, date)
             current[index] = YouTubeLocalHistoryEntry(
                 metadata: candidate.metadata,

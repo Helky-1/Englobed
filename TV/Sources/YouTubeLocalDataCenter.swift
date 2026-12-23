@@ -10,7 +10,7 @@ final class YouTubeLocalDataCenter {
     static let didChange = Notification.Name("englobed.youtube-local-data.didChange")
 
     private let repository: YouTubeLocalDataRepository
-    private var writeTail: Task<Void, Never>?
+    private var operationTail: Task<Void, Never>?
 
     private(set) var settings = YouTubeLocalSettings()
     private(set) var recents: [YouTubeVideoID] = []
@@ -34,16 +34,21 @@ final class YouTubeLocalDataCenter {
     }
 
     func load() async {
-        if let writeTail { await writeTail.value }
-        guard !isLoaded else { return }
-        await refresh()
+        let previous = operationTail
+        let task = Task { @MainActor in
+            await previous?.value
+            guard !self.isLoaded else { return }
+            await self.refresh()
+        }
+        operationTail = task
+        await task.value
     }
 
     @discardableResult
     func update(
         _ transform: @escaping @Sendable (inout YouTubeLocalSnapshot) -> Void
     ) -> Task<Void, Never> {
-        let previous = writeTail
+        let previous = operationTail
         let task = Task { @MainActor in
             await previous?.value
             await self.refreshIfNeeded()
@@ -58,7 +63,7 @@ final class YouTubeLocalDataCenter {
                 AppLog.warn("youtube-data", "local data write failed")
             }
         }
-        writeTail = task
+        operationTail = task
         return task
     }
 

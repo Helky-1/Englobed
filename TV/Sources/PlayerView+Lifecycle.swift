@@ -535,7 +535,9 @@ extension PlayerModel {
                     waiting = false
                     return
                 }
-                request.startMs = YouTubeProgressStore.resumeMs(for: videoID)
+                if request.startMs == nil {
+                    request.startMs = YouTubeProgressStore.resumeMs(for: videoID)
+                }
             }
             var options = makeLoadOptions()
             options.autoplay = !paused
