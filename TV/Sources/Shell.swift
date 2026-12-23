@@ -140,6 +140,22 @@ struct MainView: View {
         persistShellState()
     }
 
+    private func openMusic(_ playback: MusicQueuePlayback) {
+        let now = Date().timeIntervalSince1970
+        let gate = InteractionGate.accepting(lastAcceptedAt: lastPlayOpenAt, now: now)
+        guard gate.accepted else { return }
+        lastPlayOpenAt = gate.nextStamp
+        var version = VersionChoice(
+            item: playback.current,
+            startMs: nil,
+            mode: .straight,
+            queue: playback.upNext
+        )
+        version.youTubeQueueHistory = playback.history
+        version.recordYouTubeHistory = true
+        choice = version
+    }
+
     /// Where the shade stops being solid: past the open rail's widest name.
     private static let solidShade = Theme.px(12 + 232 + 32)
 
@@ -204,13 +220,10 @@ struct MainView: View {
                 }
             })
             .environment(\.playMusic, { item, queue in
-                let now = Date().timeIntervalSince1970
-                let gate = InteractionGate.accepting(lastAcceptedAt: lastPlayOpenAt, now: now)
-                guard gate.accepted else { return }
-                lastPlayOpenAt = gate.nextStamp
-                var version = VersionChoice(item: item, startMs: nil, mode: .straight, queue: queue)
-                version.recordYouTubeHistory = true
-                choice = version
+                openMusic(MusicQueuePlayback(current: item, upNext: queue, history: []))
+            })
+            .environment(\.playMusicQueue, { playback in
+                openMusic(playback)
             })
             .padding(.leading, Theme.railInset)
             .padding(.top, Theme.topBarInset)

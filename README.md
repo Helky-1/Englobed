@@ -50,7 +50,7 @@ open EnglobeD.xcodeproj
 | **IPTV** | Multi-providers **Xtream / M3U**, live, guide EPG fenêtré, zapping borné, anti-ban, SWR catalogue, reconnexion / stabilité live |
 | **Twitch** | Device Flow (QR), Following / Recommended / Trending / Categories, lecture live, choix de qualité, chat IRC |
 | **YouTube** | Navigateur invité : reprise et historique local unifié, abonnements locaux et nouveautés des chaînes, « À regarder plus tard », Explore, recherche paginée avec suggestions/filtres/historique, chaînes et playlists, URL / ID, deep links, streams Stremio `ytId` / `externalUrl`, bande-annonces ; plein écran AetherEngine. Lot 6 partiel : vitesse et pistes mémorisées, DVR YouTube optionnel, fiche enrichie — validation device requise |
-| **YouTube Music** | Mode invité : accueil, explorer (humeurs/genres, nouveautés, charts), recherche filtrée, pages album/playlist/artiste, file d'attente « up next » + radio auto, paroles LrcLib ; lecture via le même player ([docs](docs/youtube-music.md)) |
+| **YouTube Music** | Mode invité : accueil, explorer (humeurs/genres, nouveautés, charts), recherche filtrée, pages album/playlist/artiste, file d'attente « up next » + radio auto, paroles LrcLib ; lecture via le même player. Lot 7 partiel : gestionnaire de file local écrit mais non compilé — mini-lecteur, radio infinie et gapless reportés ([docs](docs/youtube-music.md), [lot 7](docs/youtube-lot7.md)) |
 | **Lecteur** | AetherEngine (HTTP), contrôles tvOS, skip IntroDB + chapitres, anime upscaling optionnel |
 | **Compte / réglages** | Prefs locales, Mode Allégé, aide Settings, TMDB (affichage FR via QR), ordre / off addons locaux, Top Shelf |
 
@@ -131,6 +131,7 @@ Implémenté dans `Packages/IPTVKit` (`AntiBan.swift`) + orchestration `IPTVStor
 | **YouTube** — navigateur invité Home / Explore / Recherche, collections paginées, deep links et streams Stremio | Implémenté ; validation Xcode / Apple TV requise |
 | **YouTube** — lot 6 partiel : schéma 3, vitesse/pistes mémorisés, DVR optionnel et fiche enrichie | Code et tests ajoutés ; compilation, tests Swift et validation Apple TV non exécutés |
 | **YouTube Music** — invité : accueil, explorer, recherche, collections, file + radio, paroles LrcLib | Implémenté ; tests package et validation Xcode / Apple TV requis |
+| **YouTube Music** — lot 7 partiel : gestionnaire de file `current` / `upNext` / `history` | Code et tests ajoutés ; compilation, tests Swift et validation Apple TV non exécutés ; mini-lecteur, radio infinie et gapless reportés |
 | **UpdateCheck** — `Helky-1/Englobed` releases/latest | OK |
 
 ## IPTV — notes performance

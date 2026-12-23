@@ -127,6 +127,7 @@
 "Clear favorites" = "Kosongkan kegemaran";
 "Clear history" = "Kosongkan sejarah";
 "Clear playback progress" = "Kosongkan kemajuan main balik";
+"Clear queue" = "Kosongkan baris gilir";
 "Clear recents" = "Kosongkan video terkini";
 "Client: %@" = "Klien: %@";
 "Close" = "Tutup";
@@ -152,6 +153,7 @@
 "Countdown" = "Pemeriksaan/Masa Undur";
 "Create" = "Cipta";
 "Credits" = "Penghargaan";
+"Current track" = "Lagu semasa";
 "Cursive" = "Kursif";
 "Cyan" = "Sian";
 "DVR" = "DVR";
@@ -276,6 +278,8 @@
 "More info" = "Maklumat lanjut";
 "More languages" = "Lagi bahasa";
 "More like this" = "Lagi seperti ini";
+"Move %@ down" = "Alih %@ ke bawah";
+"Move %@ up" = "Alih %@ ke atas";
 "Movies" = "Filem";
 "Movies, shows and channels" = "Filem, rancangan dan saluran";
 "Music" = "Muzik";
@@ -382,6 +386,7 @@
 "Progressive" = "Progresif";
 "QR code" = "QR code";
 "Quality" = "Kualiti";
+"Queue" = "Baris gilir";
 "Quick Connect" = "Sambungan Pantas";
 "Rail" = "Rel";
 "Raised" = "Dinaikkan";
@@ -400,6 +405,7 @@
 "Remember picks per show" = "Ingat pilihan mengikut rancangan";
 "Reminder" = "Peringatan";
 "Remove" = "Alih keluar";
+"Remove %@" = "Alih keluar %@";
 "Remove favourite" = "Keluarkan kegemaran";
 "Remove from Watch later" = "Alih keluar daripada Tonton kemudian";
 "Remove from Watch later?" = "Alih keluar daripada Tonton kemudian?";
@@ -557,12 +563,14 @@
 "Thin" = "Nipis";
 "This YouTube Music page was not found." = "Halaman YouTube Music ini tidak ditemui.";
 "This YouTube video didn't play." = "Video YouTube ini tidak dapat dimainkan.";
+"This clears only the queue history on this Apple TV." = "Tindakan ini hanya mengosongkan sejarah baris gilir pada Apple TV ini.";
 "This collection is empty." = "Koleksi ini kosong.";
 "This device couldn't read what the party is playing." = "Peranti ini tidak dapat membaca apa yang sedang dimainkan oleh sesi.";
 "This is how subtitles will look." = "Beginilah rupa sarikata nanti.";
 "This local change couldn't be saved. Try again." = "Perubahan setempat ini tidak dapat disimpan. Cuba lagi.";
 "This radio didn't start." = "Radio tidak dapat dimulakan.";
 "This removes only the local entry on this Apple TV." = "Tindakan ini hanya mengalih keluar entri setempat pada Apple TV ini.";
+"This removes the current track and up next titles. History is kept." = "Tindakan ini mengalih keluar lagu semasa dan lagu dalam «Seterusnya». Sejarah akan disimpan.";
 "This trailer didn't load." = "Treler ini tidak dapat dimuatkan.";
 "This version didn't play" = "Versi ini tidak dapat dimainkan";
 "This version has no address to play." = "Versi ini tiada alamat untuk dimainkan.";
@@ -586,7 +594,9 @@
 "TrueHD Atmos and DTS:X play with their height channels, rendered for your speakers and sent to your receiver as Dolby MAT. Needs tvOS 26. DTS:X needs 7.1.4 or 9.1.6." = "TrueHD Atmos dan DTS:X dimainkan dengan saluran ketinggiannya, dipaparkan untuk pembesar suara anda dan dihantar ke penerima sebagai Dolby MAT. Memerlukan tvOS 26. DTS:X memerlukan 7.1.4 atau 9.1.6.";
 "Try again" = "Cuba lagi";
 "Try starting the party again." = "Cuba mulakan semula sesi.";
+"Unable to load the queue." = "Baris gilir tidak dapat dimuatkan.";
 "Unable to load this collection." = "Koleksi ini tidak dapat dimuatkan.";
+"Unable to update the queue." = "Baris gilir tidak dapat dikemas kini.";
 "Unfollow" = "Berhenti mengikuti";
 "Unknown" = "Tidak diketahui";
 "Unwatched" = "Belum ditonton";

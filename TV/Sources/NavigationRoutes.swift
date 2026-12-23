@@ -8,6 +8,7 @@ enum Route: Hashable {
     case catalog(StremioCatalogRef)
     /// Collection YouTube Music (album, playlist, artiste, mix).
     case musicCollection(MusicCollectionRef)
+    case musicQueue
 }
 
 /// After an episode ends, the series page focuses the next episode card once.
@@ -89,6 +90,9 @@ extension View {
                     .toolbar(.hidden, for: .navigationBar)
             case .musicCollection(let ref):
                 MusicCollectionView(ref: ref)
+                    .toolbar(.hidden, for: .navigationBar)
+            case .musicQueue:
+                MusicQueueView()
                     .toolbar(.hidden, for: .navigationBar)
             }
         }

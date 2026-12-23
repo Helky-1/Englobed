@@ -15,6 +15,7 @@ struct VersionChoice: Identifiable {
     var mode: PlayMode = .usual
     /// File d’attente optionnelle (épisodes suivants).
     var queue: [Item] = []
+    var youTubeQueueHistory: [Item] = []
     var rememberYouTubeRecent = false
     var recordYouTubeHistory = false
 }
@@ -234,6 +235,7 @@ struct PlayFlow: ViewModifier {
                 queue: choice.queue
             ) {
                 guard playGeneration == token, !Task.isCancelled else { return }
+                request.youTubeQueueHistory = choice.youTubeQueueHistory
                 request.rememberYouTubeRecent = choice.rememberYouTubeRecent
                 request.recordYouTubeHistory = choice.recordYouTubeHistory
                 present(request)

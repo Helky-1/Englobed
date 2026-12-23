@@ -127,6 +127,7 @@
 "Clear favorites" = "清除收藏";
 "Clear history" = "清除历史记录";
 "Clear playback progress" = "清除播放进度";
+"Clear queue" = "清空队列";
 "Clear recents" = "清除最近视频";
 "Client: %@" = "客户端：%@";
 "Close" = "关闭";
@@ -152,6 +153,7 @@
 "Countdown" = "倒计时";
 "Create" = "创建";
 "Credits" = "演职员表";
+"Current track" = "当前曲目";
 "Cursive" = "手写体";
 "Cyan" = "青色";
 "DVR" = "DVR";
@@ -276,6 +278,8 @@
 "More info" = "更多信息";
 "More languages" = "更多语言";
 "More like this" = "更多类似内容";
+"Move %@ down" = "下移 %@";
+"Move %@ up" = "上移 %@";
 "Movies" = "电影";
 "Movies, shows and channels" = "电影、剧集和频道";
 "Music" = "音乐";
@@ -382,6 +386,7 @@
 "Progressive" = "渐进式";
 "QR code" = "QR code";
 "Quality" = "画质";
+"Queue" = "播放队列";
 "Quick Connect" = "快速连接";
 "Rail" = "侧栏";
 "Raised" = "较高";
@@ -400,6 +405,7 @@
 "Remember picks per show" = "为每部剧集记住选择";
 "Reminder" = "提醒";
 "Remove" = "移除";
+"Remove %@" = "移除 %@";
 "Remove favourite" = "取消收藏";
 "Remove from Watch later" = "从“稍后观看”中移除";
 "Remove from Watch later?" = "从“稍后观看”中移除？";
@@ -557,12 +563,14 @@
 "Thin" = "细";
 "This YouTube Music page was not found." = "未找到此 YouTube Music 页面。";
 "This YouTube video didn't play." = "此 YouTube 视频无法播放。";
+"This clears only the queue history on this Apple TV." = "此操作只会清除此 Apple TV 上的队列历史记录。";
 "This collection is empty." = "此合集为空。";
 "This device couldn't read what the party is playing." = "此设备无法读取一起观看正在播放的内容。";
 "This is how subtitles will look." = "字幕将显示为此效果。";
 "This local change couldn't be saved. Try again." = "无法保存此本地更改。请重试.";
 "This radio didn't start." = "无法启动电台。";
 "This removes only the local entry on this Apple TV." = "此操作仅移除此 Apple TV 上的本地条目.";
+"This removes the current track and up next titles. History is kept." = "此操作会移除当前曲目和“接下来播放”中的曲目，但会保留历史记录。";
 "This trailer didn't load." = "此预告片加载失败。";
 "This version didn't play" = "此版本无法播放";
 "This version has no address to play." = "此版本没有可播放的地址。";
@@ -586,7 +594,9 @@
 "TrueHD Atmos and DTS:X play with their height channels, rendered for your speakers and sent to your receiver as Dolby MAT. Needs tvOS 26. DTS:X needs 7.1.4 or 9.1.6." = "TrueHD Atmos 和 DTS:X 会连同高度声道一起播放，按你的扬声器渲染后以 Dolby MAT 发送到你的功放。需要 tvOS 26。DTS:X 需要 7.1.4 或 9.1.6。";
 "Try again" = "重试";
 "Try starting the party again." = "请尝试重新开始一起观看。";
+"Unable to load the queue." = "无法加载队列。";
 "Unable to load this collection." = "无法加载此合集。";
+"Unable to update the queue." = "无法更新队列。";
 "Unfollow" = "取消关注";
 "Unknown" = "未知";
 "Unwatched" = "未观看";

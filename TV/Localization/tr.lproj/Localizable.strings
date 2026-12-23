@@ -127,6 +127,7 @@
 "Clear favorites" = "Favorileri temizle";
 "Clear history" = "Geçmişi temizle";
 "Clear playback progress" = "Oynatma ilerlemesini temizle";
+"Clear queue" = "Sırayı temizle";
 "Clear recents" = "Son videoları temizle";
 "Client: %@" = "İstemci: %@";
 "Close" = "Kapat";
@@ -152,6 +153,7 @@
 "Countdown" = "Geri sayım";
 "Create" = "Oluştur";
 "Credits" = "Emeği geçenler";
+"Current track" = "Geçerli parça";
 "Cursive" = "El yazısı";
 "Cyan" = "Camgöbeği";
 "DVR" = "DVR";
@@ -276,6 +278,8 @@
 "More info" = "Daha fazla bilgi";
 "More languages" = "Daha fazla dil";
 "More like this" = "Benzer içerikler";
+"Move %@ down" = "%@ öğesini aşağı taşı";
+"Move %@ up" = "%@ öğesini yukarı taşı";
 "Movies" = "Filmler";
 "Movies, shows and channels" = "Filmler, diziler ve kanallar";
 "Music" = "Müzik";
@@ -382,6 +386,7 @@
 "Progressive" = "Aşamalı";
 "QR code" = "QR code";
 "Quality" = "Kalite";
+"Queue" = "Sıra";
 "Quick Connect" = "Hızlı bağlantı";
 "Rail" = "Yan menü";
 "Raised" = "Yukarıda";
@@ -400,6 +405,7 @@
 "Remember picks per show" = "Dil seçimini diziye göre hatırla";
 "Reminder" = "Hatırlatıcı";
 "Remove" = "Çıkar";
+"Remove %@" = "%@ öğesini kaldır";
 "Remove favourite" = "Favorilerden kaldır";
 "Remove from Watch later" = "Daha Sonra İzle’den çıkar";
 "Remove from Watch later?" = "Daha Sonra İzle’den çıkarılsın mı?";
@@ -557,12 +563,14 @@
 "Thin" = "İnce";
 "This YouTube Music page was not found." = "Bu YouTube Music sayfası bulunamadı.";
 "This YouTube video didn't play." = "Bu YouTube videosu oynatılamadı.";
+"This clears only the queue history on this Apple TV." = "Bu işlem yalnızca bu Apple TV’deki sıra geçmişini temizler.";
 "This collection is empty." = "Bu koleksiyon boş.";
 "This device couldn't read what the party is playing." = "Bu cihaz birlikte izlemede oynatılan içeriği okuyamadı.";
 "This is how subtitles will look." = "Altyazılar böyle görünecek.";
 "This local change couldn't be saved. Try again." = "Bu yerel değişiklik kaydedilemedi. Tekrar deneyin.";
 "This radio didn't start." = "Radyo başlatılamadı.";
 "This removes only the local entry on this Apple TV." = "Bu işlem yalnızca bu Apple TV’deki yerel girişi kaldırır.";
+"This removes the current track and up next titles. History is kept." = "Bu işlem geçerli parçayı ve «Sıradaki» parçaları kaldırır. Geçmiş korunur.";
 "This trailer didn't load." = "Bu fragman yüklenemedi.";
 "This version didn't play" = "Bu sürüm oynatılamadı";
 "This version has no address to play." = "Bu sürümün oynatılacak bir adresi yok.";
@@ -586,7 +594,9 @@
 "TrueHD Atmos and DTS:X play with their height channels, rendered for your speakers and sent to your receiver as Dolby MAT. Needs tvOS 26. DTS:X needs 7.1.4 or 9.1.6." = "TrueHD Atmos ve DTS:X, yükseklik kanallarıyla oynatılır, hoparlörlerin için işlenir ve alıcına Dolby MAT olarak gönderilir. tvOS 26 gerekir. DTS:X için 7.1.4 veya 9.1.6 gerekir.";
 "Try again" = "Yeniden dene";
 "Try starting the party again." = "Birlikte izlemeyi yeniden başlatmayı dene.";
+"Unable to load the queue." = "Sıra yüklenemedi.";
 "Unable to load this collection." = "Bu koleksiyon yüklenemedi.";
+"Unable to update the queue." = "Sıra güncellenemedi.";
 "Unfollow" = "Takibi bırak";
 "Unknown" = "Bilinmiyor";
 "Unwatched" = "İzlenmedi";

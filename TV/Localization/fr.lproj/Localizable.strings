@@ -120,6 +120,7 @@
 "Clear favorites" = "Effacer les favoris";
 "Clear history" = "Effacer l’historique";
 "Clear playback progress" = "Effacer la progression";
+"Clear queue" = "Vider la file d’attente";
 "Clear recents" = "Effacer les récents";
 "Close" = "Fermer";
 "Code" = "Code";
@@ -141,6 +142,7 @@
 "Countdown" = "Compte à rebours";
 "Create" = "Créer";
 "Credits" = "Crédits";
+"Current track" = "Titre actuel";
 "Cursive" = "Cursive";
 "Cyan" = "Cyan";
 "DVR" = "DVR";
@@ -255,6 +257,8 @@
 "More info" = "Plus d'infos";
 "More languages" = "Plus de langues";
 "More like this" = "Titres similaires";
+"Move %@ down" = "Descendre %@";
+"Move %@ up" = "Monter %@";
 "Movies" = "Films";
 "Movies, shows and channels" = "Films, séries et chaînes";
 "Music" = "Musique";
@@ -356,6 +360,7 @@
 "Press Back to pick another version." = "Appuyez sur Retour pour choisir une autre version.";
 "Prevent accidental exit" = "Éviter de quitter par accident";
 "Previews" = "Aperçus";
+"Queue" = "File d’attente";
 "Quick Connect" = "Connexion rapide";
 "Rail" = "Barre latérale";
 "Raised" = "Plus haut";
@@ -373,6 +378,7 @@
 "Remember picks per show" = "Mémoriser les choix par série";
 "Reminder" = "Rappel";
 "Remove" = "Retirer";
+"Remove %@" = "Retirer %@";
 "Remove favourite" = "Retirer des favoris";
 "Remove from Watch later" = "Retirer de « À regarder plus tard »";
 "Remove from Watch later?" = "Retirer de « À regarder plus tard » ?";
@@ -449,11 +455,15 @@
 "The saved audio track is unavailable. Using the default audio track; your choice is kept for the next video." = "La piste audio enregistrée est indisponible. La piste par défaut est utilisée ; votre choix est conservé pour la vidéo suivante.";
 "The saved subtitle track is unavailable. Subtitles are off; your choice is kept for the next video." = "La piste de sous-titres enregistrée est indisponible. Les sous-titres sont désactivés ; votre choix est conservé pour la vidéo suivante.";
 "This YouTube Music page was not found." = "Cette page YouTube Music est introuvable.";
+"This clears only the queue history on this Apple TV." = "Cette action efface uniquement l’historique de la file sur cette Apple TV.";
 "This collection is empty." = "Cette collection est vide.";
 "This local change couldn't be saved. Try again." = "Cette modification locale n’a pas pu être enregistrée. Réessayez.";
 "This radio didn't start." = "Impossible de lancer la radio.";
 "This removes only the local entry on this Apple TV." = "Cette action retire uniquement l’entrée locale sur cette Apple TV.";
+"This removes the current track and up next titles. History is kept." = "Cette action retire le titre actuel et les titres « À suivre ». L’historique est conservé.";
 "Translated" = "Traduit";
+"Unable to load the queue." = "Impossible de charger la file d’attente.";
+"Unable to update the queue." = "Impossible de mettre à jour la file d’attente.";
 "Unfollow" = "Ne plus suivre";
 "Use IntroDB" = "Utiliser IntroDB";
 "Intros, recaps and credits come from IntroDB when an IMDb id is known, and from the file's chapters when present." = "Les intros, récaps et génériques viennent d’IntroDB quand un id IMDb est connu, et des chapitres du fichier s’ils sont présents.";

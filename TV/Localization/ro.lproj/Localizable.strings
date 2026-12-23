@@ -127,6 +127,7 @@
 "Clear favorites" = "Șterge favoritele";
 "Clear history" = "Șterge istoricul";
 "Clear playback progress" = "Șterge progresul redării";
+"Clear queue" = "Golește coada";
 "Clear recents" = "Șterge videoclipurile recente";
 "Client: %@" = "Client: %@";
 "Close" = "Închide";
@@ -152,6 +153,7 @@
 "Countdown" = "Numărătoare inversă";
 "Create" = "Creează";
 "Credits" = "Distribuție";
+"Current track" = "Piesa curentă";
 "Cursive" = "Cursiv";
 "Cyan" = "Cyan";
 "DVR" = "DVR";
@@ -276,6 +278,8 @@
 "More info" = "Mai multe informații";
 "More languages" = "Mai multe limbi";
 "More like this" = "Mai multe asemănătoare";
+"Move %@ down" = "Mută %@ mai jos";
+"Move %@ up" = "Mută %@ mai sus";
 "Movies" = "Filme";
 "Movies, shows and channels" = "Filme, seriale și canale";
 "Music" = "Muzică";
@@ -382,6 +386,7 @@
 "Progressive" = "Progresiv";
 "QR code" = "QR code";
 "Quality" = "Calitate";
+"Queue" = "Coadă";
 "Quick Connect" = "Conectare rapidă";
 "Rail" = "Bară laterală";
 "Raised" = "Mai sus";
@@ -400,6 +405,7 @@
 "Remember picks per show" = "Reține alegerile pe serial";
 "Reminder" = "Memento";
 "Remove" = "Elimină";
+"Remove %@" = "Elimină %@";
 "Remove favourite" = "Elimină din favorite";
 "Remove from Watch later" = "Elimină din „Vizionează mai târziu”";
 "Remove from Watch later?" = "Elimini din „Vizionează mai târziu”?";
@@ -557,12 +563,14 @@
 "Thin" = "Subțire";
 "This YouTube Music page was not found." = "Această pagină YouTube Music nu a fost găsită.";
 "This YouTube video didn't play." = "Acest videoclip YouTube nu a putut fi redat.";
+"This clears only the queue history on this Apple TV." = "Aceasta golește doar istoricul cozii de pe acest Apple TV.";
 "This collection is empty." = "Această colecție este goală.";
 "This device couldn't read what the party is playing." = "Acest dispozitiv nu a putut citi ce redă sesiunea Watch party.";
 "This is how subtitles will look." = "Așa vor arăta subtitrările.";
 "This local change couldn't be saved. Try again." = "Această modificare locală nu a putut fi salvată. Încearcă din nou.";
 "This radio didn't start." = "Radioul nu a putut porni.";
 "This removes only the local entry on this Apple TV." = "Aceasta elimină doar intrarea locală de pe acest Apple TV.";
+"This removes the current track and up next titles. History is kept." = "Aceasta elimină piesa curentă și piesele din «Urmează». Istoricul este păstrat.";
 "This trailer didn't load." = "Acest trailer nu s-a încărcat.";
 "This version didn't play" = "Această versiune nu a putut fi redată";
 "This version has no address to play." = "Această versiune nu are o adresă de redat.";
@@ -586,7 +594,9 @@
 "TrueHD Atmos and DTS:X play with their height channels, rendered for your speakers and sent to your receiver as Dolby MAT. Needs tvOS 26. DTS:X needs 7.1.4 or 9.1.6." = "TrueHD Atmos și DTS:X se redau cu canalele de înălțime, randate pentru boxele tale și trimise receiverului ca Dolby MAT. Necesită tvOS 26. DTS:X necesită 7.1.4 sau 9.1.6.";
 "Try again" = "Încearcă din nou";
 "Try starting the party again." = "Încearcă să pornești din nou sesiunea Watch party.";
+"Unable to load the queue." = "Coada nu a putut fi încărcată.";
 "Unable to load this collection." = "Această colecție nu a putut fi încărcată.";
+"Unable to update the queue." = "Coada nu a putut fi actualizată.";
 "Unfollow" = "Nu mai urmări";
 "Unknown" = "Necunoscut";
 "Unwatched" = "Nevăzut";

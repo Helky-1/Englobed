@@ -22,6 +22,7 @@ struct MusicView: View {
     @State private var showingLyrics = false
     @State private var notice: String?
     @FocusState private var searchFocused: Bool
+    @FocusState private var queueButtonFocused: Bool
 
     var body: some View {
         ScrollView {
@@ -30,6 +31,15 @@ struct MusicView: View {
 
                 sectionPicker
                     .pagePadding()
+
+                HStack {
+                    Spacer()
+                    Button(L("Queue"), systemImage: "list.bullets", action: openQueue)
+                        .buttonStyle(SoftPillStyle())
+                        .focused($queueButtonFocused)
+                }
+                .pagePadding()
+                .focusSection()
 
                 switch store.section {
                 case .home: homeContent
@@ -41,6 +51,9 @@ struct MusicView: View {
             .padding(.bottom, Theme.px(40))
         }
         .edgeToEdge()
+        .onReceive(NotificationCenter.default.publisher(for: MusicQueueNavigation.didClose)) { _ in
+            queueButtonFocused = true
+        }
         .task(id: "\(store.section.rawValue)|\(isActive)") {
             guard isActive else { return }
             await YouTubeLocalDataCenter.shared.load()
@@ -296,6 +309,10 @@ struct MusicView: View {
     }
 
     // MARK: - Actions
+
+    private func openQueue() {
+        openRoute(.musicQueue)
+    }
 
     /// Radio d'un titre : la file RDAMVM, lue depuis le premier titre.
     private func startRadio(for song: MusicSong) {

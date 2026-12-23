@@ -127,6 +127,7 @@
 "Clear favorites" = "Εκκαθάριση αγαπημένων";
 "Clear history" = "Διαγραφή ιστορικού";
 "Clear playback progress" = "Εκκαθάριση προόδου αναπαραγωγής";
+"Clear queue" = "Εκκαθάριση ουράς";
 "Clear recents" = "Εκκαθάριση πρόσφατων βίντεο";
 "Client: %@" = "Πελάτης: %@";
 "Close" = "Κλείσιμο";
@@ -152,6 +153,7 @@
 "Countdown" = "Αντίστροφη μέτρηση";
 "Create" = "Δημιουργία";
 "Credits" = "Συντελεστές";
+"Current track" = "Τρέχον κομμάτι";
 "Cursive" = "Καλλιγραφική";
 "Cyan" = "Κυανό";
 "DVR" = "DVR";
@@ -276,6 +278,8 @@
 "More info" = "Περισσότερες πληροφορίες";
 "More languages" = "Περισσότερες γλώσσες";
 "More like this" = "Παρόμοιοι τίτλοι";
+"Move %@ down" = "Μετακίνηση %@ κάτω";
+"Move %@ up" = "Μετακίνηση %@ επάνω";
 "Movies" = "Ταινίες";
 "Movies, shows and channels" = "Ταινίες, σειρές και κανάλια";
 "Music" = "Μουσική";
@@ -382,6 +386,7 @@
 "Progressive" = "Προοδευτική";
 "QR code" = "QR code";
 "Quality" = "Ποιότητα";
+"Queue" = "Ουρά";
 "Quick Connect" = "Γρήγορη σύνδεση";
 "Rail" = "Πλευρική στήλη";
 "Raised" = "Ψηλότερα";
@@ -400,6 +405,7 @@
 "Remember picks per show" = "Απομνημόνευση επιλογών ανά σειρά";
 "Reminder" = "Υπενθύμιση";
 "Remove" = "Αφαίρεση";
+"Remove %@" = "Αφαίρεση %@";
 "Remove favourite" = "Αφαίρεση από τα αγαπημένα";
 "Remove from Watch later" = "Αφαίρεση από το Παρακολουθήστε αργότερα";
 "Remove from Watch later?" = "Αφαίρεση από το Παρακολουθήστε αργότερα;";
@@ -557,12 +563,14 @@
 "Thin" = "Λεπτό";
 "This YouTube Music page was not found." = "Αυτή η σελίδα YouTube Music δεν βρέθηκε.";
 "This YouTube video didn't play." = "Αυτό το βίντεο YouTube δεν αναπαράχθηκε.";
+"This clears only the queue history on this Apple TV." = "Αυτή η ενέργεια εκκαθαρίζει μόνο το ιστορικό της ουράς σε αυτό το Apple TV.";
 "This collection is empty." = "Αυτή η συλλογή είναι κενή.";
 "This device couldn't read what the party is playing." = "Αυτή η συσκευή δεν μπόρεσε να διαβάσει τι αναπαράγεται στην ομαδική προβολή.";
 "This is how subtitles will look." = "Έτσι θα εμφανίζονται οι υπότιτλοι.";
 "This local change couldn't be saved. Try again." = "Αυτή η τοπική αλλαγή δεν αποθηκεύτηκε. Δοκιμάστε ξανά.";
 "This radio didn't start." = "Το ραδιόφωνο δεν ξεκίνησε.";
 "This removes only the local entry on this Apple TV." = "Αυτό αφαιρεί μόνο την τοπική καταχώριση σε αυτό το Apple TV.";
+"This removes the current track and up next titles. History is kept." = "Αυτή η ενέργεια αφαιρεί το τρέχον κομμάτι και τα κομμάτια «Αμέσως μετά». Το ιστορικό διατηρείται.";
 "This trailer didn't load." = "Αυτό το τρέιλερ δεν φορτώθηκε.";
 "This version didn't play" = "Αυτή η έκδοση δεν αναπαράχθηκε";
 "This version has no address to play." = "Αυτή η έκδοση δεν έχει διεύθυνση για αναπαραγωγή.";
@@ -586,7 +594,9 @@
 "TrueHD Atmos and DTS:X play with their height channels, rendered for your speakers and sent to your receiver as Dolby MAT. Needs tvOS 26. DTS:X needs 7.1.4 or 9.1.6." = "Τα TrueHD Atmos και DTS:X παίζουν με τα κανάλια ύψους τους, αποδοσμένα για τα ηχεία σου και σταλμένα στον δέκτη σου ως Dolby MAT. Απαιτεί tvOS 26. Το DTS:X απαιτεί 7.1.4 ή 9.1.6.";
 "Try again" = "Δοκίμασε ξανά";
 "Try starting the party again." = "Δοκίμασε να ξεκινήσεις ξανά την ομαδική προβολή.";
+"Unable to load the queue." = "Η ουρά δεν ήταν δυνατό να φορτωθεί.";
 "Unable to load this collection." = "Δεν ήταν δυνατή η φόρτωση αυτής της συλλογής.";
+"Unable to update the queue." = "Η ουρά δεν ήταν δυνατό να ενημερωθεί.";
 "Unfollow" = "Κατάργηση παρακολούθησης";
 "Unknown" = "Άγνωστο";
 "Unwatched" = "Δεν τα έχω δει";

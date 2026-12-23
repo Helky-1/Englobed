@@ -127,6 +127,7 @@
 "Clear favorites" = "Favoriten löschen";
 "Clear history" = "Verlauf löschen";
 "Clear playback progress" = "Wiedergabefortschritt löschen";
+"Clear queue" = "Warteschlange löschen";
 "Clear recents" = "Zuletzt angesehene Videos löschen";
 "Client: %@" = "Client: %@";
 "Close" = "Schließen";
@@ -152,6 +153,7 @@
 "Countdown" = "Countdown";
 "Create" = "Erstellen";
 "Credits" = "Danksagung";
+"Current track" = "Aktueller Titel";
 "Cursive" = "Kursiv";
 "Cyan" = "Cyan";
 "DVR" = "DVR";
@@ -276,6 +278,8 @@
 "More info" = "Weitere Informationen";
 "More languages" = "Weitere Sprachen";
 "More like this" = "Ähnliche Titel";
+"Move %@ down" = "%@ nach unten verschieben";
+"Move %@ up" = "%@ nach oben verschieben";
 "Movies" = "Filme";
 "Movies, shows and channels" = "Filme, Serien und Sender";
 "Music" = "Musik";
@@ -382,6 +386,7 @@
 "Progressive" = "Progressiv";
 "QR code" = "QR code";
 "Quality" = "Qualität";
+"Queue" = "Warteschlange";
 "Quick Connect" = "Quick Connect";
 "Rail" = "Navigationsleiste";
 "Raised" = "Höher";
@@ -400,6 +405,7 @@
 "Remember picks per show" = "Auswahl pro Serie merken";
 "Reminder" = "Erinnerung";
 "Remove" = "Entfernen";
+"Remove %@" = "%@ entfernen";
 "Remove favourite" = "Aus Favoriten entfernen";
 "Remove from Watch later" = "Aus „Später ansehen“ entfernen";
 "Remove from Watch later?" = "Aus „Später ansehen“ entfernen?";
@@ -557,12 +563,14 @@
 "Thin" = "Dünn";
 "This YouTube Music page was not found." = "Diese YouTube-Music-Seite wurde nicht gefunden.";
 "This YouTube video didn't play." = "Dieses YouTube-Video konnte nicht abgespielt werden.";
+"This clears only the queue history on this Apple TV." = "Dadurch wird nur der Warteschlangenverlauf auf diesem Apple TV gelöscht.";
 "This collection is empty." = "Diese Sammlung ist leer.";
 "This device couldn't read what the party is playing." = "Dieses Gerät konnte nicht erkennen, was in der Watch-Party abgespielt wird.";
 "This is how subtitles will look." = "So werden Untertitel aussehen.";
 "This local change couldn't be saved. Try again." = "Diese lokale Änderung konnte nicht gespeichert werden. Versuche es erneut.";
 "This radio didn't start." = "Das Radio konnte nicht gestartet werden.";
 "This removes only the local entry on this Apple TV." = "Dadurch wird nur der lokale Eintrag auf diesem Apple TV entfernt.";
+"This removes the current track and up next titles. History is kept." = "Dadurch werden der aktuelle Titel und die Titel in „Als Nächstes“ entfernt. Der Verlauf bleibt erhalten.";
 "This trailer didn't load." = "Dieser Trailer konnte nicht geladen werden.";
 "This version didn't play" = "Diese Version wurde nicht abgespielt";
 "This version has no address to play." = "Diese Version hat keine Adresse zum Abspielen.";
@@ -586,7 +594,9 @@
 "TrueHD Atmos and DTS:X play with their height channels, rendered for your speakers and sent to your receiver as Dolby MAT. Needs tvOS 26. DTS:X needs 7.1.4 or 9.1.6." = "TrueHD Atmos und DTS:X werden mit ihren Höhenkanälen abgespielt, für deine Lautsprecher gerendert und als Dolby MAT an deinen Receiver gesendet. Erfordert tvOS 26. DTS:X erfordert 7.1.4 oder 9.1.6.";
 "Try again" = "Erneut versuchen";
 "Try starting the party again." = "Versuche, die Watch-Party erneut zu starten.";
+"Unable to load the queue." = "Die Warteschlange konnte nicht geladen werden.";
 "Unable to load this collection." = "Diese Sammlung konnte nicht geladen werden.";
+"Unable to update the queue." = "Die Warteschlange konnte nicht aktualisiert werden.";
 "Unfollow" = "Nicht mehr folgen";
 "Unknown" = "Unbekannt";
 "Unwatched" = "Ungesehen";

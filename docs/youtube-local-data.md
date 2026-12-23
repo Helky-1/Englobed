@@ -70,9 +70,9 @@ Pour revenir à l’IPA du lot 5 après une migration v2 → v3, l’ancien `sna
 
 La normalisation applique les limites documentées et écarte les entrées invalides. Elle ne s’effectue sur disque qu’après une écriture validée ; le fichier précédent reste en place en cas d’échec. La restauration après un défaut matériel simultané de l’écriture et de la restauration reste à valider sur Apple TV.
 
-## File Music et retour arrière du lot 7
+## File Music et gestionnaire partiel du lot 7
 
-La persistance technique `current` / `upNext` / `history` du lot 4 est conservée. Aucun gestionnaire de file, mini-lecteur, écran Music ou autoplay de restauration n’est ajouté. L’historique descriptif du lot 5 ne restaure pas la file et ne résout aucune URL au lancement.
+La persistance technique `current` / `upNext` / `history` du lot 4 est conservée dans le schéma 3, sans migration ni nouveau champ. Le gestionnaire partiel du lot 7 permet des actions explicites de réordonnancement, retrait, vidage et rejeu ; il ne lance aucune lecture à la restauration et ne résout aucune URL au lancement. « Vider la file » conserve l’historique, qui possède sa propre action d’effacement. Les règles de conflit et les limites du périmètre sont documentées dans [`youtube-lot7.md`](youtube-lot7.md). Mini-lecteur, radio infinie et gapless restent reportés.
 
 ## Vérification
 
