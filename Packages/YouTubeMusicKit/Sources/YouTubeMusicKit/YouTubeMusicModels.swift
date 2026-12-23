@@ -47,6 +47,24 @@ public struct MusicSong: Hashable, Identifiable, Sendable, Codable {
         self.listItemID = listItemID
     }
 
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        videoID = try container.decode(YouTubeVideoID.self, forKey: .videoID)
+        title = try container.decode(String.self, forKey: .title)
+        artists = try container.decodeIfPresent([String].self, forKey: .artists) ?? []
+        album = try container.decodeIfPresent(String.self, forKey: .album)
+        albumBrowseID = try container.decodeIfPresent(String.self, forKey: .albumBrowseID)
+        artistBrowseIDs = try container.decodeIfPresent([String].self, forKey: .artistBrowseIDs) ?? []
+        durationSeconds = try container.decodeIfPresent(Int.self, forKey: .durationSeconds)
+        thumbnailURL = try container.decodeIfPresent(String.self, forKey: .thumbnailURL)
+        listItemID = try container.decodeIfPresent(String.self, forKey: .listItemID)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case videoID, title, artists, album, albumBrowseID, artistBrowseIDs
+        case durationSeconds, thumbnailURL, listItemID
+    }
+
     /// « Artiste1, Artiste2 » pour l'affichage.
     public var artistsText: String { artists.joined(separator: ", ") }
 
