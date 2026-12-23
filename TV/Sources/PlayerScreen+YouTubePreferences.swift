@@ -29,6 +29,10 @@ extension PlayerChrome {
 }
 
 extension PlayerModel {
+    var youTubeAutomaticTrackLabel: String {
+        L("Automatic")
+    }
+
     var youTubeAudioSelectionUnavailableMessage: String {
         L("Audio track selection is unavailable for this playback route.")
     }

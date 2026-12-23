@@ -36,7 +36,7 @@ python3 -m json.tool scripts/localization/tv-strings.json
 git -c core.whitespace=cr-at-eol diff --check
 ```
 
-Résultat : synchronisation de **231 clés YouTube dans les 15 catalogues**, parité OK, JSON valide et `diff --check` sans erreur.
+Résultat : synchronisation de **232 clés YouTube dans les 15 catalogues**, parité OK, JSON valide et `diff --check` sans erreur.
 
 Les commandes suivantes ont chacune retourné **exit 127 — `swift: command not found`** ; elles n’ont exécuté aucun test :
 

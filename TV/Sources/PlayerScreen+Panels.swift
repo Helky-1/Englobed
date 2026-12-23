@@ -42,7 +42,7 @@ struct PlayerPanelView: View {
                 case .tracks:
                     group(L("Subtitles")) {
                         if model.isYouTubeAdvancedPlayback {
-                            row(L("Automatic"), on: !model.youTubePreferences.hasExplicitSubtitlePreference) {
+                            row(model.youTubeAutomaticTrackLabel, on: !model.youTubePreferences.hasExplicitSubtitlePreference) {
                                 model.clearYouTubeSubtitlePreference()
                             }
                         }
@@ -77,7 +77,7 @@ struct PlayerPanelView: View {
                                 .focusable()
                         } else {
                             if model.isYouTubeAdvancedPlayback {
-                                row(L("Automatic"), on: model.youTubePreferences.audioTrack == nil) {
+                                row(model.youTubeAutomaticTrackLabel, on: model.youTubePreferences.audioTrack == nil) {
                                     model.clearYouTubeAudioPreference()
                                 }
                             }
