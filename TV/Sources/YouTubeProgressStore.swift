@@ -16,7 +16,7 @@ enum YouTubeProgressStore {
     static func clear(_ videoID: YouTubeVideoID) {
         pending.removeValue(forKey: videoID)
         YouTubeLocalDataCenter.shared.update { snapshot in
-            snapshot.progress.removeValue(forKey: videoID.rawValue)
+            snapshot.clearProgress(for: videoID)
         }
     }
 
@@ -25,7 +25,7 @@ enum YouTubeProgressStore {
         flushTask = nil
         pending = [:]
         YouTubeLocalDataCenter.shared.update { snapshot in
-            snapshot.progress = [:]
+            snapshot.clearAllProgress()
         }
     }
 

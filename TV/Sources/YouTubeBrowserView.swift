@@ -3,6 +3,7 @@ import YouTubeKit
 
 struct YouTubeBrowserView: View {
     @State private var store = YouTubeStore()
+    @State private var localData = YouTubeLocalDataCenter.shared
     @State private var searchText = ""
     @State private var detailItem: Item?
     @State private var collectionItem: YouTubeDiscoveryItem?
@@ -13,19 +14,37 @@ struct YouTubeBrowserView: View {
         VStack(alignment: .leading, spacing: Theme.px(20)) {
             YouTubeSectionPicker(selection: store.section, onSelect: selectSection)
             if store.section == .search {
+                YouTubeSearchFiltersView(
+                    selection: store.searchFilter,
+                    onSelect: store.selectSearchFilter
+                )
                 YouTubeSearchBar(
                     text: $searchText,
                     isSearching: store.searchPhase == .loading,
                     onSubmit: submitSearch,
                     onClear: clearSearch
                 )
+                YouTubeSearchAuxiliaryView(
+                    suggestions: store.suggestions,
+                    history: store.searchQuery.isEmpty ? localData.searchHistory : [],
+                    suggestionsUnavailable: store.suggestionsUnavailable,
+                    onSelect: selectSuggestion,
+                    onClearHistory: clearSearchHistory
+                )
             } else if store.section == .explore {
                 YouTubeExplorePicker(selection: store.exploreCategory, onSelect: selectCategory)
             }
-            YouTubeBrowserContentView(store: store, onOpen: open)
+            YouTubeBrowserContentView(
+                store: store,
+                onOpen: open,
+                onOpenItem: openItem
+            )
         }
         .pagePadding()
         .focusScope(scope)
+        .task {
+            await localData.load()
+        }
         .task(id: "\(store.section.rawValue)-\(isActive)") {
             guard isActive else { return }
             await store.loadCurrent()
@@ -33,6 +52,10 @@ struct YouTubeBrowserView: View {
         .task(id: store.exploreCategory) {
             guard isActive, store.section == .explore else { return }
             await store.loadExplore()
+        }
+        .task(id: "\(searchText)-\(isActive)") {
+            guard isActive, store.section == .search else { return }
+            await store.updateSuggestions(for: searchText)
         }
         .onChange(of: searchText) { _, newValue in
             if newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
@@ -60,16 +83,29 @@ struct YouTubeBrowserView: View {
         store.search(searchText)
     }
 
+    private func selectSuggestion(_ query: String) {
+        searchText = query
+        store.search(query)
+    }
+
     private func clearSearch() {
         searchText = ""
         store.clearSearch()
     }
 
+    private func clearSearchHistory() {
+        _ = localData.clearSearchHistory()
+    }
+
     private func open(_ item: YouTubeDiscoveryItem) {
         if let video = item.video {
-            detailItem = YouTubeItemBridge.item(for: video)
+            openItem(YouTubeItemBridge.item(for: video))
         } else {
             collectionItem = item
         }
+    }
+
+    private func openItem(_ item: Item) {
+        detailItem = item
     }
 }

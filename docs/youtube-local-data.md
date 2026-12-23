@@ -1,107 +1,94 @@
-# Données locales YouTube / YouTube Music — socle du lot 4
+# Données locales YouTube / YouTube Music — schéma 2 (lot 5)
 
-## Périmètre livré et blocage tvOS
+## Périmètre et décisions
 
-Cette branche livre **uniquement le socle de persistance locale** : snapshot unifié, repository acteur, migration des données existantes, réglages allowlistés et persistance technique de la file Music. Elle ne livre ni export, ni import, ni interface de transfert, ni gestion de file du lot 7.
+Le lot 5 étend le socle du lot 4 avec les abonnements locaux, l’historique YouTube / Music unifié, « À regarder plus tard » et l’historique local des recherches. Tout reste sur l’Apple TV : aucun compte Google, OAuth, backend applicatif, cloud ou synchronisation automatique.
 
-La vérification des API Apple a bloqué le volet fichier avant toute UI :
+**L’import téléphone/QR est reporté par décision produit dans la conversation du lot 5.** Aucun format d’import, serveur, tunnel, relais, QR de transfert ou faux bouton de succès n’est livré. `fileImporter` et `ShareLink` ne sont pas disponibles sur tvOS et l’Apple TV ne peut pas scanner le QR d’un téléphone. Un éventuel appairage LAN devra faire l’objet d’une nouvelle décision produit et sécurité.
 
-- [`fileImporter`](https://developer.apple.com/documentation/swiftui/view/fileimporter(ispresented:allowedcontenttypes:oncompletion:)) et [`fileExporter`](https://developer.apple.com/documentation/swiftui/view/fileexporter(ispresented:document:contenttype:defaultfilename:oncompletion:)-32vwk) sont disponibles sur iOS/iPadOS/macOS/visionOS, pas tvOS ;
-- [`UIDocumentPickerViewController`](https://developer.apple.com/documentation/uikit/uidocumentpickerviewcontroller), [`UIDocumentInteractionController`](https://developer.apple.com/documentation/uikit/uidocumentinteractioncontroller), [`UIActivityViewController`](https://developer.apple.com/documentation/uikit/uiactivityviewcontroller) et [`ShareLink`](https://developer.apple.com/documentation/swiftui/sharelink) ne listent pas tvOS dans leurs plateformes ;
-- les [règles Apple de gestion de fichiers](https://developer.apple.com/design/human-interface-guidelines/file-management) indiquent que tvOS ne fournit pas d'interface de navigation dans les documents.
+La dictée utilise uniquement la dictée système du `TextField` tvOS (appui long sur le bouton Siri). `SFSpeechRecognizer` ne liste pas tvOS ; aucun moteur ou bouton de dictée custom n’est ajouté. Le comportement réel selon l’appareil et la région reste à valider.
 
-Il n'existe donc pas de parcours système tvOS 18 fiable pour récupérer un JSON puis choisir un fichier à importer. Suivant la décision produit prise dans la conversation, cette PR est une livraison partielle « Fondations seules ». Aucun bouton factice, serveur, tunnel, QR de transfert ou synchronisation cloud n'a été ajouté. Le format d'export, les règles de conflit d'import, leurs résumés et les catalogues associés restent à faire après le choix d'un mécanisme de transfert.
+Point de départ vérifié : `origin/main` était à `48bb006`, qui contient `0a04dc0` et la PR #37 mergée. L’arbre était propre. `swift`, `xcodebuild` et `xcodegen` sont absents de l’environnement : la compilation et les tests Swift du lot 4 comme du lot 5 ne sont pas présumés fonctionner.
 
-## Inventaire au commit de référence `5ce0e25`
+## Inventaire et limites
 
-`origin/main` était toujours à `5ce0e25` après `git fetch origin main`. Les constats du brief sont confirmés, avec les précisions ci-dessous.
-
-| Donnée | Clé / état initial | Modèle et ordre | Écrivains / lecteurs initiaux | Limite initiale | Sensibilité et migration |
-| --- | --- | --- | --- | --- | --- |
-| Récents YouTube | `UserDefaults.youtube.recentVideoIDs` | `[String]`, validés en `YouTubeVideoID`, dédoublonnés, plus récent d'abord | `YouTubeRecentsStore` ; navigateur YouTube et Settings | `youtube.maxRecents`, défaut 8 | IDs de visualisation personnels ; validation, dédoublonnage et limite réappliqués pendant la migration |
-| Progression YouTube | `UserDefaults.youtube.progress.v1` | JSON `[String: YouTubeProgress]` ; `positionMs`, `durationMs`, `updatedAt` | `YouTubeProgressStore` ; détail, démarrage et retry du player | 50 entrées, éviction des `updatedAt` les plus anciens, ID croissant à égalité | Positions personnelles ; entrées invalides, terminées ou sous 5 s écartées, puis limite de 50 |
-| Favoris Music | `UserDefaults.youtubeMusic.favorites.v1` | JSON `MusicFavorites.songs` ; dédoublonnage par `videoID`, premier exemplaire conservé ; ajout en tête | `MusicFavoritesStore` ; vues Music et menu d'un titre | Aucune limite de nombre | Titres, artistes, album, browse IDs et pochette personnels ; ordre et première métadonnée préservés |
-| File Music | `PlayRequest.item`, `queue`, `youTubeQueueHistory`, uniquement en mémoire | Item courant, titres à venir, historique du plus récent au plus ancien | `PlayFlow`, `MusicItemBridge`, transitions de `PlayerScreen` ; lecture par player et Now Playing | File à venir sans limite fixe ; historique borné au démarrage et pendant les transitions par `youtubeMusicMaxHistory`, défaut 50 | Métadonnées musicales personnelles ; nouvelle persistance dans le snapshot, sans `MediaSource` ni URL de flux |
-
-### Réglages allowlistés
-
-| Réglage | Emplacement initial | Défaut / lecture initiale | Destination `schemaVersion = 1` |
+| Section | Contenu | Ordre / conflit | Limite et éviction |
 | --- | --- | --- | --- |
-| Lecture auto YouTube | clé `EnableYouTubeAutoPlay` dans `englobed.prefs.configuration` | `false` ; `Preferences.autoplayYouTubeNext` | `settings.youtubeAutoplayNext` |
-| Nombre de récents | `youtube.maxRecents` | 8 si absent ou non positif | `settings.youtubeMaxRecents` |
-| Qualité préférée | `youtube.preferredQuality` | `nil` = Auto ; itags 137, 136, 135, 134, 133, 160 | `settings.youtubePreferredQualityItag` |
-| Sous-titres live | `youtube.liveCaptions` | `true` | `settings.youtubeLiveCaptions` |
-| Lecture auto de la file Music | `youtubeMusic.autoplayNext` | `false` | `settings.youtubeMusicAutoplayNext` |
-| Paroles synchronisées | `youtubeMusic.lyrics` | `true` | `settings.youtubeMusicLyrics` |
-| Audio en arrière-plan | `youtubeMusic.backgroundAudio` | `true` | `settings.youtubeMusicBackgroundAudio` |
-| Taille de l'historique Music | `youtubeMusic.maxHistory` | 50 si absent ou non positif | `settings.youtubeMusicMaxHistory` |
+| `settings` | Huit réglages allowlistés du lot 4 | Inchangé | Bornes existantes |
+| `recents` | IDs YouTube du rail legacy | Plus récent d’abord | Réglage `youtubeMaxRecents`, distinct de l’historique |
+| `progress` | Positions de reprise par `videoID` | Éviction par `updatedAt`, ID à égalité | **50**, distinct des 500 entrées d’historique |
+| `favorites` | Favoris Music du lot 4 | Première métadonnée conservée | Inchangé |
+| `musicQueue` | `current`, `upNext`, `history` | Inchangé | 1000 titres à venir ; historique selon réglage |
+| `subscriptions` | ID de chaîne stable, titre, vignette éventuelle, `addedAt` | Ordre initial ; premier exemplaire gagnant | **500** ; un nouvel abonnement est refusé à capacité |
+| `history` | Métadonnée vidéo, origine YouTube/Music, `firstPlayedAt`, `lastPlayedAt`, progression valide éventuelle | `lastPlayedAt` décroissant, ID croissant à égalité ; entrée la plus récente gagnante, existant prioritaire à égalité | **500** ; les plus anciennes activités sont évincées |
+| `watchLater` | Métadonnée vidéo et `addedAt` | Ordre existant puis nouveautés ; métadonnée existante prioritaire | **500** ; `addedAt` le plus ancien évincé, ID décroissant à égalité |
+| `searchHistory` | Requêtes normalisées | Plus récente d’abord, dédoublonnage insensible à la casse | **50** ; les plus anciennes sortent en premier |
+| Snapshot complet | JSON trié | Écriture acteur sérialisée | **2 Mio** |
 
-L'ancienne clé `youtube.autoplayNext` est bien inutilisée : elle est conservée mais **non migrée**. Les dictionnaires `englobed.prefs.custom` et `englobed.prefs.configuration` ne sont pas migrés en bloc. Aucune donnée Stremio, IPTV ou Twitch n'est lue par le nouveau repository, hors lecture ponctuelle de la seule clé YouTube dans la configuration legacy.
+Les identifiants sont `YouTubeVideoID` (11 caractères validés), `YouTubeChannelID` (`UC` + 22 caractères validés) et, pour la file Music existante, les browse IDs déjà portés par `MusicSong`. Les textes sont bornés à 500 caractères et les requêtes à 200. Les vignettes persistées sont limitées à 2048 caractères, en HTTPS, sans utilisateur, mot de passe, query ou fragment.
 
-## Snapshot et source de vérité
+Sont exclus des nouveaux modèles : URLs de flux ou manifestes, HLS, sous-titres signés, en-têtes HTTP, tokens, cookies, credentials, `visitorData`, `PlayRequest`, `MediaSource`, diagnostics et données Stremio/IPTV/Twitch. Aucun titre, ID, requête de recherche ou contenu personnel n’est journalisé.
 
-`YouTubeLocalSnapshot` est `Codable`, `Equatable` et `Sendable`. Ses sections sont exactement :
+## Relation entre récents, progression et historique
 
-- `schemaVersion` (`1`) ;
-- `settings` (huit clés ci-dessus) ;
-- `recents` ;
-- `progress` ;
-- `favorites` ;
-- `musicQueue` (`current`, `upNext`, `history`).
+- `recents` conserve l’ancien rail d’IDs et son réglage ; il n’est pas utilisé comme historique descriptif.
+- `progress` conserve les positions utilisées par le player pour la reprise. Le minimum de 5 s, le ratio de fin de 95 %, les valeurs finies et l’éviction existante restent appliqués.
+- `history` décrit les lectures explicites YouTube et YouTube Music de l’app. Il ne concerne pas les lectures Stremio, IPTV ou Twitch et ne lance aucune lecture au démarrage. Une entrée reste présente même si sa progression devient invalide ou terminée ; dans ce cas, seule la progression est retirée.
+- Lors d’une nouvelle lecture du même `videoID`, les métadonnées les plus récentes sont conservées et `firstPlayedAt` reste la plus ancienne date connue. La progression est mise à jour sans changer `lastPlayedAt`.
 
-Les identifiants stables sont `YouTubeVideoID` et les browse IDs déjà portés par `MusicSong`. Le snapshot ne contient ni `PlayRequest`, ni `MediaSource`, ni URL de flux/manifeste/sous-titre, ni en-tête HTTP, token, cookie, credential, `visitorData`, journal ou diagnostic. `MusicSong.thumbnailURL` conserve uniquement l'URL de pochette déjà présente dans les métadonnées Music.
+La migration 1 → 2 construit l’historique depuis l’union des récents, des progressions et de `musicQueue.current` / `musicQueue.history`, dédoublonnée par `videoID`. Les favoris ne sont pas des lectures et ne sont pas copiés. Une date absente dans le schéma 1 vaut **0 = date inconnue** : aucune date n’est inventée. Les progressions fournissent leurs vraies dates. Les sections du lot 4 sont conservées sans double comptage.
 
-`YouTubeLocalDataRepository`, acteur dans `YouTubeMusicKit`, possède le snapshot persistant et sérialise lectures, migrations et écritures. `YouTubeLocalDataCenter`, `@MainActor` dans l'app, expose des caches observables séparés par domaine (`settings`, `recents`, `progress`, `favorites`, `musicQueue`) pour ne pas invalider les favoris à chaque progression ; il n'écrit pas directement dans `UserDefaults` et ne fait pas d'I/O dans un `body`. Les politiques de récents, progression, favoris, limites et transitions restent pures dans les packages. `YouTubeMusicKit` dépend déjà de `YouTubeKit` : aucun package ni cycle de dépendance n'a été ajouté.
+## Abonnements et flux distant
 
-Limites nouvelles explicitement documentées, car le brief ne les fixait pas : récents et historique réglables bornés à **1…1000**, file à venir persistée limitée à **1000 titres**, snapshot limité à **2 Mio**. La progression reste limitée à 50. La file courante en mémoire n'est pas tronquée par cette limite de persistance. Les écritures de progression sont regroupées pendant 5 s, avec écriture immédiate sur les événements de fin du player.
+Suivre ou ne plus suivre une chaîne est une écriture locale sur sa page chaîne, sans requête supplémentaire pour connaître l’état. Les IDs invalides ne peuvent pas être suivis. Les doublons conservent l’ordre et la métadonnée initiaux.
 
-## Stockage durable et atomicité
+L’accueil affiche les chaînes locales même hors ligne. Les nouvelles vidéos sont chargées depuis les pages publiques des chaînes, par groupes de **6 requêtes**, avec au maximum **5 vidéos par chaîne**, puis dédoublonnées par `videoID` dans l’ordre des abonnements. Une génération invalide les réponses d’une ancienne liste. Les états chargement, vide, erreur, erreur partielle et contenu ont une action Réessayer. Une erreur InnerTube ne modifie jamais les abonnements locaux.
 
-Emplacement : `Application Support/EnglobeD/YouTubeLocalData/snapshot-v1.json`, jamais `Caches`.
+Ce flux n’est pas un flux de compte Google : il agrège les pages publiques des chaînes suivies localement.
 
-1. Le repository valide et normalise tout le snapshot, l'encode avec des clés triées, puis relit et compare le JSON avant écriture.
-2. `YouTubeLocalDataLiveStorage` écrit un fichier temporaire unique dans le même répertoire.
-3. Le fichier temporaire est marqué `isExcludedFromBackup`, puis déplacé ou remplacé atomiquement avec `FileManager.replaceItemAt`.
-4. Le cache n'est mis à jour qu'après succès du remplacement. Une erreur laisse le snapshot précédent en place.
-5. Le répertoire et les fichiers reçoivent `isExcludedFromBackup`, API disponible sur tvOS 9+. Il s'agit d'une indication au système, pas d'une garantie de backups ; aucun iCloud, backend ou sync automatique n'est configuré.
+## « À regarder plus tard » et recherche
 
-La suppression de l'app ou une suppression système du conteneur peut encore effacer le snapshot et les `UserDefaults`. L'exclusion de backup limite le risque de synchronisation cloud implicite, mais une sauvegarde manuelle devra être définie avec le futur mécanisme d'export. Une terminaison brutale de l'app peut également perdre les positions encore dans la fenêtre de regroupement de 5 s ; les événements de fin du player déclenchent normalement le flush.
+L’ajout est disponible sur la fiche vidéo et dans le menu Music. La section de l’onglet YouTube reste visible avec ses états chargement, vide, erreur/Réessayer et contenu. Les retraits demandent une confirmation localisée. À capacité, l’ajout évince l’entrée au `addedAt` le plus ancien ; à date égale, les ID lexicographiquement plus grands sont évincés en premier. L’ordre relatif des entrées conservées ne change pas.
 
-## Migration legacy
+La recherche réutilise `YouTubeDiscoveryClient` et ses transports injectables : filtres vidéo/chaîne/playlist par `params`, continuations avec dédoublonnage stable et identité `(requête, filtre)`. Les filtres date/durée sont explicitement expliqués comme indisponibles, car leurs paramètres ne sont pas validés. Les suggestions utilisent un client HTTP injectable, une réponse bornée à 64 Kio et des fixtures JSON/JSONP. Elles sont annulées par `.task(id:)` et leurs erreurs ne bloquent pas la recherche.
 
-Au premier chargement sans snapshot :
+L’historique de recherche est écrit uniquement lors d’une soumission explicite. Les espaces sont normalisés, les doublons insensibles à la casse supprimés et les 50 requêtes les plus récentes conservées.
 
-- les trois anciennes clés réelles et les huit réglages allowlistés sont lus et validés ;
-- l'ordre et le dédoublonnage des récents/favoris sont conservés ;
-- les positions valides conservent leurs dates, puis la politique de reprise et l'éviction des plus anciennes sont appliquées ;
-- la file legacy est vide, car aucune file n'existait sur disque. **Une file active dans l’ancien processus ne peut pas être récupérée lors de la mise à jour** : seules les files jouées avec la nouvelle version seront persistées ;
-- le nouveau fichier est entièrement écrit et relu avant que `youtube.localData.migrated.v1` soit posé.
+## Fichiers, migration et atomicité
 
-La migration est idempotente : un second lancement relit le fichier et ne réapplique pas les anciennes clés. Un JSON legacy structurellement corrompu interrompt la migration sans écrire le fichier ni le marqueur ; un lancement ultérieur peut réessayer. Un snapshot existant corrompu n'est jamais écrasé par les anciennes données. Si le marqueur existe mais que le fichier a disparu, le repository signale `snapshotMissing` au lieu de remigrer silencieusement des clés potentiellement obsolètes.
+Emplacement : `Application Support/EnglobeD/YouTubeLocalData/`, jamais `Caches`.
 
-**Aucune ancienne clé n'est supprimée dans ce lot.** Pour revenir à l'IPA précédent, celui-ci relit les clés legacy telles qu'elles étaient à la migration ; les changements effectués ensuite dans le nouveau snapshot ne sont pas réinjectés dans `UserDefaults`. Réinstaller la nouvelle version dans le même conteneur conserve le fichier et permet de reprendre ces changements. Supprimer l'app supprime aussi ce retour arrière.
+- `snapshot-v1.json` et le marqueur `youtube.localData.migrated.v1` sont conservés.
+- `snapshot-v2.json` et `youtube.localData.migrated.v2` sont ajoutés.
+- Le repository lit la v2 puis, si absente, migre la v1. Un fichier v2 corrompu n’est jamais remplacé silencieusement par la v1 ou les clés legacy. La plus haute version de fichier est inspectée : un `snapshot-v3.json` futur est refusé avec `unsupportedSchemaVersion`, sans écriture.
+- Si aucun fichier n’existe, les clés legacy allowlistées du lot 4 sont migrées directement vers la v2. Si un marqueur existe sans son fichier, `snapshotMissing` est signalé au lieu de remigrer des données potentiellement obsolètes.
+- Chaque écriture est validée et encodée, écrite dans un fichier temporaire du même répertoire, déplacée/remplacée atomiquement puis **relue et comparée**. Le marqueur ne change qu’après ce contrôle.
+- En cas d’échec après remplacement, le repository tente de restaurer le fichier précédent ; sans précédent, il retire le nouveau fichier partiel. Les anciennes clés et la v1 ne sont jamais supprimées.
 
-## File Music et absence d'autoplay
+Pour revenir à l’IPA du lot 4 après une migration v1 → v2, l’ancien `snapshot-v1.json` reste disponible. Les changements effectués ensuite dans la v2 ne sont pas réinjectés dans la v1 ou `UserDefaults`. Sur une nouvelle installation sans v1, l’ancien IPA remigrera les clés legacy conservées. La suppression de l’app supprime tout le conteneur.
 
-`MusicItemBridge` conserve maintenant le `MusicSong` complet dans l'item, ce qui évite de perdre les browse IDs lors de la persistance. `PlayerScreen.start` enregistre la file seulement lors d'un démarrage ou d'une transition explicitement demandés. Une file dont il manque des métadonnées n'est pas partiellement enregistrée.
+La normalisation applique les limites documentées et écarte les entrées invalides. Elle ne s’effectue sur disque qu’après une écriture validée ; le fichier précédent reste en place en cas d’échec. La restauration après un défaut matériel simultané de l’écriture et de la restauration reste à valider sur Apple TV.
 
-`MusicItemBridge.restoredItems` et `YouTubeMusicQueueRestorePolicy` reconstruisent les valeurs et les transitions previous/next sans résoudre d'URL et sans démarrer le player. Aucun appel de restauration n'est fait au lancement. Cette PR ne crée pas l'action utilisateur de restauration : lorsqu'elle sera ajoutée dans le périmètre UI approprié, elle devra résoudre à nouveau InnerTube après un appui explicite. L'autoplay de la file reste soumis au réglage existant et ne peut pas être déclenché par la seule lecture du snapshot.
+## File Music et retour arrière du lot 7
+
+La persistance technique `current` / `upNext` / `history` du lot 4 est conservée. Aucun gestionnaire de file, mini-lecteur, écran Music ou autoplay de restauration n’est ajouté. L’historique descriptif du lot 5 ne restaure pas la file et ne résout aucune URL au lancement.
 
 ## Vérification
 
-Des tests hermétiques ont été ajoutés dans `YouTubeMusicKit` pour le round-trip, l'allowlist, les limites, la migration et son idempotence, les corruptions, le marqueur, l'atomicité, les écritures concurrentes et les transitions d'une file restaurée. Ils n'ont **pas été exécutés dans l'environnement Linux de développement**, où `swift`, `xcodebuild` et `xcodegen` sont absents. Il ne faut donc pas déduire de leur présence que le package ou l'app compile.
+Des tests hermétiques couvrent les round-trips v1/v2, la migration et son idempotence, la conservation des sections du lot 4, les échecs d’écriture/relecture avec restauration, les écritures concurrentes, les abonnements, les conflits d’historique, « À regarder plus tard », les recherches, les suggestions/filtres/pages avec doubles HTTP et fixtures, ainsi que l’allowlist et les URL interdites.
 
-Sur macOS, exécuter :
+Commandes tentées dans l’environnement du lot 5 :
 
 ```bash
-swift test --package-path Packages/YouTubeMusicKit
-swift test --package-path Packages/YouTubeKit
-swift test --package-path Packages/StremioKit
-swift test --package-path Packages/IPTVKit
-swift test --package-path Packages/TwitchKit
-swift test --package-path Packages/EnglobeDCore
-xcodegen generate
-scripts/make-ipa.sh
+swift test --package-path Packages/YouTubeKit       # exit 127 : swift absent
+swift test --package-path Packages/YouTubeMusicKit  # exit 127 : swift absent
+swift test --package-path Packages/StremioKit       # exit 127 : swift absent
+swift test --package-path Packages/IPTVKit          # exit 127 : swift absent
+swift test --package-path Packages/TwitchKit        # exit 127 : swift absent
+swift test --package-path Packages/EnglobeDCore     # exit 127 : swift absent
+python3 scripts/localization/build.py --sync-youtube
+python3 scripts/localization/build.py --check-youtube
+git -c core.whitespace=cr-at-eol diff --check
 ```
 
-La recette Apple TV doit notamment couvrir deux redémarrages après migration, l'absence de doublon/réordonnancement, une corruption legacy avec nouvel essai, les limites après diminution des réglages, la conservation des autres domaines, la file sans autoplay et les transitions previous/next après une future action explicite de restauration. Les scénarios d'export/import réel restent bloqués tant qu'un mécanisme de transfert n'est pas choisi.
+Les tests Swift sont donc **ajoutés mais non exécutés**. Sur macOS, exécuter réellement les six commandes, `xcodegen generate` et `scripts/make-ipa.sh`, puis la recette Apple TV : deux redémarrages après migration, conservation du lot 4, suivi hors ligne, historique YouTube/Music sans doublon, reprise et « From the start », limites, recherche/pagination/suggestions/dictée, focus/Retour/VoiceOver, 15 catalogues et smoke tests Stremio/IPTV/Twitch/AetherEngine. Les scénarios d’import réel sont reportés avec le mécanisme.

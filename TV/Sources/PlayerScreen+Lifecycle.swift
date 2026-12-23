@@ -31,7 +31,7 @@ extension PlayerScreen {
                 AppLog.warn("youtube-data", "music queue not persisted: incomplete metadata")
             }
         }
-        if request.rememberYouTubeRecent, let videoID = request.resolvedYouTubeVideoID {
+        if request.usesYouTubeLocalActivity, request.startMs == nil, let videoID = request.resolvedYouTubeVideoID {
             request.startMs = YouTubeProgressStore.resumeMs(for: videoID)
         }
         // A title in Picture in Picture gives way to this one.
@@ -87,8 +87,14 @@ extension PlayerScreen {
             startupPlan: plan,
             iptvUserAgent: prefs.text("iptv.userAgent", "")
         )
-        if request.rememberYouTubeRecent, let videoID = request.resolvedYouTubeVideoID {
-            player.onPlaybackStart = { YouTubeRecentsStore.remember(videoID) }
+        if request.usesYouTubeLocalActivity, let metadata = YouTubeLocalItemBridge.metadata(for: request.item) {
+            player.onPlaybackStart = {
+                _ = YouTubeLocalDataCenter.shared.recordPlayback(
+                    metadata: metadata,
+                    rememberRecent: request.rememberYouTubeRecent,
+                    recordHistory: request.recordYouTubeHistory
+                )
+            }
         }
         player.scrubPreviews = prefs.seekPreviews
         if plan.loadEpisodeIDs {
@@ -125,7 +131,7 @@ extension PlayerScreen {
                 await stremioNextEpisode(after: item, session: session, markUnaired: markUnaired)
             }
         }
-        if request.rememberYouTubeRecent, let videoID = request.resolvedYouTubeVideoID {
+        if request.usesYouTubeLocalActivity, let videoID = request.resolvedYouTubeVideoID {
             player.onProgress = { [weak player] position, duration, immediate in
                 guard player?.started == true else { return }
                 YouTubeProgressStore.record(
@@ -204,6 +210,7 @@ extension PlayerScreen {
         }
         request.youTubeQueueHistory = history
         request.rememberYouTubeRecent = current.request.rememberYouTubeRecent
+        request.recordYouTubeHistory = current.request.recordYouTubeHistory
         current.stop()
         await start(request)
     }

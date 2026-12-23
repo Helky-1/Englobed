@@ -60,10 +60,10 @@ public final class YouTubeDiscoveryClient: Sendable {
     public func searchPage(
         _ query: String,
         continuation: String? = nil,
-        limit: Int = 20
+        limit: Int = 20,
+        filter: YouTubeSearchFilter = .all
     ) async throws -> YouTubeDiscoveryPage {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else {
+        guard let trimmed = YouTubeSearchQuery.normalized(query) else {
             return YouTubeDiscoveryPage(shelves: [], source: .search)
         }
         var body: [String: Any] = [:]
@@ -71,6 +71,9 @@ public final class YouTubeDiscoveryClient: Sendable {
             body["continuation"] = continuation
         } else {
             body["query"] = trimmed
+            if let params = filter.params {
+                body["params"] = params
+            }
         }
         let answer = try await post("search", body: body)
         return YouTubeDiscoveryPageParser.page(from: answer, limit: limit, source: .search)
@@ -78,9 +81,10 @@ public final class YouTubeDiscoveryClient: Sendable {
 
     public func search(
         _ query: String,
-        limit: Int = 20
+        limit: Int = 20,
+        filter: YouTubeSearchFilter = .all
     ) async throws -> [YouTubeDiscoveryItem] {
-        try await searchPage(query, limit: limit).items
+        try await searchPage(query, limit: limit, filter: filter).items
     }
 
     public func collection(

@@ -130,3 +130,38 @@ private let searchResultsJSON = #"""
     let requests = await http.recordedRequests()
     #expect(requests.isEmpty)
 }
+
+@Test func discoverySearchAddsTypeFilterOnlyToInitialPage() async throws {
+    let http = SearchMockHTTP([
+        .json(searchJSONData(searchResultsJSON)),
+        .json(searchJSONData(searchResultsJSON)),
+    ])
+    let client = YouTubeDiscoveryClient(http: http, clientVersion: "2.20250101.00.00")
+
+    _ = try await client.searchPage("daft punk", filter: .channels)
+    _ = try await client.searchPage("daft punk", continuation: "next-page", filter: .channels)
+
+    let requests = await http.recordedRequests()
+    #expect(requests.count == 2)
+    let firstBody = try #require(requests[0].httpBody)
+    let secondBody = try #require(requests[1].httpBody)
+    let first = try #require(JSONSerialization.jsonObject(with: firstBody) as? [String: Any])
+    let second = try #require(JSONSerialization.jsonObject(with: secondBody) as? [String: Any])
+    #expect(first["query"] as? String == "daft punk")
+    #expect(first["params"] as? String == YouTubeSearchFilter.channels.params)
+    #expect(second["continuation"] as? String == "next-page")
+    #expect(second["params"] == nil)
+    #expect(second["query"] == nil)
+}
+
+@Test func searchPagesAppendWithoutDuplicateIdentity() throws {
+    let answer = try #require(JSONSerialization.jsonObject(with: searchJSONData(searchResultsJSON)) as? [String: Any])
+    let first = YouTubeDiscoveryPageParser.page(from: answer, limit: 2, source: .search)
+    let second = YouTubeDiscoveryPageParser.page(from: answer, limit: 5, source: .search)
+
+    let merged = first.appending(second)
+
+    #expect(Array(merged.items.map(\.id).prefix(2)) == first.items.map(\.id))
+    #expect(merged.items.count == 3)
+    #expect(Set(merged.items.map(\.id)).count == merged.items.count)
+}

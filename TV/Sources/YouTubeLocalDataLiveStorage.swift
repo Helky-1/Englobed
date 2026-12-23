@@ -7,26 +7,43 @@ struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage {
     static let favoritesKey = "youtubeMusic.favorites.v1"
 
     private let directory: URL?
-    private let snapshotURL: URL?
 
     init(directory: URL? = nil) {
-        let resolvedDirectory: URL?
         if let directory {
-            resolvedDirectory = directory
+            self.directory = directory
         } else {
-            resolvedDirectory = FileManager.default.urls(
+            directory = FileManager.default.urls(
                 for: .applicationSupportDirectory,
                 in: .userDomainMask
             ).first?
                 .appendingPathComponent("EnglobeD", isDirectory: true)
                 .appendingPathComponent("YouTubeLocalData", isDirectory: true)
         }
-        self.directory = resolvedDirectory
-        snapshotURL = resolvedDirectory?.appendingPathComponent("snapshot-v1.json")
     }
 
-    func readSnapshot() throws -> Data? {
-        guard let snapshotURL else { throw YouTubeLocalDataError.storageUnavailable }
+    func latestSnapshotVersion() -> Int? {
+        guard let directory,
+              let files = try? FileManager.default.contentsOfDirectory(
+                at: directory,
+                includingPropertiesForKeys: nil
+              ) else {
+            return nil
+        }
+        return files.compactMap { url in
+            let name = url.lastPathComponent
+            guard name.hasPrefix("snapshot-v"), name.hasSuffix(".json") else { return nil }
+            let raw = name.dropFirst("snapshot-v".count).dropLast(".json".count)
+            return Int(raw)
+        }.max()
+    }
+
+    func readSnapshot(version: Int) throws -> Data? {
+        guard (1...YouTubeLocalSnapshot.currentSchemaVersion).contains(version) else {
+            throw YouTubeLocalDataError.unsupportedSchemaVersion(version)
+        }
+        guard let snapshotURL = snapshotURL(version: version) else {
+            throw YouTubeLocalDataError.storageUnavailable
+        }
         let manager = FileManager.default
         guard manager.fileExists(atPath: snapshotURL.path) else { return nil }
         let attributes = try manager.attributesOfItem(atPath: snapshotURL.path)
@@ -39,15 +56,18 @@ struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage {
         return try Data(contentsOf: snapshotURL, options: .mappedIfSafe)
     }
 
-    func writeSnapshot(_ data: Data) throws {
-        guard let directory, let snapshotURL else {
+    func writeSnapshot(_ data: Data, version: Int) throws {
+        guard (1...YouTubeLocalSnapshot.currentSchemaVersion).contains(version) else {
+            throw YouTubeLocalDataError.unsupportedSchemaVersion(version)
+        }
+        guard let directory, let snapshotURL = snapshotURL(version: version) else {
             throw YouTubeLocalDataError.storageUnavailable
         }
         let manager = FileManager.default
         try manager.createDirectory(at: directory, withIntermediateDirectories: true)
         try excludeFromBackup(directory)
 
-        let temporary = directory.appendingPathComponent("snapshot-\(UUID().uuidString).tmp")
+        let temporary = directory.appendingPathComponent("snapshot-v\(version)-\(UUID().uuidString).tmp")
         do {
             try data.write(to: temporary, options: .atomic)
             try excludeFromBackup(temporary)
@@ -67,6 +87,18 @@ struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage {
         }
     }
 
+    func removeSnapshot(version: Int) throws {
+        guard (1...YouTubeLocalSnapshot.currentSchemaVersion).contains(version) else {
+            throw YouTubeLocalDataError.unsupportedSchemaVersion(version)
+        }
+        guard let snapshotURL = snapshotURL(version: version) else {
+            throw YouTubeLocalDataError.storageUnavailable
+        }
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: snapshotURL.path) else { return }
+        try manager.removeItem(at: snapshotURL)
+    }
+
     func readLegacy() throws -> YouTubeLegacyLocalData {
         YouTubeLegacyLocalData(
             recentVideoIDs: try legacyStrings(forKey: Self.recentsKey),
@@ -76,12 +108,29 @@ struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage {
         )
     }
 
-    func migrationCompleted() -> Bool {
-        UserDefaults.standard.bool(forKey: PrefKey.youtubeLocalDataMigrated.rawValue)
+    func migrationCompleted(version: Int) -> Bool {
+        guard let key = markerKey(version: version) else { return false }
+        return UserDefaults.standard.bool(forKey: key.rawValue)
     }
 
-    func markMigrationCompleted() throws {
-        UserDefaults.standard.set(true, forKey: PrefKey.youtubeLocalDataMigrated.rawValue)
+    func markMigrationCompleted(version: Int) throws {
+        guard let key = markerKey(version: version) else {
+            throw YouTubeLocalDataError.unsupportedSchemaVersion(version)
+        }
+        UserDefaults.standard.set(true, forKey: key.rawValue)
+    }
+
+    private func snapshotURL(version: Int) -> URL? {
+        guard (1...YouTubeLocalSnapshot.currentSchemaVersion).contains(version) else { return nil }
+        return directory?.appendingPathComponent("snapshot-v\(version).json")
+    }
+
+    private func markerKey(version: Int) -> PrefKey? {
+        switch version {
+        case 1: return .youtubeLocalDataMigrated
+        case 2: return .youtubeLocalDataMigratedV2
+        default: return nil
+        }
     }
 
     private func legacyStrings(forKey key: String) throws -> [String]? {

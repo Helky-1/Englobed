@@ -7,7 +7,8 @@ Socle YouTube d’EnglobeD pour la lecture par lien et le navigateur invité.
 - Validation d’un ID YouTube et parsing des URLs `watch`, `youtu.be`, `shorts`, `embed`, `live` et `youtube-nocookie`.
 - Classification d’un lien pour distinguer une vidéo YouTube d’une URL média directe.
 - Résolution asynchrone d’un stream HLS ou progressif avec fallback borné et retry `visitorData`.
-- Home, Explore, recherche, chaînes, playlists, rayons et continuations InnerTube.
+- Home, Explore, recherche avec filtres type et suggestions bornées, chaînes, playlists, rayons et continuations InnerTube.
+- Validation des IDs de chaîne stables pour les abonnements locaux portés par YouTubeMusicKit.
 - Fallback `popular` quand le Home invité est vide ou limité par `feedNudgeRenderer`.
 - Parsing des anciens renderers et des formats `lockupViewModel`, `shortsLockupViewModel`, `reelItemRenderer` et `tileRenderer`.
 - Configuration InnerTube dynamique et provider d’autorisation TVHTML5 injectable pour une future connexion.
@@ -17,7 +18,7 @@ Socle YouTube d’EnglobeD pour la lecture par lien et le navigateur invité.
 
 - UI SwiftUI, navigation ou lecteur.
 - Authentification Google / OAuth, refresh de tokens ou stockage Keychain.
-- Abonnements, historique, likes ou actions sociales synchronisées.
+- Abonnements, historique, likes ou actions sociales synchronisés avec un compte Google.
 - Vraies tendances YouTube Data API, SponsorBlock, DeArrow ou commentaires.
 - Réutilisation du player AVKit de SmartTube.
 

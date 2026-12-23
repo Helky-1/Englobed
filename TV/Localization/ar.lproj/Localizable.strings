@@ -121,6 +121,7 @@
 "Choose a version" = "اختر نسخة";
 "Clear" = "مسح";
 "Clear favorites" = "مسح المفضلة";
+"Clear history" = "مسح السجل";
 "Clear playback progress" = "مسح تقدم التشغيل";
 "Clear recents" = "مسح الفيديوهات الأخيرة";
 "Client: %@" = "العميل: %@";
@@ -141,6 +142,7 @@
 "Continuing" = "مستمر";
 "Could not connect to YouTube Music. Check your network and try again." = "تعذر الاتصال بـ YouTube Music. تحقق من الشبكة وحاول مجددًا.";
 "Could not connect to YouTube. Check your network and try again." = "تعذر الاتصال بـ YouTube. تحقق من الشبكة وحاول مجددًا.";
+"Couldn't load new videos from your channels." = "تعذر تحميل الفيديوهات الجديدة من قنواتك.";
 "Couldn't open %@." = "تعذّر فتح %@.";
 "Couldn't reach %@." = "تعذّر الوصول إلى %@.";
 "Countdown" = "العد التنازلي";
@@ -149,6 +151,7 @@
 "Cursive" = "خط يدوي";
 "Cyan" = "سماوي";
 "Date added" = "تاريخ الإضافة";
+"Date and duration filters are unavailable because their API parameters aren't validated." = "مرشحات التاريخ والمدة غير متاحة لأن معاملات API الخاصة بها غير موثقة.";
 "Decoder" = "فك الترميز";
 "Default" = "افتراضي";
 "Default video quality for YouTube playback. Auto lets the resolver choose." = "جودة الفيديو الافتراضية لتشغيل YouTube. يترك «تلقائي» الاختيار للمحلّل.";
@@ -159,6 +162,7 @@
 "Diagnostic" = "تشخيص";
 "Diagnostic journal QR code" = "رمز QR لسجل التشخيص";
 "Dialogue boost" = "تعزيز الحوار";
+"Dictation: hold the Siri button while this field is active." = "الإملاء: اضغط مطولاً على زر Siri أثناء نشاط هذا الحقل.";
 "Discover" = "استكشاف";
 "Dismiss" = "تجاهل";
 "Don't skip" = "عدم التخطي";
@@ -178,6 +182,8 @@
 "Find versions when a title opens" = "البحث عن النسخ عند فتح عنوان";
 "Finding a version of %@…" = "جارٍ البحث عن نسخة من %@…";
 "Finding versions" = "جارٍ البحث عن النسخ";
+"Follow" = "متابعة";
+"Follow a channel to keep it here without a Google account." = "تابع قناة للاحتفاظ بها هنا دون حساب Google.";
 "Follows the selected card" = "يتتبع البطاقة المحددة";
 "Follows the selected card, compact" = "يتبع البطاقة المحددة، مضغوط";
 "Font" = "الخط";
@@ -200,6 +206,7 @@
 "Held speed" = "سرعة الضغط المطوّل";
 "Hero" = "اللافتة الرئيسية";
 "Hero turns every" = "تتبدل اللافتة الرئيسية كل";
+"Hide link input" = "إخفاء إدخال الرابط";
 "High" = "مرتفع";
 "History" = "السجل";
 "History size" = "حجم السجل";
@@ -235,7 +242,10 @@
 "Live subtitles" = "الترجمة المباشرة";
 "Load more" = "تحميل المزيد";
 "Loading diagnostic…" = "جارٍ تحميل التشخيص…";
+"Loading local data…" = "جارٍ تحميل البيانات المحلية…";
+"Loading new videos…" = "جارٍ تحميل الفيديوهات الجديدة…";
 "Local cache" = "التخزين المؤقت المحلي";
+"Local data couldn't be loaded." = "تعذر تحميل البيانات المحلية.";
 "Local diagnostic, without media URLs or credentials." = "تشخيص محلي، دون عناوين URL للوسائط أو بيانات اعتماد.";
 "Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it." = "يبحث عن النسخ بمجرد فتح صفحة العنوان، فلا ينتظر التشغيل وقائمة النسخ. يُبحث عن كل عنوان تفتحه، حتى لو لم تشغّله.";
 "Lowest" = "الأدنى";
@@ -269,6 +279,7 @@
 "Navy" = "كحلي";
 "Near the end" = "قرب النهاية";
 "Never" = "أبدًا";
+"New from your channels" = "جديد قنواتك";
 "New playlist" = "قائمة تشغيل جديدة";
 "News" = "أخبار";
 "Next %@: %@" = "التالي %@: %@";
@@ -277,12 +288,14 @@
 "Next up" = "التالي";
 "Next: %@" = "التالي: %@";
 "Night mode" = "الوضع الليلي";
+"No YouTube or YouTube Music history yet." = "لا يوجد سجل لـ YouTube أو YouTube Music بعد.";
 "No YouTube playback has been diagnosed yet." = "لم يتم تشخيص أي تشغيل YouTube بعد.";
 "No YouTube recommendations yet." = "لا توجد توصيات YouTube بعد.";
 "No channels in this group." = "لا توجد قنوات في هذه المجموعة.";
 "No guide for this channel" = "لا يوجد دليل لهذه القناة";
 "No lyrics found for this track." = "لم يتم العثور على كلمات لهذه الأغنية.";
 "No messages yet." = "لا رسائل بعد.";
+"No new videos from your channels yet." = "لا توجد فيديوهات جديدة من قنواتك بعد.";
 "No party has that code on %@." = "لا توجد جلسة مشاهدة بهذا الرمز على %@.";
 "No playable YouTube stream was found." = "لم يتم العثور على بث YouTube قابل للتشغيل.";
 "No playable versions found. Only streams with a link play: use debrid or Usenet." = "لم يُعثر على نسخ قابلة للتشغيل. تُشغَّل فقط البثوث التي لها رابط: استخدم debrid أو Usenet.";
@@ -290,6 +303,8 @@
 "No results for “%@”." = "لا نتائج لـ «%@».";
 "No tracks to show." = "لا توجد مقاطع لعرضها.";
 "No version of %@ plays here." = "لا توجد نسخة من %@ تعمل هنا.";
+"No video to resume yet." = "لا يوجد فيديو لمتابعته بعد.";
+"No videos saved for later." = "لا توجد فيديوهات محفوظة للمشاهدة لاحقاً.";
 "None" = "بلا";
 "Normal" = "عادي";
 "Not determined" = "غير محدد";
@@ -313,6 +328,7 @@
 "Open" = "فتح";
 "Open YouTube video %@" = "فتح فيديو YouTube %@";
 "Open a YouTube link" = "فتح رابط YouTube";
+"Open channel %@" = "فتح القناة %@";
 "Orange" = "برتقالي";
 "Original language" = "اللغة الأصلية";
 "Other user" = "مستخدم آخر";
@@ -367,6 +383,7 @@
 "Rating" = "التقييم";
 "Recaps" = "الملخصات";
 "Recent" = "الأحدث";
+"Recent searches" = "عمليات البحث الأخيرة";
 "Recent videos" = "الفيديوهات الأخيرة";
 "Recommended" = "موصى به";
 "Reconnecting…" = "جارٍ إعادة الاتصال…";
@@ -375,7 +392,10 @@
 "Release date" = "تاريخ الإصدار";
 "Remember picks per show" = "تذكّر الاختيارات لكل مسلسل";
 "Reminder" = "تذكير";
+"Remove" = "إزالة";
 "Remove favourite" = "إزالة من المفضلة";
+"Remove from Watch later" = "إزالة من «المشاهدة لاحقاً»";
+"Remove from Watch later?" = "هل تريد الإزالة من «المشاهدة لاحقاً»؟";
 "Remove from continue watching" = "إزالة من متابعة المشاهدة";
 "Remove from favorites" = "إزالة من المفضلة";
 "Remove from playlist" = "إزالة من قائمة التشغيل";
@@ -459,6 +479,7 @@
 "Small" = "صغير";
 "Smart: when the audio isn't in your language" = "ذكي: عندما لا يكون الصوت بلغتك";
 "Solid" = "مصمت";
+"Some followed channels couldn't load. Your local subscriptions are unchanged." = "تعذر تحميل بعض القنوات المتابَعة. لم تتغير اشتراكاتك المحلية.";
 "Someone" = "شخص ما";
 "Songs" = "أغانٍ";
 "Sound" = "الصوتيات";
@@ -472,12 +493,15 @@
 "Stored locally on this Apple TV." = "مخزنة محليًا على Apple TV هذا.";
 "Stream: %@" = "البث: %@";
 "Strong" = "قوي";
+"Subscriptions" = "الاشتراكات";
 "Subtitle language" = "لغة الترجمة";
 "Subtitle style" = "نمط الترجمة";
 "Subtitle types" = "أنواع الترجمة";
 "Subtitles" = "الترجمة";
 "Subtitles you pick or turn off while watching a show stay that way for its other episodes. Picking what the settings above would show forgets it." = "الترجمة التي تختارها أو تُوقفها أثناء مشاهدة مسلسل تبقى كذلك لبقية حلقاته. اختيار ما ستعرضه الإعدادات أعلاه ينسيها.";
 "Success" = "نجاح";
+"Suggestions" = "اقتراحات";
+"Suggestions are unavailable. You can still submit your search." = "الاقتراحات غير متاحة. يمكنك مع ذلك إرسال بحثك.";
 "Switch user" = "تبديل المستخدم";
 "Synchronized lyrics" = "كلمات متزامنة";
 "System (%@)" = "النظام (%@)";
@@ -524,7 +548,9 @@
 "This collection is empty." = "هذه المجموعة فارغة.";
 "This device couldn't read what the party is playing." = "تعذّر على هذا الجهاز قراءة ما تشغّله جلسة المشاهدة.";
 "This is how subtitles will look." = "هكذا ستبدو الترجمة.";
+"This local change couldn't be saved. Try again." = "تعذر حفظ هذا التغيير المحلي. حاول مرة أخرى.";
 "This radio didn't start." = "تعذر بدء الراديو.";
+"This removes only the local entry on this Apple TV." = "يؤدي هذا إلى إزالة الإدخال المحلي فقط على Apple TV هذا.";
 "This trailer didn't load." = "لم يُحمَّل هذا الإعلان التشويقي.";
 "This version didn't play" = "تعذّر تشغيل هذه النسخة";
 "This version has no address to play." = "لا تحتوي هذه النسخة على عنوان للتشغيل.";
@@ -549,6 +575,7 @@
 "Try again" = "حاول مرة أخرى";
 "Try starting the party again." = "جرّب بدء جلسة المشاهدة مرة أخرى.";
 "Unable to load this collection." = "تعذر تحميل هذه المجموعة.";
+"Unfollow" = "إلغاء المتابعة";
 "Unknown" = "غير معروف";
 "Unwatched" = "غير مشاهد";
 "Up next" = "التالي";
@@ -561,10 +588,13 @@
 "Versions and links" = "النسخ والروابط";
 "Video" = "الفيديو";
 "Videos" = "فيديوهات";
+"View history" = "عرض السجل";
 "View lyrics" = "عرض الكلمات";
 "Violet" = "بنفسجي";
 "Wait for episodes to air" = "انتظار بث الحلقات";
 "Watch" = "مشاهدة";
+"Watch later" = "المشاهدة لاحقاً";
+"Watch later is full; the oldest entry will be removed." = "قائمة «المشاهدة لاحقاً» ممتلئة؛ ستتم إزالة أقدم إدخال.";
 "Watch together" = "المشاهدة معًا";
 "Watch with friends, each on their own device: what one plays, pauses or skips to, everyone does." = "شاهد مع أصدقائك، كلٌّ على جهازه: ما يشغّله أحدكم أو يوقفه أو يتخطى إليه، يحدث عند الجميع.";
 "Watched" = "تمت مشاهدته";
@@ -581,6 +611,7 @@
 "Yellow" = "أصفر";
 "Yesterday" = "أمس";
 "You" = "أنت";
+"You can follow up to 500 channels on this Apple TV." = "يمكنك متابعة ما يصل إلى 500 قناة على Apple TV هذا.";
 "You left the party." = "غادرت جلسة المشاهدة.";
 "You're the host" = "أنت المضيف";
 "YouTube" = "YouTube";

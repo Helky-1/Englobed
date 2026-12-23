@@ -121,6 +121,7 @@
 "Choose a version" = "Alege o versiune";
 "Clear" = "Șterge";
 "Clear favorites" = "Șterge favoritele";
+"Clear history" = "Șterge istoricul";
 "Clear playback progress" = "Șterge progresul redării";
 "Clear recents" = "Șterge videoclipurile recente";
 "Client: %@" = "Client: %@";
@@ -141,6 +142,7 @@
 "Continuing" = "În desfășurare";
 "Could not connect to YouTube Music. Check your network and try again." = "Nu s-a putut conecta la YouTube Music. Verificați rețeaua și încercați din nou.";
 "Could not connect to YouTube. Check your network and try again." = "Nu s-a putut conecta la YouTube. Verificați rețeaua și încercați din nou.";
+"Couldn't load new videos from your channels." = "Nu s-au putut încărca videoclipurile noi de pe canalele tale.";
 "Couldn't open %@." = "Nu s-a putut deschide %@.";
 "Couldn't reach %@." = "Nu s-a putut conecta la %@.";
 "Countdown" = "Numărătoare inversă";
@@ -149,6 +151,7 @@
 "Cursive" = "Cursiv";
 "Cyan" = "Cyan";
 "Date added" = "Data adăugării";
+"Date and duration filters are unavailable because their API parameters aren't validated." = "Filtrele după dată și durată nu sunt disponibile deoarece parametrii API nu sunt validați.";
 "Decoder" = "Decodor";
 "Default" = "Implicit";
 "Default video quality for YouTube playback. Auto lets the resolver choose." = "Calitatea video implicită pentru YouTube. Modul automat lasă resolverul să aleagă.";
@@ -159,6 +162,7 @@
 "Diagnostic" = "Diagnostic";
 "Diagnostic journal QR code" = "Cod QR pentru jurnalul de diagnostic";
 "Dialogue boost" = "Amplificare dialog";
+"Dictation: hold the Siri button while this field is active." = "Dictare: ține apăsat butonul Siri cât timp acest câmp este activ.";
 "Discover" = "Descoperă";
 "Dismiss" = "Închide";
 "Don't skip" = "Nu sări";
@@ -178,6 +182,8 @@
 "Find versions when a title opens" = "Caută versiuni la deschiderea unui titlu";
 "Finding a version of %@…" = "Se caută o versiune pentru %@…";
 "Finding versions" = "Se caută versiuni";
+"Follow" = "Urmărește";
+"Follow a channel to keep it here without a Google account." = "Urmărește un canal pentru a-l păstra aici fără un cont Google.";
 "Follows the selected card" = "Urmează cardul selectat";
 "Follows the selected card, compact" = "Urmează cardul selectat, compact";
 "Font" = "Font";
@@ -200,6 +206,7 @@
 "Held speed" = "Viteza menținută";
 "Hero" = "Banner principal";
 "Hero turns every" = "Bannerul principal se schimbă la fiecare";
+"Hide link input" = "Ascunde introducerea linkului";
 "High" = "Sus";
 "History" = "Istoric";
 "History size" = "Dimensiunea istoricului";
@@ -235,7 +242,10 @@
 "Live subtitles" = "Subtitrări live";
 "Load more" = "Încarcă mai mult";
 "Loading diagnostic…" = "Se încarcă diagnosticul…";
+"Loading local data…" = "Se încarcă datele locale…";
+"Loading new videos…" = "Se încarcă videoclipuri noi…";
 "Local cache" = "Cache local";
+"Local data couldn't be loaded." = "Datele locale nu au putut fi încărcate.";
 "Local diagnostic, without media URLs or credentials." = "Diagnostic local, fără URL-uri media sau acreditări.";
 "Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it." = "Caută versiuni imediat ce se deschide pagina unui titlu, ca Redare și lista de versiuni să nu aștepte. Fiecare titlu pe care îl deschizi este căutat, chiar dacă nu îl redai.";
 "Lowest" = "Cel mai jos";
@@ -269,6 +279,7 @@
 "Navy" = "Bleumarin";
 "Near the end" = "Spre final";
 "Never" = "Niciodată";
+"New from your channels" = "Noutăți de pe canalele tale";
 "New playlist" = "Listă de redare nouă";
 "News" = "Știri";
 "Next %@: %@" = "Urmează %@: %@";
@@ -277,12 +288,14 @@
 "Next up" = "Urmează";
 "Next: %@" = "Urmează: %@";
 "Night mode" = "Mod de noapte";
+"No YouTube or YouTube Music history yet." = "Încă nu există istoric YouTube sau YouTube Music.";
 "No YouTube playback has been diagnosed yet." = "Încă nu a fost diagnosticată nicio redare YouTube.";
 "No YouTube recommendations yet." = "Încă nu există recomandări YouTube.";
 "No channels in this group." = "Niciun canal în acest grup.";
 "No guide for this channel" = "Niciun ghid pentru acest canal";
 "No lyrics found for this track." = "Nu s-au găsit versuri pentru această piesă.";
 "No messages yet." = "Încă niciun mesaj.";
+"No new videos from your channels yet." = "Încă nu există videoclipuri noi de pe canalele tale.";
 "No party has that code on %@." = "Nicio sesiune Watch party nu are acel cod pe %@.";
 "No playable YouTube stream was found." = "Nu s-a găsit niciun flux YouTube redabil.";
 "No playable versions found. Only streams with a link play: use debrid or Usenet." = "Nu s-au găsit versiuni redabile. Se redau doar fluxurile cu link: folosește debrid sau Usenet.";
@@ -290,6 +303,8 @@
 "No results for “%@”." = "Niciun rezultat pentru „%@”.";
 "No tracks to show." = "Nu există piese de afișat.";
 "No version of %@ plays here." = "Nicio versiune a %@ nu poate fi redată aici.";
+"No video to resume yet." = "Nu există videoclipuri de reluat.";
+"No videos saved for later." = "Nu există videoclipuri salvate pentru mai târziu.";
 "None" = "Niciunul";
 "Normal" = "Normal";
 "Not determined" = "Nedeterminat";
@@ -313,6 +328,7 @@
 "Open" = "Deschide";
 "Open YouTube video %@" = "Deschide videoclipul YouTube %@";
 "Open a YouTube link" = "Deschide un link YouTube";
+"Open channel %@" = "Deschide canalul %@";
 "Orange" = "Portocaliu";
 "Original language" = "Limba originală";
 "Other user" = "Alt utilizator";
@@ -367,6 +383,7 @@
 "Rating" = "Evaluare";
 "Recaps" = "Recapitulări";
 "Recent" = "Recente";
+"Recent searches" = "Căutări recente";
 "Recent videos" = "Videoclipuri recente";
 "Recommended" = "Recomandat";
 "Reconnecting…" = "Se reconectează…";
@@ -375,7 +392,10 @@
 "Release date" = "Data lansării";
 "Remember picks per show" = "Reține alegerile pe serial";
 "Reminder" = "Memento";
+"Remove" = "Elimină";
 "Remove favourite" = "Elimină din favorite";
+"Remove from Watch later" = "Elimină din „Vizionează mai târziu”";
+"Remove from Watch later?" = "Elimini din „Vizionează mai târziu”?";
 "Remove from continue watching" = "Elimină din Continuă vizionarea";
 "Remove from favorites" = "Elimină din favorite";
 "Remove from playlist" = "Elimină din lista de redare";
@@ -459,6 +479,7 @@
 "Small" = "Mic";
 "Smart: when the audio isn't in your language" = "Inteligent: când audio nu este în limba ta";
 "Solid" = "Solid";
+"Some followed channels couldn't load. Your local subscriptions are unchanged." = "Unele canale urmărite nu s-au putut încărca. Abonamentele locale nu au fost modificate.";
 "Someone" = "Cineva";
 "Songs" = "Piese";
 "Sound" = "Sunet";
@@ -472,12 +493,15 @@
 "Stored locally on this Apple TV." = "Stocate local pe acest Apple TV.";
 "Stream: %@" = "Flux: %@";
 "Strong" = "Puternic";
+"Subscriptions" = "Abonamente";
 "Subtitle language" = "Limba subtitrărilor";
 "Subtitle style" = "Stilul subtitrărilor";
 "Subtitle types" = "Tipuri de subtitrări";
 "Subtitles" = "Subtitrări";
 "Subtitles you pick or turn off while watching a show stay that way for its other episodes. Picking what the settings above would show forgets it." = "Subtitrările pe care le alegi sau le oprești în timp ce urmărești un serial rămân așa pentru celelalte episoade ale acestuia. Dacă alegi ce ar afișa setările de mai sus, această alegere se uită.";
 "Success" = "Succes";
+"Suggestions" = "Sugestii";
+"Suggestions are unavailable. You can still submit your search." = "Sugestiile nu sunt disponibile. Poți trimite totuși căutarea.";
 "Switch user" = "Schimbă utilizatorul";
 "Synchronized lyrics" = "Versuri sincronizate";
 "System (%@)" = "Sistem (%@)";
@@ -524,7 +548,9 @@
 "This collection is empty." = "Această colecție este goală.";
 "This device couldn't read what the party is playing." = "Acest dispozitiv nu a putut citi ce redă sesiunea Watch party.";
 "This is how subtitles will look." = "Așa vor arăta subtitrările.";
+"This local change couldn't be saved. Try again." = "Această modificare locală nu a putut fi salvată. Încearcă din nou.";
 "This radio didn't start." = "Radioul nu a putut porni.";
+"This removes only the local entry on this Apple TV." = "Aceasta elimină doar intrarea locală de pe acest Apple TV.";
 "This trailer didn't load." = "Acest trailer nu s-a încărcat.";
 "This version didn't play" = "Această versiune nu a putut fi redată";
 "This version has no address to play." = "Această versiune nu are o adresă de redat.";
@@ -549,6 +575,7 @@
 "Try again" = "Încearcă din nou";
 "Try starting the party again." = "Încearcă să pornești din nou sesiunea Watch party.";
 "Unable to load this collection." = "Această colecție nu a putut fi încărcată.";
+"Unfollow" = "Nu mai urmări";
 "Unknown" = "Necunoscut";
 "Unwatched" = "Nevăzut";
 "Up next" = "Urmează";
@@ -561,10 +588,13 @@
 "Versions and links" = "Versiuni și linkuri";
 "Video" = "Video";
 "Videos" = "Videoclipuri";
+"View history" = "Vezi istoricul";
 "View lyrics" = "Vezi versurile";
 "Violet" = "Violet";
 "Wait for episodes to air" = "Așteaptă difuzarea episoadelor";
 "Watch" = "Vizionează";
+"Watch later" = "Vizionează mai târziu";
+"Watch later is full; the oldest entry will be removed." = "„Vizionează mai târziu” este plin; cea mai veche intrare va fi eliminată.";
 "Watch together" = "Vizionează împreună";
 "Watch with friends, each on their own device: what one plays, pauses or skips to, everyone does." = "Vizionează cu prietenii, fiecare pe dispozitivul lui: ce redă, pune pe pauză sau sare unul, se întâmplă la toți.";
 "Watched" = "Văzut";
@@ -581,6 +611,7 @@
 "Yellow" = "Galben";
 "Yesterday" = "Ieri";
 "You" = "Tu";
+"You can follow up to 500 channels on this Apple TV." = "Poți urmări până la 500 de canale pe acest Apple TV.";
 "You left the party." = "Ai părăsit sesiunea Watch party.";
 "You're the host" = "Tu ești gazda";
 "YouTube" = "YouTube";

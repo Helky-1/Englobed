@@ -102,7 +102,7 @@ PlayerScreen / AetherEngine  (+ file « up next » via LiveStartupPlan.loadExtra
 
 ## Données locales et file persistée
 
-Le socle du lot 4 unifie les favoris, les réglages Music allowlistés et la file technique courante/historique dans le snapshot local décrit dans [`youtube-local-data.md`](youtube-local-data.md). La file est enregistrée lors d'actions de lecture explicites ; sa restauration ne lance aucune lecture ni résolution réseau et aucune interface de restauration n'est ajoutée dans cette livraison partielle. L'export/import reste bloqué par l'absence d'API de transfert de fichiers sur tvOS 18.
+Le schéma 2 conserve les favoris, les réglages Music allowlistés et la file technique courante/historique, et ajoute l’historique de lecture unifié YouTube / Music ainsi que « À regarder plus tard » dans [`youtube-local-data.md`](youtube-local-data.md). Les lectures Music explicites enregistrent leur origine, leurs dates et leur progression valide sans doublon par `videoID`. La file est enregistrée lors d'actions de lecture explicites ; sa restauration ne lance aucune lecture ni résolution réseau et aucune interface de restauration n'est ajoutée. **L’import téléphone/QR est reporté par décision produit**, sans serveur ni synchronisation.
 
 ## Validation
 
@@ -126,7 +126,7 @@ sur deux pages. Leur provenance est documentée dans `Packages/YouTubeMusicKit/T
 
 ## Limites connues
 
-- Pas de compte Google : pas de bibliothèque perso, likés, historique ni abonnements.
+- Pas de compte Google : pas de bibliothèque perso, likés, historique cloud ni abonnements distants ; l’historique local unifié et « À regarder plus tard » restent disponibles.
 - Pas de télécharges, WebDAV / Navidrome, Party mode, Last.fm, égaliseur ni sleep
   timer (présents dans NuvioPlusIPTV, hors scope ici).
 - Paroles : une seule langue à la fois (celle retournée par LrcLib) ; pas de

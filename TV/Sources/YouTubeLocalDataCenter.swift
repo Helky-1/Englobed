@@ -17,7 +17,12 @@ final class YouTubeLocalDataCenter {
     private(set) var progress: [String: YouTubeProgress] = [:]
     private(set) var favorites = MusicFavorites()
     private(set) var musicQueue = YouTubeMusicQueueSnapshot.empty
+    private(set) var subscriptions: [YouTubeLocalSubscription] = []
+    private(set) var history: [YouTubeLocalHistoryEntry] = []
+    private(set) var watchLater: [YouTubeLocalWatchLaterEntry] = []
+    private(set) var searchHistory: [String] = []
     private(set) var isLoaded = false
+    private(set) var loadFailed = false
     private(set) var lastOperationFailed = false
 
     init(
@@ -75,13 +80,76 @@ final class YouTubeLocalDataCenter {
         }
     }
 
+    @discardableResult
+    func recordPlayback(
+        metadata: YouTubeLocalVideoMetadata,
+        at date: Date = .now,
+        rememberRecent: Bool,
+        recordHistory: Bool
+    ) -> Task<Void, Never>? {
+        guard rememberRecent || recordHistory else { return nil }
+        let timestamp = date.timeIntervalSince1970
+        return update { snapshot in
+            if recordHistory {
+                snapshot.recordPlayback(metadata: metadata, at: timestamp)
+            }
+            if rememberRecent {
+                snapshot.remember(recent: metadata.videoID)
+            }
+        }
+    }
+
+    @discardableResult
+    func toggle(subscription: YouTubeLocalSubscription) -> Task<Void, Never> {
+        update { snapshot in
+            snapshot.toggle(subscription: subscription)
+        }
+    }
+
+    @discardableResult
+    func toggleWatchLater(
+        metadata: YouTubeLocalVideoMetadata,
+        at date: Date = .now
+    ) -> Task<Void, Never> {
+        let timestamp = date.timeIntervalSince1970
+        return update { snapshot in
+            snapshot.toggleWatchLater(metadata: metadata, at: timestamp)
+        }
+    }
+
+    @discardableResult
+    func removeWatchLater(_ videoID: YouTubeVideoID) -> Task<Void, Never> {
+        update { snapshot in
+            snapshot.removeWatchLater(videoID)
+        }
+    }
+
+    @discardableResult
+    func remember(search query: String) -> Task<Void, Never> {
+        update { snapshot in
+            snapshot.remember(search: query)
+        }
+    }
+
+    @discardableResult
+    func clearSearchHistory() -> Task<Void, Never> {
+        update { snapshot in
+            snapshot.searchHistory = []
+        }
+    }
+
     private func apply(_ snapshot: YouTubeLocalSnapshot) {
         settings = snapshot.settings
         recents = snapshot.recents
         progress = snapshot.progress
         favorites = snapshot.favorites
         musicQueue = snapshot.musicQueue
+        subscriptions = snapshot.subscriptions
+        history = snapshot.history
+        watchLater = snapshot.watchLater
+        searchHistory = snapshot.searchHistory
         isLoaded = true
+        loadFailed = false
     }
 
     private func refreshIfNeeded() async {
@@ -90,12 +158,14 @@ final class YouTubeLocalDataCenter {
     }
 
     private func refresh() async {
+        loadFailed = false
         do {
             apply(try await repository.snapshot())
             lastOperationFailed = false
             NotificationCenter.default.post(name: Self.didChange, object: nil)
         } catch {
             isLoaded = false
+            loadFailed = true
             lastOperationFailed = true
             AppLog.warn("youtube-data", "local data load or migration failed")
         }

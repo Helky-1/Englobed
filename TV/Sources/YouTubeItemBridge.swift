@@ -61,13 +61,16 @@ enum YouTubeItemBridge {
     }
 
     static func item(for video: YouTubeUpNextItem) -> MediaItem {
-        item(
+        var item = item(
             for: video.videoID,
             name: video.title,
             overview: video.channelName,
             thumbnailURL: video.thumbnailURL,
             durationSeconds: video.durationSeconds
         )
+        item.channelId = video.channelID
+        item.channelName = video.channelName
+        return item
     }
 
     static func items(for videos: [YouTubeUpNextItem]) -> [Item] {

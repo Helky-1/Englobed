@@ -28,24 +28,40 @@ public actor YouTubeLocalDataRepository {
 
     private func ensureLoaded() throws {
         if current != nil { return }
+        if let latest = storage.latestSnapshotVersion(),
+           latest > YouTubeLocalSnapshot.currentSchemaVersion {
+            throw YouTubeLocalDataError.unsupportedSchemaVersion(latest)
+        }
 
-        if let data = try storage.readSnapshot() {
+        let versions = Array((1...YouTubeLocalSnapshot.currentSchemaVersion).reversed())
+        for version in versions {
+            guard let data = try storage.readSnapshot(version: version) else { continue }
             let decoded = try decodeSnapshot(data)
             let normalized = try decoded.validated()
-            if !storage.migrationCompleted() {
-                try storage.markMigrationCompleted()
+            guard decoded.schemaVersion == version else {
+                throw YouTubeLocalDataError.corruptSnapshot
             }
-            current = normalized
+            if version == YouTubeLocalSnapshot.currentSchemaVersion {
+                if !storage.migrationCompleted(version: version) {
+                    try storage.markMigrationCompleted(version: version)
+                }
+                current = normalized
+            } else {
+                let written = try writeValidated(normalized)
+                try storage.markMigrationCompleted(version: YouTubeLocalSnapshot.currentSchemaVersion)
+                current = written
+            }
             return
         }
 
-        if storage.migrationCompleted() {
+        if storage.migrationCompleted(version: YouTubeLocalSnapshot.currentSchemaVersion)
+            || storage.migrationCompleted(version: 1) {
             throw YouTubeLocalDataError.snapshotMissing
         }
 
         let migrated = try makeSnapshot(from: storage.readLegacy())
         let written = try writeValidated(migrated)
-        try storage.markMigrationCompleted()
+        try storage.markMigrationCompleted(version: YouTubeLocalSnapshot.currentSchemaVersion)
         current = written
     }
 
@@ -73,6 +89,7 @@ public actor YouTubeLocalDataRepository {
         }
 
         return YouTubeLocalSnapshot(
+            schemaVersion: 1,
             settings: legacy.settings.clamped(),
             recents: YouTubeRecents.validatedIDs(
                 from: legacy.recentVideoIDs ?? [],
@@ -86,6 +103,9 @@ public actor YouTubeLocalDataRepository {
 
     private func writeValidated(_ snapshot: YouTubeLocalSnapshot) throws -> YouTubeLocalSnapshot {
         let normalized = try snapshot.validated()
+        guard normalized.schemaVersion == YouTubeLocalSnapshot.currentSchemaVersion else {
+            throw YouTubeLocalDataError.corruptSnapshot
+        }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         let data = try encoder.encode(normalized)
@@ -94,8 +114,25 @@ public actor YouTubeLocalDataRepository {
         }
         let verified = try decodeSnapshot(data).validated()
         guard verified == normalized else { throw YouTubeLocalDataError.corruptSnapshot }
-        try storage.writeSnapshot(data)
-        return normalized
+        let version = YouTubeLocalSnapshot.currentSchemaVersion
+        let previous = try storage.readSnapshot(version: version)
+        do {
+            try storage.writeSnapshot(data, version: version)
+            guard let persisted = try storage.readSnapshot(version: version) else {
+                throw YouTubeLocalDataError.snapshotMissing
+            }
+            guard persisted == data else { throw YouTubeLocalDataError.corruptSnapshot }
+            let readBack = try decodeSnapshot(persisted).validated()
+            guard readBack == normalized else { throw YouTubeLocalDataError.corruptSnapshot }
+            return normalized
+        } catch {
+            if let previous {
+                try? storage.writeSnapshot(previous, version: version)
+            } else {
+                try? storage.removeSnapshot(version: version)
+            }
+            throw error
+        }
     }
 
     private func decodeSnapshot(_ data: Data) throws -> YouTubeLocalSnapshot {

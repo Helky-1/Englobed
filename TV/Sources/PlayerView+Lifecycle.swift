@@ -528,7 +528,7 @@ extension PlayerModel {
                 return
             }
             request.apply(youtube: stream)
-            if request.rememberYouTubeRecent {
+            if request.usesYouTubeLocalActivity {
                 await YouTubeLocalDataCenter.shared.load()
                 guard YouTubeLocalDataCenter.shared.isLoaded else {
                     failure = L("The player couldn't start.")

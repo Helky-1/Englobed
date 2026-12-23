@@ -1,0 +1,53 @@
+import Foundation
+import YouTubeKit
+import YouTubeMusicKit
+
+enum YouTubeLocalItemBridge {
+    static func metadata(for item: Item) -> YouTubeLocalVideoMetadata? {
+        guard let videoID = item.youtubeVideoID else { return nil }
+        let song = item.musicSong
+        let artists = song?.artistsText ?? ""
+        let channelName = !artists.isEmpty
+            ? artists
+            : item.channelName ?? item.overview
+        let channelID = item.channelId.flatMap(YouTubeChannelID.init)
+            ?? song?.artistBrowseIDs.compactMap(YouTubeChannelID.init).first
+        let duration = song?.durationSeconds ?? item.runTimeTicks.flatMap { ticks in
+            ticks > 0 ? Int(ticks / 10_000_000) : nil
+        }
+        return YouTubeLocalVideoMetadata(
+            videoID: videoID,
+            title: song?.title ?? item.name,
+            channelName: channelName,
+            channelID: channelID,
+            thumbnailURL: song?.thumbnailURL ?? item.imageTags?["primary"],
+            durationSeconds: duration,
+            origin: item.isMusicTrack ? .music : .youtube
+        )
+    }
+
+    static func item(for metadata: YouTubeLocalVideoMetadata) -> Item {
+        let title = metadata.title ?? metadata.videoID.rawValue
+        if metadata.origin == .music {
+            let song = MusicSong(
+                videoID: metadata.videoID,
+                title: title,
+                artists: metadata.channelName.map { [$0] } ?? [],
+                artistBrowseIDs: metadata.channelID.map { [$0.rawValue] } ?? [],
+                durationSeconds: metadata.durationSeconds,
+                thumbnailURL: metadata.thumbnailURL
+            )
+            return MusicItemBridge.item(for: song)
+        }
+        var item = YouTubeItemBridge.item(
+            for: metadata.videoID,
+            name: title,
+            overview: metadata.channelName,
+            thumbnailURL: metadata.thumbnailURL,
+            durationSeconds: metadata.durationSeconds
+        )
+        item.channelId = metadata.channelID?.rawValue
+        item.channelName = metadata.channelName
+        return item
+    }
+}

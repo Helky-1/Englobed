@@ -4,7 +4,21 @@ import YouTubeKit
 @testable import YouTubeMusicKit
 
 @Test func localSnapshotRoundTripPreservesAllowedData() throws {
-    let original = try makeLocalSnapshot().validated()
+    var original = try makeLocalSnapshot().validated()
+    original.subscriptions = [YouTubeLocalSubscription(
+        channelID: makeLocalChannelID(1),
+        title: "Channel",
+        addedAt: 1
+    )]
+    original.history = [YouTubeLocalHistoryEntry(
+        metadata: makeLocalMetadata(1),
+        firstPlayedAt: 1,
+        lastPlayedAt: 2,
+        progress: makeLocalProgress(1, updatedAt: 2)
+    )]
+    original.watchLater = [YouTubeLocalWatchLaterEntry(metadata: makeLocalMetadata(2), addedAt: 3)]
+    original.searchHistory = ["daft punk"]
+    original = try original.validated()
     let data = try JSONEncoder().encode(original)
     let decoded = try JSONDecoder().decode(YouTubeLocalSnapshot.self, from: data)
 
@@ -12,20 +26,94 @@ import YouTubeKit
     #expect(try decoded.validated() == original)
 }
 
+@Test func schemaOneRoundTripAndMigrationPreserveLotFourSections() throws {
+    var original = makeLocalSnapshot()
+    original.schemaVersion = 1
+    let data = try JSONEncoder().encode(original)
+    let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    let decoded = try JSONDecoder().decode(YouTubeLocalSnapshot.self, from: data)
+
+    #expect(Set(object.keys) == Set(["schemaVersion", "settings", "recents", "progress", "favorites", "musicQueue"]))
+    #expect(decoded == original)
+
+    let migrated = try decoded.validated()
+    #expect(migrated.schemaVersion == 2)
+    #expect(migrated.settings == original.settings)
+    #expect(migrated.recents == original.recents)
+    #expect(migrated.progress == original.progress)
+    #expect(migrated.favorites == original.favorites)
+    #expect(migrated.musicQueue == original.musicQueue)
+    #expect(migrated.subscriptions.isEmpty)
+    #expect(migrated.watchLater.isEmpty)
+    #expect(migrated.searchHistory.isEmpty)
+    #expect(try migrated.validated() == migrated)
+}
+
+@Test func schemaOneMigrationDeduplicatesHistoryWithoutInventingDates() throws {
+    var original = makeLocalSnapshot()
+    original.schemaVersion = 1
+    original.recents = [makeLocalID(0), makeLocalID(1)]
+    original.progress = [
+        makeLocalID(0).rawValue: makeLocalProgress(0, updatedAt: 10),
+        makeLocalID(3).rawValue: makeLocalProgress(3, updatedAt: 30),
+    ]
+
+    let migrated = try original.validated()
+    let ids = migrated.history.map(\.videoID)
+
+    #expect(ids.count == Set(ids).count)
+    #expect(ids.contains(makeLocalID(0)))
+    #expect(ids.contains(makeLocalID(1)))
+    #expect(ids.contains(makeLocalID(3)))
+    #expect(ids.contains(makeLocalID(5)))
+    #expect(migrated.history.first { $0.videoID == makeLocalID(1) }?.lastPlayedAt == 0)
+    #expect(migrated.history.first { $0.videoID == makeLocalID(0) }?.lastPlayedAt == 10)
+    #expect(migrated.history.first { $0.videoID == makeLocalID(5) }?.metadata.origin == .music)
+    #expect(migrated.history.first?.videoID == makeLocalID(3))
+}
+
 @Test func localSnapshotContainsOnlyExplicitSectionsAndSettings() throws {
-    let data = try JSONEncoder().encode(makeLocalSnapshot())
+    var snapshot = makeLocalSnapshot()
+    snapshot.subscriptions = [YouTubeLocalSubscription(
+        channelID: makeLocalChannelID(1),
+        title: "Channel",
+        thumbnailURL: "https://i.ytimg.com/channel.jpg",
+        addedAt: 1
+    )]
+    snapshot.history = [YouTubeLocalHistoryEntry(
+        metadata: makeLocalMetadata(1),
+        firstPlayedAt: 1,
+        lastPlayedAt: 2,
+        progress: makeLocalProgress(1, updatedAt: 2)
+    )]
+    snapshot.watchLater = [YouTubeLocalWatchLaterEntry(metadata: makeLocalMetadata(2), addedAt: 3)]
+    snapshot.searchHistory = ["daft punk"]
+    let data = try JSONEncoder().encode(snapshot)
     let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     let settings = try #require(object["settings"] as? [String: Any])
 
-    #expect(Set(object.keys) == Set(["schemaVersion", "settings", "recents", "progress", "favorites", "musicQueue"]))
+    #expect(Set(object.keys) == Set([
+        "schemaVersion", "settings", "recents", "progress", "favorites", "musicQueue",
+        "subscriptions", "history", "watchLater", "searchHistory",
+    ]))
     #expect(Set(settings.keys) == Set([
         "youtubeAutoplayNext", "youtubeMaxRecents", "youtubePreferredQualityItag",
         "youtubeLiveCaptions", "youtubeMusicAutoplayNext", "youtubeMusicLyrics",
         "youtubeMusicBackgroundAudio", "youtubeMusicMaxHistory",
     ]))
 
+    let history = try #require(object["history"] as? [[String: Any]])
+    let metadata = try #require(history[0]["metadata"] as? [String: Any])
+    #expect(Set(history[0].keys) == Set(["metadata", "firstPlayedAt", "lastPlayedAt", "progress"]))
+    #expect(Set(metadata.keys) == Set([
+        "videoID", "title", "channelName", "channelID", "thumbnailURL", "durationSeconds", "origin",
+    ]))
+
     let json = try #require(String(data: data, encoding: .utf8))
-    for forbidden in ["httpHeaders", "requiredHttpHeaders", "visitorData", "accessToken", "cookie", "streamURL", "hlsURL", "subtitleURL"] {
+    for forbidden in [
+        "httpHeaders", "requiredHttpHeaders", "visitorData", "accessToken", "cookie",
+        "streamURL", "hlsURL", "subtitleURL", "PlayRequest", "MediaSource",
+    ] {
         #expect(!json.contains(forbidden))
     }
 }
@@ -70,6 +158,6 @@ import YouTubeKit
     var invalid = makeLocalSnapshot()
     invalid.settings.youtubeMaxRecents = 0
 
-    #expect(throws: YouTubeLocalDataError.unsupportedSchemaVersion(2)) { try future.validated() }
+    #expect(throws: YouTubeLocalDataError.unsupportedSchemaVersion(3)) { try future.validated() }
     #expect(throws: YouTubeLocalDataError.invalidSettings) { try invalid.validated() }
 }

@@ -1,6 +1,7 @@
 import EnglobeDCore
 import SwiftUI
 import YouTubeKit
+import YouTubeMusicKit
 
 struct YouTubeDetailView: View {
     let item: Item
@@ -11,6 +12,8 @@ struct YouTubeDetailView: View {
     @State private var upNext: [Item] = []
     @State private var details: YouTubeVideoDetails?
     @State private var lastPlayAt: TimeInterval?
+    @State private var localData = YouTubeLocalDataCenter.shared
+    @State private var showWatchLaterConfirmation = false
     @FocusState private var playFocused: Bool
     @Namespace private var detailScope
 
@@ -100,6 +103,11 @@ struct YouTubeDetailView: View {
                                     .monospacedDigit()
                             }
                             actions
+                            if !isInWatchLater, localData.watchLater.count >= YouTubeLocalWatchLaterPolicy.limit {
+                                Text(L("Watch later is full; the oldest entry will be removed."))
+                                    .font(Theme.font(Theme.sm))
+                                    .foregroundStyle(Theme.gray400)
+                            }
                         }
                         .frame(maxWidth: Theme.px(640), alignment: .leading)
                     }
@@ -125,7 +133,7 @@ struct YouTubeDetailView: View {
         }
         .focusScope(detailScope)
         .task(id: item.id) {
-            await YouTubeLocalDataCenter.shared.load()
+            await localData.load()
             reloadProgress()
             details = nil
             guard let videoID else { return }
@@ -148,6 +156,12 @@ struct YouTubeDetailView: View {
         }
         .onExitCommand {
             dismiss()
+        }
+        .alert(L("Remove from Watch later?"), isPresented: $showWatchLaterConfirmation) {
+            Button(L("Cancel"), role: .cancel) {}
+            Button(L("Remove"), role: .destructive, action: confirmWatchLaterRemoval)
+        } message: {
+            Text(L("This removes only the local entry on this Apple TV."))
         }
         .washed(by: displayItem)
     }
@@ -227,8 +241,40 @@ struct YouTubeDetailView: View {
                 }
                 .buttonStyle(SoftPillStyle())
             }
+            if let watchLaterMetadata {
+                Button(action: toggleWatchLater) {
+                    Label(
+                        isInWatchLater ? L("Remove from Watch later") : L("Watch later"),
+                        systemImage: isInWatchLater ? "checkmark.circle" : "clock"
+                    )
+                }
+                .buttonStyle(SoftPillStyle(selected: isInWatchLater))
+            }
         }
         .focusSection()
+    }
+
+    private var watchLaterMetadata: YouTubeLocalVideoMetadata? {
+        YouTubeLocalItemBridge.metadata(for: displayItem)
+    }
+
+    private var isInWatchLater: Bool {
+        guard let watchLaterMetadata else { return false }
+        return localData.watchLater.contains { $0.videoID == watchLaterMetadata.videoID }
+    }
+
+    private func toggleWatchLater() {
+        guard let watchLaterMetadata else { return }
+        if isInWatchLater {
+            showWatchLaterConfirmation = true
+        } else {
+            _ = localData.toggleWatchLater(metadata: watchLaterMetadata)
+        }
+    }
+
+    private func confirmWatchLaterRemoval() {
+        guard let watchLaterMetadata else { return }
+        _ = localData.removeWatchLater(watchLaterMetadata.videoID)
     }
 
     private func reloadProgress() {
@@ -255,6 +301,7 @@ struct YouTubeDetailView: View {
         lastPlayAt = gate.nextStamp
         var version = VersionChoice(item: selectedItem, startMs: startMs, mode: .straight)
         version.rememberYouTubeRecent = rememberRecent
+        version.recordYouTubeHistory = true
         choice = version
     }
 }

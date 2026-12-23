@@ -1,9 +1,11 @@
 import Foundation
 
 public protocol YouTubeLocalDataStorage: Sendable {
-    func readSnapshot() throws -> Data?
-    func writeSnapshot(_ data: Data) throws
+    func latestSnapshotVersion() -> Int?
+    func readSnapshot(version: Int) throws -> Data?
+    func writeSnapshot(_ data: Data, version: Int) throws
+    func removeSnapshot(version: Int) throws
     func readLegacy() throws -> YouTubeLegacyLocalData
-    func migrationCompleted() -> Bool
-    func markMigrationCompleted() throws
+    func migrationCompleted(version: Int) -> Bool
+    func markMigrationCompleted(version: Int) throws
 }

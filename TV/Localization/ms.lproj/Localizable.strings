@@ -121,6 +121,7 @@
 "Choose a version" = "Pilih versi";
 "Clear" = "Kosongkan";
 "Clear favorites" = "Kosongkan kegemaran";
+"Clear history" = "Kosongkan sejarah";
 "Clear playback progress" = "Kosongkan kemajuan main balik";
 "Clear recents" = "Kosongkan video terkini";
 "Client: %@" = "Klien: %@";
@@ -141,6 +142,7 @@
 "Continuing" = "Bersambung";
 "Could not connect to YouTube Music. Check your network and try again." = "Tidak dapat menyambung ke YouTube Music. Semak rangkaian dan cuba lagi.";
 "Could not connect to YouTube. Check your network and try again." = "Tidak dapat menyambung ke YouTube. Semak rangkaian dan cuba lagi.";
+"Couldn't load new videos from your channels." = "Video baharu daripada saluran anda tidak dapat dimuatkan.";
 "Couldn't open %@." = "Tidak dapat membuka %@.";
 "Couldn't reach %@." = "Tidak dapat menghubungi %@.";
 "Countdown" = "Pemeriksaan/Masa Undur";
@@ -149,6 +151,7 @@
 "Cursive" = "Kursif";
 "Cyan" = "Sian";
 "Date added" = "Tarikh ditambah";
+"Date and duration filters are unavailable because their API parameters aren't validated." = "Penapis tarikh dan tempoh tidak tersedia kerana parameter API nya tidak disahkan.";
 "Decoder" = "Penyahkod";
 "Default" = "Lalai";
 "Default video quality for YouTube playback. Auto lets the resolver choose." = "Kualiti video lalai untuk main balik YouTube. Auto membiarkan resolver memilih.";
@@ -159,6 +162,7 @@
 "Diagnostic" = "Diagnostik";
 "Diagnostic journal QR code" = "Kod QR jurnal diagnostik";
 "Dialogue boost" = "Peningkatan Dialog";
+"Dictation: hold the Siri button while this field is active." = "Imlak: tahan butang Siri semasa medan ini aktif.";
 "Discover" = "Teroka";
 "Dismiss" = "Tutup";
 "Don't skip" = "Jangan langkau";
@@ -178,6 +182,8 @@
 "Find versions when a title opens" = "Cari versi apabila tajuk dibuka";
 "Finding a version of %@…" = "Mencari versi %@…";
 "Finding versions" = "Mencari versi";
+"Follow" = "Ikuti";
+"Follow a channel to keep it here without a Google account." = "Ikuti saluran untuk menyimpannya di sini tanpa akaun Google.";
 "Follows the selected card" = "Mengikut kad yang dipilih";
 "Follows the selected card, compact" = "Mengikut kad yang dipilih, padat";
 "Font" = "Fon";
@@ -200,6 +206,7 @@
 "Held speed" = "Kelajuan apabila ditekan";
 "Hero" = "Sepanduk utama";
 "Hero turns every" = "Sepanduk utama bertukar setiap";
+"Hide link input" = "Sembunyikan input pautan";
 "High" = "Tinggi";
 "History" = "Sejarah";
 "History size" = "Saiz sejarah";
@@ -235,7 +242,10 @@
 "Live subtitles" = "Sari kata langsung";
 "Load more" = "Muatkan lagi";
 "Loading diagnostic…" = "Memuatkan diagnostik…";
+"Loading local data…" = "Memuatkan data setempat…";
+"Loading new videos…" = "Memuatkan video baharu…";
 "Local cache" = "Cache tempatan";
+"Local data couldn't be loaded." = "Data setempat tidak dapat dimuatkan.";
 "Local diagnostic, without media URLs or credentials." = "Diagnostik tempatan, tanpa URL media atau kredenśial.";
 "Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it." = "Mencari versi sebaik sahaja halaman tajuk dibuka, supaya Main dan senarai versi tidak menunggu. Setiap tajuk yang anda buka dicari, walaupun anda tidak memainkannya.";
 "Lowest" = "Paling rendah";
@@ -269,6 +279,7 @@
 "Navy" = "Biru laut";
 "Near the end" = "Menjelang akhir";
 "Never" = "Tidak pernah";
+"New from your channels" = "Baharu daripada saluran anda";
 "New playlist" = "Senarai main baharu";
 "News" = "Berita";
 "Next %@: %@" = "Seterusnya %@: %@";
@@ -277,12 +288,14 @@
 "Next up" = "Seterusnya";
 "Next: %@" = "Seterusnya: %@";
 "Night mode" = "Mod malam";
+"No YouTube or YouTube Music history yet." = "Belum ada sejarah YouTube atau YouTube Music.";
 "No YouTube playback has been diagnosed yet." = "Belum ada main balik YouTube yang didiagnosis.";
 "No YouTube recommendations yet." = "Belum ada syor YouTube.";
 "No channels in this group." = "Tiada saluran dalam kumpulan ini.";
 "No guide for this channel" = "Tiada panduan untuk saluran ini";
 "No lyrics found for this track." = "Lirik untuk lagu ini tidak ditemui.";
 "No messages yet." = "Belum ada mesej.";
+"No new videos from your channels yet." = "Belum ada video baharu daripada saluran anda.";
 "No party has that code on %@." = "Tiada sesi menggunakan kod tersebut di %@.";
 "No playable YouTube stream was found." = "Tiada strim YouTube boleh main ditemui.";
 "No playable versions found. Only streams with a link play: use debrid or Usenet." = "Tiada versi yang boleh dimainkan ditemui. Hanya strim dengan pautan dimainkan: gunakan debrid atau Usenet.";
@@ -290,6 +303,8 @@
 "No results for “%@”." = "Tiada hasil untuk “%@”.";
 "No tracks to show." = "Tiada lagu untuk ditunjukkan.";
 "No version of %@ plays here." = "Tiada versi %@ yang dimainkan di sini.";
+"No video to resume yet." = "Belum ada video untuk disambung semula.";
+"No videos saved for later." = "Tiada video disimpan untuk ditonton kemudian.";
 "None" = "Tiada";
 "Normal" = "Biasa";
 "Not determined" = "Tidak ditentukan";
@@ -313,6 +328,7 @@
 "Open" = "Buka";
 "Open YouTube video %@" = "Buka video YouTube %@";
 "Open a YouTube link" = "Buka pautan YouTube";
+"Open channel %@" = "Buka saluran %@";
 "Orange" = "Oren";
 "Original language" = "Bahasa asal";
 "Other user" = "Pengguna lain";
@@ -367,6 +383,7 @@
 "Rating" = "Penilaian";
 "Recaps" = "Imbas Kembali";
 "Recent" = "Terkini";
+"Recent searches" = "Carian terkini";
 "Recent videos" = "Video terkini";
 "Recommended" = "Disyorkan";
 "Reconnecting…" = "Menyambung semula…";
@@ -375,7 +392,10 @@
 "Release date" = "Tarikh keluaran";
 "Remember picks per show" = "Ingat pilihan mengikut rancangan";
 "Reminder" = "Peringatan";
+"Remove" = "Alih keluar";
 "Remove favourite" = "Keluarkan kegemaran";
+"Remove from Watch later" = "Alih keluar daripada Tonton kemudian";
+"Remove from Watch later?" = "Alih keluar daripada Tonton kemudian?";
 "Remove from continue watching" = "Keluarkan daripada teruskan menonton";
 "Remove from favorites" = "Buang dari kegemaran";
 "Remove from playlist" = "Keluarkan daripada senarai main";
@@ -459,6 +479,7 @@
 "Small" = "Kecil";
 "Smart: when the audio isn't in your language" = "Pintar: apabila audio bukan dalam bahasa anda";
 "Solid" = "Padu";
+"Some followed channels couldn't load. Your local subscriptions are unchanged." = "Beberapa saluran yang diikuti tidak dapat dimuatkan. Langganan setempat anda tidak berubah.";
 "Someone" = "Seseorang";
 "Songs" = "Lagu";
 "Sound" = "Bunyi";
@@ -472,12 +493,15 @@
 "Stored locally on this Apple TV." = "Disimpan secara tempatan pada Apple TV ini.";
 "Stream: %@" = "Strim: %@";
 "Strong" = "Kuat";
+"Subscriptions" = "Langganan";
 "Subtitle language" = "Bahasa sari kata";
 "Subtitle style" = "Gaya sari kata";
 "Subtitle types" = "Jenis sarikata";
 "Subtitles" = "Sarikata";
 "Subtitles you pick or turn off while watching a show stay that way for its other episodes. Picking what the settings above would show forgets it." = "Sari kata yang anda pilih atau matikan semasa menonton rancangan akan kekal sedemikian untuk episod yang lain. Pemilihan tetapan di atas akan melupakannya.";
 "Success" = "Berjaya";
+"Suggestions" = "Cadangan";
+"Suggestions are unavailable. You can still submit your search." = "Cadangan tidak tersedia. Anda masih boleh menghantar carian.";
 "Switch user" = "Tukar pengguna";
 "Synchronized lyrics" = "Lirik segerak";
 "System (%@)" = "Sistem (%@)";
@@ -524,7 +548,9 @@
 "This collection is empty." = "Koleksi ini kosong.";
 "This device couldn't read what the party is playing." = "Peranti ini tidak dapat membaca apa yang sedang dimainkan oleh sesi.";
 "This is how subtitles will look." = "Beginilah rupa sarikata nanti.";
+"This local change couldn't be saved. Try again." = "Perubahan setempat ini tidak dapat disimpan. Cuba lagi.";
 "This radio didn't start." = "Radio tidak dapat dimulakan.";
+"This removes only the local entry on this Apple TV." = "Tindakan ini hanya mengalih keluar entri setempat pada Apple TV ini.";
 "This trailer didn't load." = "Treler ini tidak dapat dimuatkan.";
 "This version didn't play" = "Versi ini tidak dapat dimainkan";
 "This version has no address to play." = "Versi ini tiada alamat untuk dimainkan.";
@@ -549,6 +575,7 @@
 "Try again" = "Cuba lagi";
 "Try starting the party again." = "Cuba mulakan semula sesi.";
 "Unable to load this collection." = "Koleksi ini tidak dapat dimuatkan.";
+"Unfollow" = "Berhenti mengikuti";
 "Unknown" = "Tidak diketahui";
 "Unwatched" = "Belum ditonton";
 "Up next" = "Seterusnya";
@@ -561,10 +588,13 @@
 "Versions and links" = "Versi dan pautan";
 "Video" = "Video";
 "Videos" = "Video";
+"View history" = "Lihat sejarah";
 "View lyrics" = "Lihat lirik";
 "Violet" = "Ungu";
 "Wait for episodes to air" = "Tunggu episod disiarkan";
 "Watch" = "Tonton";
+"Watch later" = "Tonton kemudian";
+"Watch later is full; the oldest entry will be removed." = "Tonton kemudian penuh; entri terlama akan dialih keluar.";
 "Watch together" = "Tonton bersama";
 "Watch with friends, each on their own device: what one plays, pauses or skips to, everyone does." = "Tonton dengan rakan, masing-masing pada peranti sendiri: apa yang seorang mainkan, jeda atau langkau, semua turut sama.";
 "Watched" = "Ditonton";
@@ -581,6 +611,7 @@
 "Yellow" = "Kuning";
 "Yesterday" = "Semalam";
 "You" = "Anda";
+"You can follow up to 500 channels on this Apple TV." = "Anda boleh mengikuti sehingga 500 saluran pada Apple TV ini.";
 "You left the party." = "Anda telah meninggalkan sesi.";
 "You're the host" = "Anda hos";
 "YouTube" = "YouTube";

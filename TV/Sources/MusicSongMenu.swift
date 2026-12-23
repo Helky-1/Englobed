@@ -1,4 +1,5 @@
 import SwiftUI
+import YouTubeKit
 import YouTubeMusicKit
 
 /// Feuille d'actions d'un titre musical : radio, paroles, album.
@@ -12,9 +13,27 @@ struct MusicSongMenu: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var favoritesStore = MusicFavoritesStore.shared
+    @State private var localData = YouTubeLocalDataCenter.shared
+    @State private var showWatchLaterConfirmation = false
 
     private var isFavorite: Bool {
         favoritesStore.isFavorite(song)
+    }
+
+    private var watchLaterMetadata: YouTubeLocalVideoMetadata {
+        YouTubeLocalVideoMetadata(
+            videoID: song.videoID,
+            title: song.title,
+            channelName: song.artistsText.isEmpty ? nil : song.artistsText,
+            channelID: song.artistBrowseIDs.compactMap(YouTubeChannelID.init).first,
+            thumbnailURL: song.thumbnailURL,
+            durationSeconds: song.durationSeconds,
+            origin: .music
+        )
+    }
+
+    private var isInWatchLater: Bool {
+        localData.watchLater.contains { $0.videoID == song.videoID }
     }
 
     var body: some View {
@@ -42,6 +61,20 @@ struct MusicSongMenu: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(MenuRowStyle())
+
+            Button(action: toggleWatchLater) {
+                Label(
+                    isInWatchLater ? L("Remove from Watch later") : L("Watch later"),
+                    systemImage: isInWatchLater ? "checkmark.circle" : "clock"
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(MenuRowStyle())
+            if !isInWatchLater, localData.watchLater.count >= YouTubeLocalWatchLaterPolicy.limit {
+                Text(L("Watch later is full; the oldest entry will be removed."))
+                    .font(Theme.font(Theme.sm))
+                    .foregroundStyle(Theme.gray400)
+            }
 
             Button {
                 onRadio()
@@ -81,6 +114,29 @@ struct MusicSongMenu: View {
         }
         .padding(Theme.px(32))
         .frame(width: Theme.px(480))
+        .task {
+            await localData.load()
+        }
+        .alert(L("Remove from Watch later?"), isPresented: $showWatchLaterConfirmation) {
+            Button(L("Cancel"), role: .cancel) {}
+            Button(L("Remove"), role: .destructive, action: confirmWatchLaterRemoval)
+        } message: {
+            Text(L("This removes only the local entry on this Apple TV."))
+        }
+    }
+
+    private func toggleWatchLater() {
+        if isInWatchLater {
+            showWatchLaterConfirmation = true
+        } else {
+            _ = localData.toggleWatchLater(metadata: watchLaterMetadata)
+            dismiss()
+        }
+    }
+
+    private func confirmWatchLaterRemoval() {
+        _ = localData.removeWatchLater(song.videoID)
+        dismiss()
     }
 }
 

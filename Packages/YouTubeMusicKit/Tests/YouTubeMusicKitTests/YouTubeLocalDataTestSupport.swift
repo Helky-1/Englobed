@@ -11,6 +11,15 @@ func makeLocalID(_ value: Int) -> YouTubeVideoID {
     return id
 }
 
+func makeLocalChannelID(_ value: Int) -> YouTubeChannelID {
+    let suffix = String(value)
+    let raw = "UC" + String(repeating: "0", count: 22 - suffix.count) + suffix
+    guard let id = YouTubeChannelID(raw) else {
+        preconditionFailure("Invalid test channel ID")
+    }
+    return id
+}
+
 func makeLocalSong(_ value: Int, title: String? = nil) -> MusicSong {
     MusicSong(
         videoID: makeLocalID(value),
@@ -25,6 +34,23 @@ func makeLocalSong(_ value: Int, title: String? = nil) -> MusicSong {
 
 func makeLocalProgress(_ value: Int, updatedAt: TimeInterval) -> YouTubeProgress {
     YouTubeProgress(positionMs: 30_000, durationMs: 120_000, updatedAt: updatedAt)
+}
+
+func makeLocalMetadata(
+    _ value: Int,
+    title: String? = nil,
+    origin: YouTubeLocalPlaybackOrigin = .youtube
+) -> YouTubeLocalVideoMetadata {
+    let videoID = makeLocalID(value)
+    return YouTubeLocalVideoMetadata(
+        videoID: videoID,
+        title: title ?? "Video \(value)",
+        channelName: "Channel",
+        channelID: makeLocalChannelID(value),
+        thumbnailURL: "https://i.ytimg.com/vi/\(videoID.rawValue)/hqdefault.jpg",
+        durationSeconds: 180,
+        origin: origin
+    )
 }
 
 func makeLocalSnapshot() -> YouTubeLocalSnapshot {
@@ -47,35 +73,58 @@ func makeLocalSnapshot() -> YouTubeLocalSnapshot {
 
 final class MockLocalDataStorage: @unchecked Sendable, YouTubeLocalDataStorage {
     private let lock = NSLock()
-    private var data: Data?
+    private var data: [Int: Data]
     private var legacy: Result<YouTubeLegacyLocalData, any Error>
-    private var writeError: any Error?
-    private var markerError: any Error?
-    private var marker: Bool
+    private var writeError: (any Error)?
+    private var markerError: (any Error)?
+    private var readError: (any Error)?
+    private var readErrorAfterNextWrite: (any Error)?
+    private var markers: [Int: Bool]
     private var writes = 0
 
     init(
         snapshot: Data? = nil,
         legacy: YouTubeLegacyLocalData = YouTubeLegacyLocalData(),
-        migrationCompleted: Bool = false
+        migrationCompleted: Bool = false,
+        version: Int = YouTubeLocalSnapshot.currentSchemaVersion
     ) {
-        data = snapshot
+        data = snapshot.map { [version: $0] } ?? [:]
         self.legacy = .success(legacy)
-        marker = migrationCompleted
+        markers = [version: migrationCompleted]
     }
 
-    func readSnapshot() throws -> Data? {
+    func latestSnapshotVersion() -> Int? {
         lock.lock()
         defer { lock.unlock() }
-        return data
+        return data.keys.max()
     }
 
-    func writeSnapshot(_ data: Data) throws {
+    func readSnapshot(version: Int) throws -> Data? {
+        lock.lock()
+        defer { lock.unlock() }
+        if let readError {
+            self.readError = nil
+            throw readError
+        }
+        return data[version]
+    }
+
+    func writeSnapshot(_ data: Data, version: Int) throws {
         lock.lock()
         defer { lock.unlock() }
         writes += 1
         if let writeError { throw writeError }
-        self.data = data
+        self.data[version] = data
+        if let readErrorAfterNextWrite {
+            readError = readErrorAfterNextWrite
+            self.readErrorAfterNextWrite = nil
+        }
+    }
+
+    func removeSnapshot(version: Int) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        data[version] = nil
     }
 
     func readLegacy() throws -> YouTubeLegacyLocalData {
@@ -87,29 +136,35 @@ final class MockLocalDataStorage: @unchecked Sendable, YouTubeLocalDataStorage {
         }
     }
 
-    func migrationCompleted() -> Bool {
+    func migrationCompleted(version: Int) -> Bool {
         lock.lock()
         defer { lock.unlock() }
-        return marker
+        return markers[version] == true
     }
 
-    func markMigrationCompleted() throws {
+    func markMigrationCompleted(version: Int) throws {
         lock.lock()
         defer { lock.unlock() }
         if let markerError { throw markerError }
-        marker = true
+        markers[version] = true
     }
 
-    func setWriteError(_ error: any Error?) {
+    func setWriteError(_ error: (any Error)?) {
         lock.lock()
         defer { lock.unlock() }
         writeError = error
     }
 
-    func setMarkerError(_ error: any Error?) {
+    func setMarkerError(_ error: (any Error)?) {
         lock.lock()
         defer { lock.unlock() }
         markerError = error
+    }
+
+    func setReadErrorAfterNextWrite(_ error: (any Error)?) {
+        lock.lock()
+        defer { lock.unlock() }
+        readErrorAfterNextWrite = error
     }
 
     func setLegacy(_ value: Result<YouTubeLegacyLocalData, any Error>) {
@@ -118,10 +173,14 @@ final class MockLocalDataStorage: @unchecked Sendable, YouTubeLocalDataStorage {
         legacy = value
     }
 
-    func storedSnapshot() -> Data? {
+    func storedSnapshot(version: Int = YouTubeLocalSnapshot.currentSchemaVersion) -> Data? {
         lock.lock()
         defer { lock.unlock() }
-        return data
+        return data[version]
+    }
+
+    func migrationCompleted() -> Bool {
+        migrationCompleted(version: YouTubeLocalSnapshot.currentSchemaVersion)
     }
 
     func writeCount() -> Int {

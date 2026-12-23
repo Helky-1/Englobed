@@ -121,6 +121,7 @@
 "Choose a version" = "Sürüm seç";
 "Clear" = "Temizle";
 "Clear favorites" = "Favorileri temizle";
+"Clear history" = "Geçmişi temizle";
 "Clear playback progress" = "Oynatma ilerlemesini temizle";
 "Clear recents" = "Son videoları temizle";
 "Client: %@" = "İstemci: %@";
@@ -141,6 +142,7 @@
 "Continuing" = "Devam ediyor";
 "Could not connect to YouTube Music. Check your network and try again." = "YouTube Music'e bağlanılamadı. Ağı kontrol edip tekrar deneyin.";
 "Could not connect to YouTube. Check your network and try again." = "YouTube'a bağlanılamadı. Ağı kontrol edip tekrar deneyin.";
+"Couldn't load new videos from your channels." = "Kanallarınızdaki yeni videolar yüklenemedi.";
 "Couldn't open %@." = "%@ açılamadı.";
 "Couldn't reach %@." = "%@ adresine ulaşılamadı.";
 "Countdown" = "Geri sayım";
@@ -149,6 +151,7 @@
 "Cursive" = "El yazısı";
 "Cyan" = "Camgöbeği";
 "Date added" = "Eklenme tarihi";
+"Date and duration filters are unavailable because their API parameters aren't validated." = "Tarih ve süre filtreleri, API parametreleri doğrulanmadığı için kullanılamıyor.";
 "Decoder" = "Kod çözücü";
 "Default" = "Varsayılan";
 "Default video quality for YouTube playback. Auto lets the resolver choose." = "YouTube için varsayılan video kalitesi. Otomatik mod, seçimleri çözücüye bırakır.";
@@ -159,6 +162,7 @@
 "Diagnostic" = "Tanılama";
 "Diagnostic journal QR code" = "Tanılama günlüğü QR kodu";
 "Dialogue boost" = "Diyalogları güçlendir";
+"Dictation: hold the Siri button while this field is active." = "Dikte: Bu alan etkinken Siri düğmesini basılı tutun.";
 "Discover" = "Keşfet";
 "Dismiss" = "Kapat";
 "Don't skip" = "Atlama";
@@ -178,6 +182,8 @@
 "Find versions when a title opens" = "Bir başlık açıldığında sürümleri bul";
 "Finding a version of %@…" = "%@ için sürüm aranıyor…";
 "Finding versions" = "Sürümler aranıyor";
+"Follow" = "Takip et";
+"Follow a channel to keep it here without a Google account." = "Google hesabı olmadan burada tutmak için bir kanalı takip edin.";
 "Follows the selected card" = "Seçili kartı takip eder";
 "Follows the selected card, compact" = "Seçili kartı takip eder, kompakt";
 "Font" = "Yazı tipi";
@@ -200,6 +206,7 @@
 "Held speed" = "Basılı tutma hızı";
 "Hero" = "Vitrin";
 "Hero turns every" = "Vitrin şu aralıkla değişir:";
+"Hide link input" = "Bağlantı girişini gizle";
 "High" = "Yüksek";
 "History" = "Geçmiş";
 "History size" = "Geçmiş boyutu";
@@ -235,7 +242,10 @@
 "Live subtitles" = "Canlı altyazılar";
 "Load more" = "Daha fazla yükle";
 "Loading diagnostic…" = "Tanılama yükleniyor…";
+"Loading local data…" = "Yerel veriler yükleniyor…";
+"Loading new videos…" = "Yeni videolar yükleniyor…";
 "Local cache" = "Yerel önbellek";
+"Local data couldn't be loaded." = "Yerel veriler yüklenemedi.";
 "Local diagnostic, without media URLs or credentials." = "Medya URL'leri veya kimlik bilgileri olmadan yerel tanılama.";
 "Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it." = "Oynat ve sürüm listesi beklemesin diye bir başlığın sayfası açılır açılmaz sürümleri arar. Oynatmasanız bile açtığınız her başlık aranır.";
 "Lowest" = "En alt";
@@ -269,6 +279,7 @@
 "Navy" = "Lacivert";
 "Near the end" = "Sona doğru";
 "Never" = "Asla";
+"New from your channels" = "Kanallarınızdan yenilikler";
 "New playlist" = "Yeni oynatma listesi";
 "News" = "Haberler";
 "Next %@: %@" = "Sonra %@: %@";
@@ -277,12 +288,14 @@
 "Next up" = "Sıradaki";
 "Next: %@" = "Sonra: %@";
 "Night mode" = "Gece modu";
+"No YouTube or YouTube Music history yet." = "Henüz YouTube veya YouTube Music geçmişi yok.";
 "No YouTube playback has been diagnosed yet." = "Henüz bir YouTube oynatımı tanılanmadı.";
 "No YouTube recommendations yet." = "Henüz YouTube önerisi yok.";
 "No channels in this group." = "Bu grupta kanal yok.";
 "No guide for this channel" = "Bu kanal için yayın akışı yok";
 "No lyrics found for this track." = "Bu parça için şarkı sözü bulunamadı.";
 "No messages yet." = "Henüz mesaj yok.";
+"No new videos from your channels yet." = "Kanallarınızdan henüz yeni video yok.";
 "No party has that code on %@." = "%@ üzerinde bu koda sahip bir birlikte izleme oturumu yok.";
 "No playable YouTube stream was found." = "Oynatılabilir YouTube akışı bulunamadı.";
 "No playable versions found. Only streams with a link play: use debrid or Usenet." = "Oynatılabilir sürüm bulunamadı. Yalnızca bağlantısı olan yayınlar oynatılır: debrid veya Usenet kullan.";
@@ -290,6 +303,8 @@
 "No results for “%@”." = "“%@” için sonuç yok.";
 "No tracks to show." = "Gösterilecek parça yok.";
 "No version of %@ plays here." = "%@ için hiçbir sürüm burada oynatılamıyor.";
+"No video to resume yet." = "Devam ettirilecek video yok.";
+"No videos saved for later." = "Daha sonra izlenmek üzere kaydedilmiş video yok.";
 "None" = "Yok";
 "Normal" = "Normal";
 "Not determined" = "Belirlenmedi";
@@ -313,6 +328,7 @@
 "Open" = "Aç";
 "Open YouTube video %@" = "YouTube videosunu aç %@";
 "Open a YouTube link" = "YouTube bağlantısını aç";
+"Open channel %@" = "%@ kanalını aç";
 "Orange" = "Turuncu";
 "Original language" = "Özgün dil";
 "Other user" = "Başka kullanıcı";
@@ -367,6 +383,7 @@
 "Rating" = "Puan";
 "Recaps" = "Özetler";
 "Recent" = "Son izlenenler";
+"Recent searches" = "Son aramalar";
 "Recent videos" = "Son videolar";
 "Recommended" = "Önerilen";
 "Reconnecting…" = "Yeniden bağlanılıyor…";
@@ -375,7 +392,10 @@
 "Release date" = "Çıkış tarihi";
 "Remember picks per show" = "Dil seçimini diziye göre hatırla";
 "Reminder" = "Hatırlatıcı";
+"Remove" = "Çıkar";
 "Remove favourite" = "Favorilerden kaldır";
+"Remove from Watch later" = "Daha Sonra İzle’den çıkar";
+"Remove from Watch later?" = "Daha Sonra İzle’den çıkarılsın mı?";
 "Remove from continue watching" = "İzlemeye devam et listesinden kaldır";
 "Remove from favorites" = "Favorilerden çıkar";
 "Remove from playlist" = "Oynatma listesinden kaldır";
@@ -459,6 +479,7 @@
 "Small" = "Küçük";
 "Smart: when the audio isn't in your language" = "Akıllı: ses senin dilinde olmadığında";
 "Solid" = "Düz";
+"Some followed channels couldn't load. Your local subscriptions are unchanged." = "Takip edilen bazı kanallar yüklenemedi. Yerel abonelikleriniz değiştirilmedi.";
 "Someone" = "Birisi";
 "Songs" = "Şarkılar";
 "Sound" = "Ses";
@@ -472,12 +493,15 @@
 "Stored locally on this Apple TV." = "Bu Apple TV’de yerel olarak saklanır.";
 "Stream: %@" = "Akış: %@";
 "Strong" = "Güçlü";
+"Subscriptions" = "Abonelikler";
 "Subtitle language" = "Altyazı dili";
 "Subtitle style" = "Altyazı stili";
 "Subtitle types" = "Altyazı türleri";
 "Subtitles" = "Altyazılar";
 "Subtitles you pick or turn off while watching a show stay that way for its other episodes. Picking what the settings above would show forgets it." = "Bir diziyi izlerken seçtiğin veya kapattığın altyazı ayarı, diğer bölümlerde de korunur. Yukarıdaki ayarların göstereceği altyazıyı seçersen bu tercih sıfırlanır.";
 "Success" = "Başarılı";
+"Suggestions" = "Öneriler";
+"Suggestions are unavailable. You can still submit your search." = "Öneriler kullanılamıyor. Aramanızı yine de gönderebilirsiniz.";
 "Switch user" = "Kullanıcı değiştir";
 "Synchronized lyrics" = "Senkronize şarkı sözleri";
 "System (%@)" = "Sistem (%@)";
@@ -524,7 +548,9 @@
 "This collection is empty." = "Bu koleksiyon boş.";
 "This device couldn't read what the party is playing." = "Bu cihaz birlikte izlemede oynatılan içeriği okuyamadı.";
 "This is how subtitles will look." = "Altyazılar böyle görünecek.";
+"This local change couldn't be saved. Try again." = "Bu yerel değişiklik kaydedilemedi. Tekrar deneyin.";
 "This radio didn't start." = "Radyo başlatılamadı.";
+"This removes only the local entry on this Apple TV." = "Bu işlem yalnızca bu Apple TV’deki yerel girişi kaldırır.";
 "This trailer didn't load." = "Bu fragman yüklenemedi.";
 "This version didn't play" = "Bu sürüm oynatılamadı";
 "This version has no address to play." = "Bu sürümün oynatılacak bir adresi yok.";
@@ -549,6 +575,7 @@
 "Try again" = "Yeniden dene";
 "Try starting the party again." = "Birlikte izlemeyi yeniden başlatmayı dene.";
 "Unable to load this collection." = "Bu koleksiyon yüklenemedi.";
+"Unfollow" = "Takibi bırak";
 "Unknown" = "Bilinmiyor";
 "Unwatched" = "İzlenmedi";
 "Up next" = "Sıradaki";
@@ -561,10 +588,13 @@
 "Versions and links" = "Sürümler ve bağlantılar";
 "Video" = "Video";
 "Videos" = "Videolar";
+"View history" = "Geçmişi görüntüle";
 "View lyrics" = "Şarkı sözlerini göster";
 "Violet" = "Mor";
 "Wait for episodes to air" = "Bölümlerin yayınlanmasını bekle";
 "Watch" = "İzle";
+"Watch later" = "Daha Sonra İzle";
+"Watch later is full; the oldest entry will be removed." = "Daha Sonra İzle dolu; en eski giriş kaldırılacak.";
 "Watch together" = "Birlikte izle";
 "Watch with friends, each on their own device: what one plays, pauses or skips to, everyone does." = "Arkadaşlarınla, herkes kendi cihazında izle: biri neyi oynatır, duraklatır ya da atlarsa herkeste olur.";
 "Watched" = "İzlendi";
@@ -581,6 +611,7 @@
 "Yellow" = "Sarı";
 "Yesterday" = "Dün";
 "You" = "Siz";
+"You can follow up to 500 channels on this Apple TV." = "Bu Apple TV’de en fazla 500 kanal takip edebilirsiniz.";
 "You left the party." = "Birlikte izlemeden ayrıldın.";
 "You're the host" = "Ev sahibi sensin";
 "YouTube" = "YouTube";

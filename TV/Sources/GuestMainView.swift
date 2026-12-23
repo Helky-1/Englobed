@@ -68,6 +68,7 @@ struct GuestMainView: View {
             mode: .straight
         )
         version.rememberYouTubeRecent = true
+        version.recordYouTubeHistory = true
         choice = version
     }
 

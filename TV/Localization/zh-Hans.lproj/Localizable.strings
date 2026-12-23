@@ -121,6 +121,7 @@
 "Choose a version" = "选择版本";
 "Clear" = "清除";
 "Clear favorites" = "清除收藏";
+"Clear history" = "清除历史记录";
 "Clear playback progress" = "清除播放进度";
 "Clear recents" = "清除最近视频";
 "Client: %@" = "客户端：%@";
@@ -141,6 +142,7 @@
 "Continuing" = "连载中";
 "Could not connect to YouTube Music. Check your network and try again." = "无法连接 YouTube Music。请检查网络后重试。";
 "Could not connect to YouTube. Check your network and try again." = "无法连接 YouTube。请检查网络后重试。";
+"Couldn't load new videos from your channels." = "无法加载你频道的新视频.";
 "Couldn't open %@." = "无法打开《%@》。";
 "Couldn't reach %@." = "无法连接到 %@。";
 "Countdown" = "倒计时";
@@ -149,6 +151,7 @@
 "Cursive" = "手写体";
 "Cyan" = "青色";
 "Date added" = "添加日期";
+"Date and duration filters are unavailable because their API parameters aren't validated." = "日期和时长筛选不可用，因为其 API 参数尚未验证.";
 "Decoder" = "解码器";
 "Default" = "默认";
 "Default video quality for YouTube playback. Auto lets the resolver choose." = "YouTube 播放的默认视频质量。“自动”由解析器选择。";
@@ -159,6 +162,7 @@
 "Diagnostic" = "诊断";
 "Diagnostic journal QR code" = "诊断日志二维码";
 "Dialogue boost" = "对白增强";
+"Dictation: hold the Siri button while this field is active." = "听写：在此字段处于活动状态时按住 Siri 按钮.";
 "Discover" = "发现";
 "Dismiss" = "关闭";
 "Don't skip" = "不跳过";
@@ -178,6 +182,8 @@
 "Find versions when a title opens" = "打开影片时查找版本";
 "Finding a version of %@…" = "正在查找 %@ 的版本…";
 "Finding versions" = "正在查找版本";
+"Follow" = "关注";
+"Follow a channel to keep it here without a Google account." = "关注频道即可在没有 Google 帐户的情况下将它们保留在此处.";
 "Follows the selected card" = "跟随当前选中的卡片";
 "Follows the selected card, compact" = "跟随所选卡片，紧凑";
 "Font" = "字体";
@@ -200,6 +206,7 @@
 "Held speed" = "按住时的播放速度";
 "Hero" = "主视觉";
 "Hero turns every" = "主视觉切换间隔";
+"Hide link input" = "隐藏链接输入";
 "High" = "高";
 "History" = "历史记录";
 "History size" = "历史记录大小";
@@ -235,7 +242,10 @@
 "Live subtitles" = "直播字幕";
 "Load more" = "加载更多";
 "Loading diagnostic…" = "正在加载诊断…";
+"Loading local data…" = "正在加载本地数据…";
+"Loading new videos…" = "正在加载新视频…";
 "Local cache" = "本地缓存";
+"Local data couldn't be loaded." = "无法加载本地数据。";
 "Local diagnostic, without media URLs or credentials." = "本地诊断，不包含媒体 URL 或凭据。";
 "Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it." = "影片页面一打开就查找版本，这样播放和版本列表无需等待。你打开的每部影片都会被查找，即使你不播放。";
 "Lowest" = "最低";
@@ -269,6 +279,7 @@
 "Navy" = "海军蓝";
 "Near the end" = "接近结尾时";
 "Never" = "从不";
+"New from your channels" = "你关注的频道的新内容";
 "New playlist" = "新建播放列表";
 "News" = "新闻";
 "Next %@: %@" = "接下来 %@：%@";
@@ -277,12 +288,14 @@
 "Next up" = "接下来播放";
 "Next: %@" = "接下来：%@";
 "Night mode" = "夜间模式";
+"No YouTube or YouTube Music history yet." = "尚无 YouTube 或 YouTube Music 历史记录.";
 "No YouTube playback has been diagnosed yet." = "尚未诊断任何 YouTube 播放。";
 "No YouTube recommendations yet." = "暂无 YouTube 推荐。";
 "No channels in this group." = "此分组中没有频道。";
 "No guide for this channel" = "此频道没有节目指南";
 "No lyrics found for this track." = "未找到此曲目的歌词。";
 "No messages yet." = "还没有消息。";
+"No new videos from your channels yet." = "你关注的频道尚无新视频.";
 "No party has that code on %@." = "%@ 上没有使用此代码的房间。";
 "No playable YouTube stream was found." = "未找到可播放的 YouTube 流。";
 "No playable versions found. Only streams with a link play: use debrid or Usenet." = "没有找到可播放的版本。只有带链接的流才能播放：请使用 debrid 或 Usenet。";
@@ -290,6 +303,8 @@
 "No results for “%@”." = "没有找到“%@”的结果。";
 "No tracks to show." = "没有可显示的曲目。";
 "No version of %@ plays here." = "此处无法播放《%@》的任何版本。";
+"No video to resume yet." = "暂无可继续观看的视频.";
+"No videos saved for later." = "尚未保存供稍后观看的视频。";
 "None" = "无";
 "Normal" = "普通";
 "Not determined" = "未确定";
@@ -313,6 +328,7 @@
 "Open" = "打开";
 "Open YouTube video %@" = "打开 YouTube 视频 %@";
 "Open a YouTube link" = "打开 YouTube 链接";
+"Open channel %@" = "打开频道 %@";
 "Orange" = "橙色";
 "Original language" = "原始语言";
 "Other user" = "其他用户";
@@ -367,6 +383,7 @@
 "Rating" = "评分";
 "Recaps" = "剧情回顾";
 "Recent" = "最近";
+"Recent searches" = "最近搜索";
 "Recent videos" = "最近视频";
 "Recommended" = "推荐";
 "Reconnecting…" = "正在重新连接…";
@@ -375,7 +392,10 @@
 "Release date" = "上映日期";
 "Remember picks per show" = "为每部剧集记住选择";
 "Reminder" = "提醒";
+"Remove" = "移除";
 "Remove favourite" = "取消收藏";
+"Remove from Watch later" = "从“稍后观看”中移除";
+"Remove from Watch later?" = "从“稍后观看”中移除？";
 "Remove from continue watching" = "从「继续观看」中移除";
 "Remove from favorites" = "从收藏中移除";
 "Remove from playlist" = "从播放列表中移除";
@@ -459,6 +479,7 @@
 "Small" = "小";
 "Smart: when the audio isn't in your language" = "智能：音频不是你的语言时";
 "Solid" = "纯色";
+"Some followed channels couldn't load. Your local subscriptions are unchanged." = "部分已关注频道无法加载。你的本地订阅未更改.";
 "Someone" = "某人";
 "Songs" = "歌曲";
 "Sound" = "声音";
@@ -472,12 +493,15 @@
 "Stored locally on this Apple TV." = "存储在此 Apple TV 本地。";
 "Stream: %@" = "流：%@";
 "Strong" = "浓";
+"Subscriptions" = "订阅";
 "Subtitle language" = "字幕语言";
 "Subtitle style" = "字幕样式";
 "Subtitle types" = "字幕类型";
 "Subtitles" = "字幕";
 "Subtitles you pick or turn off while watching a show stay that way for its other episodes. Picking what the settings above would show forgets it." = "观看剧集时手动选择或关闭的字幕设置会应用于该剧的其他集数。若选择与上述设置自动选择的字幕相同，则会清除这项手动选择。";
 "Success" = "成功";
+"Suggestions" = "建议";
+"Suggestions are unavailable. You can still submit your search." = "建议不可用。你仍可提交搜索.";
 "Switch user" = "切换用户";
 "Synchronized lyrics" = "同步歌词";
 "System (%@)" = "系统（%@）";
@@ -524,7 +548,9 @@
 "This collection is empty." = "此合集为空。";
 "This device couldn't read what the party is playing." = "此设备无法读取一起观看正在播放的内容。";
 "This is how subtitles will look." = "字幕将显示为此效果。";
+"This local change couldn't be saved. Try again." = "无法保存此本地更改。请重试.";
 "This radio didn't start." = "无法启动电台。";
+"This removes only the local entry on this Apple TV." = "此操作仅移除此 Apple TV 上的本地条目.";
 "This trailer didn't load." = "此预告片加载失败。";
 "This version didn't play" = "此版本无法播放";
 "This version has no address to play." = "此版本没有可播放的地址。";
@@ -549,6 +575,7 @@
 "Try again" = "重试";
 "Try starting the party again." = "请尝试重新开始一起观看。";
 "Unable to load this collection." = "无法加载此合集。";
+"Unfollow" = "取消关注";
 "Unknown" = "未知";
 "Unwatched" = "未观看";
 "Up next" = "接下来播放";
@@ -561,10 +588,13 @@
 "Versions and links" = "版本和链接";
 "Video" = "视频";
 "Videos" = "视频";
+"View history" = "查看历史记录";
 "View lyrics" = "查看歌词";
 "Violet" = "紫罗兰";
 "Wait for episodes to air" = "等待剧集播出";
 "Watch" = "观看";
+"Watch later" = "稍后观看";
+"Watch later is full; the oldest entry will be removed." = "“稍后观看”已满；最早的条目将被移除.";
 "Watch together" = "一起观看";
 "Watch with friends, each on their own device: what one plays, pauses or skips to, everyone does." = "和朋友一起看，每人用自己的设备：一个人播放、暂停或跳转，所有人同步。";
 "Watched" = "已观看";
@@ -581,6 +611,7 @@
 "Yellow" = "黄色";
 "Yesterday" = "昨天";
 "You" = "你";
+"You can follow up to 500 channels on this Apple TV." = "在此 Apple TV 上最多可关注 500 个频道.";
 "You left the party." = "你已离开一起观看。";
 "You're the host" = "你是主持人";
 "YouTube" = "YouTube";

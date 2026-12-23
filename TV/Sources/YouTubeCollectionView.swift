@@ -1,5 +1,6 @@
 import SwiftUI
 import YouTubeKit
+import YouTubeMusicKit
 
 struct YouTubeCollectionView: View {
     let item: YouTubeDiscoveryItem
@@ -29,6 +30,13 @@ struct YouTubeCollectionView: View {
                 .buttonStyle(SoftPillStyle())
 
                 header
+                if let channelID {
+                    YouTubeFollowButtonView(
+                        channelID: channelID,
+                        title: displayTitle,
+                        thumbnailURL: displayThumbnail
+                    )
+                }
 
                 if isLoading {
                     ProgressView()
@@ -148,6 +156,11 @@ struct YouTubeCollectionView: View {
         page?.thumbnailURL ?? item.thumbnailURL
     }
 
+    private var channelID: YouTubeChannelID? {
+        guard case .channel(let collection) = item else { return nil }
+        return YouTubeChannelID(collection.id) ?? YouTubeChannelID(collection.browseID)
+    }
+
     private var kindLabel: String {
         switch item {
         case .video: return L("Video")
@@ -239,6 +252,7 @@ struct YouTubeCollectionView: View {
         var version = VersionChoice(item: first, startMs: nil, mode: .straight)
         version.queue = Array(items.dropFirst())
         version.rememberYouTubeRecent = true
+        version.recordYouTubeHistory = true
         choice = version
     }
 }

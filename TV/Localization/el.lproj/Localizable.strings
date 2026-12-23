@@ -121,6 +121,7 @@
 "Choose a version" = "Επίλεξε έκδοση";
 "Clear" = "Εκκαθάριση";
 "Clear favorites" = "Εκκαθάριση αγαπημένων";
+"Clear history" = "Διαγραφή ιστορικού";
 "Clear playback progress" = "Εκκαθάριση προόδου αναπαραγωγής";
 "Clear recents" = "Εκκαθάριση πρόσφατων βίντεο";
 "Client: %@" = "Πελάτης: %@";
@@ -141,6 +142,7 @@
 "Continuing" = "Συνεχίζεται";
 "Could not connect to YouTube Music. Check your network and try again." = "Δεν ήταν δυνατή η σύνδεση με το YouTube Music. Ελέγξτε το δίκτυο και δοκιμάστε ξανά.";
 "Could not connect to YouTube. Check your network and try again." = "Δεν ήταν δυνατή η σύνδεση με το YouTube. Ελέγξτε το δίκτυο και δοκιμάστε ξανά.";
+"Couldn't load new videos from your channels." = "Δεν ήταν δυνατή η φόρτωση νέων βίντεο από τα κανάλια σας.";
 "Couldn't open %@." = "Δεν ήταν δυνατό το άνοιγμα του %@.";
 "Couldn't reach %@." = "Δεν ήταν δυνατή η επικοινωνία με τον διακομιστή αναμετάδοσης %@.";
 "Countdown" = "Αντίστροφη μέτρηση";
@@ -149,6 +151,7 @@
 "Cursive" = "Καλλιγραφική";
 "Cyan" = "Κυανό";
 "Date added" = "Ημερομηνία προσθήκης";
+"Date and duration filters are unavailable because their API parameters aren't validated." = "Τα φίλτρα ημερομηνίας και διάρκειας δεν είναι διαθέσιμα επειδή οι παράμετροι API δεν έχουν επικυρωθεί.";
 "Decoder" = "Αποκωδικοποιητής";
 "Default" = "Προεπιλογή";
 "Default video quality for YouTube playback. Auto lets the resolver choose." = "Προεπιλεγμένη ποιότητα βίντεο για YouTube. Το «Αυτόματο» αφήνει την επιλογή στον επιλυτή.";
@@ -159,6 +162,7 @@
 "Diagnostic" = "Διάγνωση";
 "Diagnostic journal QR code" = "Κωδικός QR ημερολογίου διάγνωσης";
 "Dialogue boost" = "Ενίσχυση διαλόγων";
+"Dictation: hold the Siri button while this field is active." = "Υπαγόρευση: κρατήστε πατημένο το κουμπί Siri ενώ αυτό το πεδίο είναι ενεργό.";
 "Discover" = "Ανακάλυψη";
 "Dismiss" = "Απόρριψη";
 "Don't skip" = "Χωρίς παράλειψη";
@@ -178,6 +182,8 @@
 "Find versions when a title opens" = "Αναζήτηση εκδόσεων κατά το άνοιγμα ενός τίτλου";
 "Finding a version of %@…" = "Αναζήτηση έκδοσης για %@…";
 "Finding versions" = "Αναζήτηση εκδόσεων";
+"Follow" = "Ακολουθήστε";
+"Follow a channel to keep it here without a Google account." = "Ακολουθήστε ένα κανάλι για να το διατηρήσετε εδώ χωρίς λογαριασμό Google.";
 "Follows the selected card" = "Ακολουθεί την επιλεγμένη κάρτα";
 "Follows the selected card, compact" = "Ακολουθεί την επιλεγμένη κάρτα, συμπαγές";
 "Font" = "Γραμματοσειρά";
@@ -200,6 +206,7 @@
 "Held speed" = "Ταχύτητα παρατεταμένου πατήματος";
 "Hero" = "Κεντρικό πλαίσιο";
 "Hero turns every" = "Το κεντρικό πλαίσιο αλλάζει κάθε";
+"Hide link input" = "Απόκρυψη εισαγωγής συνδέσμου";
 "High" = "Ψηλά";
 "History" = "Ιστορικό";
 "History size" = "Μέγεθος ιστορικού";
@@ -235,7 +242,10 @@
 "Live subtitles" = "Ζωντανοί υπότιτλοι";
 "Load more" = "Φόρτωση περισσότερων";
 "Loading diagnostic…" = "Φόρτωση διάγνωσης…";
+"Loading local data…" = "Φόρτωση τοπικών δεδομένων…";
+"Loading new videos…" = "Φόρτωση νέων βίντεο…";
 "Local cache" = "Τοπική κρυφή μνήμη";
+"Local data couldn't be loaded." = "Δεν ήταν δυνατή η φόρτωση των τοπικών δεδομένων.";
 "Local diagnostic, without media URLs or credentials." = "Τοπική διάγνωση, χωρίς URL μέσων ή διαπιστευτήρια.";
 "Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it." = "Αναζητά εκδόσεις μόλις ανοίξει η σελίδα ενός τίτλου, ώστε η αναπαραγωγή και η λίστα εκδόσεων να είναι έτοιμες. Γίνεται αναζήτηση για κάθε τίτλο που ανοίγεις, ακόμη κι αν δεν τον αναπαράγεις.";
 "Lowest" = "Χαμηλότερα";
@@ -269,6 +279,7 @@
 "Navy" = "Ναυτικό μπλε";
 "Near the end" = "Κοντά στο τέλος";
 "Never" = "Ποτέ";
+"New from your channels" = "Νέα από τα κανάλια σας";
 "New playlist" = "Νέα λίστα αναπαραγωγής";
 "News" = "Ειδήσεις";
 "Next %@: %@" = "Επόμενο %@: %@";
@@ -277,12 +288,14 @@
 "Next up" = "Επόμενα επεισόδια";
 "Next: %@" = "Επόμενο: %@";
 "Night mode" = "Νυχτερινή λειτουργία";
+"No YouTube or YouTube Music history yet." = "Δεν υπάρχει ακόμη ιστορικό YouTube ή YouTube Music.";
 "No YouTube playback has been diagnosed yet." = "Δεν έχει διαγνωστεί ακόμη αναπαραγωγή YouTube.";
 "No YouTube recommendations yet." = "Δεν υπάρχουν προτάσεις YouTube ακόμη.";
 "No channels in this group." = "Δεν υπάρχουν κανάλια σε αυτή την ομάδα.";
 "No guide for this channel" = "Δεν υπάρχει πρόγραμμα για αυτό το κανάλι";
 "No lyrics found for this track." = "Δεν βρέθηκαν στίχοι για αυτό το κομμάτι.";
 "No messages yet." = "Δεν υπάρχουν μηνύματα ακόμα.";
+"No new videos from your channels yet." = "Δεν υπάρχουν ακόμη νέα βίντεο από τα κανάλια σας.";
 "No party has that code on %@." = "Δεν υπάρχει ομαδική προβολή με αυτόν τον κωδικό στον διακομιστή αναμετάδοσης %@.";
 "No playable YouTube stream was found." = "Δεν βρέθηκε αναπαραγώγιμη ροή YouTube.";
 "No playable versions found. Only streams with a link play: use debrid or Usenet." = "Δεν βρέθηκαν εκδόσεις για αναπαραγωγή. Παίζουν μόνο ροές με σύνδεσμο: χρησιμοποίησε debrid ή Usenet.";
@@ -290,6 +303,8 @@
 "No results for “%@”." = "Κανένα αποτέλεσμα για «%@».";
 "No tracks to show." = "Δεν υπάρχουν κομμάτια για προβολή.";
 "No version of %@ plays here." = "Καμία έκδοση του %@ δεν μπορεί να αναπαραχθεί εδώ.";
+"No video to resume yet." = "Δεν υπάρχει βίντεο για συνέχεια.";
+"No videos saved for later." = "Δεν υπάρχουν αποθηκευμένα βίντεο για αργότερα.";
 "None" = "Κανένα";
 "Normal" = "Κανονική";
 "Not determined" = "Μη καθορισμένο";
@@ -313,6 +328,7 @@
 "Open" = "Άνοιγμα";
 "Open YouTube video %@" = "Άνοιγμα βίντεο YouTube %@";
 "Open a YouTube link" = "Άνοιγμα συνδέσμου YouTube";
+"Open channel %@" = "Άνοιγμα καναλιού %@";
 "Orange" = "Πορτοκαλί";
 "Original language" = "Πρωτότυπη γλώσσα";
 "Other user" = "Άλλος χρήστης";
@@ -367,6 +383,7 @@
 "Rating" = "Βαθμολογία";
 "Recaps" = "Ανακεφαλαιώσεις";
 "Recent" = "Πρόσφατα";
+"Recent searches" = "Πρόσφατες αναζητήσεις";
 "Recent videos" = "Πρόσφατα βίντεο";
 "Recommended" = "Προτεινόμενο";
 "Reconnecting…" = "Γίνεται επανασύνδεση…";
@@ -375,7 +392,10 @@
 "Release date" = "Ημερομηνία κυκλοφορίας";
 "Remember picks per show" = "Απομνημόνευση επιλογών ανά σειρά";
 "Reminder" = "Υπενθύμιση";
+"Remove" = "Αφαίρεση";
 "Remove favourite" = "Αφαίρεση από τα αγαπημένα";
+"Remove from Watch later" = "Αφαίρεση από το Παρακολουθήστε αργότερα";
+"Remove from Watch later?" = "Αφαίρεση από το Παρακολουθήστε αργότερα;";
 "Remove from continue watching" = "Αφαίρεση από τη συνέχεια παρακολούθησης";
 "Remove from favorites" = "Αφαίρεση από τα αγαπημένα";
 "Remove from playlist" = "Αφαίρεση από τη λίστα αναπαραγωγής";
@@ -459,6 +479,7 @@
 "Small" = "Μικρό";
 "Smart: when the audio isn't in your language" = "Έξυπνα: όταν ο ήχος δεν είναι στη γλώσσα σου";
 "Solid" = "Αδιαφανές";
+"Some followed channels couldn't load. Your local subscriptions are unchanged." = "Ορισμένα κανάλια που ακολουθείτε δεν φορτώθηκαν. Οι τοπικές συνδρομές σας δεν άλλαξαν.";
 "Someone" = "Κάποιος";
 "Songs" = "Τραγούδια";
 "Sound" = "Ήχος";
@@ -472,12 +493,15 @@
 "Stored locally on this Apple TV." = "Αποθηκεύονται τοπικά σε αυτό το Apple TV.";
 "Stream: %@" = "Ροή: %@";
 "Strong" = "Έντονο";
+"Subscriptions" = "Συνδρομές";
 "Subtitle language" = "Γλώσσα υποτίτλων";
 "Subtitle style" = "Στυλ υποτίτλων";
 "Subtitle types" = "Τύποι υποτίτλων";
 "Subtitles" = "Υπότιτλοι";
 "Subtitles you pick or turn off while watching a show stay that way for its other episodes. Picking what the settings above would show forgets it." = "Οι υπότιτλοι που επιλέγεις ή απενεργοποιείς όσο παρακολουθείς μια σειρά παραμένουν έτσι και στα άλλα επεισόδιά της. Αν επιλέξεις αυτό που θα εμφάνιζαν οι παραπάνω ρυθμίσεις, η προτίμηση διαγράφεται.";
 "Success" = "Επιτυχία";
+"Suggestions" = "Προτάσεις";
+"Suggestions are unavailable. You can still submit your search." = "Οι προτάσεις δεν είναι διαθέσιμες. Μπορείτε ακόμη να υποβάλετε την αναζήτηση.";
 "Switch user" = "Αλλαγή χρήστη";
 "Synchronized lyrics" = "Συγχρονισμένοι στίχοι";
 "System (%@)" = "Σύστημα (%@)";
@@ -524,7 +548,9 @@
 "This collection is empty." = "Αυτή η συλλογή είναι κενή.";
 "This device couldn't read what the party is playing." = "Αυτή η συσκευή δεν μπόρεσε να διαβάσει τι αναπαράγεται στην ομαδική προβολή.";
 "This is how subtitles will look." = "Έτσι θα εμφανίζονται οι υπότιτλοι.";
+"This local change couldn't be saved. Try again." = "Αυτή η τοπική αλλαγή δεν αποθηκεύτηκε. Δοκιμάστε ξανά.";
 "This radio didn't start." = "Το ραδιόφωνο δεν ξεκίνησε.";
+"This removes only the local entry on this Apple TV." = "Αυτό αφαιρεί μόνο την τοπική καταχώριση σε αυτό το Apple TV.";
 "This trailer didn't load." = "Αυτό το τρέιλερ δεν φορτώθηκε.";
 "This version didn't play" = "Αυτή η έκδοση δεν αναπαράχθηκε";
 "This version has no address to play." = "Αυτή η έκδοση δεν έχει διεύθυνση για αναπαραγωγή.";
@@ -549,6 +575,7 @@
 "Try again" = "Δοκίμασε ξανά";
 "Try starting the party again." = "Δοκίμασε να ξεκινήσεις ξανά την ομαδική προβολή.";
 "Unable to load this collection." = "Δεν ήταν δυνατή η φόρτωση αυτής της συλλογής.";
+"Unfollow" = "Κατάργηση παρακολούθησης";
 "Unknown" = "Άγνωστο";
 "Unwatched" = "Δεν τα έχω δει";
 "Up next" = "Αμέσως μετά";
@@ -561,10 +588,13 @@
 "Versions and links" = "Εκδόσεις και σύνδεσμοι";
 "Video" = "Βίντεο";
 "Videos" = "Βίντεο";
+"View history" = "Προβολή ιστορικού";
 "View lyrics" = "Προβολή στίχων";
 "Violet" = "Βιολετί";
 "Wait for episodes to air" = "Αναμονή για την προβολή επεισοδίων";
 "Watch" = "Παρακολούθηση";
+"Watch later" = "Παρακολουθήστε αργότερα";
+"Watch later is full; the oldest entry will be removed." = "Το «Παρακολουθήστε αργότερα» είναι πλήρες· θα αφαιρεθεί η παλαιότερη καταχώριση.";
 "Watch together" = "Δείτε μαζί";
 "Watch with friends, each on their own device: what one plays, pauses or skips to, everyone does." = "Δες με φίλους, ο καθένας στη συσκευή του: ό,τι βάζει, σταματά ή προσπερνά ένας, το κάνουν όλοι.";
 "Watched" = "Τα έχω δει";
@@ -581,6 +611,7 @@
 "Yellow" = "Κίτρινο";
 "Yesterday" = "Χθες";
 "You" = "Εσύ";
+"You can follow up to 500 channels on this Apple TV." = "Μπορείτε να ακολουθείτε έως 500 κανάλια σε αυτό το Apple TV.";
 "You left the party." = "Αποχώρησες από την ομαδική προβολή.";
 "You're the host" = "Είσαι ο οικοδεσπότης";
 "YouTube" = "YouTube";

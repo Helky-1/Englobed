@@ -14,17 +14,26 @@ final class YouTubeStore {
     private(set) var searchPage: YouTubeDiscoveryPage?
     private(set) var searchPhase: YouTubeLoadPhase = .idle
     private(set) var searchQuery = ""
+    private(set) var searchFilter: YouTubeSearchFilter = .all
+    private(set) var suggestions: [String] = []
+    private(set) var suggestionsUnavailable = false
     private(set) var isLoadingMore = false
     private(set) var paginationError: String?
 
     private let client: YouTubeDiscoveryClient
+    private let suggestionClient: YouTubeSearchSuggestionClient
     private var loadedExploreCategory: YouTubeExploreCategory?
     private var searchTask: Task<Void, Never>?
+    private var suggestionQuery = ""
 
-    init(client: YouTubeDiscoveryClient = YouTubeDiscoveryClient(
-        localeProvider: appYouTubeInnerTubeLocaleProvider
-    )) {
+    init(
+        client: YouTubeDiscoveryClient = YouTubeDiscoveryClient(
+            localeProvider: appYouTubeInnerTubeLocaleProvider
+        ),
+        suggestionClient: YouTubeSearchSuggestionClient = YouTubeSearchSuggestionClient()
+    ) {
         self.client = client
+        self.suggestionClient = suggestionClient
     }
 
     var currentPage: YouTubeDiscoveryPage? {
@@ -46,6 +55,10 @@ final class YouTubeStore {
     func select(_ section: YouTubeBrowserSection) {
         self.section = section
         paginationError = nil
+        if section != .search {
+            suggestionQuery = ""
+            suggestions = []
+        }
     }
 
     func select(_ category: YouTubeExploreCategory) {
@@ -55,6 +68,13 @@ final class YouTubeStore {
         explorePhase = .idle
         loadedExploreCategory = nil
         paginationError = nil
+    }
+
+    func selectSearchFilter(_ filter: YouTubeSearchFilter) {
+        guard filter != searchFilter else { return }
+        searchFilter = filter
+        guard !searchQuery.isEmpty else { return }
+        search(searchQuery, recordHistory: false)
     }
 
     func loadCurrent() async {
@@ -107,28 +127,64 @@ final class YouTubeStore {
         }
     }
 
-    func search(_ query: String) {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    func search(_ query: String, recordHistory: Bool = true) {
+        let normalized = YouTubeSearchQuery.normalized(query) ?? ""
         searchTask?.cancel()
-        searchQuery = trimmed
+        searchQuery = normalized
         section = .search
         paginationError = nil
-        guard !trimmed.isEmpty else {
+        suggestions = []
+        suggestionQuery = ""
+        guard !normalized.isEmpty else {
             searchPage = nil
             searchPhase = .idle
             return
         }
+        searchPage = nil
         searchPhase = .loading
+        let filter = searchFilter
         searchTask = Task { [weak self] in
-            await self?.performSearch(trimmed)
+            await self?.performSearch(normalized, filter: filter)
+        }
+        if recordHistory {
+            Task { @MainActor in
+                let center = YouTubeLocalDataCenter.shared
+                await center.load()
+                guard !Task.isCancelled else { return }
+                _ = center.remember(search: normalized)
+            }
+        }
+    }
+
+    func updateSuggestions(for query: String) async {
+        let normalized = YouTubeSearchQuery.normalized(query) ?? ""
+        suggestionQuery = normalized
+        suggestions = []
+        suggestionsUnavailable = false
+        guard section == .search, !normalized.isEmpty else { return }
+        do {
+            try await Task.sleep(for: .milliseconds(300))
+            let values = try await suggestionClient.suggestions(for: normalized)
+            guard !Task.isCancelled, section == .search, suggestionQuery == normalized else { return }
+            suggestions = values
+        } catch is CancellationError {
+            return
+        } catch let error as YouTubeError where error == .cancelled {
+            return
+        } catch {
+            guard !Task.isCancelled, suggestionQuery == normalized else { return }
+            suggestionsUnavailable = true
         }
     }
 
     func clearSearch() {
         searchTask?.cancel()
         searchQuery = ""
+        suggestionQuery = ""
         searchPage = nil
         searchPhase = .idle
+        suggestions = []
+        suggestionsUnavailable = false
         paginationError = nil
     }
 
@@ -136,7 +192,7 @@ final class YouTubeStore {
         switch section {
         case .home: await loadHome(refresh: true)
         case .explore: await loadExplore(refresh: true)
-        case .search: search(searchQuery)
+        case .search: search(searchQuery, recordHistory: false)
         }
     }
 
@@ -145,6 +201,7 @@ final class YouTubeStore {
         let targetSection = section
         let targetCategory = exploreCategory
         let targetQuery = searchQuery
+        let targetFilter = searchFilter
         let continuation: String?
         switch targetSection {
         case .home: continuation = homePage?.nextContinuation
@@ -163,7 +220,11 @@ final class YouTubeStore {
             case .explore:
                 newPage = try await client.explore(targetCategory, continuation: continuation)
             case .search:
-                newPage = try await client.searchPage(targetQuery, continuation: continuation)
+                newPage = try await client.searchPage(
+                    targetQuery,
+                    continuation: continuation,
+                    filter: targetFilter
+                )
             }
             guard !Task.isCancelled, section == targetSection else { return }
             switch targetSection {
@@ -173,7 +234,7 @@ final class YouTubeStore {
                 guard exploreCategory == targetCategory else { return }
                 explorePage = explorePage?.appending(newPage)
             case .search:
-                guard searchQuery == targetQuery else { return }
+                guard searchQuery == targetQuery, searchFilter == targetFilter else { return }
                 searchPage = searchPage?.appending(newPage)
             }
         } catch is CancellationError {
@@ -186,10 +247,10 @@ final class YouTubeStore {
         }
     }
 
-    private func performSearch(_ query: String) async {
+    private func performSearch(_ query: String, filter: YouTubeSearchFilter) async {
         do {
-            let page = try await client.searchPage(query)
-            guard !Task.isCancelled, searchQuery == query else { return }
+            let page = try await client.searchPage(query, filter: filter)
+            guard !Task.isCancelled, searchQuery == query, searchFilter == filter else { return }
             searchPage = page
             searchPhase = .loaded
         } catch is CancellationError {
@@ -197,7 +258,7 @@ final class YouTubeStore {
         } catch let error as YouTubeError where error == .cancelled {
             if searchQuery == query { searchPhase = .idle }
         } catch {
-            guard !Task.isCancelled, searchQuery == query else { return }
+            guard !Task.isCancelled, searchQuery == query, searchFilter == filter else { return }
             searchPhase = .failed(YouTubeDiscoveryErrorMessage.text(for: error))
         }
     }

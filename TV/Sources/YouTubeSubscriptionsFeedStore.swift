@@ -1,0 +1,99 @@
+import Foundation
+import Observation
+import YouTubeKit
+import YouTubeMusicKit
+
+@Observable
+@MainActor
+final class YouTubeSubscriptionsFeedStore {
+    private(set) var videos: [YouTubeUpNextItem] = []
+    private(set) var phase: YouTubeLoadPhase = .idle
+    private(set) var partialError: String?
+
+    private let client: YouTubeDiscoveryClient
+    private let center: YouTubeLocalDataCenter
+    private var loadedSubscriptionIDs: [String]?
+    private var loadGeneration = 0
+
+    init(
+        client: YouTubeDiscoveryClient = YouTubeDiscoveryClient(
+            localeProvider: appYouTubeInnerTubeLocaleProvider
+        ),
+        center: YouTubeLocalDataCenter = .shared
+    ) {
+        self.client = client
+        self.center = center
+    }
+
+    func load(force: Bool = false) async {
+        loadGeneration += 1
+        let generation = loadGeneration
+        let subscriptions = center.subscriptions
+        let identifiers = subscriptions.map(\.id)
+        if !force, loadedSubscriptionIDs == identifiers { return }
+        if subscriptions.isEmpty {
+            videos = []
+            partialError = nil
+            loadedSubscriptionIDs = identifiers
+            phase = .loaded
+            return
+        }
+
+        phase = .loading
+        partialError = nil
+        var results: [YouTubeSubscriptionFeedResult] = []
+        let batchSize = 6
+        for start in stride(from: 0, to: subscriptions.count, by: batchSize) {
+            let end = min(start + batchSize, subscriptions.count)
+            let batch = Array(subscriptions[start..<end])
+            let batchResults = await withTaskGroup(
+                of: YouTubeSubscriptionFeedResult.self,
+                returning: [YouTubeSubscriptionFeedResult].self
+            ) { group in
+                var collected: [YouTubeSubscriptionFeedResult] = []
+                for (offset, subscription) in batch.enumerated() {
+                    let index = start + offset
+                    group.addTask { [client] in
+                        do {
+                            let page = try await client.collection(
+                                browseID: subscription.channelID.rawValue,
+                                title: subscription.title,
+                                thumbnailURL: subscription.thumbnailURL,
+                                limit: 5
+                            )
+                            return YouTubeSubscriptionFeedResult(
+                                index: index,
+                                videos: page.videos,
+                                failed: false
+                            )
+                        } catch {
+                            return YouTubeSubscriptionFeedResult(index: index, videos: [], failed: true)
+                        }
+                    }
+                }
+                for await result in group {
+                    collected.append(result)
+                }
+                return collected
+            }
+            results.append(contentsOf: batchResults)
+            guard !Task.isCancelled, generation == loadGeneration else { return }
+        }
+
+        guard generation == loadGeneration, center.subscriptions.map(\.id) == identifiers else { return }
+        let failedCount = results.count(where: { $0.failed })
+        var seen: Set<YouTubeVideoID> = []
+        videos = results.sorted { $0.index < $1.index }.flatMap(\.videos).filter { video in
+            seen.insert(video.videoID).inserted
+        }
+        loadedSubscriptionIDs = identifiers
+        if failedCount > 0 {
+            partialError = L("Some followed channels couldn't load. Your local subscriptions are unchanged.")
+        }
+        if videos.isEmpty, failedCount > 0 {
+            phase = .failed(L("Couldn't load new videos from your channels."))
+        } else {
+            phase = .loaded
+        }
+    }
+}

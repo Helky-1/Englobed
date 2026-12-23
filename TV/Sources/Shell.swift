@@ -208,7 +208,9 @@ struct MainView: View {
                 let gate = InteractionGate.accepting(lastAcceptedAt: lastPlayOpenAt, now: now)
                 guard gate.accepted else { return }
                 lastPlayOpenAt = gate.nextStamp
-                choice = VersionChoice(item: item, startMs: nil, mode: .straight, queue: queue)
+                var version = VersionChoice(item: item, startMs: nil, mode: .straight, queue: queue)
+                version.recordYouTubeHistory = true
+                choice = version
             })
             .padding(.leading, Theme.railInset)
             .padding(.top, Theme.topBarInset)
@@ -364,6 +366,7 @@ struct MainView: View {
             mode: .straight
         )
         version.rememberYouTubeRecent = true
+        version.recordYouTubeHistory = true
         choice = version
     }
 

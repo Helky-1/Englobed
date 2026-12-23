@@ -4,7 +4,7 @@
 
 Ouvrir, découvrir et lire des vidéos YouTube dans EnglobeD **sans compte Google et sans compte Stremio**. SmartTube sert uniquement de référence architecturale : aucun code, credential OAuth ou player SmartTube n’est importé.
 
-Le navigateur invité comprend l’accueil, Explore, la recherche, les chaînes, les playlists, les continuations et les récents locaux. Il ne comprend pas encore la connexion Google, les abonnements et l’historique synchronisés, les likes, les commentaires, SponsorBlock, DeArrow, un player Shorts vertical ou la 4K/HDR. Les tendances affichées sont des recherches **Popular / catégories**, pas l’ancien endpoint `FEtrending`, qui n’est plus valide.
+Le navigateur invité comprend l’accueil avec reprise, les abonnements locaux et leurs nouveautés, « À regarder plus tard », l’historique YouTube / Music unifié, Explore, la recherche avec suggestions/filtres/historique local, les chaînes, les playlists et les continuations. Il ne comprend ni connexion Google, ni abonnements/historique synchronisés, ni likes, commentaires, SponsorBlock, DeArrow, player Shorts vertical ou 4K/HDR. Les tendances affichées sont des recherches **Popular / catégories**, pas l’ancien endpoint `FEtrending`, qui n’est plus valide.
 
 L’API InnerTube reste non officielle : les profils clients, renderers et URLs résolues peuvent changer sans préavis.
 
@@ -45,10 +45,10 @@ URL / ID / deep link / stream Stremio / trailer
 
 | Entrée | Comportement |
 | --- | --- |
-| Onglet YouTube | URL ou ID à 11 caractères, navigateur Home / Explore / Search et 8 récents locaux validés et dédoublonnés |
-| Home | `FEwhat_to_watch` ; réponse vide ou `feedNudgeRenderer` → recherche `popular` avec source `popularFallback` |
+| Onglet YouTube | Reprise/historique, abonnements, « À regarder plus tard » puis recommandations ; URL ou ID à 11 caractères dans une action secondaire repliée |
+| Home | Sections locales puis `FEwhat_to_watch` ; réponse vide ou `feedNudgeRenderer` → recherche `popular` avec source `popularFallback` |
 | Explore | Popular, Music, Gaming, News, Live, Sports et Shorts via des recherches catégorielles paginées |
-| Search | Vidéos, chaînes et playlists, résultats en grille tvOS et continuations |
+| Search | Suggestions bornées, 50 recherches locales, filtres vidéo/chaîne/playlist, résultats en grille tvOS et continuations dédoublonnées ; date/durée désactivés et expliqués |
 | Collection | Page chaîne/playlist, « Tout lire », file des vidéos et pagination |
 | Mode invité | Shell limité à YouTube et au retour vers la connexion Stremio ; aucune page Stremio montée |
 | Deep link | ID, paramètre `id` ou URL encodée dans `url` |
@@ -85,7 +85,7 @@ englobed://youtube?url=https%3A%2F%2Fyoutu.be%2FdQw4w9WgXcQ
 
 ## Données locales
 
-Le socle du lot 4 unifie les récents, la progression et les réglages YouTube allowlistés dans un snapshot versionné, avec migration sans suppression des anciennes clés. L'inventaire, le stockage atomique, les limites et le blocage tvOS de l'export/import sont documentés dans [`youtube-local-data.md`](youtube-local-data.md). Cette livraison partielle ne contient ni export ni import.
+Le schéma 2 unifie les réglages allowlistés, récents, 50 positions de reprise, favoris, file Music, 500 abonnements, 500 entrées d’historique YouTube / Music, 500 titres « À regarder plus tard » et 50 recherches. La migration conserve `snapshot-v1.json`, écrit et relit `snapshot-v2.json` avant de poser son marqueur. L’inventaire, les conflits, les limites et l’atomicité sont documentés dans [`youtube-local-data.md`](youtube-local-data.md). **L’import téléphone/QR est reporté** : aucun serveur, tunnel ou QR de transfert n’est ajouté. La dictée reste celle du `TextField` système tvOS.
 
 ## Validation
 

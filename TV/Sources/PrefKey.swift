@@ -35,6 +35,7 @@ enum PrefKey: String, Sendable {
     case youtubeMusicBackgroundAudio = "youtubeMusic.backgroundAudio"
     case youtubeMusicMaxHistory = "youtubeMusic.maxHistory"
     case youtubeLocalDataMigrated = "youtube.localData.migrated.v1"
+    case youtubeLocalDataMigratedV2 = "youtube.localData.migrated.v2"
 
     // MARK: Live / shell
 

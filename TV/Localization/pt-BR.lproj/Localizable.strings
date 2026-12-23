@@ -121,6 +121,7 @@
 "Choose a version" = "Escolher uma versão";
 "Clear" = "Limpar";
 "Clear favorites" = "Limpar favoritos";
+"Clear history" = "Limpar histórico";
 "Clear playback progress" = "Limpar progresso de reprodução";
 "Clear recents" = "Limpar vídeos recentes";
 "Client: %@" = "Cliente: %@";
@@ -141,6 +142,7 @@
 "Continuing" = "Em exibição";
 "Could not connect to YouTube Music. Check your network and try again." = "Não foi possível ligar ao YouTube Music. Verifique a rede e tente novamente.";
 "Could not connect to YouTube. Check your network and try again." = "Não foi possível ligar ao YouTube. Verifique a rede e tente novamente.";
+"Couldn't load new videos from your channels." = "Não foi possível carregar os novos vídeos dos seus canais.";
 "Couldn't open %@." = "Não foi possível abrir %@.";
 "Couldn't reach %@." = "Não foi possível conectar ao %@.";
 "Countdown" = "Contagem regressiva";
@@ -149,6 +151,7 @@
 "Cursive" = "Cursiva";
 "Cyan" = "Ciano";
 "Date added" = "Data de adição";
+"Date and duration filters are unavailable because their API parameters aren't validated." = "Os filtros de data e duração estão indisponíveis porque os parâmetros da API não são validados.";
 "Decoder" = "Decodificador";
 "Default" = "Padrão";
 "Default video quality for YouTube playback. Auto lets the resolver choose." = "Qualidade de vídeo predefinida no YouTube. O modo automático deixa o resolvedor escolher.";
@@ -159,6 +162,7 @@
 "Diagnostic" = "Diagnóstico";
 "Diagnostic journal QR code" = "Código QR do registo de diagnóstico";
 "Dialogue boost" = "Realce de diálogos";
+"Dictation: hold the Siri button while this field is active." = "Ditado: mantenha o botão da Siri pressionado enquanto este campo estiver ativo.";
 "Discover" = "Explorar";
 "Dismiss" = "Dispensar";
 "Don't skip" = "Não pular";
@@ -178,6 +182,8 @@
 "Find versions when a title opens" = "Buscar versões ao abrir um título";
 "Finding a version of %@…" = "Procurando uma versão de %@…";
 "Finding versions" = "Buscando versões";
+"Follow" = "Seguir";
+"Follow a channel to keep it here without a Google account." = "Siga um canal para mantê-lo aqui sem uma conta do Google.";
 "Follows the selected card" = "Acompanha o cartão selecionado";
 "Follows the selected card, compact" = "Segue o card selecionado, compacto";
 "Font" = "Fonte";
@@ -200,6 +206,7 @@
 "Held speed" = "Velocidade ao segurar";
 "Hero" = "Destaque";
 "Hero turns every" = "O destaque muda a cada";
+"Hide link input" = "Ocultar entrada de link";
 "High" = "Alto";
 "History" = "Histórico";
 "History size" = "Tamanho do histórico";
@@ -235,7 +242,10 @@
 "Live subtitles" = "Legendas em direto";
 "Load more" = "Carregar mais";
 "Loading diagnostic…" = "Carregando diagnóstico…";
+"Loading local data…" = "Carregando dados locais…";
+"Loading new videos…" = "Carregando novos vídeos…";
 "Local cache" = "Cache local";
+"Local data couldn't be loaded." = "Não foi possível carregar os dados locais.";
 "Local diagnostic, without media URLs or credentials." = "Diagnóstico local, sem URL de multimédia ou credenciais.";
 "Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it." = "Busca as versões assim que a página de um título é aberta, para que você não precise esperar pela busca ao selecionar Reproduzir ou abrir a lista de versões. Isso é feito para cada título aberto, mesmo que você não inicie a reprodução.";
 "Lowest" = "Mais baixo";
@@ -269,6 +279,7 @@
 "Navy" = "Azul-marinho";
 "Near the end" = "Perto do fim";
 "Never" = "Nunca";
+"New from your channels" = "Novidades dos seus canais";
 "New playlist" = "Nova playlist";
 "News" = "Notícias";
 "Next %@: %@" = "A seguir %@: %@";
@@ -277,12 +288,14 @@
 "Next up" = "A seguir";
 "Next: %@" = "A seguir: %@";
 "Night mode" = "Modo noturno";
+"No YouTube or YouTube Music history yet." = "Ainda não há histórico do YouTube ou do YouTube Music.";
 "No YouTube playback has been diagnosed yet." = "Ainda não foi diagnosticada nenhuma reprodução do YouTube.";
 "No YouTube recommendations yet." = "Ainda não há recomendações do YouTube.";
 "No channels in this group." = "Não há canais neste grupo.";
 "No guide for this channel" = "Sem guia para este canal";
 "No lyrics found for this track." = "Letra não encontrada para esta faixa.";
 "No messages yet." = "Nenhuma mensagem ainda.";
+"No new videos from your channels yet." = "Ainda não há novos vídeos dos seus canais.";
 "No party has that code on %@." = "Nenhuma sessão em grupo possui esse código em %@.";
 "No playable YouTube stream was found." = "Não foi encontrada nenhuma transmissão reproduzível do YouTube.";
 "No playable versions found. Only streams with a link play: use debrid or Usenet." = "Nenhuma versão reproduzível encontrada. Só streams com link são reproduzidos: use debrid ou Usenet.";
@@ -290,6 +303,8 @@
 "No results for “%@”." = "Nenhum resultado para “%@”.";
 "No tracks to show." = "Sem faixas para mostrar.";
 "No version of %@ plays here." = "Não é possível reproduzir nenhuma versão de %@ aqui.";
+"No video to resume yet." = "Nenhum vídeo para continuar.";
+"No videos saved for later." = "Nenhum vídeo salvo para assistir mais tarde.";
 "None" = "Nenhum";
 "Normal" = "Normal";
 "Not determined" = "Não determinado";
@@ -313,6 +328,7 @@
 "Open" = "Abrir";
 "Open YouTube video %@" = "Abrir vídeo do YouTube %@";
 "Open a YouTube link" = "Abrir uma ligação do YouTube";
+"Open channel %@" = "Abrir canal %@";
 "Orange" = "Laranja";
 "Original language" = "Idioma original";
 "Other user" = "Outro usuário";
@@ -367,6 +383,7 @@
 "Rating" = "Avaliação";
 "Recaps" = "Recapitulações";
 "Recent" = "Recentes";
+"Recent searches" = "Pesquisas recentes";
 "Recent videos" = "Vídeos recentes";
 "Recommended" = "Recomendado";
 "Reconnecting…" = "Reconectando…";
@@ -375,7 +392,10 @@
 "Release date" = "Data de lançamento";
 "Remember picks per show" = "Lembrar escolhas por série";
 "Reminder" = "Lembrete";
+"Remove" = "Remover";
 "Remove favourite" = "Remover dos favoritos";
+"Remove from Watch later" = "Remover de Assistir mais tarde";
+"Remove from Watch later?" = "Remover de Assistir mais tarde?";
 "Remove from continue watching" = "Remover de Continuar assistindo";
 "Remove from favorites" = "Remover dos favoritos";
 "Remove from playlist" = "Remover da playlist";
@@ -459,6 +479,7 @@
 "Small" = "Pequeno";
 "Smart: when the audio isn't in your language" = "Inteligente: quando o áudio não está no seu idioma";
 "Solid" = "Sólido";
+"Some followed channels couldn't load. Your local subscriptions are unchanged." = "Alguns canais seguidos não puderam ser carregados. Suas inscrições locais não foram alteradas.";
 "Someone" = "Alguém";
 "Songs" = "Músicas";
 "Sound" = "Som";
@@ -472,12 +493,15 @@
 "Stored locally on this Apple TV." = "Guardados localmente neste Apple TV.";
 "Stream: %@" = "Transmissão: %@";
 "Strong" = "Forte";
+"Subscriptions" = "Inscrições";
 "Subtitle language" = "Idioma das legendas";
 "Subtitle style" = "Estilo das legendas";
 "Subtitle types" = "Tipos de legenda";
 "Subtitles" = "Legendas";
 "Subtitles you pick or turn off while watching a show stay that way for its other episodes. Picking what the settings above would show forgets it." = "Legendas que você escolhe ou desativa ao assistir a uma série permanecem assim para os outros episódios. Escolher o que as configurações acima exibiriam apaga isso.";
 "Success" = "Sucesso";
+"Suggestions" = "Sugestões";
+"Suggestions are unavailable. You can still submit your search." = "As sugestões estão indisponíveis. Você ainda pode enviar sua pesquisa.";
 "Switch user" = "Mudar de perfil";
 "Synchronized lyrics" = "Letra sincronizada";
 "System (%@)" = "Sistema (%@)";
@@ -524,7 +548,9 @@
 "This collection is empty." = "Esta coleção está vazia.";
 "This device couldn't read what the party is playing." = "Este dispositivo não conseguiu ler o que a sessão está reproduzindo.";
 "This is how subtitles will look." = "É assim que as legendas serão exibidas.";
+"This local change couldn't be saved. Try again." = "Não foi possível salvar esta alteração local. Tente novamente.";
 "This radio didn't start." = "Não foi possível iniciar a rádio.";
+"This removes only the local entry on this Apple TV." = "Isso remove apenas a entrada local neste Apple TV.";
 "This trailer didn't load." = "Este trailer não carregou.";
 "This version didn't play" = "Esta versão não foi reproduzida";
 "This version has no address to play." = "Esta versão não tem um endereço para reproduzir.";
@@ -549,6 +575,7 @@
 "Try again" = "Tentar novamente";
 "Try starting the party again." = "Tente iniciar a sessão novamente.";
 "Unable to load this collection." = "Não foi possível carregar esta coleção.";
+"Unfollow" = "Deixar de seguir";
 "Unknown" = "Desconhecido";
 "Unwatched" = "Não assistido";
 "Up next" = "A seguir";
@@ -561,10 +588,13 @@
 "Versions and links" = "Versões e links";
 "Video" = "Vídeo";
 "Videos" = "Vídeos";
+"View history" = "Ver histórico";
 "View lyrics" = "Ver letra";
 "Violet" = "Violeta";
 "Wait for episodes to air" = "Esperar os episódios irem ao ar";
 "Watch" = "Assistir";
+"Watch later" = "Assistir mais tarde";
+"Watch later is full; the oldest entry will be removed." = "Assistir mais tarde está cheio; a entrada mais antiga será removida.";
 "Watch together" = "Assistir juntos";
 "Watch with friends, each on their own device: what one plays, pauses or skips to, everyone does." = "Assista com amigos, cada um no seu dispositivo: o que um reproduz, pausa ou pula, acontece para todos.";
 "Watched" = "Assistido";
@@ -581,6 +611,7 @@
 "Yellow" = "Amarelo";
 "Yesterday" = "Ontem";
 "You" = "Você";
+"You can follow up to 500 channels on this Apple TV." = "Você pode seguir até 500 canais neste Apple TV.";
 "You left the party." = "Você saiu da sessão.";
 "You're the host" = "Você é o anfitrião";
 "YouTube" = "YouTube";

@@ -16,6 +16,7 @@ struct VersionChoice: Identifiable {
     /// File d’attente optionnelle (épisodes suivants).
     var queue: [Item] = []
     var rememberYouTubeRecent = false
+    var recordYouTubeHistory = false
 }
 
 /// The version each title last played in, kept on this device, which resuming goes back to.
@@ -223,6 +224,7 @@ struct PlayFlow: ViewModifier {
             ) {
                 guard playGeneration == token, !Task.isCancelled else { return }
                 request.rememberYouTubeRecent = choice.rememberYouTubeRecent
+                request.recordYouTubeHistory = choice.recordYouTubeHistory
                 present(request)
             } else if playGeneration == token, !Task.isCancelled {
                 playError = YouTubeItemBridge.lastPlayError ?? L("This YouTube video didn't play.")
@@ -365,6 +367,7 @@ struct PlayRequest: Identifiable {
     /// Mode VOD-delay : rester ~N secondes derrière le live edge (anti-pub).
     var twitchVodDelaySeconds: Double? = nil
     var rememberYouTubeRecent = false
+    var recordYouTubeHistory = false
     var youtubeCaptionTracks: [YouTubeCaptionTrack] = []
     var youtubeQualityOptions: [YouTubeQualityOption] = []
     var youtubeSelectedQualityID: String? = nil
@@ -376,4 +379,5 @@ struct PlayRequest: Identifiable {
 
     var resolvedYouTubeVideoID: YouTubeVideoID? { youtubeVideoID ?? item.youtubeVideoID }
     var isYouTubePlayback: Bool { resolvedYouTubeVideoID != nil }
+    var usesYouTubeLocalActivity: Bool { rememberYouTubeRecent || recordYouTubeHistory }
 }
