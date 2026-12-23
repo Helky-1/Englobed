@@ -65,7 +65,7 @@ extension SettingsView {
             }
             section(L("Diagnostic"), note: L("Local diagnostic, without media URLs or credentials.")) {
                 row(L("YouTube diagnostic"), value: "") {
-                    showYouTubeDiagnostic = true
+                    presentation = .youtubeDiagnostic
                 }
                 note(L("Shows the configuration, client attempts, requested and selected qualities, and redacted errors."))
             }
