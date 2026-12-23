@@ -4,7 +4,7 @@
 
 Ouvrir, découvrir et lire des vidéos YouTube dans EnglobeD **sans compte Google et sans compte Stremio**. SmartTube sert uniquement de référence architecturale : aucun code, credential OAuth ou player SmartTube n’est importé.
 
-Le navigateur invité comprend l’accueil avec reprise, les abonnements locaux et leurs nouveautés, « À regarder plus tard », l’historique YouTube / Music unifié, Explore, la recherche avec suggestions/filtres/historique local, les chaînes, les playlists et les continuations. Il ne comprend ni connexion Google, ni abonnements/historique synchronisés, ni likes, commentaires, SponsorBlock, DeArrow, player Shorts vertical ou 4K/HDR. Les tendances affichées sont des recherches **Popular / catégories**, pas l’ancien endpoint `FEtrending`, qui n’est plus valide.
+Le navigateur invité comprend l’accueil avec reprise, les abonnements locaux et leurs nouveautés, « À regarder plus tard », l’historique YouTube / Music unifié, Explore, la recherche avec suggestions/filtres/historique local, les chaînes, les playlists et les continuations. Le lot 6 **partiel** ajoute le code de vitesse persistée, les préférences stables de pistes, un DVR YouTube optionnel basé sur la plage réelle du moteur et des améliorations de la fiche existante. Il ne comprend ni connexion Google, ni abonnements/historique synchronisés, ni likes, commentaires, SponsorBlock, DeArrow, chapitres YouTube, player Shorts vertical, chat des directs, onglets chaîne complets ou 4K/HDR. Les tendances affichées sont des recherches **Popular / catégories**, pas l’ancien endpoint `FEtrending`, qui n’est plus valide.
 
 L’API InnerTube reste non officielle : les profils clients, renderers et URLs résolues peuvent changer sans préavis.
 
@@ -40,6 +40,7 @@ URL / ID / deep link / stream Stremio / trailer
 - La chaîne de lecture contient `VISIONOS`, `ANDROID` et `ANDROID_VR`. Les résultats réseau réellement observés, leurs limites et les preuves de PO token sont consignés dans ce document dédié.
 - La préférence de qualité est convertie en hauteur maximale. Le diagnostic distingue la hauteur demandée de celle réellement résolue ; le mode Auto HLS reste explicitement adaptatif.
 - Le plein écran utilise AetherEngine. **Exception explicite** : `CardPreview` conserve son `AVPlayer` inline pour la preview de bande-annonce.
+- Les préférences avancées de vitesse/pistes/DVR sont limitées à YouTube hors Music et hors bande-annonce. Leur persistance et leur isolation sont locales ; leur fonctionnement réel reste à valider sur Apple TV.
 
 ## Points d’entrée
 
@@ -82,14 +83,17 @@ englobed://youtube?url=https%3A%2F%2Fyoutu.be%2FdQw4w9WgXcQ
 - Les URLs YouTube sont temporaires. Le retry du link player, des streams Stremio et des trailers YouTube résout à nouveau la vidéo en conservant la requête.
 - Un `PlayRequest` porte l’ID YouTube même quand un trailer conserve l’item Stremio pour ses métadonnées.
 - Une résolution de trailer échouée ou une référence YouTube malformée passe au trailer suivant : elle ne recharge jamais la page `watch` comme média.
+- La vitesse est restaurée après le chargement validé de la génération courante. Les pistes sont retrouvées par des préférences stables, avec repli localisé si elles ont disparu ; les index AetherEngine ne sont jamais persistés.
+- Le DVR est désactivé par défaut. Une timeline n’est montrée que pour une `seekableLiveRange` finie et non vide publiée pour la génération courante ; les seeks sont bornés et le retour au direct utilise l’API du moteur.
+- Les publishers live antérieurs à la génération validée ne peuvent pas alimenter la nouvelle timeline. Cette protection statique ne remplace pas les tests de concurrence sur device.
 
 ## Données locales
 
-Le schéma 2 unifie les réglages allowlistés, récents, 50 positions de reprise, favoris, file Music, 500 abonnements, 500 entrées d’historique YouTube / Music, 500 titres « À regarder plus tard » et 50 recherches. La migration conserve `snapshot-v1.json`, écrit et relit `snapshot-v2.json` avant de poser son marqueur. L’inventaire, les conflits, les limites et l’atomicité sont documentés dans [`youtube-local-data.md`](youtube-local-data.md). **L’import téléphone/QR est reporté** : aucun serveur, tunnel ou QR de transfert n’est ajouté. La dictée reste celle du `TextField` système tvOS.
+Le schéma 3 unifie les réglages allowlistés, récents, 50 positions de reprise, favoris, file Music, 500 abonnements, 500 entrées d’historique YouTube / Music, 500 titres « À regarder plus tard », 50 recherches et les préférences de lecture YouTube du lot 6 partiel. La migration conserve `snapshot-v1.json` et `snapshot-v2.json`, écrit et relit `snapshot-v3.json` avant de poser son marqueur. Les schémas 1/2 ignorent la clé v3 et reçoivent les préférences par défaut. L’inventaire, les conflits, les limites et l’atomicité sont documentés dans [`youtube-local-data.md`](youtube-local-data.md). **L’import téléphone/QR est reporté** : aucun serveur, tunnel ou QR de transfert n’est ajouté. La dictée reste celle du `TextField` système tvOS.
 
 ## Validation
 
-Les tests YouTubeKit couvrent les anciens et nouveaux renderers, les rayons, Shorts, les continuations, le fallback Popular, la configuration dynamique et l’autorisation TVHTML5 injectée avec des doubles HTTP sans réseau.
+Les tests YouTubeKit ajoutés couvrent les anciens et nouveaux renderers, les rayons, Shorts, les continuations, le fallback Popular, la configuration dynamique, l’autorisation TVHTML5 injectée, la sélection stable des pistes et les bornes DVR avec des doubles HTTP et fixtures sans réseau. YouTubeMusicKit ajoute les tests des préférences et migrations v3. **Dans l’environnement du lot 6, aucun de ces tests n’a pu être exécuté : `swift` est absent (exit 127).** Le périmètre exact, les commandes et leurs résultats, les fonctionnalités reportées et la checklist Apple TV sont consignés dans [`youtube-lot6.md`](youtube-lot6.md).
 
 Commandes à exécuter sur un poste Swift / macOS :
 

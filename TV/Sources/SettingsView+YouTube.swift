@@ -31,6 +31,20 @@ extension SettingsView {
                     prefs.youtubeLiveCaptions.toggle()
                 }
                 note(L("Automatically turns on subtitles for YouTube live streams when available."))
+                row(L("YouTube live DVR"), value: youtubeDVRLabel) {
+                    chooser = Chooser(
+                        title: L("YouTube live DVR"),
+                        options: [
+                            (L("Off"), "0"),
+                            (L("5 min"), "300"),
+                            (L("15 min"), "900"),
+                        ],
+                        current: prefs.youtubeDVRWindowSeconds.map { String(Int($0)) } ?? "0"
+                    ) { picked in
+                        prefs.youtubeDVRWindowSeconds = Int(picked).flatMap { $0 > 0 ? Double($0) : nil }
+                    }
+                }
+                note(L("Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior."))
             }
             section(L("History"), note: L("Stored locally on this Apple TV.")) {
                 row(L("Recent videos"), value: L("%ld / %ld", youtubeRecentsCount, prefs.youtubeMaxRecents)) {
@@ -67,6 +81,14 @@ extension SettingsView {
 
     private func refreshYouTubeRecentsCount() {
         youtubeRecentsCount = YouTubeRecentsStore.loadIDs().count
+    }
+
+    private var youtubeDVRLabel: String {
+        switch prefs.youtubeDVRWindowSeconds {
+        case 300?: return L("5 min")
+        case 900?: return L("15 min")
+        default: return L("Off")
+        }
     }
 
     private var youtubeQualityLabel: String {

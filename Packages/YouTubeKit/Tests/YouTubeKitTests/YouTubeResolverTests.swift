@@ -412,6 +412,29 @@ let testHLSManifest = """
     #expect(await http.recordedRequests().count == 2)
 }
 
+@Test func resolverCarriesExistingChannelMetadataIntoPlayback() async throws {
+    let http = MockHTTP([
+        .json(json([
+            "playabilityStatus": ["status": "OK"],
+            "videoDetails": [
+                "videoId": videoID.rawValue,
+                "title": "Video",
+                "author": "Channel",
+                "channelId": "UC0123456789012345678901",
+            ],
+            "streamingData": [
+                "formats": [["url": "https://media.example/video.mp4", "height": 360]],
+            ],
+        ])),
+    ])
+    let resolver = YouTubeResolver(http: http, clients: [client("ANDROID", hls: false)])
+
+    let stream = try await resolver.resolve(videoID: videoID)
+
+    #expect(stream.channelID == "UC0123456789012345678901")
+    #expect(stream.channelName == "Channel")
+}
+
 private func resolveProgressive(formats: [[String: Any]]) async throws -> YouTubeStream {
     let http = MockHTTP([
         .json(json([

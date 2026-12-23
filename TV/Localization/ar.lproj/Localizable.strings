@@ -2,6 +2,7 @@
 
 "%@ (most Atmos setups)" = "%@ (معظم أنظمة Atmos)";
 "%@ (you)" = "%@ (أنت)";
+"%@ behind the live edge" = "متأخر بنسبة %@ عن البث المباشر";
 "%@ ch" = "%@ قنوات";
 "%@ didn't answer." = "لم يستجب %@.";
 "%@ isn't on your server." = "%@ غير موجود على خادمك.";
@@ -25,10 +26,12 @@
 "1080p" = "1080p";
 "12-hour" = "12 ساعة";
 "144p" = "144p";
+"15 min" = "15 د";
 "24-hour" = "24 ساعة";
 "240p" = "240p";
 "360p" = "360p";
 "480p" = "480p";
+"5 min" = "5 د";
 "5.1 surround" = "صوت محيطي 5.1";
 "7.1 surround" = "صوت محيطي 7.1";
 "720p" = "720p";
@@ -77,6 +80,7 @@
 "Audio description, narrating what is on screen" = "الوصف الصوتي، يروي ما يظهر على الشاشة";
 "Audio language" = "لغة الصوت";
 "Audio playback, lyrics and favorites" = "تشغيل الصوت والكلمات والمفضلة";
+"Audio track selection is unavailable for this playback route." = "اختيار مسار الصوت غير متاح لمسار التشغيل هذا.";
 "Audio types" = "أنواع الصوت";
 "Auto" = "تلقائي";
 "Auto (%@)" = "تلقائي (%@)";
@@ -150,6 +154,7 @@
 "Credits" = "الشكر والتقدير";
 "Cursive" = "خط يدوي";
 "Cyan" = "سماوي";
+"DVR" = "DVR";
 "Date added" = "تاريخ الإضافة";
 "Date and duration filters are unavailable because their API parameters aren't validated." = "مرشحات التاريخ والمدة غير متاحة لأن معاملات API الخاصة بها غير موثقة.";
 "Decoder" = "فك الترميز";
@@ -323,6 +328,7 @@
 "Off: play the 7.1 channels" = "متوقف: تشغيل قنوات 7.1";
 "Offer the next episode" = "عرض الحلقة التالية";
 "On" = "مُفعّل";
+"Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "يؤثر هذا على بث YouTube المباشر فقط. قد تكون نافذة البحث أقصر عندما تكون سعة تخزين الجهاز محدودة؛ إيقاف التشغيل يحافظ على سلوك البث المباشر السابق.";
 "Only forced" = "المفروضة فقط";
 "Only the host controls playback." = "المضيف وحده يتحكم بالتشغيل.";
 "Open" = "فتح";
@@ -356,6 +362,7 @@
 "Play the next episode automatically" = "تشغيل الحلقة التالية تلقائيًا";
 "Playback" = "التشغيل";
 "Playback didn't start in time. Check the stream and try again." = "لم يبدأ التشغيل في الوقت المحدد. تحقق من البث وحاول مجددًا.";
+"Playback speed" = "سرعة التشغيل";
 "Playback, history and recommendations" = "التشغيل والسجل والتوصيات";
 "Player" = "المشغّل";
 "Player controls" = "عناصر تحكم المشغّل";
@@ -410,6 +417,7 @@
 "Resume %@" = "استئناف %@";
 "Resume from %@" = "الاستئناف من %@";
 "Retry" = "إعادة المحاولة";
+"Return to live" = "العودة إلى البث المباشر";
 "Rotates through featured titles" = "يتنقل بين العناوين المميزة";
 "Route" = "المسار";
 "Runtime" = "مدة العرض";
@@ -443,6 +451,8 @@
 "Short" = "Short";
 "Shorts" = "Shorts";
 "Show a skip button" = "إظهار زر التخطي";
+"Show less" = "عرض أقل";
+"Show more" = "عرض المزيد";
 "Show the clock" = "إظهار الساعة";
 "Show the controls on pause and skip" = "إظهار عناصر التحكم عند الإيقاف المؤقت والتخطي";
 "Show time left" = "إظهار الوقت المتبقي";
@@ -538,6 +548,8 @@
 "The redacted report is still available in the journal." = "التقرير المنقح ما زال متاحًا في السجل.";
 "The relay could not read that." = "تعذّر على خادم الجلسات قراءة ذلك.";
 "The same style as the web app's, on every device you sign in to." = "النمط نفسه كما في تطبيق الويب، على كل جهاز تسجّل الدخول إليه.";
+"The saved audio track is unavailable. Using the default audio track; your choice is kept for the next video." = "مسار الصوت المحفوظ غير متاح. يتم استخدام مسار الصوت الافتراضي؛ ويُحفظ اختيارك للفيديو التالي.";
+"The saved subtitle track is unavailable. Subtitles are off; your choice is kept for the next video." = "مسار الترجمة المحفوظ غير متاح. الترجمة متوقفة؛ ويُحفظ اختيارك للفيديو التالي.";
 "The server refused this." = "رفض الخادم هذا الطلب.";
 "The server sent something unexpected." = "أرسل الخادم شيئًا غير متوقع.";
 "Theme" = "السمة";
@@ -615,14 +627,17 @@
 "You left the party." = "غادرت جلسة المشاهدة.";
 "You're the host" = "أنت المضيف";
 "YouTube" = "YouTube";
+"YouTube DVR timeline" = "الجدول الزمني لـ DVR على YouTube";
 "YouTube Music" = "YouTube Music";
 "YouTube Music is unavailable. Try again later." = "YouTube Music غير متاح. حاول مرة أخرى لاحقًا.";
 "YouTube Music returned HTTP %ld. Try again later." = "أعاد YouTube Music خطأ HTTP %ld. حاول مرة أخرى لاحقًا.";
 "YouTube Music returned an invalid response. Try again." = "أعاد YouTube Music ردًا غير صالح. حاول مجددًا.";
 "YouTube Music returned no content. Try again later." = "لم يعرض YouTube Music أي محتوى. حاول مرة أخرى لاحقًا.";
 "YouTube URL or video ID" = "عنوان URL لـ YouTube أو معرّف فيديو";
+"YouTube channel" = "قناة YouTube";
 "YouTube diagnostic" = "تشخيص YouTube";
 "YouTube discovery is unavailable. Try again later." = "اكتشاف YouTube غير متاح. حاول مرة أخرى لاحقًا.";
+"YouTube live DVR" = "DVR للبث المباشر على YouTube";
 "YouTube playability status: %@" = "حالة قابلية تشغيل YouTube: %@";
 "YouTube rejected this request. Try another section or try again later." = "رفض YouTube هذا الطلب. جرّب قسمًا آخر أو أعد المحاولة لاحقًا.";
 "YouTube requires a sign-in, which guest mode does not use." = "يتطلب YouTube تسجيل الدخول، وهو ما لا يستخدمه وضع الضيف.";

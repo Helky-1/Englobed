@@ -21,6 +21,7 @@ final class YouTubeLocalDataCenter {
     private(set) var history: [YouTubeLocalHistoryEntry] = []
     private(set) var watchLater: [YouTubeLocalWatchLaterEntry] = []
     private(set) var searchHistory: [String] = []
+    private(set) var playbackPreferences = YouTubeLocalPlaybackPreferences()
     private(set) var isLoaded = false
     private(set) var loadFailed = false
     private(set) var lastOperationFailed = false
@@ -75,6 +76,17 @@ final class YouTubeLocalDataCenter {
             var settings = snapshot.settings
             transform(&settings)
             snapshot.apply(settings: settings)
+        }
+    }
+
+    @discardableResult
+    func updatePlaybackPreferences(
+        _ transform: @escaping @Sendable (inout YouTubeLocalPlaybackPreferences) -> Void
+    ) -> Task<Void, Never> {
+        update { snapshot in
+            var preferences = snapshot.playbackPreferences
+            transform(&preferences)
+            snapshot.playbackPreferences = preferences
         }
     }
 
@@ -153,6 +165,7 @@ final class YouTubeLocalDataCenter {
         history = snapshot.history
         watchLater = snapshot.watchLater
         searchHistory = snapshot.searchHistory
+        playbackPreferences = snapshot.playbackPreferences
         isLoaded = true
         loadFailed = false
     }

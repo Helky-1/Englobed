@@ -129,6 +129,7 @@ struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage {
         switch version {
         case 1: return .youtubeLocalDataMigrated
         case 2: return .youtubeLocalDataMigratedV2
+        case 3: return .youtubeLocalDataMigratedV3
         default: return nil
         }
     }

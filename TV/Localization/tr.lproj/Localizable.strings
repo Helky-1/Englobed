@@ -2,6 +2,7 @@
 
 "%@ (most Atmos setups)" = "%@ (çoğu Atmos kurulumu)";
 "%@ (you)" = "%@ (sen)";
+"%@ behind the live edge" = "canlı yayının %@ gerisinde";
 "%@ ch" = "%@ kanal";
 "%@ didn't answer." = "%@ yanıt vermedi.";
 "%@ isn't on your server." = "%@ sunucunuzda bulunmuyor.";
@@ -25,10 +26,12 @@
 "1080p" = "1080p";
 "12-hour" = "12 saat";
 "144p" = "144p";
+"15 min" = "15 dk";
 "24-hour" = "24 saat";
 "240p" = "240p";
 "360p" = "360p";
 "480p" = "480p";
+"5 min" = "5 dk";
 "5.1 surround" = "5.1 Surround";
 "7.1 surround" = "7.1 Surround";
 "720p" = "720p";
@@ -77,6 +80,7 @@
 "Audio description, narrating what is on screen" = "Ekrandaki içerikleri anlatan sesli betimleme";
 "Audio language" = "Ses dili";
 "Audio playback, lyrics and favorites" = "Ses çalma, şarkı sözleri ve favoriler";
+"Audio track selection is unavailable for this playback route." = "Ses parçası seçimi bu oynatma yolu için kullanılamıyor.";
 "Audio types" = "Ses türleri";
 "Auto" = "Otomatik";
 "Auto (%@)" = "Otomatik (%@)";
@@ -150,6 +154,7 @@
 "Credits" = "Emeği geçenler";
 "Cursive" = "El yazısı";
 "Cyan" = "Camgöbeği";
+"DVR" = "DVR";
 "Date added" = "Eklenme tarihi";
 "Date and duration filters are unavailable because their API parameters aren't validated." = "Tarih ve süre filtreleri, API parametreleri doğrulanmadığı için kullanılamıyor.";
 "Decoder" = "Kod çözücü";
@@ -323,6 +328,7 @@
 "Off: play the 7.1 channels" = "Kapalı: 7.1 kanallarını oynat";
 "Offer the next episode" = "Sonraki bölümü öner";
 "On" = "Açık";
+"Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Yalnızca YouTube canlı yayınlarını etkiler. Cihaz depolama alanı sınırlıysa aranabilir pencere daha kısa olabilir; kapalı seçeneği önceki yalnızca canlı davranışını korur.";
 "Only forced" = "Yalnızca zorunlu";
 "Only the host controls playback." = "Oynatmayı yalnızca ev sahibi kontrol eder.";
 "Open" = "Aç";
@@ -356,6 +362,7 @@
 "Play the next episode automatically" = "Sonraki bölümü otomatik oynat";
 "Playback" = "Oynatma";
 "Playback didn't start in time. Check the stream and try again." = "Oynatma zamanında başlamadı. Akışı kontrol edip tekrar deneyin.";
+"Playback speed" = "Oynatma hızı";
 "Playback, history and recommendations" = "Oynatma, geçmiş ve öneriler";
 "Player" = "Oynatıcı";
 "Player controls" = "Oynatıcı kontrolleri";
@@ -410,6 +417,7 @@
 "Resume %@" = "%@ devam et";
 "Resume from %@" = "%@ konumundan devam et";
 "Retry" = "Tekrar dene";
+"Return to live" = "Canlı yayına dön";
 "Rotates through featured titles" = "Öne çıkan içerikleri sırayla gösterir";
 "Route" = "Yol";
 "Runtime" = "Süre";
@@ -443,6 +451,8 @@
 "Short" = "Short";
 "Shorts" = "Shorts";
 "Show a skip button" = "Atlama düğmesi göster";
+"Show less" = "Daha az göster";
+"Show more" = "Daha fazla göster";
 "Show the clock" = "Saati göster";
 "Show the controls on pause and skip" = "Duraklatma ve atlamada kontrolleri göster";
 "Show time left" = "Kalan süreyi göster";
@@ -538,6 +548,8 @@
 "The redacted report is still available in the journal." = "Düzeltilmiş rapor hâlâ günlükte mevcut.";
 "The relay could not read that." = "Ara sunucu bunu okuyamadı.";
 "The same style as the web app's, on every device you sign in to." = "Web uygulamasındakiyle aynı stil, giriş yaptığın her cihazda.";
+"The saved audio track is unavailable. Using the default audio track; your choice is kept for the next video." = "Kayıtlı ses parçası kullanılamıyor. Varsayılan ses parçası kullanılıyor; seçiminiz bir sonraki video için saklanır.";
+"The saved subtitle track is unavailable. Subtitles are off; your choice is kept for the next video." = "Kayıtlı altyazı parçası kullanılamıyor. Altyazılar kapalı; seçiminiz bir sonraki video için saklanır.";
 "The server refused this." = "Sunucu bunu reddetti.";
 "The server sent something unexpected." = "Sunucu beklenmedik bir şey gönderdi.";
 "Theme" = "Tema";
@@ -615,14 +627,17 @@
 "You left the party." = "Birlikte izlemeden ayrıldın.";
 "You're the host" = "Ev sahibi sensin";
 "YouTube" = "YouTube";
+"YouTube DVR timeline" = "YouTube DVR zaman çizelgesi";
 "YouTube Music" = "YouTube Music";
 "YouTube Music is unavailable. Try again later." = "YouTube Music kullanılamıyor. Daha sonra tekrar deneyin.";
 "YouTube Music returned HTTP %ld. Try again later." = "YouTube Music HTTP %ld döndürdü. Daha sonra tekrar deneyin.";
 "YouTube Music returned an invalid response. Try again." = "YouTube Music geçersiz bir yanıt döndürdü. Tekrar deneyin.";
 "YouTube Music returned no content. Try again later." = "YouTube Music içerik döndürmedi. Daha sonra tekrar deneyin.";
 "YouTube URL or video ID" = "YouTube URL'si veya video kimliği";
+"YouTube channel" = "YouTube kanalı";
 "YouTube diagnostic" = "YouTube tanılama";
 "YouTube discovery is unavailable. Try again later." = "YouTube keşfeti kullanılamıyor. Daha sonra tekrar deneyin.";
+"YouTube live DVR" = "YouTube canlı yayın DVR";
 "YouTube playability status: %@" = "YouTube oynatılabilirlik durumu: %@";
 "YouTube rejected this request. Try another section or try again later." = "YouTube bu isteği reddetti. Başka bir bölüme geçin veya daha sonra tekrar deneyin.";
 "YouTube requires a sign-in, which guest mode does not use." = "YouTube oturum açmayı gerektirir; misafir modu bunu kullanmaz.";

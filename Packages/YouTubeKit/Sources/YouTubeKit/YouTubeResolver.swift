@@ -162,6 +162,7 @@ public struct YouTubeResolver: YouTubeResolving, Sendable {
             "Referer": "https://www.youtube.com/",
         ]
         let captions = YouTubeCaptionParser.tracks(from: answer)
+        let videoDetails = YouTubeVideoDetailsParser.details(from: answer)
 
         func makeStream(
             url: URL,
@@ -173,6 +174,8 @@ public struct YouTubeResolver: YouTubeResolving, Sendable {
             YouTubeStream(
                 url: url,
                 originalLanguage: originalLanguage,
+                channelID: videoDetails?.channelID,
+                channelName: videoDetails?.channelName,
                 kind: kind,
                 isLive: isLive,
                 httpHeaders: headers,

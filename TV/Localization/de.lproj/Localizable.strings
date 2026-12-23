@@ -2,6 +2,7 @@
 
 "%@ (most Atmos setups)" = "%@ (die meisten Atmos-Setups)";
 "%@ (you)" = "%@ (du)";
+"%@ behind the live edge" = "%@ hinter dem Live-Edge";
 "%@ ch" = "%@ Kanäle";
 "%@ didn't answer." = "%@ antwortet nicht.";
 "%@ isn't on your server." = "\"%@\" ist auf deinem Server nicht verfügbar.";
@@ -25,10 +26,12 @@
 "1080p" = "1080p";
 "12-hour" = "12 Stunden";
 "144p" = "144p";
+"15 min" = "15 Min.";
 "24-hour" = "24 Stunden";
 "240p" = "240p";
 "360p" = "360p";
 "480p" = "480p";
+"5 min" = "5 Min.";
 "5.1 surround" = "5.1-Surround";
 "7.1 surround" = "7.1-Surround";
 "720p" = "720p";
@@ -77,6 +80,7 @@
 "Audio description, narrating what is on screen" = "Audiodeskription (beschreibt Bildinhalte)";
 "Audio language" = "Audiosprache";
 "Audio playback, lyrics and favorites" = "Audiowiedergabe, Songtexte und Favoriten";
+"Audio track selection is unavailable for this playback route." = "Die Audiospur-Auswahl ist für diesen Wiedergabepfad nicht verfügbar.";
 "Audio types" = "Tonspurtypen";
 "Auto" = "Auto";
 "Auto (%@)" = "Auto (%@)";
@@ -150,6 +154,7 @@
 "Credits" = "Danksagung";
 "Cursive" = "Kursiv";
 "Cyan" = "Cyan";
+"DVR" = "DVR";
 "Date added" = "Hinzugefügt am";
 "Date and duration filters are unavailable because their API parameters aren't validated." = "Datums- und Dauerfilter sind nicht verfügbar, da ihre API-Parameter nicht validiert sind.";
 "Decoder" = "Decoder";
@@ -323,6 +328,7 @@
 "Off: play the 7.1 channels" = "Aus: die 7.1-Kanäle abspielen";
 "Offer the next episode" = "Nächste Folge anbieten";
 "On" = "An";
+"Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Betrifft nur YouTube-Livestreams. Das suchbare Fenster kann bei begrenztem Gerätespeicher kürzer sein; „Aus“ behält das bisherige Live-only-Verhalten bei.";
 "Only forced" = "Nur erzwungene";
 "Only the host controls playback." = "Nur der Gastgeber steuert die Wiedergabe.";
 "Open" = "Öffnen";
@@ -356,6 +362,7 @@
 "Play the next episode automatically" = "Nächste Folge automatisch abspielen";
 "Playback" = "Wiedergabe";
 "Playback didn't start in time. Check the stream and try again." = "Die Wiedergabe wurde nicht rechtzeitig gestartet. Prüfe den Stream und versuche es erneut.";
+"Playback speed" = "Wiedergabegeschwindigkeit";
 "Playback, history and recommendations" = "Wiedergabe, Verlauf und Empfehlungen";
 "Player" = "Player";
 "Player controls" = "Player-Steuerung";
@@ -410,6 +417,7 @@
 "Resume %@" = "%@ fortsetzen";
 "Resume from %@" = "Ab %@ fortsetzen";
 "Retry" = "Erneut versuchen";
+"Return to live" = "Zurück zum Live-Stream";
 "Rotates through featured titles" = "Wechselt zwischen hervorgehobenen Titeln";
 "Route" = "Weg";
 "Runtime" = "Laufzeit";
@@ -443,6 +451,8 @@
 "Short" = "Short";
 "Shorts" = "Shorts";
 "Show a skip button" = "Schaltfläche zum Überspringen anzeigen";
+"Show less" = "Weniger anzeigen";
+"Show more" = "Mehr anzeigen";
 "Show the clock" = "Uhr anzeigen";
 "Show the controls on pause and skip" = "Bedienelemente beim Pausieren und Überspringen einblenden";
 "Show time left" = "Restzeit anzeigen";
@@ -538,6 +548,8 @@
 "The redacted report is still available in the journal." = "Der redigierte Bericht ist weiterhin im Protokoll verfügbar.";
 "The relay could not read that." = "Das Relay konnte diese Daten nicht lesen.";
 "The same style as the web app's, on every device you sign in to." = "Derselbe Stil wie in der Web-App, auf jedem Gerät, auf dem du dich anmeldest.";
+"The saved audio track is unavailable. Using the default audio track; your choice is kept for the next video." = "Die gespeicherte Audiospur ist nicht verfügbar. Es wird die Standard-Audiospur verwendet; deine Auswahl bleibt für das nächste Video gespeichert.";
+"The saved subtitle track is unavailable. Subtitles are off; your choice is kept for the next video." = "Die gespeicherte Untertitelspur ist nicht verfügbar. Untertitel sind aus; deine Auswahl bleibt für das nächste Video gespeichert.";
 "The server refused this." = "Der Server hat das abgelehnt.";
 "The server sent something unexpected." = "Der Server hat etwas Unerwartetes gesendet.";
 "Theme" = "Design";
@@ -615,14 +627,17 @@
 "You left the party." = "Du hast die Watch-Party verlassen.";
 "You're the host" = "Du bist Gastgeber";
 "YouTube" = "YouTube";
+"YouTube DVR timeline" = "YouTube-DVR-Zeitleiste";
 "YouTube Music" = "YouTube Music";
 "YouTube Music is unavailable. Try again later." = "YouTube Music ist nicht verfügbar. Versuche es später erneut.";
 "YouTube Music returned HTTP %ld. Try again later." = "YouTube Music hat HTTP %ld zurückgegeben. Versuche es später erneut.";
 "YouTube Music returned an invalid response. Try again." = "YouTube Music hat eine ungültige Antwort gesendet. Versuche es erneut.";
 "YouTube Music returned no content. Try again later." = "YouTube Music hat keine Inhalte zurückgegeben. Versuche es später erneut.";
 "YouTube URL or video ID" = "YouTube-URL oder Video-ID";
+"YouTube channel" = "YouTube-Kanal";
 "YouTube diagnostic" = "YouTube-Diagnose";
 "YouTube discovery is unavailable. Try again later." = "YouTube-Entdeckung ist nicht verfügbar. Versuche es später erneut.";
+"YouTube live DVR" = "YouTube-Live-DVR";
 "YouTube playability status: %@" = "YouTube-Wiedergabestatus: %@";
 "YouTube rejected this request. Try another section or try again later." = "YouTube hat die Anfrage abgelehnt. Öffne einen anderen Bereich oder versuche es später erneut.";
 "YouTube requires a sign-in, which guest mode does not use." = "YouTube erfordert eine Anmeldung, die der Gastmodus nicht verwendet.";

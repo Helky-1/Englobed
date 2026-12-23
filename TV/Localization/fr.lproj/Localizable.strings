@@ -2,6 +2,7 @@
 
 "%@ (most Atmos setups)" = "%@ (la plupart des installations Atmos)";
 "%@ (you)" = "%@ (vous)";
+"%@ behind the live edge" = "%@ de retard sur le direct";
 "%@ ch" = "%@ canaux";
 "%@ didn't answer." = "%@ n'a pas répondu.";
 "%@ isn't on your server." = "%@ n'est pas sur votre serveur.";
@@ -25,10 +26,12 @@
 "1080p" = "1080p";
 "12-hour" = "12 heures";
 "144p" = "144p";
+"15 min" = "15 min";
 "24-hour" = "24 heures";
 "240p" = "240p";
 "360p" = "360p";
 "480p" = "480p";
+"5 min" = "5 min";
 "5.1 surround" = "Surround 5.1";
 "7.1 surround" = "Surround 7.1";
 "720p" = "720p";
@@ -74,6 +77,7 @@
 "Audio description, narrating what is on screen" = "Audiodescription, décrivant ce qui se passe à l'écran";
 "Audio language" = "Langue audio";
 "Audio playback, lyrics and favorites" = "Lecture audio, paroles et favoris";
+"Audio track selection is unavailable for this playback route." = "Le choix de la piste audio n’est pas disponible pour ce chemin de lecture.";
 "Audio types" = "Types d'audio";
 "Auto-play the first version" = "Lancer automatiquement la première version";
 "Automatic" = "Automatique";
@@ -139,6 +143,7 @@
 "Credits" = "Crédits";
 "Cursive" = "Cursive";
 "Cyan" = "Cyan";
+"DVR" = "DVR";
 "Date added" = "Date d'ajout";
 "Date and duration filters are unavailable because their API parameters aren't validated." = "Les filtres par date et par durée sont indisponibles, car leurs paramètres API ne sont pas validés.";
 "Decoder" = "Décodeur";
@@ -302,6 +307,7 @@
 "Off: play the 7.1 channels" = "Désactivé : lire les canaux 7.1";
 "Offer the next episode" = "Proposer l'épisode suivant";
 "On" = "Activé";
+"Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Concerne uniquement les directs YouTube. La fenêtre de recherche peut être plus courte si le stockage de l’appareil est limité ; « Désactivé » conserve le comportement live précédent.";
 "Only forced" = "Forcés uniquement";
 "Only the host controls playback." = "Seul l'hôte contrôle la lecture.";
 "Open" = "Ouvrir";
@@ -329,6 +335,7 @@
 "Play the first version when none matches" = "Lire la première version si aucune ne correspond";
 "Play the next episode automatically" = "Lire automatiquement l'épisode suivant";
 "Playback" = "Lecture";
+"Playback speed" = "Vitesse de lecture";
 "Playback, history and recommendations" = "Lecture, historique et recommandations";
 "Player" = "Lecteur";
 "Player controls" = "Commandes du lecteur";
@@ -379,6 +386,7 @@
 "Resume" = "Reprendre";
 "Resume %@" = "Reprendre %@";
 "Resume from %@" = "Reprendre à %@";
+"Return to live" = "Retour au direct";
 "Rotates through featured titles" = "Fait défiler les titres à la une";
 "Route" = "Chemin";
 "Runtime" = "Durée";
@@ -410,6 +418,8 @@
 "Short" = "Short";
 "Shorts" = "Shorts";
 "Show a skip button" = "Afficher un bouton Passer";
+"Show less" = "Réduire";
+"Show more" = "Afficher plus";
 "Show the clock" = "Afficher l'horloge";
 "Show the controls on pause and skip" = "Afficher les commandes à la pause et au saut";
 "Show time left" = "Afficher le temps restant";
@@ -436,6 +446,8 @@
 "Suggestions are unavailable. You can still submit your search." = "Les suggestions sont indisponibles. Vous pouvez toujours lancer votre recherche.";
 "Synchronized lyrics" = "Paroles synchronisées";
 "The YouTube Music request was cancelled." = "La requête YouTube Music a été annulée.";
+"The saved audio track is unavailable. Using the default audio track; your choice is kept for the next video." = "La piste audio enregistrée est indisponible. La piste par défaut est utilisée ; votre choix est conservé pour la vidéo suivante.";
+"The saved subtitle track is unavailable. Subtitles are off; your choice is kept for the next video." = "La piste de sous-titres enregistrée est indisponible. Les sous-titres sont désactivés ; votre choix est conservé pour la vidéo suivante.";
 "This YouTube Music page was not found." = "Cette page YouTube Music est introuvable.";
 "This collection is empty." = "Cette collection est vide.";
 "This local change couldn't be saved. Try again." = "Cette modification locale n’a pas pu être enregistrée. Réessayez.";
@@ -573,12 +585,15 @@
 "You can follow up to 500 channels on this Apple TV." = "Vous pouvez suivre jusqu’à 500 chaînes sur cette Apple TV.";
 "You left the party." = "Vous avez quitté la session.";
 "You're the host" = "Vous êtes l'hôte";
+"YouTube DVR timeline" = "Chronologie DVR YouTube";
 "YouTube Music" = "YouTube Music";
 "YouTube Music is unavailable. Try again later." = "YouTube Music est indisponible. Réessayez plus tard.";
 "YouTube Music returned HTTP %ld. Try again later." = "YouTube Music a renvoyé une erreur HTTP %ld. Réessayez plus tard.";
 "YouTube Music returned an invalid response. Try again." = "YouTube Music a renvoyé une réponse invalide. Réessayez.";
 "YouTube Music returned no content. Try again later." = "YouTube Music n’a renvoyé aucun contenu. Réessayez plus tard.";
+"YouTube channel" = "Chaîne YouTube";
 "YouTube discovery is unavailable. Try again later." = "La découverte YouTube est indisponible. Réessayez plus tard.";
+"YouTube live DVR" = "DVR des directs YouTube";
 "YouTube rejected this request. Try another section or try again later." = "YouTube a refusé la requête. Essayez une autre section ou réessayez plus tard.";
 "YouTube returned HTTP %ld. Try again later." = "YouTube a renvoyé une erreur HTTP %ld. Réessayez plus tard.";
 "YouTube returned an invalid response. Try again." = "YouTube a renvoyé une réponse invalide. Réessayez.";

@@ -2,6 +2,7 @@ import AetherEngineFeatures
 import EnglobeDCore
 import Observation
 import SwiftUI
+import YouTubeMusicKit
 
 // Préférences locales EnglobeD (Stremio / IPTV / Twitch), UserDefaults.
 
@@ -287,6 +288,17 @@ final class Preferences {
     var youtubeLiveCaptions: Bool {
         get { localData.settings.youtubeLiveCaptions }
         set { localData.updateSettings { $0.youtubeLiveCaptions = newValue } }
+    }
+
+    var youtubePlaybackPreferences: YouTubeLocalPlaybackPreferences {
+        localData.playbackPreferences
+    }
+
+    var youtubeDVRWindowSeconds: Double? {
+        get { localData.playbackPreferences.dvrWindowSeconds }
+        set {
+            localData.updatePlaybackPreferences { $0.dvrWindowSeconds = newValue }
+        }
     }
 
     // MARK: YouTube Music

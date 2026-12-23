@@ -102,7 +102,7 @@ PlayerScreen / AetherEngine  (+ file « up next » via LiveStartupPlan.loadExtra
 
 ## Données locales et file persistée
 
-Le schéma 2 conserve les favoris, les réglages Music allowlistés et la file technique courante/historique, et ajoute l’historique de lecture unifié YouTube / Music ainsi que « À regarder plus tard » dans [`youtube-local-data.md`](youtube-local-data.md). Les lectures Music explicites enregistrent leur origine, leurs dates et leur progression valide sans doublon par `videoID`. La file est enregistrée lors d'actions de lecture explicites ; sa restauration ne lance aucune lecture ni résolution réseau et aucune interface de restauration n'est ajoutée. **L’import téléphone/QR est reporté par décision produit**, sans serveur ni synchronisation.
+Le schéma 3 conserve les favoris, les réglages Music allowlistés et la file technique courante/historique, l’historique de lecture unifié YouTube / Music, « À regarder plus tard » et les préférences YouTube du lot 6 partiel dans [`youtube-local-data.md`](youtube-local-data.md). Les préférences avancées ne s’appliquent pas à Music. Les lectures Music explicites enregistrent leur origine, leurs dates et leur progression valide sans doublon par `videoID`. La file est enregistrée lors d'actions de lecture explicites ; sa restauration ne lance aucune lecture ni résolution réseau et aucune interface de restauration n'est ajoutée. **L’import téléphone/QR est reporté par décision produit**, sans serveur ni synchronisation.
 
 ## Validation
 

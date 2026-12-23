@@ -44,7 +44,7 @@ rayon de lecture principal ; les continuations de rayons associés ne sont pas s
 
 ## Données locales
 
-Le package contient aussi les politiques pures du snapshot schéma 2 (abonnements, historique unifié, « À regarder plus tard » et recherches), le repository acteur versionné et les transitions d'une file restaurée. Le stockage fichier et la lecture des clés legacy sont injectés depuis `TV/Sources` ; ce package ne fait ni UI, ni player, ni export/import. Voir [`docs/youtube-local-data.md`](../../docs/youtube-local-data.md) pour la migration v1 → v2, l’atomicité et le report de l’import téléphone/QR.
+Le package contient aussi les politiques pures du snapshot schéma 3 (abonnements, historique unifié, « À regarder plus tard », recherches et préférences de lecture YouTube), le repository acteur versionné et les transitions d'une file restaurée. Le schéma 3 ajoute la vitesse, les pistes stables et le DVR optionnel, avec les valeurs par défaut du comportement précédent. Le stockage fichier et la lecture des clés legacy sont injectés depuis `TV/Sources` ; ce package ne fait ni UI, ni player, ni export/import. Voir [`docs/youtube-local-data.md`](../../docs/youtube-local-data.md) pour les migrations v1/v2 → v3, l’atomicité et le report de l’import téléphone/QR. Les tests ajoutés n’ont pas été exécutés dans l’environnement Linux du lot 6 (`swift` absent).
 
 ## Tests
 

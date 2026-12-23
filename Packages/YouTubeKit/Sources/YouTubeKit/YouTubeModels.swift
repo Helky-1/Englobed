@@ -8,6 +8,8 @@ public enum YouTubeStreamKind: String, Sendable, Equatable {
 public struct YouTubeStream: Equatable, Sendable {
     public let url: URL
     public let originalLanguage: String?
+    public let channelID: String?
+    public let channelName: String?
     public let kind: YouTubeStreamKind
     public let isLive: Bool
     public let httpHeaders: [String: String]
@@ -24,6 +26,8 @@ public struct YouTubeStream: Equatable, Sendable {
     public init(
         url: URL,
         originalLanguage: String? = nil,
+        channelID: String? = nil,
+        channelName: String? = nil,
         kind: YouTubeStreamKind,
         isLive: Bool = false,
         httpHeaders: [String: String] = [:],
@@ -39,6 +43,8 @@ public struct YouTubeStream: Equatable, Sendable {
     ) {
         self.url = url
         self.originalLanguage = originalLanguage
+        self.channelID = channelID
+        self.channelName = channelName
         self.kind = kind
         self.isLive = isLive
         self.httpHeaders = httpHeaders

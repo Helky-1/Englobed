@@ -99,6 +99,8 @@ final class PlayerModel {
     /// Cible scrub + vignette — observer `scrubState` pendant un scrub uniquement.
     @ObservationIgnored
     let scrubState = PlayerScrubState()
+    @ObservationIgnored
+    let liveState = PlayerLiveState()
 
     var paused = false
     /// The title has played: until then the shared engine can still hold the last one's length
@@ -148,6 +150,10 @@ final class PlayerModel {
         set { clock.setBuffered(newValue, minDelta: 0) }
     }
     var speed: Double = 1
+    var youTubePreferences: YouTubeLocalPlaybackPreferences
+    var youTubeAudioSelectionAvailable = false
+    var youTubeAudioTrackFallbackMessage: String?
+    var youTubeSubtitleTrackFallbackMessage: String?
     var fit: Fit = .fit
     /// Intros, recaps et génériques : chapitres fichier et/ou IntroDB.
     var segments: [MediaSegment] = [] {
@@ -368,6 +374,10 @@ final class PlayerModel {
     @ObservationIgnored
     var youtubeLiveCaptionDirectoryURL: URL?
     @ObservationIgnored
+    var lastYouTubeAudioRestoreKey: String?
+    @ObservationIgnored
+    var lastYouTubeSubtitleRestoreKey: String?
+    @ObservationIgnored
     var volumeBeforeAd: Float?
     @ObservationIgnored
     var twitchAdMonitorURL: URL?
@@ -389,6 +399,7 @@ final class PlayerModel {
          musicAutoplayEnabled: Bool = false,
          youTubeLiveCaptionsEnabled: Bool = true,
          youTubeCaptionLanguage: String? = nil,
+         youTubePreferences: YouTubeLocalPlaybackPreferences = YouTubeLocalPlaybackPreferences(),
          startupPlan: LiveStartupPlan? = nil,
          iptvUserAgent: String = "") {
         self.request = request
@@ -411,6 +422,7 @@ final class PlayerModel {
         self.musicAutoplayEnabled = musicAutoplayEnabled
         self.youTubeLiveCaptionsEnabled = youTubeLiveCaptionsEnabled
         self.youTubeCaptionLanguage = youTubeCaptionLanguage
+        self.youTubePreferences = youTubePreferences
         self.startupPlan = startupPlan ?? LiveStartupPlan.make(
             isChannel: request.item.isChannel,
             isTrailer: request.isTrailer,
@@ -425,6 +437,9 @@ final class PlayerModel {
         selectedTwitchQualityID = request.twitchQualityID ?? TwitchStreamQuality.auto.id
         twitchMasterURL = request.twitchMasterURL
         twitchAdMonitorURL = request.twitchAdMonitorURL
+        if request.isYouTubePlayback, !request.isMusicPlayback, !request.isTrailer, !isLive {
+            speed = youTubePreferences.playbackRate
+        }
         observe()
     }
 

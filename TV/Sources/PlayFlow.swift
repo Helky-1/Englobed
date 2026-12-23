@@ -72,6 +72,8 @@ struct PlayFlow: ViewModifier {
     @State private var finding: Item?
     /// An episode the player played on to, whose versions are listed once the player has closed.
     @State private var listAfterPlayer: VersionChoice?
+    @State private var youtubeCollectionAfterPlayer: YouTubeDiscoveryItem?
+    @State private var youtubeCollection: YouTubeDiscoveryItem?
     /// Erreur IPTV / démarrage lecture (pas de fatalError silencieux).
     @State private var playError: String?
     @State private var playTask: Task<Void, Never>?
@@ -169,6 +171,10 @@ struct PlayFlow: ViewModifier {
             .fullScreenCover(item: $playing, onDismiss: {
                 restored = nil
                 wash.animationsEnabled = true
+                if let collection = youtubeCollectionAfterPlayer {
+                    youtubeCollectionAfterPlayer = nil
+                    youtubeCollection = collection
+                }
                 if let next = listAfterPlayer {
                     listAfterPlayer = nil
                     choice = next
@@ -179,9 +185,14 @@ struct PlayFlow: ViewModifier {
                     finished()
                 }, listVersions: { item in
                     listAfterPlayer = VersionChoice(item: item, startMs: item.userData?.played == true ? nil : item.resumeMs, mode: .list)
+                }, openYouTubeChannel: { collection in
+                    youtubeCollectionAfterPlayer = .channel(collection)
                 })
                 .environment(session)
                 .environment(prefs)
+            }
+            .fullScreenCover(item: $youtubeCollection) { collection in
+                YouTubeCollectionView(item: collection)
             }
             .onChange(of: playing?.id) { _, id in
                 // Pas d’animation de fond sous le player plein écran.
@@ -369,6 +380,8 @@ struct PlayRequest: Identifiable {
     var rememberYouTubeRecent = false
     var recordYouTubeHistory = false
     var youtubeCaptionTracks: [YouTubeCaptionTrack] = []
+    var youtubeChannelID: String?
+    var youtubeChannelName: String?
     var youtubeQualityOptions: [YouTubeQualityOption] = []
     var youtubeSelectedQualityID: String? = nil
     var youtubeMaximumHeight: Int? = nil

@@ -12,6 +12,8 @@ extension PlayRequest {
             audioLanguages = [originalLanguage]
         }
         youtubeCaptionTracks = stream.captionTracks
+        youtubeChannelID = stream.channelID
+        youtubeChannelName = stream.channelName
         youtubeQualityOptions = stream.qualityOptions
         youtubeSelectedQualityID = stream.selectedQualityID
         youtubeMaximumHeight = stream.requestedMaximumHeight

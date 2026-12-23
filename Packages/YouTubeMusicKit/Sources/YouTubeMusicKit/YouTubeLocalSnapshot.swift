@@ -2,7 +2,7 @@ import Foundation
 import YouTubeKit
 
 public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 2
+    public static let currentSchemaVersion = 3
     public static let progressLimit = 50
     public static let maximumPersistedQueueCount = 1_000
     public static let maximumSnapshotBytes = 2 * 1_024 * 1_024
@@ -17,6 +17,7 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
     public var history: [YouTubeLocalHistoryEntry]
     public var watchLater: [YouTubeLocalWatchLaterEntry]
     public var searchHistory: [String]
+    public var playbackPreferences: YouTubeLocalPlaybackPreferences
 
     public init(
         schemaVersion: Int = YouTubeLocalSnapshot.currentSchemaVersion,
@@ -28,7 +29,8 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         subscriptions: [YouTubeLocalSubscription] = [],
         history: [YouTubeLocalHistoryEntry] = [],
         watchLater: [YouTubeLocalWatchLaterEntry] = [],
-        searchHistory: [String] = []
+        searchHistory: [String] = [],
+        playbackPreferences: YouTubeLocalPlaybackPreferences = YouTubeLocalPlaybackPreferences()
     ) {
         self.schemaVersion = schemaVersion
         self.settings = settings
@@ -40,6 +42,7 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         self.history = history
         self.watchLater = watchLater
         self.searchHistory = searchHistory
+        self.playbackPreferences = playbackPreferences
     }
 
     public init(from decoder: Decoder) throws {
@@ -54,6 +57,14 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         history = try container.decodeIfPresent([YouTubeLocalHistoryEntry].self, forKey: .history) ?? []
         watchLater = try container.decodeIfPresent([YouTubeLocalWatchLaterEntry].self, forKey: .watchLater) ?? []
         searchHistory = try container.decodeIfPresent([String].self, forKey: .searchHistory) ?? []
+        if schemaVersion >= 3 {
+            playbackPreferences = try container.decodeIfPresent(
+                YouTubeLocalPlaybackPreferences.self,
+                forKey: .playbackPreferences
+            ) ?? YouTubeLocalPlaybackPreferences()
+        } else {
+            playbackPreferences = YouTubeLocalPlaybackPreferences()
+        }
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -70,17 +81,24 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
             try container.encode(watchLater, forKey: .watchLater)
             try container.encode(searchHistory, forKey: .searchHistory)
         }
+        if schemaVersion >= 3 {
+            try container.encode(playbackPreferences, forKey: .playbackPreferences)
+        }
     }
 
     public func validated() throws -> YouTubeLocalSnapshot {
-        guard schemaVersion == 1 || schemaVersion == Self.currentSchemaVersion else {
+        guard (1...Self.currentSchemaVersion).contains(schemaVersion) else {
             throw YouTubeLocalDataError.unsupportedSchemaVersion(schemaVersion)
         }
         try settings.validate()
+        try playbackPreferences.validate()
 
         var copy = self
         if copy.schemaVersion == 1 {
             copy.migrateToSchema2()
+        }
+        if copy.schemaVersion == 2 {
+            copy.migrateToSchema3()
         }
         copy.schemaVersion = Self.currentSchemaVersion
         copy.recents = YouTubeRecents.validatedIDs(
@@ -136,5 +154,6 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         case history
         case watchLater
         case searchHistory
+        case playbackPreferences
     }
 }

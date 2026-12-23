@@ -4,22 +4,24 @@ import IPTVKit
 import StremioKit
 import SwiftUI
 import TwitchKit
+import YouTubeKit
 // MARK: - Player chrome
 
 enum PlayerFocus: Hashable {
     case surface, bar, play, previous, back, forward, tracks, audio, chapters, skip, next
-    case keepWatching, stop, sync, episodes, stats, quality, lyrics, anime
+    case keepWatching, stop, sync, episodes, stats, quality, lyrics, anime, speed, liveEdge, channel
     case nextItem(String)
 }
 
 enum PlayerPanel: Hashable {
-    case tracks, audio, chapters, sync, episodes, quality, lyrics
+    case tracks, audio, chapters, sync, episodes, quality, lyrics, speed
 }
 
 struct PlayerChrome: View {
     @Bindable var model: PlayerModel
     let close: () -> Void
     let playNext: (Item) -> Void
+    var openYouTubeChannel: (YouTubeDiscoveryCollection) -> Void = { _ in }
     let finding: Item?
     /// Up or down on a channel's video: the next or previous channel.
     var changeChannel: (Int) -> Void = { _ in }
@@ -200,6 +202,12 @@ struct PlayerChrome: View {
                     case .left where model.request.item.isChannel:
                         openChannelBrowser()
                     // Autre live (Twitch / Stremio) : gauche / droite révèlent les contrôles.
+                    case .left where model.hasYouTubeDVRLiveRange:
+                        model.skipYouTubeDVR(-step)
+                        reveal(.bar)
+                    case .right where model.hasYouTubeDVRLiveRange:
+                        model.skipYouTubeDVR(step)
+                        reveal(.bar)
                     case .left where model.isLive, .right where model.isLive: reveal(.play)
                     case .left: if !moved(-1) { performSkip(-step) }; if prefs.showOnPauseAndSkip { reveal(.bar) }
                     case .right: if !moved(1) { performSkip(step) }; if prefs.showOnPauseAndSkip { reveal(.bar) }

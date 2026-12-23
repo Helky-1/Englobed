@@ -37,7 +37,7 @@ import YouTubeKit
     #expect(decoded == original)
 
     let migrated = try decoded.validated()
-    #expect(migrated.schemaVersion == 2)
+    #expect(migrated.schemaVersion == 3)
     #expect(migrated.settings == original.settings)
     #expect(migrated.recents == original.recents)
     #expect(migrated.progress == original.progress)
@@ -94,7 +94,7 @@ import YouTubeKit
 
     #expect(Set(object.keys) == Set([
         "schemaVersion", "settings", "recents", "progress", "favorites", "musicQueue",
-        "subscriptions", "history", "watchLater", "searchHistory",
+        "subscriptions", "history", "watchLater", "searchHistory", "playbackPreferences",
     ]))
     #expect(Set(settings.keys) == Set([
         "youtubeAutoplayNext", "youtubeMaxRecents", "youtubePreferredQualityItag",
@@ -158,6 +158,6 @@ import YouTubeKit
     var invalid = makeLocalSnapshot()
     invalid.settings.youtubeMaxRecents = 0
 
-    #expect(throws: YouTubeLocalDataError.unsupportedSchemaVersion(3)) { try future.validated() }
+    #expect(throws: YouTubeLocalDataError.unsupportedSchemaVersion(4)) { try future.validated() }
     #expect(throws: YouTubeLocalDataError.invalidSettings) { try invalid.validated() }
 }

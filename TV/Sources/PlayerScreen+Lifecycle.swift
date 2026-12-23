@@ -84,6 +84,7 @@ extension PlayerScreen {
             musicAutoplayEnabled: prefs.youtubeMusicAutoplayNext,
             youTubeLiveCaptionsEnabled: prefs.youtubeLiveCaptions,
             youTubeCaptionLanguage: AppLanguage.current,
+            youTubePreferences: prefs.youtubePlaybackPreferences,
             startupPlan: plan,
             iptvUserAgent: prefs.text("iptv.userAgent", "")
         )

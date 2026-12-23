@@ -54,8 +54,9 @@ public actor YouTubeLocalDataRepository {
             return
         }
 
-        if storage.migrationCompleted(version: YouTubeLocalSnapshot.currentSchemaVersion)
-            || storage.migrationCompleted(version: 1) {
+        if (1...YouTubeLocalSnapshot.currentSchemaVersion).contains(where: {
+            storage.migrationCompleted(version: $0)
+        }) {
             throw YouTubeLocalDataError.snapshotMissing
         }
 

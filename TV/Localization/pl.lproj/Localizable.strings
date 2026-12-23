@@ -2,6 +2,7 @@
 
 "%@ (most Atmos setups)" = "%@ (większość zestawów Atmos)";
 "%@ (you)" = "%@ (ty)";
+"%@ behind the live edge" = "%@ za krawędzią transmisji na żywo";
 "%@ ch" = "%@ kan.";
 "%@ didn't answer." = "%@ nie odpowiedział.";
 "%@ isn't on your server." = "%@ nie jest na twoim serwerze.";
@@ -25,10 +26,12 @@
 "1080p" = "1080p";
 "12-hour" = "12-godzinny";
 "144p" = "144p";
+"15 min" = "15 min";
 "24-hour" = "24-godzinny";
 "240p" = "240p";
 "360p" = "360p";
 "480p" = "480p";
+"5 min" = "5 min";
 "5.1 surround" = "Dźwięk przestrzenny 5.1";
 "7.1 surround" = "Dźwięk przestrzenny 7.1";
 "720p" = "720p";
@@ -77,6 +80,7 @@
 "Audio description, narrating what is on screen" = "Audiodeskrypcja (opisuje to, co dzieje się na ekranie)";
 "Audio language" = "Język dźwięku";
 "Audio playback, lyrics and favorites" = "Odtwarzanie audio, teksty i ulubione";
+"Audio track selection is unavailable for this playback route." = "Wybór ścieżki audio jest niedostępny dla tej trasy odtwarzania.";
 "Audio types" = "Rodzaje audio";
 "Auto" = "Auto";
 "Auto (%@)" = "Automatyczna (%@)";
@@ -150,6 +154,7 @@
 "Credits" = "Twórcy";
 "Cursive" = "Kursywa";
 "Cyan" = "Cyjan";
+"DVR" = "DVR";
 "Date added" = "Data dodania";
 "Date and duration filters are unavailable because their API parameters aren't validated." = "Filtry daty i czasu trwania są niedostępne, ponieważ ich parametry API nie są zweryfikowane.";
 "Decoder" = "Dekoder";
@@ -323,6 +328,7 @@
 "Off: play the 7.1 channels" = "Wył.: odtwarzaj kanały 7.1";
 "Offer the next episode" = "Proponuj następny odcinek";
 "On" = "Wł.";
+"Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Dotyczy tylko transmisji na żywo YouTube. Okno przewijania może być krótsze przy ograniczonej pamięci urządzenia; „Wył.” zachowuje poprzednie działanie tylko na żywo.";
 "Only forced" = "Tylko wymuszone";
 "Only the host controls playback." = "Tylko gospodarz steruje odtwarzaniem.";
 "Open" = "Otwórz";
@@ -356,6 +362,7 @@
 "Play the next episode automatically" = "Automatycznie odtwarzaj następny odcinek";
 "Playback" = "Odtwarzanie";
 "Playback didn't start in time. Check the stream and try again." = "Odtwarzanie nie rozpoczęło się na czas. Sprawdź strumień i spróbuj ponownie.";
+"Playback speed" = "Szybkość odtwarzania";
 "Playback, history and recommendations" = "Odtwarzanie, historia i rekomendacje";
 "Player" = "Odtwarzacz";
 "Player controls" = "Sterowanie odtwarzaczem";
@@ -410,6 +417,7 @@
 "Resume %@" = "Wznów %@";
 "Resume from %@" = "Wznów od %@";
 "Retry" = "Spróbuj ponownie";
+"Return to live" = "Wróć do transmisji na żywo";
 "Rotates through featured titles" = "Przełącza rotacyjnie polecane tytuły";
 "Route" = "Ścieżka";
 "Runtime" = "Czas trwania";
@@ -443,6 +451,8 @@
 "Short" = "Short";
 "Shorts" = "Shorts";
 "Show a skip button" = "Pokaż przycisk pomijania";
+"Show less" = "Pokaż mniej";
+"Show more" = "Pokaż więcej";
 "Show the clock" = "Pokazuj zegar";
 "Show the controls on pause and skip" = "Wyświetlaj elementy sterujące przy wstrzymaniu i przewinięciu";
 "Show time left" = "Pokazuj pozostały czas";
@@ -538,6 +548,8 @@
 "The redacted report is still available in the journal." = "Zanonimizowany raport jest nadal dostępny w dzienniku.";
 "The relay could not read that." = "Serwer pośredniczący nie mógł tego odczytać.";
 "The same style as the web app's, on every device you sign in to." = "Ten sam styl co w aplikacji webowej, na każdym urządzeniu, na którym się zalogujesz.";
+"The saved audio track is unavailable. Using the default audio track; your choice is kept for the next video." = "Zapisana ścieżka audio jest niedostępna. Używana jest ścieżka domyślna; Twój wybór zostanie zachowany dla następnego filmu.";
+"The saved subtitle track is unavailable. Subtitles are off; your choice is kept for the next video." = "Zapisana ścieżka napisów jest niedostępna. Napisy są wyłączone; Twój wybór zostanie zachowany dla następnego filmu.";
 "The server refused this." = "Serwer odmówił.";
 "The server sent something unexpected." = "Serwer wysłał coś nieoczekiwanego.";
 "Theme" = "Motyw";
@@ -615,14 +627,17 @@
 "You left the party." = "Opuściłeś wspólne oglądanie.";
 "You're the host" = "Jesteś gospodarzem";
 "YouTube" = "YouTube";
+"YouTube DVR timeline" = "Oś czasu DVR YouTube";
 "YouTube Music" = "YouTube Music";
 "YouTube Music is unavailable. Try again later." = "YouTube Music jest niedostępny. Spróbuj ponownie później.";
 "YouTube Music returned HTTP %ld. Try again later." = "YouTube Music zwrócił HTTP %ld. Spróbuj ponownie później.";
 "YouTube Music returned an invalid response. Try again." = "YouTube Music zwrócił nieprawidłową odpowiedź. Spróbuj ponownie.";
 "YouTube Music returned no content. Try again later." = "YouTube Music nie zwrócił treści. Spróbuj ponownie później.";
 "YouTube URL or video ID" = "Adres URL YouTube lub identyfikator filmu";
+"YouTube channel" = "Kanał YouTube";
 "YouTube diagnostic" = "Diagnostyka YouTube";
 "YouTube discovery is unavailable. Try again later." = "Odkrywanie YouTube jest niedostępne. Spróbuj ponownie później.";
+"YouTube live DVR" = "DVR transmisji na żywo YouTube";
 "YouTube playability status: %@" = "Stan odtwarzalności YouTube: %@";
 "YouTube rejected this request. Try another section or try again later." = "YouTube odrzucił żądanie. Otwórz inną sekcję lub spróbuj później.";
 "YouTube requires a sign-in, which guest mode does not use." = "YouTube wymaga zalogowania, którego tryb gościa nie używa.";

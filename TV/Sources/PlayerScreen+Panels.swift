@@ -41,26 +41,64 @@ struct PlayerPanelView: View {
                         switch panel {
                 case .tracks:
                     group(L("Subtitles")) {
-                        row(L("Off"), on: model.activeSubtitle == nil) { model.selectSubtitle(nil) }
+                        if model.isYouTubeAdvancedPlayback {
+                            row(L("Automatic"), on: !model.youTubePreferences.hasExplicitSubtitlePreference) {
+                                model.clearYouTubeSubtitlePreference()
+                            }
+                        }
+                        row(
+                            L("Off"),
+                            on: model.isYouTubeAdvancedPlayback
+                                ? model.youTubePreferences.hasExplicitSubtitlePreference
+                                    && !model.youTubePreferences.subtitlesEnabled
+                                : model.activeSubtitle == nil
+                        ) { model.selectSubtitle(nil) }
                         ForEach(listedSubtitles) { track in
                             row(label(track), on: track.id == model.activeSubtitle) { model.selectSubtitle(track.id) }
                         }
                         if listedSubtitles.count < model.subtitleTracks.count {
                             row(L("More languages"), on: false) { allLanguages = true }
                         }
-                    }
-                case .audio:
-                    group(L("Audio")) {
-                        if model.audioTracks.isEmpty {
-                            Text(L("This version has one audio track."))
+                        if let fallback = model.youTubeSubtitleTrackFallbackMessage {
+                            Text(fallback)
                                 .font(Theme.font(Theme.sm))
                                 .foregroundStyle(Theme.gray400)
                                 .padding(.horizontal, Theme.px(12))
                                 .focusable()
                         }
-                        ForEach(model.audioTracks) { track in
-                            row(label(track), detail: audioDetail(track), on: track.id == model.activeAudio) {
-                                model.selectAudio(track.id)
+                    }
+                case .audio:
+                    group(L("Audio")) {
+                        if model.isYouTubeAdvancedPlayback, !model.canSelectYouTubeAudioTracks {
+                            Text(model.youTubeAudioSelectionUnavailableMessage)
+                                .font(Theme.font(Theme.sm))
+                                .foregroundStyle(Theme.gray400)
+                                .padding(.horizontal, Theme.px(12))
+                                .focusable()
+                        } else {
+                            if model.isYouTubeAdvancedPlayback {
+                                row(L("Automatic"), on: model.youTubePreferences.audioTrack == nil) {
+                                    model.clearYouTubeAudioPreference()
+                                }
+                            }
+                            if model.audioTracks.isEmpty {
+                                Text(L("This version has one audio track."))
+                                    .font(Theme.font(Theme.sm))
+                                    .foregroundStyle(Theme.gray400)
+                                    .padding(.horizontal, Theme.px(12))
+                                    .focusable()
+                            }
+                            ForEach(model.audioTracks) { track in
+                                row(label(track), detail: audioDetail(track), on: track.id == model.activeAudio) {
+                                    model.selectAudio(track.id)
+                                }
+                            }
+                            if let fallback = model.youTubeAudioTrackFallbackMessage {
+                                Text(fallback)
+                                    .font(Theme.font(Theme.sm))
+                                    .foregroundStyle(Theme.gray400)
+                                    .padding(.horizontal, Theme.px(12))
+                                    .focusable()
                             }
                         }
                     }
@@ -114,6 +152,14 @@ struct PlayerPanelView: View {
                 case .lyrics:
                     // Court-circuité par le Group ci-dessus (panneau dédié).
                     EmptyView()
+                case .speed:
+                    group(L("Playback speed")) {
+                        ForEach(model.youTubePlaybackRates, id: \.self) { rate in
+                            row(youTubePlaybackRateLabel(rate), on: model.speed == rate) {
+                                chooseYouTubePlaybackRate(rate)
+                            }
+                        }
+                    }
                 }
             }
             .padding(Theme.px(20))

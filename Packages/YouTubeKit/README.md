@@ -13,6 +13,7 @@ Socle YouTube d’EnglobeD pour la lecture par lien et le navigateur invité.
 - Parsing des anciens renderers et des formats `lockupViewModel`, `shortsLockupViewModel`, `reelItemRenderer` et `tileRenderer`.
 - Configuration InnerTube dynamique et provider d’autorisation TVHTML5 injectable pour une future connexion.
 - Boundary HTTP injectable pour des tests sans réseau.
+- Politiques pures de sélection stable des pistes YouTube et de bornage DVR ; aucun index moteur, ID brut de sous-titre ou URL signée n’est persisté par ces préférences.
 
 ## Ne fait pas
 
@@ -28,7 +29,7 @@ Socle YouTube d’EnglobeD pour la lecture par lien et le navigateur invité.
 swift test --package-path Packages/YouTubeKit
 ```
 
-Les tests couvrent les parseurs, les pages et rayons, les continuations, le fallback Popular, la configuration dynamique et l’autorisation injectée. Ils utilisent uniquement des fixtures et des doubles HTTP.
+Les tests ajoutés couvrent les parseurs, les pages et rayons, les continuations, le fallback Popular, la configuration dynamique, l’autorisation injectée, les préférences de pistes et les politiques DVR. Ils utilisent uniquement des fixtures et des doubles HTTP. Dans l’environnement Linux du lot 6, `swift test` n’a pas pu être exécuté (`swift: command not found`, exit 127) ; les politiques DVR et de pistes restent donc à compiler et valider sur macOS/Apple TV.
 
 ## Intégration
 

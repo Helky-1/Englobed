@@ -2,6 +2,7 @@
 
 "%@ (most Atmos setups)" = "%@ (οι περισσότερες διατάξεις Atmos)";
 "%@ (you)" = "%@ (εσύ)";
+"%@ behind the live edge" = "%@ πίσω από την ζωντανή άκρη";
 "%@ ch" = "%@ κανάλια";
 "%@ didn't answer." = "Δεν υπήρξε απόκριση από τον διακομιστή αναμετάδοσης %@.";
 "%@ isn't on your server." = "Το %@ δεν υπάρχει στον διακομιστή σου.";
@@ -25,10 +26,12 @@
 "1080p" = "1080p";
 "12-hour" = "12ωρη";
 "144p" = "144p";
+"15 min" = "15 λεπτά";
 "24-hour" = "24ωρη";
 "240p" = "240p";
 "360p" = "360p";
 "480p" = "480p";
+"5 min" = "5 λεπτά";
 "5.1 surround" = "Περιβάλλων ήχος 5.1";
 "7.1 surround" = "Περιβάλλων ήχος 7.1";
 "720p" = "720p";
@@ -77,6 +80,7 @@
 "Audio description, narrating what is on screen" = "Ηχητική περιγραφή όσων εμφανίζονται στην οθόνη";
 "Audio language" = "Γλώσσα ήχου";
 "Audio playback, lyrics and favorites" = "Αναπαραγωγή ήχου, στίχοι και αγαπημένα";
+"Audio track selection is unavailable for this playback route." = "Η επιλογή κομματιού ήχου δεν είναι διαθέσιμη για αυτή τη διαδρομή αναπαραγωγής.";
 "Audio types" = "Τύποι ήχου";
 "Auto" = "Αυτόματο";
 "Auto (%@)" = "Αυτόματο (%@)";
@@ -150,6 +154,7 @@
 "Credits" = "Συντελεστές";
 "Cursive" = "Καλλιγραφική";
 "Cyan" = "Κυανό";
+"DVR" = "DVR";
 "Date added" = "Ημερομηνία προσθήκης";
 "Date and duration filters are unavailable because their API parameters aren't validated." = "Τα φίλτρα ημερομηνίας και διάρκειας δεν είναι διαθέσιμα επειδή οι παράμετροι API δεν έχουν επικυρωθεί.";
 "Decoder" = "Αποκωδικοποιητής";
@@ -323,6 +328,7 @@
 "Off: play the 7.1 channels" = "Ανενεργό: αναπαραγωγή των καναλιών 7.1";
 "Offer the next episode" = "Πρόταση επόμενου επεισοδίου";
 "On" = "Ενεργό";
+"Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Επηρεάζει μόνο τις ζωντανές μεταδόσεις YouTube. Το διαθέσιμο παράθυρο αναζήτησης μπορεί να είναι μικρότερο όταν ο αποθηκευτικός χώρος της συσκευής είναι περιορισμένος· η απενεργοποίηση διατηρεί την προηγούμενη συμπεριφορά μόνο ζωντανής μετάδοσης.";
 "Only forced" = "Μόνο αναγκαστικοί";
 "Only the host controls playback." = "Μόνο ο οικοδεσπότης ελέγχει την αναπαραγωγή.";
 "Open" = "Άνοιγμα";
@@ -356,6 +362,7 @@
 "Play the next episode automatically" = "Αυτόματη αναπαραγωγή του επόμενου επεισοδίου";
 "Playback" = "Αναπαραγωγή";
 "Playback didn't start in time. Check the stream and try again." = "Η αναπαραγωγή δεν ξεκίνησε έγκαιρα. Ελέγξτε τη ροή και δοκιμάστε ξανά.";
+"Playback speed" = "Ταχύτητα αναπαραγωγής";
 "Playback, history and recommendations" = "Αναπαραγωγή, ιστορικό και προτάσεις";
 "Player" = "Πρόγραμμα αναπαραγωγής";
 "Player controls" = "Χειριστήρια αναπαραγωγής";
@@ -410,6 +417,7 @@
 "Resume %@" = "Συνέχιση %@";
 "Resume from %@" = "Συνέχιση από %@";
 "Retry" = "Δοκιμή ξανά";
+"Return to live" = "Επιστροφή στη ζωντανή μετάδοση";
 "Rotates through featured titles" = "Εναλλαγή προβεβλημένων τίτλων";
 "Route" = "Διαδρομή";
 "Runtime" = "Διάρκεια";
@@ -443,6 +451,8 @@
 "Short" = "Short";
 "Shorts" = "Shorts";
 "Show a skip button" = "Εμφάνιση κουμπιού παράλειψης";
+"Show less" = "Εμφάνιση λιγότερων";
+"Show more" = "Εμφάνιση περισσότερων";
 "Show the clock" = "Εμφάνιση ρολογιού";
 "Show the controls on pause and skip" = "Εμφάνιση στοιχείων ελέγχου σε παύση και μετακίνηση";
 "Show time left" = "Εμφάνιση χρόνου που απομένει";
@@ -538,6 +548,8 @@
 "The redacted report is still available in the journal." = "Η ανωνυμοποιημένη αναφορά παραμένει διαθέσιμη στο ημερολόγιο.";
 "The relay could not read that." = "Ο διακομιστής αναμετάδοσης δεν μπόρεσε να το διαβάσει.";
 "The same style as the web app's, on every device you sign in to." = "Το ίδιο στυλ με της εφαρμογής web, σε κάθε συσκευή όπου συνδέεσαι.";
+"The saved audio track is unavailable. Using the default audio track; your choice is kept for the next video." = "Το αποθηκευμένο κομμάτι ήχου δεν είναι διαθέσιμο. Χρησιμοποιείται το προεπιλεγμένο κομμάτι ήχου· η επιλογή σου διατηρείται για το επόμενο βίντεο.";
+"The saved subtitle track is unavailable. Subtitles are off; your choice is kept for the next video." = "Το αποθηκευμένο κομμάτι υποτίτλων δεν είναι διαθέσιμο. Οι υπότιτλοι είναι απενεργοποιημένοι· η επιλογή σου διατηρείται για το επόμενο βίντεο.";
 "The server refused this." = "Ο διακομιστής το απέρριψε.";
 "The server sent something unexpected." = "Ο διακομιστής έστειλε κάτι απροσδόκητο.";
 "Theme" = "Θέμα";
@@ -615,14 +627,17 @@
 "You left the party." = "Αποχώρησες από την ομαδική προβολή.";
 "You're the host" = "Είσαι ο οικοδεσπότης";
 "YouTube" = "YouTube";
+"YouTube DVR timeline" = "Χρονολόγιο DVR YouTube";
 "YouTube Music" = "YouTube Music";
 "YouTube Music is unavailable. Try again later." = "Το YouTube Music δεν είναι διαθέσιμο. Δοκιμάστε αργότερα.";
 "YouTube Music returned HTTP %ld. Try again later." = "Το YouTube Music επέστρεψε HTTP %ld. Δοκιμάστε αργότερα.";
 "YouTube Music returned an invalid response. Try again." = "Το YouTube Music επέστρεψε μη έγκυρη απόκριση. Δοκιμάστε ξανά.";
 "YouTube Music returned no content. Try again later." = "Το YouTube Music δεν επέστρεψε περιεχόμενο. Δοκιμάστε αργότερα.";
 "YouTube URL or video ID" = "URL YouTube ή αναγνωριστικό βίντεο";
+"YouTube channel" = "Κανάλι YouTube";
 "YouTube diagnostic" = "Διάγνωση YouTube";
 "YouTube discovery is unavailable. Try again later." = "Η εξερεύνηση YouTube δεν είναι διαθέσιμη. Δοκιμάστε αργότερα.";
+"YouTube live DVR" = "DVR ζωντανής μετάδοσης YouTube";
 "YouTube playability status: %@" = "Κατάσταση αναπαραγωγής YouTube: %@";
 "YouTube rejected this request. Try another section or try again later." = "Το YouTube απέρριψε το αίτημα. Δοκιμάστε άλλη ενότητα ή αργότερα.";
 "YouTube requires a sign-in, which guest mode does not use." = "Το YouTube απαιτεί σύνδεση, την οποία δεν χρησιμοποιεί η λειτουργία επισκέπτη.";

@@ -11,6 +11,9 @@ struct YouTubeDetailView: View {
     @State private var resumeMs: Double?
     @State private var upNext: [Item] = []
     @State private var details: YouTubeVideoDetails?
+    @State private var detailsPhase: YouTubeLoadPhase = .idle
+    @State private var detailsReloadToken = 0
+    @State private var selectedCollection: YouTubeDiscoveryItem?
     @State private var lastPlayAt: TimeInterval?
     @State private var localData = YouTubeLocalDataCenter.shared
     @State private var showWatchLaterConfirmation = false
@@ -112,13 +115,17 @@ struct YouTubeDetailView: View {
                         .frame(maxWidth: Theme.px(640), alignment: .leading)
                     }
 
-                    if let description = displayDetails?.description, !description.isEmpty {
-                        Text(description)
-                            .font(Theme.font(Theme.base))
-                            .foregroundStyle(Theme.gray300)
+                    if detailsPhase == .loading, displayDetails == nil {
+                        ProgressView()
                             .frame(maxWidth: Theme.px(960), alignment: .leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .focusable()
+                    }
+                    if case .failed(let message) = detailsPhase {
+                        YouTubeInlineErrorView(message: message, onRetry: retryDetails)
+                            .frame(maxWidth: Theme.px(960), alignment: .leading)
+                    }
+                    if let description = displayDetails?.description, !description.isEmpty {
+                        YouTubeDescriptionView(description: description)
+                            .id(item.id)
                     }
 
                     if !upNext.isEmpty {
@@ -135,11 +142,9 @@ struct YouTubeDetailView: View {
         .task(id: item.id) {
             await localData.load()
             reloadProgress()
-            details = nil
-            guard let videoID else { return }
-            let fetchedDetails = await YouTubeDetails.fetch(videoID: videoID)
-            guard !Task.isCancelled else { return }
-            details = fetchedDetails
+        }
+        .task(id: "\(item.id)-details-\(detailsReloadToken)") {
+            await loadDetails()
         }
         .task(id: item.id) {
             upNext = []
@@ -147,6 +152,9 @@ struct YouTubeDetailView: View {
             let recommendations = await YouTubeUpNext.fetch(videoID: videoID)
             guard !Task.isCancelled else { return }
             upNext = recommendations
+        }
+        .fullScreenCover(item: $selectedCollection) { collection in
+            YouTubeCollectionView(item: collection)
         }
         .playFlow($choice) {
             reloadProgress()
@@ -241,6 +249,12 @@ struct YouTubeDetailView: View {
                 }
                 .buttonStyle(SoftPillStyle())
             }
+            if let channelCollection {
+                Button(L("Open channel %@", channelCollection.title)) {
+                    selectedCollection = .channel(channelCollection)
+                }
+                .buttonStyle(SoftPillStyle())
+            }
             if let watchLaterMetadata {
                 Button(action: toggleWatchLater) {
                     Label(
@@ -252,6 +266,18 @@ struct YouTubeDetailView: View {
             }
         }
         .focusSection()
+    }
+
+    private var channelCollection: YouTubeDiscoveryCollection? {
+        guard let rawID = displayDetails?.channelID ?? item.channelId,
+              YouTubeChannelID(rawID) != nil else { return nil }
+        return YouTubeDiscoveryCollection(
+            id: rawID,
+            browseID: rawID,
+            title: displayDetails?.channelName ?? item.channelName ?? L("YouTube channel"),
+            subtitle: nil,
+            thumbnailURL: nil
+        )
     }
 
     private var watchLaterMetadata: YouTubeLocalVideoMetadata? {
@@ -275,6 +301,32 @@ struct YouTubeDetailView: View {
     private func confirmWatchLaterRemoval() {
         guard let watchLaterMetadata else { return }
         _ = localData.removeWatchLater(watchLaterMetadata.videoID)
+    }
+
+    private func loadDetails() async {
+        detailsPhase = .loading
+        guard let videoID else {
+            detailsPhase = .loaded
+            return
+        }
+        do {
+            let fetched = try await YouTubeDetails.fetch(videoID: videoID)
+            guard !Task.isCancelled else { return }
+            details = fetched
+            detailsPhase = .loaded
+        } catch is CancellationError {
+            return
+        } catch let error as YouTubeError where error == .cancelled {
+            return
+        } catch {
+            guard !Task.isCancelled else { return }
+            detailsPhase = .failed(YouTubeDiscoveryErrorMessage.text(for: error))
+            AppLog.warn("youtube", "details failed")
+        }
+    }
+
+    private func retryDetails() {
+        detailsReloadToken &+= 1
     }
 
     private func reloadProgress() {

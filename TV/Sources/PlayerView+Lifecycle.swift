@@ -14,6 +14,7 @@ extension PlayerModel {
         engine.$state
             .sink { [weak self] state in
                 guard let self else { return }
+                self.updateYouTubeAudioSelectionAvailability()
                 // Équivalent `.dropFirst()` : CurrentValue rejoue l’état du flux précédent.
                 if self.ignoreInitialState {
                     self.ignoreInitialState = false
@@ -91,12 +92,16 @@ extension PlayerModel {
                 guard let self else { return }
                 self.rawPosition = time
                 self.clock.setPosition(time)
+                if self.acceptsPublishedLiveState {
+                    self.liveState.setPosition(time)
+                }
                 self.refreshSkipCursor()
                 self.maybePrefetchNextIntro()
             }
             .store(in: &bag)
         engine.$duration.sink { [weak self] value in
             guard let self else { return }
+            self.updateYouTubeAudioSelectionAvailability()
             self.clock.setDuration(value)
             // The last chapter runs to the end, which a later duration moves.
             self.combineSegments()
@@ -113,10 +118,42 @@ extension PlayerModel {
                 self?.clock.setBuffered(value)
             }
             .store(in: &bag)
-        engine.$audioTracks.sink { [weak self] in self?.audioTracks = $0 }.store(in: &bag)
-        engine.$subtitleTracks.sink { [weak self] in self?.subtitleTracks = $0 }.store(in: &bag)
-        engine.$activeAudioTrackIndex.sink { [weak self] in self?.activeAudio = $0 }.store(in: &bag)
-        engine.$activeSubtitleTrackIndex.sink { [weak self] in self?.activeSubtitle = $0 }.store(in: &bag)
+        engine.$audioTracks.sink { [weak self] in
+            guard let self, self.acceptsPublishedTrackState else { return }
+            self.audioTracks = $0
+            self.restoreYouTubeAudioTrack()
+        }.store(in: &bag)
+        engine.$subtitleTracks.sink { [weak self] in
+            guard let self, self.acceptsPublishedTrackState else { return }
+            self.subtitleTracks = $0
+            self.restoreYouTubeSubtitlePreference()
+        }.store(in: &bag)
+        engine.$videoRoute.sink { [weak self] _ in
+            self?.updateYouTubeAudioSelectionAvailability()
+        }.store(in: &bag)
+        engine.$isSourceSeekable.sink { [weak self] _ in
+            self?.updateYouTubeAudioSelectionAvailability()
+        }.store(in: &bag)
+        engine.clock.$seekableLiveRange.sink { [weak self] in
+            guard let self, self.acceptsPublishedLiveState else { return }
+            self.liveState.setRange($0)
+        }.store(in: &bag)
+        engine.clock.$behindLiveSeconds.sink { [weak self] in
+            guard let self, self.acceptsPublishedLiveState else { return }
+            self.liveState.setBehindLiveSeconds($0)
+        }.store(in: &bag)
+        engine.clock.$isAtLiveEdge.sink { [weak self] in
+            guard let self, self.acceptsPublishedLiveState else { return }
+            self.liveState.setAtLiveEdge($0)
+        }.store(in: &bag)
+        engine.$activeAudioTrackIndex.sink { [weak self] in
+            guard let self, self.acceptsPublishedTrackState else { return }
+            self.activeAudio = $0
+        }.store(in: &bag)
+        engine.$activeSubtitleTrackIndex.sink { [weak self] in
+            guard let self, self.acceptsPublishedTrackState else { return }
+            self.activeSubtitle = $0
+        }.store(in: &bag)
         engine.$subtitleCues.sink { [weak self] in self?.overlay.setCues($0) }.store(in: &bag)
         engine.clock.$sourceTime.sink { [weak self] in self?.overlay.setTime($0) }.store(in: &bag)
         Publishers.CombineLatest(engine.$sourceVideoWidth, engine.$sourceVideoHeight)
@@ -187,8 +224,9 @@ extension PlayerModel {
         options.isLive = isLive
         options.audioOnly = request.isMusicPlayback
         if isLive {
-            // Live-only : fenêtre glissante + éviction moteur (pas de DVR / soft-reload app).
-            options.dvrWindowSeconds = nil
+            options.dvrWindowSeconds = isYouTubeAdvancedPlayback
+                ? youTubePreferences.dvrWindowSeconds
+                : nil
             options.liveRebufferResumeSeconds = LivePlaybackPolicy.rebufferResumeSeconds
             // Host sticky : l’app pose HDMI une fois, puis ne renégocie plus au zap (pas de logo HDR).
             options.displayCriteriaOwner = .host
@@ -237,6 +275,18 @@ extension PlayerModel {
 
     func beginLoad(url: URL, options: LoadOptions, reportStart: Bool) {
         resetYouTubeLiveCaptions()
+        liveState.reset()
+        youTubeAudioSelectionAvailable = false
+        lastYouTubeAudioRestoreKey = nil
+        lastYouTubeSubtitleRestoreKey = nil
+        if isYouTubeAdvancedPlayback {
+            audioTracks = []
+            subtitleTracks = []
+            activeAudio = nil
+            activeSubtitle = nil
+            youTubeAudioTrackFallbackMessage = nil
+            youTubeSubtitleTrackFallbackMessage = nil
+        }
         loadGeneration &+= 1
         didLogFirstFrame = false
         let generation = loadGeneration
@@ -273,9 +323,13 @@ extension PlayerModel {
                 try await self.engine.load(url: url, startPosition: start, options: loadOptions,
                                            audioSourceStreamIndex: self.audioStreamIndex)
                 guard !Task.isCancelled, generation == self.loadGeneration else { return }
-                self.registerYouTubeLiveCaptions()
-                self.selectAutomaticYouTubeLiveCaption()
                 self.committedGeneration = generation
+                self.adoptPublishedYouTubeTracks()
+                self.updateYouTubeAudioSelectionAvailability()
+                self.restorePublishedLiveState()
+                self.registerYouTubeLiveCaptions()
+                self.adoptPublishedYouTubeTracks()
+                self.restoreYouTubePlaybackPreferences()
                 // Première écriture seulement (sticky) si Match frame rate et/ou dynamic range.
                 if self.isLive, self.liveDisplay.rate || self.liveDisplay.range {
                     self.matchLiveDisplay()
@@ -285,7 +339,11 @@ extension PlayerModel {
                 } else {
                     self.engine.pause()
                 }
-                self.preferFrenchAudioIfAvailable()
+                if self.isYouTubeAdvancedPlayback {
+                    self.restoreYouTubeAudioTrack()
+                } else {
+                    self.preferFrenchAudioIfAvailable()
+                }
                 self.emitProgress(immediate: false)
                 self.armProgressTicks()
                 self.configureTwitchAdProtectionAfterLoad()

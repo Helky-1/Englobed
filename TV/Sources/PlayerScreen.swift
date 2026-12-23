@@ -4,6 +4,7 @@ import IPTVKit
 import StremioKit
 import SwiftUI
 import TwitchKit
+import YouTubeKit
 
 // The web app's player as a TV shows it: the title over the top, a purple progress bar with
 // chapter marks, and a row of controls, which hide while the video plays. Hidden, the remote
@@ -16,6 +17,7 @@ struct PlayerScreen: View {
     let close: () -> Void
     /// Lists an episode's versions, for one whose next episode has none that carries on.
     var listVersions: (Item) -> Void = { _ in }
+    var openYouTubeChannel: (YouTubeDiscoveryCollection) -> Void = { _ in }
 
     @Environment(Session.self) var session
     @Environment(Preferences.self) var prefs
@@ -52,6 +54,10 @@ struct PlayerScreen: View {
                     model: model,
                     close: finish,
                     playNext: { next in Task { await playOn(next) } },
+                    openYouTubeChannel: { collection in
+                        openYouTubeChannel(collection)
+                        finish()
+                    },
                     finding: finding,
                     changeChannel: { step in Task { await changeChannel(step) } },
                     previousChannel: { zapPreviousChannel() },

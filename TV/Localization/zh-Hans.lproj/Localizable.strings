@@ -2,6 +2,7 @@
 
 "%@ (most Atmos setups)" = "%@（大多数 Atmos 配置）";
 "%@ (you)" = "%@（你）";
+"%@ behind the live edge" = "比直播边缘慢 %@";
 "%@ ch" = "%@ 声道";
 "%@ didn't answer." = "%@ 无响应。";
 "%@ isn't on your server." = "你的服务器上没有《%@》。";
@@ -25,10 +26,12 @@
 "1080p" = "1080p";
 "12-hour" = "12 小时制";
 "144p" = "144p";
+"15 min" = "15 分钟";
 "24-hour" = "24 小时制";
 "240p" = "240p";
 "360p" = "360p";
 "480p" = "480p";
+"5 min" = "5 分钟";
 "5.1 surround" = "5.1 环绕声";
 "7.1 surround" = "7.1 环绕声";
 "720p" = "720p";
@@ -77,6 +80,7 @@
 "Audio description, narrating what is on screen" = "音频描述，会讲述屏幕上显示的内容";
 "Audio language" = "音频语言";
 "Audio playback, lyrics and favorites" = "音频播放、歌词和收藏";
+"Audio track selection is unavailable for this playback route." = "此播放路径无法选择音轨。";
 "Audio types" = "音频类型";
 "Auto" = "自动";
 "Auto (%@)" = "自动（%@）";
@@ -150,6 +154,7 @@
 "Credits" = "演职员表";
 "Cursive" = "手写体";
 "Cyan" = "青色";
+"DVR" = "DVR";
 "Date added" = "添加日期";
 "Date and duration filters are unavailable because their API parameters aren't validated." = "日期和时长筛选不可用，因为其 API 参数尚未验证.";
 "Decoder" = "解码器";
@@ -323,6 +328,7 @@
 "Off: play the 7.1 channels" = "关闭：播放 7.1 声道";
 "Offer the next episode" = "提示下一集";
 "On" = "开启";
+"Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "仅影响 YouTube 直播。设备存储空间有限时，可搜索窗口可能会更短；“关闭”可保留之前的仅直播行为。";
 "Only forced" = "仅强制字幕";
 "Only the host controls playback." = "只有主持人可以控制播放。";
 "Open" = "打开";
@@ -356,6 +362,7 @@
 "Play the next episode automatically" = "自动播放下一集";
 "Playback" = "播放";
 "Playback didn't start in time. Check the stream and try again." = "播放未及时开始。请检查流并重试。";
+"Playback speed" = "播放速度";
 "Playback, history and recommendations" = "播放、历史记录和推荐";
 "Player" = "播放器";
 "Player controls" = "播放器控制";
@@ -410,6 +417,7 @@
 "Resume %@" = "继续播放 %@";
 "Resume from %@" = "从 %@ 继续播放";
 "Retry" = "重试";
+"Return to live" = "返回直播";
 "Rotates through featured titles" = "轮播精选内容";
 "Route" = "路径";
 "Runtime" = "时长";
@@ -443,6 +451,8 @@
 "Short" = "Short";
 "Shorts" = "Shorts";
 "Show a skip button" = "显示跳过按钮";
+"Show less" = "收起";
+"Show more" = "展开";
 "Show the clock" = "显示时钟";
 "Show the controls on pause and skip" = "暂停和快进/快退时显示控制栏";
 "Show time left" = "显示剩余时间";
@@ -538,6 +548,8 @@
 "The redacted report is still available in the journal." = "已编辑的报告仍可在日志中查看。";
 "The relay could not read that." = "中继服务器无法读取该内容。";
 "The same style as the web app's, on every device you sign in to." = "与网页应用相同的样式，在你登录的每台设备上生效。";
+"The saved audio track is unavailable. Using the default audio track; your choice is kept for the next video." = "已保存的音频轨道不可用。正在使用默认音频轨道；您的选择会保留到下一个视频。";
+"The saved subtitle track is unavailable. Subtitles are off; your choice is kept for the next video." = "已保存的字幕轨道不可用。字幕已关闭；您的选择会保留到下一个视频。";
 "The server refused this." = "服务器拒绝了此请求。";
 "The server sent something unexpected." = "服务器返回了意外的内容。";
 "Theme" = "主题";
@@ -615,14 +627,17 @@
 "You left the party." = "你已离开一起观看。";
 "You're the host" = "你是主持人";
 "YouTube" = "YouTube";
+"YouTube DVR timeline" = "YouTube DVR 时间轴";
 "YouTube Music" = "YouTube Music";
 "YouTube Music is unavailable. Try again later." = "YouTube Music 不可用。请稍后重试。";
 "YouTube Music returned HTTP %ld. Try again later." = "YouTube Music 返回 HTTP %ld。请稍后重试。";
 "YouTube Music returned an invalid response. Try again." = "YouTube Music 返回了无效响应。请重试。";
 "YouTube Music returned no content. Try again later." = "YouTube Music 未返回内容。请稍后重试。";
 "YouTube URL or video ID" = "YouTube URL 或视频 ID";
+"YouTube channel" = "YouTube 频道";
 "YouTube diagnostic" = "YouTube 诊断";
 "YouTube discovery is unavailable. Try again later." = "YouTube 发现内容不可用。请稍后重试。";
+"YouTube live DVR" = "YouTube 直播 DVR";
 "YouTube playability status: %@" = "YouTube 可播放状态：%@";
 "YouTube rejected this request. Try another section or try again later." = "YouTube 拒绝了此请求。请尝试其他版块或稍后重试。";
 "YouTube requires a sign-in, which guest mode does not use." = "YouTube 需要登录，而访客模式不使用登录。";

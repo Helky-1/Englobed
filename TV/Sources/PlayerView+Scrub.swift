@@ -165,6 +165,10 @@ extension PlayerModel {
     }
 
     func selectAudio(_ id: Int) {
+        if isYouTubeAdvancedPlayback {
+            selectYouTubeAudio(id)
+            return
+        }
         engine.selectAudioTrack(index: id)
         // Kept for the show's other episodes; picking what the settings would play forgets it.
         if remember.audio, let language = LanguageCodes.normal(audioTracks.first(where: { $0.id == id })?.language) {
@@ -190,11 +194,11 @@ extension PlayerModel {
     }
 
     func selectSubtitle(_ id: Int?) {
-        let selectedLiveCaption = id.map { selectYouTubeLiveCaption($0) } ?? false
-        if !selectedLiveCaption {
-            cancelYouTubeLiveCaptionRefresh()
-            if let id { engine.selectSubtitleTrack(index: id) } else { engine.clearSubtitle() }
+        if isYouTubeAdvancedPlayback {
+            selectYouTubeSubtitle(id)
+            return
         }
+        applySubtitleSelection(id)
         if remember.subtitles {
             let track = id.flatMap { id in subtitleTracks.first { $0.id == id } }
             let pick: String?
@@ -210,6 +214,14 @@ extension PlayerModel {
             let wouldShow = !["None", "OnlyForced"].contains(baseTracks.subtitleMode)
             let same = track.map { $0.id == usual?.id && wouldShow } ?? !wouldShow
             ShowPicks.shared.save(for: request.item, audio: nil, subtitle: .some(same ? nil : pick))
+        }
+    }
+
+    func applySubtitleSelection(_ id: Int?) {
+        let selectedLiveCaption = id.map { selectYouTubeLiveCaption($0) } ?? false
+        if !selectedLiveCaption {
+            cancelYouTubeLiveCaptionRefresh()
+            if let id { engine.selectSubtitleTrack(index: id) } else { engine.clearSubtitle() }
         }
     }
 

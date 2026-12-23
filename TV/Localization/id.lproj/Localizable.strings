@@ -2,6 +2,7 @@
 
 "%@ (most Atmos setups)" = "%@ (kebanyakan pengaturan Atmos)";
 "%@ (you)" = "%@ (kamu)";
+"%@ behind the live edge" = "%@ di belakang siaran langsung";
 "%@ ch" = "%@ kanal";
 "%@ didn't answer." = "%@ tidak merespons.";
 "%@ isn't on your server." = "%@ tidak tersedia di server Anda.";
@@ -25,10 +26,12 @@
 "1080p" = "1080p";
 "12-hour" = "12 jam";
 "144p" = "144p";
+"15 min" = "15 mnt";
 "24-hour" = "24 jam";
 "240p" = "240p";
 "360p" = "360p";
 "480p" = "480p";
+"5 min" = "5 mnt";
 "5.1 surround" = "Suara surround 5.1";
 "7.1 surround" = "Suara surround 7.1";
 "720p" = "720p";
@@ -77,6 +80,7 @@
 "Audio description, narrating what is on screen" = "Deskripsi audio yang menarasikan tampilan di layar";
 "Audio language" = "Bahasa audio";
 "Audio playback, lyrics and favorites" = "Pemutaran audio, lirik, dan favorit";
+"Audio track selection is unavailable for this playback route." = "Pemilihan trek audio tidak tersedia untuk jalur pemutaran ini.";
 "Audio types" = "Jenis audio";
 "Auto" = "Otomatis";
 "Auto (%@)" = "Otomatis (%@)";
@@ -150,6 +154,7 @@
 "Credits" = "Kredit";
 "Cursive" = "Tulisan sambung";
 "Cyan" = "Sian";
+"DVR" = "DVR";
 "Date added" = "Tanggal ditambahkan";
 "Date and duration filters are unavailable because their API parameters aren't validated." = "Filter tanggal dan durasi tidak tersedia karena parameter API-nya belum divalidasi.";
 "Decoder" = "Dekoder";
@@ -323,6 +328,7 @@
 "Off: play the 7.1 channels" = "Nonaktif: putar kanal 7.1";
 "Offer the next episode" = "Tawarkan episode berikutnya";
 "On" = "Aktif";
+"Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Hanya memengaruhi siaran langsung YouTube. Jendela pencarian dapat lebih pendek jika penyimpanan perangkat terbatas; nonaktif menjaga perilaku khusus siaran langsung sebelumnya.";
 "Only forced" = "Hanya subtitel paksa";
 "Only the host controls playback." = "Hanya penyelenggara yang mengontrol pemutaran.";
 "Open" = "Buka";
@@ -356,6 +362,7 @@
 "Play the next episode automatically" = "Putar episode berikutnya secara otomatis";
 "Playback" = "Pemutaran";
 "Playback didn't start in time. Check the stream and try again." = "Pemutaran tidak dimulai tepat waktu. Periksa stream dan coba lagi.";
+"Playback speed" = "Kecepatan pemutaran";
 "Playback, history and recommendations" = "Pemutaran, riwayat, dan rekomendasi";
 "Player" = "Pemutar";
 "Player controls" = "Kontrol pemutar";
@@ -410,6 +417,7 @@
 "Resume %@" = "Lanjutkan %@";
 "Resume from %@" = "Lanjutkan dari %@";
 "Retry" = "Coba lagi";
+"Return to live" = "Kembali ke siaran langsung";
 "Rotates through featured titles" = "Berganti di antara judul unggulan";
 "Route" = "Jalur";
 "Runtime" = "Durasi";
@@ -443,6 +451,8 @@
 "Short" = "Short";
 "Shorts" = "Shorts";
 "Show a skip button" = "Tampilkan tombol lewati";
+"Show less" = "Tampilkan lebih sedikit";
+"Show more" = "Tampilkan lebih banyak";
 "Show the clock" = "Tampilkan jam";
 "Show the controls on pause and skip" = "Tampilkan kontrol saat menjeda dan melompat";
 "Show time left" = "Tampilkan waktu tersisa";
@@ -538,6 +548,8 @@
 "The redacted report is still available in the journal." = "Laporan yang disamarkan masih tersedia di jurnal.";
 "The relay could not read that." = "Relay tidak dapat membacanya.";
 "The same style as the web app's, on every device you sign in to." = "Gaya yang sama dengan aplikasi web, di setiap perangkat tempat kamu masuk.";
+"The saved audio track is unavailable. Using the default audio track; your choice is kept for the next video." = "Trek audio tersimpan tidak tersedia. Trek audio default digunakan; pilihanmu disimpan untuk video berikutnya.";
+"The saved subtitle track is unavailable. Subtitles are off; your choice is kept for the next video." = "Trek subtitle tersimpan tidak tersedia. Subtitle nonaktif; pilihanmu disimpan untuk video berikutnya.";
 "The server refused this." = "Server menolak ini.";
 "The server sent something unexpected." = "Server mengirim sesuatu yang tidak terduga.";
 "Theme" = "Tema";
@@ -615,14 +627,17 @@
 "You left the party." = "Anda meninggalkan sesi nonton bersama.";
 "You're the host" = "Kamu tuan rumahnya";
 "YouTube" = "YouTube";
+"YouTube DVR timeline" = "Linimasa DVR YouTube";
 "YouTube Music" = "YouTube Music";
 "YouTube Music is unavailable. Try again later." = "YouTube Music tidak tersedia. Coba lagi nanti.";
 "YouTube Music returned HTTP %ld. Try again later." = "YouTube Music mengembalikan HTTP %ld. Coba lagi nanti.";
 "YouTube Music returned an invalid response. Try again." = "YouTube Music mengembalikan respons tidak valid. Coba lagi.";
 "YouTube Music returned no content. Try again later." = "YouTube Music tidak mengembalikan konten. Coba lagi nanti.";
 "YouTube URL or video ID" = "URL YouTube atau ID video";
+"YouTube channel" = "Channel YouTube";
 "YouTube diagnostic" = "Diagnostik YouTube";
 "YouTube discovery is unavailable. Try again later." = "Penemuan YouTube tidak tersedia. Coba lagi nanti.";
+"YouTube live DVR" = "DVR siaran langsung YouTube";
 "YouTube playability status: %@" = "Status kelaikan pemutaran YouTube: %@";
 "YouTube rejected this request. Try another section or try again later." = "YouTube menolak permintaan ini. Coba bagian lain atau lagi nanti.";
 "YouTube requires a sign-in, which guest mode does not use." = "YouTube memerlukan login, yang tidak digunakan oleh mode tamu.";

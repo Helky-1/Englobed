@@ -1,8 +1,8 @@
-# Données locales YouTube / YouTube Music — schéma 2 (lot 5)
+# Données locales YouTube / YouTube Music — schéma 3 (lots 5 et 6)
 
 ## Périmètre et décisions
 
-Le lot 5 étend le socle du lot 4 avec les abonnements locaux, l’historique YouTube / Music unifié, « À regarder plus tard » et l’historique local des recherches. Tout reste sur l’Apple TV : aucun compte Google, OAuth, backend applicatif, cloud ou synchronisation automatique.
+Le lot 5 étend le socle du lot 4 avec les abonnements locaux, l’historique YouTube / Music unifié, « À regarder plus tard » et l’historique local des recherches. Le lot 6 partiel ajoute au schéma 3 les préférences locales de vitesse, de pistes audio/sous-titres et de DVR YouTube. Tout reste sur l’Apple TV : aucun compte Google, OAuth, backend applicatif, cloud ou synchronisation automatique.
 
 **L’import téléphone/QR est reporté par décision produit dans la conversation du lot 5.** Aucun format d’import, serveur, tunnel, relais, QR de transfert ou faux bouton de succès n’est livré. `fileImporter` et `ShareLink` ne sont pas disponibles sur tvOS et l’Apple TV ne peut pas scanner le QR d’un téléphone. Un éventuel appairage LAN devra faire l’objet d’une nouvelle décision produit et sécurité.
 
@@ -15,6 +15,7 @@ Point de départ vérifié : `origin/main` était à `48bb006`, qui contient `0a
 | Section | Contenu | Ordre / conflit | Limite et éviction |
 | --- | --- | --- | --- |
 | `settings` | Huit réglages allowlistés du lot 4 | Inchangé | Bornes existantes |
+| `playbackPreferences` | Vitesse YouTube, pistes audio/sous-titres stables et fenêtre DVR optionnelle — schéma 3 | Défaut 1×, aucun choix explicite, DVR off ; écritures sérialisées avec le snapshot | Vitesses 0,25–2× ; DVR nil/300/900 s ; textes et identifiants bornés |
 | `recents` | IDs YouTube du rail legacy | Plus récent d’abord | Réglage `youtubeMaxRecents`, distinct de l’historique |
 | `progress` | Positions de reprise par `videoID` | Éviction par `updatedAt`, ID à égalité | **50**, distinct des 500 entrées d’historique |
 | `favorites` | Favoris Music du lot 4 | Première métadonnée conservée | Inchangé |
@@ -36,7 +37,7 @@ Sont exclus des nouveaux modèles : URLs de flux ou manifestes, HLS, sous-titres
 - `history` décrit les lectures explicites YouTube et YouTube Music de l’app. Il ne concerne pas les lectures Stremio, IPTV ou Twitch et ne lance aucune lecture au démarrage. Une entrée reste présente même si sa progression devient invalide ou terminée ; dans ce cas, seule la progression est retirée.
 - Lors d’une nouvelle lecture du même `videoID`, les métadonnées les plus récentes sont conservées et `firstPlayedAt` reste la plus ancienne date connue. Si la migration avait laissé cette date à `0`, la première nouvelle lecture datée fournit la première date connue ; aucune date legacy n’est inventée. La progression est mise à jour sans changer `lastPlayedAt`.
 
-La migration 1 → 2 construit l’historique depuis l’union des récents, des progressions et de `musicQueue.current` / `musicQueue.history`, dédoublonnée par `videoID`. Les favoris ne sont pas des lectures et ne sont pas copiés. Une date absente dans le schéma 1 vaut **0 = date inconnue** : aucune date n’est inventée. Les progressions fournissent leurs vraies dates. Les sections du lot 4 sont conservées sans double comptage.
+La migration 1 → 2 construit l’historique depuis l’union des récents, des progressions et de `musicQueue.current` / `musicQueue.history`, dédoublonnée par `videoID`. Les favoris ne sont pas des lectures et ne sont pas copiés. Une date absente dans le schéma 1 vaut **0 = date inconnue** : aucune date n’est inventée. Les progressions fournissent leurs vraies dates. Les sections du lot 4 sont conservées sans double comptage. La migration 2 → 3 conserve toutes les sections et initialise uniquement `playbackPreferences` avec les valeurs par défaut ; une éventuelle clé de préférence présente dans un fichier v2 est ignorée à la lecture et n’est donc pas reprise.
 
 ## Abonnements et flux distant
 
@@ -58,14 +59,14 @@ L’historique de recherche est écrit uniquement lors d’une soumission explic
 
 Emplacement : `Application Support/EnglobeD/YouTubeLocalData/`, jamais `Caches`.
 
-- `snapshot-v1.json` et le marqueur `youtube.localData.migrated.v1` sont conservés.
-- `snapshot-v2.json` et `youtube.localData.migrated.v2` sont ajoutés.
-- Le repository lit la v2 puis, si absente, migre la v1. Un fichier v2 corrompu n’est jamais remplacé silencieusement par la v1 ou les clés legacy. La plus haute version de fichier est inspectée : un `snapshot-v3.json` futur est refusé avec `unsupportedSchemaVersion`, sans écriture.
-- Si aucun fichier n’existe, les clés legacy allowlistées du lot 4 sont migrées directement vers la v2. Si un marqueur existe sans son fichier, `snapshotMissing` est signalé au lieu de remigrer des données potentiellement obsolètes.
+- `snapshot-v1.json`, `snapshot-v2.json` et leurs marqueurs `youtube.localData.migrated.v1` / `.v2` sont conservés.
+- `snapshot-v3.json` et `youtube.localData.migrated.v3` sont ajoutés pour les préférences de lecture.
+- Le repository lit la v3 puis, si absente, migre la v2 ou la v1. Un fichier courant corrompu n’est jamais remplacé silencieusement par une version plus ancienne ou les clés legacy. La plus haute version de fichier est inspectée : un `snapshot-v4.json` futur est refusé avec `unsupportedSchemaVersion`, sans écriture.
+- Si aucun fichier n’existe, les clés legacy allowlistées du lot 4 sont migrées directement vers la v3. Si un marqueur v1, v2 ou v3 existe sans aucun fichier, `snapshotMissing` est signalé au lieu de remigrer des données potentiellement obsolètes.
 - Chaque écriture est validée et encodée, écrite dans un fichier temporaire du même répertoire, déplacée/remplacée atomiquement puis **relue et comparée**. Le marqueur ne change qu’après ce contrôle.
-- En cas d’échec après remplacement, le repository tente de restaurer le fichier précédent ; sans précédent, il retire le nouveau fichier partiel. Les anciennes clés et la v1 ne sont jamais supprimées.
+- En cas d’échec après remplacement, le repository tente de restaurer le fichier précédent ; sans précédent, il retire le nouveau fichier partiel. Les anciennes clés, la v1 et la v2 ne sont jamais supprimées.
 
-Pour revenir à l’IPA du lot 4 après une migration v1 → v2, l’ancien `snapshot-v1.json` reste disponible. Les changements effectués ensuite dans la v2 ne sont pas réinjectés dans la v1 ou `UserDefaults`. Sur une nouvelle installation sans v1, l’ancien IPA remigrera les clés legacy conservées. La suppression de l’app supprime tout le conteneur.
+Pour revenir à l’IPA du lot 5 après une migration v2 → v3, l’ancien `snapshot-v2.json` reste disponible. Les changements effectués ensuite dans la v3, y compris les préférences de lecture, ne sont pas réinjectés dans la v2 ou `UserDefaults`. Pour revenir plus loin à l’IPA du lot 4, `snapshot-v1.json` reste également disponible selon le même principe. Sur une nouvelle installation sans snapshot, l’ancien IPA remigrera les clés legacy conservées. La suppression de l’app supprime tout le conteneur.
 
 La normalisation applique les limites documentées et écarte les entrées invalides. Elle ne s’effectue sur disque qu’après une écriture validée ; le fichier précédent reste en place en cas d’échec. La restauration après un défaut matériel simultané de l’écriture et de la restauration reste à valider sur Apple TV.
 
@@ -75,7 +76,7 @@ La persistance technique `current` / `upNext` / `history` du lot 4 est conservé
 
 ## Vérification
 
-Des tests hermétiques couvrent les round-trips v1/v2, la migration et son idempotence, la conservation des sections du lot 4, les échecs d’écriture/relecture avec restauration, les écritures concurrentes, les abonnements, les conflits d’historique, « À regarder plus tard », les recherches, les suggestions/filtres/pages avec doubles HTTP et fixtures, ainsi que l’allowlist et les URL interdites.
+Des tests hermétiques sont ajoutés pour les round-trips v1/v2/v3, les migrations et leur idempotence, la conservation des sections des lots 4 et 5, les préférences de lecture et leur allowlist, les échecs d’écriture/relecture avec restauration, les écritures concurrentes, les abonnements, les conflits d’historique, « À regarder plus tard », les recherches, les suggestions/filtres/pages avec doubles HTTP et fixtures, ainsi que les URL interdites. Leur exécution reste obligatoire sur un poste Swift : les ajouter ne prouve pas qu’ils passent.
 
 Commandes tentées dans l’environnement du lot 5 :
 
@@ -92,3 +93,5 @@ git -c core.whitespace=cr-at-eol diff --check
 ```
 
 Les tests Swift sont donc **ajoutés mais non exécutés**. Sur macOS, exécuter réellement les six commandes, `xcodegen generate` et `scripts/make-ipa.sh`, puis la recette Apple TV : deux redémarrages après migration, conservation du lot 4, suivi hors ligne, historique YouTube/Music sans doublon, reprise et « From the start », limites, recherche/pagination/suggestions/dictée, focus/Retour/VoiceOver, 15 catalogues et smoke tests Stremio/IPTV/Twitch/AetherEngine. Les scénarios d’import réel sont reportés avec le mécanisme.
+
+Pour le lot 6 partiel, les six commandes `swift test` ont de nouveau retourné exit 127 (`swift: command not found`) ; la localisation et `git -c core.whitespace=cr-at-eol diff --check` ont réussi. Le périmètre livré/reporté et la checklist de migration v3, vitesse, pistes, DVR et fiche sont dans [`youtube-lot6.md`](youtube-lot6.md). Aucun test Swift, build IPA ou comportement device n’est présumé validé.

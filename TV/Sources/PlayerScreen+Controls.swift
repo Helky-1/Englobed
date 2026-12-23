@@ -12,6 +12,7 @@ extension PlayerChrome {
     var topBar: some View {
         HStack(spacing: Theme.px(16)) {
             Image(systemName: "arrow.left").font(Theme.symbol(20, weight: .medium))
+            youtubeChannelButton
             if model.request.item.isChannel {
                 ChannelLiveOverlay(engine: model.engine, channelId: model.request.item.id, item: model.request.item)
             } else {
@@ -97,8 +98,29 @@ extension PlayerChrome {
                     channelId: model.request.item.id,
                     itemChannelNumber: model.request.item.channelNumber
                 )
+            } else if model.hasYouTubeDVRLiveRange {
+                VStack(spacing: Theme.px(8)) {
+                    YouTubeDVRTrack(
+                        state: model.liveState,
+                        focused: focus == .bar,
+                        skip: model.skipYouTubeDVR,
+                        step: step
+                    )
+                        .focusable(shown && panel == nil)
+                        .focused($focus, equals: .bar)
+                        .onMoveCommand { direction in
+                            input()
+                            switch direction {
+                            case .left: model.skipYouTubeDVR(-step)
+                            case .right: model.skipYouTubeDVR(step)
+                            case .down: focus = .play
+                            default: break
+                            }
+                            wake()
+                        }
+                    YouTubeDVRTimeLabel(state: model.liveState)
+                }
             } else if model.isLive {
-                // A live source has no timeline to move along.
                 Capsule().fill(Theme.brand500).frame(height: Theme.px(4))
             } else {
             ProgressTrack(
@@ -150,6 +172,12 @@ extension PlayerChrome {
                         .background(Color.red.opacity(0.85), in: Capsule())
                         .padding(.leading, Theme.px(12))
                         .accessibilityLabel(Text(L("EN DIRECT")))
+                    YouTubeReturnToLiveButton(
+                        state: model.liveState,
+                        isEnabled: model.isYouTubeDVRPlayback,
+                        focus: $focus,
+                        action: model.returnToYouTubeLive
+                    )
                     if isTwitchPlayback {
                         if model.twitchQualities.count > 1 {
                             Button { open(.quality) } label: {
@@ -197,6 +225,7 @@ extension PlayerChrome {
                         .padding(.trailing, Theme.px(8))
                 }
                 youtubeQualityButton
+                youtubePlaybackRateButton
                 if model.request.item.isEpisode {
                     Button { open(.episodes) } label: { Image(systemName: "list.and.film") }
                         .buttonStyle(ControlIconStyle(caption: L("Episodes")))
@@ -205,10 +234,12 @@ extension PlayerChrome {
                 }
                 // Audio and subtitles each have their own button, so a long subtitle list doesn't
                 // bury the audio tracks.
-                Button { open(.audio) } label: { Image(systemName: "speaker.wave.2") }
-                    .buttonStyle(ControlIconStyle(caption: L("Audio")))
-                    .focused($focus, equals: .audio)
-                    .accessibilityLabel(Text(L("Audio")))
+                if !model.isYouTubeAdvancedPlayback || model.canSelectYouTubeAudioTracks {
+                    Button { open(.audio) } label: { Image(systemName: "speaker.wave.2") }
+                        .buttonStyle(ControlIconStyle(caption: L("Audio")))
+                        .focused($focus, equals: .audio)
+                        .accessibilityLabel(Text(L("Audio")))
+                }
                 Button { open(.tracks) } label: { Image(systemName: "captions.bubble") }
                     .buttonStyle(ControlIconStyle(caption: L("Subtitles")))
                     .focused($focus, equals: .tracks)

@@ -2,6 +2,7 @@
 
 "%@ (most Atmos setups)" = "%@ (majoritatea sistemelor Atmos)";
 "%@ (you)" = "%@ (tu)";
+"%@ behind the live edge" = "%@ în urma transmisiei live";
 "%@ ch" = "%@ canale";
 "%@ didn't answer." = "%@ nu a răspuns.";
 "%@ isn't on your server." = "%@ nu se află pe serverul tău.";
@@ -25,10 +26,12 @@
 "1080p" = "1080p";
 "12-hour" = "12 ore";
 "144p" = "144p";
+"15 min" = "15 min";
 "24-hour" = "24 de ore";
 "240p" = "240p";
 "360p" = "360p";
 "480p" = "480p";
+"5 min" = "5 min";
 "5.1 surround" = "5.1 surround";
 "7.1 surround" = "7.1 surround";
 "720p" = "720p";
@@ -77,6 +80,7 @@
 "Audio description, narrating what is on screen" = "Descriere audio, care povestește ce se vede pe ecran";
 "Audio language" = "Limba audio";
 "Audio playback, lyrics and favorites" = "Redare audio, versuri și favorite";
+"Audio track selection is unavailable for this playback route." = "Selecția pistei audio nu este disponibilă pentru acest traseu de redare.";
 "Audio types" = "Tipuri de audio";
 "Auto" = "Auto";
 "Auto (%@)" = "Automată (%@)";
@@ -150,6 +154,7 @@
 "Credits" = "Distribuție";
 "Cursive" = "Cursiv";
 "Cyan" = "Cyan";
+"DVR" = "DVR";
 "Date added" = "Data adăugării";
 "Date and duration filters are unavailable because their API parameters aren't validated." = "Filtrele după dată și durată nu sunt disponibile deoarece parametrii API nu sunt validați.";
 "Decoder" = "Decodor";
@@ -323,6 +328,7 @@
 "Off: play the 7.1 channels" = "Oprit: redă canalele 7.1";
 "Offer the next episode" = "Propune episodul următor";
 "On" = "Pornit";
+"Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior." = "Afectează numai transmisiunile live YouTube. Fereastra de căutare poate fi mai scurtă când spațiul de stocare al dispozitivului este limitat; „Dezactivat” păstrează comportamentul anterior doar live.";
 "Only forced" = "Doar forțate";
 "Only the host controls playback." = "Doar gazda controlează redarea.";
 "Open" = "Deschide";
@@ -356,6 +362,7 @@
 "Play the next episode automatically" = "Redă automat episodul următor";
 "Playback" = "Redare";
 "Playback didn't start in time. Check the stream and try again." = "Redarea nu a început la timp. Verificați fluxul și încercați din nou.";
+"Playback speed" = "Viteza de redare";
 "Playback, history and recommendations" = "Redare, istoric și recomandări";
 "Player" = "Player";
 "Player controls" = "Comenzile playerului";
@@ -410,6 +417,7 @@
 "Resume %@" = "Reia %@";
 "Resume from %@" = "Reia de la %@";
 "Retry" = "Încearcă din nou";
+"Return to live" = "Înapoi la transmisia live";
 "Rotates through featured titles" = "Se rotește între titlurile recomandate";
 "Route" = "Rută";
 "Runtime" = "Durată";
@@ -443,6 +451,8 @@
 "Short" = "Short";
 "Shorts" = "Shorts";
 "Show a skip button" = "Afișează un buton de sărire";
+"Show less" = "Afișează mai puțin";
+"Show more" = "Afișează mai mult";
 "Show the clock" = "Afișează ceasul";
 "Show the controls on pause and skip" = "Afișează comenzile la pauză și sărire";
 "Show time left" = "Afișează timpul rămas";
@@ -538,6 +548,8 @@
 "The redacted report is still available in the journal." = "Raportul redactat este încă disponibil în jurnal.";
 "The relay could not read that." = "Serverul de retransmisie nu a putut citi asta.";
 "The same style as the web app's, on every device you sign in to." = "Același stil ca în aplicația web, pe fiecare dispozitiv pe care te conectezi.";
+"The saved audio track is unavailable. Using the default audio track; your choice is kept for the next video." = "Pista audio salvată nu este disponibilă. Se folosește pista implicită; alegerea ta este păstrată pentru videoclipul următor.";
+"The saved subtitle track is unavailable. Subtitles are off; your choice is kept for the next video." = "Pista de subtitrări salvată nu este disponibilă. Subtitrările sunt dezactivate; alegerea ta este păstrată pentru videoclipul următor.";
 "The server refused this." = "Serverul a refuzat cererea.";
 "The server sent something unexpected." = "Serverul a trimis ceva neașteptat.";
 "Theme" = "Temă";
@@ -615,14 +627,17 @@
 "You left the party." = "Ai părăsit sesiunea Watch party.";
 "You're the host" = "Tu ești gazda";
 "YouTube" = "YouTube";
+"YouTube DVR timeline" = "Cronologia DVR YouTube";
 "YouTube Music" = "YouTube Music";
 "YouTube Music is unavailable. Try again later." = "YouTube Music nu este disponibil. Încercați din nou mai târziu.";
 "YouTube Music returned HTTP %ld. Try again later." = "YouTube Music a returnat HTTP %ld. Încercați din nou mai târziu.";
 "YouTube Music returned an invalid response. Try again." = "YouTube Music a returnat un răspuns nevalid. Încercați din nou.";
 "YouTube Music returned no content. Try again later." = "YouTube Music nu a returnat conținut. Încercați din nou mai târziu.";
 "YouTube URL or video ID" = "URL YouTube sau ID de videoclip";
+"YouTube channel" = "Canal YouTube";
 "YouTube diagnostic" = "Diagnostic YouTube";
 "YouTube discovery is unavailable. Try again later." = "Descoperirea YouTube nu este disponibilă. Încercați din nou mai târziu.";
+"YouTube live DVR" = "DVR pentru transmisiuni live YouTube";
 "YouTube playability status: %@" = "Starea de redare YouTube: %@";
 "YouTube rejected this request. Try another section or try again later." = "YouTube a respins solicitarea. Încercați altă secțiune sau reveniți mai târziu.";
 "YouTube requires a sign-in, which guest mode does not use." = "YouTube necesită autentificare, pe care modul invitat nu o utilizează.";

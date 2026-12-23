@@ -2,6 +2,11 @@ import Foundation
 import YouTubeKit
 
 extension YouTubeLocalSnapshot {
+    mutating func migrateToSchema3() {
+        guard schemaVersion == 2 else { return }
+        schemaVersion = 3
+    }
+
     mutating func migrateToSchema2() {
         guard schemaVersion == 1 else { return }
         var candidates: [YouTubeLocalHistoryEntry] = []

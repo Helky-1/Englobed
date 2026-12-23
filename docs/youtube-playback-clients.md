@@ -51,3 +51,12 @@ La correspondance entre la rendition résolue, le son, l’image et la qualité 
 Réglages → YouTube → Diagnostic YouTube affiche la configuration, le client, l’endpoint sans query string, les tentatives, les qualités demandée/sélectionnée, le type de flux et l’erreur localisée. Le QR code est généré localement avec CoreImage et limité aux 700 premiers octets du rapport redacté.
 
 Le journal ne contient ni video ID, titre, URL média, query string, cookie, header, visitorData ou credential. `AppLog.redact` supprime désormais toute query string d’URL dans les messages. Le mode Auto ne prétend pas connaître la rendition effective choisie ensuite par AetherEngine.
+
+## Lot 6 partiel — vitesse, pistes et DVR
+
+- Le code inspecté d’AetherEngine 7.85.0 expose `setRate`, avec un maximum fiable de 2× pour la vidéo et conservation du pitch par `audioTimePitchAlgorithm = TimeDomain`. L’interface écrite propose 0,25× à 2× uniquement pour YouTube avancé hors direct, avec 1× par défaut. Le taux, le pitch et la persistance réelle restent à valider sur Apple TV.
+- Les préférences audio utilisent des composants stables de langue/codec/canaux/dispositions. Les préférences de sous-titres dérivent leur ID de la langue, du type et de la traduction : ni l’ID brut InnerTube, ni l’URL signée, ni l’index de session du moteur ne sont persistés. Une piste absente utilise un repli localisé et non bloquant. Comme `selectAudioTrack` est ignoré en `remoteBypass` et sur certains flux VOD séquentiels, le choix audio YouTube est masqué sur ces routes et la préférence n’y est ni appliquée ni réécrite.
+- `LoadOptions.dvrWindowSeconds` reste `nil` par défaut et hors YouTube avancé. Les choix YouTube sont Désactivé/5 min/15 min. La documentation du moteur impose une rétention bornée par le stockage : la timeline utilise uniquement la `seekableLiveRange` réellement publiée, avec seeks bornés et `seekToLiveEdge`.
+- La 4K/HDR est **reportée par décision produit dans cette passe**. Le plafond visible reste 1080p ; aucun libellé de format n’est utilisé pour prétendre une qualité effective ou un HDR non mesuré.
+
+Aucune sonde YouTube réelle n’a été autorisée ou exécutée pour ce lot. Les nouvelles politiques ont des tests hermétiques ajoutés, mais les commandes Swift ont retourné exit 127 (`swift: command not found`). Le détail et la recette device sont dans [`youtube-lot6.md`](youtube-lot6.md).
