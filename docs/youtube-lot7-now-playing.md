@@ -2,7 +2,7 @@
 
 ## Statut
 
-**Implémenté statiquement, recette différée.** Le code Swift et les tests ont été écrits et relus statiquement, mais **rien n’a été compilé ni exécuté avec Swift, Xcode ou une Apple TV dans l’environnement Linux de développement**. Aucun comportement, focus, transition audio ou migration n’est déclaré validé sur device. La PR doit rester **draft** jusqu’à la recette réelle.
+**Implémenté statiquement, recette différée.** Le code Swift et les tests ont été écrits et relus statiquement, mais **rien n’a été compilé ni exécuté avec Swift, Xcode ou une Apple TV dans l’environnement Linux de développement**. Aucun comportement, focus, transition audio ou migration n’est déclaré validé sur device. La PR est restée **draft** pendant le développement. Sur décision explicite de l’utilisateur, son merge dans `main` est autorisé sans recette préalable ; cette dérogation de livraison ne change ni le statut ni l’obligation de recette avant toute phase suivante.
 
 Point de départ vérifié : `origin/main` à `76df3ad`, arbre propre, PR #40 et #41 mergées. Branche : `vibe/music-now-playing-lot7-c446f2`. Les branches du gestionnaire de file précédent n’ont pas été réutilisées.
 
