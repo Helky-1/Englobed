@@ -80,7 +80,7 @@ import YouTubeKit
     #expect(YouTubeMusicQueuePolicy.repeatAction(mode: .one, hasNext: true, hasHistory: true, autoplay: false) == .replayCurrent)
 }
 
-@Test func sleepTimerAcceptsOnlySupportedDurationsAndClampsRemainingTime() {
+@Test func sleepTimerAcceptsOnlySupportedDurationsAndClampsRemainingTime() throws {
     let now = Date(timeIntervalSince1970: 1_000)
     let deadline = try #require(YouTubeMusicSleepTimerPolicy.deadline(minutes: 15, now: now))
 

@@ -10,7 +10,7 @@ public struct LrcLibCacheKey: Hashable, Sendable {
         self.track = Self.normalized(track)
         self.artist = Self.normalized(artist)
         self.album = album.map { Self.normalized($0) }.flatMap { $0.isEmpty ? nil : $0 }
-        self.durationSeconds = durationSeconds.filter { $0 > 0 }
+        self.durationSeconds = durationSeconds.flatMap { value -> Int? in value > 0 ? value : nil }
     }
 
     private static func normalized(_ value: String) -> String {

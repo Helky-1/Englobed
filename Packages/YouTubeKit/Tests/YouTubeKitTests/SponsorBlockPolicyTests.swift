@@ -4,15 +4,19 @@ import Testing
 
 @Test func rendererFilterRemovesOnlyDeniedKeysAtAnyDepth() {
     let input: [String: Any] = [
-        "contents": [[
-            "richItemRenderer": [
-                "content": [
-                    "videoRenderer": ["videoId": "abcdefghijk"],
-                    "adRenderer": ["tracking": "secret"],
+        "contents": [
+            [
+                "richItemRenderer": [
+                    "content": [
+                        "videoRenderer": ["videoId": "abcdefghijk"],
+                        "adRenderer": ["tracking": "secret"],
+                    ],
                 ],
             ],
-            "promotedVideoRenderer": ["videoId": "promoted"],
-        ]],
+            [
+                "promotedVideoRenderer": ["videoId": "promoted"],
+            ],
+        ],
         "adSlotRenderer": ["slot": 1],
     ]
 
