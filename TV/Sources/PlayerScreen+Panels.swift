@@ -255,7 +255,8 @@ struct PlayerPanelView: View {
     }
 
     /// Épisodes de la saison courante via meta Stremio.
-    func loadEpisodes() async {        let item = model.request.item
+    func loadEpisodes() async {
+        let item = model.request.item
         guard item.isEpisode, let season = item.parentIndexNumber else { return }
         let seriesID = item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID)
         let addons = session.services.installed
