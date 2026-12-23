@@ -8,14 +8,11 @@ struct SettingsView: View {
     @Environment(Preferences.self) var prefs
     @Environment(HomeStore.self) var home
     // Non-`private` : lus/écrits depuis `SettingsView+*.swift` (autre fichier → `private` impossible).
-    @State var chooser: Chooser?
+    @State var presentation: SettingsPresentation?
     /// A newer release than this copy, which a sideloaded copy doesn't update to by itself.
     @State var newer: String?
-    @State var pairingTMDB = false
     @State var tmdbConfigured = TMDBAuth.isConfigured
-    @State var pairingIPTV = false
     @State var editingIPTVProviderId: String? = nil
-    @State var pairingTwitch = false
     @State var iptvProviders: [IPTVProvider] = IPTVProviderStore.providers
     @State var twitchLinked = TwitchTokenManager.shared.isLinked
     @State var twitchName = TwitchTokenManager.shared.load()?.displayName
@@ -25,11 +22,7 @@ struct SettingsView: View {
     @State var libraryReimportStatus = ""
     @State var clearCachesStatus = ""
     @State var clearCachesBusy = false
-    @State var showLibraryLogs = false
     @State var librarySessionLogs: [String] = []
-    @State var showHomeRowsReport = false
-    @State var showIPTVJournal = false
-    @State var showYouTubeDiagnostic = false
     @State var youtubeRecentsCount = 0
     @State var helpModel = SettingsHelpModel()
 
@@ -82,80 +75,8 @@ struct SettingsView: View {
             await YouTubeLocalDataCenter.shared.load()
             newer = await UpdateCheck.newer()
         }
-        .fullScreenCover(isPresented: $pairingTMDB) {
-            ZStack {
-                Color.black.opacity(0.7).ignoresSafeArea()
-                TMDBPairingPanel {
-                    services.tmdb.clearCache()
-                    tmdbConfigured = true
-                    pairingTMDB = false
-                }
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
-                        .fill(Color(white: 17 / 255))
-                )
-            }
-            .onExitCommand { pairingTMDB = false }
-            .presentationBackground(.clear)
-        }
-        .fullScreenCover(isPresented: $pairingIPTV) {
-            ZStack {
-                Color.black.opacity(0.7).ignoresSafeArea()
-                IPTVPairingPanel(editingProviderId: editingIPTVProviderId) {
-                    iptvProviders = IPTVProviderStore.providers
-                    IPTVStore.shared.providersChanged()
-                    editingIPTVProviderId = nil
-                    pairingIPTV = false
-                }
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
-                        .fill(Color(white: 17 / 255))
-                )
-            }
-            .onExitCommand {
-                editingIPTVProviderId = nil
-                pairingIPTV = false
-            }
-            .presentationBackground(.clear)
-        }
-        .fullScreenCover(isPresented: $pairingTwitch) {
-            ZStack {
-                Color.black.opacity(0.7).ignoresSafeArea()
-                TwitchLinkView(
-                    onLinked: {
-                        twitchLinked = true
-                        twitchName = TwitchTokenManager.shared.load()?.displayName
-                            ?? TwitchTokenManager.shared.load()?.login
-                        pairingTwitch = false
-                    },
-                    onCancel: { pairingTwitch = false }
-                )
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
-                        .fill(Color(white: 17 / 255))
-                )
-            }
-            .onExitCommand { pairingTwitch = false }
-            .presentationBackground(.clear)
-        }
-        .fullScreenCover(item: $chooser) { chooser in
-            ChooserPanel(chooser: chooser) { self.chooser = nil }
-                .presentationBackground(.clear)
-        }
-        .fullScreenCover(isPresented: $showLibraryLogs) {
-            LibraryReimportLogPanel(text: libraryLogText) { showLibraryLogs = false }
-                .presentationBackground(.clear)
-        }
-        .fullScreenCover(isPresented: $showHomeRowsReport) {
-            HomeRowsReportPanel(text: home.catalogRowsReportText) { showHomeRowsReport = false }
-                .presentationBackground(.clear)
-        }
-        .fullScreenCover(isPresented: $showIPTVJournal) {
-            IPTVJournalPanel { showIPTVJournal = false }
-                .presentationBackground(.clear)
-        }
-        .fullScreenCover(isPresented: $showYouTubeDiagnostic) {
-            YouTubeDiagnosticPanel { showYouTubeDiagnostic = false }
+        .fullScreenCover(item: $presentation) { presentation in
+            presentationContent(for: presentation)
                 .presentationBackground(.clear)
         }
         // Un seul `.alert` : un second sur la même vue est souvent ignoré sur tvOS
@@ -170,7 +91,7 @@ struct SettingsView: View {
         }
     }
 
-    private var libraryLogText: String {
+    var libraryLogText: String {
         if !librarySessionLogs.isEmpty {
             return librarySessionLogs.joined(separator: "\n")
         }

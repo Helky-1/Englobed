@@ -25,7 +25,7 @@ extension SettingsView {
             }
             note(L("Supprime library.json local, vide Continuer / Suivant, puis pull forcé depuis Stremio."))
             row(L("Voir les logs"), value: librarySessionLogs.isEmpty ? "" : L("%ld lignes", librarySessionLogs.count)) {
-                showLibraryLogs = true
+                presentation = .libraryLogs
             }
             note(L("Journal détaillé : inventaire, chaque série/épisode VU aligné, erreurs meta/bitfield/ancre."))
         }
@@ -38,7 +38,7 @@ extension SettingsView {
                 ? ""
                 : L("%ld ok · %ld vides · %ld échecs", loaded, empty, failed)
             row(L("Rangées de la home"), value: summary) {
-                showHomeRowsReport = true
+                presentation = .homeRowsReport
             }
             note(L("Pour chaque catalogue : chargé, vide ou échec, avec la raison (HTTP, timeout, JSON…)."))
         }
@@ -132,12 +132,12 @@ extension SettingsView {
                 log(message, warn: warn)
             }
             libraryReimportStatus = L("%ld titres", board)
-            showLibraryLogs = true
+            presentation = .libraryLogs
             NotificationCenter.default.post(name: .watchStateChanged, object: nil)
         } catch {
             log(error.localizedDescription, warn: true)
             libraryReimportStatus = L("Échec")
-            showLibraryLogs = true
+            presentation = .libraryLogs
         }
     }
 }

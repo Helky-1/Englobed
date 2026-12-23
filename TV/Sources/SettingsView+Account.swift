@@ -23,7 +23,7 @@ extension SettingsView {
                 )
             }
             fact(L("TMDB"), tmdbConfigured ? L("Configuré") : L("Non configuré"))
-            row(L("Configurer TMDB (QR)"), value: "") { pairingTMDB = true }
+            row(L("Configurer TMDB (QR)"), value: "") { presentation = .pairingTMDB }
             if TMDBAuth.hasKeychainToken {
                 Button(L("Effacer le jeton TMDB")) {
                     TMDBKeychain.token = nil
@@ -37,7 +37,7 @@ extension SettingsView {
             }
             note(L("Métadonnées d’affichage en français uniquement. Les ids Stremio restent la référence pour lecture et sync."))
             fact(L("Twitch"), twitchLinked ? (twitchName ?? L("Linked")) : L("Not linked"))
-            row(L("Connect Twitch (QR)"), value: "") { pairingTwitch = true }
+            row(L("Connect Twitch (QR)"), value: "") { presentation = .pairingTwitch }
             if twitchLinked {
                 Button(L("Disconnect Twitch")) {
                     try? TwitchTokenManager.shared.clear()

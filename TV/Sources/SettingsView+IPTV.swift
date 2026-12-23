@@ -16,7 +16,7 @@ extension SettingsView {
             },
             onEdit: {
                 editingIPTVProviderId = provider.id
-                pairingIPTV = true
+                presentation = .pairingIPTV
             }
         )
     }
@@ -43,7 +43,7 @@ extension SettingsView {
             )
             row(L("Ajouter un fournisseur IPTV (QR)"), value: "") {
                 editingIPTVProviderId = nil
-                pairingIPTV = true
+                presentation = .pairingIPTV
             }
             ForEach(Array(iptvProviders.indices), id: \.self) { index in
                 iptvProviderRow(iptvProviders[index], index: index, total: iptvProviders.count)
@@ -56,7 +56,7 @@ extension SettingsView {
                 }
                 .buttonStyle(SoftPillStyle())
             }
-            row(L("Journal de diagnostic"), value: "") { showIPTVJournal = true }
+            row(L("Journal de diagnostic"), value: "") { presentation = .iptvJournal }
         }
         section(L("Lecture"), note: nil) {
             iptvStreamFormatRow()
