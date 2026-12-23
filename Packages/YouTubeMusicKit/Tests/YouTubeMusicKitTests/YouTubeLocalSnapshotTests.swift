@@ -88,6 +88,7 @@ import YouTubeKit
     )]
     snapshot.watchLater = [YouTubeLocalWatchLaterEntry(metadata: makeLocalMetadata(2), addedAt: 3)]
     snapshot.searchHistory = ["daft punk"]
+    #expect(snapshot.schemaVersion == 3)
     let data = try JSONEncoder().encode(snapshot)
     let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     let settings = try #require(object["settings"] as? [String: Any])
@@ -112,7 +113,8 @@ import YouTubeKit
     let json = try #require(String(data: data, encoding: .utf8))
     for forbidden in [
         "httpHeaders", "requiredHttpHeaders", "visitorData", "accessToken", "cookie",
-        "streamURL", "hlsURL", "subtitleURL", "PlayRequest", "MediaSource",
+        "streamURL", "signedURL", "hlsURL", "subtitleURL", "manifest", "diagnostic",
+        "playSessionId", "sessionGeneration", "PlayRequest", "MediaSource",
     ] {
         #expect(!json.contains(forbidden))
     }

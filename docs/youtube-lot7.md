@@ -6,6 +6,10 @@ Périmètre partiel explicitement autorisé après un gate du lot 6 non levé. C
 
 Point de départ : `origin/main` à `4a0b035`, arbre propre. Branche : `vibe/music-queue-lot7-203fb8`.
 
+## Suite — mini-lecteur et « En lecture »
+
+La passe suivante, sur `vibe/music-now-playing-lot7-c446f2`, ajoute statiquement le mini-lecteur et l’écran « En lecture » avec le périmètre arbitré **Shell + destinations Music**. Son statut est **implémenté statiquement, recette différée** ; le présent document conserve le périmètre historique du gestionnaire de file. Voir [`youtube-lot7-now-playing.md`](youtube-lot7-now-playing.md) pour le code livré, les limites de covers, les commandes exécutées et la checklist Apple TV obligatoire.
+
 ## Livré dans le code
 
 - Nouvelle destination Music `musicQueue`, ouverte uniquement par le bouton **File d’attente**. Retour par bouton ou Menu, avec restauration du focus sur le bouton d’ouverture.
@@ -20,7 +24,7 @@ Point de départ : `origin/main` à `4a0b035`, arbre propre. Branche : `vibe/mus
 
 ## Reporté ou non livré
 
-- Mini-lecteur persistant et écran « En lecture » plein écran : reportés. Le `PlayerModel` reste possédé par le player existant ; aucune architecture parallèle n’est simulée.
+- Mini-lecteur persistant et écran « En lecture » plein écran : reportés **dans cette passe historique**. Ils sont écrits statiquement dans la passe suivante documentée ci-dessus, sans validation device ; aucune architecture parallèle n’est simulée.
 - Radio infinie : reportée. Le client `next`/`RDAMVM` existant ne suit pas de continuation de radio. La radio finie existante n’est pas modifiée dans ce périmètre.
 - Gapless/préchargement : reporté. Les API AetherEngine 7.85.0 existent, mais les routes YouTube audio-only, les formats et les fallbacks ne sont pas validés sur Apple TV.
 - Aléatoire et répétition un/tout, bascule audio/clip, paroles manuelles et volume homogène : non livrés.

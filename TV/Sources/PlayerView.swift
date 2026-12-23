@@ -289,6 +289,8 @@ final class PlayerModel {
     var liveStableBeganAt: Date?
     @ObservationIgnored
     var onPlaybackStart: (() -> Void)?
+    @ObservationIgnored
+    var onFinished: (() -> Void)?
     /// Stremio library sync: position/duration in seconds, `immediate` skips debounce.
     @ObservationIgnored
     var onProgress: ((Double, Double, Bool) -> Void)?

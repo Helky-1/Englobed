@@ -1,0 +1,25 @@
+import SwiftUI
+
+struct MusicNowPlayingLyricsView: View {
+    @Bindable var model: PlayerModel
+    @Environment(\.isFocused) private var focused
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.px(16)) {
+            Text(L("Lyrics"))
+                .font(Theme.font(Theme.xl, .semibold))
+            if model.lyrics.isEmpty {
+                Text(L("No lyrics available."))
+                    .font(Theme.font(Theme.base))
+                    .foregroundStyle(Theme.gray400)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            } else {
+                LyricsPanelView(model: model, verticalPadding: Theme.px(24))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .focusable(!model.lyrics.isEmpty)
+        .focusRing(focused, radius: Theme.px(8))
+    }
+}

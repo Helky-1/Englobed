@@ -38,6 +38,7 @@ extension PlayerModel {
                     }
                     // VOD / live non IPTV : `finished` → close → `stop()` → `endPlayback()`.
                     self.finished = true
+                    self.onFinished?()
                 case .error(let message):
                     guard self.committedGeneration > 0,
                           self.loadGeneration == self.committedGeneration else { return }

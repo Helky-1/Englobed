@@ -94,6 +94,7 @@ extension DetailView {
         defer { findingTrailer = false }
         var found: (url: String, language: String?, headers: [String: String], videoID: YouTubeVideoID?)?
         for candidate in trailers {
+            guard !Task.isCancelled else { return }
             if let id = candidate.youTubeId, let videoID = YouTubeVideoID(id) {
                 if let stream = await YouTube.resolve(id) {
                     found = (stream.url, stream.originalLanguage, stream.httpHeaders, videoID)
@@ -106,6 +107,7 @@ extension DetailView {
             }
             if found != nil { break }
         }
+        guard !Task.isCancelled else { return }
         guard let found else {
             trailerFailed = true
             return
@@ -114,7 +116,7 @@ extension DetailView {
         let chosen = prefs.languages(list: "AudioLanguages", one: "AudioLanguagePreference")
         var languages = chosen.compactMap { $0 == "OriginalLanguage" ? found.language : $0 }
         if languages.isEmpty, let original = found.language { languages = [original] }
-        trailer = PlayRequest(
+        let request = PlayRequest(
             item: shown,
             source: MediaSource(
                 id: "trailer",
@@ -128,5 +130,7 @@ extension DetailView {
             youtubeVideoID: found.videoID,
             audioLanguages: languages
         )
+        musicPlayback.prepare(for: request)
+        trailer = request
     }
 }

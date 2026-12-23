@@ -248,6 +248,7 @@
 "Live TV" = "Siaran TV langsung";
 "Live subtitles" = "Subtitle langsung";
 "Load more" = "Muat lebih banyak";
+"Loading Music…" = "Memuat musik…";
 "Loading diagnostic…" = "Memuat diagnostik…";
 "Loading local data…" = "Memuat data lokal…";
 "Loading new videos…" = "Memuat video baru…";
@@ -291,6 +292,7 @@
 "New from your channels" = "Baru dari channel Anda";
 "New playlist" = "Daftar putar baru";
 "News" = "Berita";
+"Next" = "Berikutnya";
 "Next %@: %@" = "Berikutnya %@: %@";
 "Next episode" = "Episode berikutnya";
 "Next episode, controls and players" = "Episode berikutnya, kontrol, dan pemutar";
@@ -302,6 +304,7 @@
 "No YouTube recommendations yet." = "Belum ada rekomendasi YouTube.";
 "No channels in this group." = "Tidak ada saluran dalam kelompok ini.";
 "No guide for this channel" = "Tidak ada panduan untuk saluran ini";
+"No lyrics available." = "Lirik tidak tersedia.";
 "No lyrics found for this track." = "Lirik untuk lagu ini tidak ditemukan.";
 "No messages yet." = "Belum ada pesan.";
 "No new videos from your channels yet." = "Belum ada video baru dari channel Anda.";
@@ -326,6 +329,7 @@
 "Nothing to show yet." = "Belum ada yang ditampilkan.";
 "Nothing with %@ on this server." = "Tidak ada apa pun dengan %@ di server ini.";
 "Nothing's playing. Play a title and it starts for everyone." = "Tidak ada yang diputar. Putar sebuah judul dan judul itu dimulai untuk semua.";
+"Now Playing" = "Sedang diputar";
 "OK" = "OK";
 "Off" = "Nonaktif";
 "Off, the TV keeps the mode it's in when a channel starts, so channels start sooner, without the blank of a mode change." = "Jika mati, TV mempertahankan modenya saat saluran dimulai, sehingga saluran mulai lebih cepat, tanpa layar hitam akibat pergantian mode.";
@@ -336,6 +340,7 @@
 "Only forced" = "Hanya subtitel paksa";
 "Only the host controls playback." = "Hanya penyelenggara yang mengontrol pemutaran.";
 "Open" = "Buka";
+"Open Now Playing" = "Buka «Sedang diputar»";
 "Open YouTube video %@" = "Buka video YouTube %@";
 "Open a YouTube link" = "Buka tautan YouTube";
 "Open channel %@" = "Buka channel %@";
@@ -354,6 +359,7 @@
 "Password for %@" = "Kata sandi untuk %@";
 "Password, and /PIN if the user has one" = "Kata sandi, dan /PIN jika pengguna punya";
 "Paste a YouTube URL or enter an 11-character video ID." = "Tempel URL YouTube atau masukkan ID video 11 karakter.";
+"Pause" = "Jeda";
 "Pink" = "Merah muda";
 "Play" = "Putar";
 "Play %@" = "Putar %@";
@@ -366,6 +372,7 @@
 "Play the next episode automatically" = "Putar episode berikutnya secara otomatis";
 "Playback" = "Pemutaran";
 "Playback didn't start in time. Check the stream and try again." = "Pemutaran tidak dimulai tepat waktu. Periksa stream dan coba lagi.";
+"Playback finished." = "Pemutaran selesai.";
 "Playback speed" = "Kecepatan pemutaran";
 "Playback, history and recommendations" = "Pemutaran, riwayat, dan rekomendasi";
 "Player" = "Pemutar";
@@ -383,6 +390,7 @@
 "Press Back to pick another version." = "Tekan Kembali untuk memilih versi lain.";
 "Prevent accidental exit" = "Cegah keluar tanpa sengaja";
 "Previews" = "Pratinjau";
+"Previous" = "Sebelumnya";
 "Progressive" = "Progresif";
 "QR code" = "QR code";
 "Quality" = "Kualitas";
@@ -549,6 +557,7 @@
 "The next episode plays in the version that matches the one you're watching. Where none does, the first plays, or with that off, the versions are listed. Back hides the offer." = "Episode berikutnya diputar dalam versi yang cocok dengan yang sedang kamu tonton. Jika tidak ada yang cocok, yang pertama diputar, atau jika itu nonaktif, versi-versinya ditampilkan. Kembali menyembunyikan tawaran.";
 "The party ended after a long time with nothing playing." = "Sesi nonton bersama berakhir setelah lama tidak ada yang diputar.";
 "The party ended." = "Sesi nonton bersama berakhir.";
+"The player couldn't start." = "Pemutar tidak dapat dimulai.";
 "The player's own" = "Bawaan pemutar";
 "The player's subtitle menu lists subtitles in your languages, ones without a language and the one on. The rest wait under More languages." = "Menu subtitel pemutar menampilkan subtitel dalam bahasa Anda, subtitel tanpa keterangan bahasa, dan subtitel yang sedang aktif. Sisanya tersedia di Bahasa lainnya.";
 "The redacted report is still available in the journal." = "Laporan yang disamarkan masih tersedia di jurnal.";

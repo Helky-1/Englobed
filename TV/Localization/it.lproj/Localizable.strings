@@ -248,6 +248,7 @@
 "Live TV" = "TV in diretta";
 "Live subtitles" = "Sottotitoli live";
 "Load more" = "Carica altro";
+"Loading Music…" = "Caricamento della musica…";
 "Loading diagnostic…" = "Caricamento diagnostica…";
 "Loading local data…" = "Caricamento dati locali…";
 "Loading new videos…" = "Caricamento nuovi video…";
@@ -291,6 +292,7 @@
 "New from your channels" = "Novità dai tuoi canali";
 "New playlist" = "Nuova playlist";
 "News" = "Notizie";
+"Next" = "Avanti";
 "Next %@: %@" = "Dopo %@: %@";
 "Next episode" = "Episodio successivo";
 "Next episode, controls and players" = "Episodio successivo, controlli e lettori";
@@ -302,6 +304,7 @@
 "No YouTube recommendations yet." = "Nessun consiglio YouTube al momento.";
 "No channels in this group." = "Nessun canale presente nel gruppo.";
 "No guide for this channel" = "Nessuna guida per questo canale";
+"No lyrics available." = "Testo non disponibile.";
 "No lyrics found for this track." = "Testo non trovato per questo brano.";
 "No messages yet." = "Ancora nessun messaggio.";
 "No new videos from your channels yet." = "Nessun nuovo video dai tuoi canali.";
@@ -326,6 +329,7 @@
 "Nothing to show yet." = "Nessun contenuto da mostrare.";
 "Nothing with %@ on this server." = "Niente con %@ su questo server.";
 "Nothing's playing. Play a title and it starts for everyone." = "Non c'è niente in riproduzione. Riproduci un titolo e partirà per tutti.";
+"Now Playing" = "In riproduzione";
 "OK" = "OK";
 "Off" = "Disattivato";
 "Off, the TV keeps the mode it's in when a channel starts, so channels start sooner, without the blank of a mode change." = "Disattivata, la TV mantiene la modalità attuale all’avvio di un canale, così i canali partono prima, senza lo schermo nero di un cambio di modalità.";
@@ -336,6 +340,7 @@
 "Only forced" = "Solo forzati";
 "Only the host controls playback." = "Solo l'host controlla la riproduzione.";
 "Open" = "Apri";
+"Open Now Playing" = "Apri «In riproduzione»";
 "Open YouTube video %@" = "Apri video YouTube %@";
 "Open a YouTube link" = "Apri un link YouTube";
 "Open channel %@" = "Apri canale %@";
@@ -354,6 +359,7 @@
 "Password for %@" = "Password di %@";
 "Password, and /PIN if the user has one" = "Password, e /PIN se l'utente ne ha uno";
 "Paste a YouTube URL or enter an 11-character video ID." = "Incolla un URL YouTube o inserisci un ID video di 11 caratteri.";
+"Pause" = "Pausa";
 "Pink" = "Rosa";
 "Play" = "Riproduci";
 "Play %@" = "Riproduci %@";
@@ -366,6 +372,7 @@
 "Play the next episode automatically" = "Riproduci automaticamente il prossimo episodio";
 "Playback" = "Riproduzione";
 "Playback didn't start in time. Check the stream and try again." = "La riproduzione non è iniziata in tempo. Controlla il flusso e riprova.";
+"Playback finished." = "Riproduzione terminata.";
 "Playback speed" = "Velocità di riproduzione";
 "Playback, history and recommendations" = "Riproduzione, cronologia e suggerimenti";
 "Player" = "Lettore";
@@ -383,6 +390,7 @@
 "Press Back to pick another version." = "Premi Indietro per sceglierne un'altra.";
 "Prevent accidental exit" = "Evita uscite accidentali";
 "Previews" = "Anteprime";
+"Previous" = "Indietro";
 "Progressive" = "Progressivo";
 "QR code" = "QR code";
 "Quality" = "Qualità";
@@ -549,6 +557,7 @@
 "The next episode plays in the version that matches the one you're watching. Where none does, the first plays, or with that off, the versions are listed. Back hides the offer." = "Il prossimo episodio parte nella versione che corrisponde a quella che stai guardando. Se nessuna corrisponde, parte la prima, oppure, con quell'opzione disattivata, vengono elencate le versioni. Indietro nasconde la proposta.";
 "The party ended after a long time with nothing playing." = "Il watch party è terminato dopo un lungo periodo di inattività.";
 "The party ended." = "Il watch party è terminato.";
+"The player couldn't start." = "Impossibile avviare il player.";
 "The player's own" = "Quello del player";
 "The player's subtitle menu lists subtitles in your languages, ones without a language and the one on. The rest wait under More languages." = "Il menu dei sottotitoli del lettore mostra i sottotitoli nelle tue lingue, quelli senza lingua specificata e quello attivo. Gli altri sono disponibili in Altre lingue.";
 "The redacted report is still available in the journal." = "Il rapporto redatto è ancora disponibile nel registro.";

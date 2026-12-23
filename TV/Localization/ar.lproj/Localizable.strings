@@ -248,6 +248,7 @@
 "Live TV" = "البث المباشر";
 "Live subtitles" = "الترجمة المباشرة";
 "Load more" = "تحميل المزيد";
+"Loading Music…" = "جارٍ تحميل الموسيقى…";
 "Loading diagnostic…" = "جارٍ تحميل التشخيص…";
 "Loading local data…" = "جارٍ تحميل البيانات المحلية…";
 "Loading new videos…" = "جارٍ تحميل الفيديوهات الجديدة…";
@@ -291,6 +292,7 @@
 "New from your channels" = "جديد قنواتك";
 "New playlist" = "قائمة تشغيل جديدة";
 "News" = "أخبار";
+"Next" = "التالي";
 "Next %@: %@" = "التالي %@: %@";
 "Next episode" = "الحلقة التالية";
 "Next episode, controls and players" = "الحلقة التالية وعناصر التحكم والمشغّلات";
@@ -302,6 +304,7 @@
 "No YouTube recommendations yet." = "لا توجد توصيات YouTube بعد.";
 "No channels in this group." = "لا توجد قنوات في هذه المجموعة.";
 "No guide for this channel" = "لا يوجد دليل لهذه القناة";
+"No lyrics available." = "لا تتوفر كلمات.";
 "No lyrics found for this track." = "لم يتم العثور على كلمات لهذه الأغنية.";
 "No messages yet." = "لا رسائل بعد.";
 "No new videos from your channels yet." = "لا توجد فيديوهات جديدة من قنواتك بعد.";
@@ -326,6 +329,7 @@
 "Nothing to show yet." = "لا يوجد شيء للعرض بعد.";
 "Nothing with %@ on this server." = "لا شيء مع %@ على هذا الخادم.";
 "Nothing's playing. Play a title and it starts for everyone." = "لا شيء قيد التشغيل. شغّل عنوانًا ليبدأ للجميع.";
+"Now Playing" = "قيد التشغيل";
 "OK" = "موافق";
 "Off" = "متوقف";
 "Off, the TV keeps the mode it's in when a channel starts, so channels start sooner, without the blank of a mode change." = "عند الإيقاف، يحتفظ التلفاز بوضعه الحالي عند بدء القناة، فتبدأ القنوات أسرع دون الشاشة السوداء لتغيير الوضع.";
@@ -336,6 +340,7 @@
 "Only forced" = "المفروضة فقط";
 "Only the host controls playback." = "المضيف وحده يتحكم بالتشغيل.";
 "Open" = "فتح";
+"Open Now Playing" = "فتح «قيد التشغيل»";
 "Open YouTube video %@" = "فتح فيديو YouTube %@";
 "Open a YouTube link" = "فتح رابط YouTube";
 "Open channel %@" = "فتح القناة %@";
@@ -354,6 +359,7 @@
 "Password for %@" = "كلمة مرور %@";
 "Password, and /PIN if the user has one" = "كلمة المرور، و/PIN إن كان لدى المستخدم رمز";
 "Paste a YouTube URL or enter an 11-character video ID." = "الصق عنوان URL لـ YouTube أو أدخل معرّف فيديو من 11 حرفًا.";
+"Pause" = "إيقاف مؤقت";
 "Pink" = "وردي";
 "Play" = "تشغيل";
 "Play %@" = "تشغيل %@";
@@ -366,6 +372,7 @@
 "Play the next episode automatically" = "تشغيل الحلقة التالية تلقائيًا";
 "Playback" = "التشغيل";
 "Playback didn't start in time. Check the stream and try again." = "لم يبدأ التشغيل في الوقت المحدد. تحقق من البث وحاول مجددًا.";
+"Playback finished." = "انتهى التشغيل.";
 "Playback speed" = "سرعة التشغيل";
 "Playback, history and recommendations" = "التشغيل والسجل والتوصيات";
 "Player" = "المشغّل";
@@ -383,6 +390,7 @@
 "Press Back to pick another version." = "اضغط رجوع لاختيار نسخة أخرى.";
 "Prevent accidental exit" = "منع الخروج غير المقصود";
 "Previews" = "المعاينات";
+"Previous" = "السابق";
 "Progressive" = "تدريجي";
 "QR code" = "QR code";
 "Quality" = "الجودة";
@@ -549,6 +557,7 @@
 "The next episode plays in the version that matches the one you're watching. Where none does, the first plays, or with that off, the versions are listed. Back hides the offer." = "تُعرض الحلقة التالية بالنسخة المطابقة لما تشاهده. إن لم تطابقه أي نسخة، تُعرض الأولى، أو تُسرد النسخ إذا كان ذلك متوقفًا. زر الرجوع يخفي العرض.";
 "The party ended after a long time with nothing playing." = "انتهت جلسة المشاهدة بعد مدة طويلة دون تشغيل أي شيء.";
 "The party ended." = "انتهت جلسة المشاهدة.";
+"The player couldn't start." = "تعذر بدء المشغّل.";
 "The player's own" = "خط المشغّل";
 "The player's subtitle menu lists subtitles in your languages, ones without a language and the one on. The rest wait under More languages." = "تعرض قائمة الترجمة في المشغّل الترجمة بلغاتك، والتي بلا لغة، والمفعّلة حاليًا. أما الباقي فينتظر تحت «المزيد من اللغات».";
 "The redacted report is still available in the journal." = "التقرير المنقح ما زال متاحًا في السجل.";

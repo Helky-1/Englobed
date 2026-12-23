@@ -1,6 +1,7 @@
 import SwiftUI
 import TwitchKit
 import YouTubeKit
+import YouTubeMusicKit
 
 /// How Play picks a version: as the settings say, by listing them, or by starting the first.
 enum PlayMode {
@@ -58,12 +59,16 @@ struct PlayFlow: ViewModifier {
     @Environment(Session.self) private var session
     @Environment(Preferences.self) private var prefs
     @Environment(ArtWash.self) private var wash
+    @Environment(MusicPlaybackSession.self) private var musicPlayback
     @Binding var choice: VersionChoice?
     var finished: () -> Void = {}
     /// The one flow, the app's own, that opens the player again from Picture in Picture.
     var restoresPictureInPicture = false
+    var openMusicQueue: (() -> Void)? = nil
 
     @State private var playing: PlayRequest?
+    @State private var presentedRequestWasMusic = false
+    @State private var restoreMiniFocusOnDismiss = true
     /// The model Picture in Picture hands back, for the player opened again on it.
     @State private var restored: PlayerModel?
     @ObservedObject private var pictureInPicture = TVPictureInPicture.shared
@@ -99,8 +104,14 @@ struct PlayFlow: ViewModifier {
         )
     }
 
+    private var musicQueueAction: (() -> Void)? {
+        guard openMusicQueue != nil else { return nil }
+        return openQueueFromMusic
+    }
+
     func body(content: Content) -> some View {
         content
+            .environment(\.openMusicNowPlaying, openExistingMusic)
             .overlay(alignment: .bottom) {
                 if let finding {
                     HStack(spacing: Theme.px(12)) {
@@ -172,6 +183,17 @@ struct PlayFlow: ViewModifier {
             .fullScreenCover(item: $playing, onDismiss: {
                 restored = nil
                 wash.animationsEnabled = true
+                if presentedRequestWasMusic {
+                    presentedRequestWasMusic = false
+                    let shouldRestoreFocus = restoreMiniFocusOnDismiss
+                    restoreMiniFocusOnDismiss = true
+                    if YouTubeMusicPlaybackSessionPolicy.shouldRestoreMiniPlayerFocus(
+                           hasActiveSession: musicPlayback.model != nil,
+                           openingQueue: !shouldRestoreFocus
+                       ) {
+                        MusicNowPlayingNavigation.postDidClose()
+                    }
+                }
                 if let collection = youtubeCollectionAfterPlayer {
                     youtubeCollectionAfterPlayer = nil
                     youtubeCollection = collection
@@ -181,16 +203,30 @@ struct PlayFlow: ViewModifier {
                     choice = next
                 }
             }) { request in
-                PlayerScreen(request: request, existing: restored?.request.id == request.id ? restored : nil, close: {
-                    playing = nil
-                    finished()
-                }, listVersions: { item in
-                    listAfterPlayer = VersionChoice(item: item, startMs: item.userData?.played == true ? nil : item.resumeMs, mode: .list)
-                }, openYouTubeChannel: { collection in
-                    youtubeCollectionAfterPlayer = .channel(collection)
-                })
+                Group {
+                    if request.isMusicPlayback {
+                        MusicNowPlayingView(
+                            initialRequest: request,
+                            close: {
+                                playing = nil
+                                finished()
+                            },
+                            openQueue: musicQueueAction
+                        )
+                    } else {
+                        PlayerScreen(request: request, existing: restored?.request.id == request.id ? restored : nil, close: {
+                            playing = nil
+                            finished()
+                        }, listVersions: { item in
+                            listAfterPlayer = VersionChoice(item: item, startMs: item.userData?.played == true ? nil : item.resumeMs, mode: .list)
+                        }, openYouTubeChannel: { collection in
+                            youtubeCollectionAfterPlayer = .channel(collection)
+                        })
+                    }
+                }
                 .environment(session)
                 .environment(prefs)
+                .environment(musicPlayback)
             }
             .fullScreenCover(item: $youtubeCollection) { collection in
                 YouTubeCollectionView(item: collection)
@@ -202,7 +238,26 @@ struct PlayFlow: ViewModifier {
     }
 
     private func present(_ request: PlayRequest) {
+        musicPlayback.prepare(for: request)
+        presentedRequestWasMusic = request.isMusicPlayback
+        restoreMiniFocusOnDismiss = true
         playing = request
+    }
+
+    private func openExistingMusic() {
+        guard let model = musicPlayback.model else { return }
+        restored = nil
+        presentedRequestWasMusic = true
+        restoreMiniFocusOnDismiss = true
+        playing = model.request
+    }
+
+    private func openQueueFromMusic() {
+        guard let openMusicQueue else { return }
+        restoreMiniFocusOnDismiss = false
+        playing = nil
+        finished()
+        openMusicQueue()
     }
 
     private func findingStatusText(for item: Item) -> String {
@@ -311,8 +366,14 @@ struct PlayFlow: ViewModifier {
 
 extension View {
     func playFlow(_ choice: Binding<VersionChoice?>, restoresPictureInPicture: Bool = false,
+                  openMusicQueue: (() -> Void)? = nil,
                   finished: @escaping () -> Void = {}) -> some View {
-        modifier(PlayFlow(choice: choice, finished: finished, restoresPictureInPicture: restoresPictureInPicture))
+        modifier(PlayFlow(
+            choice: choice,
+            finished: finished,
+            restoresPictureInPicture: restoresPictureInPicture,
+            openMusicQueue: openMusicQueue
+        ))
     }
 }
 

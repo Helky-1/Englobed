@@ -248,6 +248,7 @@
 "Live TV" = "TV ao vivo";
 "Live subtitles" = "Legendas em direto";
 "Load more" = "Carregar mais";
+"Loading Music…" = "Carregando música…";
 "Loading diagnostic…" = "Carregando diagnóstico…";
 "Loading local data…" = "Carregando dados locais…";
 "Loading new videos…" = "Carregando novos vídeos…";
@@ -291,6 +292,7 @@
 "New from your channels" = "Novidades dos seus canais";
 "New playlist" = "Nova playlist";
 "News" = "Notícias";
+"Next" = "Próxima";
 "Next %@: %@" = "A seguir %@: %@";
 "Next episode" = "Próximo episódio";
 "Next episode, controls and players" = "Próximo episódio, controles e reprodutores";
@@ -302,6 +304,7 @@
 "No YouTube recommendations yet." = "Ainda não há recomendações do YouTube.";
 "No channels in this group." = "Não há canais neste grupo.";
 "No guide for this channel" = "Sem guia para este canal";
+"No lyrics available." = "Letra indisponível.";
 "No lyrics found for this track." = "Letra não encontrada para esta faixa.";
 "No messages yet." = "Nenhuma mensagem ainda.";
 "No new videos from your channels yet." = "Ainda não há novos vídeos dos seus canais.";
@@ -326,6 +329,7 @@
 "Nothing to show yet." = "Ainda não há nada para mostrar.";
 "Nothing with %@ on this server." = "Nada com %@ neste servidor.";
 "Nothing's playing. Play a title and it starts for everyone." = "Nada está tocando. Reproduza um título e ele começa para todos.";
+"Now Playing" = "Em reprodução";
 "OK" = "OK";
 "Off" = "Desativado";
 "Off, the TV keeps the mode it's in when a channel starts, so channels start sooner, without the blank of a mode change." = "Desativado, a TV mantém o modo atual ao iniciar um canal, então os canais começam mais rápido, sem a tela preta de uma troca de modo.";
@@ -336,6 +340,7 @@
 "Only forced" = "Apenas forçadas";
 "Only the host controls playback." = "Somente o anfitrião controla a reprodução.";
 "Open" = "Abrir";
+"Open Now Playing" = "Abrir «Em reprodução»";
 "Open YouTube video %@" = "Abrir vídeo do YouTube %@";
 "Open a YouTube link" = "Abrir uma ligação do YouTube";
 "Open channel %@" = "Abrir canal %@";
@@ -354,6 +359,7 @@
 "Password for %@" = "Senha de %@";
 "Password, and /PIN if the user has one" = "Senha, e /PIN se o usuário tiver um";
 "Paste a YouTube URL or enter an 11-character video ID." = "Cole um URL do YouTube ou introduza um ID de vídeo de 11 caracteres.";
+"Pause" = "Pausar";
 "Pink" = "Rosa";
 "Play" = "Reproduzir";
 "Play %@" = "Reproduzir %@";
@@ -366,6 +372,7 @@
 "Play the next episode automatically" = "Reproduzir o próximo episódio automaticamente";
 "Playback" = "Reprodução";
 "Playback didn't start in time. Check the stream and try again." = "A reprodução não começou a tempo. Verifique a transmissão e tente novamente.";
+"Playback finished." = "Reprodução concluída.";
 "Playback speed" = "Velocidade de reprodução";
 "Playback, history and recommendations" = "Reprodução, histórico e recomendações";
 "Player" = "Reprodutor";
@@ -383,6 +390,7 @@
 "Press Back to pick another version." = "Pressione Voltar para escolher outra versão.";
 "Prevent accidental exit" = "Evitar sair sem querer";
 "Previews" = "Prévias";
+"Previous" = "Anterior";
 "Progressive" = "Progressivo";
 "QR code" = "QR code";
 "Quality" = "Qualidade";
@@ -549,6 +557,7 @@
 "The next episode plays in the version that matches the one you're watching. Where none does, the first plays, or with that off, the versions are listed. Back hides the offer." = "O próximo episódio é reproduzido na versão que corresponde à que você está assistindo. Se nenhuma corresponder, a primeira é reproduzida, ou, com isso desativado, as versões são listadas. Voltar esconde a oferta.";
 "The party ended after a long time with nothing playing." = "A sessão foi encerrada após muito tempo sem nada em reprodução.";
 "The party ended." = "A sessão foi encerrada.";
+"The player couldn't start." = "Não foi possível iniciar o player.";
 "The player's own" = "O do player";
 "The player's subtitle menu lists subtitles in your languages, ones without a language and the one on. The rest wait under More languages." = "O menu de legendas do Player lista legendas nos seus idiomas, as sem idioma e a ativada. As demais ficam em Mais idiomas.";
 "The redacted report is still available in the journal." = "O relatório redigido ainda está disponível no registo.";

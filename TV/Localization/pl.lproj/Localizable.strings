@@ -248,6 +248,7 @@
 "Live TV" = "Telewizja na żywo";
 "Live subtitles" = "Napisy na żywo";
 "Load more" = "Wczytaj więcej";
+"Loading Music…" = "Ładowanie muzyki…";
 "Loading diagnostic…" = "Ładowanie diagnostyki…";
 "Loading local data…" = "Wczytywanie danych lokalnych…";
 "Loading new videos…" = "Wczytywanie nowych filmów…";
@@ -291,6 +292,7 @@
 "New from your channels" = "Nowości z Twoich kanałów";
 "New playlist" = "Nowa playlista";
 "News" = "Wiadomości";
+"Next" = "Dalej";
 "Next %@: %@" = "Następnie %@: %@";
 "Next episode" = "Następny odcinek";
 "Next episode, controls and players" = "Następny odcinek, sterowanie i odtwarzacze";
@@ -302,6 +304,7 @@
 "No YouTube recommendations yet." = "Brak rekomendacji YouTube.";
 "No channels in this group." = "Brak kanałów w tej grupie.";
 "No guide for this channel" = "Brak przewodnika dla tego kanału";
+"No lyrics available." = "Tekst piosenki niedostępny.";
 "No lyrics found for this track." = "Nie znaleziono tekstu tego utworu.";
 "No messages yet." = "Jeszcze brak wiadomości.";
 "No new videos from your channels yet." = "Brak nowych filmów z Twoich kanałów.";
@@ -326,6 +329,7 @@
 "Nothing to show yet." = "Nie ma jeszcze nic do wyświetlenia.";
 "Nothing with %@ on this server." = "Nic z udziałem %@ na tym serwerze.";
 "Nothing's playing. Play a title and it starts for everyone." = "Nic nie jest odtwarzane. Odtwórz tytuł, a zacznie się u wszystkich.";
+"Now Playing" = "Teraz odtwarzane";
 "OK" = "OK";
 "Off" = "Wył.";
 "Off, the TV keeps the mode it's in when a channel starts, so channels start sooner, without the blank of a mode change." = "Wyłączone: telewizor zachowuje bieżący tryb przy włączaniu kanału, więc kanały startują szybciej, bez czarnego ekranu zmiany trybu.";
@@ -336,6 +340,7 @@
 "Only forced" = "Tylko wymuszone";
 "Only the host controls playback." = "Tylko gospodarz steruje odtwarzaniem.";
 "Open" = "Otwórz";
+"Open Now Playing" = "Otwórz „Teraz odtwarzane”";
 "Open YouTube video %@" = "Otwórz film YouTube %@";
 "Open a YouTube link" = "Otwórz link YouTube";
 "Open channel %@" = "Otwórz kanał %@";
@@ -354,6 +359,7 @@
 "Password for %@" = "Hasło dla %@";
 "Password, and /PIN if the user has one" = "Hasło i /PIN, jeśli użytkownik go ma";
 "Paste a YouTube URL or enter an 11-character video ID." = "Wklej adres URL YouTube lub wprowadź 11-znakowy identyfikator filmu.";
+"Pause" = "Pauza";
 "Pink" = "Różowy";
 "Play" = "Odtwórz";
 "Play %@" = "Odtwórz %@";
@@ -366,6 +372,7 @@
 "Play the next episode automatically" = "Automatycznie odtwarzaj następny odcinek";
 "Playback" = "Odtwarzanie";
 "Playback didn't start in time. Check the stream and try again." = "Odtwarzanie nie rozpoczęło się na czas. Sprawdź strumień i spróbuj ponownie.";
+"Playback finished." = "Odtwarzanie zakończone.";
 "Playback speed" = "Szybkość odtwarzania";
 "Playback, history and recommendations" = "Odtwarzanie, historia i rekomendacje";
 "Player" = "Odtwarzacz";
@@ -383,6 +390,7 @@
 "Press Back to pick another version." = "Naciśnij Wstecz, aby wybrać inną wersję.";
 "Prevent accidental exit" = "Zapobiegaj przypadkowemu wyjściu";
 "Previews" = "Zapowiedzi";
+"Previous" = "Wstecz";
 "Progressive" = "Progressywny";
 "QR code" = "QR code";
 "Quality" = "Jakość";
@@ -549,6 +557,7 @@
 "The next episode plays in the version that matches the one you're watching. Where none does, the first plays, or with that off, the versions are listed. Back hides the offer." = "Następny odcinek jest odtwarzany w wersji pasującej do tej, którą oglądasz. Gdy żadna nie pasuje, odtwarzana jest pierwsza, a przy wyłączonej opcji wyświetlana jest lista wersji. Wstecz ukrywa propozycję.";
 "The party ended after a long time with nothing playing." = "Wspólne oglądanie zakończyło się z powodu długiego braku odtwarzania.";
 "The party ended." = "Wspólne oglądanie zakończyło się.";
+"The player couldn't start." = "Nie udało się uruchomić odtwarzacza.";
 "The player's own" = "Domyślna odtwarzacza";
 "The player's subtitle menu lists subtitles in your languages, ones without a language and the one on. The rest wait under More languages." = "Menu napisów w odtwarzaczu wyświetla napisy w Twoich językach, napisy bez określonego języka oraz aktualnie włączone. Pozostałe znajdują się w sekcji „Więcej języków”.";
 "The redacted report is still available in the journal." = "Zanonimizowany raport jest nadal dostępny w dzienniku.";

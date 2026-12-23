@@ -9,6 +9,7 @@ import SwiftUI
 struct DetailView: View {
     @Environment(Session.self) var session
     @Environment(Preferences.self) var prefs
+    @Environment(MusicPlaybackSession.self) var musicPlayback
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     let item: Item
     /// The trailer playing, or being found.
@@ -44,6 +45,7 @@ struct DetailView: View {
     @State var seasonProgressById: [String: SeasonProgress] = [:]
     /// Rechargement soft après retour réseau — annulé avec la fiche.
     @State var reconnectTask: Task<Void, Never>?
+    @State var trailerTask: Task<Void, Never>?
 
     var shown: Item { full ?? item }
 
@@ -139,6 +141,8 @@ struct DetailView: View {
         .focusScope(detailScope)
         // Soft pull : cache library local d’abord ; pas de force cloud à chaque push Navigation.
         .task(id: item.id) {
+            trailerTask?.cancel()
+            trailerTask = nil
             seasonTMDBByNumber = [:]
             seasonProgressById = [:]
             meta = nil
@@ -183,6 +187,8 @@ struct DetailView: View {
         .onDisappear {
             reconnectTask?.cancel()
             reconnectTask = nil
+            trailerTask?.cancel()
+            trailerTask = nil
         }
         // Background from artwork: this title's.
         .washed(by: shown)

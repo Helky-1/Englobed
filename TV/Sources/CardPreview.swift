@@ -35,6 +35,7 @@ enum CardPreviewTrailerGate {
 /// then the trailer over all of it once it plays.
 struct CardPreview: View {
     @Environment(\.cardChrome) private var chrome
+    @Environment(MusicPlaybackSession.self) private var musicPlayback
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let item: Item
     let size: CGSize
@@ -81,24 +82,27 @@ struct CardPreview: View {
             }
         }
         .task(id: item.id) { await startTrailer() }
+        .onChange(of: musicPlayback.model?.request.id) { _, requestID in
+            if requestID != nil {
+                stopTrailer()
+            }
+        }
         .onDisappear {
-            CardPreviewTrailerGate.cancel()
-            player?.pause()
-            player = nil
-            playing = false
+            stopTrailer()
             metaShown = false
         }
     }
 
     /// The title's first trailer, after a moment, muted unless Trailer sound is on.
     private func startTrailer() async {
-        guard chrome.cardTrailers, PerformanceRuntime.profile.cardTrailers else { return }
+        guard musicPlayback.model == nil, chrome.cardTrailers, PerformanceRuntime.profile.cardTrailers else { return }
         let token = CardPreviewTrailerGate.begin()
         trailerToken = token
         try? await Task.sleep(for: CardPreviewTiming.trailer)
-        guard !Task.isCancelled, CardPreviewTrailerGate.isCurrent(token), PerformanceRuntime.profile.cardTrailers else { return }
+        guard !Task.isCancelled, CardPreviewTrailerGate.isCurrent(token),
+              musicPlayback.model == nil, PerformanceRuntime.profile.cardTrailers else { return }
         guard let asset = await trailerAsset(item.remoteTrailers ?? []) else { return }
-        guard CardPreviewTrailerGate.isCurrent(token) else { return }
+        guard CardPreviewTrailerGate.isCurrent(token), musicPlayback.model == nil else { return }
         let next = AVPlayer(playerItem: AVPlayerItem(asset: asset))
         next.isMuted = !chrome.trailerSound
         next.play()
@@ -116,6 +120,13 @@ struct CardPreview: View {
             return
         }
         playing = true
+    }
+
+    private func stopTrailer() {
+        CardPreviewTrailerGate.cancel()
+        player?.pause()
+        player = nil
+        playing = false
     }
 
     private func trailerAsset(_ trailers: [RemoteTrailer]) async -> AVURLAsset? {

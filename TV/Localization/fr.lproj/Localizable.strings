@@ -230,6 +230,7 @@
 "Live TV is busy. Try again in a moment." = "La TV en direct est occupée. Réessayez dans un instant.";
 "Live subtitles" = "Sous-titres live";
 "Load more" = "Charger plus";
+"Loading Music…" = "Chargement de la musique…";
 "Loading local data…" = "Chargement des données locales…";
 "Loading new videos…" = "Chargement des nouvelles vidéos…";
 "Local data couldn't be loaded." = "Impossible de charger les données locales.";
@@ -270,6 +271,7 @@
 "New from your channels" = "Nouveautés de vos chaînes";
 "New playlist" = "Nouvelle playlist";
 "News" = "Actualités";
+"Next" = "Suivant";
 "Next %@: %@" = "Ensuite %@ : %@";
 "Next day" = "Jour suivant";
 "Next episode" = "Épisode suivant";
@@ -281,6 +283,7 @@
 "No YouTube recommendations yet." = "Aucune recommandation YouTube pour le moment.";
 "No channels in this group." = "Pas de canaux dans ce groupe.";
 "No guide for this channel" = "Pas de guide pour cette chaîne";
+"No lyrics available." = "Aucune parole disponible.";
 "No lyrics found for this track." = "Aucune parole trouvée pour ce titre.";
 "No new videos from your channels yet." = "Aucune nouvelle vidéo de vos chaînes pour le moment.";
 "No result for this search." = "Aucun résultat pour cette recherche.";
@@ -288,6 +291,7 @@
 "No videos saved for later." = "Aucune vidéo enregistrée pour plus tard.";
 "Nothing to show yet." = "Rien à afficher pour le moment.";
 "Now" = "Maintenant";
+"Now Playing" = "En lecture";
 "Now: %@" = "Maintenant : %@";
 "No messages yet." = "Aucun message pour l'instant.";
 "No party has that code on %@." = "Aucune session ne porte ce code sur %@.";
@@ -315,6 +319,7 @@
 "Only forced" = "Forcés uniquement";
 "Only the host controls playback." = "Seul l'hôte contrôle la lecture.";
 "Open" = "Ouvrir";
+"Open Now Playing" = "Ouvrir « En lecture »";
 "Open channel %@" = "Ouvrir la chaîne %@";
 "Orange" = "Orange";
 "Original language" = "Langue originale";
@@ -329,6 +334,7 @@
 "Password" = "Mot de passe";
 "Password for %@" = "Mot de passe de %@";
 "Password, and /PIN if the user has one" = "Mot de passe, et /PIN si l'utilisateur en a un";
+"Pause" = "Pause";
 "Pink" = "Rose";
 "Play" = "Lecture";
 "Play %@" = "Lire %@";
@@ -339,6 +345,7 @@
 "Play the first version when none matches" = "Lire la première version si aucune ne correspond";
 "Play the next episode automatically" = "Lire automatiquement l'épisode suivant";
 "Playback" = "Lecture";
+"Playback finished." = "Lecture terminée.";
 "Playback speed" = "Vitesse de lecture";
 "Playback, history and recommendations" = "Lecture, historique et recommandations";
 "Player" = "Lecteur";
@@ -352,6 +359,7 @@
 "Poster size" = "Taille des affiches";
 "Poster text" = "Texte des affiches";
 "Preferred quality" = "Qualité préférée";
+"Previous" = "Précédent";
 "Previous day" = "Jour précédent";
 "Previous month" = "Mois précédent";
 "Press Back again to leave" = "Appuyez à nouveau sur Retour pour quitter";

@@ -248,6 +248,7 @@
 "Live TV" = "TV Langsung";
 "Live subtitles" = "Sari kata langsung";
 "Load more" = "Muatkan lagi";
+"Loading Music…" = "Memuatkan muzik…";
 "Loading diagnostic…" = "Memuatkan diagnostik…";
 "Loading local data…" = "Memuatkan data setempat…";
 "Loading new videos…" = "Memuatkan video baharu…";
@@ -291,6 +292,7 @@
 "New from your channels" = "Baharu daripada saluran anda";
 "New playlist" = "Senarai main baharu";
 "News" = "Berita";
+"Next" = "Seterusnya";
 "Next %@: %@" = "Seterusnya %@: %@";
 "Next episode" = "Episod seterusnya";
 "Next episode, controls and players" = "Episod seterusnya, kawalan dan pemain";
@@ -302,6 +304,7 @@
 "No YouTube recommendations yet." = "Belum ada syor YouTube.";
 "No channels in this group." = "Tiada saluran dalam kumpulan ini.";
 "No guide for this channel" = "Tiada panduan untuk saluran ini";
+"No lyrics available." = "Lirik tidak tersedia.";
 "No lyrics found for this track." = "Lirik untuk lagu ini tidak ditemui.";
 "No messages yet." = "Belum ada mesej.";
 "No new videos from your channels yet." = "Belum ada video baharu daripada saluran anda.";
@@ -326,6 +329,7 @@
 "Nothing to show yet." = "Belum ada apa-apa untuk ditunjukkan.";
 "Nothing with %@ on this server." = "Tiada apa-apa dengan %@ pada pelayan ini.";
 "Nothing's playing. Play a title and it starts for everyone." = "Tiada apa-apa dimainkan. Mainkan tajuk dan ia bermula untuk semua.";
+"Now Playing" = "Sedang dimainkan";
 "OK" = "OK";
 "Off" = "Mati";
 "Off, the TV keeps the mode it's in when a channel starts, so channels start sooner, without the blank of a mode change." = "Jika dimatikan, TV mengekalkan modnya apabila saluran bermula, jadi saluran bermula lebih cepat, tanpa skrin hitam pertukaran mod.";
@@ -336,6 +340,7 @@
 "Only forced" = "Paksaan sahaja";
 "Only the host controls playback." = "Hanya hos mengawal main balik.";
 "Open" = "Buka";
+"Open Now Playing" = "Buka «Sedang dimainkan»";
 "Open YouTube video %@" = "Buka video YouTube %@";
 "Open a YouTube link" = "Buka pautan YouTube";
 "Open channel %@" = "Buka saluran %@";
@@ -354,6 +359,7 @@
 "Password for %@" = "Kata laluan untuk %@";
 "Password, and /PIN if the user has one" = "Kata laluan, dan /PIN jika pengguna mempunyainya";
 "Paste a YouTube URL or enter an 11-character video ID." = "Tampal URL YouTube atau masukkan ID video 11 aksara.";
+"Pause" = "Jeda";
 "Pink" = "Merah Jambu";
 "Play" = "Main";
 "Play %@" = "Main %@";
@@ -366,6 +372,7 @@
 "Play the next episode automatically" = "Mainkan episod seterusnya secara automatik";
 "Playback" = "Main Balik";
 "Playback didn't start in time. Check the stream and try again." = "Main balik tidak bermula tepat pada masanya. Semak strim dan cuba lagi.";
+"Playback finished." = "Main balik selesai.";
 "Playback speed" = "Kelajuan main balik";
 "Playback, history and recommendations" = "Main balik, sejarah dan syor";
 "Player" = "Pemain";
@@ -383,6 +390,7 @@
 "Press Back to pick another version." = "Tekan Kembali untuk memilih versi lain.";
 "Prevent accidental exit" = "Elak keluar secara tidak sengaja";
 "Previews" = "Pratonton";
+"Previous" = "Sebelumnya";
 "Progressive" = "Progresif";
 "QR code" = "QR code";
 "Quality" = "Kualiti";
@@ -549,6 +557,7 @@
 "The next episode plays in the version that matches the one you're watching. Where none does, the first plays, or with that off, the versions are listed. Back hides the offer." = "Episod seterusnya dimainkan dalam versi yang sepadan dengan yang anda tonton. Jika tiada yang sepadan, yang pertama dimainkan, atau jika itu dimatikan, versi-versi disenaraikan. Kembali menyembunyikan tawaran.";
 "The party ended after a long time with nothing playing." = "Sesi tamat selepas jangka masa panjang tanpa sebarang media dimainkan.";
 "The party ended." = "Sesi telah tamat.";
+"The player couldn't start." = "Pemain tidak dapat dimulakan.";
 "The player's own" = "Lalai pemain";
 "The player's subtitle menu lists subtitles in your languages, ones without a language and the one on. The rest wait under More languages." = "Menu sarikata pemain menyenaraikan sarikata dalam bahasa anda.";
 "The redacted report is still available in the journal." = "Laporan yang disunting masih tersedia dalam jurnal.";

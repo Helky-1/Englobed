@@ -1,0 +1,84 @@
+import Foundation
+import YouTubeKit
+
+public enum YouTubeMusicPlaybackTransition: Equatable, Sendable {
+    case reuseActiveSession
+    case startNewSession
+    case stopActiveSession
+
+    public var requiresPlaybackLoad: Bool {
+        self == .startNewSession
+    }
+}
+
+public enum YouTubeMusicQueueUpdateAction: Equatable, Sendable {
+    case updateActiveQueue
+    case stopActiveSession
+    case ignoreMismatchedSession
+}
+
+public enum YouTubeMusicRetryAction: Equatable, Sendable {
+    case retryCurrentModel
+    case retryQueuedItem
+    case restartLastRequest
+    case none
+}
+
+public enum YouTubeMusicPlaybackSessionPolicy: Sendable {
+    public static func presentation(
+        requestIsMusic: Bool,
+        requestID: UUID,
+        activeRequestID: UUID?
+    ) -> YouTubeMusicPlaybackTransition {
+        guard let activeRequestID else { return .startNewSession }
+        guard requestIsMusic else { return .stopActiveSession }
+        return requestID == activeRequestID ? .reuseActiveSession : .startNewSession
+    }
+
+    public static func queueUpdate(
+        currentVideoID: YouTubeVideoID?,
+        queue: YouTubeMusicQueueSnapshot
+    ) -> YouTubeMusicQueueUpdateAction {
+        guard let currentVideoID else { return .ignoreMismatchedSession }
+        guard let queueCurrent = queue.current else { return .stopActiveSession }
+        return queueCurrent.videoID == currentVideoID ? .updateActiveQueue : .ignoreMismatchedSession
+    }
+
+    public static func acceptsCommand(
+        requestID: UUID,
+        activeRequestID: UUID?,
+        token: UInt64,
+        generation: YouTubeMusicQueueGeneration,
+        isCancelled: Bool
+    ) -> Bool {
+        guard requestID == activeRequestID else { return false }
+        return generation.accepts(token, isCancelled: isCancelled)
+    }
+
+    public static func retryAction(
+        modelExists: Bool,
+        modelFailed: Bool,
+        retryItemExists: Bool,
+        lastRequestExists: Bool
+    ) -> YouTubeMusicRetryAction {
+        if modelExists && modelFailed { return .retryCurrentModel }
+        if modelExists && retryItemExists { return .retryQueuedItem }
+        if modelExists { return .retryCurrentModel }
+        if lastRequestExists { return .restartLastRequest }
+        return .none
+    }
+
+    public static func shouldShowMiniPlayer(
+        hasActiveSession: Bool,
+        isFullScreenPresented: Bool
+    ) -> Bool {
+        hasActiveSession && !isFullScreenPresented
+    }
+
+    public static func shouldRestoreMiniPlayerFocus(
+        hasActiveSession: Bool,
+        openingQueue: Bool = false
+    ) -> Bool {
+        hasActiveSession && !openingQueue
+    }
+}
