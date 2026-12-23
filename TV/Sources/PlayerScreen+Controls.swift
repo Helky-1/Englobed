@@ -221,7 +221,7 @@ extension PlayerChrome {
                 }
                 Spacer()
                 if model.canConfigureAnimeUpscaling {
-                    PlayerAnimeControl(model: model, focus: $focus, action: toggleAnimeUpscaling)
+                    PlayerAnimeControl(model: model, focus: $focus, openPanel: { open(.anime) })
                         .padding(.trailing, Theme.px(8))
                 }
                 youtubeQualityButton

@@ -116,10 +116,12 @@ extension MediaItem {
     func inheritingAnimeMetadata(from source: MediaItem) -> MediaItem {
         var item = self
         item.seriesId = item.seriesId ?? source.externalId
+        item.seriesName = item.seriesName ?? source.seriesName ?? source.name
         item.genres = source.genres
         item.tags = source.tags
         item.originCountry = source.originCountry
         item.originalLanguage = source.originalLanguage
+        if item.people == nil { item.people = source.people }
         var providerIDs = source.providerIds ?? [:]
         providerIDs.merge(item.providerIds ?? [:]) { _, current in current }
         item.providerIds = providerIDs.isEmpty ? nil : providerIDs

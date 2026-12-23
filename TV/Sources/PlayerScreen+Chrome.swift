@@ -14,7 +14,7 @@ enum PlayerFocus: Hashable {
 }
 
 enum PlayerPanel: Hashable {
-    case tracks, audio, chapters, sync, episodes, quality, lyrics, speed
+    case tracks, audio, chapters, sync, episodes, quality, lyrics, speed, anime
 }
 
 struct PlayerChrome: View {

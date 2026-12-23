@@ -160,13 +160,15 @@ struct PlayerPanelView: View {
                             }
                         }
                     }
+                case .anime:
+                    animePanel
                 }
             }
             .padding(Theme.px(20))
         }
         }
         }
-        .frame(width: panel == .lyrics ? Theme.px(560) : Theme.px(400))
+        .frame(width: panel == .lyrics ? Theme.px(560) : (panel == .anime ? Theme.px(480) : Theme.px(400)))
         .frame(maxHeight: .infinity)
         .background(Color(white: 11 / 255).opacity(0.95))
         .focusSection()
@@ -174,9 +176,86 @@ struct PlayerPanelView: View {
         .task(id: panel) { if panel == .episodes { await loadEpisodes() } }
     }
 
+    // MARK: - Anime4K Panel
+
+    var animePanel: some View {
+        let detected = model.isAnimeDetected
+        let requested = model.animeUpscalingRequested
+        let classification = model.request.item.animeClassification(manualOverride: model.animeUpscalingOverride)
+
+        return VStack(alignment: .leading, spacing: Theme.px(20)) {
+            group(L("Anime4K Upscaling")) {
+                row(
+                    L("Anime4K"),
+                    detail: requested ? L("On") : L("Off"),
+                    on: requested
+                ) {
+                    let value = !requested
+                    _ = prefs.setAnimeUpscalingOverride(value, for: model.request.item)
+                    model.setAnimeUpscalingOverride(value)
+                }
+            }
+
+            group(L("Detection")) {
+                HStack(spacing: Theme.px(10)) {
+                    Image(systemName: detected ? "checkmark.circle.fill" : "circle")
+                        .font(Theme.symbol(14, weight: .semibold))
+                        .foregroundStyle(detected ? Theme.brand500 : Theme.gray400)
+                    Text(detected ? L("Anime detected") : L("Not detected as anime"))
+                        .font(Theme.font(Theme.xs))
+                    Spacer(minLength: Theme.px(8))
+                }
+                .padding(.horizontal, Theme.px(12))
+                .frame(height: Theme.px(40))
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                if case .anime = classification {
+                    Text(L("This title was identified as anime from its metadata (IDs, genres, studio, or origin)."))
+                        .font(Theme.font(Theme.xs))
+                        .foregroundStyle(Theme.gray400)
+                        .padding(.horizontal, Theme.px(12))
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if case .unknown = classification {
+                    Text(L("Anime detection is inconclusive for this title. You can force Anime4K on or off above."))
+                        .font(Theme.font(Theme.xs))
+                        .foregroundStyle(Theme.gray400)
+                        .padding(.horizontal, Theme.px(12))
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text(L("This title was not identified as anime. You can force Anime4K on above if needed."))
+                        .font(Theme.font(Theme.xs))
+                        .foregroundStyle(Theme.gray400)
+                        .padding(.horizontal, Theme.px(12))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            if detected && !requested && model.animeUpscalingOverride == nil {
+                group(L("Suggestion")) {
+                    HStack(spacing: Theme.px(10)) {
+                        Image(systemName: "lightbulb.fill")
+                            .font(Theme.symbol(14, weight: .semibold))
+                            .foregroundStyle(Theme.brand500)
+                        Text(L("Anime4K can sharpen line art on anime. Enable it above for a crisper picture."))
+                            .font(Theme.font(Theme.xs))
+                            .foregroundStyle(Theme.gray200)
+                    }
+                    .padding(.horizontal, Theme.px(12))
+                    .padding(.vertical, Theme.px(8))
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            Text(L("Anime4K upscales anime up to 1080p with a line-art network, for sharper lines. Applies to SDR video only. Changes take effect from the next title."))
+                .font(Theme.font(Theme.xs))
+                .foregroundStyle(Theme.gray400)
+                .padding(.horizontal, Theme.px(12))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     /// Épisodes de la saison courante via meta Stremio.
-    func loadEpisodes() async {
-        let item = model.request.item
+    func loadEpisodes() async {        let item = model.request.item
         guard item.isEpisode, let season = item.parentIndexNumber else { return }
         let seriesID = item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID)
         let addons = session.services.installed
