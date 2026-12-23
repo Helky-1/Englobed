@@ -74,8 +74,11 @@ enum AppLog {
         if let regex = try? NSRegularExpression(pattern: #"(?i)/(live|movie|series)/[^/\s]+/[^/\s]+/"#) {
             s = regex.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..<s.endIndex, in: s), withTemplate: "/$1/***/***/")
         }
-        if let regex = try? NSRegularExpression(pattern: #"(?i)(username|password|authKey|auth|token|bearer|api[_-]?key)=([^&\s\"']+)"#) {
+        if let regex = try? NSRegularExpression(pattern: #"(?i)(username|password|authKey|auth|token|bearer|api[_-]?key|visitorData|poToken|sig|signature|cookie|credential)=([^&\s\"']+)"#) {
             s = regex.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..<s.endIndex, in: s), withTemplate: "$1=***")
+        }
+        if let regex = try? NSRegularExpression(pattern: #"(?i)(https?://[^/\s?]+(?:/[^\s?]*)?)\?[^\s\"']+"#) {
+            s = regex.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..<s.endIndex, in: s), withTemplate: "$1?[redacted]")
         }
         return s
     }

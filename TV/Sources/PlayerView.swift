@@ -354,6 +354,8 @@ final class PlayerModel {
     @ObservationIgnored
     var youtubeLiveCaptionTask: Task<Void, Never>?
     @ObservationIgnored
+    var youtubeEngineFailedClientNames: [String] = []
+    @ObservationIgnored
     var youtubeLiveCaptionRegistrations: [Int: YouTubeLiveCaptionRegistration] = [:]
     @ObservationIgnored
     var youtubeLiveCaptionDirectoryURL: URL?

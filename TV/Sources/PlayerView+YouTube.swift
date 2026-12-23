@@ -3,33 +3,84 @@ import Foundation
 import YouTubeKit
 
 extension PlayerModel {
-    var youtubeQualityFormats: [YouTubeProgressiveFormat] {
-        var seen: Set<Int> = []
-        return request.youtubeProgressiveFormats.filter { format in
-            guard let itag = format.itag else { return false }
-            return seen.insert(itag).inserted
+    func isPlayableYouTubeManifest(_ url: URL) -> Bool {
+        request.isYouTubePlayback && request.youtubeUsesLocalManifest && url.scheme?.lowercased() == "file"
+    }
+
+    @discardableResult
+    func scheduleYouTubeClientFailover(message: String) -> Bool {
+        guard request.isYouTubePlayback, !stopped, !request.youtubeClientName.isEmpty else {
+            return false
         }
+        if let resolutionID = request.youtubeResolutionID {
+            YouTubeDiagnosticsStore.shared.record(YouTubePlaybackAttempt(
+                resolutionID: resolutionID,
+                clientName: request.youtubeClientName,
+                endpoint: YouTubeResolver.playerEndpoint,
+                succeeded: false,
+                error: .engine(AppLog.redact(message)),
+                requestedMaximumHeight: request.youtubeMaximumHeight,
+                selectedHeight: request.selectedYouTubeQuality?.height,
+                kind: request.youtubeStreamKind
+            ))
+        }
+        if !youtubeEngineFailedClientNames.contains(request.youtubeClientName) {
+            youtubeEngineFailedClientNames.append(request.youtubeClientName)
+        }
+        loadGeneration &+= 1
+        loadTask?.cancel()
+        startupWatch?.cancel()
+        startupWatch = nil
+        recoveryTask?.cancel()
+        waiting = true
+        failure = nil
+        finished = false
+        recoveryTask = Task { [weak self] in
+            await self?.retryYouTubePlayback(isAutomatic: true)
+        }
+        return true
+    }
+
+    var youtubeQualityOptions: [YouTubeQualityOption] {
+        YouTubePlaybackPolicy.visibleQualityOptions(in: request.youtubeQualityOptions)
     }
 
     var youtubeQualityShortLabel: String {
-        guard let itag = request.youtubeItag else { return L("Auto") }
-        guard let format = request.youtubeProgressiveFormats.first(where: { $0.itag == itag }) else {
-            return "itag \(itag)"
+        guard let selected = request.selectedYouTubeQuality else {
+            return request.youtubeMaximumHeight == nil ? L("Auto") : L("Unknown")
         }
-        return youtubeQualityLabel(format)
+        let label = youtubeQualityLabel(selected)
+        if request.youtubeMaximumHeight == nil {
+            return L("Auto (%@)", label)
+        }
+        return label
     }
 
-    func youtubeQualityLabel(_ format: YouTubeProgressiveFormat) -> String {
-        if let label = format.qualityLabel, !label.isEmpty { return label }
-        if let height = format.height, height > 0 { return "\(height)p" }
-        return format.id
+    var youtubeQualitySelectionDetail: String {
+        let requested = request.youtubeMaximumHeight.map { "\($0)p" } ?? L("Auto")
+        let selected: String
+        if let quality = request.selectedYouTubeQuality {
+            selected = youtubeQualityLabel(quality)
+        } else if request.youtubeMaximumHeight == nil, request.youtubeStreamKind == .hls {
+            selected = L("Adaptive")
+        } else {
+            selected = L("Unknown")
+        }
+        return L("Requested: %@ · Selected: %@", requested, selected)
     }
 
-    func selectYouTubeQuality(itag: Int?) async {
+    func youtubeQualityLabel(_ quality: YouTubeQualityOption) -> String {
+        if let label = quality.qualityLabel, !label.isEmpty { return label }
+        if let height = quality.height, height > 0 { return "\(height)p" }
+        return L("Unknown")
+    }
+
+    func selectYouTubeQuality(maximumHeight: Int?) async {
         guard !reloadingQuality, request.isYouTubePlayback, !isLive, !stopped,
-              request.youtubeItag != itag,
+              request.youtubeMaximumHeight != maximumHeight,
               let videoID = request.resolvedYouTubeVideoID else { return }
 
+        youtubeEngineFailedClientNames = []
         let generation = loadGeneration &+ 1
         loadGeneration = generation
         let startMs: Double
@@ -46,13 +97,12 @@ extension PlayerModel {
         loadTask?.cancel()
 
         do {
-            let stream = try await YouTube.resolve(videoID: videoID, itag: itag)
+            let stream = try await YouTube.resolve(videoID: videoID, maximumHeight: maximumHeight)
             guard !Task.isCancelled, !stopped, generation == loadGeneration else {
                 resetYouTubeQualityChange(generation: generation)
                 return
             }
-            guard let scheme = stream.url.scheme?.lowercased(),
-                  scheme == "http" || scheme == "https" else {
+            guard stream.hasPlayableURL else {
                 failYouTubeQualityChange(
                     generation: generation,
                     message: L("This version has no address to play.")
@@ -60,16 +110,7 @@ extension PlayerModel {
                 return
             }
 
-            var source = request.source
-            source.path = stream.url.absoluteString
-            source.requiredHttpHeaders = stream.httpHeaders.isEmpty ? nil : stream.httpHeaders
-            source.isInfiniteStream = stream.isLive ? true : nil
-            request.source = source
-            request.youtubeCaptionTracks = stream.captionTracks
-            if !stream.progressiveFormats.isEmpty {
-                request.youtubeProgressiveFormats = stream.progressiveFormats
-            }
-            request.youtubeItag = itag
+            request.apply(youtube: stream)
             request.startMs = startMs
             var options = makeLoadOptions()
             options.autoplay = resumePlaying

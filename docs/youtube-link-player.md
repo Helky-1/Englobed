@@ -36,7 +36,9 @@ URL / ID / deep link / stream Stremio / trailer
 - `YouTubeDiscoveryClient` relit la configuration InnerTube de la coquille YouTube, conserve `visitorData` et réessaie une fois après certain HTTP 400/403 avec une configuration rafraîchie.
 - `YouTubeInnerTubeAuthorizationProviding` permet d’injecter plus tard une autorisation TVHTML5 sans changer les feeds ou les vues. Aucun provider OAuth n’est fourni dans cette branche.
 - `StremioKit` partage le parseur YouTubeKit pour classifier `ytId`, `externalUrl` et les liens YouTube placés dans `url`.
-- `TV/Sources/Shared/YouTube.swift` reste le point d’accès commun au résolveur pour le plein écran, les bandes-annonces et les previews.
+- `TV/Sources/Shared/YouTube.swift` reste le point d’accès commun au résolveur pour le plein écran, les bandes-annonces et les previews. Il applique la configuration statique versionnée, son cache local et le repli embarqué documentés dans [`youtube-playback-clients.md`](youtube-playback-clients.md).
+- La chaîne de lecture contient `VISIONOS`, `ANDROID` et `ANDROID_VR`. Les résultats réseau réellement observés, leurs limites et les preuves de PO token sont consignés dans ce document dédié.
+- La préférence de qualité est convertie en hauteur maximale. Le diagnostic distingue la hauteur demandée de celle réellement résolue ; le mode Auto HLS reste explicitement adaptatif.
 - Le plein écran utilise AetherEngine. **Exception explicite** : `CardPreview` conserve son `AVPlayer` inline pour la preview de bande-annonce.
 
 ## Points d’entrée
@@ -94,11 +96,11 @@ xcodegen generate
 scripts/make-ipa.sh
 ```
 
-Restent à valider sur Apple TV : configuration InnerTube réelle, focus des carrousels et de la grille, pagination, ouverture des chaînes/playlists, lecture HLS et fallback progressif, en-têtes HTTP, deep links et expiration des URLs. Les tests mockés ne prouvent ni la compatibilité du réseau ni celle d’AetherEngine.
+Restent à valider sur Apple TV : configuration InnerTube réelle et refresh GitHub Raw, focus des carrousels et de la grille, pagination, ouverture des chaînes/playlists, bascule entre les trois clients, master HLS local filtré et fallback progressif, son des groupes audio, qualité effective, en-têtes HTTP, deep links, expiration des URLs, diagnostic et QR code. Les tests mockés ne prouvent ni la compatibilité du réseau ni celle d’AetherEngine. Les mesures et limites des sondes réelles sont dans [`youtube-playback-clients.md`](youtube-playback-clients.md).
 
 ## Localisation
 
-Les nouveaux libellés passent par `L()` et utilisent temporairement le fallback anglais. `TV/Localization` et `scripts/localization` ne sont pas modifiés dans ce changement ; les catalogues devront être régénérés séparément.
+Les nouveaux libellés du lot 2 passent par `L()` et ont été ajoutés aux catalogues français et anglais. Les autres langues conservent le fallback anglais ; leur traduction complète reste au lot 3. `scripts/localization` n’est pas modifié.
 
 ## Migration tvOS 26.6 — chantier séparé
 

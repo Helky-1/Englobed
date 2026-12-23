@@ -1,13 +1,10 @@
 import Foundation
 
-/// The client identity used for one InnerTube player request.
-/// These are player client profiles, not user OAuth credentials.
-public struct YouTubeClientProfile: Sendable {
+public struct YouTubeClientProfile: Codable, Equatable, Sendable {
     public let name: String
     public let id: String
     public let version: String
     public let userAgent: String
-    public let apiKey: String?
     public let context: [String: String]
     public let prefersHLS: Bool
 
@@ -16,7 +13,6 @@ public struct YouTubeClientProfile: Sendable {
         id: String,
         version: String,
         userAgent: String,
-        apiKey: String? = nil,
         context: [String: String] = [:],
         prefersHLS: Bool
     ) {
@@ -24,7 +20,6 @@ public struct YouTubeClientProfile: Sendable {
         self.id = id
         self.version = version
         self.userAgent = userAgent
-        self.apiKey = apiKey
         self.context = context
         self.prefersHLS = prefersHLS
     }
@@ -43,14 +38,11 @@ public struct YouTubeClientProfile: Sendable {
         prefersHLS: true
     )
 
-    /// The Android profile is kept as a fallback for the existing EnglobeD
-    /// trailer resolver. Its public player key is not an OAuth client secret.
     public static let android = YouTubeClientProfile(
         name: "ANDROID",
         id: "3",
         version: "20.10.41",
         userAgent: "com.google.android.youtube/20.10.41 (Linux; U; Android 11) gzip",
-        apiKey: "AIzaSyA8eiZmM1FaDVjRy-df2KTyQ_vz_yYM39w",
         context: [
             "deviceMake": "Google",
             "deviceModel": "Pixel 5",
@@ -62,5 +54,20 @@ public struct YouTubeClientProfile: Sendable {
         prefersHLS: false
     )
 
-    public static let defaultClients: [YouTubeClientProfile] = [visionOS, android]
+    public static let androidVR = YouTubeClientProfile(
+        name: "ANDROID_VR",
+        id: "28",
+        version: "1.60.19",
+        userAgent: "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; Quest 3) gzip",
+        context: [
+            "deviceMake": "Oculus",
+            "deviceModel": "Quest 3",
+            "osName": "Android",
+            "osVersion": "12L",
+            "androidSdkVersion": "32",
+        ],
+        prefersHLS: false
+    )
+
+    public static let defaultClients: [YouTubeClientProfile] = [visionOS, android, androidVR]
 }

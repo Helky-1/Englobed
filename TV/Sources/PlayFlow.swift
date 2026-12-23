@@ -366,8 +366,13 @@ struct PlayRequest: Identifiable {
     var twitchVodDelaySeconds: Double? = nil
     var rememberYouTubeRecent = false
     var youtubeCaptionTracks: [YouTubeCaptionTrack] = []
-    var youtubeProgressiveFormats: [YouTubeProgressiveFormat] = []
-    var youtubeItag: Int? = nil
+    var youtubeQualityOptions: [YouTubeQualityOption] = []
+    var youtubeSelectedQualityID: String? = nil
+    var youtubeMaximumHeight: Int? = nil
+    var youtubeClientName: String = ""
+    var youtubeResolutionID: UUID? = nil
+    var youtubeStreamKind: YouTubeStreamKind? = nil
+    var youtubeUsesLocalManifest = false
 
     var resolvedYouTubeVideoID: YouTubeVideoID? { youtubeVideoID ?? item.youtubeVideoID }
     var isYouTubePlayback: Bool { resolvedYouTubeVideoID != nil }

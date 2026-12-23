@@ -68,6 +68,10 @@ PlayerScreen / AetherEngine  (+ file « up next » via LiveStartupPlan.loadExtra
   dans YouTubeKit, renderers `lockupViewModel` / `compactVideoRenderer` /
   `playlistPanelVideoRenderer`). La recommandation se joue par le même résolveur et
   enchaîne ses propres recommandations. Les bandes-annonces n'ont pas d'up next.
+- Les titres Music partagent la chaîne de trois clients et les secours du résolveur,
+  mais restent en qualité Auto puisque la préférence existante est une qualité vidéo
+  et que leur lecture est `audioOnly`. Le diagnostic distingue la qualité demandée de
+  celle réellement résolue ; la validation audio HLS/progressive reste sur Apple TV.
 - Les URLs YouTube restent temporaires : le retry du player résout à nouveau la
   vidéo (chemin YouTube existant, inchangé).
 - Le mode invité Stremio (`GuestMainView`) ne monte **pas** la page Music.

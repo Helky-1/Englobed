@@ -29,6 +29,7 @@ struct SettingsView: View {
     @State var librarySessionLogs: [String] = []
     @State var showHomeRowsReport = false
     @State var showIPTVJournal = false
+    @State var showYouTubeDiagnostic = false
     @State var helpModel = SettingsHelpModel()
 
     @State private var page: SettingsPage
@@ -147,6 +148,10 @@ struct SettingsView: View {
         }
         .fullScreenCover(isPresented: $showIPTVJournal) {
             IPTVJournalPanel { showIPTVJournal = false }
+                .presentationBackground(.clear)
+        }
+        .fullScreenCover(isPresented: $showYouTubeDiagnostic) {
+            YouTubeDiagnosticPanel { showYouTubeDiagnostic = false }
                 .presentationBackground(.clear)
         }
         // Un seul `.alert` : un second sur la même vue est souvent ignoré sur tvOS

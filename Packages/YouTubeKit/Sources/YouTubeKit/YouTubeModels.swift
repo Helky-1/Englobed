@@ -1,11 +1,10 @@
 import Foundation
 
-public enum YouTubeStreamKind: String, Sendable {
+public enum YouTubeStreamKind: String, Sendable, Equatable {
     case hls
     case progressive
 }
 
-/// A resolved, short-lived YouTube playback URL and the headers its client expects.
 public struct YouTubeStream: Equatable, Sendable {
     public let url: URL
     public let originalLanguage: String?
@@ -16,6 +15,11 @@ public struct YouTubeStream: Equatable, Sendable {
     public let captionTracks: [YouTubeCaptionTrack]
     public let audioTracks: [YouTubeAudioTrack]
     public let progressiveFormats: [YouTubeProgressiveFormat]
+    public let qualityOptions: [YouTubeQualityOption]
+    public let selectedQualityID: String?
+    public let requestedMaximumHeight: Int?
+    public let isLocalManifest: Bool
+    public let resolutionID: UUID
 
     public init(
         url: URL,
@@ -26,7 +30,12 @@ public struct YouTubeStream: Equatable, Sendable {
         clientName: String = "",
         captionTracks: [YouTubeCaptionTrack] = [],
         audioTracks: [YouTubeAudioTrack] = [],
-        progressiveFormats: [YouTubeProgressiveFormat] = []
+        progressiveFormats: [YouTubeProgressiveFormat] = [],
+        qualityOptions: [YouTubeQualityOption] = [],
+        selectedQualityID: String? = nil,
+        requestedMaximumHeight: Int? = nil,
+        isLocalManifest: Bool = false,
+        resolutionID: UUID = UUID()
     ) {
         self.url = url
         self.originalLanguage = originalLanguage
@@ -37,6 +46,21 @@ public struct YouTubeStream: Equatable, Sendable {
         self.captionTracks = captionTracks
         self.audioTracks = audioTracks
         self.progressiveFormats = progressiveFormats
+        self.qualityOptions = qualityOptions
+        self.selectedQualityID = selectedQualityID
+        self.requestedMaximumHeight = requestedMaximumHeight
+        self.isLocalManifest = isLocalManifest
+        self.resolutionID = resolutionID
+    }
+
+    public var selectedQuality: YouTubeQualityOption? {
+        qualityOptions.first { $0.id == selectedQualityID }
+    }
+
+    public var hasPlayableURL: Bool {
+        guard let scheme = url.scheme?.lowercased() else { return false }
+        if scheme == "http" || scheme == "https" { return true }
+        return scheme == "file" && isLocalManifest
     }
 }
 
@@ -47,6 +71,7 @@ public enum YouTubeError: Error, LocalizedError, Equatable, Sendable {
     case playability(String)
     case noPlayableStream
     case transport
+    case engine(String)
     case cancelled
 
     public var errorDescription: String? {
@@ -63,6 +88,8 @@ public enum YouTubeError: Error, LocalizedError, Equatable, Sendable {
             return "No playable YouTube stream was found."
         case .transport:
             return "The YouTube request failed."
+        case .engine(let message):
+            return "AetherEngine failed: \(message)"
         case .cancelled:
             return "The YouTube request was cancelled."
         }

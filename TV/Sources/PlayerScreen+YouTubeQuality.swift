@@ -3,7 +3,7 @@ import YouTubeKit
 
 extension PlayerChrome {
     @ViewBuilder var youtubeQualityButton: some View {
-        if model.request.isYouTubePlayback, !model.youtubeQualityFormats.isEmpty {
+        if model.request.isYouTubePlayback, !model.youtubeQualityOptions.isEmpty {
             Button { open(.quality) } label: {
                 Text(model.youtubeQualityShortLabel)
             }
@@ -18,28 +18,34 @@ extension PlayerChrome {
 extension PlayerPanelView {
     @ViewBuilder var youtubeQualityGroup: some View {
         group(L("Quality")) {
-            row(L("Auto"), on: model.request.youtubeItag == nil) {
-                chooseYouTubeQuality(itag: nil)
+            row(L("Auto"), on: model.request.youtubeMaximumHeight == nil) {
+                chooseYouTubeQuality(maximumHeight: nil)
             }
-            ForEach(model.youtubeQualityFormats) { format in
+            ForEach(model.youtubeQualityOptions) { quality in
                 row(
-                    model.youtubeQualityLabel(format),
-                    detail: youtubeQualityDetail(format),
-                    on: model.request.youtubeItag == format.itag
+                    model.youtubeQualityLabel(quality),
+                    detail: youtubeQualityDetail(quality),
+                    on: model.request.youtubeMaximumHeight != nil
+                        && model.request.youtubeSelectedQualityID == quality.id
                 ) {
-                    chooseYouTubeQuality(itag: format.itag)
+                    chooseYouTubeQuality(maximumHeight: quality.height)
                 }
             }
+            Text(model.youtubeQualitySelectionDetail)
+                .font(Theme.font(Theme.sm))
+                .foregroundStyle(Theme.gray400)
+                .padding(.horizontal, Theme.px(12))
+                .focusable()
         }
     }
 
-    func chooseYouTubeQuality(itag: Int?) {
-        Task { await model.selectYouTubeQuality(itag: itag) }
+    func chooseYouTubeQuality(maximumHeight: Int?) {
+        Task { await model.selectYouTubeQuality(maximumHeight: maximumHeight) }
         done()
     }
 
-    func youtubeQualityDetail(_ format: YouTubeProgressiveFormat) -> String? {
-        guard let bitrate = format.bitrate, bitrate > 0 else { return nil }
+    func youtubeQualityDetail(_ quality: YouTubeQualityOption) -> String? {
+        guard let bitrate = quality.bitrate, bitrate > 0 else { return nil }
         return MediaFormat.mbps(Double(bitrate) / 1_000_000)
     }
 }

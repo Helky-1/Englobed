@@ -134,7 +134,11 @@ extension PlayerModel {
               let current = youtubeLiveCaptionRegistrations[id] else {
             throw YouTubeCaptionFetchError.invalidResponse
         }
-        let stream = try await YouTube.resolve(videoID: videoID)
+        let stream = try await YouTube.resolve(
+            videoID: videoID,
+            maximumHeight: nil,
+            recordsDiagnostic: false
+        )
         guard !Task.isCancelled, !stopped, generation == loadGeneration else { return }
         guard stream.captionTracks.contains(where: {
             $0.id == current.track.id

@@ -1,9 +1,6 @@
 import Foundation
 import YouTubeKit
 
-/// Shared access to the YouTubeKit resolver for full-screen playback and inline trailers.
-/// Client profiles and InnerTube details stay inside YouTubeKit; this type only adapts
-/// the result to the app's existing trailer call sites.
 enum YouTube {
     struct Stream {
         let url: String
@@ -11,26 +8,61 @@ enum YouTube {
         let httpHeaders: [String: String]
     }
 
-    private static let resolver: any YouTubeResolving = YouTubeResolver()
+    private static let configurationStore = YouTubePlaybackConfigurationStore()
+    private static let diagnostics = YouTubeDiagnosticsStore.shared
 
-    static func resolve(videoID: YouTubeVideoID) async throws -> YouTubeStream {
-        try await resolve(videoID: videoID, itag: nil)
-    }
-
-    static func resolve(videoID: YouTubeVideoID, itag: Int?) async throws -> YouTubeStream {
-        try await resolver.resolve(videoID: videoID, itag: itag)
+    static func resolve(
+        videoID: YouTubeVideoID,
+        maximumHeight: Int? = nil,
+        recordsDiagnostic: Bool = true,
+        excludedClientNames: [String] = []
+    ) async throws -> YouTubeStream {
+        let configuration = await configurationStore.snapshot()
+        scheduleConfigurationRefresh()
+        let resolutionID = UUID()
+        if recordsDiagnostic {
+            diagnostics.begin(resolutionID: resolutionID, configuration: configuration)
+        }
+        let reporter: (any YouTubePlaybackReporting)? = recordsDiagnostic ? diagnostics : nil
+        let clients = YouTubePlaybackPolicy.clients(
+            configuration.configuration.clients,
+            excluding: excludedClientNames
+        )
+        let resolver = YouTubeResolver(
+            clients: clients,
+            reporter: reporter,
+            resolutionID: resolutionID
+        )
+        return try await resolver.resolve(videoID: videoID, maximumHeight: maximumHeight)
     }
 
     static func details(videoID: YouTubeVideoID) async throws -> YouTubeVideoDetails {
-        try await resolver.details(videoID: videoID)
+        let configuration = await configurationStore.snapshot()
+        scheduleConfigurationRefresh()
+        let resolver = YouTubeResolver(clients: configuration.configuration.clients)
+        return try await resolver.details(videoID: videoID)
     }
 
-    /// Optional adapter for trailer UI. Full-screen playback uses the throwing overload
-    /// above so PlayFlow can present a resolution error instead of silently doing nothing.
+    static func configurationSnapshot() async -> YouTubeConfigurationSnapshot {
+        await configurationStore.snapshot()
+    }
+
+    static func refreshConfiguration() async -> YouTubeConfigurationSnapshot {
+        await configurationStore.refresh()
+    }
+
+    static func diagnosticSnapshot() -> YouTubeDiagnosticSnapshot? {
+        diagnostics.snapshot()
+    }
+
     static func resolve(_ videoId: String) async -> Stream? {
         guard let videoID = YouTubeVideoID(videoId) else { return nil }
         do {
-            let stream = try await resolve(videoID: videoID)
+            let stream = try await resolve(
+                videoID: videoID,
+                maximumHeight: nil,
+                recordsDiagnostic: false
+            )
             return Stream(
                 url: stream.url.absoluteString,
                 originalLanguage: stream.originalLanguage,
@@ -44,5 +76,9 @@ enum YouTube {
             AppLog.warn("youtube", "\(error.localizedDescription)")
             return nil
         }
+    }
+
+    private static func scheduleConfigurationRefresh() {
+        Task { await configurationStore.refreshIfNeeded() }
     }
 }

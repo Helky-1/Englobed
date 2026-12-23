@@ -5,9 +5,10 @@ import FoundationNetworking
 import Testing
 @testable import YouTubeKit
 
-private actor MockHTTP: YouTubeHTTPPerforming {
+actor MockHTTP: YouTubeHTTPPerforming {
     enum Step {
         case json(Data, status: Int = 200)
+        case text(String, status: Int = 200)
         case transport
     }
 
@@ -20,6 +21,7 @@ private actor MockHTTP: YouTubeHTTPPerforming {
 
     func data(for request: URLRequest) async throws -> (Data, URLResponse) {
         requests.append(request)
+        guard let url = request.url else { throw URLError(.badServerResponse) }
         guard !steps.isEmpty else { throw URLError(.badServerResponse) }
         let step = steps.removeFirst()
         switch step {
@@ -27,7 +29,7 @@ private actor MockHTTP: YouTubeHTTPPerforming {
             throw URLError(.notConnectedToInternet)
         case .json(let data, let status):
             guard let response = HTTPURLResponse(
-                url: request.url!,
+                url: url,
                 statusCode: status,
                 httpVersion: nil,
                 headerFields: nil
@@ -35,19 +37,50 @@ private actor MockHTTP: YouTubeHTTPPerforming {
                 throw URLError(.badServerResponse)
             }
             return (data, response)
+        case .text(let text, let status):
+            guard let response = HTTPURLResponse(
+                url: url,
+                statusCode: status,
+                httpVersion: nil,
+                headerFields: nil
+            ) else {
+                throw URLError(.badServerResponse)
+            }
+            return (Data(text.utf8), response)
         }
     }
 
     func recordedRequests() -> [URLRequest] {
+        requests.filter { $0.url?.path.hasSuffix("/player") == true }
+    }
+
+    func allRecordedRequests() -> [URLRequest] {
         requests
     }
 }
 
-private func json(_ value: [String: Any]) -> Data {
+final class MockReporter: YouTubePlaybackReporting, @unchecked Sendable {
+    private let lock = NSLock()
+    private var attempts: [YouTubePlaybackAttempt] = []
+
+    func record(_ attempt: YouTubePlaybackAttempt) {
+        lock.lock()
+        attempts.append(attempt)
+        lock.unlock()
+    }
+
+    func recordedAttempts() -> [YouTubePlaybackAttempt] {
+        lock.lock()
+        defer { lock.unlock() }
+        return attempts
+    }
+}
+
+func json(_ value: [String: Any]) -> Data {
     try! JSONSerialization.data(withJSONObject: value)
 }
 
-private func client(_ name: String, hls: Bool) -> YouTubeClientProfile {
+func client(_ name: String, hls: Bool) -> YouTubeClientProfile {
     YouTubeClientProfile(
         name: name,
         id: name == "FIRST" ? "1" : "2",
@@ -57,7 +90,20 @@ private func client(_ name: String, hls: Bool) -> YouTubeClientProfile {
     )
 }
 
-private let videoID = YouTubeVideoID("dQw4w9WgXcQ")!
+let videoID = YouTubeVideoID("dQw4w9WgXcQ")!
+
+let testHLSManifest = """
+#EXTM3U
+#EXT-X-VERSION:3
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="English",URI="audio/en.m3u8"
+#EXT-X-STREAM-INF:BANDWIDTH=500000,RESOLUTION=640x360,AUDIO="audio"
+360/index.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=1200000,RESOLUTION=1280x720,AUDIO="audio"
+720/index.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=4000000,RESOLUTION=1920x1080,AUDIO="audio"
+1080/index.m3u8
+#EXT-X-I-FRAME-STREAM-INF:BANDWIDTH=100000,RESOLUTION=1280x720,URI="iframe.m3u8"
+"""
 
 @Test func fallsBackToTheNextClient() async throws {
     let http = MockHTTP([
@@ -238,85 +284,6 @@ private let videoID = YouTubeVideoID("dQw4w9WgXcQ")!
     #expect(stream.kind == .hls)
     #expect(stream.clientName == "FIRST")
     #expect(await http.recordedRequests().count == 1)
-}
-
-@Test func selectsRequestedProgressiveItagInsteadOfHLSOrAutomaticQuality() async throws {
-    let http = MockHTTP([
-        .json(json([
-            "playabilityStatus": ["status": "OK"],
-            "streamingData": [
-                "hlsManifestUrl": "https://media.example/master.m3u8",
-                "formats": [
-                    ["url": "https://media.example/720.mp4", "itag": 22, "height": 720],
-                    ["url": "https://media.example/1080.mp4", "itag": 137, "height": 1080],
-                ],
-            ],
-        ])),
-    ])
-    let resolver = YouTubeResolver(
-        http: http,
-        clients: [client("FIRST", hls: true), client("ANDROID", hls: false)]
-    )
-
-    let stream = try await resolver.resolve(videoID: videoID, itag: 137)
-
-    #expect(stream.url.absoluteString == "https://media.example/1080.mp4")
-    #expect(stream.kind == .progressive)
-    #expect(stream.clientName == "ANDROID")
-    #expect(await http.recordedRequests().count == 1)
-}
-
-@Test func requestedProgressiveItagFallsBackToTheNextProgressiveClient() async throws {
-    let http = MockHTTP([
-        .json(json([
-            "playabilityStatus": ["status": "OK"],
-            "streamingData": [
-                "formats": [
-                    ["url": "https://media.example/first-720.mp4", "itag": 22, "height": 720],
-                ],
-            ],
-        ])),
-        .json(json([
-            "playabilityStatus": ["status": "OK"],
-            "streamingData": [
-                "formats": [
-                    ["url": "https://media.example/second-1080.mp4", "itag": 137, "height": 1080],
-                ],
-            ],
-        ])),
-    ])
-    let resolver = YouTubeResolver(
-        http: http,
-        clients: [client("ANDROID", hls: false), client("SECOND", hls: false)]
-    )
-
-    let stream = try await resolver.resolve(videoID: videoID, itag: 137)
-
-    #expect(stream.url.absoluteString == "https://media.example/second-1080.mp4")
-    #expect(stream.clientName == "SECOND")
-    #expect(await http.recordedRequests().count == 2)
-}
-
-@Test func requestedProgressiveItagDoesNotFallBackToAutomaticQuality() async {
-    let http = MockHTTP([
-        .json(json([
-            "playabilityStatus": ["status": "OK"],
-            "streamingData": [
-                "formats": [
-                    ["url": "https://media.example/360.mp4", "itag": 18, "height": 360],
-                    ["url": "https://media.example/720.mp4", "itag": 22, "height": 720],
-                ],
-            ],
-        ])),
-    ])
-    let resolver = YouTubeResolver(http: http, clients: [client("ANDROID", hls: false)])
-
-    do {
-        _ = try await resolver.resolve(videoID: videoID, itag: 137)
-        Issue.record("Expected resolution to fail")
-    } catch {
-        #expect(error as? YouTubeError == .noPlayableStream)
-    }
 }
 
 @Test func detailsDoNotRequireStreamingData() async throws {

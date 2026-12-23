@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import YouTubeKit
 
@@ -55,4 +56,72 @@ import Testing
         isMusicPlayback: false,
         nextPrompt: "off"
     ))
+}
+
+@Test func storedItagsMapToMaximumHeights() {
+    #expect(YouTubePlaybackPolicy.maximumHeight(forItag: 137) == 1080)
+    #expect(YouTubePlaybackPolicy.maximumHeight(forItag: 136) == 720)
+    #expect(YouTubePlaybackPolicy.maximumHeight(forItag: 135) == 480)
+    #expect(YouTubePlaybackPolicy.maximumHeight(forItag: 134) == 360)
+    #expect(YouTubePlaybackPolicy.maximumHeight(forItag: 133) == 240)
+    #expect(YouTubePlaybackPolicy.maximumHeight(forItag: 160) == 144)
+    #expect(YouTubePlaybackPolicy.maximumHeight(forItag: 18) == nil)
+}
+
+@Test func visibleQualitiesDeduplicateByHeightAndExclude4K() throws {
+    let url = try #require(URL(string: "https://media.example/master.m3u8"))
+    let options = [
+        YouTubeQualityOption(id: "720-low", url: url, kind: .hls, height: 720, bitrate: 1_000),
+        YouTubeQualityOption(id: "1080", url: url, kind: .hls, height: 1080, bitrate: 2_000),
+        YouTubeQualityOption(id: "2160", url: url, kind: .hls, height: 2160, bitrate: 8_000),
+        YouTubeQualityOption(id: "720-high", url: url, kind: .hls, height: 720, bitrate: 3_000),
+    ]
+
+    let visible = YouTubePlaybackPolicy.visibleQualityOptions(in: options)
+
+    #expect(visible.map(\.id) == ["1080", "720-high"])
+}
+
+@Test func qualitySelectionNeverExceedsRequestedHeight() throws {
+    let url = try #require(URL(string: "https://media.example/master.m3u8"))
+    let options = [
+        YouTubeQualityOption(id: "360", url: url, kind: .hls, height: 360, bitrate: 500),
+        YouTubeQualityOption(id: "720-low", url: url, kind: .hls, height: 720, bitrate: 1_000),
+        YouTubeQualityOption(id: "720-high", url: url, kind: .hls, height: 720, bitrate: 3_000),
+        YouTubeQualityOption(id: "1080", url: url, kind: .hls, height: 1080, bitrate: 4_000),
+    ]
+
+    let selected = YouTubePlaybackPolicy.qualityOption(in: options, maximumHeight: 720)
+
+    #expect(selected?.id == "720-high")
+    #expect(YouTubePlaybackPolicy.qualityOption(in: options, maximumHeight: 144) == nil)
+}
+
+@Test func clientFailoverExcludesOnlyRefusedProfiles() {
+    let clients = YouTubeClientProfile.defaultClients
+    let remaining = YouTubePlaybackPolicy.clients(clients, excluding: ["VISIONOS"])
+    #expect(remaining.map(\.name) == ["ANDROID", "ANDROID_VR"])
+    #expect(YouTubePlaybackPolicy.clients(clients, excluding: clients.map(\.name)).isEmpty)
+}
+
+@Test func failoverExclusionsDistinguishAutomaticAndManualRetry() {
+    let failed = ["VISIONOS", "ANDROID", "ANDROID_VR"]
+    #expect(YouTubePlaybackPolicy.failoverExclusions(
+        failedClientNames: failed,
+        currentClientName: "ANDROID_VR",
+        clientCount: 3,
+        isAutomatic: true
+    ) == failed)
+    #expect(YouTubePlaybackPolicy.failoverExclusions(
+        failedClientNames: failed,
+        currentClientName: "ANDROID_VR",
+        clientCount: 3,
+        isAutomatic: false
+    ) == ["ANDROID_VR"])
+    #expect(YouTubePlaybackPolicy.failoverExclusions(
+        failedClientNames: ["VISIONOS"],
+        currentClientName: "ANDROID",
+        clientCount: 3,
+        isAutomatic: false
+    ) == ["VISIONOS", "ANDROID"])
 }

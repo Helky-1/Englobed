@@ -132,7 +132,7 @@ extension PlayerModel {
         guard loadTask == nil else { return }
         nativeHLSFallbackActive = false
         let resolved = request.source.path.flatMap(URL.init(string:))
-        guard let url = resolved, isPlayablePlaybackURL(url) else {
+        guard let url = resolved, isPlayablePlaybackURL(url) || isPlayableYouTubeManifest(url) else {
             failure = L("This version has no address to play.")
             return
         }
@@ -241,7 +241,9 @@ extension PlayerModel {
         didLogFirstFrame = false
         let generation = loadGeneration
         if isLive { activeLiveURL = url }
-        AppLog.info("player", "load \(request.item.id) source=\(request.source.ownId) host=\(url.host ?? "?")")
+        let logItemID = request.isYouTubePlayback ? "youtube" : request.item.id
+        let logSourceID = request.isYouTubePlayback ? "youtube" : request.source.ownId
+        AppLog.info("player", "load \(logItemID) source=\(logSourceID) host=\(url.host ?? "?")")
         if request.item.isChannel {
             IPTVStore.shared.logZap("load", fields: "host=\(url.host ?? "?")")
         }
@@ -292,6 +294,10 @@ extension PlayerModel {
                     url: url, options: loadOptions, reportStart: reportStart,
                     generation: generation, error: error
                 ) {
+                    return
+                }
+                if self.request.isYouTubePlayback,
+                   self.scheduleYouTubeClientFailover(message: String(describing: error)) {
                     return
                 }
                 AppLog.warn("player", "load failed: \(error)")
@@ -366,6 +372,18 @@ extension PlayerModel {
     /// Timeout 20 s : stop moteur + libération du créneau. Back rappellera `endPlayback()`, no-op.
     func failStartupTimeout() {
         AppLog.warn("player", "startup timeout \(Int(PlaybackStartup.timeoutSeconds))s")
+        if request.isYouTubePlayback,
+           scheduleYouTubeClientFailover(message: "startup timeout") {
+            stallWatch?.cancel()
+            stallWatch = nil
+            stopProgressTicks()
+            resetYouTubeLiveCaptions()
+            engine.stop()
+            livePlaybackEstablished = false
+            liveReconnectAttempt = 0
+            liveStableBeganAt = nil
+            return
+        }
         // Invalide la génération avant `stop`, pour qu’un `.ended` ne ferme pas l’écran.
         loadGeneration &+= 1
         loadTask?.cancel()
@@ -467,7 +485,7 @@ extension PlayerModel {
     /// Resolved YouTube URLs expire. Invalidate the failed load while resolving,
     /// then commit only the newest URL so an older retry cannot win the race.
     /// Keep the request identity, item, trailer flag, position, queue and audio choices intact.
-    private func retryYouTubePlayback() async {
+    func retryYouTubePlayback(isAutomatic: Bool = false) async {
         guard let videoID = request.resolvedYouTubeVideoID else {
             failure = L("This YouTube video didn't play.")
             waiting = false
@@ -480,24 +498,35 @@ extension PlayerModel {
         finished = false
         waiting = true
 
+        let clientCount: Int
+        if isAutomatic {
+            clientCount = 0
+        } else {
+            let configuration = await YouTube.configurationSnapshot()
+            clientCount = configuration.configuration.clients.count
+        }
+        let excluded = YouTubePlaybackPolicy.failoverExclusions(
+            failedClientNames: youtubeEngineFailedClientNames,
+            currentClientName: request.youtubeClientName,
+            clientCount: clientCount,
+            isAutomatic: isAutomatic
+        )
+        youtubeEngineFailedClientNames = excluded
+        guard !Task.isCancelled, !stopped, generation == loadGeneration else { return }
+
         do {
-            let stream = try await YouTube.resolve(videoID: videoID, itag: request.youtubeItag)
+            let stream = try await YouTube.resolve(
+                videoID: videoID,
+                maximumHeight: request.youtubeMaximumHeight,
+                excludedClientNames: excluded
+            )
             guard !Task.isCancelled, !stopped, generation == loadGeneration else { return }
-            guard let scheme = stream.url.scheme?.lowercased(),
-                  scheme == "http" || scheme == "https" else {
+            guard stream.hasPlayableURL else {
                 failure = L("This version has no address to play.")
                 waiting = false
                 return
             }
-            var source = request.source
-            source.path = stream.url.absoluteString
-            source.requiredHttpHeaders = stream.httpHeaders.isEmpty ? nil : stream.httpHeaders
-            source.isInfiniteStream = stream.isLive ? true : nil
-            request.source = source
-            request.youtubeCaptionTracks = stream.captionTracks
-            if !stream.progressiveFormats.isEmpty {
-                request.youtubeProgressiveFormats = stream.progressiveFormats
-            }
+            request.apply(youtube: stream)
             if request.rememberYouTubeRecent {
                 request.startMs = YouTubeProgressStore.resumeMs(for: videoID)
             }
@@ -508,6 +537,7 @@ extension PlayerModel {
             guard !Task.isCancelled, !stopped, generation == loadGeneration else { return }
             AppLog.warn("youtube", "playback retry failed: \(error.localizedDescription)")
             failure = L("This YouTube video didn't play.")
+            reloadingQuality = false
             waiting = false
         }
     }

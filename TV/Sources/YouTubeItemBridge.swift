@@ -29,6 +29,11 @@ extension MediaItem {
 enum YouTubeItemBridge {
     private(set) static var lastPlayError: String?
 
+    private static var preferredMaximumHeight: Int? {
+        guard let itag = Preferences.object(.youtubePreferredQuality) as? Int else { return nil }
+        return YouTubePlaybackPolicy.maximumHeight(forItag: itag)
+    }
+
     static func item(
         for videoID: YouTubeVideoID,
         name: String? = nil,
@@ -71,8 +76,7 @@ enum YouTubeItemBridge {
     static func makePlayRequest(
         for item: MediaItem,
         startMs: Double? = nil,
-        queue: [Item] = [],
-        itag: Int? = nil
+        queue: [Item] = []
     ) async -> PlayRequest? {
         lastPlayError = nil
         guard let videoID = item.youtubeVideoID else {
@@ -85,8 +89,7 @@ enum YouTubeItemBridge {
             sourceID: item.id,
             sourceName: L("YouTube"),
             startMs: startMs,
-            queue: queue,
-            itag: itag
+            queue: queue
         )
     }
 
@@ -98,8 +101,7 @@ enum YouTubeItemBridge {
         videoID: YouTubeVideoID,
         sourceID: String,
         sourceName: String,
-        startMs: Double?,
-        itag: Int? = nil
+        startMs: Double?
     ) async -> PlayRequest? {
         let youtubeItem = item(
             for: videoID,
@@ -113,8 +115,7 @@ enum YouTubeItemBridge {
             sourceName: sourceName,
             startMs: startMs,
             // A Stremio next-episode queue must not leak into standalone YouTube playback.
-            queue: [],
-            itag: itag
+            queue: []
         )
     }
 
@@ -124,12 +125,14 @@ enum YouTubeItemBridge {
         sourceID: String,
         sourceName: String,
         startMs: Double?,
-        queue: [Item],
-        itag: Int?
+        queue: [Item]
     ) async -> PlayRequest? {
         lastPlayError = nil
         do {
-            let stream = try await YouTube.resolve(videoID: videoID, itag: itag)
+            let stream = try await YouTube.resolve(
+                videoID: videoID,
+                maximumHeight: item.isMusicTrack ? nil : preferredMaximumHeight
+            )
             let source = MediaSource(
                 id: sourceID,
                 name: sourceName,
@@ -151,10 +154,7 @@ enum YouTubeItemBridge {
                 queue: queue
             )
             request.youtubeVideoID = videoID
-            request.audioLanguages = stream.originalLanguage.map { [$0] }
-            request.youtubeCaptionTracks = stream.captionTracks
-            request.youtubeProgressiveFormats = stream.progressiveFormats
-            request.youtubeItag = itag
+            request.apply(youtube: stream)
             // Un titre YouTube Music garde sa file d’attente pour le « up next » du player.
             request.isMusicPlayback = item.isMusicTrack
             return request
