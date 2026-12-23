@@ -12,11 +12,11 @@ struct MusicCollectionView: View {
     @Environment(\.openRoute) private var openRoute
     @Environment(\.isShellPlaceActive) private var isActive
 
-    @State private var menuSong: MusicSong?
+    @State private var menuSong: MusicSongOccurrence?
     @State private var showingLyrics = false
     @State private var notice: String?
-    @State private var radioSong: MusicSong?
-    @State private var lyricsSong: MusicSong?
+    @State private var radioSong: MusicSongOccurrence?
+    @State private var lyricsSong: MusicSongOccurrence?
 
     var body: some View {
         ScrollView {
@@ -46,13 +46,15 @@ struct MusicCollectionView: View {
             .padding(.bottom, Theme.px(40))
         }
         .edgeToEdge()
+        .navigationTitle(ref.title.isEmpty ? L("Music") : ref.title)
         .task(id: "\(ref.kind.rawValue):\(ref.browseID)|\(isActive)") {
             guard isActive else { return }
             await YouTubeLocalDataCenter.shared.load()
             await store.openCollection(ref)
         }
         .task(id: radioSong) {
-            guard let song = radioSong else { return }
+            guard let occurrence = radioSong else { return }
+            let song = occurrence.song
             let songs = await store.radio(for: song)
             guard !Task.isCancelled else { return }
             radioSong = nil
@@ -66,13 +68,15 @@ struct MusicCollectionView: View {
             )
         }
         .task(id: lyricsSong) {
-            guard let song = lyricsSong else { return }
+            guard let occurrence = lyricsSong else { return }
+            let song = occurrence.song
             await store.loadLyrics(for: song, isEnabled: prefs.youtubeMusicLyrics)
             guard !Task.isCancelled else { return }
             lyricsSong = nil
             showingLyrics = true
         }
-        .sheet(item: $menuSong) { song in
+        .sheet(item: $menuSong) { occurrence in
+            let song = occurrence.song
             MusicSongMenu(
                 song: song,
                 lyricsEnabled: prefs.youtubeMusicLyrics,
@@ -179,16 +183,19 @@ struct MusicCollectionView: View {
         let songs = page.playbackTracks
         if !songs.isEmpty {
             LazyVStack(spacing: Theme.px(4)) {
-                ForEach(Array(songs.enumerated()), id: \.element.id) { index, song in
+                ForEach(Array(songs.enumerated()), id: \.element.queueEntryID) { _, song in
                     MusicSongRow(
                         song: song,
                         onPlay: {
+                            guard let index = songs.firstIndex(where: {
+                                $0.queueEntryID == song.queueEntryID
+                            }) else { return }
                             playMusic(
                                 MusicItemBridge.item(for: song),
                                 MusicItemBridge.items(for: Array(songs.dropFirst(index + 1)))
                             )
                         },
-                        onMenu: { menuSong = song }
+                        onMenu: { menuSong = MusicSongOccurrence(song: song) }
                     )
                     .pagePadding()
                 }
@@ -208,7 +215,7 @@ struct MusicCollectionView: View {
                     playMusic(MusicItemBridge.item(for: song), MusicItemBridge.items(for: queue))
                 },
                 onOpenCollection: { openRoute(.musicCollection(MusicCollectionRef(from: $0))) },
-                onSongMenu: { menuSong = $0 }
+                onSongMenu: { menuSong = MusicSongOccurrence(song: $0) }
             )
         }
     }
@@ -220,11 +227,11 @@ struct MusicCollectionView: View {
     }
 
     private func showLyrics(for song: MusicSong) {
-        lyricsSong = song
+        lyricsSong = MusicSongOccurrence(song: song)
     }
 
     private func startRadio(for song: MusicSong) {
         menuSong = nil
-        radioSong = song
+        radioSong = MusicSongOccurrence(song: song)
     }
 }

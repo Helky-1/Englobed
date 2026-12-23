@@ -70,6 +70,7 @@ public struct MusicSong: Hashable, Identifiable, Sendable, Codable {
     }
 
     public static func == (lhs: MusicSong, rhs: MusicSong) -> Bool {
+        lhs.queueEntryID == rhs.queueEntryID &&
         lhs.videoID == rhs.videoID &&
         lhs.title == rhs.title &&
         lhs.artists == rhs.artists &&
@@ -82,6 +83,7 @@ public struct MusicSong: Hashable, Identifiable, Sendable, Codable {
     }
 
     public func hash(into hasher: inout Hasher) {
+        hasher.combine(queueEntryID)
         hasher.combine(videoID)
         hasher.combine(title)
         hasher.combine(artists)

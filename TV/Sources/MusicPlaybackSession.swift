@@ -152,20 +152,22 @@ final class MusicPlaybackSession {
     func toggleShuffle() async {
         await center.load()
         let enabled = !center.settings.youtubeMusicShuffle
-        await center.update { snapshot in
+        let write = center.update { snapshot in
             snapshot.settings.youtubeMusicShuffle = enabled
             snapshot.musicQueue = YouTubeMusicQueuePolicy.applyingShuffle(
                 enabled,
                 to: snapshot.musicQueue
             )
         }
+        await write.value
         apply(queue: center.musicQueue)
     }
 
     func cycleRepeat() async {
-        await center.updateSettings { settings in
+        let write = center.updateSettings { settings in
             settings.youtubeMusicRepeat = YouTubeMusicQueuePolicy.nextRepeatMode(settings.youtubeMusicRepeat)
         }
+        await write.value
     }
 
     func selectPlaybackRate(_ rate: Double) {

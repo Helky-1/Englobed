@@ -70,11 +70,11 @@ struct MusicLibraryView: View {
                     .foregroundStyle(Theme.gray400)
                     .pagePadding()
             } else {
-                ForEach(songs, id: \.id) { song in
+                ForEach(songs, id: \.videoID) { song in
                     MusicSongRow(
                         song: song,
                         onPlay: {
-                            guard let index = songs.firstIndex(where: { $0.id == song.id }) else { return }
+                            guard let index = songs.firstIndex(where: { $0.videoID == song.videoID }) else { return }
                             onPlaySong(song, Array(songs.dropFirst(index + 1)))
                         },
                         onMenu: { onSongMenu(song) }

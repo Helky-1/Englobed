@@ -1,6 +1,11 @@
 import SwiftUI
 import YouTubeMusicKit
 
+struct MusicSongOccurrence: Identifiable, Equatable {
+    let song: MusicSong
+    var id: String { song.queueEntryID }
+}
+
 // MARK: - Rayons, cartes et lignes du navigateur Music
 
 /// Un rayon de la page Music : carrousel de collections, puis liste de titres.
@@ -36,11 +41,13 @@ struct MusicShelfRow: View {
 
             if !songs.isEmpty {
                 VStack(spacing: Theme.px(4)) {
-                    ForEach(songs.enumerated(), id: \.element.id) { index, song in
+                    ForEach(songs.enumerated(), id: \.element.queueEntryID) { _, song in
                         MusicSongRow(
                             song: song,
                             onPlay: {
-                                // File = les titres qui suivent dans ce rayon.
+                                guard let index = songs.firstIndex(where: {
+                                    $0.queueEntryID == song.queueEntryID
+                                }) else { return }
                                 onPlaySong(song, Array(songs.dropFirst(index + 1)))
                             },
                             onMenu: { onSongMenu(song) }

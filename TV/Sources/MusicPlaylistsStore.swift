@@ -30,11 +30,12 @@ final class MusicPlaylistsStore {
         let date = Date.now.timeIntervalSince1970
         guard let playlist = YouTubeMusicPlaylistPolicy.making(title: title, songs: songs, at: date),
               let expected = YouTubeMusicPlaylistPolicy.appending(playlist, to: playlists) else { return false }
-        await center.update { snapshot in
+        let write = center.update { snapshot in
             if let updated = YouTubeMusicPlaylistPolicy.appending(playlist, to: snapshot.musicPlaylists) {
                 snapshot.musicPlaylists = updated
             }
         }
+        await write.value
         return !center.lastOperationFailed && playlists == expected
     }
 
@@ -45,7 +46,7 @@ final class MusicPlaylistsStore {
         guard let expected = YouTubeMusicPlaylistPolicy.adding(song, to: playlistID, in: baseline, at: date) else {
             return false
         }
-        await center.update { snapshot in
+        let write = center.update { snapshot in
             if snapshot.musicPlaylists == baseline {
                 snapshot.musicPlaylists = expected
             } else if let updated = YouTubeMusicPlaylistPolicy.adding(
@@ -57,6 +58,7 @@ final class MusicPlaylistsStore {
                 snapshot.musicPlaylists = updated
             }
         }
+        await write.value
         return !center.lastOperationFailed && playlists == expected
     }
 
@@ -69,7 +71,7 @@ final class MusicPlaylistsStore {
             in: playlists,
             at: date
         ) else { return false }
-        await center.update { snapshot in
+        let write = center.update { snapshot in
             if let updated = YouTubeMusicPlaylistPolicy.removingSong(
                 queueEntryID: queueEntryID,
                 from: playlistID,
@@ -79,6 +81,7 @@ final class MusicPlaylistsStore {
                 snapshot.musicPlaylists = updated
             }
         }
+        await write.value
         return !center.lastOperationFailed && playlists == expected
     }
 
@@ -86,12 +89,13 @@ final class MusicPlaylistsStore {
         await center.load()
         guard playlists.contains(where: { $0.id == playlistID }) else { return false }
         let expected = YouTubeMusicPlaylistPolicy.removingPlaylist(playlistID, from: playlists)
-        await center.update { snapshot in
+        let write = center.update { snapshot in
             snapshot.musicPlaylists = YouTubeMusicPlaylistPolicy.removingPlaylist(
                 playlistID,
                 from: snapshot.musicPlaylists
             )
         }
+        await write.value
         return !center.lastOperationFailed && playlists == expected
     }
 }

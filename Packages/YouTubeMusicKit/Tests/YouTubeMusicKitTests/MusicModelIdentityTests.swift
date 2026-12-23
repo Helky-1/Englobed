@@ -36,6 +36,15 @@ import YouTubeKit
     #expect(legacy.queueEntryID.isEmpty == false)
 }
 
+@Test func songEqualityAndHashingIncludeOccurrenceIdentity() {
+    let first = makeLocalSong(1, queueEntryID: "occurrence-1")
+    let second = makeLocalSong(1, queueEntryID: "occurrence-2")
+
+    #expect(first.videoID == second.videoID)
+    #expect(first != second)
+    #expect(Set([first, second]).count == 2)
+}
+
 @Test func collectionIdentityIsBrowseID() {
     let collection = MusicCollection(browseID: "MPREb_album1", title: "RAM")
     #expect(collection.id == "MPREb_album1")

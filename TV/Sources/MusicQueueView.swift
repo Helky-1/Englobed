@@ -54,6 +54,7 @@ struct MusicQueueView: View {
                 .padding(.bottom, Theme.px(40))
             }
             .edgeToEdge()
+            .navigationTitle(L("Queue"))
             .task(id: isActive) {
                 guard isActive else { return }
                 await store.load()

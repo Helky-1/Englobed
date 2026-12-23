@@ -61,6 +61,25 @@ private let playlistTestID = "123e4567-e89b-12d3-a456-426614174000"
     ) == nil)
 }
 
+@Test func playlistEqualityIncludesOccurrenceIdentity() {
+    let first = YouTubeMusicPlaylist(
+        id: playlistTestID,
+        title: "Mix",
+        songs: [makeLocalSong(1, queueEntryID: "occurrence-1")],
+        createdAt: 10,
+        updatedAt: 10
+    )
+    let second = YouTubeMusicPlaylist(
+        id: playlistTestID,
+        title: "Mix",
+        songs: [makeLocalSong(1, queueEntryID: "occurrence-2")],
+        createdAt: 10,
+        updatedAt: 10
+    )
+
+    #expect(first != second)
+}
+
 @Test func playlistLimitsAreEnforcedBeforeWriting() throws {
     let playlists = (0..<YouTubeMusicPlaylistPolicy.maximumPlaylists).compactMap { index in
         YouTubeMusicPlaylistPolicy.making(title: "Mix \(index)", at: 1, id: UUID().uuidString)
