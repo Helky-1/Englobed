@@ -7,6 +7,8 @@ public struct AnimeMetadata: Sendable, Equatable {
     public var originCountry: String?
     public var originalLanguage: String?
     public var manualOverride: Bool?
+    public var name: String?
+    public var studios: [String]
 
     public init(
         ids: [String] = [],
@@ -16,7 +18,9 @@ public struct AnimeMetadata: Sendable, Equatable {
         mediaType: String? = nil,
         originCountry: String? = nil,
         originalLanguage: String? = nil,
-        manualOverride: Bool? = nil
+        manualOverride: Bool? = nil,
+        name: String? = nil,
+        studios: [String] = []
     ) {
         self.ids = ids
         self.providerIDs = providerIDs
@@ -26,5 +30,7 @@ public struct AnimeMetadata: Sendable, Equatable {
         self.originCountry = originCountry
         self.originalLanguage = originalLanguage
         self.manualOverride = manualOverride
+        self.name = name
+        self.studios = studios
     }
 }

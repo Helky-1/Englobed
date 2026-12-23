@@ -162,8 +162,28 @@ struct MediaItem: Decodable, Identifiable, Hashable {
             mediaType: type,
             originCountry: originCountry,
             originalLanguage: originalLanguage,
-            manualOverride: manualOverride
+            manualOverride: manualOverride,
+            name: seriesName ?? name,
+            studios: animeStudioNames
         ))
+    }
+
+    /// Noms de studios / réalisateurs extraits des personnes et provider IDs, pour la détection anime.
+    var animeStudioNames: [String] {
+        var names: [String] = []
+        for person in people ?? [] {
+            let role = (person.type ?? person.role ?? "").lowercased()
+            if role.contains("director") || role.contains("studio") || role.contains("production") {
+                if let name = person.name, !name.isEmpty { names.append(name) }
+            }
+        }
+        for (key, value) in providerIds ?? [:] {
+            let k = key.lowercased()
+            if k.contains("studio") || k.contains("production") {
+                if !value.isEmpty { names.append(value) }
+            }
+        }
+        return names
     }
 
     var starts: Date? { parseDate(startDate) }
