@@ -1,6 +1,6 @@
 import Foundation
 
-public enum SponsorBlockCategory: String, Codable, CaseIterable, Sendable {
+public enum SponsorBlockCategory: String, Codable, CaseIterable, Hashable, Sendable {
     case sponsor
     case intro
     case outro
