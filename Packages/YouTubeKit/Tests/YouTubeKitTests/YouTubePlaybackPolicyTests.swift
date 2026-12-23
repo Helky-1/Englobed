@@ -119,7 +119,7 @@ import Testing
 @Test func clientFailoverExcludesOnlyRefusedProfiles() {
     let clients = YouTubeClientProfile.defaultClients
     let remaining = YouTubePlaybackPolicy.clients(clients, excluding: ["VISIONOS"])
-    #expect(remaining.map(\.name) == ["ANDROID", "ANDROID_VR"])
+    #expect(remaining.map(\.name) == ["ANDROID", "ANDROID_VR", "IOS"])
     #expect(YouTubePlaybackPolicy.clients(clients, excluding: clients.map(\.name)).isEmpty)
 }
 

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "clients": [
     {
       "name": "VISIONOS",
@@ -42,6 +42,19 @@
         "androidSdkVersion": "32"
       },
       "prefersHLS": false
+    },
+    {
+      "name": "IOS",
+      "id": "5",
+      "version": "20.10.4",
+      "userAgent": "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18.3 like Mac OS X;)",
+      "context": {
+        "deviceMake": "Apple",
+        "deviceModel": "iPhone16,2",
+        "osName": "iOS",
+        "osVersion": "18.3"
+      },
+      "prefersHLS": true
     }
   ]
 }

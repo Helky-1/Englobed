@@ -80,6 +80,10 @@ public actor YouTubePlaybackConfigurationStore {
                 throw YouTubeConfigurationError.invalidResponse
             }
             guard (200..<300).contains(httpResponse.statusCode) else {
+                if httpResponse.statusCode == 404 {
+                    lastError = nil
+                    return snapshot()
+                }
                 throw YouTubeConfigurationError.httpStatus(httpResponse.statusCode)
             }
             guard data.count <= 64 * 1024 else {

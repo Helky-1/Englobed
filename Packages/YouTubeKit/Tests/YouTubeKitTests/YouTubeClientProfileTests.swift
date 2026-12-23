@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import YouTubeKit
 
-@Test func defaultPlaybackChainContainsThreeDistinctClients() {
-    #expect(YouTubeClientProfile.defaultClients.map(\.name) == ["VISIONOS", "ANDROID", "ANDROID_VR"])
+@Test func defaultPlaybackChainContainsFourDistinctClients() {
+    #expect(YouTubeClientProfile.defaultClients.map(\.name) == ["VISIONOS", "ANDROID", "ANDROID_VR", "IOS"])
     #expect(YouTubePlaybackConfiguration.bundled.isValid)
 }
 

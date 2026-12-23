@@ -140,6 +140,21 @@ private func temporaryCacheURL() -> URL {
     #expect(snapshot.lastError == .httpStatus(503))
 }
 
+@Test func missingRemoteConfigurationKeepsCurrentWithoutError() async throws {
+    let http = MockConfigurationHTTP([.data(Data(), status: 404)])
+    let store = YouTubePlaybackConfigurationStore(
+        http: http,
+        remoteURL: try remoteURL(),
+        cacheURL: nil
+    )
+
+    let snapshot = await store.refresh()
+
+    #expect(snapshot.source == .bundled)
+    #expect(snapshot.configuration == .bundled)
+    #expect(snapshot.lastError == nil)
+}
+
 @Test func nonHTTPSConfigurationURLIsRejectedWithoutRequest() async throws {
     let http = MockConfigurationHTTP([])
     let insecureURL = try #require(URL(string: "http://config.example/youtube.json"))

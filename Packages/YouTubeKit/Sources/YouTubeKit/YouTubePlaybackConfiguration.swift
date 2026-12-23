@@ -10,7 +10,7 @@ public struct YouTubePlaybackConfiguration: Codable, Equatable, Sendable {
     }
 
     public static let bundled = YouTubePlaybackConfiguration(
-        version: 1,
+        version: 2,
         clients: YouTubeClientProfile.defaultClients
     )
 

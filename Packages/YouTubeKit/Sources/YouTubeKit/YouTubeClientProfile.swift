@@ -69,5 +69,19 @@ public struct YouTubeClientProfile: Codable, Equatable, Sendable {
         prefersHLS: false
     )
 
-    public static let defaultClients: [YouTubeClientProfile] = [visionOS, android, androidVR]
+    public static let ios = YouTubeClientProfile(
+        name: "IOS",
+        id: "5",
+        version: "20.10.4",
+        userAgent: "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18.3 like Mac OS X;)",
+        context: [
+            "deviceMake": "Apple",
+            "deviceModel": "iPhone16,2",
+            "osName": "iOS",
+            "osVersion": "18.3",
+        ],
+        prefersHLS: true
+    )
+
+    public static let defaultClients: [YouTubeClientProfile] = [visionOS, android, androidVR, ios]
 }
