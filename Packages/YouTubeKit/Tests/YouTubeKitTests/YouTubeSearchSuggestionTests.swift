@@ -33,7 +33,7 @@ private actor SuggestionMockHTTP: YouTubeHTTPPerforming {
 }
 
 @Test func suggestionParserAcceptsJSONPAndDeduplicates() throws {
-    let fixture = "window.google.ac.h([\"daft\",[[\"daft punk\",0],[\"Daft Punk\",0],[\"daft   punk\",0],[\"one more time\",0]]],{\"k\":1})"
+    let fixture = "window.google.ac.h([\"daft\",[[\"daft punk\",0],[\"Daft Punk\",0],[\"daft   punk\",0],[\"one more time\",0]],{\"k\":1}])"
     let suggestions = try YouTubeSearchSuggestionParser.suggestions(from: Data(fixture.utf8), limit: 8)
 
     #expect(suggestions == ["daft punk", "one more time"])

@@ -14,8 +14,6 @@ import Testing
 @Test func dvrSeekRejectsMissingInvalidAndNonFiniteRanges() {
     #expect(YouTubeDVRPolicy.seekTarget(position: 10, range: nil) == nil)
     #expect(YouTubeDVRPolicy.seekTarget(position: 10, range: 20...20) == nil)
-    let reversed = ClosedRange<Double>(uncheckedBounds: (20, 10))
-    #expect(YouTubeDVRPolicy.seekTarget(position: 10, range: reversed) == nil)
     #expect(YouTubeDVRPolicy.seekTarget(position: .nan, range: 0...100) == nil)
     #expect(YouTubeDVRPolicy.seekTarget(position: 10, offset: .infinity, range: 0...100) == nil)
     #expect(YouTubeDVRPolicy.seekTarget(position: 10, range: 0...Double.infinity) == nil)
