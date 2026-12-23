@@ -17,7 +17,7 @@ Ces chemins sont exclusifs à YouTube hors Music et hors bande-annonce. Ils ne c
 ## Reporté ou non livré dans cette passe
 
 - **4K/HDR** : reporté par décision produit ; plafond existant de 1080p conservé, aucun bouton ou indicateur 1440p/2160p/HDR ajouté.
-- **SponsorBlock** : reporté par décision produit/privacy ; aucun service tiers, requête, segment ou faux saut.
+- **SponsorBlock intégré** : reporté par décision produit/privacy ; aucun service tiers, requête, segment ou faux saut. Le lot 10A ajoute seulement une politique pure non intégrée, sans changer ce statut.
 - **Chapitres YouTube**, **feed Shorts vertical**, **chat des directs** et **onglets chaîne complets Vidéos/Shorts/Directs/Playlists** : non livrés, car leurs formes InnerTube réelles n’ont pas été validées sans autorisation de sonde. Aucun faux contenu n’est simulé.
 - Lots 7 et 8, import téléphone/QR, compte Google/OAuth, commentaires, likes, synchronisation cloud et télémétrie : toujours hors scope.
 

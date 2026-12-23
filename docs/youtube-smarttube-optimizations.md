@@ -1,8 +1,10 @@
-# Lot 10 proposé — SmartTubeIOS : optimisations et réduction des publicités
+# Lot 10 partiel — SmartTubeIOS : optimisations et réduction des publicités
 
 ## Statut et cadre
 
-**Proposition de roadmap, non implémentée.** Ce lot est ajouté après l’analyse en lecture seule de [milika/SmartTubeIOS](https://github.com/milika/SmartTubeIOS), au commit `3eb8063` (`chore: build 5.9 (2) on TestFlight`). Le dépôt de référence est **GPL-3.0** : les comportements sont comparés et réimplémentés proprement dans EnglobeD, sans copier son code, ses secrets, son player ou sa configuration.
+**Socle 10A partiel implémenté statiquement ; le reste du lot est une roadmap non implémentée.** Le commit `0fa7b6c` ajoute uniquement les politiques pures de filtrage des renderers et de décision SponsorBlock, avec des fixtures hermétiques. Ces politiques ne sont pas intégrées au parsing ou au player et leurs tests Swift n’ont pas été exécutés, car la toolchain Swift/Xcode est absente de l’environnement Linux. Les caches TTL/LRU, le prefetch coalescé, la recovery qualité, les réglages et les clients SponsorBlock/DeArrow restent à faire.
+
+Ce lot est ajouté après l’analyse en lecture seule de [milika/SmartTubeIOS](https://github.com/milika/SmartTubeIOS), au commit `3eb8063` (`chore: build 5.9 (2) on TestFlight`). Le dépôt de référence est **GPL-3.0** : les comportements sont comparés et réimplémentés proprement dans EnglobeD, sans copier son code, ses secrets, son player ou sa configuration.
 
 Le lot 8 reste limité au **mode invité et à OAuth YouTube**. Ce lot 10 n’ajoute ni WebDAV, ni Navidrome, ni Last.fm, ni aucun autre fournisseur ou connecteur. SponsorBlock et DeArrow sont des services publics optionnels traités dans ce lot séparé, pas des comptes ni des sources de bibliothèque.
 
@@ -22,7 +24,9 @@ L’expression « no ads » est volontairement remplacée par **réduction des p
 
 ## Découpe du lot
 
-### 10A — Socle pur et fixtures, sans réseau
+### 10A — Socle pur et fixtures, sans réseau (partiel)
+
+**État réel :** les points 1 et 2 ont un socle dans `YouTubeRendererFilterPolicy.swift`, `SponsorBlockPolicy.swift` et `SponsorBlockPolicyTests.swift` (commit `0fa7b6c`). Le point 3 (caches et recovery purs) n’est pas implémenté. Le filtrage n’est pas encore allowlisté par type de tuile ni branché sur les parseurs ; les fixtures actuelles ne constituent pas une validation device.
 
 1. **Filtrage des renderers**
    - Centraliser les clés publicitaires/promotionnelles dans une politique YouTubeKit allowlistée.
@@ -116,4 +120,5 @@ L’expression « no ads » est volontairement remplacée par **réduction des p
 - Référence clonée en lecture seule : `milika/SmartTubeIOS`, commit `3eb8063`.
 - Licence référence vérifiée : GPL-3.0.
 - Aucun code SmartTubeIOS importé et aucun test réseau lancé.
-- Cette fiche ajoute uniquement un lot de roadmap ; elle ne déclare aucune fonctionnalité implémentée ou validée.
+- Le commit `0fa7b6c` ajoute seulement le socle pur 10A décrit ci-dessus ; il ne déclare ni intégration player, ni validation Swift, ni validation Apple TV.
+- Les critères d’acceptation restent décochés tant que les tests, les mesures et la recette device n’ont pas été exécutés. L’état consolidé est dans [`youtube-roadmap-status.md`](youtube-roadmap-status.md).

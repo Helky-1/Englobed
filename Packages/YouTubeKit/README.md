@@ -14,13 +14,14 @@ Socle YouTube d’EnglobeD pour la lecture par lien et le navigateur invité.
 - Configuration InnerTube dynamique et provider d’autorisation TVHTML5 injectable pour une future connexion.
 - Boundary HTTP injectable pour des tests sans réseau.
 - Politiques pures de sélection stable des pistes YouTube et de bornage DVR ; aucun index moteur, ID brut de sous-titre ou URL signée n’est persisté par ces préférences.
+- Socle 10A de filtrage défensif de renderers et de décisions SponsorBlock pures, avec fixtures ; ces politiques ne sont pas encore intégrées au parsing ou au player.
 
 ## Ne fait pas
 
 - UI SwiftUI, navigation ou lecteur.
 - Authentification Google / OAuth, refresh de tokens ou stockage Keychain.
 - Abonnements, historique, likes ou actions sociales synchronisés avec un compte Google.
-- Vraies tendances YouTube Data API, SponsorBlock, DeArrow ou commentaires.
+- Vraies tendances YouTube Data API, intégration SponsorBlock/DeArrow, client réseau SponsorBlock ou commentaires.
 - Réutilisation du player AVKit de SmartTube.
 
 ## Tests
@@ -29,7 +30,7 @@ Socle YouTube d’EnglobeD pour la lecture par lien et le navigateur invité.
 swift test --package-path Packages/YouTubeKit
 ```
 
-Les tests ajoutés couvrent les parseurs, les pages et rayons, les continuations, le fallback Popular, la configuration dynamique, l’autorisation injectée, les préférences de pistes et les politiques DVR. Ils utilisent uniquement des fixtures et des doubles HTTP. Dans l’environnement Linux du lot 6, `swift test` n’a pas pu être exécuté (`swift: command not found`, exit 127) ; les politiques DVR et de pistes restent donc à compiler et valider sur macOS/Apple TV.
+Les tests ajoutés couvrent les parseurs, les pages et rayons, les continuations, le fallback Popular, la configuration dynamique, l’autorisation injectée, les préférences de pistes, les politiques DVR et le socle pur 10A. Ils utilisent uniquement des fixtures et des doubles HTTP. Dans l’environnement Linux, `swift test` n’a pas pu être exécuté, car `swift` est absent ; toutes ces politiques restent donc à compiler et valider sur macOS/Apple TV.
 
 ## Intégration
 
