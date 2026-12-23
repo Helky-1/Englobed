@@ -136,7 +136,7 @@ struct MusicSongMenu: View {
             Text(L("This removes only the local entry on this Apple TV."))
         }
         .sheet(isPresented: $showingPlaylistPicker) {
-            MusicPlaylistPickerView(song: song, onFinished: dismiss)
+            MusicPlaylistPickerView(song: song, onFinished: { dismiss() })
         }
     }
 

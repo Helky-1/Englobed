@@ -25,7 +25,7 @@ struct GuestMainView: View {
                 .padding(.horizontal, Theme.px(40))
                 .padding(.top, Theme.px(24))
 
-                YouTubeLinkView(onOpen: open)
+                YouTubeLinkView()
             }
         }
         .playFlow($choice)

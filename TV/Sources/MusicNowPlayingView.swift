@@ -134,7 +134,7 @@ struct MusicNowPlayingView: View {
             options: options,
             current: playback.sleepTimerMinutes.map(String.init) ?? "off"
         ) { value in
-            playback.startSleepTimer(value == "off" ? nil : Int(value))
+            playback.startSleepTimer(minutes: value == "off" ? nil : Int(value))
         }
     }
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import TwitchKit
 
 enum SettingsPresentation: Identifiable {
     case chooser(Chooser)
@@ -38,7 +39,7 @@ extension SettingsView {
             guard case let .chooser(chooser)? = presentation else { return nil }
             return chooser
         }
-        set {
+        nonmutating set {
             if let newValue {
                 presentation = .chooser(newValue)
             } else if case .chooser? = presentation {
