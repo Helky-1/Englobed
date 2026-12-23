@@ -15,7 +15,7 @@ struct CardChromeSettings: Equatable {
     var blurSpoilers: Bool
 
     static let defaults = CardChromeSettings(
-        posterSize: "medium",
+        posterSize: "small",
         posterLines: ["title", "year"],
         cardPreviews: true,
         cardTrailers: true,

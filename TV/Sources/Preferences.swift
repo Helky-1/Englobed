@@ -194,7 +194,7 @@ final class Preferences {
     /// Search results in one grid, rather than a row each for movies and shows.
     var combineSearch: Bool { flag("combineSearch", false) }
     /// `small`, `medium` or `large` posters.
-    var posterSize: String { text("posterSize", "medium") }
+    var posterSize: String { text("posterSize", "small") }
     /// What shows under a poster: its title, its year, both or `none`.
     var posterLines: Set<String> {
         let raw = text("posterText", "title,year")
