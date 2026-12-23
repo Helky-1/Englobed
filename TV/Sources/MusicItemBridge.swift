@@ -47,6 +47,10 @@ enum MusicItemBridge {
         songs.map { item(for: $0) }
     }
 
+    static func queueIdentity(for item: Item) -> String {
+        item.musicSong?.queueEntryID ?? item.id
+    }
+
     static func queueSnapshot(
         current: Item,
         upNext: [Item],

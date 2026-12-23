@@ -18,4 +18,22 @@ public struct YouTubeMusicQueueSnapshot: Codable, Equatable, Sendable {
     public var isEmpty: Bool {
         current == nil && upNext.isEmpty && history.isEmpty
     }
+
+    public static func == (lhs: YouTubeMusicQueueSnapshot, rhs: YouTubeMusicQueueSnapshot) -> Bool {
+        func same(_ lhs: [MusicSong], _ rhs: [MusicSong]) -> Bool {
+            lhs.count == rhs.count && zip(lhs, rhs).allSatisfy { pair in
+                pair.0.queueEntryID == pair.1.queueEntryID && pair.0 == pair.1
+            }
+        }
+        func sameCurrent(_ lhs: MusicSong?, _ rhs: MusicSong?) -> Bool {
+            switch (lhs, rhs) {
+            case (nil, nil): return true
+            case let (left?, right?): return left.queueEntryID == right.queueEntryID && left == right
+            default: return false
+            }
+        }
+        return sameCurrent(lhs.current, rhs.current) &&
+            same(lhs.upNext, rhs.upNext) &&
+            same(lhs.history, rhs.history)
+    }
 }

@@ -5,7 +5,7 @@ enum MusicQueueSection: String, Hashable, Sendable {
     case upNext
     case history
 
-    func rowID(for videoID: String) -> String {
-        "\(rawValue):\(videoID)"
+    func rowID(for queueEntryID: String) -> String {
+        "\(rawValue):\(queueEntryID)"
     }
 }

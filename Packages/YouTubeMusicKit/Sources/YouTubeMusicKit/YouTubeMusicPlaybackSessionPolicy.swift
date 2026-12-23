@@ -42,12 +42,12 @@ public enum YouTubeMusicPlaybackSessionPolicy: Sendable {
     }
 
     public static func queueUpdate(
-        currentVideoID: YouTubeVideoID?,
+        currentQueueEntryID: String?,
         queue: YouTubeMusicQueueSnapshot
     ) -> YouTubeMusicQueueUpdateAction {
-        guard let currentVideoID else { return .ignoreMismatchedSession }
+        guard let currentQueueEntryID else { return .ignoreMismatchedSession }
         guard let queueCurrent = queue.current else { return .stopActiveSession }
-        return queueCurrent.videoID == currentVideoID ? .updateActiveQueue : .ignoreMismatchedSession
+        return queueCurrent.queueEntryID == currentQueueEntryID ? .updateActiveQueue : .ignoreMismatchedSession
     }
 
     public static func acceptsCommand(

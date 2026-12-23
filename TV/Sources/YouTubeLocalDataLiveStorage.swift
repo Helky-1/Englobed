@@ -1,7 +1,7 @@
 import Foundation
 import YouTubeMusicKit
 
-struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage {
+struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage, YouTubeLocalProgressCheckpointStorage {
     static let recentsKey = "youtube.recentVideoIDs"
     static let progressKey = "youtube.progress.v1"
     static let favoritesKey = "youtubeMusic.favorites.v1"
@@ -99,6 +99,62 @@ struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage {
         try manager.removeItem(at: snapshotURL)
     }
 
+    func readProgressCheckpoint() throws -> Data? {
+        guard let checkpointURL else {
+            throw YouTubeLocalDataError.storageUnavailable
+        }
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: checkpointURL.path) else { return nil }
+        let attributes = try manager.attributesOfItem(atPath: checkpointURL.path)
+        if let size = attributes[.size] as? NSNumber {
+            let count = size.intValue
+            guard count <= YouTubeLocalProgressCheckpoint.maximumBytes else {
+                throw YouTubeLocalDataError.progressCheckpointTooLarge(count)
+            }
+        }
+        return try Data(contentsOf: checkpointURL, options: .mappedIfSafe)
+    }
+
+    func writeProgressCheckpoint(_ data: Data) throws {
+        guard data.count <= YouTubeLocalProgressCheckpoint.maximumBytes else {
+            throw YouTubeLocalDataError.progressCheckpointTooLarge(data.count)
+        }
+        guard let directory, let checkpointURL else {
+            throw YouTubeLocalDataError.storageUnavailable
+        }
+        let manager = FileManager.default
+        try manager.createDirectory(at: directory, withIntermediateDirectories: true)
+        try excludeFromBackup(directory)
+
+        let temporary = directory.appendingPathComponent("progress-checkpoint-\(UUID().uuidString).tmp")
+        do {
+            try data.write(to: temporary, options: .atomic)
+            try excludeFromBackup(temporary)
+            if manager.fileExists(atPath: checkpointURL.path) {
+                _ = try manager.replaceItemAt(
+                    checkpointURL,
+                    withItemAt: temporary,
+                    backupItemName: nil,
+                    options: .usingNewMetadataOnly
+                )
+            } else {
+                try manager.moveItem(at: temporary, to: checkpointURL)
+            }
+        } catch {
+            try? manager.removeItem(at: temporary)
+            throw error
+        }
+    }
+
+    func removeProgressCheckpoint() throws {
+        guard let checkpointURL else {
+            throw YouTubeLocalDataError.storageUnavailable
+        }
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: checkpointURL.path) else { return }
+        try manager.removeItem(at: checkpointURL)
+    }
+
     func readLegacy() throws -> YouTubeLegacyLocalData {
         YouTubeLegacyLocalData(
             recentVideoIDs: try legacyStrings(forKey: Self.recentsKey),
@@ -120,6 +176,10 @@ struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage {
         UserDefaults.standard.set(true, forKey: key.rawValue)
     }
 
+    private var checkpointURL: URL? {
+        directory?.appendingPathComponent("progress-checkpoint.json")
+    }
+
     private func snapshotURL(version: Int) -> URL? {
         guard (1...YouTubeLocalSnapshot.currentSchemaVersion).contains(version) else { return nil }
         return directory?.appendingPathComponent("snapshot-v\(version).json")
@@ -130,6 +190,7 @@ struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage {
         case 1: return .youtubeLocalDataMigrated
         case 2: return .youtubeLocalDataMigratedV2
         case 3: return .youtubeLocalDataMigratedV3
+        case 4: return .youtubeLocalDataMigratedV4
         default: return nil
         }
     }

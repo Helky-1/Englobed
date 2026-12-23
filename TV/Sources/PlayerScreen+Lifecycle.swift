@@ -189,18 +189,18 @@ extension PlayerScreen {
         finding = next
         defer { finding = nil }
         let transition = YouTubeQueuePolicy.transition(
-            currentID: current.request.item.id,
-            queueIDs: current.request.queue.map(\.id),
-            historyIDs: current.request.youTubeQueueHistory.map(\.id),
-            nextID: next.id,
+            currentID: MusicItemBridge.queueIdentity(for: current.request.item),
+            queueIDs: current.request.queue.map { MusicItemBridge.queueIdentity(for: $0) },
+            historyIDs: current.request.youTubeQueueHistory.map { MusicItemBridge.queueIdentity(for: $0) },
+            nextID: MusicItemBridge.queueIdentity(for: next),
             historyLimit: max(1, prefs.youtubeMusicMaxHistory)
         )
         guard let transition else { return }
         var itemsByID: [String: Item] = [:]
         for item in [current.request.item] + current.request.queue + current.request.youTubeQueueHistory {
-            itemsByID[item.id] = item
+            itemsByID[MusicItemBridge.queueIdentity(for: item)] = item
         }
-        itemsByID[next.id] = next
+        itemsByID[MusicItemBridge.queueIdentity(for: next)] = next
         let rest = transition.queueIDs.compactMap { itemsByID[$0] }
         let history = transition.historyIDs.compactMap { itemsByID[$0] }
         let resolved = await YouTubeItemBridge.makePlayRequest(for: next, startMs: nil, queue: rest)

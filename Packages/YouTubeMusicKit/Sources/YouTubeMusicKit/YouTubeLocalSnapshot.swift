@@ -2,7 +2,7 @@ import Foundation
 import YouTubeKit
 
 public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 3
+    public static let currentSchemaVersion = 4
     public static let progressLimit = 50
     public static let maximumPersistedQueueCount = 1_000
     public static let maximumSnapshotBytes = 2 * 1_024 * 1_024
@@ -100,6 +100,9 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         if copy.schemaVersion == 2 {
             copy.migrateToSchema3()
         }
+        if copy.schemaVersion == 3 {
+            copy.migrateToSchema4()
+        }
         copy.schemaVersion = Self.currentSchemaVersion
         copy.recents = YouTubeRecents.validatedIDs(
             from: copy.recents.map(\.rawValue),
@@ -124,12 +127,9 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         )
         copy.favorites = MusicFavorites(songs: copy.favorites.songs)
 
-        let upNext = uniqueSongs(copy.musicQueue.upNext).prefix(Self.maximumPersistedQueueCount)
-        let queueHistory = uniqueSongs(copy.musicQueue.history).prefix(copy.settings.youtubeMusicMaxHistory)
-        copy.musicQueue = YouTubeMusicQueueSnapshot(
-            current: copy.musicQueue.current,
-            upNext: Array(upNext),
-            history: Array(queueHistory)
+        copy.musicQueue = validatedQueue(
+            copy.musicQueue,
+            historyLimit: copy.settings.youtubeMusicMaxHistory
         )
         copy.subscriptions = YouTubeLocalSubscriptionPolicy.validated(copy.subscriptions)
         copy.history = YouTubeLocalHistoryPolicy.validated(copy.history)
@@ -138,9 +138,24 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         return copy
     }
 
-    private func uniqueSongs(_ songs: [MusicSong]) -> [MusicSong] {
-        var seen: Set<YouTubeVideoID> = []
-        return songs.filter { seen.insert($0.videoID).inserted }
+    private func validatedQueue(
+        _ queue: YouTubeMusicQueueSnapshot,
+        historyLimit: Int
+    ) -> YouTubeMusicQueueSnapshot {
+        var seen: Set<String> = []
+        func validated(_ song: MusicSong) -> MusicSong {
+            var copy = song
+            while copy.queueEntryID.isEmpty || seen.contains(copy.queueEntryID) {
+                copy.regenerateQueueEntryID()
+            }
+            seen.insert(copy.queueEntryID)
+            return copy
+        }
+        return YouTubeMusicQueueSnapshot(
+            current: queue.current.map(validated),
+            upNext: queue.upNext.prefix(Self.maximumPersistedQueueCount).map(validated),
+            history: queue.history.prefix(max(0, historyLimit)).map(validated)
+        )
     }
 
     private enum CodingKeys: String, CodingKey {

@@ -69,6 +69,27 @@ final class YouTubeLocalDataCenter {
     }
 
     @discardableResult
+    func updateProgress(_ entries: [String: YouTubeProgress]) -> Task<Void, Never> {
+        let previous = operationTail
+        let task = Task { @MainActor in
+            await previous?.value
+            await self.refreshIfNeeded()
+            guard self.isLoaded else { return }
+            do {
+                let updated = try await self.repository.updateProgressCheckpoint(entries)
+                self.apply(updated)
+                self.lastOperationFailed = false
+                NotificationCenter.default.post(name: Self.didChange, object: nil)
+            } catch {
+                self.lastOperationFailed = true
+                AppLog.warn("youtube-data", "progress checkpoint write failed")
+            }
+        }
+        operationTail = task
+        return task
+    }
+
+    @discardableResult
     func updateSettings(
         _ transform: @escaping @Sendable (inout YouTubeLocalSettings) -> Void
     ) -> Task<Void, Never> {

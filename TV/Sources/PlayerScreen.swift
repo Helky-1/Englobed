@@ -183,6 +183,9 @@ struct PlayerScreen: View {
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .background else { return }
+            if model?.request.isYouTubePlayback == true {
+                model?.emitProgress(immediate: true)
+            }
             if model?.request.isMusicPlayback == true, !prefs.youtubeMusicBackgroundAudio {
                 model?.engine.pause()
                 model?.setPaused(true)

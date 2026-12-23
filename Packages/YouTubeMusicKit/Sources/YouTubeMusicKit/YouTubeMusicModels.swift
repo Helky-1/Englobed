@@ -11,6 +11,7 @@ import YouTubeKit
 public struct MusicSong: Hashable, Identifiable, Sendable, Codable {
     /// Stable pour les listes et feuilles SwiftUI.
     public var id: String { listItemID ?? videoID.rawValue }
+    public private(set) var queueEntryID: String
 
     public let videoID: YouTubeVideoID
     public let title: String
@@ -34,7 +35,8 @@ public struct MusicSong: Hashable, Identifiable, Sendable, Codable {
         artistBrowseIDs: [String] = [],
         durationSeconds: Int? = nil,
         thumbnailURL: String? = nil,
-        listItemID: String? = nil
+        listItemID: String? = nil,
+        queueEntryID: String? = nil
     ) {
         self.videoID = videoID
         self.title = title
@@ -45,6 +47,7 @@ public struct MusicSong: Hashable, Identifiable, Sendable, Codable {
         self.durationSeconds = durationSeconds
         self.thumbnailURL = thumbnailURL
         self.listItemID = listItemID
+        self.queueEntryID = queueEntryID ?? UUID().uuidString
     }
 
     public init(from decoder: Decoder) throws {
@@ -58,11 +61,40 @@ public struct MusicSong: Hashable, Identifiable, Sendable, Codable {
         durationSeconds = try container.decodeIfPresent(Int.self, forKey: .durationSeconds)
         thumbnailURL = try container.decodeIfPresent(String.self, forKey: .thumbnailURL)
         listItemID = try container.decodeIfPresent(String.self, forKey: .listItemID)
+        queueEntryID = try container.decodeIfPresent(String.self, forKey: .queueEntryID) ?? UUID().uuidString
     }
 
     private enum CodingKeys: String, CodingKey {
         case videoID, title, artists, album, albumBrowseID, artistBrowseIDs
-        case durationSeconds, thumbnailURL, listItemID
+        case durationSeconds, thumbnailURL, listItemID, queueEntryID
+    }
+
+    public static func == (lhs: MusicSong, rhs: MusicSong) -> Bool {
+        lhs.videoID == rhs.videoID &&
+        lhs.title == rhs.title &&
+        lhs.artists == rhs.artists &&
+        lhs.album == rhs.album &&
+        lhs.albumBrowseID == rhs.albumBrowseID &&
+        lhs.artistBrowseIDs == rhs.artistBrowseIDs &&
+        lhs.durationSeconds == rhs.durationSeconds &&
+        lhs.thumbnailURL == rhs.thumbnailURL &&
+        lhs.listItemID == rhs.listItemID
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(videoID)
+        hasher.combine(title)
+        hasher.combine(artists)
+        hasher.combine(album)
+        hasher.combine(albumBrowseID)
+        hasher.combine(artistBrowseIDs)
+        hasher.combine(durationSeconds)
+        hasher.combine(thumbnailURL)
+        hasher.combine(listItemID)
+    }
+
+    public mutating func regenerateQueueEntryID() {
+        queueEntryID = UUID().uuidString
     }
 
     /// « Artiste1, Artiste2 » pour l'affichage.

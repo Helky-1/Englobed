@@ -37,7 +37,7 @@ import YouTubeKit
     #expect(decoded == original)
 
     let migrated = try decoded.validated()
-    #expect(migrated.schemaVersion == 3)
+    #expect(migrated.schemaVersion == 4)
     #expect(migrated.settings == original.settings)
     #expect(migrated.recents == original.recents)
     #expect(migrated.progress == original.progress)
@@ -88,7 +88,7 @@ import YouTubeKit
     )]
     snapshot.watchLater = [YouTubeLocalWatchLaterEntry(metadata: makeLocalMetadata(2), addedAt: 3)]
     snapshot.searchHistory = ["daft punk"]
-    #expect(snapshot.schemaVersion == 3)
+    #expect(snapshot.schemaVersion == 4)
     let data = try JSONEncoder().encode(snapshot)
     let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     let settings = try #require(object["settings"] as? [String: Any])
@@ -118,6 +118,27 @@ import YouTubeKit
     ] {
         #expect(!json.contains(forbidden))
     }
+}
+
+@Test func schemaFourValidationPreservesDuplicateVideosAndRepairsQueueEntryIDs() throws {
+    var snapshot = makeLocalSnapshot()
+    snapshot.musicQueue = YouTubeMusicQueueSnapshot(
+        current: makeLocalSong(1, queueEntryID: "shared"),
+        upNext: [
+            makeLocalSong(1, title: "Repeated", queueEntryID: "shared"),
+            makeLocalSong(2, queueEntryID: ""),
+        ],
+        history: [makeLocalSong(1, queueEntryID: "shared")]
+    )
+
+    let validated = try snapshot.validated()
+    let songs = [validated.musicQueue.current].compactMap { $0 }
+        + validated.musicQueue.upNext + validated.musicQueue.history
+
+    #expect(songs.map(\.videoID) == [makeLocalID(1), makeLocalID(1), makeLocalID(2), makeLocalID(1)])
+    #expect(songs.allSatisfy { !$0.queueEntryID.isEmpty })
+    #expect(Set(songs.map(\.queueEntryID)).count == songs.count)
+    #expect(try validated.validated() == validated)
 }
 
 @Test func localSnapshotValidationPreservesOrderAndAppliesLimits() throws {
@@ -160,6 +181,6 @@ import YouTubeKit
     var invalid = makeLocalSnapshot()
     invalid.settings.youtubeMaxRecents = 0
 
-    #expect(throws: YouTubeLocalDataError.unsupportedSchemaVersion(4)) { try future.validated() }
+    #expect(throws: YouTubeLocalDataError.unsupportedSchemaVersion(5)) { try future.validated() }
     #expect(throws: YouTubeLocalDataError.invalidSettings) { try invalid.validated() }
 }

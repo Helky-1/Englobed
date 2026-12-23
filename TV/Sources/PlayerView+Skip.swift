@@ -302,6 +302,9 @@ extension PlayerModel {
     }
 
     func togglePause() {
+        if !paused {
+            emitProgress(immediate: true)
+        }
         engine.togglePlayPause()
     }
 

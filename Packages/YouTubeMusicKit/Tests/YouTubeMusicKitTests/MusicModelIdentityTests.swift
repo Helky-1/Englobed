@@ -24,6 +24,8 @@ import YouTubeKit
     let decoded = try JSONDecoder().decode(MusicSong.self, from: JSONEncoder().encode(first))
     #expect(decoded == first)
     #expect(decoded.id == "list-item-1")
+    #expect(decoded.queueEntryID == first.queueEntryID)
+    #expect(decoded.queueEntryID.isEmpty == false)
 
     let legacy = try JSONDecoder().decode(
         MusicSong.self,
@@ -31,6 +33,7 @@ import YouTubeKit
     )
     #expect(legacy.listItemID == nil)
     #expect(legacy.id == "dQw4w9WgXcQ")
+    #expect(legacy.queueEntryID.isEmpty == false)
 }
 
 @Test func collectionIdentityIsBrowseID() {

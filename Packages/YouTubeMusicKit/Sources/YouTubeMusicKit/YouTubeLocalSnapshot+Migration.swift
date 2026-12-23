@@ -2,6 +2,11 @@ import Foundation
 import YouTubeKit
 
 extension YouTubeLocalSnapshot {
+    mutating func migrateToSchema4() {
+        guard schemaVersion == 3 else { return }
+        schemaVersion = 4
+    }
+
     mutating func migrateToSchema3() {
         guard schemaVersion == 2 else { return }
         schemaVersion = 3

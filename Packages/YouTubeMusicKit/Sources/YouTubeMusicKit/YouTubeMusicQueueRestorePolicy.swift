@@ -4,15 +4,15 @@ import YouTubeKit
 public enum YouTubeMusicQueueRestorePolicy: Sendable {
     public static func transition(
         for queue: YouTubeMusicQueueSnapshot,
-        nextID: YouTubeVideoID,
+        nextQueueEntryID: String,
         historyLimit: Int
     ) -> YouTubeQueueTransition? {
         guard let current = queue.current else { return nil }
         return YouTubeQueuePolicy.transition(
-            currentID: current.videoID.rawValue,
-            queueIDs: queue.upNext.map { $0.videoID.rawValue },
-            historyIDs: queue.history.map { $0.videoID.rawValue },
-            nextID: nextID.rawValue,
+            currentID: current.queueEntryID,
+            queueIDs: queue.upNext.map(\.queueEntryID),
+            historyIDs: queue.history.map(\.queueEntryID),
+            nextID: nextQueueEntryID,
             historyLimit: historyLimit
         )
     }

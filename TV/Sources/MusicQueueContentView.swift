@@ -69,43 +69,41 @@ struct MusicQueueContentView: View {
     }
 
     private func move(_ song: MusicSong, offset: Int) {
-        let videoID = song.videoID
-        let rawValue = videoID.rawValue
-        guard let index = queue.upNext.firstIndex(where: { $0.videoID == videoID }) else { return }
+        let queueEntryID = song.queueEntryID
+        guard let index = queue.upNext.firstIndex(where: { $0.queueEntryID == queueEntryID }) else { return }
         let destination = index + offset
         guard queue.upNext.indices.contains(destination) else { return }
         let count = queue.upNext.count
-        store.move(videoID, offset: offset) { success, _ in
+        store.move(queueEntryID, offset: offset) { success, _ in
             let nextFocus: MusicQueueFocus
             if !success {
                 nextFocus = offset < 0
-                    ? .moveUp(videoID: rawValue)
-                    : .moveDown(videoID: rawValue)
+                    ? .moveUp(queueEntryID: queueEntryID)
+                    : .moveDown(queueEntryID: queueEntryID)
             } else if offset < 0, destination == 0 {
-                nextFocus = .moveDown(videoID: rawValue)
+                nextFocus = .moveDown(queueEntryID: queueEntryID)
             } else if offset > 0, destination == count - 1 {
-                nextFocus = .moveUp(videoID: rawValue)
+                nextFocus = .moveUp(queueEntryID: queueEntryID)
             } else {
                 nextFocus = offset < 0
-                    ? .moveUp(videoID: rawValue)
-                    : .moveDown(videoID: rawValue)
+                    ? .moveUp(queueEntryID: queueEntryID)
+                    : .moveDown(queueEntryID: queueEntryID)
             }
             applyFocus(nextFocus)
         }
     }
 
     private func remove(_ song: MusicSong, section: MusicQueueSection) {
-        let videoID = song.videoID
-        let rawValue = videoID.rawValue
-        let nextID: YouTubeVideoID? = section == .upNext
-            ? YouTubeMusicQueueEditor.focusID(afterRemovingUpNext: videoID, in: queue)
+        let queueEntryID = song.queueEntryID
+        let nextID: String? = section == .upNext
+            ? YouTubeMusicQueueEditor.focusID(afterRemovingUpNext: queueEntryID, in: queue)
             : nil
-        store.remove(videoID, section: section) { success, updated in
+        store.remove(queueEntryID, section: section) { success, updated in
             let nextFocus: MusicQueueFocus
             if !success {
-                nextFocus = .remove(section: section, videoID: rawValue)
+                nextFocus = .remove(section: section, queueEntryID: queueEntryID)
             } else if let nextID {
-                nextFocus = .replay(section: .upNext, videoID: nextID.rawValue)
+                nextFocus = .replay(section: .upNext, queueEntryID: nextID)
             } else {
                 nextFocus = MusicQueueFocus.first(in: updated) ?? .back
             }
@@ -141,7 +139,7 @@ struct MusicQueueContentView: View {
     }
 
     private func replay(_ song: MusicSong) {
-        guard let updated = store.replay(for: song.videoID), let current = updated.current else {
+        guard let updated = store.replay(for: song.queueEntryID), let current = updated.current else {
             return
         }
         playMusicQueue(MusicQueuePlayback(

@@ -3,12 +3,12 @@ import YouTubeKit
 
 public enum YouTubeMusicQueueEditor: Sendable {
     public static func moving(
-        _ videoID: YouTubeVideoID,
+        _ queueEntryID: String,
         offset: Int,
         in queue: YouTubeMusicQueueSnapshot
     ) -> YouTubeMusicQueueSnapshot? {
         guard offset == -1 || offset == 1,
-              let index = queue.upNext.firstIndex(where: { $0.videoID == videoID }) else {
+              let index = queue.upNext.firstIndex(where: { $0.queueEntryID == queueEntryID }) else {
             return nil
         }
         let destination = index + offset
@@ -16,6 +16,17 @@ public enum YouTubeMusicQueueEditor: Sendable {
         var updated = queue
         updated.upNext.swapAt(index, destination)
         return updated
+    }
+
+    public static func moving(
+        _ videoID: YouTubeVideoID,
+        offset: Int,
+        in queue: YouTubeMusicQueueSnapshot
+    ) -> YouTubeMusicQueueSnapshot? {
+        guard let song = queue.upNext.first(where: { $0.videoID == videoID }) else {
+            return nil
+        }
+        return moving(song.queueEntryID, offset: offset, in: queue)
     }
 
     public static func removingCurrent(
@@ -28,10 +39,10 @@ public enum YouTubeMusicQueueEditor: Sendable {
     }
 
     public static func removingUpNext(
-        _ videoID: YouTubeVideoID,
+        _ queueEntryID: String,
         from queue: YouTubeMusicQueueSnapshot
     ) -> YouTubeMusicQueueSnapshot? {
-        guard let index = queue.upNext.firstIndex(where: { $0.videoID == videoID }) else {
+        guard let index = queue.upNext.firstIndex(where: { $0.queueEntryID == queueEntryID }) else {
             return nil
         }
         var updated = queue
@@ -39,16 +50,36 @@ public enum YouTubeMusicQueueEditor: Sendable {
         return updated
     }
 
-    public static func removingHistory(
+    public static func removingUpNext(
         _ videoID: YouTubeVideoID,
         from queue: YouTubeMusicQueueSnapshot
     ) -> YouTubeMusicQueueSnapshot? {
-        guard let index = queue.history.firstIndex(where: { $0.videoID == videoID }) else {
+        guard let song = queue.upNext.first(where: { $0.videoID == videoID }) else {
+            return nil
+        }
+        return removingUpNext(song.queueEntryID, from: queue)
+    }
+
+    public static func removingHistory(
+        _ queueEntryID: String,
+        from queue: YouTubeMusicQueueSnapshot
+    ) -> YouTubeMusicQueueSnapshot? {
+        guard let index = queue.history.firstIndex(where: { $0.queueEntryID == queueEntryID }) else {
             return nil
         }
         var updated = queue
         updated.history.remove(at: index)
         return updated
+    }
+
+    public static func removingHistory(
+        _ videoID: YouTubeVideoID,
+        from queue: YouTubeMusicQueueSnapshot
+    ) -> YouTubeMusicQueueSnapshot? {
+        guard let song = queue.history.first(where: { $0.videoID == videoID }) else {
+            return nil
+        }
+        return removingHistory(song.queueEntryID, from: queue)
     }
 
     public static func clearingQueue(
@@ -71,12 +102,12 @@ public enum YouTubeMusicQueueEditor: Sendable {
     }
 
     public static func replaying(
-        _ videoID: YouTubeVideoID,
+        _ queueEntryID: String,
         historyLimit: Int,
         in queue: YouTubeMusicQueueSnapshot
     ) -> YouTubeMusicQueueSnapshot? {
-        guard let location = location(of: videoID, in: queue),
-              let selected = song(videoID, in: queue) else {
+        guard let location = location(of: queueEntryID, in: queue),
+              let selected = song(queueEntryID, in: queue) else {
             return nil
         }
         var updated = queue
@@ -86,33 +117,63 @@ public enum YouTubeMusicQueueEditor: Sendable {
         case .upNext(let index):
             updated.upNext = Array(queue.upNext.dropFirst(index + 1))
             updated.history = [queue.current].compactMap { $0 } + queue.history
-        case .history:
+        case .history(let index):
             updated.upNext = [queue.current].compactMap { $0 } + queue.upNext
-            updated.history = queue.history.filter { $0.videoID != videoID }
+            updated.history.remove(at: index)
         }
         updated.current = selected
-        updated.upNext = unique(updated.upNext).filter { $0.videoID != videoID }
-        let activeIDs = Set([videoID] + updated.upNext.map(\.videoID))
-        updated.history = Array(
-            unique(updated.history)
-                .filter { !activeIDs.contains($0.videoID) }
-                .prefix(max(0, historyLimit))
-        )
+        updated.history = Array(updated.history.prefix(max(0, historyLimit)))
         return updated
     }
 
-    public static func focusID(
-        afterRemovingUpNext videoID: YouTubeVideoID,
+    public static func replaying(
+        _ videoID: YouTubeVideoID,
+        historyLimit: Int,
         in queue: YouTubeMusicQueueSnapshot
-    ) -> YouTubeVideoID? {
-        guard let index = queue.upNext.firstIndex(where: { $0.videoID == videoID }) else {
+    ) -> YouTubeMusicQueueSnapshot? {
+        guard let matchedSong = song(videoID, in: queue) else {
+            return nil
+        }
+        return replaying(matchedSong.queueEntryID, historyLimit: historyLimit, in: queue)
+    }
+
+    public static func focusID(
+        afterRemovingUpNext queueEntryID: String,
+        in queue: YouTubeMusicQueueSnapshot
+    ) -> String? {
+        guard let index = queue.upNext.firstIndex(where: { $0.queueEntryID == queueEntryID }) else {
             return nil
         }
         let remaining = queue.upNext.enumerated().compactMap { offset, song in
             offset == index ? nil : song
         }
         guard !remaining.isEmpty else { return nil }
-        return remaining[min(index, remaining.count - 1)].videoID
+        return remaining[min(index, remaining.count - 1)].queueEntryID
+    }
+
+    public static func focusID(
+        afterRemovingUpNext videoID: YouTubeVideoID,
+        in queue: YouTubeMusicQueueSnapshot
+    ) -> YouTubeVideoID? {
+        guard let matchedSong = queue.upNext.first(where: { $0.videoID == videoID }),
+              let focusID = focusID(afterRemovingUpNext: matchedSong.queueEntryID, in: queue),
+              let focusedSong = self.song(focusID, in: queue) else {
+            return nil
+        }
+        return focusedSong.videoID
+    }
+
+    public static func song(
+        _ queueEntryID: String,
+        in queue: YouTubeMusicQueueSnapshot
+    ) -> MusicSong? {
+        if let current = queue.current, current.queueEntryID == queueEntryID {
+            return current
+        }
+        if let upcoming = queue.upNext.first(where: { $0.queueEntryID == queueEntryID }) {
+            return upcoming
+        }
+        return queue.history.first(where: { $0.queueEntryID == queueEntryID })
     }
 
     public static func song(
@@ -129,29 +190,24 @@ public enum YouTubeMusicQueueEditor: Sendable {
     }
 
     private static func location(
-        of videoID: YouTubeVideoID,
+        of queueEntryID: String,
         in queue: YouTubeMusicQueueSnapshot
     ) -> Location? {
-        if queue.current?.videoID == videoID {
+        if queue.current?.queueEntryID == queueEntryID {
             return .current
         }
-        if let index = queue.upNext.firstIndex(where: { $0.videoID == videoID }) {
+        if let index = queue.upNext.firstIndex(where: { $0.queueEntryID == queueEntryID }) {
             return .upNext(index)
         }
-        if queue.history.contains(where: { $0.videoID == videoID }) {
-            return .history
+        if let index = queue.history.firstIndex(where: { $0.queueEntryID == queueEntryID }) {
+            return .history(index)
         }
         return nil
-    }
-
-    private static func unique(_ songs: [MusicSong]) -> [MusicSong] {
-        var seen: Set<YouTubeVideoID> = []
-        return songs.filter { seen.insert($0.videoID).inserted }
     }
 
     private enum Location {
         case current
         case upNext(Int)
-        case history
+        case history(Int)
     }
 }

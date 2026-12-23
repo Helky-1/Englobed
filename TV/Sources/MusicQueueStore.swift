@@ -44,13 +44,13 @@ final class MusicQueueStore {
     }
 
     func move(
-        _ videoID: YouTubeVideoID,
+        _ queueEntryID: String,
         offset: Int,
         completion: @escaping MutationCompletion
     ) {
         mutate({ snapshot in
             if let updated = YouTubeMusicQueueEditor.moving(
-                videoID,
+                queueEntryID,
                 offset: offset,
                 in: snapshot.musicQueue
             ) {
@@ -60,7 +60,7 @@ final class MusicQueueStore {
     }
 
     func remove(
-        _ videoID: YouTubeVideoID,
+        _ queueEntryID: String,
         section: MusicQueueSection,
         completion: @escaping MutationCompletion
     ) {
@@ -68,13 +68,13 @@ final class MusicQueueStore {
             let updated: YouTubeMusicQueueSnapshot?
             switch section {
             case .current:
-                updated = snapshot.musicQueue.current?.videoID == videoID
+                updated = snapshot.musicQueue.current?.queueEntryID == queueEntryID
                     ? YouTubeMusicQueueEditor.removingCurrent(from: snapshot.musicQueue)
                     : nil
             case .upNext:
-                updated = YouTubeMusicQueueEditor.removingUpNext(videoID, from: snapshot.musicQueue)
+                updated = YouTubeMusicQueueEditor.removingUpNext(queueEntryID, from: snapshot.musicQueue)
             case .history:
-                updated = YouTubeMusicQueueEditor.removingHistory(videoID, from: snapshot.musicQueue)
+                updated = YouTubeMusicQueueEditor.removingHistory(queueEntryID, from: snapshot.musicQueue)
             }
             if let updated {
                 snapshot.musicQueue = updated
@@ -98,9 +98,9 @@ final class MusicQueueStore {
         }, completion: completion)
     }
 
-    func replay(for videoID: YouTubeVideoID) -> YouTubeMusicQueueSnapshot? {
+    func replay(for queueEntryID: String) -> YouTubeMusicQueueSnapshot? {
         YouTubeMusicQueueEditor.replaying(
-            videoID,
+            queueEntryID,
             historyLimit: center.settings.youtubeMusicMaxHistory,
             in: center.musicQueue
         )

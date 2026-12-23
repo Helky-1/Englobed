@@ -39,7 +39,7 @@ struct MusicQueueRowView: View {
                 .frame(height: Theme.px(72))
             }
             .buttonStyle(RowStyle())
-            .focused(focus, equals: .replay(section: section, videoID: videoID))
+            .focused(focus, equals: .replay(section: section, queueEntryID: queueEntryID))
             .accessibilityLabel(Text(L("Play %@", song.title)))
 
             if section == .upNext, let onMove {
@@ -47,7 +47,7 @@ struct MusicQueueRowView: View {
                     MusicQueueIconButton(
                         title: L("Move %@ up", song.title),
                         systemName: "arrow.up",
-                        focusValue: .moveUp(videoID: videoID),
+                        focusValue: .moveUp(queueEntryID: queueEntryID),
                         focus: focus,
                         action: { onMove(-1) }
                     )
@@ -56,7 +56,7 @@ struct MusicQueueRowView: View {
                     MusicQueueIconButton(
                         title: L("Move %@ down", song.title),
                         systemName: "arrow.down",
-                        focusValue: .moveDown(videoID: videoID),
+                        focusValue: .moveDown(queueEntryID: queueEntryID),
                         focus: focus,
                         action: { onMove(1) }
                     )
@@ -66,16 +66,16 @@ struct MusicQueueRowView: View {
             MusicQueueIconButton(
                 title: L("Remove %@", song.title),
                 systemName: "minus.circle",
-                focusValue: .remove(section: section, videoID: videoID),
+                focusValue: .remove(section: section, queueEntryID: queueEntryID),
                 focus: focus,
                 action: onRemove
             )
         }
-        .id(section.rowID(for: videoID))
+        .id(section.rowID(for: queueEntryID))
     }
 
-    private var videoID: String {
-        song.videoID.rawValue
+    private var queueEntryID: String {
+        song.queueEntryID
     }
 
     private var metaText: String {

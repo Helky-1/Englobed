@@ -73,7 +73,7 @@ import YouTubeKit
 }
 
 @Test func queueEditsUpdateOnlyTheMatchingActiveSession() {
-    let currentID = makeLocalID(1)
+    let currentQueueEntryID = makeLocalSong(1).queueEntryID
     let matching = YouTubeMusicQueueSnapshot(
         current: makeLocalSong(1),
         upNext: [makeLocalSong(3), makeLocalSong(2)],
@@ -86,21 +86,36 @@ import YouTubeKit
     )
 
     #expect(YouTubeMusicPlaybackSessionPolicy.queueUpdate(
-        currentVideoID: currentID,
+        currentQueueEntryID: currentQueueEntryID,
         queue: matching
     ) == .updateActiveQueue)
     #expect(YouTubeMusicPlaybackSessionPolicy.queueUpdate(
-        currentVideoID: currentID,
+        currentQueueEntryID: currentQueueEntryID,
         queue: mismatched
     ) == .ignoreMismatchedSession)
     #expect(YouTubeMusicPlaybackSessionPolicy.queueUpdate(
-        currentVideoID: currentID,
+        currentQueueEntryID: currentQueueEntryID,
         queue: YouTubeMusicQueueSnapshot(upNext: matching.upNext, history: matching.history)
     ) == .stopActiveSession)
     #expect(YouTubeMusicPlaybackSessionPolicy.queueUpdate(
-        currentVideoID: nil,
+        currentQueueEntryID: nil,
         queue: matching
     ) == .ignoreMismatchedSession)
+}
+
+@Test func queueUpdateDistinguishesTwoOccurrencesOfTheSameVideo() {
+    let first = makeLocalSong(1, queueEntryID: "first")
+    let second = makeLocalSong(1, queueEntryID: "second")
+    let queue = YouTubeMusicQueueSnapshot(current: second)
+
+    #expect(YouTubeMusicPlaybackSessionPolicy.queueUpdate(
+        currentQueueEntryID: first.queueEntryID,
+        queue: queue
+    ) == .ignoreMismatchedSession)
+    #expect(YouTubeMusicPlaybackSessionPolicy.queueUpdate(
+        currentQueueEntryID: second.queueEntryID,
+        queue: queue
+    ) == .updateActiveQueue)
 }
 
 @Test func miniPlayerVisibilityAndFocusFollowTheSameActiveSession() {

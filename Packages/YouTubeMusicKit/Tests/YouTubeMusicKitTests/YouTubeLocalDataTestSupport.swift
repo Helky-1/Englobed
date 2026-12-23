@@ -20,7 +20,7 @@ func makeLocalChannelID(_ value: Int) -> YouTubeChannelID {
     return id
 }
 
-func makeLocalSong(_ value: Int, title: String? = nil) -> MusicSong {
+func makeLocalSong(_ value: Int, title: String? = nil, queueEntryID: String? = nil) -> MusicSong {
     MusicSong(
         videoID: makeLocalID(value),
         title: title ?? "Song \(value)",
@@ -28,7 +28,8 @@ func makeLocalSong(_ value: Int, title: String? = nil) -> MusicSong {
         album: "Album",
         albumBrowseID: "MPREb_album_\(value)",
         artistBrowseIDs: ["MPREb_artist"],
-        durationSeconds: 180
+        durationSeconds: 180,
+        queueEntryID: queueEntryID ?? "test-entry-\(value)"
     )
 }
 
@@ -71,7 +72,7 @@ func makeLocalSnapshot() -> YouTubeLocalSnapshot {
     )
 }
 
-final class MockLocalDataStorage: @unchecked Sendable, YouTubeLocalDataStorage {
+final class MockLocalDataStorage: @unchecked Sendable, YouTubeLocalDataStorage, YouTubeLocalProgressCheckpointStorage {
     private let lock = NSLock()
     private var data: [Int: Data]
     private var legacy: Result<YouTubeLegacyLocalData, any Error>
@@ -81,16 +82,20 @@ final class MockLocalDataStorage: @unchecked Sendable, YouTubeLocalDataStorage {
     private var readErrorAfterNextWrite: (any Error)?
     private var markers: [Int: Bool]
     private var writes = 0
+    private var checkpoint: Data?
+    private var checkpointWrites = 0
 
     init(
         snapshot: Data? = nil,
         legacy: YouTubeLegacyLocalData = YouTubeLegacyLocalData(),
         migrationCompleted: Bool = false,
-        version: Int = YouTubeLocalSnapshot.currentSchemaVersion
+        version: Int = YouTubeLocalSnapshot.currentSchemaVersion,
+        progressCheckpoint: Data? = nil
     ) {
         data = snapshot.map { [version: $0] } ?? [:]
         self.legacy = .success(legacy)
         markers = [version: migrationCompleted]
+        checkpoint = progressCheckpoint
     }
 
     func latestSnapshotVersion() -> Int? {
@@ -125,6 +130,26 @@ final class MockLocalDataStorage: @unchecked Sendable, YouTubeLocalDataStorage {
         lock.lock()
         defer { lock.unlock() }
         data[version] = nil
+    }
+
+    func readProgressCheckpoint() throws -> Data? {
+        lock.lock()
+        defer { lock.unlock() }
+        return checkpoint
+    }
+
+    func writeProgressCheckpoint(_ data: Data) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        checkpointWrites += 1
+        if let writeError { throw writeError }
+        checkpoint = data
+    }
+
+    func removeProgressCheckpoint() throws {
+        lock.lock()
+        defer { lock.unlock() }
+        checkpoint = nil
     }
 
     func readLegacy() throws -> YouTubeLegacyLocalData {
@@ -181,6 +206,24 @@ final class MockLocalDataStorage: @unchecked Sendable, YouTubeLocalDataStorage {
 
     func migrationCompleted() -> Bool {
         migrationCompleted(version: YouTubeLocalSnapshot.currentSchemaVersion)
+    }
+
+    func storedProgressCheckpoint() -> Data? {
+        lock.lock()
+        defer { lock.unlock() }
+        return checkpoint
+    }
+
+    func setProgressCheckpoint(_ data: Data?) {
+        lock.lock()
+        defer { lock.unlock() }
+        checkpoint = data
+    }
+
+    func progressCheckpointWriteCount() -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return checkpointWrites
     }
 
     func writeCount() -> Int {

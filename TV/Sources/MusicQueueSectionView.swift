@@ -66,7 +66,7 @@ struct MusicQueueSectionView: View {
             }
 
             LazyVStack(spacing: Theme.px(4)) {
-                ForEach(Array(songs.enumerated()), id: \.element.videoID) { index, song in
+                ForEach(Array(songs.enumerated()), id: \.element.queueEntryID) { index, song in
                     MusicQueueRowView(
                         section: section,
                         song: song,

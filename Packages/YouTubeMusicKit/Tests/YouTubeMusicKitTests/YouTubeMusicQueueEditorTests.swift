@@ -89,20 +89,50 @@ import YouTubeKit
     #expect(replayed?.history.map(\.videoID) == [makeLocalID(2), makeLocalID(0)])
 }
 
-@Test func replayingCurrentDeduplicatesActiveQueueAndHistoryStably() {
+@Test func replayingCurrentPreservesDuplicateOccurrencesAndAppliesHistoryLimit() {
     let queue = YouTubeMusicQueueSnapshot(
-        current: makeLocalSong(1, title: "Original"),
-        upNext: [makeLocalSong(2), makeLocalSong(2, title: "Duplicate"), makeLocalSong(3)],
-        history: [makeLocalSong(1), makeLocalSong(2), makeLocalSong(4), makeLocalSong(5)]
+        current: makeLocalSong(1, title: "Original", queueEntryID: "current"),
+        upNext: [
+            makeLocalSong(2, title: "First duplicate", queueEntryID: "duplicate-1"),
+            makeLocalSong(2, title: "Second duplicate", queueEntryID: "duplicate-2"),
+            makeLocalSong(3, queueEntryID: "next"),
+        ],
+        history: [
+            makeLocalSong(1, queueEntryID: "history-current"),
+            makeLocalSong(2, queueEntryID: "history-duplicate"),
+            makeLocalSong(4, queueEntryID: "history-4"),
+            makeLocalSong(5, queueEntryID: "history-5"),
+        ]
     )
 
-    let replayed = YouTubeMusicQueueEditor.replaying(makeLocalID(1), historyLimit: 2, in: queue)
+    let replayed = YouTubeMusicQueueEditor.replaying("current", historyLimit: 3, in: queue)
 
-    #expect(replayed?.current?.title == "Original")
-    #expect(replayed?.upNext.map(\.videoID) == [makeLocalID(2), makeLocalID(3)])
-    #expect(replayed?.upNext.first?.title == "Song 2")
-    #expect(replayed?.history.map(\.videoID) == [makeLocalID(4), makeLocalID(5)])
-    #expect(YouTubeMusicQueueEditor.replaying(makeLocalID(9), historyLimit: 2, in: queue) == nil)
+    #expect(replayed?.current?.queueEntryID == "current")
+    #expect(replayed?.upNext.map(\.queueEntryID) == ["duplicate-1", "duplicate-2", "next"])
+    #expect(replayed?.history.map(\.queueEntryID) == ["history-current", "history-duplicate", "history-4"])
+    #expect(YouTubeMusicQueueEditor.replaying("missing", historyLimit: 3, in: queue) == nil)
+}
+
+@Test func duplicateVideoIDsAreEditedByQueueEntryIdentity() throws {
+    let queue = YouTubeMusicQueueSnapshot(
+        current: makeLocalSong(1, queueEntryID: "current"),
+        upNext: [
+            makeLocalSong(2, title: "First", queueEntryID: "first"),
+            makeLocalSong(2, title: "Second", queueEntryID: "second"),
+            makeLocalSong(3, queueEntryID: "third"),
+        ],
+        history: [makeLocalSong(0, queueEntryID: "history")]
+    )
+
+    let removed = try #require(YouTubeMusicQueueEditor.removingUpNext("first", from: queue))
+    #expect(removed.upNext.map(\.queueEntryID) == ["second", "third"])
+    #expect(removed.upNext.first?.title == "Second")
+
+    let replayed = try #require(YouTubeMusicQueueEditor.replaying("second", historyLimit: 50, in: removed))
+    #expect(replayed.current?.queueEntryID == "second")
+    #expect(replayed.upNext.map(\.queueEntryID) == ["third"])
+    #expect(replayed.history.map(\.queueEntryID) == ["current", "history"])
+    #expect(YouTubeMusicQueueEditor.focusID(afterRemovingUpNext: "second", in: queue) == "third")
 }
 
 @Test func focusFollowsTheNextRowThenThePreviousRow() {
@@ -126,7 +156,7 @@ import YouTubeKit
     )
 }
 
-@Test func editedQueuePersistsInSchemaThreeAfterRelaunch() async throws {
+@Test func editedQueuePersistsInSchemaFourAfterRelaunch() async throws {
     let storage = MockLocalDataStorage()
     let repository = YouTubeLocalDataRepository(storage: storage)
     let initial = try await repository.snapshot()
@@ -142,7 +172,7 @@ import YouTubeKit
     let relaunched = YouTubeLocalDataRepository(storage: storage)
     let restored = try await relaunched.snapshot()
 
-    #expect(restored.schemaVersion == 3)
+    #expect(restored.schemaVersion == 4)
     #expect(restored.musicQueue == edited)
     #expect(restored.settings == initial.settings)
     #expect(storage.writeCount() == 3)

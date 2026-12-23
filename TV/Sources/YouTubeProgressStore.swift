@@ -7,6 +7,9 @@ enum YouTubeProgressStore {
     private static var flushTask: Task<Void, Never>?
 
     static func resumeMs(for videoID: YouTubeVideoID) -> Double? {
+        if let pending = pending[videoID] {
+            return YouTubeProgressPolicy.resumeMs(for: pending)
+        }
         guard let progress = YouTubeLocalDataCenter.shared.progress[videoID.rawValue] else {
             return nil
         }
@@ -15,6 +18,10 @@ enum YouTubeProgressStore {
 
     static func clear(_ videoID: YouTubeVideoID) {
         pending.removeValue(forKey: videoID)
+        if pending.isEmpty {
+            flushTask?.cancel()
+            flushTask = nil
+        }
         YouTubeLocalDataCenter.shared.update { snapshot in
             snapshot.clearProgress(for: videoID)
         }
@@ -47,7 +54,7 @@ enum YouTubeProgressStore {
             flush()
         } else if flushTask == nil {
             flushTask = Task { @MainActor in
-                try? await Task.sleep(for: .seconds(5))
+                try? await Task.sleep(for: .seconds(15))
                 guard !Task.isCancelled else { return }
                 flush()
                 flushTask = nil
@@ -56,13 +63,11 @@ enum YouTubeProgressStore {
     }
 
     private static func flush() {
-        let entries = pending
+        let entries = pending.reduce(into: [String: YouTubeProgress]()) { result, pair in
+            result[pair.key.rawValue] = pair.value
+        }
         pending = [:]
         guard !entries.isEmpty else { return }
-        YouTubeLocalDataCenter.shared.update { snapshot in
-            for (videoID, progress) in entries {
-                snapshot.record(progress: progress, for: videoID)
-            }
-        }
+        YouTubeLocalDataCenter.shared.updateProgress(entries)
     }
 }

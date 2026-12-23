@@ -3,7 +3,12 @@ import YouTubeKit
 
 public actor YouTubeLocalDataRepository {
     private let storage: any YouTubeLocalDataStorage
+    private var baseCurrent: YouTubeLocalSnapshot?
     private var current: YouTubeLocalSnapshot?
+
+    private var checkpointStorage: (any YouTubeLocalProgressCheckpointStorage)? {
+        storage as? any YouTubeLocalProgressCheckpointStorage
+    }
 
     public init(storage: any YouTubeLocalDataStorage) {
         self.storage = storage
@@ -22,8 +27,42 @@ public actor YouTubeLocalDataRepository {
         guard var updated = current else { throw YouTubeLocalDataError.corruptSnapshot }
         transform(&updated)
         let written = try writeValidated(updated)
+        try checkpointStorage?.removeProgressCheckpoint()
+        baseCurrent = written
         current = written
         return written
+    }
+
+    public func updateProgressCheckpoint(
+        _ entries: [String: YouTubeProgress]
+    ) async throws -> YouTubeLocalSnapshot {
+        try ensureLoaded()
+        guard let baseCurrent else { throw YouTubeLocalDataError.corruptSnapshot }
+        if entries.values.contains(where: { !isValid($0) }) {
+            return try await updateProgressSnapshot(entries)
+        }
+        guard let checkpointStorage else {
+            return try await updateProgressSnapshot(entries)
+        }
+
+        var checkpoint = try readProgressCheckpoint() ?? YouTubeLocalProgressCheckpoint()
+        for (key, value) in entries {
+            guard let videoID = YouTubeVideoID(key) else { continue }
+            if let existing = checkpoint.progress[videoID.rawValue],
+               existing.updatedAt > value.updatedAt {
+                continue
+            }
+            checkpoint.progress[videoID.rawValue] = value
+        }
+        let normalized = checkpoint.validated()
+        if normalized.progress.isEmpty {
+            try checkpointStorage.removeProgressCheckpoint()
+        } else {
+            try writeProgressCheckpoint(normalized)
+        }
+        let updated = normalized.applying(to: baseCurrent)
+        current = updated
+        return updated
     }
 
     private func ensureLoaded() throws {
@@ -41,16 +80,18 @@ public actor YouTubeLocalDataRepository {
             guard decoded.schemaVersion == version else {
                 throw YouTubeLocalDataError.corruptSnapshot
             }
+            let loaded: YouTubeLocalSnapshot
             if version == YouTubeLocalSnapshot.currentSchemaVersion {
                 if !storage.migrationCompleted(version: version) {
                     try storage.markMigrationCompleted(version: version)
                 }
-                current = normalized
+                loaded = normalized
             } else {
-                let written = try writeValidated(normalized)
+                loaded = try writeValidated(normalized)
                 try storage.markMigrationCompleted(version: YouTubeLocalSnapshot.currentSchemaVersion)
-                current = written
             }
+            baseCurrent = loaded
+            current = try applyingProgressCheckpoint(to: loaded)
             return
         }
 
@@ -63,7 +104,8 @@ public actor YouTubeLocalDataRepository {
         let migrated = try makeSnapshot(from: storage.readLegacy())
         let written = try writeValidated(migrated)
         try storage.markMigrationCompleted(version: YouTubeLocalSnapshot.currentSchemaVersion)
-        current = written
+        baseCurrent = written
+        current = try applyingProgressCheckpoint(to: written)
     }
 
     private func makeSnapshot(from legacy: YouTubeLegacyLocalData) throws -> YouTubeLocalSnapshot {
@@ -100,6 +142,78 @@ public actor YouTubeLocalDataRepository {
             favorites: favorites,
             musicQueue: .empty
         )
+    }
+
+    private func updateProgressSnapshot(
+        _ entries: [String: YouTubeProgress]
+    ) async throws -> YouTubeLocalSnapshot {
+        try await update { snapshot in
+            for (key, value) in entries {
+                guard let videoID = YouTubeVideoID(key) else { continue }
+                snapshot.record(progress: value, for: videoID)
+            }
+        }
+    }
+
+    private func applyingProgressCheckpoint(
+        to snapshot: YouTubeLocalSnapshot
+    ) throws -> YouTubeLocalSnapshot {
+        guard let checkpoint = try readProgressCheckpoint() else { return snapshot }
+        return checkpoint.applying(to: snapshot)
+    }
+
+    private func readProgressCheckpoint() throws -> YouTubeLocalProgressCheckpoint? {
+        guard let checkpointStorage,
+              let data = try checkpointStorage.readProgressCheckpoint() else {
+            return nil
+        }
+        return try decodeProgressCheckpoint(data).validated()
+    }
+
+    private func writeProgressCheckpoint(_ checkpoint: YouTubeLocalProgressCheckpoint) throws {
+        guard let checkpointStorage else { return }
+        let normalized = checkpoint.validated()
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let data = try encoder.encode(normalized)
+        guard data.count <= YouTubeLocalProgressCheckpoint.maximumBytes else {
+            throw YouTubeLocalDataError.progressCheckpointTooLarge(data.count)
+        }
+        let verified = try decodeProgressCheckpoint(data).validated()
+        guard verified == normalized else { throw YouTubeLocalDataError.corruptProgressCheckpoint }
+        let previous = try checkpointStorage.readProgressCheckpoint()
+        do {
+            try checkpointStorage.writeProgressCheckpoint(data)
+            guard let persisted = try checkpointStorage.readProgressCheckpoint() else {
+                throw YouTubeLocalDataError.corruptProgressCheckpoint
+            }
+            guard persisted == data else { throw YouTubeLocalDataError.corruptProgressCheckpoint }
+            let readBack = try decodeProgressCheckpoint(persisted).validated()
+            guard readBack == normalized else { throw YouTubeLocalDataError.corruptProgressCheckpoint }
+        } catch {
+            if let previous {
+                try? checkpointStorage.writeProgressCheckpoint(previous)
+            } else {
+                try? checkpointStorage.removeProgressCheckpoint()
+            }
+            throw error
+        }
+    }
+
+    private func decodeProgressCheckpoint(_ data: Data) throws -> YouTubeLocalProgressCheckpoint {
+        guard data.count <= YouTubeLocalProgressCheckpoint.maximumBytes else {
+            throw YouTubeLocalDataError.progressCheckpointTooLarge(data.count)
+        }
+        do {
+            return try JSONDecoder().decode(YouTubeLocalProgressCheckpoint.self, from: data)
+        } catch {
+            throw YouTubeLocalDataError.corruptProgressCheckpoint
+        }
+    }
+
+    private func isValid(_ value: YouTubeProgress) -> Bool {
+        value.updatedAt.isFinite && value.updatedAt >= 0 &&
+            YouTubeProgressPolicy.resumeMs(for: value) != nil
     }
 
     private func writeValidated(_ snapshot: YouTubeLocalSnapshot) throws -> YouTubeLocalSnapshot {
