@@ -37,14 +37,15 @@ final class YouTubeSubscriptionsFeedStore {
         let generation = loadGeneration
         loadingSubscriptionIDs = identifiers
         defer {
-            guard generation == loadGeneration else { return }
-            loadingSubscriptionIDs = nil
-            if Task.isCancelled {
-                if case .loading = previousPhase {
-                    phase = loadedSubscriptionIDs == identifiers ? .loaded : .idle
-                } else {
-                    phase = previousPhase
-                    partialError = previousPartialError
+            if generation == loadGeneration {
+                loadingSubscriptionIDs = nil
+                if Task.isCancelled {
+                    if case .loading = previousPhase {
+                        phase = loadedSubscriptionIDs == identifiers ? .loaded : .idle
+                    } else {
+                        phase = previousPhase
+                        partialError = previousPartialError
+                    }
                 }
             }
         }

@@ -66,6 +66,7 @@ extension PlayerChrome {
         case .episodes: focus = .episodes
         case .quality: focus = .quality
         case .lyrics: focus = .lyrics
+        case .speed: focus = .speed
         case nil: break
         }
         wake()

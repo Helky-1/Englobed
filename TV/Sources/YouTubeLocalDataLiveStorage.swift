@@ -12,7 +12,7 @@ struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage {
         if let directory {
             self.directory = directory
         } else {
-            directory = FileManager.default.urls(
+            self.directory = FileManager.default.urls(
                 for: .applicationSupportDirectory,
                 in: .userDomainMask
             ).first?
@@ -152,6 +152,7 @@ struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage {
     }
 
     private func excludeFromBackup(_ url: URL) throws {
+        var url = url
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try url.setResourceValues(values)

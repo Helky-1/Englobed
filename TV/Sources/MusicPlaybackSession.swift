@@ -1,4 +1,5 @@
 import AetherEngineFeatures
+import EnglobeDCore
 import Foundation
 import Observation
 import YouTubeKit
@@ -68,7 +69,7 @@ final class MusicPlaybackSession {
         retryItem = nil
         lastRequest = originalRequest
         let task = Task { @MainActor [weak self] in
-            await self?.performStart(originalRequest, session: session, prefs: prefs, token: token)
+            _ = await self?.performStart(originalRequest, session: session, prefs: prefs, token: token)
         }
         operationTask = task
         await task.value
@@ -206,7 +207,7 @@ final class MusicPlaybackSession {
         failureMessage = nil
         retryItem = item
         let task = Task { @MainActor [weak self] in
-            await self?.performPlay(
+            _ = await self?.performPlay(
                 item,
                 from: model,
                 session: session,
@@ -380,7 +381,7 @@ final class MusicPlaybackSession {
         phase = .loading
         failureMessage = nil
         let task = Task { @MainActor [weak self] in
-            await self?.performRetry(model: model, token: token)
+            _ = await self?.performRetry(model: model, token: token)
         }
         operationTask = task
         await task.value
