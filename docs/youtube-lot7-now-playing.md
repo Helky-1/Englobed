@@ -71,7 +71,7 @@ Les nouvelles vues n’écrivent aucun journal. Les métadonnées affichées ne 
 ## Fichiers principaux
 
 - `TV/Sources/MusicPlaybackSession.swift` : propriété, génération, démarrage, retry, file et cycle de vie.
-- `TV/Sources/MusicPlaybackEnvironment.swift` : injection `@Entry` de la session et de l’action d’ouverture.
+- `TV/Sources/MusicPlaybackEnvironment.swift` : action d’ouverture `@Entry` ; la session unique est injectée comme objet `@Environment(MusicPlaybackSession.self)`.
 - `TV/Sources/MusicMiniPlayerView.swift`, `MusicMiniPlayerFocus.swift` : mini-lecteur et focus.
 - `TV/Sources/MusicNowPlayingView.swift`, `MusicNowPlayingContentView.swift`, `MusicNowPlayingControlsView.swift` : écran et commandes.
 - `TV/Sources/MusicNowPlayingArtworkView.swift`, `MusicNowPlayingBackground.swift`, `MusicNowPlayingLyricsView.swift`, `MusicNowPlayingStateView.swift` : contenu, fond, paroles et états.

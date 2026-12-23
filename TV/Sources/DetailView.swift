@@ -9,7 +9,7 @@ import SwiftUI
 struct DetailView: View {
     @Environment(Session.self) var session
     @Environment(Preferences.self) var prefs
-    @Environment(\.musicPlaybackSession) var musicPlayback
+    @Environment(MusicPlaybackSession.self) var musicPlayback
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     let item: Item
     /// The trailer playing, or being found.
@@ -163,7 +163,7 @@ struct DetailView: View {
         .playFlow($choice) { refreshUserData() }
         .onChange(of: trailer?.id) { _, _ in
             if let trailer {
-                musicPlayback?.prepare(for: trailer)
+                musicPlayback.prepare(for: trailer)
             }
         }
         .fullScreenCover(item: $trailer) { request in

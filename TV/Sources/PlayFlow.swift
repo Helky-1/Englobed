@@ -59,7 +59,7 @@ struct PlayFlow: ViewModifier {
     @Environment(Session.self) private var session
     @Environment(Preferences.self) private var prefs
     @Environment(ArtWash.self) private var wash
-    @Environment(\.musicPlaybackSession) private var musicPlayback
+    @Environment(MusicPlaybackSession.self) private var musicPlayback
     @Binding var choice: VersionChoice?
     var finished: () -> Void = {}
     /// The one flow, the app's own, that opens the player again from Picture in Picture.
@@ -187,8 +187,7 @@ struct PlayFlow: ViewModifier {
                     presentedRequestWasMusic = false
                     let shouldRestoreFocus = restoreMiniFocusOnDismiss
                     restoreMiniFocusOnDismiss = true
-                    if let musicPlayback,
-                       YouTubeMusicPlaybackSessionPolicy.shouldRestoreMiniPlayerFocus(
+                    if YouTubeMusicPlaybackSessionPolicy.shouldRestoreMiniPlayerFocus(
                            hasActiveSession: musicPlayback.model != nil,
                            openingQueue: !shouldRestoreFocus
                        ) {
@@ -227,7 +226,7 @@ struct PlayFlow: ViewModifier {
                 }
                 .environment(session)
                 .environment(prefs)
-                .environment(\.musicPlaybackSession, musicPlayback)
+                .environment(musicPlayback)
             }
             .fullScreenCover(item: $youtubeCollection) { collection in
                 YouTubeCollectionView(item: collection)
@@ -239,14 +238,14 @@ struct PlayFlow: ViewModifier {
     }
 
     private func present(_ request: PlayRequest) {
-        musicPlayback?.prepare(for: request)
+        musicPlayback.prepare(for: request)
         presentedRequestWasMusic = request.isMusicPlayback
         restoreMiniFocusOnDismiss = true
         playing = request
     }
 
     private func openExistingMusic() {
-        guard let model = musicPlayback?.model else { return }
+        guard let model = musicPlayback.model else { return }
         restored = nil
         presentedRequestWasMusic = true
         restoreMiniFocusOnDismiss = true

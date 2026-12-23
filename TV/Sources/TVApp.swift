@@ -42,7 +42,6 @@ struct EnglobeDTVApp: App {
             .environment(wash)
             .environment(homeStore)
             .environment(musicPlayback)
-            .environment(\.musicPlaybackSession, musicPlayback)
             .preferredColorScheme(.dark)
             .task {
                 prefs.loadLocal()

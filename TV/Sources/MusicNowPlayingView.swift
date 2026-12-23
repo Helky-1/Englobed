@@ -6,7 +6,7 @@ struct MusicNowPlayingView: View {
     let close: () -> Void
     let openQueue: (() -> Void)?
 
-    @Environment(\.musicPlaybackSession) private var playback
+    @Environment(MusicPlaybackSession.self) private var playback
     @Environment(Session.self) private var session
     @Environment(Preferences.self) private var prefs
     @FocusState private var focus: MusicNowPlayingFocus?
@@ -26,29 +26,20 @@ struct MusicNowPlayingView: View {
                 .padding(.horizontal, Theme.px(48))
                 .padding(.top, Theme.px(28))
 
-                if let playback = playback {
-                    if let model = playback.model {
-                        MusicNowPlayingContentView(
-                            model: model,
-                            playback: playback,
-                            focus: $focus,
-                            openQueue: openQueue,
-                            retry: retry
-                        )
-                    } else {
-                        MusicNowPlayingStateView(
-                            state: state(for: playback),
-                            focus: $focus,
-                            retry: retry,
-                            message: playback.failureMessage
-                        )
-                    }
+                if let model = playback.model {
+                    MusicNowPlayingContentView(
+                        model: model,
+                        playback: playback,
+                        focus: $focus,
+                        openQueue: openQueue,
+                        retry: retry
+                    )
                 } else {
                     MusicNowPlayingStateView(
-                        state: .failed,
+                        state: state,
                         focus: $focus,
                         retry: retry,
-                        message: L("The player couldn't start.")
+                        message: playback.failureMessage
                     )
                 }
             }
@@ -58,18 +49,18 @@ struct MusicNowPlayingView: View {
             await start()
         }
         .onDisappear {
-            playback?.setFullScreenPresented(false)
+            playback.setFullScreenPresented(false)
         }
-        .onChange(of: playback?.model?.request.id) { _, _ in
+        .onChange(of: playback.model?.request.id) { _, _ in
             restoreFocus()
         }
-        .onChange(of: playback?.failureMessage) { _, _ in
+        .onChange(of: playback.failureMessage) { _, _ in
             restoreFocus()
         }
-        .onChange(of: playback?.model?.failure) { _, _ in
+        .onChange(of: playback.model?.failure) { _, _ in
             restoreFocus()
         }
-        .onChange(of: playback?.phase) { _, _ in
+        .onChange(of: playback.phase) { _, _ in
             restoreFocus()
         }
         .onExitCommand(perform: dismiss)
@@ -77,10 +68,10 @@ struct MusicNowPlayingView: View {
     }
 
     private var backgroundItem: Item {
-        playback?.model?.request.item ?? playback?.pendingItem ?? initialRequest.item
+        playback.model?.request.item ?? playback.pendingItem ?? initialRequest.item
     }
 
-    private func state(for playback: MusicPlaybackSession) -> MusicNowPlayingStateView.State {
+    private var state: MusicNowPlayingStateView.State {
         switch playback.phase {
         case .failed: return .failed
         case .loading: return .loading
@@ -89,10 +80,6 @@ struct MusicNowPlayingView: View {
     }
 
     private func start() async {
-        guard let playback = playback else {
-            focus = .retry
-            return
-        }
         playback.setFullScreenPresented(true)
         let transition = YouTubeMusicPlaybackSessionPolicy.presentation(
             requestIsMusic: true,
@@ -106,10 +93,6 @@ struct MusicNowPlayingView: View {
     }
 
     private func restoreFocus() {
-        guard let playback = playback else {
-            focus = .retry
-            return
-        }
         if playback.failureMessage != nil || playback.model?.failure != nil {
             focus = .retry
         } else if playback.model != nil {
@@ -124,12 +107,10 @@ struct MusicNowPlayingView: View {
     }
 
     private func retry() {
-        guard let playback = playback else { return }
         Task { await playback.retry(session: session, prefs: prefs) }
     }
 
     private func togglePlayback() {
-        guard let playback = playback else { return }
         if playback.model?.failure != nil {
             Task { await playback.retry(session: session, prefs: prefs) }
         } else if playback.phase == .ended {

@@ -299,7 +299,6 @@ struct MainView: View {
         .font(Theme.font(Theme.base))
         .foregroundStyle(.white)
         .animation(Motion.ease(Motion.base), value: open)
-        .environment(\.musicPlaybackSession, musicPlayback)
         .safeAreaInset(edge: .bottom) {
             if YouTubeMusicPlaybackSessionPolicy.shouldShowMiniPlayer(
                    hasActiveSession: musicPlayback.model != nil,
