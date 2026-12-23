@@ -298,8 +298,8 @@ extension HomeView {
         if upNext != home.nextUp { home.nextUp = upNext }
         if stampCatalogs { await stampLibraryBadges() }
         saveTopShelfStremio(
-            prefs.flag("mergeNextUp", false) ? mergeRows(resumeItems, upNext) : resumeItems,
-            nextUp: prefs.flag("mergeNextUp", false) ? [] : upNext
+            prefs.flag("mergeNextUp", true) ? mergeRows(resumeItems, upNext) : resumeItems,
+            nextUp: prefs.flag("mergeNextUp", true) ? [] : upNext
         )
         if home.hasContent { home.loading = false }
     }

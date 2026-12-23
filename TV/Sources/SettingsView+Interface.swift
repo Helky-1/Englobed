@@ -20,7 +20,7 @@ extension SettingsView {
                     current: prefs.startPage
                 ) { prefs.startPage = $0 }
             }
-            toggle(L("Merge continue watching and next up"), key: "mergeNextUp", fallback: false)
+            toggle(L("Merge continue watching and next up"), key: "mergeNextUp", fallback: true)
             row(L("Card previews"), value: prefs.cardPreviews ? L("On") : L("Off")) { prefs.cardPreviews.toggle() }
             if prefs.cardPreviews {
                 row(L("Trailers in card previews"), value: prefs.cardTrailers ? L("On") : L("Off")) { prefs.cardTrailers.toggle() }
@@ -28,7 +28,7 @@ extension SettingsView {
             }
             toggle(L("Combine movie and show results"), key: "combineSearch", fallback: false)
             toggle(L("Blur episodes you haven't started"), key: "blurSpoilers", fallback: false)
-            synced(L("Poster size"), key: "posterSize", fallback: "medium",
+            synced(L("Poster size"), key: "posterSize", fallback: "small",
                    options: [(L("Small"), "small"), (L("Medium"), "medium"), (L("Large"), "large")])
             synced(L("Poster text"), key: "posterText", fallback: "title,year",
                    options: [(L("Title and year"), "title,year"), (L("Title"), "title"), (L("Year"), "year"), (L("None"), "none")])

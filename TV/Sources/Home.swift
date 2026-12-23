@@ -96,7 +96,7 @@ struct HomeView: View {
         ) {
             ScrollView {
                 HomeRowsStack(
-                    merging: prefs.flag("mergeNextUp", false),
+                    merging: prefs.flag("mergeNextUp", true),
                     resume: home.resume,
                     nextUp: home.nextUp,
                     upcoming: home.upcoming,
