@@ -38,6 +38,7 @@ enum MediaTheme {
     static let videoCardSize = CGSize(width: 384, height: 216)
     static let collectionArtworkSize: CGFloat = 252
     static let songRowHeight: CGFloat = 108
+    static let songCardWidth: CGFloat = 540
     static let songArtworkSize: CGFloat = 84
     static let nowPlayingArtworkSize: CGFloat = 420
 

@@ -12,12 +12,13 @@ struct MusicPlaylistPickerView: View {
     @FocusState private var titleFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(16)) {
+        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
             Text(song == nil ? L("New playlist") : L("Add to playlist"))
-                .font(Theme.font(Theme.xl, .semibold))
+                .font(MediaTheme.font(.sectionTitle, .semibold))
+                .foregroundStyle(MediaTheme.textPrimary)
 
             ScrollView {
-                VStack(alignment: .leading, spacing: Theme.px(8)) {
+                VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
                     if let song {
                         ForEach(store.playlists, id: \.id) { playlist in
                             Button {
@@ -36,7 +37,7 @@ struct MusicPlaylistPickerView: View {
                                         .lineLimit(1)
                                     Spacer()
                                     Text(L("%ld titles", playlist.songs.count))
-                                        .foregroundStyle(Theme.gray400)
+                                        .foregroundStyle(MediaTheme.textTertiary)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             }
@@ -46,9 +47,7 @@ struct MusicPlaylistPickerView: View {
 
                     TextField(L("Playlist name"), text: $title)
                         .focused($titleFocused)
-                        .padding(.horizontal, Theme.px(16))
-                        .frame(height: Theme.px(52))
-                        .background(Theme.gray800, in: .rect(cornerRadius: Theme.px(10)))
+                        .mediaTextField(isFocused: titleFocused)
 
                     Button(song == nil ? L("Create playlist") : L("Add to playlist")) {
                         Task {
@@ -66,23 +65,24 @@ struct MusicPlaylistPickerView: View {
                             }
                         }
                     }
-                    .buttonStyle(SoftPillStyle())
+                    .buttonStyle(MediaButtonStyle(kind: .primary))
                     .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
                     if let failureMessage {
                         Text(failureMessage)
-                            .font(Theme.font(Theme.sm))
-                            .foregroundStyle(Theme.gray300)
+                            .font(MediaTheme.font(.body))
+                            .foregroundStyle(MediaTheme.error)
                     }
                 }
             }
 
             Button(L("Cancel")) { dismiss() }
-                .buttonStyle(SoftPillStyle())
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .buttonStyle(MediaButtonStyle(kind: .secondary))
         }
-        .padding(Theme.px(32))
-        .frame(width: Theme.px(520))
-        .frame(maxHeight: Theme.px(600))
+        .padding(MediaTheme.railSpacing)
+        .frame(width: 780)
+        .frame(maxHeight: 900)
         .task {
             await store.load()
             titleFocused = song == nil || store.playlists.isEmpty

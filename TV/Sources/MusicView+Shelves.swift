@@ -28,16 +28,17 @@ struct MusicShelfRow: View {
         if collections.isEmpty, songs.isEmpty {
             EmptyView()
         } else {
-            VStack(alignment: .leading, spacing: Theme.px(12)) {
+            VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
                 if !shelf.title.isEmpty {
                     Text(shelf.title)
-                        .font(Theme.font(Theme.xl, .semibold))
+                        .font(MediaTheme.font(.sectionTitle, .semibold))
+                        .foregroundStyle(MediaTheme.textPrimary)
                         .pagePadding()
                 }
 
                 if !collections.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(spacing: Theme.px(16)) {
+                        LazyHStack(spacing: MediaTheme.cardSpacing) {
                             ForEach(collections, id: \.browseID) { collection in
                                 MusicCollectionCard(collection: collection) {
                                     onOpenCollection(collection)
@@ -45,14 +46,16 @@ struct MusicShelfRow: View {
                             }
                         }
                         .padding(.horizontal, pageMargin)
+                        .padding(.vertical, MediaTheme.focusReserve)
                     }
+                    .scrollClipDisabled()
                 }
 
                 if !songs.isEmpty {
                     switch songLayout {
                     case .list:
-                        VStack(spacing: Theme.px(4)) {
-                            ForEach(songs.enumerated(), id: \.element.queueEntryID) { _, song in
+                        VStack(spacing: MediaTheme.contentSpacing) {
+                            ForEach(songs, id: \.queueEntryID) { song in
                                 MusicSongRow(
                                     song: song,
                                     onPlay: { play(song, in: songs) },
@@ -86,22 +89,22 @@ struct MusicSongHorizontalGrid: View {
     let onPlaySong: (MusicSong, [MusicSong]) -> Void
     let onSongMenu: (MusicSong) -> Void
 
-    private let rows = Array(repeating: GridItem(.fixed(Theme.px(72))), count: 4)
+    private let rows = Array(repeating: GridItem(.fixed(MediaTheme.songRowHeight)), count: 2)
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            LazyHGrid(rows: rows, spacing: Theme.px(4)) {
+            LazyHGrid(rows: rows, spacing: MediaTheme.contentSpacing) {
                 ForEach(songs, id: \.queueEntryID) { song in
                     MusicSongRow(
                         song: song,
                         onPlay: { play(song) },
                         onMenu: { onSongMenu(song) }
                     )
-                    .frame(width: Theme.px(360))
+                    .frame(width: MediaTheme.songCardWidth)
                 }
             }
             .padding(.horizontal, pageMargin)
-            .padding(.vertical, Theme.px(8))
+            .padding(.vertical, MediaTheme.focusReserve)
         }
         .scrollClipDisabled()
         .focusSection()
@@ -120,29 +123,53 @@ struct MusicCollectionCard: View {
     let collection: MusicCollection
     let onOpen: () -> Void
 
-    private static let width = Theme.px(168)
+    private static let width = MediaTheme.collectionArtworkSize
 
     var body: some View {
         Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: Theme.px(8)) {
-                RemoteImage(url: URL(string: collection.thumbnailURL ?? ""), targetSize: CGSize(width: Self.width, height: Self.width))
+            VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
+                ZStack(alignment: .topLeading) {
+                    RemoteImage(
+                        url: collection.thumbnailURL.flatMap(URL.init(string:)),
+                        targetSize: CGSize(width: Self.width, height: Self.width)
+                    )
                     .frame(width: Self.width, height: Self.width)
-                    .clipShape(.rect(cornerRadius: Theme.px(8)))
-                Text(collection.title)
-                    .font(Theme.font(Theme.base, .medium))
-                    .lineLimit(2)
-                    .frame(width: Self.width, alignment: .leading)
-                if let subtitle = collection.subtitle, !subtitle.isEmpty {
-                    Text(subtitle)
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray400)
-                        .lineLimit(1)
-                        .frame(width: Self.width, alignment: .leading)
+                    if let kindLabel {
+                        Text(kindLabel)
+                            .font(MediaTheme.font(.metadata, .medium))
+                            .foregroundStyle(MediaTheme.textPrimary)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 4)
+                            .background(.black.opacity(0.72), in: .rect(cornerRadius: MediaTheme.badgeCornerRadius))
+                            .padding(MediaTheme.compactSpacing)
+                    }
                 }
+                .frame(width: Self.width, height: Self.width)
+                .clipShape(.rect(cornerRadius: MediaTheme.cardCornerRadius))
+                Text(collection.title)
+                    .font(MediaTheme.font(.body, .medium))
+                    .foregroundStyle(MediaTheme.textPrimary)
+                    .lineLimit(2)
+                    .frame(width: Self.width, height: 72, alignment: .topLeading)
+                Text(collection.subtitle ?? "")
+                    .font(MediaTheme.font(.metadata))
+                    .foregroundStyle(MediaTheme.textTertiary)
+                    .lineLimit(1)
+                    .frame(width: Self.width, height: 30, alignment: .leading)
             }
         }
-        .buttonStyle(CardStyle())
+        .buttonStyle(MediaCardStyle())
+        .frame(width: Self.width)
         .accessibilityLabel(Text(collection.title))
+    }
+
+    private var kindLabel: String? {
+        switch collection.kind {
+        case .album: return L("Go to album")
+        case .playlist: return L("Playlist")
+        case .artist: return L("Artist")
+        case .station, .unknown: return nil
+        }
     }
 }
 
@@ -155,30 +182,40 @@ struct MusicSongRow: View {
 
     @Environment(\.musicSongMenuPresented) private var menuPresented
 
-    private static let artSize = Theme.px(56)
+    private static let artSize = MediaTheme.songArtworkSize
 
     var body: some View {
-        HStack(spacing: Theme.px(8)) {
+        HStack(spacing: MediaTheme.compactSpacing) {
             Button(action: open) {
-                HStack(spacing: Theme.px(12)) {
-                    RemoteImage(url: URL(string: song.thumbnailURL ?? ""), targetSize: CGSize(width: Self.artSize, height: Self.artSize))
-                        .frame(width: Self.artSize, height: Self.artSize)
-                        .clipShape(.rect(cornerRadius: Theme.px(6)))
-                    VStack(alignment: .leading, spacing: Theme.px(2)) {
+                HStack(spacing: MediaTheme.contentSpacing) {
+                    RemoteImage(
+                        url: song.thumbnailURL.flatMap(URL.init(string:)),
+                        targetSize: CGSize(width: Self.artSize, height: Self.artSize)
+                    )
+                    .frame(width: Self.artSize, height: Self.artSize)
+                    .clipShape(.rect(cornerRadius: MediaTheme.badgeCornerRadius))
+                    .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
                         Text(song.title)
-                            .font(Theme.font(Theme.base, .medium))
+                            .font(MediaTheme.font(.body, .medium))
+                            .foregroundStyle(MediaTheme.textPrimary)
                             .lineLimit(1)
                         Text(metaText)
-                            .font(Theme.font(Theme.sm))
-                            .foregroundStyle(Theme.gray400)
+                            .font(MediaTheme.font(.metadata))
+                            .foregroundStyle(MediaTheme.textTertiary)
                             .lineLimit(1)
                     }
-                    Spacer(minLength: Theme.px(8))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(song.durationText ?? "")
+                        .font(MediaTheme.font(.metadata, .medium))
+                        .foregroundStyle(MediaTheme.textTertiary)
+                        .monospacedDigit()
+                        .frame(minWidth: 64, height: 30, alignment: .trailing)
                 }
-                .padding(.horizontal, Theme.px(12))
-                .frame(height: Theme.px(72))
+                .padding(.horizontal, MediaTheme.contentSpacing)
+                .frame(maxWidth: .infinity, minHeight: MediaTheme.songRowHeight)
             }
-            .buttonStyle(RowStyle())
+            .buttonStyle(MediaRowStyle())
             .focusedValue(\.musicSong, song)
             .accessibilityLabel(Text(L("Play %@", song.title)))
             .accessibilityAction(named: Text(L("Actions for %@", song.title))) {
@@ -188,9 +225,9 @@ struct MusicSongRow: View {
             if let onRemove {
                 Button(action: onRemove) {
                     Image(systemName: "minus.circle")
-                        .font(Theme.symbol(22))
-                        .foregroundStyle(Theme.gray300)
-                        .frame(width: Theme.px(48), height: Theme.px(48))
+                        .font(MediaTheme.symbol(24))
+                        .foregroundStyle(MediaTheme.textSecondary)
+                        .frame(width: MediaTheme.controlHeight, height: MediaTheme.controlHeight)
                 }
                 .buttonStyle(MusicMenuButtonStyle())
                 .accessibilityLabel(Text(L("Remove from playlist")))
@@ -202,7 +239,6 @@ struct MusicSongRow: View {
         var parts: [String] = []
         if !song.artistsText.isEmpty { parts.append(song.artistsText) }
         if let album = song.album, !album.isEmpty { parts.append(album) }
-        if let duration = song.durationText { parts.append(duration) }
         return parts.joined(separator: " • ")
     }
 
@@ -216,14 +252,7 @@ struct MusicLoadingNotice: View {
     let title: String
 
     var body: some View {
-        HStack(spacing: Theme.px(12)) {
-            ProgressView()
-            Text(title)
-                .font(Theme.font(Theme.base, .medium))
-        }
-        .padding(.horizontal, Theme.px(20))
-        .padding(.vertical, Theme.px(12))
-        .englobedGlassSurface(cornerRadius: Theme.px(24), elevated: true)
+        MediaNoticeView(title: title, showsProgress: true)
     }
 }
 
@@ -232,38 +261,20 @@ struct MoodGrid: View {
     let moods: [MusicMoodGenre]
     let onOpen: (MusicMoodGenre) -> Void
 
-    private let columns = [GridItem(.adaptive(minimum: Theme.px(200), maximum: Theme.px(280)), spacing: Theme.px(12))]
+    private let columns = [GridItem(.adaptive(minimum: 300, maximum: 420), spacing: MediaTheme.contentSpacing)]
 
     var body: some View {
-        LazyVGrid(columns: columns, spacing: Theme.px(12)) {
+        LazyVGrid(columns: columns, spacing: MediaTheme.contentSpacing) {
             ForEach(moods, id: \.browseID) { mood in
                 Button { onOpen(mood) } label: {
                     Text(mood.title)
-                        .font(Theme.font(Theme.base, .medium))
                         .lineLimit(1)
                         .frame(maxWidth: .infinity)
-                        .frame(height: Theme.px(56))
-                        .padding(.horizontal, Theme.px(12))
                 }
-                .buttonStyle(MoodPillStyle())
+                .buttonStyle(MediaButtonStyle(kind: .secondary))
             }
         }
         .pagePadding()
-    }
-}
-
-private struct MoodPillStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        Focused { focused in
-            configuration.label
-                .foregroundStyle(focused ? Color.white : Theme.gray200)
-                .background(Theme.gray800, in: .rect(cornerRadius: Theme.px(10)))
-                .overlay {
-                    RoundedRectangle(cornerRadius: Theme.px(10))
-                        .stroke(focused ? Theme.ring : Theme.gray700, lineWidth: Theme.px(1))
-                }
-                .opacity(configuration.isPressed ? 0.8 : 1)
-        }
     }
 }
 
@@ -273,16 +284,10 @@ private struct MusicMenuButtonStyle: ButtonStyle {
         Focused { focused in
             configuration.label
                 .background(
-                    focused ? Color.white.opacity(0.10) : Color.clear,
+                    focused ? MediaTheme.surfaceElevated : MediaTheme.surface,
                     in: Circle()
                 )
-                .overlay {
-                    if focused {
-                        Circle()
-                            .strokeBorder(Theme.ring, lineWidth: Theme.ringWidth)
-                            .padding(-(Theme.ringWidth + Theme.ringOffset))
-                    }
-                }
+                .mediaFocus(.button, cornerRadius: MediaTheme.controlHeight / 2)
                 .opacity(configuration.isPressed ? 0.7 : 1)
         }
     }

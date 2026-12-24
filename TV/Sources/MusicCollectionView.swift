@@ -17,15 +17,17 @@ struct MusicCollectionView: View {
     @State private var notice: String?
     @State private var radioSong: MusicSongOccurrence?
     @State private var lyricsSong: MusicSongOccurrence?
+    @Namespace private var collectionScope
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: Theme.px(24)) {
+            LazyVStack(alignment: .leading, spacing: MediaTheme.sectionSpacing) {
                 header
 
                 switch store.collectionPhase {
                 case .idle, .loading:
-                    ProgressView().pagePadding()
+                    MediaLoadingView(kind: .songRow)
+                        .pagePadding()
                 case .failed:
                     MusicErrorRow(message: L("Unable to load this collection.")) {
                         Task { await store.openCollection(ref) }
@@ -33,9 +35,11 @@ struct MusicCollectionView: View {
                 case .loaded:
                     if let page = store.collectionPage {
                         if shouldShowEmptyState(page) {
-                            MusicErrorRow(message: L("No tracks to show.")) {
-                                Task { await store.openCollection(ref) }
-                            }
+                            MediaEmptyStateView(
+                                systemImage: "music.note",
+                                title: L("No tracks to show.")
+                            )
+                            .pagePadding()
                         }
                         actionButtons(page: page)
                         trackList(page: page)
@@ -43,9 +47,10 @@ struct MusicCollectionView: View {
                     }
                 }
             }
-            .padding(.bottom, Theme.px(40))
+            .padding(.bottom, 60)
         }
         .mediaEdgeToEdge()
+        .focusScope(collectionScope)
         .musicSongMenu(presented: menuSong != nil) { menuSong = MusicSongOccurrence(song: $0) }
         .navigationTitle(ref.title.isEmpty ? L("YouTube Music") : ref.title)
         .task(id: "\(ref.kind.rawValue):\(ref.browseID)|\(isActive)") {
@@ -109,14 +114,10 @@ struct MusicCollectionView: View {
                 MusicLoadingNotice(
                     title: radioSong != nil ? L("Loading radio…") : L("Loading lyrics…")
                 )
-                .padding(.bottom, Theme.px(40))
+                .padding(.bottom, 60)
             } else if let notice {
-                Text(notice)
-                    .font(Theme.font(Theme.base, .medium))
-                    .padding(.horizontal, Theme.px(20))
-                    .padding(.vertical, Theme.px(12))
-                    .englobedGlassSurface(cornerRadius: Theme.px(24), elevated: true)
-                    .padding(.bottom, Theme.px(40))
+                MediaNoticeView(title: notice)
+                    .padding(.bottom, 60)
                     .transition(.opacity)
                     .task(id: notice) {
                         try? await Task.sleep(for: .seconds(4))
@@ -132,26 +133,27 @@ struct MusicCollectionView: View {
     @ViewBuilder
     private var header: some View {
         let page = store.collectionPage
-        HStack(alignment: .bottom, spacing: Theme.px(24)) {
+        HStack(alignment: .bottom, spacing: MediaTheme.railSpacing) {
             if let thumbnail = (page?.thumbnailURL ?? ref.thumbnailURL).flatMap(URL.init(string:)) {
-                RemoteImage(url: thumbnail, targetSize: CGSize(width: Theme.px(200), height: Theme.px(200)))
-                    .frame(width: Theme.px(200), height: Theme.px(200))
-                    .clipShape(.rect(cornerRadius: Theme.px(12)))
+                RemoteImage(url: thumbnail, targetSize: CGSize(width: 300, height: 300))
+                    .frame(width: 300, height: 300)
+                    .clipShape(.rect(cornerRadius: MediaTheme.cardCornerRadius))
             }
-            VStack(alignment: .leading, spacing: Theme.px(8)) {
+            VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
                 Text(page.flatMap { $0.title.isEmpty ? nil : $0.title } ?? ref.title)
-                    .font(Theme.font(Theme.xl3, .bold))
+                    .font(MediaTheme.font(.pageTitle, .semibold))
+                    .foregroundStyle(MediaTheme.textPrimary)
                     .lineLimit(2)
                 if let subtitle = page?.subtitle ?? ref.subtitle, !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(Theme.font(Theme.base))
-                        .foregroundStyle(Theme.gray400)
+                        .font(MediaTheme.font(.body))
+                        .foregroundStyle(MediaTheme.textTertiary)
                         .lineLimit(2)
                 }
             }
         }
         .pagePadding()
-        .padding(.top, Theme.px(40))
+        .padding(.top, 60)
     }
 
     // MARK: - Lecture
@@ -160,7 +162,7 @@ struct MusicCollectionView: View {
     private func actionButtons(page: MusicCollectionPage) -> some View {
         let tracks = page.playbackTracks
         if !tracks.isEmpty {
-            HStack(spacing: Theme.px(12)) {
+            HStack(spacing: MediaTheme.contentSpacing) {
                 Button {
                     playMusic(
                         MusicItemBridge.item(for: tracks[0]),
@@ -168,11 +170,9 @@ struct MusicCollectionView: View {
                     )
                 } label: {
                     Label(L("Play all"), systemImage: "play.fill")
-                        .font(Theme.font(Theme.base, .medium))
-                        .padding(.horizontal, Theme.px(20))
-                        .frame(height: Theme.px(48))
                 }
-                .buttonStyle(PrimaryPillStyle())
+                .buttonStyle(MediaButtonStyle(kind: .primary))
+                .prefersDefaultFocus(true, in: collectionScope)
 
                 Button {
                     let shuffled = tracks.shuffled()
@@ -182,11 +182,8 @@ struct MusicCollectionView: View {
                     )
                 } label: {
                     Label(L("Shuffle"), systemImage: "shuffle")
-                        .font(Theme.font(Theme.base, .medium))
-                        .padding(.horizontal, Theme.px(20))
-                        .frame(height: Theme.px(48))
                 }
-                .buttonStyle(SoftPillStyle())
+                .buttonStyle(MediaButtonStyle(kind: .secondary))
             }
             .pagePadding()
             .focusSection()
@@ -197,8 +194,8 @@ struct MusicCollectionView: View {
     private func trackList(page: MusicCollectionPage) -> some View {
         let songs = page.playbackTracks
         if !songs.isEmpty {
-            LazyVStack(spacing: Theme.px(4)) {
-                ForEach(Array(songs.enumerated()), id: \.element.queueEntryID) { _, song in
+            LazyVStack(spacing: MediaTheme.contentSpacing) {
+                ForEach(songs, id: \.queueEntryID) { song in
                     MusicSongRow(
                         song: song,
                         onPlay: {

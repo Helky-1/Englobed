@@ -10,59 +10,60 @@ struct MusicLyricsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var track = ""
     @State private var artist = ""
+    @FocusState private var trackFocused: Bool
+    @FocusState private var artistFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(16)) {
+        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
             HStack {
-                VStack(alignment: .leading, spacing: Theme.px(4)) {
+                VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
                     Text(L("Lyrics"))
-                        .font(Theme.font(Theme.xl, .semibold))
+                        .font(MediaTheme.font(.sectionTitle, .semibold))
+                        .foregroundStyle(MediaTheme.textPrimary)
                     if let title = store.lyricsSongTitle {
                         Text(title)
-                            .font(Theme.font(Theme.base))
-                            .foregroundStyle(Theme.gray400)
+                            .font(MediaTheme.font(.body))
+                            .foregroundStyle(MediaTheme.textTertiary)
                             .lineLimit(1)
                     }
                 }
                 Spacer()
                 Button(L("Close")) { dismiss() }
-                    .buttonStyle(SoftPillStyle())
+                    .buttonStyle(MediaButtonStyle(kind: .secondary))
             }
 
-            VStack(spacing: Theme.px(8)) {
+            VStack(spacing: MediaTheme.contentSpacing) {
                 TextField(L("Track"), text: $track)
-                    .padding(.horizontal, Theme.px(12))
-                    .frame(height: Theme.px(44))
-                    .background(Theme.gray800, in: .rect(cornerRadius: Theme.px(8)))
+                    .focused($trackFocused)
+                    .mediaTextField(isFocused: trackFocused)
                 TextField(L("Artist"), text: $artist)
-                    .padding(.horizontal, Theme.px(12))
-                    .frame(height: Theme.px(44))
-                    .background(Theme.gray800, in: .rect(cornerRadius: Theme.px(8)))
+                    .focused($artistFocused)
+                    .mediaTextField(isFocused: artistFocused)
                 Button(L("Search")) {
                     Task { await store.searchLyrics(track: track, artist: artist) }
                 }
-                .buttonStyle(SoftPillStyle())
+                .buttonStyle(MediaButtonStyle(kind: .primary))
                 .disabled(track.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
 
             if store.lyrics != nil {
-                HStack(spacing: Theme.px(12)) {
+                HStack(spacing: MediaTheme.contentSpacing) {
                     Button {
                         store.adjustLyricsOffset(by: -1)
                     } label: {
                         Image(systemName: "minus")
                     }
-                    .buttonStyle(SoftPillStyle())
+                    .buttonStyle(MediaButtonStyle(kind: .secondary))
                     .accessibilityLabel(Text(L("Previous")))
                     Text(L("Offset: %@", String(format: "%+.0f s", store.lyricsOffset)))
-                        .font(Theme.font(Theme.sm))
+                        .font(MediaTheme.font(.metadata))
                         .monospacedDigit()
                     Button {
                         store.adjustLyricsOffset(by: 1)
                     } label: {
                         Image(systemName: "plus")
                     }
-                    .buttonStyle(SoftPillStyle())
+                    .buttonStyle(MediaButtonStyle(kind: .secondary))
                     .accessibilityLabel(Text(L("Next")))
                 }
             }
@@ -70,44 +71,46 @@ struct MusicLyricsView: View {
             ScrollView {
                 switch store.lyricsPhase {
                 case .idle, .loading:
-                    ProgressView()
+                    MediaLoadingView(kind: .songRow)
                         .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.top, Theme.px(40))
+                        .padding(.top, 60)
                 case .failed(let message):
                     Text(message)
-                        .font(Theme.font(Theme.base))
-                        .foregroundStyle(Theme.gray400)
+                        .font(MediaTheme.font(.body))
+                        .foregroundStyle(MediaTheme.error)
                 case .loaded:
                     if !store.lyricsCandidates.isEmpty {
-                        LazyVStack(alignment: .leading, spacing: Theme.px(8)) {
+                        LazyVStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
                             ForEach(store.lyricsCandidates) { candidate in
                                 Button {
                                     store.selectLyrics(candidate)
                                 } label: {
-                                    VStack(alignment: .leading, spacing: Theme.px(4)) {
+                                    VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
                                         Text(candidate.trackName)
-                                            .font(Theme.font(Theme.base, .medium))
+                                            .font(MediaTheme.font(.body, .medium))
+                                            .foregroundStyle(MediaTheme.textPrimary)
                                         Text(candidate.artistName)
-                                            .font(Theme.font(Theme.sm))
-                                            .foregroundStyle(Theme.gray400)
+                                            .font(MediaTheme.font(.metadata))
+                                            .foregroundStyle(MediaTheme.textTertiary)
                                     }
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 }
-                                .buttonStyle(RowStyle())
+                                .buttonStyle(MediaRowStyle())
                             }
                         }
                     } else if let lyrics = store.lyrics {
-                        LazyVStack(alignment: .leading, spacing: Theme.px(10)) {
+                        LazyVStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
                             ForEach(lyrics.lines) { line in
-                                HStack(alignment: .top, spacing: Theme.px(12)) {
+                                HStack(alignment: .top, spacing: MediaTheme.contentSpacing) {
                                     if let start = line.startSeconds {
                                         Text(Self.timeText(start))
-                                            .font(Theme.font(Theme.sm))
-                                            .foregroundStyle(Theme.gray500)
-                                            .frame(width: Theme.px(52), alignment: .trailing)
+                                            .font(MediaTheme.font(.metadata))
+                                            .foregroundStyle(MediaTheme.textTertiary)
+                                            .frame(width: 80, alignment: .trailing)
                                     }
                                     Text(line.text)
-                                        .font(Theme.font(Theme.base))
+                                        .font(MediaTheme.font(.body))
+                                        .foregroundStyle(MediaTheme.textPrimary)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                 }
                             }
@@ -116,8 +119,8 @@ struct MusicLyricsView: View {
                 }
             }
         }
-        .padding(Theme.px(32))
-        .frame(width: Theme.px(720), height: Theme.px(560))
+        .padding(MediaTheme.railSpacing)
+        .frame(width: 1080, height: 840)
     }
 
     private static func timeText(_ seconds: Double) -> String {
