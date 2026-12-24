@@ -8,6 +8,10 @@ struct MusicNowPlayingArtworkView: View {
         compact ? MediaTheme.nowPlayingCompactArtworkSize : MediaTheme.nowPlayingArtworkSize
     }
 
+    private var titleRole: MediaTheme.FontRole {
+        compact ? .sectionTitle : .nowPlayingTitle
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
             CachedImage(
@@ -33,12 +37,7 @@ struct MusicNowPlayingArtworkView: View {
 
             VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
                 Text(item.displayTitle)
-                    .font(
-                        MediaTheme.font(
-                            compact ? .sectionTitle : .nowPlayingTitle,
-                            .semibold
-                        )
-                    )
+                    .font(MediaTheme.font(titleRole, .semibold))
                     .foregroundStyle(MediaTheme.textPrimary)
                     .lineLimit(2)
                 if let artist = item.seriesName, !artist.isEmpty {

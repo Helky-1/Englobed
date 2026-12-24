@@ -130,7 +130,7 @@ extension YouTubeCard {
         )
     }
 
-    /// Creates a card from a local video metadata (history, resume, watch later).
+    /// Creates a card from local video metadata (history, resume, watch later).
     init(
         metadata: YouTubeLocalVideoMetadata,
         progress: YouTubeProgress?,

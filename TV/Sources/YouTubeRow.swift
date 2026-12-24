@@ -32,7 +32,7 @@ struct YouTubeRow: View {
                         .clipShape(.rect(cornerRadius: MediaTheme.badgeCornerRadius))
                 } else {
                     Image(systemName: fallbackSystemImage)
-                        .font(Theme.symbol(28))
+                        .font(MediaTheme.symbol(48))
                         .foregroundStyle(MediaTheme.textTertiary)
                         .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
                         .background(MediaTheme.surfaceElevated)
@@ -79,7 +79,7 @@ struct YouTubeRow: View {
                 }
             }
             .padding(.horizontal, MediaTheme.controlHorizontalPadding)
-            .frame(height: 159)
+            .frame(minHeight: 159)
         }
         .buttonStyle(MediaRowStyle())
         .frame(maxWidth: .infinity)
