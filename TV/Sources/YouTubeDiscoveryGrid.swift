@@ -41,7 +41,7 @@ struct YouTubeDiscoveryGrid: View {
                 }
             }
         }
-        .padding(.horizontal, Theme.px(4))
+        .padding(MediaTheme.focusReserve)
         .frame(maxWidth: .infinity, alignment: .leading)
         .defaultFocus($focusedItemID, restoredItemID ?? items.first?.id)
         .onChange(of: focusedItemID) { _, newValue in

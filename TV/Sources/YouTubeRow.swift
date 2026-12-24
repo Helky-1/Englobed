@@ -21,62 +21,67 @@ struct YouTubeRow: View {
 
     @Environment(\.youTubeItemMenuPresented) private var menuPresented
 
-    private static let thumbnailSize = CGSize(width: Theme.px(160), height: Theme.px(90))
+    private static let thumbnailSize = CGSize(width: 240, height: 135)
 
     var body: some View {
         Button(action: open) {
-            HStack(spacing: Theme.px(16)) {
+            HStack(spacing: MediaTheme.contentSpacing) {
                 if let url = thumbnailURL.flatMap(URL.init(string:)) {
                     RemoteImage(url: url, targetSize: Self.thumbnailSize)
                         .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
-                        .clipShape(.rect(cornerRadius: Theme.px(8)))
+                        .clipShape(.rect(cornerRadius: MediaTheme.badgeCornerRadius))
                 } else {
                     Image(systemName: fallbackSystemImage)
                         .font(Theme.symbol(28))
-                        .foregroundStyle(Theme.gray400)
+                        .foregroundStyle(MediaTheme.textTertiary)
                         .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
-                        .background(Theme.gray800)
-                        .clipShape(.rect(cornerRadius: Theme.px(8)))
+                        .background(MediaTheme.surfaceElevated)
+                        .clipShape(.rect(cornerRadius: MediaTheme.badgeCornerRadius))
                         .accessibilityHidden(true)
                 }
-                VStack(alignment: .leading, spacing: Theme.px(6)) {
+                VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
                     if let kindLabel {
                         Text(kindLabel)
-                            .font(Theme.font(Theme.sm, .semibold))
-                            .foregroundStyle(Theme.gray400)
+                            .font(MediaTheme.font(.metadata, .semibold))
+                            .foregroundStyle(MediaTheme.textTertiary)
                     }
                     Text(title)
-                        .font(Theme.font(Theme.base, .medium))
+                        .font(MediaTheme.font(.body, .medium))
+                        .foregroundStyle(MediaTheme.textPrimary)
                         .lineLimit(2)
                     if let subtitle, !subtitle.isEmpty {
                         Text(subtitle)
-                            .font(Theme.font(Theme.sm))
-                            .foregroundStyle(Theme.gray400)
+                            .font(MediaTheme.font(.metadata))
+                            .foregroundStyle(MediaTheme.textTertiary)
                             .lineLimit(1)
                     }
-                    if let progress {
-                        ProgressView(value: progress)
-                            .frame(maxWidth: Theme.px(320))
-                    }
+                    PlaybackProgressBar(
+                        progress: (progress ?? 0) * 100,
+                        height: 4,
+                        capsule: true
+                    )
+                    .opacity(progress == nil ? 0 : 1)
+                    .accessibilityHidden(progress == nil)
+                    .frame(maxWidth: 480, height: 4)
                 }
-                Spacer(minLength: Theme.px(12))
+                Spacer(minLength: MediaTheme.contentSpacing)
                 if let trailingText {
                     Text(trailingText)
-                        .font(Theme.font(Theme.sm, .medium))
-                        .foregroundStyle(Theme.gray400)
+                        .font(MediaTheme.font(.metadata, .medium))
+                        .foregroundStyle(MediaTheme.textTertiary)
                         .monospacedDigit()
                 }
                 if showsChevron {
                     Image(systemName: "chevron.right")
-                        .font(Theme.symbol(16))
-                        .foregroundStyle(Theme.gray400)
+                        .font(MediaTheme.symbol(24))
+                        .foregroundStyle(MediaTheme.textTertiary)
                         .accessibilityHidden(true)
                 }
             }
-            .padding(.horizontal, Theme.px(16))
-            .frame(height: Theme.px(106))
+            .padding(.horizontal, MediaTheme.controlHorizontalPadding)
+            .frame(height: 159)
         }
-        .buttonStyle(RowStyle())
+        .buttonStyle(MediaRowStyle())
         .frame(maxWidth: .infinity)
         .accessibilityLabel(Text(accessibilityLabel))
         .focusedValue(\.youTubeItem, focusItem)
@@ -126,7 +131,7 @@ extension YouTubeRow {
             subtitle: item.subtitle,
             trailingText: duration,
             progress: nil,
-            showsChevron: true,
+            showsChevron: item.video == nil,
             fallbackSystemImage: fallback,
             focusItem: item.video.map { YouTubeItemBridge.item(for: $0) },
             focus: focus,
@@ -159,7 +164,7 @@ extension YouTubeRow {
             subtitle: entry.metadata.channelName,
             trailingText: nil,
             progress: progressValue,
-            showsChevron: true,
+            showsChevron: false,
             fallbackSystemImage: "play.rectangle",
             focusItem: YouTubeLocalItemBridge.item(for: entry.metadata),
             focus: focus,

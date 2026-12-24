@@ -4,6 +4,7 @@ struct MediaLoadingView: View {
     enum Kind {
         case hero
         case videoCard
+        case videoRow
         case collectionCard
         case songRow
     }
@@ -24,6 +25,19 @@ struct MediaLoadingView: View {
                 skeleton(CGSize(width: 240, height: 24), radius: 8)
             }
             .frame(width: MediaTheme.videoCardSize.width, alignment: .leading)
+        case .videoRow:
+            HStack(spacing: MediaTheme.contentSpacing) {
+                skeleton(CGSize(width: 240, height: 135), radius: MediaTheme.badgeCornerRadius)
+                VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
+                    skeleton(CGSize(width: 420, height: 28), radius: 8)
+                    skeleton(CGSize(width: 320, height: 24), radius: 8)
+                }
+                Spacer(minLength: MediaTheme.contentSpacing)
+                skeleton(CGSize(width: 64, height: 24), radius: 8)
+            }
+            .padding(.horizontal, MediaTheme.contentSpacing)
+            .frame(maxWidth: .infinity)
+            .frame(height: 159)
         case .collectionCard:
             VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
                 skeleton(

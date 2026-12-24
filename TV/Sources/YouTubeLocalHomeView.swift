@@ -33,12 +33,8 @@ struct YouTubeLocalHomeView<Content: View>: View {
                     showsOfflineState: false
                 )
             } else if !localData.isLoaded {
-                HStack(spacing: Theme.px(12)) {
-                    ProgressView()
-                    Text(L("Loading local data…"))
-                        .font(Theme.font(Theme.base))
-                        .foregroundStyle(Theme.gray400)
-                }
+                MediaLoadingView(kind: .videoRow)
+                    .accessibilityLabel(Text(L("Loading local data…")))
             } else if !resumableEntries.isEmpty || (!hidesEmptySections && !localData.history.isEmpty) {
                 YouTubeResumeSectionView(
                     entries: resumableEntries,

@@ -25,9 +25,10 @@ struct YouTubeShelfRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(12)) {
+        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
             Text(shelf.title ?? L("Recommended"))
-                .font(Theme.font(Theme.xl, .semibold))
+                .font(MediaTheme.font(.sectionTitle, .semibold))
+                .foregroundStyle(MediaTheme.textPrimary)
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: YouTubeLayout.cardSpacing) {
                     ForEach(shelf.items) { item in
@@ -44,7 +45,7 @@ struct YouTubeShelfRow: View {
                         }
                     }
                 }
-                .padding(.vertical, Theme.px(8))
+                .padding(.vertical, MediaTheme.focusReserve)
                 .defaultFocus($focusedItemID, restoredItemID ?? shelf.items.first?.id)
                 .onChange(of: focusedItemID) { _, newValue in
                     YouTubeFocusCache.remember(newValue, for: focusScopeID)

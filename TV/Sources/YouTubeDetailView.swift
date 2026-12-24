@@ -20,8 +20,8 @@ struct YouTubeDetailView: View {
     @FocusState private var playFocused: Bool
     @Namespace private var detailScope
 
-    private static let thumbnailSize = CGSize(width: Theme.px(480), height: Theme.px(270))
-    private static let recommendationThumbnailSize = CGSize(width: Theme.px(128), height: Theme.px(72))
+    private static let thumbnailSize = CGSize(width: 720, height: 405)
+    private static let recommendationThumbnailSize = CGSize(width: 192, height: 108)
 
     private var videoID: YouTubeVideoID? {
         item.youtubeVideoID
@@ -68,60 +68,61 @@ struct YouTubeDetailView: View {
         ZStack(alignment: .topLeading) {
             ItemBackdrop(item: displayItem)
             ScrollView {
-                VStack(alignment: .leading, spacing: Theme.px(32)) {
+                VStack(alignment: .leading, spacing: MediaTheme.sectionSpacing) {
                     Button {
                         dismiss()
                     } label: {
                         Label(L("Back"), systemImage: "arrow.left")
                     }
-                    .buttonStyle(SoftPillStyle())
+                    .buttonStyle(MediaButtonStyle(kind: .secondary))
 
-                    HStack(alignment: .bottom, spacing: Theme.px(32)) {
+                    HStack(alignment: .bottom, spacing: MediaTheme.sectionSpacing) {
                         RemoteImage(url: ArtURL.poster(displayItem), targetSize: Self.thumbnailSize)
                             .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
-                            .clipShape(.rect(cornerRadius: Theme.px(12)))
+                            .clipShape(.rect(cornerRadius: MediaTheme.cardCornerRadius))
                             .overlay {
-                                RoundedRectangle(cornerRadius: Theme.px(12))
-                                    .stroke(.white.opacity(0.1), lineWidth: Theme.px(1))
+                                RoundedRectangle(cornerRadius: MediaTheme.cardCornerRadius)
+                                    .stroke(MediaTheme.border, lineWidth: 1)
                             }
-                            .shadow(color: .black.opacity(0.6), radius: Theme.px(24), y: Theme.px(12))
+                            .shadow(color: .black.opacity(0.6), radius: 36, y: 18)
 
-                        VStack(alignment: .leading, spacing: Theme.px(16)) {
+                        VStack(alignment: .leading, spacing: MediaTheme.cardSpacing) {
                             Text(L("YouTube"))
-                                .font(Theme.font(Theme.sm, .semibold))
-                                .foregroundStyle(Theme.gray400)
+                                .font(MediaTheme.font(.metadata, .semibold))
+                                .foregroundStyle(MediaTheme.textTertiary)
                             Text(displayItem.name ?? videoID?.rawValue ?? "")
-                                .font(Theme.font(Theme.xl3, .bold))
+                                .font(MediaTheme.font(.pageTitle, .semibold))
+                                .foregroundStyle(MediaTheme.textPrimary)
                                 .lineLimit(3)
                             if let overview = displayItem.overview, !overview.isEmpty {
                                 Text(overview)
-                                    .font(Theme.font(Theme.base))
-                                    .foregroundStyle(Theme.gray300)
+                                    .font(MediaTheme.font(.body))
+                                    .foregroundStyle(MediaTheme.textSecondary)
                                     .lineLimit(3)
                             }
                             if let metadata = metadataText {
                                 Text(metadata)
-                                    .font(Theme.font(Theme.sm, .medium))
-                                    .foregroundStyle(Theme.gray400)
+                                    .font(MediaTheme.font(.metadata, .medium))
+                                    .foregroundStyle(MediaTheme.textTertiary)
                                     .monospacedDigit()
                             }
                             actions
                             if !isInWatchLater, localData.watchLater.count >= YouTubeLocalWatchLaterPolicy.limit {
                                 Text(L("Watch later is full; the oldest entry will be removed."))
-                                    .font(Theme.font(Theme.sm))
-                                    .foregroundStyle(Theme.gray400)
+                                    .font(MediaTheme.font(.metadata))
+                                    .foregroundStyle(MediaTheme.textTertiary)
                             }
                         }
-                        .frame(maxWidth: Theme.px(640), alignment: .leading)
+                        .frame(maxWidth: 960, alignment: .leading)
                     }
 
                     if detailsPhase == .loading, displayDetails == nil {
-                        ProgressView()
-                            .frame(maxWidth: Theme.px(960), alignment: .leading)
+                        MediaLoadingView(kind: .videoRow)
+                            .frame(maxWidth: 960, alignment: .leading)
                     }
                     if case .failed(let message) = detailsPhase {
                         YouTubeInlineErrorView(message: message, onRetry: retryDetails)
-                            .frame(maxWidth: Theme.px(960), alignment: .leading)
+                            .frame(maxWidth: 960, alignment: .leading)
                     }
                     if let description = displayDetails?.description, !description.isEmpty {
                         YouTubeDescriptionView(description: description)
@@ -170,14 +171,15 @@ struct YouTubeDetailView: View {
     }
 
     private var upNextSection: some View {
-        VStack(alignment: .leading, spacing: Theme.px(8)) {
+        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
             Text(L("Up next"))
-                .font(Theme.font(Theme.xl, .semibold))
+                .font(MediaTheme.font(.sectionTitle, .semibold))
+                .foregroundStyle(MediaTheme.textPrimary)
             ForEach(upNext) { recommendation in
                 Button {
                     open(recommendation, startMs: nil, rememberRecent: false)
                 } label: {
-                    HStack(spacing: Theme.px(12)) {
+                    HStack(spacing: MediaTheme.contentSpacing) {
                         RemoteImage(
                             url: ArtURL.poster(recommendation),
                             targetSize: Self.recommendationThumbnailSize
@@ -186,38 +188,41 @@ struct YouTubeDetailView: View {
                             width: Self.recommendationThumbnailSize.width,
                             height: Self.recommendationThumbnailSize.height
                         )
-                        .clipShape(.rect(cornerRadius: Theme.px(6)))
-                        VStack(alignment: .leading, spacing: Theme.px(4)) {
+                        .clipShape(.rect(cornerRadius: MediaTheme.badgeCornerRadius))
+                        VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
                             Text(recommendation.displayTitle)
-                                .font(Theme.font(Theme.base, .medium))
+                                .font(MediaTheme.font(.body, .medium))
+                                .foregroundStyle(MediaTheme.textPrimary)
                                 .lineLimit(2)
                             if let channel = recommendation.overview, !channel.isEmpty {
                                 Text(channel)
-                                    .font(Theme.font(Theme.sm))
-                                    .foregroundStyle(Theme.gray400)
+                                    .font(MediaTheme.font(.metadata))
+                                    .foregroundStyle(MediaTheme.textTertiary)
                                     .lineLimit(1)
                             }
                         }
-                        Spacer(minLength: Theme.px(8))
+                        Spacer(minLength: MediaTheme.contentSpacing)
                         if let duration = durationText(for: recommendation) {
                             Text(duration)
-                                .font(Theme.font(Theme.sm, .medium))
-                                .foregroundStyle(Theme.gray400)
+                                .font(MediaTheme.font(.metadata, .medium))
+                                .foregroundStyle(MediaTheme.textTertiary)
                                 .monospacedDigit()
                         }
                         Image(systemName: "play.fill")
-                            .font(Theme.symbol(16))
+                            .font(MediaTheme.symbol(24))
+                            .foregroundStyle(MediaTheme.textTertiary)
                             .accessibilityHidden(true)
                     }
-                    .padding(.horizontal, Theme.px(16))
-                    .frame(height: Theme.px(88))
+                    .padding(.horizontal, MediaTheme.controlHorizontalPadding)
+                    .padding(.vertical, 12)
+                    .frame(minHeight: 144)
                 }
-                .buttonStyle(RowStyle())
+                .buttonStyle(MediaRowStyle())
                 .frame(maxWidth: .infinity)
                 .accessibilityLabel(Text(L("Open YouTube video %@", recommendation.displayTitle)))
             }
         }
-        .frame(maxWidth: Theme.px(960), alignment: .leading)
+        .frame(maxWidth: 960, alignment: .leading)
         .focusSection()
     }
 
@@ -227,13 +232,13 @@ struct YouTubeDetailView: View {
     }
 
     private var actions: some View {
-        HStack(spacing: Theme.px(12)) {
+        HStack(spacing: MediaTheme.contentSpacing) {
             Button {
                 open(startMs: resumeMs)
             } label: {
                 Label(resumeMs == nil ? L("Play") : L("Resume"), systemImage: "play.fill")
             }
-            .buttonStyle(PrimaryPillStyle())
+            .buttonStyle(MediaButtonStyle(kind: .primary))
             .disabled(videoID == nil)
             .focused($playFocused)
             .defaultFocus($playFocused, true)
@@ -243,13 +248,13 @@ struct YouTubeDetailView: View {
                 Button(L("From the start")) {
                     restart()
                 }
-                .buttonStyle(SoftPillStyle())
+                .buttonStyle(MediaButtonStyle(kind: .secondary))
             }
             if let channelCollection {
                 Button(L("Open channel %@", channelCollection.title)) {
                     selectedCollection = .channel(channelCollection)
                 }
-                .buttonStyle(SoftPillStyle())
+                .buttonStyle(MediaButtonStyle(kind: .secondary))
             }
             if let watchLaterMetadata {
                 Button(action: toggleWatchLater) {
@@ -258,7 +263,7 @@ struct YouTubeDetailView: View {
                         systemImage: isInWatchLater ? "checkmark.circle" : "clock"
                     )
                 }
-                .buttonStyle(SoftPillStyle(selected: isInWatchLater))
+                .buttonStyle(MediaButtonStyle(kind: .selection(isCurrent: isInWatchLater)))
             }
         }
         .focusSection()

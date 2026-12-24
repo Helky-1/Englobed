@@ -15,15 +15,16 @@ struct YouTubeBrowserView: View {
         VStack(alignment: .leading, spacing: YouTubeLayout.railSpacing) {
             YouTubeSectionPicker(selection: currentTab, onSelect: selectTab)
             if store.section == .search {
-                YouTubeSearchFiltersView(
-                    selection: store.searchFilter,
-                    onSelect: store.selectSearchFilter
-                )
                 YouTubeSearchBar(
                     text: $searchText,
                     isSearching: store.searchPhase == .loading,
                     onSubmit: submitSearch,
-                    onClear: clearSearch
+                    onClear: clearSearch,
+                    focusNamespace: scope
+                )
+                YouTubeSearchFiltersView(
+                    selection: store.searchFilter,
+                    onSelect: store.selectSearchFilter
                 )
             } else if currentTab == .trends {
                 YouTubeExplorePicker(
@@ -51,6 +52,7 @@ struct YouTubeBrowserView: View {
                 }
             }
             .scrollIndicators(.hidden)
+            .prefersDefaultFocus(store.section != .search, in: scope)
         }
         .pagePadding()
         .padding(.top, Theme.pageTopInset)

@@ -17,55 +17,69 @@ struct YouTubeCard: View {
     let onOpen: () -> Void
     var onRemove: (() -> Void)? = nil
     let accessibilityLabel: String
+    let kindLabel: String? = nil
 
     @Environment(\.youTubeItemMenuPresented) private var menuPresented
 
-    static let size = CGSize(width: Theme.px(240), height: Theme.px(135))
+    static let size = MediaTheme.videoCardSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(8)) {
+        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
             Button(action: open) {
-                VStack(alignment: .leading, spacing: Theme.px(8)) {
-                    ZStack(alignment: badgeAlignment) {
+                VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
+                    ZStack(alignment: .topLeading) {
                         RemoteImage(url: thumbnailURL.flatMap(URL.init(string:)), targetSize: Self.size)
                             .frame(width: Self.size.width, height: Self.size.height)
+                        if let kindLabel, !kindLabel.isEmpty {
+                            Text(kindLabel)
+                                .font(MediaTheme.font(.metadata, .medium))
+                                .foregroundStyle(MediaTheme.textPrimary)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 4)
+                                .background(.black.opacity(0.72), in: .rect(cornerRadius: MediaTheme.badgeCornerRadius))
+                                .padding(MediaTheme.compactSpacing)
+                        }
                         if let badgeText {
                             Text(badgeText)
-                                .font(Theme.font(Theme.xs, .semibold))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, Theme.px(8))
-                                .padding(.vertical, Theme.px(3))
-                                .background(.black.opacity(0.78), in: Capsule())
-                                .padding(Theme.px(8))
+                                .font(MediaTheme.font(.metadata, .medium))
+                                .foregroundStyle(MediaTheme.textPrimary)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 4)
+                                .background(.black.opacity(0.78), in: .rect(cornerRadius: MediaTheme.badgeCornerRadius))
+                                .padding(MediaTheme.compactSpacing)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: badgeAlignment)
                         }
                     }
                     .frame(width: Self.size.width, height: Self.size.height)
-                    .clipShape(.rect(cornerRadius: Theme.px(8)))
+                    .clipShape(.rect(cornerRadius: MediaTheme.cardCornerRadius))
                     Text(title)
-                        .font(Theme.font(Theme.sm, .semibold))
+                        .font(MediaTheme.font(.body, .medium))
+                        .foregroundStyle(MediaTheme.textPrimary)
                         .lineLimit(2)
-                        .frame(width: Self.size.width, height: Theme.px(52), alignment: .topLeading)
-                    if let subtitle, !subtitle.isEmpty {
-                        Text(subtitle)
-                            .font(Theme.font(Theme.sm))
-                            .foregroundStyle(Theme.gray400)
-                            .lineLimit(1)
-                            .frame(width: Self.size.width, alignment: .leading)
-                    }
-                    if let progress {
-                        ProgressView(value: progress)
-                            .frame(width: Self.size.width)
-                    }
+                        .frame(width: Self.size.width, height: 72, alignment: .topLeading)
+                    Text(subtitle ?? "")
+                        .font(MediaTheme.font(.metadata))
+                        .foregroundStyle(MediaTheme.textTertiary)
+                        .lineLimit(1)
+                        .frame(width: Self.size.width, height: 30, alignment: .leading)
+                    PlaybackProgressBar(
+                        progress: (progress ?? 0) * 100,
+                        height: 4,
+                        capsule: true
+                    )
+                    .opacity(progress == nil ? 0 : 1)
+                    .accessibilityHidden(progress == nil)
+                    .frame(width: Self.size.width, height: 4)
                 }
             }
-            .buttonStyle(CardStyle())
+            .buttonStyle(MediaCardStyle())
             .frame(width: Self.size.width)
             .accessibilityLabel(Text(accessibilityLabel))
             .focusedValue(\.youTubeItem, focusItem)
             .youTubeFocus(focus)
             if let onRemove {
                 Button(L("Remove from Watch later"), action: onRemove)
-                    .buttonStyle(SoftPillStyle())
+                    .buttonStyle(MediaButtonStyle(kind: .secondary))
             }
         }
     }
@@ -111,11 +125,12 @@ extension YouTubeCard {
             focusItem: item.video.map { YouTubeItemBridge.item(for: $0) },
             focus: focus,
             onOpen: onOpen,
-            accessibilityLabel: L("%@: %@", kind, item.title)
+            accessibilityLabel: L("%@: %@", kind, item.title),
+            kindLabel: kind
         )
     }
 
-    /// Creates a card from local video metadata (history, resume, watch later).
+    /// Creates a card from a local video metadata (history, resume, watch later).
     init(
         metadata: YouTubeLocalVideoMetadata,
         progress: YouTubeProgress?,

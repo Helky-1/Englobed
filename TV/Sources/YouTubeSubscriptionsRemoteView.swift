@@ -6,22 +6,19 @@ struct YouTubeSubscriptionsRemoteView: View {
     let onOpen: (Item) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(12)) {
+        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
             switch store.phase {
             case .idle, .loading:
-                HStack(spacing: Theme.px(12)) {
-                    ProgressView()
-                    Text(L("Loading new videos…"))
-                        .font(Theme.font(Theme.base))
-                        .foregroundStyle(Theme.gray400)
-                }
+                MediaLoadingView(kind: .videoRow)
+                    .accessibilityLabel(Text(L("Loading new videos…")))
             case .failed(let message):
                 YouTubeInlineErrorView(message: message, onRetry: retry)
             case .loaded:
                 if store.videos.isEmpty {
-                    Text(L("No new videos from your channels yet."))
-                        .font(Theme.font(Theme.base))
-                        .foregroundStyle(Theme.gray400)
+                    MediaEmptyStateView(
+                        systemImage: "play.rectangle",
+                        title: L("No new videos from your channels yet.")
+                    )
                 } else {
                     YouTubeShelfRow(shelf: remoteShelf, onOpen: open)
                 }

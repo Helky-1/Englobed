@@ -18,16 +18,16 @@ struct YouTubeExplorePicker: View {
 
     var body: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: Theme.px(12)) {
+            HStack(spacing: MediaTheme.contentSpacing) {
                 ForEach(categories) { category in
                     Button(category.title) {
                         onSelect(category)
                     }
-                    .buttonStyle(UnifiedPillStyle(current: selection == category))
+                    .buttonStyle(MediaButtonStyle(kind: .selection(isCurrent: selection == category)))
                     .accessibilityAddTraits(selection == category ? .isSelected : AccessibilityTraits())
                 }
             }
-            .padding(.vertical, Theme.px(4))
+            .padding(.vertical, MediaTheme.focusReserve)
         }
         .scrollIndicators(.hidden)
         .scrollClipDisabled()

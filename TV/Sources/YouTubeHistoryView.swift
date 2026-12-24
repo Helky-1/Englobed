@@ -19,10 +19,12 @@ struct YouTubeHistoryView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: Theme.px(16)) {
+            LazyVStack(alignment: .leading, spacing: MediaTheme.cardSpacing) {
                 Button(L("Back")) { dismiss() }
-                    .buttonStyle(SoftPillStyle())
-                PageTitle(text: L("History"))
+                    .buttonStyle(MediaButtonStyle(kind: .secondary))
+                Text(L("History"))
+                    .font(MediaTheme.font(.pageTitle, .semibold))
+                    .foregroundStyle(MediaTheme.textPrimary)
                 if entries.isEmpty {
                     YouTubeEmptyState(
                         systemImage: "clock",
