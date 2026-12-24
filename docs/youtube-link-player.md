@@ -4,15 +4,15 @@
 
 Ouvrir, découvrir et lire des vidéos YouTube dans EnglobeD **sans compte Google et sans compte Stremio**. SmartTube sert uniquement de référence architecturale : aucun code, credential OAuth ou player SmartTube n’est importé.
 
-Le navigateur invité comprend l’accueil avec reprise, les abonnements locaux et leurs nouveautés, « À regarder plus tard », l’historique YouTube / Music unifié, Explore, la recherche avec suggestions/filtres/historique local, les chaînes, les playlists et les continuations. La lecture avancée comprend la vitesse persistée, les préférences stables de pistes, un DVR YouTube optionnel basé sur la plage réelle du moteur et une fiche enrichie.
+Le navigateur invité comprend sept onglets YouTube (Accueil, Tendances, Musique, Jeux, Infos, Recherche, Bibliothèque), l’accueil avec reprise, les abonnements locaux et leurs nouveautés, « À regarder plus tard », l’historique YouTube / Music unifié, la recherche avec suggestions/filtres/historique local, les chaînes, les playlists et les continuations. Un clic sur une vidéo lance le lecteur ; un appui long ouvre Watch Later, la chaîne, Recommencer et les informations. La lecture avancée comprend la vitesse persistée, les préférences stables de pistes, un DVR YouTube optionnel basé sur la plage réelle du moteur et un panneau d’informations.
 
-Sont absents : connexion Google, abonnements/historique synchronisés, likes, commentaires, intégration SponsorBlock/DeArrow, chapitres YouTube, player Shorts vertical, chat des directs, onglets chaîne complets et 4K/HDR validée. Explore utilise des recherches **Popular / catégories**, pas l’ancien endpoint `FEtrending`.
+Sont absents : connexion Google, abonnements/historique synchronisés, likes, commentaires, DeArrow, catégories SponsorBlock autres que `sponsor`, chapitres YouTube, player Shorts vertical, chat des directs, bannières chaîne non fournies par l’API et 4K/HDR validée. Explore utilise des recherches **Popular / catégories**, pas l’ancien endpoint `FEtrending`.
 
 L’API InnerTube reste non officielle : profils clients, renderers et URLs résolues peuvent changer sans préavis. L’état par capacité est dans [la roadmap](youtube-roadmap-status.md) ; les preuves de validation sont dans [validation.md](validation.md).
 
 ## Travail en cours — 24 décembre 2026
 
-La branche `vibe/tvos-dark-glass-focus-00d561` ajoute les tokens `EnglobedTheme`, des safe areas limitées au contenu YouTube/Music, le libellé YouTube Music et des restaurations de focus après suppression Watch Later. La fiche YouTube utilise `defaultFocus` au lieu de réimposer Play à chaque apparition. Les squelettes et placeholders ne sont plus focusables. Ce travail est **non mergé** ; la compilation tvOS et les parcours Siri Remote/overscan restent à valider sur le SHA final.
+La branche `vibe/youtube-tv-lots-2860cc` intègre la refonte `main` `913baca`, puis ajoute diagnostic persistant redacté, lecture directe et erreurs avec Réessayer, safe areas et focus partagés, navigation à sept onglets, accueil compact et SponsorBlock `sponsor` opt-in. Le lot 1 reste bloqué sans journal réel. La compilation tvOS, les suites et les parcours Siri Remote/overscan restent à valider sur le SHA final.
 
 ## Architecture
 
@@ -52,13 +52,13 @@ URL / ID / deep link / stream Stremio / trailer
 
 | Entrée | Comportement |
 | --- | --- |
-| Onglet YouTube | Reprise/historique, abonnements, « À regarder plus tard » puis recommandations ; URL ou ID à 11 caractères dans une action secondaire repliée |
-| Home | Sections locales puis `FEwhat_to_watch` ; réponse vide ou `feedNudgeRenderer` → recherche `popular` avec source `popularFallback` |
-| Explore | Popular, Music, Gaming, News, Live, Sports et Shorts via des recherches catégorielles paginées |
+| Onglet YouTube | Accueil, Tendances, Musique, Jeux, Infos, Recherche et Bibliothèque dans `YouTubeBrowserView`, sans modifier le shell Stremio/IPTV/Twitch |
+| Home | Vidéo à la une compacte, Reprendre, Pour toi, Abonnements puis « À regarder plus tard » ; rayons vides masqués et préchargement borné des premières vignettes |
+| Explore | Tendances (= Popular, avec filtres Live/Sports/Shorts), Musique, Jeux et Infos via des recherches catégorielles paginées |
 | Search | Suggestions bornées, 50 recherches locales, filtres vidéo/chaîne/playlist, résultats en grille tvOS et continuations dédoublonnées ; date/durée désactivés et expliqués |
 | Collection | Page chaîne/playlist, « Tout lire », file des vidéos et pagination |
 | Mode invité | Shell limité à YouTube et au retour vers la connexion Stremio ; aucune page Stremio montée |
-| Deep link | ID, paramètre `id` ou URL encodée dans `url` |
+| Deep link | ID, paramètre `id` ou URL encodée dans `url`, ouvert directement dans le lecteur par `Shell.openYouTube` |
 | Stream Stremio | `ytId`, `externalUrl` YouTube ou URL YouTube dans `url` résolus avant lecture |
 | Bande-annonce | Même résolveur, langue audio d’origine et en-têtes HTTP conservés |
 | Preview de carte | Même résolveur ; `AVPlayer` inline avec en-têtes HTTP et nettoyage si l’item échoue |
@@ -77,7 +77,7 @@ englobed://youtube?url=https%3A%2F%2Fyoutu.be%2FdQw4w9WgXcQ
 - Les parseurs acceptent les anciens `videoRenderer`, `gridVideoRenderer`, `compactVideoRenderer` et `playlistVideoRenderer`, ainsi que `richItemRenderer`, `lockupViewModel`, `shortsLockupViewModel`, `reelItemRenderer` et `tileRenderer`.
 - `YouTubeDiscoveryPageParser` extrait les rayons `richShelfRenderer` / `reelShelfRenderer`, les tokens de continuation et les états de personnalisation limitée.
 - Les parcours sont limités en profondeur, les identifiants sont dédoublonnés sans réordonner les éléments et les pages suivantes sont ajoutées sans faire sauter le focus.
-- Les vignettes sont dimensionnées pour tvOS. La grille utilise des `LazyVStack` de quatre cartes plutôt qu’une grande `LazyVGrid`, pour conserver une navigation Siri Remote prévisible.
+- Les vignettes sont dimensionnées pour tvOS. `YouTubeDiscoveryGrid` utilise une `LazyVGrid` adaptative et mémorise l’identifiant focalisé par rayon afin de conserver une navigation Siri Remote prévisible.
 - `YouTubeRendererFilterPolicy` sait filtrer défensivement certains renderers publicitaires, mais **cette politique pure n’est pas intégrée aux parseurs**. Elle ne doit pas être présentée comme un blocage de publicités livré.
 
 ## Invariants player
@@ -93,7 +93,11 @@ englobed://youtube?url=https%3A%2F%2Fyoutu.be%2FdQw4w9WgXcQ
 - La vitesse est restaurée après le chargement validé de la génération courante. Les pistes sont retrouvées par des préférences stables, avec repli localisé si elles ont disparu ; les index AetherEngine ne sont jamais persistés.
 - Le DVR est désactivé par défaut. Une timeline n’est montrée que pour une `seekableLiveRange` finie et non vide publiée pour la génération courante ; les seeks sont bornés et le retour au direct utilise l’API du moteur.
 - Les publishers live antérieurs à la génération validée ne peuvent pas alimenter la nouvelle timeline. Cette protection statique ne remplace pas les tests de concurrence sur device.
-- `SponsorBlockPolicy` est une politique de décision pure, sans client réseau ni adaptateur player. Aucun skip SponsorBlock n’est intégré.
+- Sur la branche, `SponsorBlockClient` appelle `GET https://sponsor.ajay.app/api/skipSegments` uniquement avec `videoID` et `categories=["sponsor"]`. Le réglage est **off par défaut** dans la section YouTube / Playback existante, sans nouveau panneau de réglages ; le player exclut Music, le direct et les trailers, borne les seeks et mémorise les segments déjà traités pour éviter les boucles. Timeout 10 s, réponse 64 Kio, cache 50 entrées / 6 h, 404 caché comme vide, aucun vote ni identifiant utilisateur persistant. Les autres catégories ne sont ni demandées ni sautées ; toute catégorie inattendue dans la réponse est ignorée. Ce comportement n’est pas validé sur Apple TV.
+
+## Diagnostic de lecture
+
+`YouTubeDiagnosticsStore` conserve sur disque au maximum **200 événements**, du plus récent au plus ancien, dans `Application Support/EnglobeD/YouTubeDiagnostics/journal.json`, avec bouton **Effacer**. Le journal reste consultable sans tentative de lecture et après redémarrage. Les étapes clic, données locales, clients, réponses `/player`, manifeste, format, moteur et erreurs sont horodatées ; les URLs, jetons, cookies et `visitorData` sont redactés avant persistance. Le panneau et le QR code ne prouvent pas l’absence de défaut de l’API InnerTube : le lot 1 attend un journal réel.
 
 ## Données locales
 
@@ -118,9 +122,9 @@ La première commande modifie les catalogues ; la seconde est le contrôle à ut
 
 ## Validation
 
-Les tests YouTubeKit et YouTubeMusicKit utilisent des fixtures et doubles HTTP sans réseau. Ils couvrent notamment les renderers, rayons, Shorts, continuations, fallback Popular, configuration dynamique, autorisation injectée, pistes, DVR, migrations jusqu’à v7 et politiques pures 10A. **Leur présence ne prouve ni leur exécution sur la révision courante, ni la compatibilité du réseau réel ou d’AetherEngine.**
+Les tests YouTubeKit et YouTubeMusicKit utilisent des fixtures et doubles HTTP sans réseau. Ils couvrent notamment les renderers, rayons, Shorts, continuations, fallback Popular, configuration dynamique, autorisation injectée, pistes, DVR, migrations jusqu’à v7, politiques pures 10A et client SponsorBlock. Des tests de composition de l’accueil Music ont aussi été ajoutés. **Leur présence ne prouve ni leur exécution sur la révision courante, ni la compatibilité du réseau réel ou d’AetherEngine.**
 
-Commandes et état daté : [validation.md](validation.md). La recette Apple TV doit notamment couvrir la configuration InnerTube réelle et son refresh GitHub Raw, le focus, la pagination, les chaînes/playlists, les quatre clients, le master HLS local et le fallback progressif, les groupes audio, la qualité effective, les en-têtes HTTP, les deep links, l’expiration des URLs, le diagnostic et le QR code.
+Commandes et état daté : [validation.md](validation.md). La recette Apple TV doit notamment couvrir la configuration InnerTube réelle et son refresh GitHub Raw, le focus, la pagination, les chaînes/playlists, les quatre clients, le master HLS local et le fallback progressif, les groupes audio, la qualité effective, les en-têtes HTTP, les deep links, l’expiration des URLs, le diagnostic persistant et le QR code, les sept onglets, le clic/appui long et SponsorBlock off/on sans boucle de seek.
 
 ## Migration tvOS — chantier séparé
 

@@ -15,6 +15,7 @@ struct MusicView: View {
     @Environment(Preferences.self) private var prefs
     @Environment(\.openRoute) private var openRoute
     @Environment(\.isShellPlaceActive) private var isActive
+    @Environment(\.displayScale) private var displayScale
 
     /// Menu d'action d'un titre (radio, paroles, album).
     @State private var menuSong: MusicSongOccurrence?
@@ -79,6 +80,11 @@ struct MusicView: View {
             case .explore: await store.loadExplore()
             case .search, .favorites: break
             }
+        }
+        .task(id: "\(store.section.rawValue)|\(store.homeShelves.map(\.id))|\(isActive)") {
+            guard isActive, store.section == .home else { return }
+            guard case .loaded = store.homePhase else { return }
+            await prefetchHomeImages()
         }
         .task(id: "\(radioSong?.id ?? "")|\(isActive)") {
             guard isActive, let occurrence = radioSong else { return }
@@ -261,6 +267,23 @@ struct MusicView: View {
 
     private func openHomeCollection(_ collection: MusicCollection) {
         openRoute(.musicCollection(MusicCollectionRef(from: collection)))
+    }
+
+    private func prefetchHomeImages() async {
+        let songSize = CGSize(width: Theme.px(56), height: Theme.px(56))
+        let songPixels = ImageMemoryCache.maxPixelSize(for: songSize, scale: displayScale)
+        let songURLs = quickPickSongs.prefix(8).compactMap {
+            $0.thumbnailURL.flatMap(URL.init(string:))
+        }
+        await ImageMemoryCache.prefetch(songURLs, maxConcurrent: 4, maxPixelSize: songPixels)
+        guard !Task.isCancelled else { return }
+
+        let collectionSize = CGSize(width: Theme.px(168), height: Theme.px(168))
+        let collectionPixels = ImageMemoryCache.maxPixelSize(for: collectionSize, scale: displayScale)
+        let collectionURLs = homeCollectionShelves.flatMap(\.collections).prefix(8).compactMap {
+            $0.thumbnailURL.flatMap(URL.init(string:))
+        }
+        await ImageMemoryCache.prefetch(collectionURLs, maxConcurrent: 4, maxPixelSize: collectionPixels)
     }
 
     // MARK: - Explorer

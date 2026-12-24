@@ -3,6 +3,8 @@ import YouTubeKit
 
 struct YouTubeBrowserContentView: View {
     @Bindable var store: YouTubeStore
+    @Environment(\.displayScale) private var displayScale
+    @Environment(\.isShellPlaceActive) private var isActive
     let onOpen: (YouTubeDiscoveryItem) -> Void
     let onOpenItem: (Item) -> Void
 
@@ -30,6 +32,9 @@ struct YouTubeBrowserContentView: View {
                             sectionTitle: L("For you")
                         )
                     }
+                }
+                .task(id: "\(store.homePage?.items.map(\.id) ?? [])|\(isActive)") {
+                    await prefetchHomeImages()
                 }
             } else if store.section == .library {
                 YouTubeLocalHomeView(
@@ -69,6 +74,15 @@ struct YouTubeBrowserContentView: View {
         case .search: return "search-\(store.searchFilter.rawValue)"
         case .library: return "library"
         }
+    }
+
+    private func prefetchHomeImages() async {
+        guard isActive, let page = store.homePage else { return }
+        let urls = page.items.prefix(8).compactMap {
+            $0.thumbnailURL.flatMap(URL.init(string:))
+        }
+        let pixelSize = ImageMemoryCache.maxPixelSize(for: YouTubeCard.size, scale: displayScale)
+        await ImageMemoryCache.prefetch(urls, maxConcurrent: 4, maxPixelSize: pixelSize)
     }
 
     private func retry() {

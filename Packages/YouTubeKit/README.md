@@ -15,14 +15,15 @@ Socle YouTube d’EnglobeD pour la lecture par lien et le navigateur invité.
 - Configuration InnerTube dynamique et provider d’autorisation TVHTML5 injectable pour une future connexion ; **aucun provider OAuth n’est livré**.
 - Boundary HTTP injectable pour des tests sans réseau.
 - Politiques pures de sélection stable des pistes YouTube et de bornage DVR ; aucun index moteur, ID brut de sous-titre ou URL signée n’est persisté par ces préférences.
-- Socle 10A de filtrage défensif de renderers et de décisions SponsorBlock pures, avec catégories `Hashable` et fixtures ; ces politiques ne sont **pas intégrées** au parsing ou au player.
+- Socle 10A de filtrage défensif de renderers et de décisions SponsorBlock pures, avec catégories `Hashable` et fixtures ; le filtrage des renderers n’est **pas intégré** au parsing.
+- Client SponsorBlock borné pour la seule catégorie `sponsor` : timeout 10 s, réponse limitée à 64 Kio, cache mémoire de 50 entrées pendant 6 h et 404 mis en cache comme absence de segments. L’intégration player est opt-in et désactivée par défaut.
 
 ## Ne fait pas
 
 - UI SwiftUI, navigation ou lecteur.
 - Authentification Google / OAuth, refresh de tokens ou stockage Keychain.
 - Abonnements, historique, likes ou actions sociales synchronisés avec un compte Google.
-- Vraies tendances YouTube Data API, intégration SponsorBlock/DeArrow, client réseau SponsorBlock ou commentaires.
+- Vraies tendances YouTube Data API, DeArrow, catégories SponsorBlock autres que `sponsor`, vote SponsorBlock ou commentaires.
 - Réutilisation du player AVKit de SmartTube.
 - Garantie « zéro pub » ou contournement BotGuard / PO-token.
 
@@ -32,7 +33,7 @@ Socle YouTube d’EnglobeD pour la lecture par lien et le navigateur invité.
 swift test --package-path Packages/YouTubeKit
 ```
 
-Les tests couvrent les parseurs, pages et rayons, continuations, fallback Popular, configuration dynamique, autorisation injectée, préférences de pistes, politiques DVR et socle pur 10A. Ils utilisent uniquement des fixtures et doubles HTTP. Leur présence ne prouve pas leur exécution sur la révision courante : résultats datés et gate Apple TV sont dans [docs/validation.md](../../docs/validation.md).
+Les tests couvrent les parseurs, pages et rayons, continuations, fallback Popular, configuration dynamique, autorisation injectée, préférences de pistes, politiques DVR, socle pur 10A et client SponsorBlock (requête, filtrage, cache et réponses invalides). Ils utilisent uniquement des fixtures et doubles HTTP. Leur présence ne prouve pas leur exécution sur la révision courante : résultats datés et gate Apple TV sont dans [docs/validation.md](../../docs/validation.md).
 
 ## Intégration
 

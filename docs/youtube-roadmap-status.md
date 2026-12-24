@@ -9,7 +9,7 @@
 
 ## Travail en cours — 24 décembre 2026
 
-La branche `vibe/tvos-dark-glass-focus-00d561` contient un lot **non mergé** de Design System et de corrections de focus YouTube/Music : tokens partagés, surfaces glass avec fallback Reduce Transparency, libellé YouTube Music, safe areas, exclusion des onglets inactifs et restauration du focus après suppression. Les politiques pures ont reçu des tests, mais la CI et la recette Apple TV restent à exécuter sur le SHA final. Aucun fichier Twitch ou Stremio n’est modifié dans ce lot.
+La branche `vibe/youtube-tv-lots-2860cc` intègre la refonte `main` `913baca` (tokens, surfaces glass et focus), puis ajoute le diagnostic persistant, la lecture directe, les fondations UI, les sept onglets YouTube, l’accueil revu, SponsorBlock `sponsor` opt-in et l’accueil Music avec menu par appui long. Le lot 1 de correction lecture reste **bloqué** en attendant un journal produit par le lot 0 ou une réponse InnerTube réelle anonymisée. Les compilations, suites Swift, la CI et la recette Apple TV ne sont **pas exécutées** sur cette branche ; les seules preuves locales sont les contrôles statiques et de localisation consignés dans [validation.md](validation.md).
 
 ## Lecture des statuts et de la numérotation
 
@@ -26,17 +26,18 @@ Les anciennes fiches utilisent deux numérotations qui se chevauchent : le « lo
 
 | Capacité | État | Périmètre et limite |
 | --- | --- | --- |
-| Navigateur YouTube invité et link player | **Mergé** | Accueil, Explore, recherche, chaînes, playlists, deep links, streams Stremio, trailers et previews ; API InnerTube non officielle à revalider sur device. |
+| Navigateur YouTube invité et link player | **Partiel — branche** | Le socle est dans `main` ; la branche ajoute lecture directe, menu long, diagnostic persistant et sept onglets YouTube. API InnerTube et parcours device à revalider. |
 | Lecture YouTube avancée | **Mergé** | Vitesse 0,25–2× hors direct, préférences stables de pistes, DVR optionnel basé sur la plage publiée et fiche enrichie ; comportement AetherEngine à recetter. |
 | Données locales YouTube / Music | **Mergé — schéma 7** | Migrations v1 à v7, historique unifié, abonnements, Watch Later, recherches, file, favoris, playlists et réglages allowlistés ; import téléphone/QR reporté. |
 | File et bibliothèque Music | **Mergé** | File persistée, gestionnaire, favoris et playlists locales bornées ; identité des occurrences par `queueEntryID`, y compris pour les doublons de `videoID`. |
 | Mini-lecteur et « En lecture » | **Mergé** | Session et moteur uniques, shell et couvertures `PlayFlow` équipées du modifier dédié ; toutes les feuilles ne sont pas couvertes. |
+| Accueil Music et menus | **Partiel — branche** | Reprise locale bornée, titres rapides dédupliqués sur quatre lignes, carrousels et menu par appui long avec action VoiceOver ; geste et focus à recetter. |
 | Contrôles Music | **Mergé** | Shuffle, repeat Off/All/One, sleep timer, vitesse et qualité indépendantes ; écriture asynchrone attendue avant le résultat des mutations de playlists. |
 | Radio et prefetch Music | **Mergé — borné** | Radio finie avec continuations et titres plafonnés ; prefetch du titre suivant opt-in, off par défaut. Ni radio infinie ni gapless. |
-| Paroles LrcLib | **Mergé** | LRC/texte, recherche manuelle, cache mémoire borné et offset de session ±120 s ; mapping audio↔clip non activé sans spike device. |
+| Paroles LrcLib | **Mergé / branche** | LRC/texte, recherche manuelle, cache borné et offset ±120 s dans `main` ; indicateur de chargement ajouté sur la branche. Mapping audio↔clip non activé. |
 | Mode invité | **Mergé** | Aucun compte Google ni provider OAuth livré ; le protocole d’autorisation injectable ne constitue pas une connexion OAuth. |
-| Socle 10A — renderers et SponsorBlock | **Partiel, mergé** | Politiques pures et fixtures présentes ; aucune intégration au parsing/player, aucun client réseau, réglage ou saut SponsorBlock. |
-| SponsorBlock / DeArrow intégrés | **Non implémenté** | Clients, réglages opt-in, cache, adaptation AetherEngine et revue confidentialité restent à faire. |
+| Socle 10A — renderers et SponsorBlock | **Partiel** | Politiques pures dans `main` ; sur la branche, client et saut limités à `sponsor`. Le filtrage des renderers reste non branché au parsing. |
+| SponsorBlock / DeArrow intégrés | **Partiel — branche** | SponsorBlock `sponsor` est opt-in, off par défaut, avec cache borné et tests hermétiques ajoutés non exécutés. DeArrow, les autres catégories, le vote et la validation device restent absents. |
 | Caches génériques, recovery qualité et prefetch coalescé 10C | **Non implémenté** | Le prefetch Music spécifique existant ne livre pas ce périmètre général. |
 | Shorts vertical, onglets chaîne complets, commentaires, chapitres, chat et storyboards | **Bloqué / non livré** | Formes InnerTube et comportements device non validés ; aucun faux contenu ne doit être simulé. |
 | 4K / HDR | **Bloqué / non livré** | Plafond manuel visible de 1080p ; toute évolution exige mesures et arbitrage produit. |
@@ -56,9 +57,9 @@ Les anciennes fiches utilisent deux numérotations qui se chevauchent : le « lo
 
 1. **P0 — Valider avant d’étendre :** exécuter les six suites et le build sur le SHA courant, puis la recette Apple TV de [validation.md](validation.md).
 2. **P1 — Mesurer les fondations :** endpoints InnerTube, expiration des URLs, qualité effective, migrations v1→v7, focus, arrière-plan et consommation mémoire.
-3. **P2 — Arbitrer les intégrations tierces :** revue produit, confidentialité et conditions d’utilisation avant tout client SponsorBlock/DeArrow ou mapping audio↔clip.
+3. **P2 — Arbitrer les intégrations tierces :** valider le client SponsorBlock `sponsor` opt-in sur device avant toute autre catégorie ou DeArrow ; ne pas ajouter de mapping audio↔clip sans spike.
 4. **P3 — Ne planifier les fonctions bloquées qu’après levée de leurs gates :** pas de promesse de date tant que les mesures moteur et device sont absentes.
 
 ## Vérification documentaire
 
-Lors de l’audit, la parité YouTube a réussi avec **272 clés dans 15 catalogues**, le JSON de traduction est valide et les liens relatifs ont été contrôlés. Les commandes Swift/Xcode et les critères de livraison sont dans [validation.md](validation.md).
+Lors de la revue de branche, la parité YouTube a réussi avec **281 clés dans 15 catalogues** et le JSON de traduction est valide. Les liens relatifs des documents modifiés sont contrôlés séparément ; ces résultats ne constituent pas une validation Swift ou device. Les commandes Swift/Xcode et les critères de livraison sont dans [validation.md](validation.md).

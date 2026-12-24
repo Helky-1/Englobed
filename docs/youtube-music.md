@@ -31,6 +31,7 @@ File « up next » via LiveStartupPlan.loadExtras
 ```
 
 - `Packages/YouTubeMusicKit` ne contient ni SwiftUI, ni player, ni OAuth. Son HTTP est injectable (`YouTubeHTTPPerforming` de YouTubeKit) et ses tests n’utilisent pas le réseau.
+- `YouTubeMusicHomePolicy` filtre la reprise Music avec progression valide, déduplique les titres rapides par `videoID` et ne conserve que les rayons de collections non vides. Les limites sont 8 titres en reprise et 24 titres rapides ; la grille horizontale compte 4 lignes.
 - Les albums et playlists lisent `twoColumnBrowseResultsRenderer.secondaryContents`, `musicShelfRenderer` et `musicPlaylistShelfRenderer`. Les continuations du rayon de titres sont suivies et fusionnées dans la file de lecture ; celles des rayons associés sont ignorées. Les mixes et radios ouvrent leur file par `next`, pas par `browse`.
 - Un titre musical garde un id `youtube:video:` : la résolution du flux, le retry et le player sont ceux du link player YouTube, sans duplication. Le type `MusicTrack` le distingue pour la file d’attente et l’UI.
 - `PlayRequest.isMusicPlayback` active dans `LiveStartupPlan` le seul `loadExtras` de file « up next » — sans IntroDB, sous-titres addons ni écriture bibliothèque Stremio.
@@ -40,8 +41,9 @@ File « up next » via LiveStartupPlan.loadExtras
 | Entrée | Comportement |
 | --- | --- |
 | Onglet Music | Accueil, Explorer (humeurs & genres, nouveautés, charts), Recherche et Bibliothèque locale |
-| Carte collection | Page collection : en-tête, Tout lire / Aléatoire, liste des titres et rayons associés |
-| Ligne de titre | Lecture ; file = titres suivants du rayon ; menu « … » : radio, paroles, album et actions de bibliothèque |
+| Accueil | Reprise locale bornée à 8 titres, jusqu’à 24 titres rapides dédupliqués sur une grille horizontale de 4 lignes, puis carrousels de collections ; rayons vides masqués |
+| Carte collection | Page collection : grande pochette, Tout lire / Aléatoire, liste des titres et rayons associés |
+| Ligne de titre | Lecture ; file = titres suivants du rayon ; appui long : radio, paroles, album et actions de bibliothèque, avec action VoiceOver équivalente |
 | Bibliothèque | Favoris et jusqu’à 50 playlists locales ; ajout / retrait par occurrence |
 | File d’attente | `current`, `upNext` et `history` ; réordonner, retirer, vider, effacer l’historique et rejouer explicitement |
 | Mini-lecteur | Lecture/pause, ouverture de « En lecture » et précédent/suivant lorsqu’une cible réelle existe |
@@ -85,7 +87,7 @@ Dans les deux cas, `YouTubeMusicPlaybackSessionPolicy.shouldShowMiniPlayer` cond
 
 ### Travail en cours — 24 décembre 2026
 
-La branche `vibe/tvos-dark-glass-focus-00d561` limite la restauration explicite du focus au cas où « En lecture » a été ouvert depuis le mini-lecteur. Une lecture commencée depuis une grille ne force plus le focus vers le mini-lecteur à la fermeture. Les changements de phase ne réassignent le focus que s’il est absent, hors chooser. Les tâches radio/paroles sont annulées ou bloquées lorsque leur onglet devient inactif, et le `TimelineView` du sleep timer n’est créé que lorsqu’un timer existe. Ces changements sont **non mergés et non recettés sur Apple TV**.
+La branche `vibe/youtube-tv-lots-2860cc` conserve les corrections de focus de `main` `913baca` et ajoute l’accueil Music composé par `YouTubeMusicHomePolicy`, la grille de titres rapides, le menu par appui long via un seul `PressHold` par écran, les indicateurs radio/paroles et un préchargement borné des vignettes. Les tests de la politique d’accueil sont ajoutés mais **non exécutés** ; le geste Siri Remote, VoiceOver, le focus et la lecture restent à recetter sur Apple TV.
 
 ## Lecture en arrière-plan
 
@@ -100,7 +102,7 @@ La branche `vibe/tvos-dark-glass-focus-00d561` limite la restauration explicite 
 
 - Au démarrage d’un titre musical, `PlayerModel.loadLyrics()` interroge LrcLib `/api/get` uniquement si « Paroles synchronisées » est activé. Off ne lance aucune recherche automatique.
 - Le player et la feuille partagent un cache acteur en mémoire de **50 entrées**, TTL **6 h** (maximum 24 h), pour les recherches exactes `/get`. Les réponses sont bornées à **1 Mio** et les 404 ne sont pas mis en cache.
-- Un bouton **« Lyrics »** apparaît dans les contrôles quand des paroles existent : ligne courante surlignée et défilement suivant `PlayerClock`. « En lecture » réutilise le même composant et affiche un état vide localisé si nécessaire.
+- Un bouton **« Lyrics »** apparaît dans les contrôles quand des paroles existent : ligne courante surlignée et défilement suivant `PlayerClock`. « En lecture » réutilise le même composant et affiche un indicateur pendant `PlayerModel.loadLyrics()`, puis un état vide localisé si nécessaire. Les menus radio/paroles des navigateurs affichent aussi leur chargement.
 - Les paroles non synchronisées s’affichent sans surlignage. Now Playing et la feuille proposent un offset local borné à **±120 s**, recalculé depuis les paroles originales ; il n’est pas persisté.
 - La feuille Music permet une recherche manuelle `/api/search` avec titre, artiste optionnel et au maximum **20 candidats**, puis une sélection explicite. Une génération de requête empêche une ancienne réponse d’écraser une action plus récente.
 - LrcLib reste le seul provider réseau. Aucun mapping audio↔clip, provider supplémentaire, gapless ou crossfade n’est activé sans spike AetherEngine/Apple TV. Le contexte historique est conservé dans [l’archive paroles](youtube-lot6-lyrics.md).
@@ -124,11 +126,12 @@ La recette sur macOS / Apple TV doit couvrir :
 3. Une playlist de plus de 100 titres jusqu’au dernier, sans doublon de focus ni page ignorée.
 4. La création d’une playlist, l’ajout de deux occurrences du même titre, le retrait de la bonne occurrence et la conservation après deux redémarrages.
 5. Le résultat des mutations asynchrones après la fin réelle de l’écriture, y compris en cas d’échec.
-6. Accueil / Explorer / Recherche réels contre l’API et lecture audio HLS / progressive via AetherEngine.
-7. File, radio RDAMVM bornée, prefetch off/on, annulation et absence de gapless simulé.
-8. Paroles LrcLib LRC et texte, recherche manuelle, cache, offset et absence de fuite des requêtes dans les logs.
-9. Mini-lecteur dans son périmètre réel, « En lecture », arrière-plan, écran éteint, Now Playing, interruptions et next/previous.
-10. Focus Siri Remote, VoiceOver, Reduce Motion, Mode Allégé et 15 catalogues.
+6. Accueil / Explorer / Recherche réels contre l’API et lecture audio HLS / progressive via AetherEngine ; reprise locale, titres rapides sur quatre lignes, carrousels et absence de rayon factice.
+7. File, radio RDAMVM bornée, prefetch off/on, annulation et absence de gapless simulé ; indicateur pendant le chargement de la radio.
+8. Paroles LrcLib LRC et texte, recherche manuelle, cache, offset, indicateurs de chargement et absence de fuite des requêtes dans les logs.
+9. Clic sur un titre, appui long sur la même ligne sans lecture parasite, action VoiceOver équivalente et retour du focus après fermeture du menu.
+10. Mini-lecteur dans son périmètre réel, « En lecture », arrière-plan, écran éteint, Now Playing, interruptions et next/previous.
+11. Focus Siri Remote, VoiceOver, Reduce Motion, Reduce Transparency, Mode Allégé, préchargement borné et 15 catalogues.
 
 Commandes et statut daté : [validation.md](validation.md).
 
