@@ -7,8 +7,13 @@ struct YouTubeWatchLaterSectionView: View {
     let onOpen: (Item) -> Void
     let onRemove: (YouTubeVideoID) -> Void
 
+    @Environment(\.resetFocus) private var resetFocus
+    @Environment(\.isShellPlaceActive) private var isActive
+    @Namespace private var scope
     @State private var pendingRemoval: YouTubeVideoID?
     @State private var showRemoveConfirmation = false
+    @State private var restoredEntryID: YouTubeVideoID?
+    @State private var focusRestorePending = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(12)) {
@@ -30,6 +35,10 @@ struct YouTubeWatchLaterSectionView: View {
                                 onOpen: { onOpen(YouTubeLocalItemBridge.item(for: entry.metadata)) },
                                 onRemove: { requestRemoval(entry.videoID) }
                             )
+                            .prefersDefaultFocus(
+                                focusRestorePending && entry.videoID == restoredEntryID,
+                                in: scope
+                            )
                         }
                     }
                     .padding(.vertical, Theme.px(8))
@@ -37,7 +46,13 @@ struct YouTubeWatchLaterSectionView: View {
                 .scrollIndicators(.hidden)
             }
         }
+        .focusScope(scope)
         .focusSection()
+        .onChange(of: isActive) { _, active in
+            guard !active else { return }
+            pendingRemoval = nil
+            showRemoveConfirmation = false
+        }
         .alert(L("Remove from Watch later?"), isPresented: $showRemoveConfirmation) {
             Button(L("Cancel"), role: .cancel) {}
             Button(L("Remove"), role: .destructive, action: confirmRemoval)
@@ -53,7 +68,13 @@ struct YouTubeWatchLaterSectionView: View {
 
     private func confirmRemoval() {
         guard let pendingRemoval else { return }
+        restoredEntryID = YouTubeLocalWatchLaterPolicy.focusID(
+            afterRemoving: pendingRemoval,
+            from: entries
+        )
+        focusRestorePending = true
         onRemove(pendingRemoval)
         self.pendingRemoval = nil
+        if isActive { resetFocus(in: scope) }
     }
 }

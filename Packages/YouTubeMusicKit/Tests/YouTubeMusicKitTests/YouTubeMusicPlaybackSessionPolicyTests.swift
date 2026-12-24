@@ -131,11 +131,40 @@ import YouTubeKit
         hasActiveSession: false,
         isFullScreenPresented: false
     ))
-    #expect(YouTubeMusicPlaybackSessionPolicy.shouldRestoreMiniPlayerFocus(hasActiveSession: true))
-    #expect(!YouTubeMusicPlaybackSessionPolicy.shouldRestoreMiniPlayerFocus(hasActiveSession: false))
+    #expect(YouTubeMusicPlaybackSessionPolicy.shouldRestoreMiniPlayerFocus(
+        hasActiveSession: true,
+        originWasMiniPlayer: true
+    ))
     #expect(!YouTubeMusicPlaybackSessionPolicy.shouldRestoreMiniPlayerFocus(
         hasActiveSession: true,
-        openingQueue: true
+        originWasMiniPlayer: false
+    ))
+    #expect(!YouTubeMusicPlaybackSessionPolicy.shouldRestoreMiniPlayerFocus(
+        hasActiveSession: false,
+        originWasMiniPlayer: true
+    ))
+}
+
+@Test func nowPlayingRestoresOnlyInitialOrMissingFocusOutsideChoosers() {
+    #expect(YouTubeMusicPlaybackSessionPolicy.shouldRestoreNowPlayingFocus(
+        isInitialFocusPending: true,
+        focusIsMissing: false,
+        isChooserPresented: false
+    ))
+    #expect(!YouTubeMusicPlaybackSessionPolicy.shouldRestoreNowPlayingFocus(
+        isInitialFocusPending: false,
+        focusIsMissing: false,
+        isChooserPresented: false
+    ))
+    #expect(YouTubeMusicPlaybackSessionPolicy.shouldRestoreNowPlayingFocus(
+        isInitialFocusPending: false,
+        focusIsMissing: true,
+        isChooserPresented: false
+    ))
+    #expect(!YouTubeMusicPlaybackSessionPolicy.shouldRestoreNowPlayingFocus(
+        isInitialFocusPending: true,
+        focusIsMissing: true,
+        isChooserPresented: true
     ))
 }
 

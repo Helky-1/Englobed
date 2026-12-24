@@ -17,7 +17,18 @@ Cette fiche est la **source de vérité datée** pour les preuves de validation.
 | **Recetté Apple TV** | La checklist device correspondante est exécutée et ses résultats sont consignés. Des fixtures ou une revue statique ne suffisent pas. |
 | **Partiel / bloqué** | Une partie du périmètre est absente ou dépend d’une mesure, d’une décision produit ou d’une validation moteur encore ouverte. |
 
-## État constaté lors de l’audit
+## Revue de travail du 24 décembre 2026 — Design System et focus
+
+- Branche : `vibe/tvos-dark-glass-focus-00d561`, dérivant de `8941a20106cfe877b47761a0b333c24d2604eae4`.
+- Statut : **travail non mergé** ; les six suites, l’IPA et la recette Apple TV doivent être rejoués sur le SHA final.
+- Périmètre : tokens `EnglobedTheme`, focus Music, onglets inactifs, safe areas YouTube/Music et restaurations après suppression. Aucun fichier Twitch ou Stremio modifié.
+- Contrôles locaux réussis : parité YouTube **272 clés / 15 catalogues**, JSON des traductions valide et `git diff --check`.
+- Tests ajoutés : restauration du focus mini-lecteur/Now Playing et choix du voisin après suppression Watch Later/playlists. **Non exécutés localement**, `swift` étant absent.
+- Génération Xcode et build IPA local : **non exécutés**, `xcodegen` et `xcodebuild` étant absents.
+- La [CI 51462864180](https://github.com/Helky-1/Englobed/actions/runs/51462864180) est verte sur le SHA de base `8941a20` ; elle ne couvre pas les changements de cette branche.
+- Recette device requise : rail/top bar, changement d’onglet pendant radio/paroles, squelette vers contenu, ouverture/fermeture du mini-lecteur depuis grille et depuis lui-même, transition automatique de titre, suppressions Watch Later/playlists, Reduce Motion/Transparency, VoiceOver et overscan projecteur.
+
+## État constaté lors de l’audit du 23 décembre 2026
 
 | Contrôle | Résultat constaté | Portée et limite |
 | --- | --- | --- |

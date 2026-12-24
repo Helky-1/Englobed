@@ -31,7 +31,7 @@ struct YouTubeHistoryView: View {
             .padding(.top, Theme.px(40))
             .padding(.bottom, Theme.px(64))
         }
-        .edgeToEdge()
+        .mediaEdgeToEdge()
         .onExitCommand { dismiss() }
         .fullScreenCover(item: $detailItem) { item in
             YouTubeDetailView(item: item)

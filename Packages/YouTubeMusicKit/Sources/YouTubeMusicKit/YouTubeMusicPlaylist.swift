@@ -102,6 +102,20 @@ public enum YouTubeMusicPlaylistPolicy: Sendable {
         playlists.filter { $0.id != playlistID }
     }
 
+    public static func focusSongID(
+        afterRemoving queueEntryID: String,
+        from playlist: YouTubeMusicPlaylist
+    ) -> String? {
+        focusID(afterRemoving: queueEntryID, in: playlist.songs.map(\.queueEntryID))
+    }
+
+    public static func focusPlaylistID(
+        afterRemoving playlistID: String,
+        from playlists: [YouTubeMusicPlaylist]
+    ) -> String? {
+        focusID(afterRemoving: playlistID, in: playlists.map(\.id))
+    }
+
     public static func validated(_ playlists: [YouTubeMusicPlaylist]) -> [YouTubeMusicPlaylist] {
         var seenIDs: Set<String> = []
         return playlists.prefix(maximumPlaylists).compactMap { playlist in
@@ -117,6 +131,13 @@ public enum YouTubeMusicPlaylistPolicy: Sendable {
             copy.updatedAt = max(copy.createdAt, copy.updatedAt)
             return copy
         }
+    }
+
+    private static func focusID<ID: Equatable>(afterRemoving id: ID, in ids: [ID]) -> ID? {
+        guard let index = ids.firstIndex(of: id) else { return ids.first }
+        if index + 1 < ids.count { return ids[index + 1] }
+        if index > 0 { return ids[index - 1] }
+        return nil
     }
 
     private static func validatedSongs(_ songs: [MusicSong]) -> [MusicSong] {

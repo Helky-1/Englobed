@@ -10,6 +10,10 @@ Sont absents : connexion Google, abonnements/historique synchronisés, likes, co
 
 L’API InnerTube reste non officielle : profils clients, renderers et URLs résolues peuvent changer sans préavis. L’état par capacité est dans [la roadmap](youtube-roadmap-status.md) ; les preuves de validation sont dans [validation.md](validation.md).
 
+## Travail en cours — 24 décembre 2026
+
+La branche `vibe/tvos-dark-glass-focus-00d561` ajoute les tokens `EnglobedTheme`, des safe areas limitées au contenu YouTube/Music, le libellé YouTube Music et des restaurations de focus après suppression Watch Later. La fiche YouTube utilise `defaultFocus` au lieu de réimposer Play à chaque apparition. Les squelettes et placeholders ne sont plus focusables. Ce travail est **non mergé** ; la compilation tvOS et les parcours Siri Remote/overscan restent à valider sur le SHA final.
+
 ## Architecture
 
 ```text

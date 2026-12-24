@@ -86,7 +86,7 @@ struct YouTubeCollectionView: View {
             .padding(.top, Theme.px(40))
             .padding(.bottom, Theme.px(64))
         }
-        .edgeToEdge()
+        .mediaEdgeToEdge()
         .task(id: item.id) {
             await loadCollection()
         }

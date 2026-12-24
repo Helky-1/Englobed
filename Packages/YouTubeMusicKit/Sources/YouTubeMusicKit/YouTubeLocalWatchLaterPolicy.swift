@@ -50,6 +50,17 @@ public enum YouTubeLocalWatchLaterPolicy: Sendable {
         entries.contains { $0.videoID == videoID }
     }
 
+    public static func focusID(
+        afterRemoving videoID: YouTubeVideoID,
+        from entries: [YouTubeLocalWatchLaterEntry]
+    ) -> YouTubeVideoID? {
+        let ids = entries.map(\.videoID)
+        guard let index = ids.firstIndex(of: videoID) else { return ids.first }
+        if index + 1 < ids.count { return ids[index + 1] }
+        if index > 0 { return ids[index - 1] }
+        return nil
+    }
+
     private static func limitedPreservingOrder(
         _ entries: [YouTubeLocalWatchLaterEntry]
     ) -> [YouTubeLocalWatchLaterEntry] {

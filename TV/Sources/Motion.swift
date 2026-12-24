@@ -16,8 +16,8 @@ enum Motion {
     static let contentResponse: Double = 0.35
     static let contentDamping: Double = 0.9
 
-    static let cardFocusScale: CGFloat = 1.06
-    static let buttonFocusScale: CGFloat = 1.05
+    static var cardFocusScale: CGFloat { EnglobedTheme.metrics.cardFocusScale }
+    static var buttonFocusScale: CGFloat { EnglobedTheme.metrics.buttonFocusScale }
 
     static let staggerStep: TimeInterval = 0.035
     /// 8 par défaut ; 0 en mode Allégé ou Reduce Motion (profil calculé dans Preferences).
@@ -96,64 +96,8 @@ enum Motion {
     }
 }
 
-enum FocusLiftKind {
-    case card
-    case button
-    case row
-
-    var scale: CGFloat {
-        switch self {
-        case .card: return Motion.cardFocusScale
-        case .button, .row: return Motion.buttonFocusScale
-        }
-    }
-
-    var cornerRadius: CGFloat? {
-        switch self {
-        case .card: return Theme.px(8)
-        case .row: return Theme.px(8)
-        case .button: return nil
-        }
-    }
-}
-
-/// Zoom léger + ombre + liseré focus — unifié pour cartes, boutons, réglages, grilles.
-struct FocusLiftModifier: ViewModifier {
-    @Environment(\.isFocused) private var focused
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    var kind: FocusLiftKind
-    var radius: CGFloat? = nil
-    /// `false` si le liseré est déjà dessiné ailleurs (rail / top tab).
-    var showsRing = true
-
-    func body(content: Content) -> some View {
-        let scale = reduceMotion ? 1 : (focused ? kind.scale : 1)
-        let shadowOpacity = focused && !reduceMotion ? 0.32 : 0.0
-        content
-            .scaleEffect(scale)
-            .shadow(
-                color: .black.opacity(shadowOpacity),
-                radius: focused && !reduceMotion ? Theme.px(14) : 0,
-                y: focused && !reduceMotion ? Theme.px(8) : 0
-            )
-            .modifier(OptionalFocusRing(enabled: showsRing, focused: focused, radius: radius ?? kind.cornerRadius))
-            .animation(Motion.focus(reduceMotion: reduceMotion), value: focused)
-    }
-}
-
-private struct OptionalFocusRing: ViewModifier {
-    let enabled: Bool
-    let focused: Bool
-    let radius: CGFloat?
-
-    func body(content: Content) -> some View {
-        if enabled {
-            content.focusRing(focused, radius: radius)
-        } else {
-            content
-        }
-    }
-}
+typealias FocusLiftKind = EnglobedFocusKind
+typealias FocusLiftModifier = EnglobedFocusStyle
 
 /// Apparition d’un élément de rail (fondu + léger décalage) — stagger borné aux 8 premiers.
 struct RailAppearModifier: ViewModifier {
@@ -260,17 +204,20 @@ struct FocusRing: ViewModifier {
     var radius: CGFloat? = nil
 
     func body(content: Content) -> some View {
+        let metrics = EnglobedTheme.metrics
+        let colors = EnglobedTheme.colors
+
         content.overlay {
             if focused {
                 Group {
                     if let radius {
-                        RoundedRectangle(cornerRadius: radius + Theme.ringOffset, style: .continuous)
-                            .stroke(Theme.ring, lineWidth: Theme.ringWidth)
+                        RoundedRectangle(cornerRadius: radius + metrics.focusRingOffset, style: .continuous)
+                            .stroke(colors.focusRing, lineWidth: metrics.focusRingWidth)
                     } else {
-                        Capsule().stroke(Theme.ring, lineWidth: Theme.ringWidth)
+                        Capsule().stroke(colors.focusRing, lineWidth: metrics.focusRingWidth)
                     }
                 }
-                .padding(-(Theme.ringOffset + Theme.ringWidth / 2))
+                .padding(-(metrics.focusRingOffset + metrics.focusRingWidth / 2))
             }
         }
     }

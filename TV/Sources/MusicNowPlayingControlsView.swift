@@ -80,13 +80,10 @@ struct MusicNowPlayingControlsView: View {
                 Button(action: openSleepTimerChooser) {
                     HStack(spacing: Theme.px(8)) {
                         Image(systemName: "moon.zzz.fill")
-                        TimelineView(.periodic(from: .now, by: 1)) { _ in
-                            Text(musicSleepTimerValue(
-                                minutes: playback.sleepTimerMinutes,
-                                remainingSeconds: playback.sleepTimerRemainingSeconds
-                            ) ?? L("Sleep timer"))
-                                .monospacedDigit()
-                        }
+                        MusicSleepTimerLabel(
+                            minutes: playback.sleepTimerMinutes,
+                            remainingSeconds: { playback.sleepTimerRemainingSeconds }
+                        )
                     }
                 }
                 .buttonStyle(SoftPillStyle())

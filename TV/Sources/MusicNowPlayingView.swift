@@ -12,6 +12,7 @@ struct MusicNowPlayingView: View {
     @FocusState private var focus: MusicNowPlayingFocus?
     @State private var chooser: Chooser?
     @State private var focusAfterChooser: MusicNowPlayingFocus = .play
+    @State private var needsInitialFocus = true
 
     var body: some View {
         ZStack {
@@ -59,16 +60,16 @@ struct MusicNowPlayingView: View {
             playback.setFullScreenPresented(false)
         }
         .onChange(of: playback.model?.request.id) { _, _ in
-            restoreFocus()
+            restoreFocusIfNeeded()
         }
         .onChange(of: playback.failureMessage) { _, _ in
-            restoreFocus()
+            restoreFocusIfNeeded()
         }
         .onChange(of: playback.model?.failure) { _, _ in
-            restoreFocus()
+            restoreFocusIfNeeded()
         }
         .onChange(of: playback.phase) { _, _ in
-            restoreFocus()
+            restoreFocusIfNeeded()
         }
         .onExitCommand(perform: dismiss)
         .onPlayPauseCommand(perform: togglePlayback)
@@ -96,6 +97,20 @@ struct MusicNowPlayingView: View {
         if transition == .startNewSession {
             _ = await playback.start(initialRequest, session: session, prefs: prefs)
         }
+        restoreFocusIfNeeded()
+    }
+
+    private func restoreFocusIfNeeded() {
+        let shouldRestore = YouTubeMusicPlaybackSessionPolicy.shouldRestoreNowPlayingFocus(
+            isInitialFocusPending: needsInitialFocus,
+            focusIsMissing: focus == nil,
+            isChooserPresented: chooser != nil
+        )
+        if chooser != nil {
+            needsInitialFocus = false
+        }
+        guard shouldRestore else { return }
+        needsInitialFocus = false
         restoreFocus()
     }
 
@@ -111,6 +126,7 @@ struct MusicNowPlayingView: View {
     }
 
     private func openSpeedChooser() {
+        needsInitialFocus = false
         focusAfterChooser = .speed
         let rates = YouTubeLocalSettings.supportedMusicPlaybackRates
         let current = playback.model?.speed ?? prefs.youtubeMusicPlaybackRate
@@ -125,6 +141,7 @@ struct MusicNowPlayingView: View {
     }
 
     private func openSleepTimerChooser() {
+        needsInitialFocus = false
         focusAfterChooser = .sleepTimer
         let options = [(L("Off"), "off")] + YouTubeMusicSleepTimerPolicy.allowedMinutes.map {
             (musicSleepMinutesLabel($0), String($0))

@@ -61,6 +61,31 @@ private let playlistTestID = "123e4567-e89b-12d3-a456-426614174000"
     ) == nil)
 }
 
+@Test func playlistFocusMovesByStableOccurrenceAndPlaylistIDs() {
+    let playlist = YouTubeMusicPlaylist(
+        id: playlistTestID,
+        title: "Mix",
+        songs: [
+            makeLocalSong(1, queueEntryID: "first"),
+            makeLocalSong(2, queueEntryID: "second"),
+            makeLocalSong(3, queueEntryID: "third"),
+        ],
+        createdAt: 1,
+        updatedAt: 1
+    )
+
+    #expect(YouTubeMusicPlaylistPolicy.focusSongID(afterRemoving: "first", from: playlist) == "second")
+    #expect(YouTubeMusicPlaylistPolicy.focusSongID(afterRemoving: "second", from: playlist) == "third")
+    #expect(YouTubeMusicPlaylistPolicy.focusSongID(afterRemoving: "third", from: playlist) == "second")
+
+    let playlists = ["a", "b", "c"].map {
+        YouTubeMusicPlaylist(id: $0, title: $0, createdAt: 1, updatedAt: 1)
+    }
+    #expect(YouTubeMusicPlaylistPolicy.focusPlaylistID(afterRemoving: "a", from: playlists) == "b")
+    #expect(YouTubeMusicPlaylistPolicy.focusPlaylistID(afterRemoving: "c", from: playlists) == "b")
+    #expect(YouTubeMusicPlaylistPolicy.focusPlaylistID(afterRemoving: "missing", from: playlists) == "a")
+}
+
 @Test func playlistEqualityIncludesOccurrenceIdentity() {
     let first = YouTubeMusicPlaylist(
         id: playlistTestID,

@@ -7,6 +7,10 @@
 - Les derniers correctifs inspectés incluent l’identité des occurrences Music et l’attente des écritures asynchrones (`59a5ece`), ainsi que le typage `Hashable` des catégories SponsorBlock (`cd5cfa1`).
 - Les preuves de compilation, de CI et de recette device sont centralisées dans [validation.md](validation.md). Le dernier succès CI consulté porte sur un SHA antérieur à cette roadmap.
 
+## Travail en cours — 24 décembre 2026
+
+La branche `vibe/tvos-dark-glass-focus-00d561` contient un lot **non mergé** de Design System et de corrections de focus YouTube/Music : tokens partagés, surfaces glass avec fallback Reduce Transparency, libellé YouTube Music, safe areas, exclusion des onglets inactifs et restauration du focus après suppression. Les politiques pures ont reçu des tests, mais la CI et la recette Apple TV restent à exécuter sur le SHA final. Aucun fichier Twitch ou Stremio n’est modifié dans ce lot.
+
 ## Lecture des statuts et de la numérotation
 
 | Statut | Signification produit |

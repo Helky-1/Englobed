@@ -83,6 +83,10 @@ Dans les deux cas, `YouTubeMusicPlaybackSessionPolicy.shouldShowMiniPlayer` cond
 
 **Limite :** toutes les autres feuilles et `fullScreenCover` ne sont pas équipées du modifier. Sur ces présentations sans nouvelle lecture, l’audio peut continuer sans mini-lecteur visible. Il ne faut donc pas documenter une visibilité universelle. Le focus, les transitions et la conservation audio restent à recetter sur Apple TV.
 
+### Travail en cours — 24 décembre 2026
+
+La branche `vibe/tvos-dark-glass-focus-00d561` limite la restauration explicite du focus au cas où « En lecture » a été ouvert depuis le mini-lecteur. Une lecture commencée depuis une grille ne force plus le focus vers le mini-lecteur à la fermeture. Les changements de phase ne réassignent le focus que s’il est absent, hors chooser. Les tâches radio/paroles sont annulées ou bloquées lorsque leur onglet devient inactif, et le `TimelineView` du sleep timer n’est créé que lorsqu’un timer existe. Ces changements sont **non mergés et non recettés sur Apple TV**.
+
 ## Lecture en arrière-plan
 
 - Les titres YouTube Music utilisent `LoadOptions.audioOnly` d’AetherEngine, y compris au premier plan : les clips vidéo ne sont pas affichés.

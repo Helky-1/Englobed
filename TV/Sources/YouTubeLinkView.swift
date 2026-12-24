@@ -5,7 +5,7 @@ struct YouTubeLinkView: View {
 
     var body: some View {
         YouTubeBrowserView()
-            .edgeToEdge()
+            .mediaEdgeToEdge()
             .focusScope(scope)
     }
 }

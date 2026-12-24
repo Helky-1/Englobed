@@ -68,7 +68,7 @@ struct PlayFlow: ViewModifier {
 
     @State private var playing: PlayRequest?
     @State private var presentedRequestWasMusic = false
-    @State private var restoreMiniFocusOnDismiss = true
+    @State private var restoreMiniFocusOnDismiss = false
     /// The model Picture in Picture hands back, for the player opened again on it.
     @State private var restored: PlayerModel?
     @ObservedObject private var pictureInPicture = TVPictureInPicture.shared
@@ -187,11 +187,11 @@ struct PlayFlow: ViewModifier {
                 wash.animationsEnabled = true
                 if presentedRequestWasMusic {
                     presentedRequestWasMusic = false
-                    let shouldRestoreFocus = restoreMiniFocusOnDismiss
-                    restoreMiniFocusOnDismiss = true
+                    let originWasMiniPlayer = restoreMiniFocusOnDismiss
+                    restoreMiniFocusOnDismiss = false
                     if YouTubeMusicPlaybackSessionPolicy.shouldRestoreMiniPlayerFocus(
                            hasActiveSession: musicPlayback.model != nil,
-                           openingQueue: !shouldRestoreFocus
+                           originWasMiniPlayer: originWasMiniPlayer
                        ) {
                         MusicNowPlayingNavigation.postDidClose()
                     }
@@ -245,7 +245,7 @@ struct PlayFlow: ViewModifier {
     private func present(_ request: PlayRequest) {
         musicPlayback.prepare(for: request)
         presentedRequestWasMusic = request.isMusicPlayback
-        restoreMiniFocusOnDismiss = true
+        restoreMiniFocusOnDismiss = false
         playing = request
     }
 
