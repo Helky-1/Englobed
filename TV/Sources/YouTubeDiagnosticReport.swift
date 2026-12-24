@@ -41,7 +41,7 @@ enum YouTubeDiagnosticReport {
                 }
             }
         }
-        return YouTubeDiagnosticsStore.redacted(lines.joined(separator: "\n"))
+        return lines.map { YouTubeDiagnosticsStore.redacted($0) }.joined(separator: "\n")
     }
 
     private static func selectedQuality(_ diagnostic: YouTubeDiagnosticSnapshot) -> String {

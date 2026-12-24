@@ -188,6 +188,7 @@ extension PlayerModel {
         guard sponsorBlockEnabled,
               request.isYouTubePlayback,
               !request.isMusicPlayback,
+              !request.isTrailer,
               !isLive,
               started,
               !waiting,

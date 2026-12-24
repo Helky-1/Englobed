@@ -268,12 +268,10 @@ extension PlayerChrome {
                         .focused($focus, equals: .lyrics)
                         .accessibilityLabel(Text(L("Lyrics")))
                 }
-                if !model.request.isYouTubePlayback || model.request.isMusicPlayback {
-                    Button { stats.toggle() } label: { Image(systemName: stats ? "chart.bar.fill" : "chart.bar") }
-                        .buttonStyle(ControlIconStyle(caption: L("Stats")))
-                        .focused($focus, equals: .stats)
-                        .accessibilityLabel(Text(L("Stats")))
-                }
+                Button { stats.toggle() } label: { Image(systemName: stats ? "chart.bar.fill" : "chart.bar") }
+                    .buttonStyle(ControlIconStyle(caption: L("Stats")))
+                    .focused($focus, equals: .stats)
+                    .accessibilityLabel(Text(L("Stats")))
             }
             .focusSection()
         }
