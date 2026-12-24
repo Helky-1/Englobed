@@ -2,6 +2,7 @@ import Foundation
 import YouTubeKit
 
 enum YouTubePlayChoice {
+    @MainActor
     static func make(for item: Item, startMs: Double?) -> VersionChoice? {
         guard let videoID = item.youtubeVideoID else { return nil }
         var choice = VersionChoice(

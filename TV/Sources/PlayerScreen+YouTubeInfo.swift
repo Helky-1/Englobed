@@ -1,3 +1,4 @@
+import EnglobeDCore
 import SwiftUI
 import YouTubeKit
 

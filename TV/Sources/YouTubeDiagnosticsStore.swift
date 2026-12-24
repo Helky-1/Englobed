@@ -154,7 +154,7 @@ final class YouTubeDiagnosticsStore: YouTubePlaybackReporting, @unchecked Sendab
         if let regex = try? NSRegularExpression(pattern: #"(?:https?|file)://[^\s\"']+"#) {
             result = regex.stringByReplacingMatches(
                 in: result,
-                range: NSRange(result.startIndex..<result.endIndex),
+                range: NSRange(result.startIndex..<result.endIndex, in: result),
                 withTemplate: "[URL redacted]"
             )
         }
@@ -163,7 +163,7 @@ final class YouTubeDiagnosticsStore: YouTubePlaybackReporting, @unchecked Sendab
         ) {
             result = regex.stringByReplacingMatches(
                 in: result,
-                range: NSRange(result.startIndex..<result.endIndex),
+                range: NSRange(result.startIndex..<result.endIndex, in: result),
                 withTemplate: "$1$2[redacted]"
             )
         }
