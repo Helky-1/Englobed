@@ -263,7 +263,9 @@
 "Loading Music…" = "Memuat musik…";
 "Loading diagnostic…" = "Memuat diagnostik…";
 "Loading local data…" = "Memuat data lokal…";
+"Loading lyrics…" = "Memuat lirik…";
 "Loading new videos…" = "Memuat video baru…";
+"Loading radio…" = "Memuat radio…";
 "Local cache" = "Cache lokal";
 "Local data couldn't be loaded." = "Data lokal tidak dapat dimuat.";
 "Local diagnostic, without media URLs or credentials." = "Diagnostik lokal, tanpa URL media atau kredensial.";
@@ -417,6 +419,7 @@
 "Quality" = "Kualitas";
 "Queue" = "Antrean";
 "Quick Connect" = "Koneksi Cepat";
+"Quick picks" = "Pilihan cepat";
 "Rail" = "Bilah samping";
 "Raised" = "Dinaikkan";
 "Raised a little" = "Sedikit dinaikkan";
@@ -454,6 +457,7 @@
 "Resume" = "Lanjutkan";
 "Resume %@" = "Lanjutkan %@";
 "Resume from %@" = "Lanjutkan dari %@";
+"Resume listening" = "Lanjutkan mendengarkan";
 "Retry" = "Coba lagi";
 "Return to live" = "Kembali ke siaran langsung";
 "Rotates through featured titles" = "Berganti di antara judul unggulan";

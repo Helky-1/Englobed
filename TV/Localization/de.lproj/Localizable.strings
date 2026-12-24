@@ -263,7 +263,9 @@
 "Loading Music…" = "Musik wird geladen…";
 "Loading diagnostic…" = "Diagnose wird geladen…";
 "Loading local data…" = "Lokale Daten werden geladen…";
+"Loading lyrics…" = "Songtext wird geladen…";
 "Loading new videos…" = "Neue Videos werden geladen…";
+"Loading radio…" = "Radio wird geladen…";
 "Local cache" = "Lokaler Cache";
 "Local data couldn't be loaded." = "Lokale Daten konnten nicht geladen werden.";
 "Local diagnostic, without media URLs or credentials." = "Lokale Diagnose ohne Medien-URLs oder Zugangsdaten.";
@@ -417,6 +419,7 @@
 "Quality" = "Qualität";
 "Queue" = "Warteschlange";
 "Quick Connect" = "Quick Connect";
+"Quick picks" = "Schnellauswahl";
 "Rail" = "Navigationsleiste";
 "Raised" = "Höher";
 "Raised a little" = "Etwas höher";
@@ -454,6 +457,7 @@
 "Resume" = "Fortsetzen";
 "Resume %@" = "%@ fortsetzen";
 "Resume from %@" = "Ab %@ fortsetzen";
+"Resume listening" = "Weiterhören";
 "Retry" = "Erneut versuchen";
 "Return to live" = "Zurück zum Live-Stream";
 "Rotates through featured titles" = "Wechselt zwischen hervorgehobenen Titeln";

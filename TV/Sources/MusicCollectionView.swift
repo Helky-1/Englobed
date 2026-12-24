@@ -46,6 +46,7 @@ struct MusicCollectionView: View {
             .padding(.bottom, Theme.px(40))
         }
         .mediaEdgeToEdge()
+        .musicSongMenu(presented: menuSong != nil) { menuSong = MusicSongOccurrence(song: $0) }
         .navigationTitle(ref.title.isEmpty ? L("YouTube Music") : ref.title)
         .task(id: "\(ref.kind.rawValue):\(ref.browseID)|\(isActive)") {
             guard isActive else { return }
@@ -104,12 +105,17 @@ struct MusicCollectionView: View {
             MusicLyricsView(store: store)
         }
         .overlay(alignment: .bottom) {
-            if let notice {
+            if radioSong != nil || lyricsSong != nil {
+                MusicLoadingNotice(
+                    title: radioSong != nil ? L("Loading radio…") : L("Loading lyrics…")
+                )
+                .padding(.bottom, Theme.px(40))
+            } else if let notice {
                 Text(notice)
                     .font(Theme.font(Theme.base, .medium))
                     .padding(.horizontal, Theme.px(20))
                     .padding(.vertical, Theme.px(12))
-                    .background(Color(white: 17 / 255).opacity(0.95), in: Capsule())
+                    .englobedGlassSurface(cornerRadius: Theme.px(24), elevated: true)
                     .padding(.bottom, Theme.px(40))
                     .transition(.opacity)
                     .task(id: notice) {

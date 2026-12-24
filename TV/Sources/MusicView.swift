@@ -7,6 +7,7 @@ import YouTubeMusicKit
 /// les collections s'ouvrent par `openRoute(.musicCollection)`.
 struct MusicView: View {
     @State private var store = MusicStore()
+    @State private var localData = YouTubeLocalDataCenter.shared
     /// Texte du champ de recherche — possédé par la vue (binding direct),
     /// propagé au store par `onChange` (pas de binding par closure).
     @State private var searchText = ""
@@ -64,6 +65,7 @@ struct MusicView: View {
             .padding(.bottom, Theme.px(40))
         }
         .mediaEdgeToEdge()
+        .musicSongMenu(presented: menuSong != nil) { menuSong = MusicSongOccurrence(song: $0) }
         .onReceive(NotificationCenter.default.publisher(for: MusicQueueNavigation.didClose)) { _ in
             guard isActive else { return }
             queueButtonFocused = true
@@ -133,12 +135,17 @@ struct MusicView: View {
             MusicPlaylistPickerView(song: nil)
         }
         .overlay(alignment: .bottom) {
-            if let notice {
+            if radioSong != nil || lyricsSong != nil {
+                MusicLoadingNotice(
+                    title: radioSong != nil ? L("Loading radio…") : L("Loading lyrics…")
+                )
+                .padding(.bottom, Theme.px(40))
+            } else if let notice {
                 Text(notice)
                     .font(Theme.font(Theme.base, .medium))
                     .padding(.horizontal, Theme.px(20))
                     .padding(.vertical, Theme.px(12))
-                    .background(Color(white: 17 / 255).opacity(0.95), in: Capsule())
+                    .englobedGlassSurface(cornerRadius: Theme.px(24), elevated: true)
                     .padding(.bottom, Theme.px(40))
                     .transition(.opacity)
                     .task(id: notice) {
@@ -182,27 +189,78 @@ struct MusicView: View {
 
     @ViewBuilder
     private var homeContent: some View {
-        switch store.homePhase {
-        case .idle, .loading:
-            ProgressView().pagePadding().padding(.top, Theme.px(40))
-        case .failed(let message):
-            MusicErrorRow(message: message) { Task { await store.loadHome() } }
-        case .loaded:
-            if store.homeShelves.isEmpty {
-                Text(L("Nothing to show yet."))
-                    .font(Theme.font(Theme.base))
-                    .foregroundStyle(Theme.gray400)
-                    .pagePadding()
-            }
-            ForEach(store.homeShelves) { shelf in
+        VStack(alignment: .leading, spacing: Theme.px(24)) {
+            if !resumeSongs.isEmpty {
                 MusicShelfRow(
-                    shelf: shelf,
-                    onPlaySong: { song, queue in playMusic(MusicItemBridge.item(for: song), MusicItemBridge.items(for: queue)) },
-                    onOpenCollection: { openRoute(.musicCollection(MusicCollectionRef(from: $0))) },
-                    onSongMenu: { menuSong = MusicSongOccurrence(song: $0) }
+                    shelf: MusicShelf(
+                        title: L("Resume listening"),
+                        items: resumeSongs.map { MusicShelfItem.song($0) }
+                    ),
+                    onPlaySong: playHomeSong,
+                    onOpenCollection: openHomeCollection,
+                    onSongMenu: { menuSong = MusicSongOccurrence(song: $0) },
+                    songLayout: .horizontalGrid
                 )
             }
+            switch store.homePhase {
+            case .idle, .loading:
+                ProgressView().pagePadding().padding(.top, Theme.px(40))
+            case .failed(let message):
+                MusicErrorRow(message: message) { Task { await store.loadHome() } }
+            case .loaded:
+                if resumeSongs.isEmpty, quickPickSongs.isEmpty, homeCollectionShelves.isEmpty {
+                    Text(L("Nothing to show yet."))
+                        .font(Theme.font(Theme.base))
+                        .foregroundStyle(Theme.gray400)
+                        .pagePadding()
+                }
+                if !quickPickSongs.isEmpty {
+                    MusicShelfRow(
+                        shelf: MusicShelf(
+                            title: L("Quick picks"),
+                            items: quickPickSongs.map { MusicShelfItem.song($0) }
+                        ),
+                        onPlaySong: playHomeSong,
+                        onOpenCollection: openHomeCollection,
+                        onSongMenu: { menuSong = MusicSongOccurrence(song: $0) },
+                        songLayout: .horizontalGrid
+                    )
+                }
+                ForEach(homeCollectionShelves) { shelf in
+                    MusicShelfRow(
+                        shelf: shelf,
+                        onPlaySong: playHomeSong,
+                        onOpenCollection: openHomeCollection,
+                        onSongMenu: { menuSong = MusicSongOccurrence(song: $0) }
+                    )
+                }
+            }
         }
+    }
+
+    private var resumeSongs: [MusicSong] {
+        YouTubeMusicHomePolicy.resumableHistory(localData.history).compactMap { entry in
+            YouTubeLocalItemBridge.song(
+                for: entry.metadata,
+                queueEntryID: "resume-\(entry.id)"
+            )
+        }
+    }
+
+    private var quickPickSongs: [MusicSong] {
+        YouTubeMusicHomePolicy.quickPicks(from: store.homeShelves)
+    }
+
+    private var homeCollectionShelves: [MusicShelf] {
+        YouTubeMusicHomePolicy.collectionShelves(from: store.homeShelves)
+    }
+
+    private func playHomeSong(_ song: MusicSong, queue: [MusicSong]) {
+        playMusic(MusicItemBridge.item(for: song), MusicItemBridge.items(for: queue))
+    }
+
+    private func openHomeCollection(_ collection: MusicCollection) {
+        openRoute(.musicCollection(MusicCollectionRef(from: collection)))
     }
 
     // MARK: - Explorer

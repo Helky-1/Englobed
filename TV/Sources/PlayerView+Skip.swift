@@ -92,6 +92,7 @@ extension PlayerModel {
         lyrics = []
         unadjustedLyrics = nil
         lyricsOffset = 0
+        isLoadingLyrics = false
         guard YouTubeMusicPlaybackPolicy.shouldFetchLyrics(
             isMusicPlayback: request.isMusicPlayback,
             isEnabled: musicLyricsEnabled
@@ -99,6 +100,8 @@ extension PlayerModel {
             lyrics = []
             return
         }
+        isLoadingLyrics = true
+        defer { isLoadingLyrics = false }
         let item = request.item
         let track = (item.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !track.isEmpty else { return }

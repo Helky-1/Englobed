@@ -26,17 +26,25 @@ enum YouTubeLocalItemBridge {
         )
     }
 
+    static func song(
+        for metadata: YouTubeLocalVideoMetadata,
+        queueEntryID: String? = nil
+    ) -> MusicSong? {
+        guard metadata.origin == .music else { return nil }
+        return MusicSong(
+            videoID: metadata.videoID,
+            title: metadata.title ?? metadata.videoID.rawValue,
+            artists: metadata.channelName.map { [$0] } ?? [],
+            artistBrowseIDs: metadata.channelID.map { [$0.rawValue] } ?? [],
+            durationSeconds: metadata.durationSeconds,
+            thumbnailURL: metadata.thumbnailURL,
+            queueEntryID: queueEntryID
+        )
+    }
+
     static func item(for metadata: YouTubeLocalVideoMetadata) -> Item {
         let title = metadata.title ?? metadata.videoID.rawValue
-        if metadata.origin == .music {
-            let song = MusicSong(
-                videoID: metadata.videoID,
-                title: title,
-                artists: metadata.channelName.map { [$0] } ?? [],
-                artistBrowseIDs: metadata.channelID.map { [$0.rawValue] } ?? [],
-                durationSeconds: metadata.durationSeconds,
-                thumbnailURL: metadata.thumbnailURL
-            )
+        if let song = song(for: metadata) {
             return MusicItemBridge.item(for: song)
         }
         var item = YouTubeItemBridge.item(

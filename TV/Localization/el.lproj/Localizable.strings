@@ -263,7 +263,9 @@
 "Loading Music…" = "Φόρτωση μουσικής…";
 "Loading diagnostic…" = "Φόρτωση διάγνωσης…";
 "Loading local data…" = "Φόρτωση τοπικών δεδομένων…";
+"Loading lyrics…" = "Φόρτωση στίχων…";
 "Loading new videos…" = "Φόρτωση νέων βίντεο…";
+"Loading radio…" = "Φόρτωση ραδιοφώνου…";
 "Local cache" = "Τοπική κρυφή μνήμη";
 "Local data couldn't be loaded." = "Δεν ήταν δυνατή η φόρτωση των τοπικών δεδομένων.";
 "Local diagnostic, without media URLs or credentials." = "Τοπική διάγνωση, χωρίς URL μέσων ή διαπιστευτήρια.";
@@ -417,6 +419,7 @@
 "Quality" = "Ποιότητα";
 "Queue" = "Ουρά";
 "Quick Connect" = "Γρήγορη σύνδεση";
+"Quick picks" = "Γρήγορες επιλογές";
 "Rail" = "Πλευρική στήλη";
 "Raised" = "Ψηλότερα";
 "Raised a little" = "Λίγο ψηλότερα";
@@ -454,6 +457,7 @@
 "Resume" = "Συνέχιση";
 "Resume %@" = "Συνέχιση %@";
 "Resume from %@" = "Συνέχιση από %@";
+"Resume listening" = "Συνέχεια ακρόασης";
 "Retry" = "Δοκιμή ξανά";
 "Return to live" = "Επιστροφή στη ζωντανή μετάδοση";
 "Rotates through featured titles" = "Εναλλαγή προβεβλημένων τίτλων";

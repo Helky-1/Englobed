@@ -244,7 +244,9 @@
 "Load more" = "Charger plus";
 "Loading Music…" = "Chargement de la musique…";
 "Loading local data…" = "Chargement des données locales…";
+"Loading lyrics…" = "Chargement des paroles…";
 "Loading new videos…" = "Chargement des nouvelles vidéos…";
+"Loading radio…" = "Chargement de la radio…";
 "Local data couldn't be loaded." = "Impossible de charger les données locales.";
 "Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it." = "La recherche des versions s'effectue dès l'ouverture de la page d'un titre, ce qui évite tout temps d'attente pour la lecture et l'affichage de la liste des versions. Chaque titre que vous ouvrez fait l'objet d'une recherche, même si vous ne le lancez pas.";
 "Lowest" = "Tout en bas";
@@ -391,6 +393,7 @@
 "Previews" = "Aperçus";
 "Queue" = "File d’attente";
 "Quick Connect" = "Connexion rapide";
+"Quick picks" = "Titres rapides";
 "Rail" = "Barre latérale";
 "Raised" = "Plus haut";
 "Raised a little" = "Un peu plus haut";
@@ -423,6 +426,7 @@
 "Resume" = "Reprendre";
 "Resume %@" = "Reprendre %@";
 "Resume from %@" = "Reprendre à %@";
+"Resume listening" = "Reprendre l’écoute";
 "Return to live" = "Retour au direct";
 "Rotates through featured titles" = "Fait défiler les titres à la une";
 "Route" = "Chemin";

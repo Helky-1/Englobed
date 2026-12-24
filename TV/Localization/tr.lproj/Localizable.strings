@@ -263,7 +263,9 @@
 "Loading Music…" = "Müzik yükleniyor…";
 "Loading diagnostic…" = "Tanılama yükleniyor…";
 "Loading local data…" = "Yerel veriler yükleniyor…";
+"Loading lyrics…" = "Şarkı sözleri yükleniyor…";
 "Loading new videos…" = "Yeni videolar yükleniyor…";
+"Loading radio…" = "Radyo yükleniyor…";
 "Local cache" = "Yerel önbellek";
 "Local data couldn't be loaded." = "Yerel veriler yüklenemedi.";
 "Local diagnostic, without media URLs or credentials." = "Medya URL'leri veya kimlik bilgileri olmadan yerel tanılama.";
@@ -417,6 +419,7 @@
 "Quality" = "Kalite";
 "Queue" = "Sıra";
 "Quick Connect" = "Hızlı bağlantı";
+"Quick picks" = "Hızlı seçim";
 "Rail" = "Yan menü";
 "Raised" = "Yukarıda";
 "Raised a little" = "Biraz yukarıda";
@@ -454,6 +457,7 @@
 "Resume" = "Devam et";
 "Resume %@" = "%@ devam et";
 "Resume from %@" = "%@ konumundan devam et";
+"Resume listening" = "Dinlemeye devam et";
 "Retry" = "Tekrar dene";
 "Return to live" = "Canlı yayına dön";
 "Rotates through featured titles" = "Öne çıkan içerikleri sırayla gösterir";

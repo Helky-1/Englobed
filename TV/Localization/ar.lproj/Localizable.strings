@@ -263,7 +263,9 @@
 "Loading Music…" = "جارٍ تحميل الموسيقى…";
 "Loading diagnostic…" = "جارٍ تحميل التشخيص…";
 "Loading local data…" = "جارٍ تحميل البيانات المحلية…";
+"Loading lyrics…" = "جارٍ تحميل الكلمات…";
 "Loading new videos…" = "جارٍ تحميل الفيديوهات الجديدة…";
+"Loading radio…" = "جارٍ تحميل الراديو…";
 "Local cache" = "التخزين المؤقت المحلي";
 "Local data couldn't be loaded." = "تعذر تحميل البيانات المحلية.";
 "Local diagnostic, without media URLs or credentials." = "تشخيص محلي، دون عناوين URL للوسائط أو بيانات اعتماد.";
@@ -417,6 +419,7 @@
 "Quality" = "الجودة";
 "Queue" = "قائمة الانتظار";
 "Quick Connect" = "الاتصال السريع";
+"Quick picks" = "اختيارات سريعة";
 "Rail" = "شريط ضيق";
 "Raised" = "مرفوع";
 "Raised a little" = "مرفوع قليلًا";
@@ -454,6 +457,7 @@
 "Resume" = "استئناف";
 "Resume %@" = "استئناف %@";
 "Resume from %@" = "الاستئناف من %@";
+"Resume listening" = "متابعة الاستماع";
 "Retry" = "إعادة المحاولة";
 "Return to live" = "العودة إلى البث المباشر";
 "Rotates through featured titles" = "يتنقل بين العناوين المميزة";

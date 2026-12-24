@@ -81,7 +81,9 @@
 "Load more" = "Load more";
 "Loading Music…" = "Loading Music…";
 "Loading local data…" = "Loading local data…";
+"Loading lyrics…" = "Loading lyrics…";
 "Loading new videos…" = "Loading new videos…";
+"Loading radio…" = "Loading radio…";
 "Local data couldn't be loaded." = "Local data couldn't be loaded.";
 "Lyrics" = "Lyrics";
 "Lyrics are turned off in YouTube Music settings." = "Lyrics are turned off in YouTube Music settings.";
@@ -145,6 +147,7 @@
 "Play all" = "Play all";
 "Quality" = "Quality";
 "Queue" = "Queue";
+"Quick picks" = "Quick picks";
 "Recent" = "Recent";
 "Recent searches" = "Recent searches";
 "Recent videos" = "Recent videos";
@@ -160,6 +163,7 @@
 "Repeat" = "Repeat";
 "Resolves one next track in memory. Signed URLs are never saved." = "Resolves one next track in memory. Signed URLs are never saved.";
 "Resume" = "Resume";
+"Resume listening" = "Resume listening";
 "Retry" = "Retry";
 "No tracks to show." = "No tracks to show.";
 "Return to live" = "Return to live";

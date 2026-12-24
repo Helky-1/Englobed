@@ -29,7 +29,15 @@ struct MusicNowPlayingLyricsView: View {
                     .accessibilityLabel(Text(L("Next")))
                 }
             }
-            if model.lyrics.isEmpty {
+            if model.isLoadingLyrics {
+                HStack(spacing: Theme.px(12)) {
+                    ProgressView()
+                    Text(L("Loading lyrics…"))
+                        .font(Theme.font(Theme.base))
+                        .foregroundStyle(Theme.gray400)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            } else if model.lyrics.isEmpty {
                 Text(L("No lyrics available."))
                     .font(Theme.font(Theme.base))
                     .foregroundStyle(Theme.gray400)

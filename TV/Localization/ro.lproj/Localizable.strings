@@ -263,7 +263,9 @@
 "Loading Music…" = "Se încarcă muzica…";
 "Loading diagnostic…" = "Se încarcă diagnosticul…";
 "Loading local data…" = "Se încarcă datele locale…";
+"Loading lyrics…" = "Se încarcă versurile…";
 "Loading new videos…" = "Se încarcă videoclipuri noi…";
+"Loading radio…" = "Se încarcă radioul…";
 "Local cache" = "Cache local";
 "Local data couldn't be loaded." = "Datele locale nu au putut fi încărcate.";
 "Local diagnostic, without media URLs or credentials." = "Diagnostic local, fără URL-uri media sau acreditări.";
@@ -417,6 +419,7 @@
 "Quality" = "Calitate";
 "Queue" = "Coadă";
 "Quick Connect" = "Conectare rapidă";
+"Quick picks" = "Selecție rapidă";
 "Rail" = "Bară laterală";
 "Raised" = "Mai sus";
 "Raised a little" = "Puțin mai sus";
@@ -454,6 +457,7 @@
 "Resume" = "Reia";
 "Resume %@" = "Reia %@";
 "Resume from %@" = "Reia de la %@";
+"Resume listening" = "Continuă ascultarea";
 "Retry" = "Încearcă din nou";
 "Return to live" = "Înapoi la transmisia live";
 "Rotates through featured titles" = "Se rotește între titlurile recomandate";
