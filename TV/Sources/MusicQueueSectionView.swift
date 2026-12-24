@@ -43,14 +43,15 @@ struct MusicQueueSectionView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(8)) {
-            HStack(spacing: Theme.px(16)) {
+        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
+            HStack(spacing: MediaTheme.contentSpacing) {
                 Text(title)
-                    .font(Theme.font(Theme.xl, .semibold))
+                    .font(MediaTheme.font(.sectionTitle, .semibold))
+                    .foregroundStyle(MediaTheme.textPrimary)
                 Spacer()
                 if let clearTitle, let clearMessage, let clearFocus, let onClear {
                     Button(clearTitle, action: { showingClearConfirmation = true })
-                        .buttonStyle(SoftPillStyle())
+                        .buttonStyle(MediaButtonStyle(kind: .secondary))
                         .focused(focus, equals: clearFocus)
                         .confirmationDialog(
                             clearTitle,
@@ -65,7 +66,7 @@ struct MusicQueueSectionView: View {
                 }
             }
 
-            LazyVStack(spacing: Theme.px(4)) {
+            LazyVStack(spacing: MediaTheme.contentSpacing) {
                 ForEach(Array(songs.enumerated()), id: \.element.queueEntryID) { index, song in
                     MusicQueueRowView(
                         section: section,

@@ -5,11 +5,13 @@ struct MediaFocusStyle: ViewModifier {
         case card
         case row
         case button
+        case ring
 
         var focusedScale: CGFloat {
             switch self {
             case .card: return 1.06
             case .row, .button: return 1.05
+            case .ring: return 1
             }
         }
     }

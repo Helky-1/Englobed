@@ -40,7 +40,9 @@ enum MediaTheme {
     static let songRowHeight: CGFloat = 108
     static let songCardWidth: CGFloat = 540
     static let songArtworkSize: CGFloat = 84
+    static let miniPlayerArtworkSize: CGFloat = 96
     static let nowPlayingArtworkSize: CGFloat = 420
+    static let nowPlayingCompactArtworkSize: CGFloat = 320
 
     enum FontRole {
         case hero

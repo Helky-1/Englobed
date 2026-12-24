@@ -114,7 +114,7 @@ struct MusicLibraryView: View {
 
             Text(L("Playlists"))
                 .font(MediaTheme.font(.sectionTitle, .semibold))
-                    .foregroundStyle(MediaTheme.textPrimary)
+                .foregroundStyle(MediaTheme.textPrimary)
                 .pagePadding()
             if playlistsStore.playlists.isEmpty {
                 MediaEmptyStateView(

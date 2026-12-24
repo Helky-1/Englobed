@@ -89,7 +89,10 @@ struct MusicSongHorizontalGrid: View {
     let onPlaySong: (MusicSong, [MusicSong]) -> Void
     let onSongMenu: (MusicSong) -> Void
 
-    private let rows = Array(repeating: GridItem(.fixed(MediaTheme.songRowHeight)), count: 2)
+    private let rows = Array(
+        repeating: GridItem(.flexible(minimum: MediaTheme.songRowHeight), spacing: MediaTheme.contentSpacing),
+        count: 2
+    )
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {

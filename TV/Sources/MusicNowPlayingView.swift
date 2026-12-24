@@ -17,17 +17,18 @@ struct MusicNowPlayingView: View {
     var body: some View {
         ZStack {
             MusicNowPlayingBackground(item: backgroundItem)
-            VStack(spacing: Theme.px(20)) {
-                HStack(spacing: Theme.px(20)) {
+            VStack(spacing: MediaTheme.contentSpacing) {
+                HStack(spacing: MediaTheme.contentSpacing) {
                     Button(L("Back"), systemImage: "chevron.backward", action: dismiss)
-                        .buttonStyle(SoftPillStyle())
+                        .buttonStyle(MediaButtonStyle(kind: .secondary))
                         .focused($focus, equals: .back)
                     Text(L("Now Playing"))
-                        .font(Theme.font(Theme.xl3, .bold))
+                        .font(MediaTheme.font(.pageTitle, .semibold))
+                        .foregroundStyle(MediaTheme.textPrimary)
                     Spacer()
                 }
-                .padding(.horizontal, Theme.px(48))
-                .padding(.top, Theme.px(28))
+                .padding(.horizontal, MediaTheme.pageMargin)
+                .padding(.top, MediaTheme.railSpacing)
 
                 if let model = playback.model {
                     MusicNowPlayingContentView(
@@ -52,7 +53,7 @@ struct MusicNowPlayingView: View {
                 ChooserPanel(chooser: chooser, done: closeChooser)
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(MediaTheme.textPrimary)
         .task(id: initialRequest.id) {
             await start()
         }
