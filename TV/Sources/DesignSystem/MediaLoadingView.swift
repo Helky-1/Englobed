@@ -29,10 +29,10 @@ struct MediaLoadingView: View {
             HStack(spacing: MediaTheme.contentSpacing) {
                 skeleton(CGSize(width: 240, height: 135), radius: MediaTheme.badgeCornerRadius)
                 VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
-                    skeleton(CGSize(width: 420, height: 28), radius: 8)
-                    skeleton(CGSize(width: 320, height: 24), radius: 8)
+                    flexibleSkeleton(height: 28)
+                    flexibleSkeleton(height: 24)
                 }
-                Spacer(minLength: MediaTheme.contentSpacing)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 skeleton(CGSize(width: 64, height: 24), radius: 8)
             }
             .padding(.horizontal, MediaTheme.contentSpacing)
@@ -71,5 +71,12 @@ struct MediaLoadingView: View {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
             .fill(MediaTheme.surfaceElevated)
             .frame(width: size.width, height: size.height)
+    }
+
+    private func flexibleSkeleton(height: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(MediaTheme.surfaceElevated)
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
     }
 }

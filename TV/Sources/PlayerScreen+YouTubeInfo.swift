@@ -9,6 +9,8 @@ struct YouTubePlayerInfoPanel: View {
     @State private var detailsPhase: YouTubeLoadPhase = .idle
     @State private var detailsReloadToken = 0
 
+    private static let thumbnailSize = CGSize(width: 192, height: 108)
+
     private var videoID: YouTubeVideoID? {
         model.request.resolvedYouTubeVideoID
     }
@@ -19,13 +21,13 @@ struct YouTubePlayerInfoPanel: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(16)) {
+        VStack(alignment: .leading, spacing: MediaTheme.cardSpacing) {
             Text(model.request.item.displayTitle)
-                .font(Theme.font(Theme.xl, .bold))
+                .font(MediaTheme.font(.sectionTitle, .semibold))
+                .foregroundStyle(MediaTheme.textPrimary)
                 .lineLimit(3)
             if detailsPhase == .loading, displayDetails == nil {
-                ProgressView()
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                MediaLoadingView(kind: .videoRow)
             }
             if case .failed(let message) = detailsPhase {
                 YouTubeInlineErrorView(message: message, onRetry: retryDetails)
@@ -35,33 +37,68 @@ struct YouTubePlayerInfoPanel: View {
             }
             if !model.youTubeUpNext.isEmpty {
                 Text(L("Up next"))
-                    .font(Theme.font(Theme.lg, .semibold))
+                    .font(MediaTheme.font(.sectionTitle, .semibold))
+                    .foregroundStyle(MediaTheme.textPrimary)
                 ForEach(model.youTubeUpNext) { item in
                     Button {
                         play(item)
                     } label: {
-                        VStack(alignment: .leading, spacing: Theme.px(4)) {
-                            Text(item.displayTitle)
-                                .font(Theme.font(Theme.base, .medium))
-                                .lineLimit(2)
-                            if let channel = item.overview, !channel.isEmpty {
-                                Text(channel)
-                                    .font(Theme.font(Theme.sm))
-                                    .foregroundStyle(Theme.gray400)
-                                    .lineLimit(1)
+                        HStack(spacing: MediaTheme.contentSpacing) {
+                            CachedImage(
+                                url: ArtURL.poster(item),
+                                targetSize: Self.thumbnailSize
+                            ) { phase in
+                                if case .success(let image) = phase {
+                                    image
+                                        .resizable()
+                                        .aspectRatio(contentMode: .fill)
+                                } else {
+                                    ZStack {
+                                        MediaTheme.surfaceElevated
+                                        Image(systemName: "play.rectangle")
+                                            .font(MediaTheme.symbol(32))
+                                            .foregroundStyle(MediaTheme.textTertiary)
+                                    }
+                                }
                             }
+                            .frame(
+                                width: Self.thumbnailSize.width,
+                                height: Self.thumbnailSize.height
+                            )
+                            .clipShape(.rect(cornerRadius: MediaTheme.badgeCornerRadius))
+                            .accessibilityHidden(true)
+
+                            VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
+                                Text(item.displayTitle)
+                                    .font(MediaTheme.font(.body, .medium))
+                                    .foregroundStyle(MediaTheme.textPrimary)
+                                    .lineLimit(2)
+                                if let channel = item.overview, !channel.isEmpty {
+                                    Text(channel)
+                                        .font(MediaTheme.font(.metadata))
+                                        .foregroundStyle(MediaTheme.textTertiary)
+                                        .lineLimit(1)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+
                             if let duration = durationText(for: item) {
                                 Text(duration)
-                                    .font(Theme.font(Theme.xs, .medium))
-                                    .foregroundStyle(Theme.gray400)
+                                    .font(MediaTheme.font(.metadata, .medium))
+                                    .foregroundStyle(MediaTheme.textTertiary)
                                     .monospacedDigit()
+                                    .frame(minWidth: 64, alignment: .trailing)
                             }
+                            Image(systemName: "play.fill")
+                                .font(MediaTheme.symbol(20))
+                                .foregroundStyle(MediaTheme.textTertiary)
+                                .accessibilityHidden(true)
                         }
-                        .padding(.horizontal, Theme.px(12))
-                        .padding(.vertical, Theme.px(8))
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, MediaTheme.contentSpacing)
+                        .padding(.vertical, 12)
+                        .frame(maxWidth: .infinity, minHeight: 132, alignment: .leading)
                     }
-                    .buttonStyle(PanelRowStyle())
+                    .buttonStyle(MediaRowStyle())
                 }
             }
         }
