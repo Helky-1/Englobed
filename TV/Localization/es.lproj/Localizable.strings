@@ -95,6 +95,7 @@
 "Automatic up next" = "Reproducción automática de «Up next»";
 "Automatically plays the first YouTube recommendation at the end of the video." = "Reproduce automáticamente la primera recomendación de YouTube al final del video.";
 "Automatically plays the next title in the queue at the end of the track." = "Reproduce automáticamente la siguiente canción de la cola al final del tema.";
+"Automatically skips only segments categorized as sponsor. Other categories are not requested." = "Omite automáticamente solo los segmentos de la categoría «sponsor». No se solicitan otras categorías.";
 "Automatically turns on subtitles for YouTube live streams when available." = "Activa automáticamente los subtítulos en las transmisiones en vivo de YouTube cuando están disponibles.";
 "Back" = "Atrás";
 "Back on Home leaves the app straight away." = "Atrás en Inicio cierra la app al momento.";
@@ -203,6 +204,7 @@
 "Follows the selected card" = "Sigue la tarjeta seleccionada";
 "Follows the selected card, compact" = "Sigue la tarjeta seleccionada, compacto";
 "Font" = "Fuente";
+"For you" = "Para ti";
 "Forced" = "Forzado";
 "Forced, for foreign parts only" = "Forzado, solo para partes en idioma extranjero";
 "Forest" = "Bosque";
@@ -233,6 +235,7 @@
 "In progress" = "En progreso";
 "In sync" = "Sincronizado";
 "In the party" = "En el grupo";
+"Information" = "Información";
 "Interface" = "Interfaz";
 "Intros" = "Intros";
 "Join" = "Unirse";
@@ -260,7 +263,9 @@
 "Loading Music…" = "Cargando música…";
 "Loading diagnostic…" = "Cargando diagnóstico…";
 "Loading local data…" = "Cargando datos locales…";
+"Loading lyrics…" = "Cargando letras…";
 "Loading new videos…" = "Cargando vídeos nuevos…";
+"Loading radio…" = "Cargando radio…";
 "Local cache" = "Caché local";
 "Local data couldn't be loaded." = "No se han podido cargar los datos locales.";
 "Local diagnostic, without media URLs or credentials." = "Diagnóstico local, sin URL de contenido ni credenciales.";
@@ -414,6 +419,7 @@
 "Quality" = "Calidad";
 "Queue" = "Cola";
 "Quick Connect" = "Conexión Rápida";
+"Quick picks" = "Selección rápida";
 "Rail" = "Barra";
 "Raised" = "Más alto";
 "Raised a little" = "Un poco más alto";
@@ -451,6 +457,7 @@
 "Resume" = "Reanudar";
 "Resume %@" = "Reanudar %@";
 "Resume from %@" = "Reanudar desde %@";
+"Resume listening" = "Reanudar escucha";
 "Retry" = "Reintentar";
 "Return to live" = "Volver al directo";
 "Rotates through featured titles" = "Alterna entre los títulos destacados";
@@ -531,6 +538,7 @@
 "Songs" = "Canciones";
 "Sound" = "Sonido";
 "Speed" = "Velocidad";
+"SponsorBlock" = "SponsorBlock";
 "Sports" = "Deportes";
 "Start a party" = "Organiza un grupo";
 "Start page" = "Página de inicio";
@@ -626,6 +634,7 @@
 "Trailer sound" = "Sonido del tráiler";
 "Trailers in card previews" = "Tráileres en las vistas previas";
 "Translated" = "Traducido";
+"Trending" = "Tendencias";
 "TrueHD Atmos and DTS:X play with their height channels, rendered for your speakers and sent to your receiver as Dolby MAT. Needs tvOS 26. DTS:X needs 7.1.4 or 9.1.6." = "TrueHD Atmos y DTS:X se reproducen con sus canales de altura, renderizados para tus altavoces y enviados a tu receptor como Dolby MAT. Requiere tvOS 26. DTS:X requiere 7.1.4 o 9.1.6.";
 "Try again" = "Intentar de nuevo";
 "Try starting the party again." = "Intenta comenzar el grupo nuevamente.";
@@ -647,6 +656,7 @@
 "Videos" = "Videos";
 "Videos you watch on YouTube and YouTube Music will appear here." = "Los videos que ves en YouTube y YouTube Music aparecerán aquí.";
 "View history" = "Ver historial";
+"View information" = "Ver información";
 "View lyrics" = "Ver letra";
 "Violet" = "Violeta";
 "Wait for episodes to air" = "Esperar a que se emitan los episodios";
@@ -672,6 +682,7 @@
 "You" = "Tú";
 "You can follow up to 500 channels on this Apple TV." = "Puedes seguir hasta 500 canales en este Apple TV.";
 "You left the party." = "Te fuiste del grupo.";
+"You're offline. Check the network and try again." = "Estás sin conexión. Comprueba la red e inténtalo de nuevo.";
 "You're the host" = "Eres el anfitrión";
 "YouTube" = "YouTube";
 "YouTube DVR timeline" = "Cronología DVR de YouTube";

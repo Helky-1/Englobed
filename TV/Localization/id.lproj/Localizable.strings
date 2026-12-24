@@ -95,6 +95,7 @@
 "Automatic up next" = "Putar Up next otomatis";
 "Automatically plays the first YouTube recommendation at the end of the video." = "Memutar rekomendasi YouTube pertama secara otomatis di akhir video.";
 "Automatically plays the next title in the queue at the end of the track." = "Memutar judul berikutnya dalam antrean secara otomatis di akhir lagu.";
+"Automatically skips only segments categorized as sponsor. Other categories are not requested." = "Otomatis melewati hanya segmen berkategori sponsor. Kategori lain tidak diminta.";
 "Automatically turns on subtitles for YouTube live streams when available." = "Mengaktifkan subtitle secara otomatis pada siaran langsung YouTube jika tersedia.";
 "Back" = "Kembali";
 "Back on Home leaves the app straight away." = "Kembali di Beranda langsung keluar dari aplikasi.";
@@ -203,6 +204,7 @@
 "Follows the selected card" = "Mengikuti kartu yang dipilih";
 "Follows the selected card, compact" = "Mengikuti kartu yang dipilih, ringkas";
 "Font" = "Font";
+"For you" = "Untukmu";
 "Forced" = "Paksa";
 "Forced, for foreign parts only" = "Paksa, hanya untuk bagian berbahasa asing";
 "Forest" = "Hutan";
@@ -233,6 +235,7 @@
 "In progress" = "Sedang ditonton";
 "In sync" = "Sinkron";
 "In the party" = "Di pesta";
+"Information" = "Info";
 "Interface" = "Antarmuka";
 "Intros" = "Pembuka";
 "Join" = "Gabung";
@@ -260,7 +263,9 @@
 "Loading Music…" = "Memuat musik…";
 "Loading diagnostic…" = "Memuat diagnostik…";
 "Loading local data…" = "Memuat data lokal…";
+"Loading lyrics…" = "Memuat lirik…";
 "Loading new videos…" = "Memuat video baru…";
+"Loading radio…" = "Memuat radio…";
 "Local cache" = "Cache lokal";
 "Local data couldn't be loaded." = "Data lokal tidak dapat dimuat.";
 "Local diagnostic, without media URLs or credentials." = "Diagnostik lokal, tanpa URL media atau kredensial.";
@@ -414,6 +419,7 @@
 "Quality" = "Kualitas";
 "Queue" = "Antrean";
 "Quick Connect" = "Koneksi Cepat";
+"Quick picks" = "Pilihan cepat";
 "Rail" = "Bilah samping";
 "Raised" = "Dinaikkan";
 "Raised a little" = "Sedikit dinaikkan";
@@ -451,6 +457,7 @@
 "Resume" = "Lanjutkan";
 "Resume %@" = "Lanjutkan %@";
 "Resume from %@" = "Lanjutkan dari %@";
+"Resume listening" = "Lanjutkan mendengarkan";
 "Retry" = "Coba lagi";
 "Return to live" = "Kembali ke siaran langsung";
 "Rotates through featured titles" = "Berganti di antara judul unggulan";
@@ -531,6 +538,7 @@
 "Songs" = "Lagu";
 "Sound" = "Suara";
 "Speed" = "Kecepatan";
+"SponsorBlock" = "SponsorBlock";
 "Sports" = "Olahraga";
 "Start a party" = "Mulai sesi nonton bersama";
 "Start page" = "Halaman awal";
@@ -626,6 +634,7 @@
 "Trailer sound" = "Suara trailer";
 "Trailers in card previews" = "Trailer di pratinjau kartu";
 "Translated" = "Diterjemahkan";
+"Trending" = "Populer";
 "TrueHD Atmos and DTS:X play with their height channels, rendered for your speakers and sent to your receiver as Dolby MAT. Needs tvOS 26. DTS:X needs 7.1.4 or 9.1.6." = "TrueHD Atmos dan DTS:X diputar dengan kanal ketinggiannya, dirender untuk speakermu dan dikirim ke receiver sebagai Dolby MAT. Memerlukan tvOS 26. DTS:X memerlukan 7.1.4 atau 9.1.6.";
 "Try again" = "Coba lagi";
 "Try starting the party again." = "Coba mulai kembali sesi nonton bersama.";
@@ -647,6 +656,7 @@
 "Videos" = "Video";
 "Videos you watch on YouTube and YouTube Music will appear here." = "Video yang Anda tonton di YouTube dan YouTube Music akan muncul di sini.";
 "View history" = "Lihat riwayat";
+"View information" = "Lihat informasi";
 "View lyrics" = "Lihat lirik";
 "Violet" = "Violet";
 "Wait for episodes to air" = "Tunggu episode tayang";
@@ -672,6 +682,7 @@
 "You" = "Anda";
 "You can follow up to 500 channels on this Apple TV." = "Anda dapat mengikuti hingga 500 channel di Apple TV ini.";
 "You left the party." = "Anda meninggalkan sesi nonton bersama.";
+"You're offline. Check the network and try again." = "Anda offline. Periksa jaringan dan coba lagi.";
 "You're the host" = "Kamu tuan rumahnya";
 "YouTube" = "YouTube";
 "YouTube DVR timeline" = "Linimasa DVR YouTube";

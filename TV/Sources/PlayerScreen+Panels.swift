@@ -160,6 +160,8 @@ struct PlayerPanelView: View {
                             }
                         }
                     }
+                case .youTubeInfo:
+                    YouTubePlayerInfoPanel(model: model, play: play)
                 case .anime:
                     animePanel
                 }
@@ -168,7 +170,7 @@ struct PlayerPanelView: View {
         }
         }
         }
-        .frame(width: panel == .lyrics ? Theme.px(560) : (panel == .anime ? Theme.px(480) : Theme.px(400)))
+        .frame(width: panel == .lyrics || panel == .youTubeInfo ? Theme.px(560) : (panel == .anime ? Theme.px(480) : Theme.px(400)))
         .frame(maxHeight: .infinity)
         .background(Color(white: 11 / 255).opacity(0.95))
         .focusSection()

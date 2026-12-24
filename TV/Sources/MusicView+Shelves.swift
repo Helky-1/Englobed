@@ -8,55 +8,110 @@ struct MusicSongOccurrence: Identifiable, Equatable {
 
 // MARK: - Rayons, cartes et lignes du navigateur Music
 
+enum MusicShelfSongLayout {
+    case list
+    case horizontalGrid
+}
+
 /// Un rayon de la page Music : carrousel de collections, puis liste de titres.
 struct MusicShelfRow: View {
     let shelf: MusicShelf
     let onPlaySong: (MusicSong, [MusicSong]) -> Void
     let onOpenCollection: (MusicCollection) -> Void
     let onSongMenu: (MusicSong) -> Void
+    var songLayout: MusicShelfSongLayout = .list
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(12)) {
-            if !shelf.title.isEmpty {
-                Text(shelf.title)
-                    .font(Theme.font(Theme.xl, .semibold))
-                    .pagePadding()
-            }
+        let collections = shelf.collections
+        let songs = shelf.songs
 
-            let collections = shelf.collections
-            let songs = shelf.songs
+        if collections.isEmpty, songs.isEmpty {
+            EmptyView()
+        } else {
+            VStack(alignment: .leading, spacing: Theme.px(12)) {
+                if !shelf.title.isEmpty {
+                    Text(shelf.title)
+                        .font(Theme.font(Theme.xl, .semibold))
+                        .pagePadding()
+                }
 
-            if !collections.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: Theme.px(16)) {
-                        ForEach(collections, id: \.browseID) { collection in
-                            MusicCollectionCard(collection: collection) {
-                                onOpenCollection(collection)
+                if !collections.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        LazyHStack(spacing: Theme.px(16)) {
+                            ForEach(collections, id: \.browseID) { collection in
+                                MusicCollectionCard(collection: collection) {
+                                    onOpenCollection(collection)
+                                }
                             }
                         }
+                        .padding(.horizontal, pageMargin)
                     }
-                    .padding(.horizontal, pageMargin)
                 }
-            }
 
-            if !songs.isEmpty {
-                VStack(spacing: Theme.px(4)) {
-                    ForEach(songs.enumerated(), id: \.element.queueEntryID) { _, song in
-                        MusicSongRow(
-                            song: song,
-                            onPlay: {
-                                guard let index = songs.firstIndex(where: {
-                                    $0.queueEntryID == song.queueEntryID
-                                }) else { return }
-                                onPlaySong(song, Array(songs.dropFirst(index + 1)))
-                            },
-                            onMenu: { onSongMenu(song) }
+                if !songs.isEmpty {
+                    switch songLayout {
+                    case .list:
+                        VStack(spacing: Theme.px(4)) {
+                            ForEach(songs.enumerated(), id: \.element.queueEntryID) { _, song in
+                                MusicSongRow(
+                                    song: song,
+                                    onPlay: { play(song, in: songs) },
+                                    onMenu: { onSongMenu(song) }
+                                )
+                                .pagePadding()
+                            }
+                        }
+                    case .horizontalGrid:
+                        MusicSongHorizontalGrid(
+                            songs: songs,
+                            onPlaySong: onPlaySong,
+                            onSongMenu: onSongMenu
                         )
-                        .pagePadding()
                     }
                 }
             }
         }
+    }
+
+    private func play(_ song: MusicSong, in songs: [MusicSong]) {
+        guard let index = songs.firstIndex(where: {
+            $0.queueEntryID == song.queueEntryID
+        }) else { return }
+        onPlaySong(song, Array(songs.dropFirst(index + 1)))
+    }
+}
+
+struct MusicSongHorizontalGrid: View {
+    let songs: [MusicSong]
+    let onPlaySong: (MusicSong, [MusicSong]) -> Void
+    let onSongMenu: (MusicSong) -> Void
+
+    private let rows = Array(repeating: GridItem(.fixed(Theme.px(72))), count: 4)
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHGrid(rows: rows, spacing: Theme.px(4)) {
+                ForEach(songs, id: \.queueEntryID) { song in
+                    MusicSongRow(
+                        song: song,
+                        onPlay: { play(song) },
+                        onMenu: { onSongMenu(song) }
+                    )
+                    .frame(width: Theme.px(360))
+                }
+            }
+            .padding(.horizontal, pageMargin)
+            .padding(.vertical, Theme.px(8))
+        }
+        .scrollClipDisabled()
+        .focusSection()
+    }
+
+    private func play(_ song: MusicSong) {
+        guard let index = songs.firstIndex(where: {
+            $0.queueEntryID == song.queueEntryID
+        }) else { return }
+        onPlaySong(song, Array(songs.dropFirst(index + 1)))
     }
 }
 
@@ -91,18 +146,20 @@ struct MusicCollectionCard: View {
     }
 }
 
-/// Ligne de titre : vignette, titre, artistes / durée, bouton de menu trailing.
+/// Ligne de titre : vignette, titre, artistes / durée, menu par appui long.
 struct MusicSongRow: View {
     let song: MusicSong
     let onPlay: () -> Void
     let onMenu: () -> Void
     var onRemove: (() -> Void)? = nil
 
+    @Environment(\.musicSongMenuPresented) private var menuPresented
+
     private static let artSize = Theme.px(56)
 
     var body: some View {
         HStack(spacing: Theme.px(8)) {
-            Button(action: onPlay) {
+            Button(action: open) {
                 HStack(spacing: Theme.px(12)) {
                     RemoteImage(url: URL(string: song.thumbnailURL ?? ""), targetSize: CGSize(width: Self.artSize, height: Self.artSize))
                         .frame(width: Self.artSize, height: Self.artSize)
@@ -122,7 +179,11 @@ struct MusicSongRow: View {
                 .frame(height: Theme.px(72))
             }
             .buttonStyle(RowStyle())
+            .focusedValue(\.musicSong, song)
             .accessibilityLabel(Text(L("Play %@", song.title)))
+            .accessibilityAction(named: Text(L("Actions for %@", song.title))) {
+                onMenu()
+            }
 
             if let onRemove {
                 Button(action: onRemove) {
@@ -134,15 +195,6 @@ struct MusicSongRow: View {
                 .buttonStyle(MusicMenuButtonStyle())
                 .accessibilityLabel(Text(L("Remove from playlist")))
             }
-
-            Button(action: onMenu) {
-                Image(systemName: "ellipsis.circle")
-                    .font(Theme.symbol(22))
-                    .foregroundStyle(Theme.gray300)
-                    .frame(width: Theme.px(48), height: Theme.px(48))
-            }
-            .buttonStyle(MusicMenuButtonStyle())
-            .accessibilityLabel(Text(L("Actions for %@", song.title)))
         }
     }
 
@@ -152,6 +204,26 @@ struct MusicSongRow: View {
         if let album = song.album, !album.isEmpty { parts.append(album) }
         if let duration = song.durationText { parts.append(duration) }
         return parts.joined(separator: " • ")
+    }
+
+    private func open() {
+        guard !menuPresented else { return }
+        onPlay()
+    }
+}
+
+struct MusicLoadingNotice: View {
+    let title: String
+
+    var body: some View {
+        HStack(spacing: Theme.px(12)) {
+            ProgressView()
+            Text(title)
+                .font(Theme.font(Theme.base, .medium))
+        }
+        .padding(.horizontal, Theme.px(20))
+        .padding(.vertical, Theme.px(12))
+        .englobedGlassSurface(cornerRadius: Theme.px(24), elevated: true)
     }
 }
 

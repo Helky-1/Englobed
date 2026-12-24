@@ -267,6 +267,10 @@ final class Preferences {
         get { localData.settings.youtubeAutoplayNext }
         set { localData.updateSettings { $0.youtubeAutoplayNext = newValue } }
     }
+    var youtubeSponsorBlock: Bool {
+        get { flag("youtubeSponsorBlock", false) }
+        set { set("youtubeSponsorBlock", newValue ? "1" : nil, fallback: "0") }
+    }
 
     // MARK: YouTube
 

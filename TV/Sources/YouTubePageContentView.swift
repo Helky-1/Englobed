@@ -12,9 +12,13 @@ struct YouTubePageContentView: View {
     let onRetry: () -> Void
     let onLoadMore: () -> Void
     let onOpen: (YouTubeDiscoveryItem) -> Void
+    var focusScopeID = "youtube"
+    var sectionTitle: String? = nil
+
+    @Bindable private var reachability = NetworkReachability.shared
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(24)) {
+        VStack(alignment: .leading, spacing: YouTubeLayout.sectionSpacing) {
             if let page, !page.isEmpty {
                 if let errorMessage {
                     YouTubeInlineErrorView(message: errorMessage, onRetry: onRetry)
@@ -24,18 +28,24 @@ struct YouTubePageContentView: View {
                         onOpen(first)
                     }
                 }
+                if let sectionTitle {
+                    Text(sectionTitle)
+                        .font(Theme.font(Theme.xl, .semibold))
+                }
                 if usesGrid {
                     YouTubeDiscoveryGrid(
                         items: page.items,
                         onOpen: onOpen,
-                        onLoadMore: onLoadMore
+                        onLoadMore: onLoadMore,
+                        focusScopeID: "\(focusScopeID):grid"
                     )
                 } else {
-                    ForEach(page.shelves) { shelf in
+                    ForEach(visibleShelves) { shelf in
                         YouTubeShelfRow(
                             shelf: shelf,
                             onOpen: onOpen,
-                            onLoadMore: shelf.id == page.shelves.last?.id ? onLoadMore : nil
+                            onLoadMore: shelf.id == visibleShelves.last?.id ? onLoadMore : nil,
+                            focusScopeID: "\(focusScopeID):shelf:\(shelf.id)"
                         )
                     }
                 }
@@ -68,6 +78,10 @@ struct YouTubePageContentView: View {
         .focusSection()
     }
 
+    private var visibleShelves: [YouTubeDiscoveryShelf] {
+        page?.shelves.filter { !$0.items.isEmpty } ?? []
+    }
+
     private var errorMessage: String? {
         if case .failed(let message) = phase {
             return message
@@ -77,9 +91,21 @@ struct YouTubePageContentView: View {
 
     private var contentPhase: ContentPhase {
         switch phase {
-        case .idle, .loading: return .loading
-        case .loaded: return .empty
-        case .failed: return .error
+        case .idle, .loading:
+            return resolvedContentPhase(isLoading: true, hasError: false)
+        case .loaded:
+            return resolvedContentPhase(isLoading: false, hasError: false)
+        case .failed:
+            return resolvedContentPhase(isLoading: false, hasError: true)
         }
+    }
+
+    private func resolvedContentPhase(isLoading: Bool, hasError: Bool) -> ContentPhase {
+        ContentPhaseResolver.resolve(
+            isOffline: !reachability.isOnline,
+            hasContent: false,
+            isLoading: isLoading,
+            hasError: hasError
+        )
     }
 }

@@ -95,6 +95,7 @@
 "Automatic up next" = "Redare automată Up next";
 "Automatically plays the first YouTube recommendation at the end of the video." = "Redă automat prima recomandare YouTube la finalul videoclipului.";
 "Automatically plays the next title in the queue at the end of the track." = "Redă automat piesa următoare din coadă la finalul celei curente.";
+"Automatically skips only segments categorized as sponsor. Other categories are not requested." = "Sare automat doar segmentele din categoria „sponsor”. Celelalte categorii nu sunt solicitate.";
 "Automatically turns on subtitles for YouTube live streams when available." = "Activează automat subtitrările la transmisiunile live YouTube când sunt disponibile.";
 "Back" = "Înapoi";
 "Back on Home leaves the app straight away." = "Înapoi pe Acasă închide imediat aplicația.";
@@ -203,6 +204,7 @@
 "Follows the selected card" = "Urmează cardul selectat";
 "Follows the selected card, compact" = "Urmează cardul selectat, compact";
 "Font" = "Font";
+"For you" = "Pentru tine";
 "Forced" = "Forțate";
 "Forced, for foreign parts only" = "Forțate, doar pentru părțile în limbi străine";
 "Forest" = "Verde pădure";
@@ -233,6 +235,7 @@
 "In progress" = "În curs";
 "In sync" = "Sincronizat";
 "In the party" = "În petrecere";
+"Information" = "Informații";
 "Interface" = "Interfață";
 "Intros" = "Intro-uri";
 "Join" = "Alătură-te";
@@ -260,7 +263,9 @@
 "Loading Music…" = "Se încarcă muzica…";
 "Loading diagnostic…" = "Se încarcă diagnosticul…";
 "Loading local data…" = "Se încarcă datele locale…";
+"Loading lyrics…" = "Se încarcă versurile…";
 "Loading new videos…" = "Se încarcă videoclipuri noi…";
+"Loading radio…" = "Se încarcă radioul…";
 "Local cache" = "Cache local";
 "Local data couldn't be loaded." = "Datele locale nu au putut fi încărcate.";
 "Local diagnostic, without media URLs or credentials." = "Diagnostic local, fără URL-uri media sau acreditări.";
@@ -414,6 +419,7 @@
 "Quality" = "Calitate";
 "Queue" = "Coadă";
 "Quick Connect" = "Conectare rapidă";
+"Quick picks" = "Selecție rapidă";
 "Rail" = "Bară laterală";
 "Raised" = "Mai sus";
 "Raised a little" = "Puțin mai sus";
@@ -451,6 +457,7 @@
 "Resume" = "Reia";
 "Resume %@" = "Reia %@";
 "Resume from %@" = "Reia de la %@";
+"Resume listening" = "Continuă ascultarea";
 "Retry" = "Încearcă din nou";
 "Return to live" = "Înapoi la transmisia live";
 "Rotates through featured titles" = "Se rotește între titlurile recomandate";
@@ -531,6 +538,7 @@
 "Songs" = "Piese";
 "Sound" = "Sunet";
 "Speed" = "Viteză";
+"SponsorBlock" = "SponsorBlock";
 "Sports" = "Sport";
 "Start a party" = "Pornește o sesiune Watch party";
 "Start page" = "Pagina de start";
@@ -626,6 +634,7 @@
 "Trailer sound" = "Sunetul trailerelor";
 "Trailers in card previews" = "Trailere în previzualizările cardurilor";
 "Translated" = "Tradus";
+"Trending" = "Tendințe";
 "TrueHD Atmos and DTS:X play with their height channels, rendered for your speakers and sent to your receiver as Dolby MAT. Needs tvOS 26. DTS:X needs 7.1.4 or 9.1.6." = "TrueHD Atmos și DTS:X se redau cu canalele de înălțime, randate pentru boxele tale și trimise receiverului ca Dolby MAT. Necesită tvOS 26. DTS:X necesită 7.1.4 sau 9.1.6.";
 "Try again" = "Încearcă din nou";
 "Try starting the party again." = "Încearcă să pornești din nou sesiunea Watch party.";
@@ -647,6 +656,7 @@
 "Videos" = "Videoclipuri";
 "Videos you watch on YouTube and YouTube Music will appear here." = "Videoclipurile vizionate pe YouTube și YouTube Music vor apărea aici.";
 "View history" = "Vezi istoricul";
+"View information" = "Vezi informațiile";
 "View lyrics" = "Vezi versurile";
 "Violet" = "Violet";
 "Wait for episodes to air" = "Așteaptă difuzarea episoadelor";
@@ -672,6 +682,7 @@
 "You" = "Tu";
 "You can follow up to 500 channels on this Apple TV." = "Poți urmări până la 500 de canale pe acest Apple TV.";
 "You left the party." = "Ai părăsit sesiunea Watch party.";
+"You're offline. Check the network and try again." = "Ești offline. Verifică rețeaua și încearcă din nou.";
 "You're the host" = "Tu ești gazda";
 "YouTube" = "YouTube";
 "YouTube DVR timeline" = "Cronologia DVR YouTube";

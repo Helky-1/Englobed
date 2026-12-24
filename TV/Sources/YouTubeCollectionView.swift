@@ -13,15 +13,24 @@ struct YouTubeCollectionView: View {
     @State private var detailItem: Item?
     @State private var selectedCollection: YouTubeDiscoveryItem?
     @State private var choice: VersionChoice?
+    @Bindable private var reachability = NetworkReachability.shared
+    @FocusState private var focusedItemID: String?
+    @State private var restoredItemID: String?
+
+    init(item: YouTubeDiscoveryItem) {
+        self.item = item
+        _restoredItemID = State(initialValue: YouTubeFocusCache.id(for: "collection-\(item.id)"))
+    }
 
     private static let client = YouTubeDiscoveryClient(
-        localeProvider: appYouTubeInnerTubeLocaleProvider
+        localeProvider: appYouTubeInnerTubeLocaleProvider,
+        popularTitle: L("Popular")
     )
     private static let thumbnailSize = CGSize(width: Theme.px(240), height: Theme.px(135))
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: Theme.px(24)) {
+            LazyVStack(alignment: .leading, spacing: YouTubeLayout.sectionSpacing) {
                 Button {
                     dismiss()
                 } label: {
@@ -38,32 +47,34 @@ struct YouTubeCollectionView: View {
                     )
                 }
 
-                if isLoading {
-                    ProgressView()
-                }
-                if let errorMessage {
-                    HStack(spacing: Theme.px(16)) {
-                        Text(errorMessage)
-                            .font(Theme.font(Theme.sm))
-                            .foregroundStyle(Theme.gray400)
-                            .lineLimit(2)
-                        Button(L("Try again")) {
-                            Task { await loadCollection() }
-                        }
-                        .buttonStyle(SoftPillStyle())
+                if page == nil {
+                    ContentStateView(
+                        phase: collectionPhase,
+                        errorMessage: errorMessage,
+                        emptyMessage: L("No videos are available in this collection yet."),
+                        onRetry: retryCollection,
+                        skeletonStyle: .wide
+                    ) {
+                        EmptyView()
                     }
-                }
-                if let page {
+                } else if let page {
                     actions(for: page)
                     if page.items.isEmpty, !isLoading {
-                        YouTubeEmptyState(
-                            systemImage: "film",
-                            title: L("This collection is empty"),
-                            message: L("No videos are available in this collection yet.")
-                        )
+                        ContentStateView(
+                            phase: collectionPhase,
+                            errorMessage: errorMessage,
+                            emptyMessage: L("No videos are available in this collection yet."),
+                            onRetry: retryCollection,
+                            skeletonStyle: .wide
+                        ) {
+                            EmptyView()
+                        }
                     }
                     ForEach(page.items) { entry in
-                        YouTubeRow(item: entry) {
+                        YouTubeRow(
+                            item: entry,
+                            focus: YouTubeCardFocus(id: entry.id, binding: $focusedItemID)
+                        ) {
                             open(entry)
                         }
                         .onAppear {
@@ -82,9 +93,11 @@ struct YouTubeCollectionView: View {
                     }
                 }
             }
-            .pagePadding()
-            .padding(.top, Theme.px(40))
-            .padding(.bottom, Theme.px(64))
+            .youTubePagePadding()
+            .defaultFocus($focusedItemID, restoredItemID ?? page?.items.first?.id)
+            .onChange(of: focusedItemID) { _, newValue in
+                YouTubeFocusCache.remember(newValue, for: "collection-\(item.id)")
+            }
         }
         .mediaEdgeToEdge()
         .task(id: item.id) {
@@ -99,6 +112,7 @@ struct YouTubeCollectionView: View {
         .fullScreenCover(item: $selectedCollection) { item in
             YouTubeCollectionView(item: item)
         }
+        .youTubeItemMenu(play: play, openChannel: openCollection, showInfo: openInfo)
         .playFlow($choice)
     }
 
@@ -171,6 +185,19 @@ struct YouTubeCollectionView: View {
         }
     }
 
+    private var collectionPhase: ContentPhase {
+        ContentPhaseResolver.resolve(
+            isOffline: !reachability.isOnline,
+            hasContent: false,
+            isLoading: isLoading,
+            hasError: errorMessage != nil
+        )
+    }
+
+    private func retryCollection() {
+        Task { await loadCollection() }
+    }
+
     private func loadCollection() async {
         guard let collection = item.collection else {
             errorMessage = L("YouTube discovery is unavailable. Try again later.")
@@ -241,10 +268,22 @@ struct YouTubeCollectionView: View {
 
     private func open(_ entry: YouTubeDiscoveryItem) {
         if let video = entry.video {
-            detailItem = YouTubeItemBridge.item(for: video)
+            play(YouTubeItemBridge.item(for: video), startMs: nil)
         } else {
-            selectedCollection = entry
+            openCollection(entry)
         }
+    }
+
+    private func play(_ item: Item, startMs: Double?) {
+        choice = YouTubePlayChoice.make(for: item, startMs: startMs)
+    }
+
+    private func openCollection(_ item: YouTubeDiscoveryItem) {
+        selectedCollection = item
+    }
+
+    private func openInfo(_ item: Item) {
+        detailItem = item
     }
 
     private func playAll() {

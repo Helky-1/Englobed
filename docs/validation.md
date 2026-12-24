@@ -19,14 +19,23 @@ Cette fiche est la **source de vérité datée** pour les preuves de validation.
 
 ## Revue de travail du 24 décembre 2026 — Design System et focus
 
-- Branche : `vibe/tvos-dark-glass-focus-00d561`, dérivant de `8941a20106cfe877b47761a0b333c24d2604eae4`.
-- Statut : **travail non mergé** ; les six suites, l’IPA et la recette Apple TV doivent être rejoués sur le SHA final.
-- Périmètre : tokens `EnglobedTheme`, focus Music, onglets inactifs, safe areas YouTube/Music et restaurations après suppression. Aucun fichier Twitch ou Stremio modifié.
-- Contrôles locaux réussis : parité YouTube **272 clés / 15 catalogues**, JSON des traductions valide et `git diff --check`.
+- Référence intégrée : `main` `913baca` (`Add tvOS design tokens and focus fixes`), dérivant de `8941a20106cfe877b47761a0b333c24d2604eae4`.
+- Statut : **présent dans `main`** ; les six suites, l’IPA et la recette Apple TV doivent être rejoués sur le SHA final de la branche qui l’intègre.
+- Périmètre : tokens `EnglobedTheme`, focus Music, onglets inactifs, safe areas YouTube/Music et restaurations après suppression.
+- Contrôles historiques de cette refonte : parité YouTube **272 clés / 15 catalogues**, JSON des traductions valide et `git diff --check`.
 - Tests ajoutés : restauration du focus mini-lecteur/Now Playing et choix du voisin après suppression Watch Later/playlists. **Non exécutés localement**, `swift` étant absent.
 - Génération Xcode et build IPA local : **non exécutés**, `xcodegen` et `xcodebuild` étant absents.
-- La [CI 51462864180](https://github.com/Helky-1/Englobed/actions/runs/51462864180) est verte sur le SHA de base `8941a20` ; elle ne couvre pas les changements de cette branche.
 - Recette device requise : rail/top bar, changement d’onglet pendant radio/paroles, squelette vers contenu, ouverture/fermeture du mini-lecteur depuis grille et depuis lui-même, transition automatique de titre, suppressions Watch Later/playlists, Reduce Motion/Transparency, VoiceOver et overscan projecteur.
+
+## Revue de branche du 24 décembre 2026 — lots YouTube / Music
+
+- Branche : `vibe/youtube-tv-lots-2860cc`, avec fusion de `origin/main` `913baca` dans le commit `55af4e8`.
+- Statut : **travail non mergé et non validé**. Les lots 0, 2, 3, 4, 5 et 6 sont implémentés par commits séparés ; le lot 1 est **bloqué** en attendant un journal réel ou une réponse InnerTube anonymisée.
+- Périmètre : diagnostic persistant redacté, lecture directe et menu long, fondations UI, sept onglets YouTube, accueil et préchargement borné, SponsorBlock `sponsor` opt-in off par défaut, accueil Music, menu long Music et indicateurs de chargement.
+- Contrôles locaux réussis : parité YouTube **281 clés / 15 catalogues**, JSON des traductions valide, `git diff --check` et contrôle des liens relatifs des documents modifiés.
+- Tests ajoutés : métadonnées du résolveur, client SponsorBlock et composition `YouTubeMusicHomePolicy`. **Non exécutés localement**, `swift` étant absent ; leur présence ne prouve pas leur réussite.
+- Génération Xcode, six suites et build IPA : **non exécutés**, `swift`, `xcodegen` et `xcodebuild` étant absents. Aucune CI ni recette Apple TV n’est revendiquée pour cette branche.
+- Recette device requise : diagnostic après échec et redémarrage, absence de secrets, clic direct depuis chaque entrée, appui long et retour du focus, sept onglets et filtres Tendances, rayons réels/vides, reprise, deep links, SponsorBlock off/on sans boucle, accueil Music, menu long sans lecture parasite, radio/paroles, mini-lecteur dans son périmètre réel, Reduce Motion/Transparency, VoiceOver et smoke tests Stremio/IPTV/Twitch.
 
 ## État constaté lors de l’audit du 23 décembre 2026
 

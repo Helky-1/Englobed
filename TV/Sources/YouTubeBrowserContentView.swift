@@ -3,25 +3,46 @@ import YouTubeKit
 
 struct YouTubeBrowserContentView: View {
     @Bindable var store: YouTubeStore
+    @Environment(\.displayScale) private var displayScale
+    @Environment(\.isShellPlaceActive) private var isActive
     let onOpen: (YouTubeDiscoveryItem) -> Void
     let onOpenItem: (Item) -> Void
 
     var body: some View {
         Group {
             if store.section == .home {
-                LazyVStack(alignment: .leading, spacing: Theme.px(32)) {
-                    YouTubeLocalHomeView(onOpen: onOpenItem, onOpenCollection: onOpen)
-                    YouTubePageContentView(
-                        page: store.homePage,
-                        phase: store.homePhase,
-                        isLoadingMore: store.isLoadingMore,
-                        paginationError: store.paginationError,
-                        showsHero: true,
-                        usesGrid: false,
-                        onRetry: retry,
-                        onLoadMore: loadMore,
-                        onOpen: onOpen
-                    )
+                LazyVStack(alignment: .leading, spacing: YouTubeLayout.railSpacing) {
+                    if let first = store.homePage?.items.first {
+                        YouTubeHeroView(item: first) {
+                            onOpen(first)
+                        }
+                    }
+                    YouTubeLocalHomeView(onOpen: onOpenItem, onOpenCollection: onOpen) {
+                        YouTubePageContentView(
+                            page: store.homePage,
+                            phase: store.homePhase,
+                            isLoadingMore: store.isLoadingMore,
+                            paginationError: store.paginationError,
+                            showsHero: false,
+                            usesGrid: false,
+                            onRetry: retry,
+                            onLoadMore: loadMore,
+                            onOpen: onOpen,
+                            focusScopeID: focusScopeID,
+                            sectionTitle: L("For you")
+                        )
+                    }
+                }
+                .task(id: "\(store.homePage?.items.map(\.id) ?? [])|\(isActive)") {
+                    await prefetchHomeImages()
+                }
+            } else if store.section == .library {
+                YouTubeLocalHomeView(
+                    onOpen: onOpenItem,
+                    onOpenCollection: onOpen,
+                    hidesEmptySections: false
+                ) {
+                    EmptyView()
                 }
             } else if store.section == .search, store.searchQuery.isEmpty {
                 YouTubeEmptyState(
@@ -39,10 +60,29 @@ struct YouTubeBrowserContentView: View {
                     usesGrid: true,
                     onRetry: retry,
                     onLoadMore: loadMore,
-                    onOpen: onOpen
+                    onOpen: onOpen,
+                    focusScopeID: focusScopeID
                 )
             }
         }
+    }
+
+    private var focusScopeID: String {
+        switch store.section {
+        case .home: return "home"
+        case .explore: return "explore-\(store.exploreCategory.rawValue)"
+        case .search: return "search-\(store.searchFilter.rawValue)"
+        case .library: return "library"
+        }
+    }
+
+    private func prefetchHomeImages() async {
+        guard isActive, let page = store.homePage else { return }
+        let urls = page.items.prefix(8).compactMap {
+            $0.thumbnailURL.flatMap(URL.init(string:))
+        }
+        let pixelSize = ImageMemoryCache.maxPixelSize(for: YouTubeCard.size, scale: displayScale)
+        await ImageMemoryCache.prefetch(urls, maxConcurrent: 4, maxPixelSize: pixelSize)
     }
 
     private func retry() {

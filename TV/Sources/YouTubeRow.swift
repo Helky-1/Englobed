@@ -14,13 +14,17 @@ struct YouTubeRow: View {
     let progress: Double?
     let showsChevron: Bool
     let fallbackSystemImage: String
+    let focusItem: Item?
+    var focus: YouTubeCardFocus? = nil
     let onOpen: () -> Void
     let accessibilityLabel: String
+
+    @Environment(\.youTubeItemMenuPresented) private var menuPresented
 
     private static let thumbnailSize = CGSize(width: Theme.px(160), height: Theme.px(90))
 
     var body: some View {
-        Button(action: onOpen) {
+        Button(action: open) {
             HStack(spacing: Theme.px(16)) {
                 if let url = thumbnailURL.flatMap(URL.init(string:)) {
                     RemoteImage(url: url, targetSize: Self.thumbnailSize)
@@ -38,7 +42,7 @@ struct YouTubeRow: View {
                 VStack(alignment: .leading, spacing: Theme.px(6)) {
                     if let kindLabel {
                         Text(kindLabel)
-                            .font(Theme.font(Theme.xs, .semibold))
+                            .font(Theme.font(Theme.sm, .semibold))
                             .foregroundStyle(Theme.gray400)
                     }
                     Text(title)
@@ -75,6 +79,13 @@ struct YouTubeRow: View {
         .buttonStyle(RowStyle())
         .frame(maxWidth: .infinity)
         .accessibilityLabel(Text(accessibilityLabel))
+        .focusedValue(\.youTubeItem, focusItem)
+        .youTubeFocus(focus)
+    }
+
+    private func open() {
+        guard !menuPresented else { return }
+        onOpen()
     }
 }
 
@@ -82,7 +93,11 @@ struct YouTubeRow: View {
 
 extension YouTubeRow {
     /// Creates a row from a discovery item (collection pages, search results).
-    init(item: YouTubeDiscoveryItem, onOpen: @escaping () -> Void) {
+    init(
+        item: YouTubeDiscoveryItem,
+        focus: YouTubeCardFocus? = nil,
+        onOpen: @escaping () -> Void
+    ) {
         let kind: String
         let fallback: String
         switch item {
@@ -113,13 +128,19 @@ extension YouTubeRow {
             progress: nil,
             showsChevron: true,
             fallbackSystemImage: fallback,
+            focusItem: item.video.map { YouTubeItemBridge.item(for: $0) },
+            focus: focus,
             onOpen: onOpen,
             accessibilityLabel: item.title
         )
     }
 
     /// Creates a row from a local history entry.
-    init(entry: YouTubeLocalHistoryEntry, onOpen: @escaping () -> Void) {
+    init(
+        entry: YouTubeLocalHistoryEntry,
+        focus: YouTubeCardFocus? = nil,
+        onOpen: @escaping () -> Void
+    ) {
         let progressValue: Double?
         if let progress = entry.progress,
            let resume = YouTubeProgressPolicy.resumeMs(for: progress),
@@ -140,6 +161,8 @@ extension YouTubeRow {
             progress: progressValue,
             showsChevron: true,
             fallbackSystemImage: "play.rectangle",
+            focusItem: YouTubeLocalItemBridge.item(for: entry.metadata),
+            focus: focus,
             onOpen: onOpen,
             accessibilityLabel: L("Open YouTube video %@", displayTitle)
         )

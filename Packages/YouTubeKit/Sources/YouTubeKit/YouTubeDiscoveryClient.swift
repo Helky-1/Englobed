@@ -3,14 +3,17 @@ import Foundation
 public final class YouTubeDiscoveryClient: Sendable {
     private let web: YouTubeUpNextClient
     private let refreshesLiveConfiguration: Bool
+    private let popularTitle: String
 
     public init(
         http: any YouTubeHTTPPerforming = YouTubeURLSessionHTTP(),
         clientVersion: String? = nil,
         apiKey: String? = nil,
         authorizationProvider: (any YouTubeInnerTubeAuthorizationProviding)? = nil,
-        localeProvider: @escaping YouTubeInnerTubeLocaleProvider = { .localFallback }
+        localeProvider: @escaping YouTubeInnerTubeLocaleProvider = { .localFallback },
+        popularTitle: String = "Popular"
     ) {
+        self.popularTitle = popularTitle
         refreshesLiveConfiguration = clientVersion == nil && apiKey == nil && authorizationProvider == nil
         web = YouTubeUpNextClient(
             http: http,
@@ -37,7 +40,7 @@ public final class YouTubeDiscoveryClient: Sendable {
         let fallback = try await searchPage("popular", limit: limit)
         return YouTubeDiscoveryPage(
             shelves: [
-                YouTubeDiscoveryShelf(id: "popular", title: "Popular", items: fallback.items),
+                YouTubeDiscoveryShelf(id: "popular", title: popularTitle, items: fallback.items),
             ],
             nextContinuation: fallback.nextContinuation,
             source: .popularFallback,

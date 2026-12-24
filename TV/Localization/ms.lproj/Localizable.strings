@@ -95,6 +95,7 @@
 "Automatic up next" = "Main balik Up next secara automatik";
 "Automatically plays the first YouTube recommendation at the end of the video." = "Memainkan syor YouTube pertama secara automatik pada akhir video.";
 "Automatically plays the next title in the queue at the end of the track." = "Memainkan tajuk seterusnya dalam giliran secara automatik pada akhir lagu.";
+"Automatically skips only segments categorized as sponsor. Other categories are not requested." = "Melangkau secara automatik hanya segmen berkategori sponsor. Kategori lain tidak diminta.";
 "Automatically turns on subtitles for YouTube live streams when available." = "Menghidupkan sari kata secara automatik pada strim langsung YouTube apabila tersedia.";
 "Back" = "Kembali";
 "Back on Home leaves the app straight away." = "Kembali di Laman utama terus keluar daripada apl.";
@@ -203,6 +204,7 @@
 "Follows the selected card" = "Mengikut kad yang dipilih";
 "Follows the selected card, compact" = "Mengikut kad yang dipilih, padat";
 "Font" = "Fon";
+"For you" = "Untuk anda";
 "Forced" = "Paksaan";
 "Forced, for foreign parts only" = "Paksaan, untuk bahagian bahasa asing sahaja";
 "Forest" = "Hutan";
@@ -233,6 +235,7 @@
 "In progress" = "Sedang berjalan";
 "In sync" = "Disegerakkan";
 "In the party" = "Dalam parti";
+"Information" = "Maklumat";
 "Interface" = "Antaramuka";
 "Intros" = "Intro";
 "Join" = "Sertai";
@@ -260,7 +263,9 @@
 "Loading Music…" = "Memuatkan muzik…";
 "Loading diagnostic…" = "Memuatkan diagnostik…";
 "Loading local data…" = "Memuatkan data setempat…";
+"Loading lyrics…" = "Memuatkan lirik…";
 "Loading new videos…" = "Memuatkan video baharu…";
+"Loading radio…" = "Memuatkan radio…";
 "Local cache" = "Cache tempatan";
 "Local data couldn't be loaded." = "Data setempat tidak dapat dimuatkan.";
 "Local diagnostic, without media URLs or credentials." = "Diagnostik tempatan, tanpa URL media atau kredenśial.";
@@ -414,6 +419,7 @@
 "Quality" = "Kualiti";
 "Queue" = "Baris gilir";
 "Quick Connect" = "Sambungan Pantas";
+"Quick picks" = "Pilihan pantas";
 "Rail" = "Rel";
 "Raised" = "Dinaikkan";
 "Raised a little" = "Dinaikkan sedikit";
@@ -451,6 +457,7 @@
 "Resume" = "Sambung semula";
 "Resume %@" = "Sambung %@";
 "Resume from %@" = "Sambung dari %@";
+"Resume listening" = "Sambung mendengar";
 "Retry" = "Cuba lagi";
 "Return to live" = "Kembali ke strim langsung";
 "Rotates through featured titles" = "Bertukar melalui tajuk pilihan";
@@ -531,6 +538,7 @@
 "Songs" = "Lagu";
 "Sound" = "Bunyi";
 "Speed" = "Kelajuan";
+"SponsorBlock" = "SponsorBlock";
 "Sports" = "Sukan";
 "Start a party" = "Mulakan sesi tontonan";
 "Start page" = "Halaman permulaan";
@@ -626,6 +634,7 @@
 "Trailer sound" = "Bunyi treler";
 "Trailers in card previews" = "Treler dalam pratonton kad";
 "Translated" = "Diterjemah";
+"Trending" = "Trending";
 "TrueHD Atmos and DTS:X play with their height channels, rendered for your speakers and sent to your receiver as Dolby MAT. Needs tvOS 26. DTS:X needs 7.1.4 or 9.1.6." = "TrueHD Atmos dan DTS:X dimainkan dengan saluran ketinggiannya, dipaparkan untuk pembesar suara anda dan dihantar ke penerima sebagai Dolby MAT. Memerlukan tvOS 26. DTS:X memerlukan 7.1.4 atau 9.1.6.";
 "Try again" = "Cuba lagi";
 "Try starting the party again." = "Cuba mulakan semula sesi.";
@@ -647,6 +656,7 @@
 "Videos" = "Video";
 "Videos you watch on YouTube and YouTube Music will appear here." = "Video yang anda tonton di YouTube dan YouTube Music akan muncul di sini.";
 "View history" = "Lihat sejarah";
+"View information" = "Lihat maklumat";
 "View lyrics" = "Lihat lirik";
 "Violet" = "Ungu";
 "Wait for episodes to air" = "Tunggu episod disiarkan";
@@ -672,6 +682,7 @@
 "You" = "Anda";
 "You can follow up to 500 channels on this Apple TV." = "Anda boleh mengikuti sehingga 500 saluran pada Apple TV ini.";
 "You left the party." = "Anda telah meninggalkan sesi.";
+"You're offline. Check the network and try again." = "Anda di luar talian. Semak rangkaian dan cuba lagi.";
 "You're the host" = "Anda hos";
 "YouTube" = "YouTube";
 "YouTube DVR timeline" = "Garis masa DVR YouTube";

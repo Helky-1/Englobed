@@ -4,7 +4,8 @@ import YouTubeKit
 enum YouTubeDiagnosticReport {
     static func text(
         diagnostic: YouTubeDiagnosticSnapshot?,
-        currentConfiguration: YouTubeConfigurationSnapshot
+        currentConfiguration: YouTubeConfigurationSnapshot,
+        journal: [YouTubeDiagnosticLogEntry] = []
     ) -> String {
         var lines = [
             L("Configuration: version %ld (%@)", currentConfiguration.configuration.version, source(currentConfiguration.source)),
@@ -12,30 +13,35 @@ enum YouTubeDiagnosticReport {
         if let error = currentConfiguration.lastError {
             lines.append(L("Configuration error: %@", configurationError(error)))
         }
-        guard let diagnostic else {
-            lines.append(L("No YouTube playback has been diagnosed yet."))
-            return AppLog.redact(lines.joined(separator: "\n"))
-        }
-        lines.append(L("Client: %@", diagnostic.clientName ?? L("Unknown")))
-        lines.append(L("Requested quality: %@", quality(diagnostic.requestedMaximumHeight)))
-        lines.append(L("Selected quality: %@", selectedQuality(diagnostic)))
-        lines.append(L("Stream: %@", streamKind(diagnostic.kind)))
-        if let error = diagnostic.error {
-            lines.append(L("Error: %@", playbackError(error)))
-        }
-        lines.append(L("Attempts:"))
-        for attempt in diagnostic.attempts {
-            let result = attempt.succeeded ? L("Success") : L("Failure")
-            lines.append(L("%@ — %@ — %@", attempt.clientName, attempt.endpoint, result))
-            lines.append(L("PO token: %@", poToken(attempt.poTokenRequired)))
-            if let status = attempt.httpStatus {
-                lines.append(L("HTTP status: %ld", status))
-            }
-            if let error = attempt.error {
+        if let diagnostic {
+            lines.append(L("Client: %@", diagnostic.clientName ?? L("Unknown")))
+            lines.append(L("Requested quality: %@", quality(diagnostic.requestedMaximumHeight)))
+            lines.append(L("Selected quality: %@", selectedQuality(diagnostic)))
+            lines.append(L("Stream: %@", streamKind(diagnostic.kind)))
+            if let error = diagnostic.error {
                 lines.append(L("Error: %@", playbackError(error)))
             }
+        } else {
+            lines.append(L("No YouTube playback has been diagnosed yet."))
         }
-        return AppLog.redact(lines.joined(separator: "\n"))
+        if !journal.isEmpty {
+            lines.append(L("Attempts:"))
+            lines.append(contentsOf: journal.map(\.text))
+        } else if let diagnostic {
+            lines.append(L("Attempts:"))
+            for attempt in diagnostic.attempts {
+                let result = attempt.succeeded ? L("Success") : L("Failure")
+                lines.append(L("%@ — %@ — %@", attempt.clientName, attempt.endpoint, result))
+                lines.append(L("PO token: %@", poToken(attempt.poTokenRequired)))
+                if let status = attempt.httpStatus {
+                    lines.append(L("HTTP status: %ld", status))
+                }
+                if let error = attempt.error {
+                    lines.append(L("Error: %@", playbackError(error)))
+                }
+            }
+        }
+        return lines.map { YouTubeDiagnosticsStore.redacted($0) }.joined(separator: "\n")
     }
 
     private static func selectedQuality(_ diagnostic: YouTubeDiagnosticSnapshot) -> String {
@@ -83,7 +89,7 @@ enum YouTubeDiagnosticReport {
         }
     }
 
-    private static func playbackError(_ error: YouTubeError) -> String {
+    static func playbackError(_ error: YouTubeError) -> String {
         switch error {
         case .invalidVideoID: return L("The YouTube video ID is invalid.")
         case .invalidResponse: return L("YouTube returned an invalid response.")

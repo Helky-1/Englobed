@@ -6,6 +6,7 @@ struct YouTubeDiagnosticPanel: View {
 
     @State private var diagnostic: YouTubeDiagnosticSnapshot?
     @State private var configuration: YouTubeConfigurationSnapshot?
+    @State private var journal: [YouTubeDiagnosticLogEntry] = []
     @State private var refreshing = false
     @State private var showsQR = false
     @State private var qrImage: UIImage?
@@ -13,12 +14,16 @@ struct YouTubeDiagnosticPanel: View {
 
     private var report: String {
         guard let configuration else { return L("Loading diagnostic…") }
-        return YouTubeDiagnosticReport.text(diagnostic: diagnostic, currentConfiguration: configuration)
+        return YouTubeDiagnosticReport.text(
+            diagnostic: diagnostic,
+            currentConfiguration: configuration,
+            journal: journal
+        )
     }
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.7).ignoresSafeArea()
+            Theme.colors.scrim.ignoresSafeArea()
             VStack(alignment: .leading, spacing: Theme.px(16)) {
                 HStack(spacing: Theme.px(12)) {
                     Text(L("YouTube diagnostic"))
@@ -31,6 +36,9 @@ struct YouTubeDiagnosticPanel: View {
                     Button(L("QR code"), action: showQR)
                         .buttonStyle(SoftPillStyle())
                         .disabled(configuration == nil)
+                    Button(L("Clear"), action: clearJournal)
+                        .buttonStyle(SoftPillStyle())
+                        .disabled(journal.isEmpty && diagnostic == nil)
                     Button(L("Close"), action: done)
                         .buttonStyle(SoftPillStyle())
                 }
@@ -47,9 +55,9 @@ struct YouTubeDiagnosticPanel: View {
             }
             .padding(Theme.px(28))
             .frame(maxWidth: Theme.px(1000), maxHeight: Theme.px(600))
-            .background(
-                RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
-                    .fill(Color(white: 17 / 255))
+            .englobedGlassSurface(
+                cornerRadius: Theme.metrics.panelCornerRadius,
+                elevated: true
             )
         }
         .focusScope(panelScope)
@@ -60,6 +68,7 @@ struct YouTubeDiagnosticPanel: View {
     private func reload() async {
         configuration = await YouTube.configurationSnapshot()
         diagnostic = YouTube.diagnosticSnapshot()
+        journal = YouTubeDiagnosticsStore.shared.logEntries()
     }
 
     private func refresh() {
@@ -67,8 +76,17 @@ struct YouTubeDiagnosticPanel: View {
             refreshing = true
             configuration = await YouTube.refreshConfiguration()
             diagnostic = YouTube.diagnosticSnapshot()
+            journal = YouTubeDiagnosticsStore.shared.logEntries()
             refreshing = false
         }
+    }
+
+    private func clearJournal() {
+        YouTubeDiagnosticsStore.shared.clear()
+        diagnostic = nil
+        journal = []
+        showsQR = false
+        qrImage = nil
     }
 
     private func showQR() {

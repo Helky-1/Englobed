@@ -12,15 +12,19 @@ struct YouTubeCard: View {
     let badgeText: String?
     let badgeAlignment: Alignment
     let progress: Double?
+    let focusItem: Item?
+    var focus: YouTubeCardFocus? = nil
     let onOpen: () -> Void
     var onRemove: (() -> Void)? = nil
     let accessibilityLabel: String
+
+    @Environment(\.youTubeItemMenuPresented) private var menuPresented
 
     static let size = CGSize(width: Theme.px(240), height: Theme.px(135))
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(8)) {
-            Button(action: onOpen) {
+            Button(action: open) {
                 VStack(alignment: .leading, spacing: Theme.px(8)) {
                     ZStack(alignment: badgeAlignment) {
                         RemoteImage(url: thumbnailURL.flatMap(URL.init(string:)), targetSize: Self.size)
@@ -43,7 +47,7 @@ struct YouTubeCard: View {
                         .frame(width: Self.size.width, height: Theme.px(52), alignment: .topLeading)
                     if let subtitle, !subtitle.isEmpty {
                         Text(subtitle)
-                            .font(Theme.font(Theme.xs))
+                            .font(Theme.font(Theme.sm))
                             .foregroundStyle(Theme.gray400)
                             .lineLimit(1)
                             .frame(width: Self.size.width, alignment: .leading)
@@ -57,11 +61,18 @@ struct YouTubeCard: View {
             .buttonStyle(CardStyle())
             .frame(width: Self.size.width)
             .accessibilityLabel(Text(accessibilityLabel))
+            .focusedValue(\.youTubeItem, focusItem)
+            .youTubeFocus(focus)
             if let onRemove {
                 Button(L("Remove from Watch later"), action: onRemove)
                     .buttonStyle(SoftPillStyle())
             }
         }
+    }
+
+    private func open() {
+        guard !menuPresented else { return }
+        onOpen()
     }
 }
 
@@ -69,7 +80,11 @@ struct YouTubeCard: View {
 
 extension YouTubeCard {
     /// Creates a card from a discovery item (search results, explore, shelves).
-    init(item: YouTubeDiscoveryItem, onOpen: @escaping () -> Void) {
+    init(
+        item: YouTubeDiscoveryItem,
+        focus: YouTubeCardFocus? = nil,
+        onOpen: @escaping () -> Void
+    ) {
         let badge: String?
         if let video = item.video {
             if video.isLive { badge = L("Live") }
@@ -93,6 +108,8 @@ extension YouTubeCard {
             badgeText: badge,
             badgeAlignment: .bottomTrailing,
             progress: nil,
+            focusItem: item.video.map { YouTubeItemBridge.item(for: $0) },
+            focus: focus,
             onOpen: onOpen,
             accessibilityLabel: L("%@: %@", kind, item.title)
         )
@@ -102,6 +119,7 @@ extension YouTubeCard {
     init(
         metadata: YouTubeLocalVideoMetadata,
         progress: YouTubeProgress?,
+        focus: YouTubeCardFocus? = nil,
         onOpen: @escaping () -> Void,
         onRemove: (() -> Void)? = nil
     ) {
@@ -121,6 +139,8 @@ extension YouTubeCard {
             badgeText: metadata.origin == .music ? L("YouTube Music") : L("YouTube"),
             badgeAlignment: .bottomLeading,
             progress: progressValue,
+            focusItem: YouTubeLocalItemBridge.item(for: metadata),
+            focus: focus,
             onOpen: onOpen,
             onRemove: onRemove,
             accessibilityLabel: L("Open YouTube video %@", metadata.title ?? metadata.videoID.rawValue)

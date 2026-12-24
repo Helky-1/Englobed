@@ -26,6 +26,8 @@ final class YouTubeLocalDataCenter {
     private(set) var isLoaded = false
     private(set) var loadFailed = false
     private(set) var lastOperationFailed = false
+    private(set) var schemaVersion: Int?
+    private(set) var lastLoadError: String?
 
     init(
         repository: YouTubeLocalDataRepository = YouTubeLocalDataRepository(
@@ -189,6 +191,8 @@ final class YouTubeLocalDataCenter {
         watchLater = snapshot.watchLater
         searchHistory = snapshot.searchHistory
         playbackPreferences = snapshot.playbackPreferences
+        schemaVersion = snapshot.schemaVersion
+        lastLoadError = nil
         isLoaded = true
         loadFailed = false
     }
@@ -199,16 +203,36 @@ final class YouTubeLocalDataCenter {
     }
 
     private func refresh() async {
+        let startedAt = Date()
         loadFailed = false
+        lastLoadError = nil
+        schemaVersion = nil
         do {
-            apply(try await repository.snapshot())
+            let snapshot = try await repository.snapshot()
+            apply(snapshot)
             lastOperationFailed = false
+            YouTubeDiagnosticsStore.shared.record(
+                stage: "localData.success",
+                duration: Date().timeIntervalSince(startedAt),
+                message: "schema=\(snapshot.schemaVersion)"
+            )
             NotificationCenter.default.post(name: Self.didChange, object: nil)
         } catch {
+            if let dataError = error as? YouTubeLocalDataError,
+               case .unsupportedSchemaVersion(let version) = dataError {
+                schemaVersion = version
+            }
+            let description = YouTubeDiagnosticsStore.redacted(String(describing: error))
+            lastLoadError = description
             isLoaded = false
             loadFailed = true
             lastOperationFailed = true
-            AppLog.warn("youtube-data", "local data load or migration failed")
+            YouTubeDiagnosticsStore.shared.record(
+                stage: "localData.failure",
+                duration: Date().timeIntervalSince(startedAt),
+                message: "schema=\(schemaVersion.map(String.init) ?? "unknown") targetSchema=\(YouTubeLocalSnapshot.currentSchemaVersion) error=\(description)"
+            )
+            AppLog.warn("youtube-data", "local data load or migration failed: \(description)")
         }
     }
 }

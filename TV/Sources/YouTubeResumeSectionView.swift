@@ -6,6 +6,25 @@ struct YouTubeResumeSectionView: View {
     let hasHistory: Bool
     let onOpen: (Item) -> Void
     let onShowHistory: () -> Void
+    let focusScopeID: String
+
+    @FocusState private var focusedItemID: String?
+    @State private var restoredItemID: String?
+
+    init(
+        entries: [YouTubeLocalHistoryEntry],
+        hasHistory: Bool,
+        onOpen: @escaping (Item) -> Void,
+        onShowHistory: @escaping () -> Void,
+        focusScopeID: String = "resume"
+    ) {
+        self.entries = entries
+        self.hasHistory = hasHistory
+        self.onOpen = onOpen
+        self.onShowHistory = onShowHistory
+        self.focusScopeID = focusScopeID
+        _restoredItemID = State(initialValue: YouTubeFocusCache.id(for: focusScopeID))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(12)) {
@@ -26,16 +45,21 @@ struct YouTubeResumeSectionView: View {
                 )
             } else {
                 ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: Theme.px(16)) {
+                    LazyHStack(alignment: .top, spacing: YouTubeLayout.cardSpacing) {
                         ForEach(entries) { entry in
                             YouTubeCard(
                                 metadata: entry.metadata,
                                 progress: entry.progress,
+                                focus: YouTubeCardFocus(id: entry.id, binding: $focusedItemID),
                                 onOpen: { onOpen(YouTubeLocalItemBridge.item(for: entry.metadata)) }
                             )
                         }
                     }
                     .padding(.vertical, Theme.px(8))
+                    .defaultFocus($focusedItemID, restoredItemID ?? entries.first?.id)
+                    .onChange(of: focusedItemID) { _, newValue in
+                        YouTubeFocusCache.remember(newValue, for: focusScopeID)
+                    }
                 }
                 .scrollIndicators(.hidden)
             }

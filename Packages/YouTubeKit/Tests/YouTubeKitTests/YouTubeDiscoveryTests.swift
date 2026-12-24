@@ -322,14 +322,18 @@ private let shelfDiscoveryJSON = #"""
         discoveryData(limited),
         discoveryData(legacyDiscoveryJSON),
     ])
-    let client = YouTubeDiscoveryClient(http: http, clientVersion: "2.20250101.00.00")
+    let client = YouTubeDiscoveryClient(
+        http: http,
+        clientVersion: "2.20250101.00.00",
+        popularTitle: "Populaire"
+    )
 
     let page = try await client.homePage()
 
     #expect(page.source == .popularFallback)
     #expect(page.isPersonalizationLimited)
     #expect(page.items.count == 3)
-    #expect(page.shelves[0].title == "Popular")
+    #expect(page.shelves[0].title == "Populaire")
     let requests = await http.recordedRequests()
     #expect(requests.count == 2)
     #expect(requests[0].url?.absoluteString.hasPrefix("https://www.youtube.com/youtubei/v1/browse") == true)

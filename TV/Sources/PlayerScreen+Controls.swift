@@ -123,12 +123,12 @@ extension PlayerChrome {
             } else if model.isLive {
                 Capsule().fill(Theme.brand500).frame(height: Theme.px(4))
             } else {
-            ProgressTrack(
-                clock: model.clock,
-                scrub: model.scrubState,
-                chapters: model.chapters,
-                focused: focus == .bar
-            )
+                ProgressTrack(
+                    clock: model.clock,
+                    scrub: model.scrubState,
+                    chapters: model.chapters,
+                    focused: focus == .bar
+                )
                 .focusable(shown && panel == nil)
                 .focused($focus, equals: .bar)
                 .onMoveCommand { direction in
@@ -226,6 +226,12 @@ extension PlayerChrome {
                 }
                 youtubeQualityButton
                 youtubePlaybackRateButton
+                if model.request.isYouTubePlayback, !model.request.isMusicPlayback {
+                    Button { open(.youTubeInfo) } label: { Image(systemName: "info.circle") }
+                        .buttonStyle(ControlIconStyle(caption: L("View information")))
+                        .focused($focus, equals: .youTubeInfo)
+                        .accessibilityLabel(Text(L("View information")))
+                }
                 if model.request.item.isEpisode {
                     Button { open(.episodes) } label: { Image(systemName: "list.and.film") }
                         .buttonStyle(ControlIconStyle(caption: L("Episodes")))

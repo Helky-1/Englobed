@@ -7,6 +7,7 @@ import StremioKit
 import SwiftUI
 import TwitchKit
 import UIKit
+import YouTubeKit
 import YouTubeMusicKit
 
 /// One engine for the app's life, as AetherEngine is built to be reused across titles.
@@ -127,10 +128,12 @@ final class PlayerModel {
     /// Paroles du titre musical (LrcLib), chargées par `loadLyrics()` — alimente
     /// le panneau « Paroles » du chrome. Vide hors YouTube Music ou sans paroles.
     var lyrics: [LyricLine] = []
+    var isLoadingLyrics = false
     var lyricsOffset: TimeInterval = 0
     var unadjustedLyrics: MusicLyrics?
     /// Client LrcLib partagé (session HTTP réutilisée).
     static let lyricsClient = LrcLibClient(cache: .shared)
+    static let sponsorBlockClient = SponsorBlockClient()
     var failure: String? {
         didSet { if failure != oldValue { refreshSkipCursor() } }
     }
@@ -175,6 +178,7 @@ final class PlayerModel {
         didSet { refreshSkipCursor() }
     }
     var youTubeUpNext: [Item] = []
+    var sponsorBlockSkipNoticeID: UUID?
     /// What the pause screen says about the title, read where the item came without it.
     var overview: String?
     /// Seconds the subtitles are shown later (negative: earlier) than the file says.
@@ -352,6 +356,14 @@ final class PlayerModel {
     @ObservationIgnored
     var serverSegments: [MediaSegment] = []
     @ObservationIgnored
+    let sponsorBlockEnabled: Bool
+    @ObservationIgnored
+    var sponsorBlockSegments: [SponsorBlockSegment] = []
+    @ObservationIgnored
+    var consumedSponsorBlockSegmentIDs: Set<String> = []
+    @ObservationIgnored
+    var sponsorBlockTask: Task<Void, Never>?
+    @ObservationIgnored
     var twitchMasterURL: URL?
     /// Options du dernier load live, réutilisées pour un changement de qualité.
     @ObservationIgnored
@@ -402,6 +414,7 @@ final class PlayerModel {
          nextPrompt: String = "off", nextLead: Double = 30,
          musicLyricsEnabled: Bool = true,
          musicAutoplayEnabled: Bool = false,
+         sponsorBlockEnabled: Bool = false,
          musicPlaybackRate: Double = 1,
          youTubeLiveCaptionsEnabled: Bool = true,
          youTubeCaptionLanguage: String? = nil,
@@ -426,6 +439,7 @@ final class PlayerModel {
         self.nextLead = nextLead
         self.musicLyricsEnabled = musicLyricsEnabled
         self.musicAutoplayEnabled = musicAutoplayEnabled
+        self.sponsorBlockEnabled = sponsorBlockEnabled
         self.musicPlaybackRate = YouTubeLocalSettings.supportedMusicPlaybackRates.contains(musicPlaybackRate) ? musicPlaybackRate : 1
         self.youTubeLiveCaptionsEnabled = youTubeLiveCaptionsEnabled
         self.youTubeCaptionLanguage = youTubeCaptionLanguage

@@ -6,9 +6,11 @@ struct YouTubeHeroView: View {
     let item: YouTubeDiscoveryItem
     let onOpen: () -> Void
 
-    private static let aspectRatio: CGFloat = 1_000 / 360
-    private static let maxHeight: CGFloat = Theme.px(360)
-    private static let minHeight: CGFloat = Theme.px(240)
+    @Environment(\.youTubeItemMenuPresented) private var menuPresented
+
+    private static let aspectRatio: CGFloat = 1_000 / 300
+    private static let maxHeight: CGFloat = Theme.px(240)
+    private static let minHeight: CGFloat = Theme.px(180)
 
     var body: some View {
         GeometryReader { geo in
@@ -16,7 +18,7 @@ struct YouTubeHeroView: View {
             let height = min(max(width / Self.aspectRatio, Self.minHeight), Self.maxHeight)
             let imageSize = CGSize(width: width, height: height)
 
-            Button(action: onOpen) {
+            Button(action: open) {
                 ZStack(alignment: .bottomLeading) {
                     RemoteImage(url: item.thumbnailURL.flatMap(URL.init(string:)), targetSize: imageSize)
                         .frame(width: width, height: height)
@@ -28,30 +30,30 @@ struct YouTubeHeroView: View {
                     .allowsHitTesting(false)
                     VStack(alignment: .leading, spacing: Theme.px(12)) {
                         Text(L("Featured on YouTube"))
-                            .font(Theme.font(Theme.sm, .semibold))
-                            .foregroundStyle(Theme.gray300)
+                            .font(Theme.typography.metadata(.semibold))
+                            .foregroundStyle(Theme.colors.textSecondary)
                         Text(item.title)
-                            .font(Theme.font(Theme.xl3, .bold))
-                            .foregroundStyle(.white)
+                            .font(Theme.typography.title(.bold))
+                            .foregroundStyle(Theme.colors.textPrimary)
                             .lineLimit(2)
                         if let subtitle = item.subtitle, !subtitle.isEmpty {
                             Text(subtitle)
-                                .font(Theme.font(Theme.base))
-                                .foregroundStyle(Theme.gray300)
+                                .font(Theme.typography.body())
+                                .foregroundStyle(Theme.colors.textSecondary)
                                 .lineLimit(1)
                         }
                         if let metadata {
                             Text(metadata)
-                                .font(Theme.font(Theme.sm, .medium))
-                                .foregroundStyle(Theme.gray300)
+                                .font(Theme.typography.metadata(.medium))
+                                .foregroundStyle(Theme.colors.textSecondary)
                                 .lineLimit(1)
                         }
-                        Label(L("Open"), systemImage: "play.fill")
-                            .font(Theme.font(Theme.base, .semibold))
-                            .foregroundStyle(.white)
+                        Label(L("Play"), systemImage: "play.fill")
+                            .font(Theme.typography.body(.semibold))
+                            .foregroundStyle(Theme.colors.textPrimary)
                             .padding(.top, Theme.px(4))
                     }
-                    .padding(Theme.px(32))
+                    .padding(Theme.px(24))
                     .frame(maxWidth: width * 0.76, alignment: .leading)
                 }
                 .frame(width: width, height: height)
@@ -60,9 +62,19 @@ struct YouTubeHeroView: View {
             .buttonStyle(CardStyle(radius: Theme.px(16)))
             .frame(width: width, height: height)
             .accessibilityLabel(Text(item.title))
+            .focusedValue(\.youTubeItem, focusItem)
         }
         .frame(maxWidth: .infinity)
         .frame(height: Self.maxHeight)
+    }
+
+    private var focusItem: Item? {
+        item.video.map { YouTubeItemBridge.item(for: $0) }
+    }
+
+    private func open() {
+        guard !menuPresented else { return }
+        onOpen()
     }
 
     private var metadata: String? {

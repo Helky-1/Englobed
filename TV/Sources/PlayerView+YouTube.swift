@@ -13,12 +13,20 @@ extension PlayerModel {
             return false
         }
         if let resolutionID = request.youtubeResolutionID {
+            let safeMessage = YouTubeDiagnosticsStore.redacted(message)
+            YouTubeDiagnosticsStore.shared.record(
+                stage: "client.failover",
+                resolutionID: resolutionID,
+                videoID: request.resolvedYouTubeVideoID?.rawValue,
+                clientName: request.youtubeClientName,
+                message: safeMessage
+            )
             YouTubeDiagnosticsStore.shared.record(YouTubePlaybackAttempt(
                 resolutionID: resolutionID,
                 clientName: request.youtubeClientName,
                 endpoint: YouTubeResolver.playerEndpoint,
                 succeeded: false,
-                error: .engine(AppLog.redact(message)),
+                error: .engine(safeMessage),
                 requestedMaximumHeight: request.youtubeMaximumHeight,
                 selectedHeight: request.selectedYouTubeQuality?.height,
                 kind: request.youtubeStreamKind

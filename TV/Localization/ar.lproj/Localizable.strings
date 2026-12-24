@@ -95,6 +95,7 @@
 "Automatic up next" = "تشغيل \"التالي\" تلقائيًا";
 "Automatically plays the first YouTube recommendation at the end of the video." = "يشغّل تلقائيًا أول توصية YouTube في نهاية الفيديو.";
 "Automatically plays the next title in the queue at the end of the track." = "يشغّل تلقائيًا العنوان التالي في القائمة عند نهاية المقطع.";
+"Automatically skips only segments categorized as sponsor. Other categories are not requested." = "يتخطى تلقائيًا المقاطع المصنفة كرعاية فقط. ولا تُطلب الفئات الأخرى.";
 "Automatically turns on subtitles for YouTube live streams when available." = "يشغّل تلقائيًا الترجمة لبثوث YouTube المباشرة عند توفرها.";
 "Back" = "رجوع";
 "Back on Home leaves the app straight away." = "زر الرجوع في الرئيسية يغلق التطبيق فورًا.";
@@ -203,6 +204,7 @@
 "Follows the selected card" = "يتتبع البطاقة المحددة";
 "Follows the selected card, compact" = "يتبع البطاقة المحددة، مضغوط";
 "Font" = "الخط";
+"For you" = "لك";
 "Forced" = "مفروضة";
 "Forced, for foreign parts only" = "مفروضة، للأجزاء الأجنبية فقط";
 "Forest" = "أخضر غابي";
@@ -233,6 +235,7 @@
 "In progress" = "قيد المشاهدة";
 "In sync" = "متزامن";
 "In the party" = "في الحفلة";
+"Information" = "معلومات";
 "Interface" = "الواجهة";
 "Intros" = "المقدمات";
 "Join" = "انضمام";
@@ -260,7 +263,9 @@
 "Loading Music…" = "جارٍ تحميل الموسيقى…";
 "Loading diagnostic…" = "جارٍ تحميل التشخيص…";
 "Loading local data…" = "جارٍ تحميل البيانات المحلية…";
+"Loading lyrics…" = "جارٍ تحميل الكلمات…";
 "Loading new videos…" = "جارٍ تحميل الفيديوهات الجديدة…";
+"Loading radio…" = "جارٍ تحميل الراديو…";
 "Local cache" = "التخزين المؤقت المحلي";
 "Local data couldn't be loaded." = "تعذر تحميل البيانات المحلية.";
 "Local diagnostic, without media URLs or credentials." = "تشخيص محلي، دون عناوين URL للوسائط أو بيانات اعتماد.";
@@ -414,6 +419,7 @@
 "Quality" = "الجودة";
 "Queue" = "قائمة الانتظار";
 "Quick Connect" = "الاتصال السريع";
+"Quick picks" = "اختيارات سريعة";
 "Rail" = "شريط ضيق";
 "Raised" = "مرفوع";
 "Raised a little" = "مرفوع قليلًا";
@@ -451,6 +457,7 @@
 "Resume" = "استئناف";
 "Resume %@" = "استئناف %@";
 "Resume from %@" = "الاستئناف من %@";
+"Resume listening" = "متابعة الاستماع";
 "Retry" = "إعادة المحاولة";
 "Return to live" = "العودة إلى البث المباشر";
 "Rotates through featured titles" = "يتنقل بين العناوين المميزة";
@@ -531,6 +538,7 @@
 "Songs" = "أغانٍ";
 "Sound" = "الصوتيات";
 "Speed" = "السرعة";
+"SponsorBlock" = "SponsorBlock";
 "Sports" = "رياضة";
 "Start a party" = "بدء جلسة مشاهدة";
 "Start page" = "صفحة البدء";
@@ -626,6 +634,7 @@
 "Trailer sound" = "صوت الإعلان التشويقي";
 "Trailers in card previews" = "الإعلانات التشويقية في معاينات البطاقات";
 "Translated" = "مترجم";
+"Trending" = "الرائج";
 "TrueHD Atmos and DTS:X play with their height channels, rendered for your speakers and sent to your receiver as Dolby MAT. Needs tvOS 26. DTS:X needs 7.1.4 or 9.1.6." = "يُشغَّل TrueHD Atmos وDTS:X مع قنوات الارتفاع، مُعالجةً لسماعاتك ومُرسلةً إلى جهاز الاستقبال بصيغة Dolby MAT. يتطلب tvOS 26. ويتطلب DTS:X نظام 7.1.4 أو 9.1.6.";
 "Try again" = "حاول مرة أخرى";
 "Try starting the party again." = "جرّب بدء جلسة المشاهدة مرة أخرى.";
@@ -647,6 +656,7 @@
 "Videos" = "فيديوهات";
 "Videos you watch on YouTube and YouTube Music will appear here." = "ستظهر هنا مقاطع الفيديو التي تشاهدها على YouTube وYouTube Music.";
 "View history" = "عرض السجل";
+"View information" = "عرض المعلومات";
 "View lyrics" = "عرض الكلمات";
 "Violet" = "بنفسجي";
 "Wait for episodes to air" = "انتظار بث الحلقات";
@@ -672,6 +682,7 @@
 "You" = "أنت";
 "You can follow up to 500 channels on this Apple TV." = "يمكنك متابعة ما يصل إلى 500 قناة على Apple TV هذا.";
 "You left the party." = "غادرت جلسة المشاهدة.";
+"You're offline. Check the network and try again." = "أنت غير متصل. تحقق من الشبكة وحاول مرة أخرى.";
 "You're the host" = "أنت المضيف";
 "YouTube" = "YouTube";
 "YouTube DVR timeline" = "الجدول الزمني لـ DVR على YouTube";

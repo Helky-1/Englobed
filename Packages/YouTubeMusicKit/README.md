@@ -8,6 +8,7 @@ Navigateur **YouTube Music en mode invité** pour EnglobeD : accueil, Explorer, 
 - **Paroles** via [LrcLib](https://lrclib.net) : `/api/get` pour le LRC synchronisé ou le texte simple, `/api/search` pour la recherche manuelle bornée à 20 candidats ; 404 → `nil` sur `/get`.
 - **Cache LrcLib** : acteur mémoire de 50 entrées, TTL 6 h par défaut et 24 h maximum, pour les recherches exactes `/get`. Offset de session borné à ±120 s via `MusicLyricsOffsetPolicy`.
 - **Lecture** : un `MusicSong` porte un video ID YouTube ; la résolution du flux réutilise `YouTubeResolver` (YouTubeKit) côté app. Ce package ne fait ni player ni SwiftUI.
+- `YouTubeMusicHomePolicy` compose la reprise locale, les titres rapides dédupliqués et les carrousels de collections, avec limites et rayons vides masqués.
 - HTTP injectable (`YouTubeHTTPPerforming`) ; tests hermétiques sans réseau.
 
 Référence architecturale : le module Music de NuvioPlusIPTV (BitChord / Nuvio One, GPL-3.0) — **aucun code importé**, implémentation Swift clean-room. API InnerTube non officielle : les réponses peuvent changer sans préavis ; le parseur est défensif et ignore les renderers inconnus.
@@ -69,4 +70,4 @@ swift test --package-path Packages/YouTubeMusicKit
 
 Les fixtures de `Tests/YouTubeMusicKitTests/Fixtures` sont des extraits assainis de réponses publiques réelles : playlist, album, mix et playlist de 171 titres sur deux pages. Leur provenance et les données retirées sont documentées dans [le dossier de fixtures](Tests/YouTubeMusicKitTests/Fixtures/README.md).
 
-Les tests couvrent notamment les collections, radios, prefetch, files, playlists, occurrences dupliquées, migrations jusqu’à v7, repository et cache LrcLib. Leur présence ne prouve pas leur exécution sur la révision courante : commandes, résultats datés et gate Apple TV sont dans [docs/validation.md](../../docs/validation.md).
+Les tests couvrent notamment les collections, radios, prefetch, files, playlists, occurrences dupliquées, migrations jusqu’à v7, repository, cache LrcLib et composition de l’accueil Music. Leur présence ne prouve pas leur exécution sur la révision courante : commandes, résultats datés et gate Apple TV sont dans [docs/validation.md](../../docs/validation.md).

@@ -95,6 +95,7 @@
 "Automatic up next" = "Automatisches Up next";
 "Automatically plays the first YouTube recommendation at the end of the video." = "Spielt am Ende des Videos automatisch die erste YouTube-Empfehlung ab.";
 "Automatically plays the next title in the queue at the end of the track." = "Spielt am Ende des Titels automatisch den nächsten Titel in der Warteschlange ab.";
+"Automatically skips only segments categorized as sponsor. Other categories are not requested." = "Überspringt automatisch nur Segmente der Kategorie „Sponsor“. Andere Kategorien werden nicht angefragt.";
 "Automatically turns on subtitles for YouTube live streams when available." = "Aktiviert automatisch Untertitel für YouTube-Livestreams, sofern verfügbar.";
 "Back" = "Zurück";
 "Back on Home leaves the app straight away." = "„Zurück“ auf der Startseite beendet die App sofort.";
@@ -203,6 +204,7 @@
 "Follows the selected card" = "Folgt der ausgewählten Kachel";
 "Follows the selected card, compact" = "Folgt der ausgewählten Karte, kompakt";
 "Font" = "Schriftart";
+"For you" = "Für dich";
 "Forced" = "Erzwungen";
 "Forced, for foreign parts only" = "Nur erzwungene (nur bei fremdsprachigen Szenen)";
 "Forest" = "Waldgrün";
@@ -233,6 +235,7 @@
 "In progress" = "Begonnen";
 "In sync" = "Synchronisiert";
 "In the party" = "In der Party";
+"Information" = "Info";
 "Interface" = "Benutzeroberfläche";
 "Intros" = "Intros";
 "Join" = "Beitreten";
@@ -260,7 +263,9 @@
 "Loading Music…" = "Musik wird geladen…";
 "Loading diagnostic…" = "Diagnose wird geladen…";
 "Loading local data…" = "Lokale Daten werden geladen…";
+"Loading lyrics…" = "Songtext wird geladen…";
 "Loading new videos…" = "Neue Videos werden geladen…";
+"Loading radio…" = "Radio wird geladen…";
 "Local cache" = "Lokaler Cache";
 "Local data couldn't be loaded." = "Lokale Daten konnten nicht geladen werden.";
 "Local diagnostic, without media URLs or credentials." = "Lokale Diagnose ohne Medien-URLs oder Zugangsdaten.";
@@ -414,6 +419,7 @@
 "Quality" = "Qualität";
 "Queue" = "Warteschlange";
 "Quick Connect" = "Quick Connect";
+"Quick picks" = "Schnellauswahl";
 "Rail" = "Navigationsleiste";
 "Raised" = "Höher";
 "Raised a little" = "Etwas höher";
@@ -451,6 +457,7 @@
 "Resume" = "Fortsetzen";
 "Resume %@" = "%@ fortsetzen";
 "Resume from %@" = "Ab %@ fortsetzen";
+"Resume listening" = "Weiterhören";
 "Retry" = "Erneut versuchen";
 "Return to live" = "Zurück zum Live-Stream";
 "Rotates through featured titles" = "Wechselt zwischen hervorgehobenen Titeln";
@@ -531,6 +538,7 @@
 "Songs" = "Songs";
 "Sound" = "Ton";
 "Speed" = "Geschwindigkeit";
+"SponsorBlock" = "SponsorBlock";
 "Sports" = "Sport";
 "Start a party" = "Watch-Party starten";
 "Start page" = "Startseite";
@@ -626,6 +634,7 @@
 "Trailer sound" = "Trailer-Ton";
 "Trailers in card previews" = "Trailer in der Kartenvorschau";
 "Translated" = "Übersetzt";
+"Trending" = "Im Trend";
 "TrueHD Atmos and DTS:X play with their height channels, rendered for your speakers and sent to your receiver as Dolby MAT. Needs tvOS 26. DTS:X needs 7.1.4 or 9.1.6." = "TrueHD Atmos und DTS:X werden mit ihren Höhenkanälen abgespielt, für deine Lautsprecher gerendert und als Dolby MAT an deinen Receiver gesendet. Erfordert tvOS 26. DTS:X erfordert 7.1.4 oder 9.1.6.";
 "Try again" = "Erneut versuchen";
 "Try starting the party again." = "Versuche, die Watch-Party erneut zu starten.";
@@ -647,6 +656,7 @@
 "Videos" = "Videos";
 "Videos you watch on YouTube and YouTube Music will appear here." = "Videos, die du auf YouTube und YouTube Music ansiehst, erscheinen hier.";
 "View history" = "Verlauf anzeigen";
+"View information" = "Informationen anzeigen";
 "View lyrics" = "Songtext anzeigen";
 "Violet" = "Violett";
 "Wait for episodes to air" = "Auf die Ausstrahlung von Folgen warten";
@@ -672,6 +682,7 @@
 "You" = "Du";
 "You can follow up to 500 channels on this Apple TV." = "Du kannst auf diesem Apple TV bis zu 500 Kanäle abonnieren.";
 "You left the party." = "Du hast die Watch-Party verlassen.";
+"You're offline. Check the network and try again." = "Du bist offline. Prüfe das Netzwerk und versuche es erneut.";
 "You're the host" = "Du bist Gastgeber";
 "YouTube" = "YouTube";
 "YouTube DVR timeline" = "YouTube-DVR-Zeitleiste";

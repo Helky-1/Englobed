@@ -1,4 +1,5 @@
 import SwiftUI
+import YouTubeKit
 import YouTubeMusicKit
 
 struct YouTubeHistoryView: View {
@@ -6,6 +7,15 @@ struct YouTubeHistoryView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var detailItem: Item?
+    @State private var collectionItem: YouTubeDiscoveryItem?
+    @State private var choice: VersionChoice?
+    @FocusState private var focusedItemID: String?
+    @State private var restoredItemID: String?
+
+    init(entries: [YouTubeLocalHistoryEntry]) {
+        self.entries = entries
+        _restoredItemID = State(initialValue: YouTubeFocusCache.id(for: "history"))
+    }
 
     var body: some View {
         ScrollView {
@@ -21,20 +31,42 @@ struct YouTubeHistoryView: View {
                     )
                 } else {
                     ForEach(entries) { entry in
-                        YouTubeRow(entry: entry) {
-                            detailItem = YouTubeLocalItemBridge.item(for: entry.metadata)
+                        YouTubeRow(
+                            entry: entry,
+                            focus: YouTubeCardFocus(id: entry.id, binding: $focusedItemID)
+                        ) {
+                            play(YouTubeLocalItemBridge.item(for: entry.metadata), startMs: nil)
                         }
                     }
                 }
             }
-            .pagePadding()
-            .padding(.top, Theme.px(40))
-            .padding(.bottom, Theme.px(64))
+            .youTubePagePadding()
+            .defaultFocus($focusedItemID, restoredItemID ?? entries.first?.id)
+            .onChange(of: focusedItemID) { _, newValue in
+                YouTubeFocusCache.remember(newValue, for: "history")
+            }
         }
         .mediaEdgeToEdge()
         .onExitCommand { dismiss() }
         .fullScreenCover(item: $detailItem) { item in
             YouTubeDetailView(item: item)
         }
+        .fullScreenCover(item: $collectionItem) { item in
+            YouTubeCollectionView(item: item)
+        }
+        .youTubeItemMenu(play: play, openChannel: openCollection, showInfo: openInfo)
+        .playFlow($choice)
+    }
+
+    private func play(_ item: Item, startMs: Double?) {
+        choice = YouTubePlayChoice.make(for: item, startMs: startMs)
+    }
+
+    private func openCollection(_ item: YouTubeDiscoveryItem) {
+        collectionItem = item
+    }
+
+    private func openInfo(_ item: Item) {
+        detailItem = item
     }
 }

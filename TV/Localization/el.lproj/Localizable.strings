@@ -95,6 +95,7 @@
 "Automatic up next" = "Αυτόματο Up next";
 "Automatically plays the first YouTube recommendation at the end of the video." = "Αναπαράγει αυτόματα την πρώτη πρόταση YouTube στο τέλος του βίντεο.";
 "Automatically plays the next title in the queue at the end of the track." = "Αναπαράγει αυτόματα το επόμενο κομμάτι της ουράς στο τέλος του τρέχοντος.";
+"Automatically skips only segments categorized as sponsor. Other categories are not requested." = "Παραλείπει αυτόματα μόνο τα τμήματα της κατηγορίας «sponsor». Δεν ζητούνται άλλες κατηγορίες.";
 "Automatically turns on subtitles for YouTube live streams when available." = "Ενεργοποιεί αυτόματα υπότιτλους στις ζωντανές μεταδόσεις YouTube όταν είναι διαθέσιμοι.";
 "Back" = "Πίσω";
 "Back on Home leaves the app straight away." = "Το «Πίσω» στην Αρχική κλείνει αμέσως την εφαρμογή.";
@@ -203,6 +204,7 @@
 "Follows the selected card" = "Ακολουθεί την επιλεγμένη κάρτα";
 "Follows the selected card, compact" = "Ακολουθεί την επιλεγμένη κάρτα, συμπαγές";
 "Font" = "Γραμματοσειρά";
+"For you" = "Για εσάς";
 "Forced" = "Αναγκαστικοί";
 "Forced, for foreign parts only" = "Αναγκαστικοί, μόνο για ξενόγλωσσα σημεία";
 "Forest" = "Δάσος";
@@ -233,6 +235,7 @@
 "In progress" = "Σε εξέλιξη";
 "In sync" = "Σε συγχρονισμό";
 "In the party" = "Στο πάρτι";
+"Information" = "Πληροφορίες";
 "Interface" = "Περιβάλλον χρήστη";
 "Intros" = "Εισαγωγές";
 "Join" = "Συμμετοχή";
@@ -260,7 +263,9 @@
 "Loading Music…" = "Φόρτωση μουσικής…";
 "Loading diagnostic…" = "Φόρτωση διάγνωσης…";
 "Loading local data…" = "Φόρτωση τοπικών δεδομένων…";
+"Loading lyrics…" = "Φόρτωση στίχων…";
 "Loading new videos…" = "Φόρτωση νέων βίντεο…";
+"Loading radio…" = "Φόρτωση ραδιοφώνου…";
 "Local cache" = "Τοπική κρυφή μνήμη";
 "Local data couldn't be loaded." = "Δεν ήταν δυνατή η φόρτωση των τοπικών δεδομένων.";
 "Local diagnostic, without media URLs or credentials." = "Τοπική διάγνωση, χωρίς URL μέσων ή διαπιστευτήρια.";
@@ -414,6 +419,7 @@
 "Quality" = "Ποιότητα";
 "Queue" = "Ουρά";
 "Quick Connect" = "Γρήγορη σύνδεση";
+"Quick picks" = "Γρήγορες επιλογές";
 "Rail" = "Πλευρική στήλη";
 "Raised" = "Ψηλότερα";
 "Raised a little" = "Λίγο ψηλότερα";
@@ -451,6 +457,7 @@
 "Resume" = "Συνέχιση";
 "Resume %@" = "Συνέχιση %@";
 "Resume from %@" = "Συνέχιση από %@";
+"Resume listening" = "Συνέχεια ακρόασης";
 "Retry" = "Δοκιμή ξανά";
 "Return to live" = "Επιστροφή στη ζωντανή μετάδοση";
 "Rotates through featured titles" = "Εναλλαγή προβεβλημένων τίτλων";
@@ -531,6 +538,7 @@
 "Songs" = "Τραγούδια";
 "Sound" = "Ήχος";
 "Speed" = "Ταχύτητα";
+"SponsorBlock" = "SponsorBlock";
 "Sports" = "Αθλητικά";
 "Start a party" = "Έναρξη ομαδικής προβολής";
 "Start page" = "Αρχική σελίδα";
@@ -626,6 +634,7 @@
 "Trailer sound" = "Ήχος τρέιλερ";
 "Trailers in card previews" = "Τρέιλερ στις προεπισκοπήσεις καρτών";
 "Translated" = "Μεταφρασμένο";
+"Trending" = "Δημοφιλή";
 "TrueHD Atmos and DTS:X play with their height channels, rendered for your speakers and sent to your receiver as Dolby MAT. Needs tvOS 26. DTS:X needs 7.1.4 or 9.1.6." = "Τα TrueHD Atmos και DTS:X παίζουν με τα κανάλια ύψους τους, αποδοσμένα για τα ηχεία σου και σταλμένα στον δέκτη σου ως Dolby MAT. Απαιτεί tvOS 26. Το DTS:X απαιτεί 7.1.4 ή 9.1.6.";
 "Try again" = "Δοκίμασε ξανά";
 "Try starting the party again." = "Δοκίμασε να ξεκινήσεις ξανά την ομαδική προβολή.";
@@ -647,6 +656,7 @@
 "Videos" = "Βίντεο";
 "Videos you watch on YouTube and YouTube Music will appear here." = "Τα βίντεο που παρακολουθείτε στο YouTube και το YouTube Music θα εμφανιστούν εδώ.";
 "View history" = "Προβολή ιστορικού";
+"View information" = "Προβολή πληροφοριών";
 "View lyrics" = "Προβολή στίχων";
 "Violet" = "Βιολετί";
 "Wait for episodes to air" = "Αναμονή για την προβολή επεισοδίων";
@@ -672,6 +682,7 @@
 "You" = "Εσύ";
 "You can follow up to 500 channels on this Apple TV." = "Μπορείτε να ακολουθείτε έως 500 κανάλια σε αυτό το Apple TV.";
 "You left the party." = "Αποχώρησες από την ομαδική προβολή.";
+"You're offline. Check the network and try again." = "Είστε εκτός σύνδεσης. Ελέγξτε το δίκτυο και δοκιμάστε ξανά.";
 "You're the host" = "Είσαι ο οικοδεσπότης";
 "YouTube" = "YouTube";
 "YouTube DVR timeline" = "Χρονολόγιο DVR YouTube";

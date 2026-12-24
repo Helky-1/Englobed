@@ -13,7 +13,16 @@ extension PlayerScreen {
         if originalRequest.isYouTubePlayback {
             await YouTubeLocalDataCenter.shared.load()
             guard YouTubeLocalDataCenter.shared.isLoaded else {
+                let cause = YouTubeLocalDataCenter.shared.lastLoadError ?? L("Unknown")
+                YouTubeDiagnosticsStore.shared.record(
+                    stage: "playback.failure",
+                    resolutionID: originalRequest.youtubeResolutionID,
+                    videoID: originalRequest.resolvedYouTubeVideoID?.rawValue,
+                    message: "stage=playerLocalData error=\(cause)"
+                )
                 startupFailure = L("The player couldn't start.")
+                    + "\n" + L("Local data couldn't be loaded.")
+                    + "\n" + L("Error: %@", cause)
                 return
             }
         }
@@ -56,11 +65,35 @@ extension PlayerScreen {
         model?.stop()
         model = nil
         let engine: AetherEngine
+        let engineStartedAt = Date()
         do {
             engine = try SharedEngine.resolve()
+            if request.isYouTubePlayback {
+                YouTubeDiagnosticsStore.shared.record(
+                    stage: "engine.start",
+                    resolutionID: request.youtubeResolutionID,
+                    videoID: request.resolvedYouTubeVideoID?.rawValue,
+                    duration: Date().timeIntervalSince(engineStartedAt),
+                    message: "sharedEngineResolved"
+                )
+            }
         } catch {
-            AppLog.warn("player", "engine start failed: \(error)")
-            startupFailure = L("The player couldn't start.")
+            let message = YouTubeDiagnosticsStore.redacted(String(describing: error))
+            if request.isYouTubePlayback {
+                YouTubeDiagnosticsStore.shared.record(
+                    stage: "engine.failure",
+                    resolutionID: request.youtubeResolutionID,
+                    videoID: request.resolvedYouTubeVideoID?.rawValue,
+                    duration: Date().timeIntervalSince(engineStartedAt),
+                    message: message
+                )
+            }
+            AppLog.warn("player", "engine start failed: \(message)")
+            var failure = L("The player couldn't start.")
+            if request.isYouTubePlayback {
+                failure += "\n" + L("Error: %@", message)
+            }
+            startupFailure = failure
             if request.item.isChannel { dismissZapBanner(animated: false) }
             return
         }
@@ -98,6 +131,7 @@ extension PlayerScreen {
             nextLead: prefs.nextLead,
             musicLyricsEnabled: prefs.youtubeMusicLyrics,
             musicAutoplayEnabled: prefs.youtubeMusicAutoplayNext,
+            sponsorBlockEnabled: prefs.youtubeSponsorBlock,
             musicPlaybackRate: prefs.youtubeMusicPlaybackRate,
             youTubeLiveCaptionsEnabled: prefs.youtubeLiveCaptions,
             youTubeCaptionLanguage: AppLanguage.current,

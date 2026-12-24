@@ -32,6 +32,7 @@
 "Automatic up next" = "Automatic up next";
 "Automatically plays the first YouTube recommendation at the end of the video." = "Automatically plays the first YouTube recommendation at the end of the video.";
 "Automatically plays the next title in the queue at the end of the track." = "Automatically plays the next title in the queue at the end of the track.";
+"Automatically skips only segments categorized as sponsor. Other categories are not requested." = "Automatically skips only segments categorized as sponsor. Other categories are not requested.";
 "Automatically turns on subtitles for YouTube live streams when available." = "Automatically turns on subtitles for YouTube live streams when available.";
 "Back" = "Back";
 "Background audio" = "Background audio";
@@ -64,6 +65,7 @@
 "Find videos, channels and playlists. Use the search field above or pick a suggestion." = "Find videos, channels and playlists. Use the search field above or pick a suggestion.";
 "Follow" = "Follow";
 "Follow a channel to keep it here without a Google account." = "Follow a channel to keep it here without a Google account.";
+"For you" = "For you";
 "From the start" = "From the start";
 "Gaming" = "Gaming";
 "Go to album" = "Go to album";
@@ -71,6 +73,7 @@
 "History" = "History";
 "History size" = "History size";
 "Home" = "Home";
+"Information" = "Information";
 "Kept on this Apple TV." = "Kept on this Apple TV.";
 "Library" = "Library";
 "Live" = "Live";
@@ -78,7 +81,9 @@
 "Load more" = "Load more";
 "Loading Music…" = "Loading Music…";
 "Loading local data…" = "Loading local data…";
+"Loading lyrics…" = "Loading lyrics…";
 "Loading new videos…" = "Loading new videos…";
+"Loading radio…" = "Loading radio…";
 "Local data couldn't be loaded." = "Local data couldn't be loaded.";
 "Lyrics" = "Lyrics";
 "Lyrics are turned off in YouTube Music settings." = "Lyrics are turned off in YouTube Music settings.";
@@ -142,6 +147,7 @@
 "Play all" = "Play all";
 "Quality" = "Quality";
 "Queue" = "Queue";
+"Quick picks" = "Quick picks";
 "Recent" = "Recent";
 "Recent searches" = "Recent searches";
 "Recent videos" = "Recent videos";
@@ -157,6 +163,7 @@
 "Repeat" = "Repeat";
 "Resolves one next track in memory. Signed URLs are never saved." = "Resolves one next track in memory. Signed URLs are never saved.";
 "Resume" = "Resume";
+"Resume listening" = "Resume listening";
 "Retry" = "Retry";
 "No tracks to show." = "No tracks to show.";
 "Return to live" = "Return to live";
@@ -174,6 +181,7 @@
 "Sleep timer" = "Sleep timer";
 "Some followed channels couldn't load. Your local subscriptions are unchanged." = "Some followed channels couldn't load. Your local subscriptions are unchanged.";
 "Songs" = "Songs";
+"SponsorBlock" = "SponsorBlock";
 "Sports" = "Sports";
 "Start radio" = "Start radio";
 "Start watching a video and it will appear here for quick resume." = "Start watching a video and it will appear here for quick resume.";
@@ -199,6 +207,7 @@
 "Too many requests. Try again shortly." = "Too many requests. Try again shortly.";
 "Track" = "Track";
 "Translated" = "Translated";
+"Trending" = "Trending";
 "Try again" = "Try again";
 "Unable to load the queue." = "Unable to load the queue.";
 "Unable to load this collection." = "Unable to load this collection.";
@@ -210,11 +219,13 @@
 "Videos" = "Videos";
 "Videos you watch on YouTube and YouTube Music will appear here." = "Videos you watch on YouTube and YouTube Music will appear here.";
 "View history" = "View history";
+"View information" = "View information";
 "View lyrics" = "View lyrics";
 "Watch later" = "Watch later";
 "Watch later is empty" = "Watch later is empty";
 "Watch later is full; the oldest entry will be removed." = "Watch later is full; the oldest entry will be removed.";
 "You can follow up to 500 channels on this Apple TV." = "You can follow up to 500 channels on this Apple TV.";
+"You're offline. Check the network and try again." = "You're offline. Check the network and try again.";
 "YouTube" = "YouTube";
 "YouTube DVR timeline" = "YouTube DVR timeline";
 "YouTube Music" = "YouTube Music";

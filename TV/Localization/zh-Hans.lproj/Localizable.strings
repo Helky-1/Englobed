@@ -95,6 +95,7 @@
 "Automatic up next" = "自动播放“接下来”";
 "Automatically plays the first YouTube recommendation at the end of the video." = "视频结束时自动播放第一个 YouTube 推荐。";
 "Automatically plays the next title in the queue at the end of the track." = "曲目结束时自动播放队列中的下一首。";
+"Automatically skips only segments categorized as sponsor. Other categories are not requested." = "仅自动跳过分类为“赞助”的片段，不请求其他类别。";
 "Automatically turns on subtitles for YouTube live streams when available." = "有可用字幕时，自动开启 YouTube 直播的字幕。";
 "Back" = "返回";
 "Back on Home leaves the app straight away." = "在首页按返回键会直接退出应用。";
@@ -203,6 +204,7 @@
 "Follows the selected card" = "跟随当前选中的卡片";
 "Follows the selected card, compact" = "跟随所选卡片，紧凑";
 "Font" = "字体";
+"For you" = "为你推荐";
 "Forced" = "强制";
 "Forced, for foreign parts only" = "强制字幕，仅显示外语片段";
 "Forest" = "森林绿";
@@ -233,6 +235,7 @@
 "In progress" = "观看中";
 "In sync" = "同步中";
 "In the party" = "派对成员";
+"Information" = "资讯";
 "Interface" = "界面";
 "Intros" = "片头";
 "Join" = "加入";
@@ -260,7 +263,9 @@
 "Loading Music…" = "正在加载音乐…";
 "Loading diagnostic…" = "正在加载诊断…";
 "Loading local data…" = "正在加载本地数据…";
+"Loading lyrics…" = "正在加载歌词…";
 "Loading new videos…" = "正在加载新视频…";
+"Loading radio…" = "正在加载电台…";
 "Local cache" = "本地缓存";
 "Local data couldn't be loaded." = "无法加载本地数据。";
 "Local diagnostic, without media URLs or credentials." = "本地诊断，不包含媒体 URL 或凭据。";
@@ -414,6 +419,7 @@
 "Quality" = "画质";
 "Queue" = "播放队列";
 "Quick Connect" = "快速连接";
+"Quick picks" = "快速精选";
 "Rail" = "侧栏";
 "Raised" = "较高";
 "Raised a little" = "稍高";
@@ -451,6 +457,7 @@
 "Resume" = "继续播放";
 "Resume %@" = "继续播放 %@";
 "Resume from %@" = "从 %@ 继续播放";
+"Resume listening" = "继续收听";
 "Retry" = "重试";
 "Return to live" = "返回直播";
 "Rotates through featured titles" = "轮播精选内容";
@@ -531,6 +538,7 @@
 "Songs" = "歌曲";
 "Sound" = "声音";
 "Speed" = "速度";
+"SponsorBlock" = "SponsorBlock";
 "Sports" = "体育";
 "Start a party" = "开始一起观看";
 "Start page" = "启动页面";
@@ -626,6 +634,7 @@
 "Trailer sound" = "预告片声音";
 "Trailers in card previews" = "卡片预览中的预告片";
 "Translated" = "已翻译";
+"Trending" = "热门";
 "TrueHD Atmos and DTS:X play with their height channels, rendered for your speakers and sent to your receiver as Dolby MAT. Needs tvOS 26. DTS:X needs 7.1.4 or 9.1.6." = "TrueHD Atmos 和 DTS:X 会连同高度声道一起播放，按你的扬声器渲染后以 Dolby MAT 发送到你的功放。需要 tvOS 26。DTS:X 需要 7.1.4 或 9.1.6。";
 "Try again" = "重试";
 "Try starting the party again." = "请尝试重新开始一起观看。";
@@ -647,6 +656,7 @@
 "Videos" = "视频";
 "Videos you watch on YouTube and YouTube Music will appear here." = "你在 YouTube 和 YouTube Music 上观看的视频会显示在这里。";
 "View history" = "查看历史记录";
+"View information" = "查看信息";
 "View lyrics" = "查看歌词";
 "Violet" = "紫罗兰";
 "Wait for episodes to air" = "等待剧集播出";
@@ -672,6 +682,7 @@
 "You" = "你";
 "You can follow up to 500 channels on this Apple TV." = "在此 Apple TV 上最多可关注 500 个频道.";
 "You left the party." = "你已离开一起观看。";
+"You're offline. Check the network and try again." = "你已离线。请检查网络后重试。";
 "You're the host" = "你是主持人";
 "YouTube" = "YouTube";
 "YouTube DVR timeline" = "YouTube DVR 时间轴";

@@ -1,0 +1,40 @@
+import Foundation
+import SwiftUI
+
+struct YouTubeCardFocus {
+    let id: String
+    let binding: FocusState<String?>.Binding
+}
+
+enum YouTubeFocusCache {
+    private static let lock = NSLock()
+    private static var ids: [String: String] = [:]
+    private static let limit = 100
+
+    static func id(for key: String) -> String? {
+        lock.lock()
+        defer { lock.unlock() }
+        return ids[key]
+    }
+
+    static func remember(_ id: String?, for key: String) {
+        guard let id else { return }
+        lock.lock()
+        ids[key] = id
+        if ids.count > limit, let first = ids.keys.first {
+            ids.removeValue(forKey: first)
+        }
+        lock.unlock()
+    }
+}
+
+extension View {
+    @ViewBuilder
+    func youTubeFocus(_ focus: YouTubeCardFocus?) -> some View {
+        if let focus {
+            focused(focus.binding, equals: focus.id)
+        } else {
+            self
+        }
+    }
+}
