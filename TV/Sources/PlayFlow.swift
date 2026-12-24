@@ -128,7 +128,7 @@ struct PlayFlow: ViewModifier {
                     }
                     .padding(.horizontal, Theme.px(20))
                     .padding(.vertical, Theme.px(12))
-                    .background(Color(white: 17 / 255).opacity(0.95), in: Capsule())
+                    .englobedGlassSurface(cornerRadius: Theme.px(24), elevated: true)
                     .padding(.bottom, Theme.px(40))
                     .transition(.opacity)
                 } else if let playError {
@@ -145,9 +145,9 @@ struct PlayFlow: ViewModifier {
                     }
                     .padding(.horizontal, Theme.px(20))
                     .padding(.vertical, Theme.px(12))
-                    .background(
-                        Color(white: 17 / 255).opacity(0.95),
-                        in: RoundedRectangle(cornerRadius: Theme.px(12))
+                    .englobedGlassSurface(
+                        cornerRadius: Theme.metrics.panelCornerRadius,
+                        elevated: true
                     )
                     .padding(.bottom, Theme.px(40))
                     .transition(.opacity)

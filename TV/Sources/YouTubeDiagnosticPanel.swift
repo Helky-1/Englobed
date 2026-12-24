@@ -23,7 +23,7 @@ struct YouTubeDiagnosticPanel: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.7).ignoresSafeArea()
+            Theme.colors.scrim.ignoresSafeArea()
             VStack(alignment: .leading, spacing: Theme.px(16)) {
                 HStack(spacing: Theme.px(12)) {
                     Text(L("YouTube diagnostic"))
@@ -55,9 +55,9 @@ struct YouTubeDiagnosticPanel: View {
             }
             .padding(Theme.px(28))
             .frame(maxWidth: Theme.px(1000), maxHeight: Theme.px(600))
-            .background(
-                RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
-                    .fill(Color(white: 17 / 255))
+            .englobedGlassSurface(
+                cornerRadius: Theme.metrics.panelCornerRadius,
+                elevated: true
             )
         }
         .focusScope(panelScope)
