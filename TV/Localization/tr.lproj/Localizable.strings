@@ -95,6 +95,7 @@
 "Automatic up next" = "Otomatik Up next";
 "Automatically plays the first YouTube recommendation at the end of the video." = "Videonun sonunda ilk YouTube önerisini otomatik çalar.";
 "Automatically plays the next title in the queue at the end of the track." = "Parça bittiğinde kuyruktaki bir sonraki şarkıyı otomatik çalar.";
+"Automatically skips only segments categorized as sponsor. Other categories are not requested." = "Yalnızca sponsor kategorisindeki bölümleri otomatik olarak atlar. Diğer kategoriler istenmez.";
 "Automatically turns on subtitles for YouTube live streams when available." = "Kullanılabilir olduğunda YouTube canlı yayınlarında altyazıları otomatik açar.";
 "Back" = "Geri";
 "Back on Home leaves the app straight away." = "Ana sayfada Geri, uygulamadan hemen çıkar.";
@@ -203,6 +204,7 @@
 "Follows the selected card" = "Seçili kartı takip eder";
 "Follows the selected card, compact" = "Seçili kartı takip eder, kompakt";
 "Font" = "Yazı tipi";
+"For you" = "Senin için";
 "Forced" = "Zorunlu";
 "Forced, for foreign parts only" = "Zorunlu, yalnızca yabancı dildeki kısımlar";
 "Forest" = "Orman";
@@ -233,6 +235,7 @@
 "In progress" = "Devam eden";
 "In sync" = "Eşitlenmiş";
 "In the party" = "Partide";
+"Information" = "Bilgi";
 "Interface" = "Arayüz";
 "Intros" = "Girişler";
 "Join" = "Katıl";
@@ -531,6 +534,7 @@
 "Songs" = "Şarkılar";
 "Sound" = "Ses";
 "Speed" = "Hız";
+"SponsorBlock" = "SponsorBlock";
 "Sports" = "Spor";
 "Start a party" = "Birlikte izlemeyi başlat";
 "Start page" = "Başlangıç sayfası";
@@ -626,6 +630,7 @@
 "Trailer sound" = "Fragman sesi";
 "Trailers in card previews" = "Kart önizlemelerinde fragmanlar";
 "Translated" = "Çevrilmiş";
+"Trending" = "Trendler";
 "TrueHD Atmos and DTS:X play with their height channels, rendered for your speakers and sent to your receiver as Dolby MAT. Needs tvOS 26. DTS:X needs 7.1.4 or 9.1.6." = "TrueHD Atmos ve DTS:X, yükseklik kanallarıyla oynatılır, hoparlörlerin için işlenir ve alıcına Dolby MAT olarak gönderilir. tvOS 26 gerekir. DTS:X için 7.1.4 veya 9.1.6 gerekir.";
 "Try again" = "Yeniden dene";
 "Try starting the party again." = "Birlikte izlemeyi yeniden başlatmayı dene.";

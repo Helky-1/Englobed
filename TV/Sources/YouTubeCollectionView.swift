@@ -1,5 +1,3 @@
-import EnglobeDCore
-import EnglobeDCore
 import SwiftUI
 import YouTubeKit
 import YouTubeMusicKit

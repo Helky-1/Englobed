@@ -95,6 +95,7 @@
 "Automatic up next" = "Redare automată Up next";
 "Automatically plays the first YouTube recommendation at the end of the video." = "Redă automat prima recomandare YouTube la finalul videoclipului.";
 "Automatically plays the next title in the queue at the end of the track." = "Redă automat piesa următoare din coadă la finalul celei curente.";
+"Automatically skips only segments categorized as sponsor. Other categories are not requested." = "Sare automat doar segmentele din categoria „sponsor”. Celelalte categorii nu sunt solicitate.";
 "Automatically turns on subtitles for YouTube live streams when available." = "Activează automat subtitrările la transmisiunile live YouTube când sunt disponibile.";
 "Back" = "Înapoi";
 "Back on Home leaves the app straight away." = "Înapoi pe Acasă închide imediat aplicația.";
@@ -203,6 +204,7 @@
 "Follows the selected card" = "Urmează cardul selectat";
 "Follows the selected card, compact" = "Urmează cardul selectat, compact";
 "Font" = "Font";
+"For you" = "Pentru tine";
 "Forced" = "Forțate";
 "Forced, for foreign parts only" = "Forțate, doar pentru părțile în limbi străine";
 "Forest" = "Verde pădure";
@@ -233,6 +235,7 @@
 "In progress" = "În curs";
 "In sync" = "Sincronizat";
 "In the party" = "În petrecere";
+"Information" = "Informații";
 "Interface" = "Interfață";
 "Intros" = "Intro-uri";
 "Join" = "Alătură-te";
@@ -531,6 +534,7 @@
 "Songs" = "Piese";
 "Sound" = "Sunet";
 "Speed" = "Viteză";
+"SponsorBlock" = "SponsorBlock";
 "Sports" = "Sport";
 "Start a party" = "Pornește o sesiune Watch party";
 "Start page" = "Pagina de start";
@@ -626,6 +630,7 @@
 "Trailer sound" = "Sunetul trailerelor";
 "Trailers in card previews" = "Trailere în previzualizările cardurilor";
 "Translated" = "Tradus";
+"Trending" = "Tendințe";
 "TrueHD Atmos and DTS:X play with their height channels, rendered for your speakers and sent to your receiver as Dolby MAT. Needs tvOS 26. DTS:X needs 7.1.4 or 9.1.6." = "TrueHD Atmos și DTS:X se redau cu canalele de înălțime, randate pentru boxele tale și trimise receiverului ca Dolby MAT. Necesită tvOS 26. DTS:X necesită 7.1.4 sau 9.1.6.";
 "Try again" = "Încearcă din nou";
 "Try starting the party again." = "Încearcă să pornești din nou sesiunea Watch party.";

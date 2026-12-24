@@ -95,6 +95,7 @@
 "Automatic up next" = "Main balik Up next secara automatik";
 "Automatically plays the first YouTube recommendation at the end of the video." = "Memainkan syor YouTube pertama secara automatik pada akhir video.";
 "Automatically plays the next title in the queue at the end of the track." = "Memainkan tajuk seterusnya dalam giliran secara automatik pada akhir lagu.";
+"Automatically skips only segments categorized as sponsor. Other categories are not requested." = "Melangkau secara automatik hanya segmen berkategori sponsor. Kategori lain tidak diminta.";
 "Automatically turns on subtitles for YouTube live streams when available." = "Menghidupkan sari kata secara automatik pada strim langsung YouTube apabila tersedia.";
 "Back" = "Kembali";
 "Back on Home leaves the app straight away." = "Kembali di Laman utama terus keluar daripada apl.";
@@ -203,6 +204,7 @@
 "Follows the selected card" = "Mengikut kad yang dipilih";
 "Follows the selected card, compact" = "Mengikut kad yang dipilih, padat";
 "Font" = "Fon";
+"For you" = "Untuk anda";
 "Forced" = "Paksaan";
 "Forced, for foreign parts only" = "Paksaan, untuk bahagian bahasa asing sahaja";
 "Forest" = "Hutan";
@@ -233,6 +235,7 @@
 "In progress" = "Sedang berjalan";
 "In sync" = "Disegerakkan";
 "In the party" = "Dalam parti";
+"Information" = "Maklumat";
 "Interface" = "Antaramuka";
 "Intros" = "Intro";
 "Join" = "Sertai";
@@ -531,6 +534,7 @@
 "Songs" = "Lagu";
 "Sound" = "Bunyi";
 "Speed" = "Kelajuan";
+"SponsorBlock" = "SponsorBlock";
 "Sports" = "Sukan";
 "Start a party" = "Mulakan sesi tontonan";
 "Start page" = "Halaman permulaan";
@@ -626,6 +630,7 @@
 "Trailer sound" = "Bunyi treler";
 "Trailers in card previews" = "Treler dalam pratonton kad";
 "Translated" = "Diterjemah";
+"Trending" = "Trending";
 "TrueHD Atmos and DTS:X play with their height channels, rendered for your speakers and sent to your receiver as Dolby MAT. Needs tvOS 26. DTS:X needs 7.1.4 or 9.1.6." = "TrueHD Atmos dan DTS:X dimainkan dengan saluran ketinggiannya, dipaparkan untuk pembesar suara anda dan dihantar ke penerima sebagai Dolby MAT. Memerlukan tvOS 26. DTS:X memerlukan 7.1.4 atau 9.1.6.";
 "Try again" = "Cuba lagi";
 "Try starting the party again." = "Cuba mulakan semula sesi.";

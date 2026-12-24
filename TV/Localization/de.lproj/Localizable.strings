@@ -95,6 +95,7 @@
 "Automatic up next" = "Automatisches Up next";
 "Automatically plays the first YouTube recommendation at the end of the video." = "Spielt am Ende des Videos automatisch die erste YouTube-Empfehlung ab.";
 "Automatically plays the next title in the queue at the end of the track." = "Spielt am Ende des Titels automatisch den nächsten Titel in der Warteschlange ab.";
+"Automatically skips only segments categorized as sponsor. Other categories are not requested." = "Überspringt automatisch nur Segmente der Kategorie „Sponsor“. Andere Kategorien werden nicht angefragt.";
 "Automatically turns on subtitles for YouTube live streams when available." = "Aktiviert automatisch Untertitel für YouTube-Livestreams, sofern verfügbar.";
 "Back" = "Zurück";
 "Back on Home leaves the app straight away." = "„Zurück“ auf der Startseite beendet die App sofort.";
@@ -203,6 +204,7 @@
 "Follows the selected card" = "Folgt der ausgewählten Kachel";
 "Follows the selected card, compact" = "Folgt der ausgewählten Karte, kompakt";
 "Font" = "Schriftart";
+"For you" = "Für dich";
 "Forced" = "Erzwungen";
 "Forced, for foreign parts only" = "Nur erzwungene (nur bei fremdsprachigen Szenen)";
 "Forest" = "Waldgrün";
@@ -233,6 +235,7 @@
 "In progress" = "Begonnen";
 "In sync" = "Synchronisiert";
 "In the party" = "In der Party";
+"Information" = "Info";
 "Interface" = "Benutzeroberfläche";
 "Intros" = "Intros";
 "Join" = "Beitreten";
@@ -531,6 +534,7 @@
 "Songs" = "Songs";
 "Sound" = "Ton";
 "Speed" = "Geschwindigkeit";
+"SponsorBlock" = "SponsorBlock";
 "Sports" = "Sport";
 "Start a party" = "Watch-Party starten";
 "Start page" = "Startseite";
@@ -626,6 +630,7 @@
 "Trailer sound" = "Trailer-Ton";
 "Trailers in card previews" = "Trailer in der Kartenvorschau";
 "Translated" = "Übersetzt";
+"Trending" = "Im Trend";
 "TrueHD Atmos and DTS:X play with their height channels, rendered for your speakers and sent to your receiver as Dolby MAT. Needs tvOS 26. DTS:X needs 7.1.4 or 9.1.6." = "TrueHD Atmos und DTS:X werden mit ihren Höhenkanälen abgespielt, für deine Lautsprecher gerendert und als Dolby MAT an deinen Receiver gesendet. Erfordert tvOS 26. DTS:X erfordert 7.1.4 oder 9.1.6.";
 "Try again" = "Erneut versuchen";
 "Try starting the party again." = "Versuche, die Watch-Party erneut zu starten.";

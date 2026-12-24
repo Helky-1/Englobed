@@ -182,6 +182,7 @@ extension PlayerModel {
         overview = request.item.overview
         // IntroDB en parallèle du load — ne retarde jamais le démarrage du flux.
         extrasTask?.cancel()
+        sponsorBlockTask?.cancel()
         if startupPlan.loadExtras {
             extrasTask = Task { [weak self] in await self?.loadExtras() }
         }
@@ -542,6 +543,7 @@ extension PlayerModel {
         emitProgress(immediate: true)
         onProgress = nil
         extrasTask?.cancel()
+        sponsorBlockTask?.cancel()
         resetYouTubeLiveCaptions()
         stopTwitchAdMonitor(restoreVolume: true)
         if !request.isYouTubePlayback {

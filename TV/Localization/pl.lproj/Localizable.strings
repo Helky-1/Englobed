@@ -95,6 +95,7 @@
 "Automatic up next" = "Automatyczne odtwarzanie Up next";
 "Automatically plays the first YouTube recommendation at the end of the video." = "Automatycznie odtwarza pierwszą rekomendację YouTube na końcu filmu.";
 "Automatically plays the next title in the queue at the end of the track." = "Automatycznie odtwarza kolejny utwór z kolejki na końcu bieżącego.";
+"Automatically skips only segments categorized as sponsor. Other categories are not requested." = "Automatycznie pomija tylko segmenty kategorii „sponsor”. Inne kategorie nie są pobierane.";
 "Automatically turns on subtitles for YouTube live streams when available." = "Automatycznie włącza napisy w transmisjach na żywo YouTube, gdy są dostępne.";
 "Back" = "Cofnij";
 "Back on Home leaves the app straight away." = "Wstecz na stronie głównej od razu zamyka aplikację.";
@@ -203,6 +204,7 @@
 "Follows the selected card" = "Śledzi wybraną kartę";
 "Follows the selected card, compact" = "Podąża za wybraną kartą, kompaktowo";
 "Font" = "Czcionka";
+"For you" = "Dla Ciebie";
 "Forced" = "Wymuszony";
 "Forced, for foreign parts only" = "Wymuszone, tylko dla fragmentów obcojęzycznych";
 "Forest" = "Leśny";
@@ -233,6 +235,7 @@
 "In progress" = "W trakcie";
 "In sync" = "Zsynchronizowane";
 "In the party" = "Na imprezie";
+"Information" = "Informacje";
 "Interface" = "Interfejs";
 "Intros" = "Czołówki (intra)";
 "Join" = "Dołącz";
@@ -531,6 +534,7 @@
 "Songs" = "Utwory";
 "Sound" = "Dźwięk";
 "Speed" = "Prędkość";
+"SponsorBlock" = "SponsorBlock";
 "Sports" = "Sport";
 "Start a party" = "Rozpocznij wspólne oglądanie";
 "Start page" = "Strona startowa";
@@ -626,6 +630,7 @@
 "Trailer sound" = "Dźwięk zwiastunów";
 "Trailers in card previews" = "Zwiastuny w podglądach kart";
 "Translated" = "Przetłumaczone";
+"Trending" = "Na czasie";
 "TrueHD Atmos and DTS:X play with their height channels, rendered for your speakers and sent to your receiver as Dolby MAT. Needs tvOS 26. DTS:X needs 7.1.4 or 9.1.6." = "TrueHD Atmos i DTS:X są odtwarzane z kanałami wysokości, renderowane dla Twoich głośników i wysyłane do amplitunera jako Dolby MAT. Wymaga tvOS 26. DTS:X wymaga 7.1.4 lub 9.1.6.";
 "Try again" = "Spróbuj ponownie";
 "Try starting the party again." = "Spróbuj ponownie rozpocząć wspólne oglądanie.";

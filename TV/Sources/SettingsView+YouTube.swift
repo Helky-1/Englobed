@@ -9,6 +9,10 @@ extension SettingsView {
                     prefs.autoplayYouTubeNext.toggle()
                 }
                 note(L("Automatically plays the first YouTube recommendation at the end of the video."))
+                row(L("SponsorBlock"), value: prefs.youtubeSponsorBlock ? L("On") : L("Off")) {
+                    prefs.youtubeSponsorBlock.toggle()
+                }
+                note(L("Automatically skips only segments categorized as sponsor. Other categories are not requested."))
                 row(L("Preferred quality"), value: youtubeQualityLabel) {
                     chooser = Chooser(
                         title: L("Preferred quality"),

@@ -38,6 +38,13 @@ extension PlayerModel {
         ) {
             Task { await loadLyrics() }
         }
+        if request.isYouTubePlayback, !request.isMusicPlayback, sponsorBlockEnabled,
+           let videoID = request.resolvedYouTubeVideoID {
+            sponsorBlockTask?.cancel()
+            sponsorBlockTask = Task { [weak self] in
+                await self?.loadSponsorBlockSegments(for: videoID)
+            }
+        }
         if rules.introDB, !request.isYouTubePlayback {
             let duration = self.duration > 0 ? self.duration : nil
             serverSegments = await IntroDB.segments(for: request.item, duration: duration)
@@ -67,6 +74,16 @@ extension PlayerModel {
         }
         guard !Task.isCancelled else { return }
         mergeChapters()
+    }
+
+    func loadSponsorBlockSegments(for videoID: YouTubeVideoID) async {
+        let segments = await Self.sponsorBlockClient.segments(
+            for: videoID,
+            categories: [.sponsor]
+        )
+        guard !Task.isCancelled, request.resolvedYouTubeVideoID == videoID else { return }
+        sponsorBlockSegments = segments
+        refreshSkipCursor()
     }
 
     /// Paroles du titre musical via LrcLib (métadonnées de l'item : titre,
@@ -161,6 +178,41 @@ extension PlayerModel {
         if eligible != upNextEligible {
             upNextEligible = eligible
         }
+        refreshSponsorBlockSkip()
+    }
+
+    private func refreshSponsorBlockSkip() {
+        guard sponsorBlockEnabled,
+              request.isYouTubePlayback,
+              !request.isMusicPlayback,
+              !isLive,
+              started,
+              !waiting,
+              failure == nil,
+              !isScrubbing,
+              duration.isFinite,
+              duration > 0 else { return }
+        for segment in sponsorBlockSegments where rawPosition < segment.start {
+            consumedSponsorBlockSegmentIDs.remove(sponsorBlockID(segment))
+        }
+        let segments = sponsorBlockSegments.filter { segment in
+            segment.category == .sponsor && !consumedSponsorBlockSegmentIDs.contains(sponsorBlockID(segment))
+        }
+        let decision = SponsorBlockPolicy.evaluate(
+            position: rawPosition,
+            duration: duration,
+            segments: segments,
+            mode: .automatic,
+            isSeekInProgress: isScrubbing
+        )
+        guard case let .skip(segment) = decision else { return }
+        consumedSponsorBlockSegmentIDs.insert(sponsorBlockID(segment))
+        sponsorBlockSkipNoticeID = UUID()
+        seek(to: segment.end)
+    }
+
+    private func sponsorBlockID(_ segment: SponsorBlockSegment) -> String {
+        "\(segment.category.rawValue):\(segment.start):\(segment.end)"
     }
 
     var usesYouTubeUpNext: Bool {

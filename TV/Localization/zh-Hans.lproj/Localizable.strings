@@ -95,6 +95,7 @@
 "Automatic up next" = "自动播放“接下来”";
 "Automatically plays the first YouTube recommendation at the end of the video." = "视频结束时自动播放第一个 YouTube 推荐。";
 "Automatically plays the next title in the queue at the end of the track." = "曲目结束时自动播放队列中的下一首。";
+"Automatically skips only segments categorized as sponsor. Other categories are not requested." = "仅自动跳过分类为“赞助”的片段，不请求其他类别。";
 "Automatically turns on subtitles for YouTube live streams when available." = "有可用字幕时，自动开启 YouTube 直播的字幕。";
 "Back" = "返回";
 "Back on Home leaves the app straight away." = "在首页按返回键会直接退出应用。";
@@ -203,6 +204,7 @@
 "Follows the selected card" = "跟随当前选中的卡片";
 "Follows the selected card, compact" = "跟随所选卡片，紧凑";
 "Font" = "字体";
+"For you" = "为你推荐";
 "Forced" = "强制";
 "Forced, for foreign parts only" = "强制字幕，仅显示外语片段";
 "Forest" = "森林绿";
@@ -233,6 +235,7 @@
 "In progress" = "观看中";
 "In sync" = "同步中";
 "In the party" = "派对成员";
+"Information" = "资讯";
 "Interface" = "界面";
 "Intros" = "片头";
 "Join" = "加入";
@@ -531,6 +534,7 @@
 "Songs" = "歌曲";
 "Sound" = "声音";
 "Speed" = "速度";
+"SponsorBlock" = "SponsorBlock";
 "Sports" = "体育";
 "Start a party" = "开始一起观看";
 "Start page" = "启动页面";
@@ -626,6 +630,7 @@
 "Trailer sound" = "预告片声音";
 "Trailers in card previews" = "卡片预览中的预告片";
 "Translated" = "已翻译";
+"Trending" = "热门";
 "TrueHD Atmos and DTS:X play with their height channels, rendered for your speakers and sent to your receiver as Dolby MAT. Needs tvOS 26. DTS:X needs 7.1.4 or 9.1.6." = "TrueHD Atmos 和 DTS:X 会连同高度声道一起播放，按你的扬声器渲染后以 Dolby MAT 发送到你的功放。需要 tvOS 26。DTS:X 需要 7.1.4 或 9.1.6。";
 "Try again" = "重试";
 "Try starting the party again." = "请尝试重新开始一起观看。";

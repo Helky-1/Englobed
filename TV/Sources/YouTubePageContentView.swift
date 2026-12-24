@@ -13,6 +13,7 @@ struct YouTubePageContentView: View {
     let onLoadMore: () -> Void
     let onOpen: (YouTubeDiscoveryItem) -> Void
     var focusScopeID = "youtube"
+    var sectionTitle: String? = nil
 
     @Bindable private var reachability = NetworkReachability.shared
 
@@ -27,6 +28,10 @@ struct YouTubePageContentView: View {
                         onOpen(first)
                     }
                 }
+                if let sectionTitle {
+                    Text(sectionTitle)
+                        .font(Theme.font(Theme.xl, .semibold))
+                }
                 if usesGrid {
                     YouTubeDiscoveryGrid(
                         items: page.items,
@@ -35,11 +40,11 @@ struct YouTubePageContentView: View {
                         focusScopeID: "\(focusScopeID):grid"
                     )
                 } else {
-                    ForEach(page.shelves) { shelf in
+                    ForEach(visibleShelves) { shelf in
                         YouTubeShelfRow(
                             shelf: shelf,
                             onOpen: onOpen,
-                            onLoadMore: shelf.id == page.shelves.last?.id ? onLoadMore : nil,
+                            onLoadMore: shelf.id == visibleShelves.last?.id ? onLoadMore : nil,
                             focusScopeID: "\(focusScopeID):shelf:\(shelf.id)"
                         )
                     }
@@ -71,6 +76,10 @@ struct YouTubePageContentView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .focusSection()
+    }
+
+    private var visibleShelves: [YouTubeDiscoveryShelf] {
+        page?.shelves.filter { !$0.items.isEmpty } ?? []
     }
 
     private var errorMessage: String? {

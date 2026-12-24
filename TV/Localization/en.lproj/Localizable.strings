@@ -32,6 +32,7 @@
 "Automatic up next" = "Automatic up next";
 "Automatically plays the first YouTube recommendation at the end of the video." = "Automatically plays the first YouTube recommendation at the end of the video.";
 "Automatically plays the next title in the queue at the end of the track." = "Automatically plays the next title in the queue at the end of the track.";
+"Automatically skips only segments categorized as sponsor. Other categories are not requested." = "Automatically skips only segments categorized as sponsor. Other categories are not requested.";
 "Automatically turns on subtitles for YouTube live streams when available." = "Automatically turns on subtitles for YouTube live streams when available.";
 "Back" = "Back";
 "Background audio" = "Background audio";
@@ -64,6 +65,7 @@
 "Find videos, channels and playlists. Use the search field above or pick a suggestion." = "Find videos, channels and playlists. Use the search field above or pick a suggestion.";
 "Follow" = "Follow";
 "Follow a channel to keep it here without a Google account." = "Follow a channel to keep it here without a Google account.";
+"For you" = "For you";
 "From the start" = "From the start";
 "Gaming" = "Gaming";
 "Go to album" = "Go to album";
@@ -71,6 +73,7 @@
 "History" = "History";
 "History size" = "History size";
 "Home" = "Home";
+"Information" = "Information";
 "Kept on this Apple TV." = "Kept on this Apple TV.";
 "Library" = "Library";
 "Live" = "Live";
@@ -174,6 +177,7 @@
 "Sleep timer" = "Sleep timer";
 "Some followed channels couldn't load. Your local subscriptions are unchanged." = "Some followed channels couldn't load. Your local subscriptions are unchanged.";
 "Songs" = "Songs";
+"SponsorBlock" = "SponsorBlock";
 "Sports" = "Sports";
 "Start radio" = "Start radio";
 "Start watching a video and it will appear here for quick resume." = "Start watching a video and it will appear here for quick resume.";
@@ -199,6 +203,7 @@
 "Too many requests. Try again shortly." = "Too many requests. Try again shortly.";
 "Track" = "Track";
 "Translated" = "Translated";
+"Trending" = "Trending";
 "Try again" = "Try again";
 "Unable to load the queue." = "Unable to load the queue.";
 "Unable to load this collection." = "Unable to load this collection.";

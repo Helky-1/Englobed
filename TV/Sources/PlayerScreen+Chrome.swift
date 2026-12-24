@@ -413,6 +413,10 @@ struct PlayerChrome: View {
         }
         // Milestone skip (pas le tick horloge) : entrée / sortie de segment uniquement.
         .onChange(of: model.activeSkipSegment?.id) { _, _ in enter(model.activeSkipSegment) }
+        .onChange(of: model.sponsorBlockSkipNoticeID) { _, identifier in
+            guard identifier != nil else { return }
+            show(L("Skipped ad"))
+        }
         .onChange(of: model.request.item.id) { _, _ in
             model.resetSkipConsumption()
             offer = nil

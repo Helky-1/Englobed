@@ -90,6 +90,7 @@
 "Automatic up next" = "Enchaînement automatique";
 "Automatically plays the first YouTube recommendation at the end of the video." = "Enchaîne automatiquement sur la première recommandation YouTube en fin de vidéo.";
 "Automatically plays the next title in the queue at the end of the track." = "Enchaîne automatiquement sur le titre suivant de la file d’attente en fin de morceau.";
+"Automatically skips only segments categorized as sponsor. Other categories are not requested." = "Passe automatiquement uniquement les segments de la catégorie « sponsor ». Les autres catégories ne sont pas demandées.";
 "Automatically turns on subtitles for YouTube live streams when available." = "Active automatiquement les sous-titres sur les directs YouTube quand ils sont disponibles.";
 "Back" = "Retour";
 "Back on Home leaves the app straight away." = "Retour sur l'accueil quitte l'application immédiatement.";
@@ -187,6 +188,7 @@
 "Follows the selected card" = "Suit la carte sélectionnée";
 "Follows the selected card, compact" = "Suit la carte sélectionnée, compact";
 "Font" = "Police";
+"For you" = "Pour toi";
 "Forced" = "Forcés";
 "Forced, for foreign parts only" = "Forcés, uniquement pour les passages en langue étrangère";
 "Forest" = "Forêt";
@@ -214,6 +216,7 @@
 "In progress" = "En cours";
 "In sync" = "Synchronisé";
 "In the party" = "Dans la soirée";
+"Information" = "Infos";
 "Interface" = "Interface";
 "Intros" = "Intros";
 "Join" = "Rejoindre";
@@ -474,6 +477,7 @@
 "Sleep timer" = "Minuteur de veille";
 "Some followed channels couldn't load. Your local subscriptions are unchanged." = "Certaines chaînes suivies n’ont pas pu être chargées. Vos abonnements locaux sont inchangés.";
 "Songs" = "Titres";
+"SponsorBlock" = "SponsorBlock";
 "Sports" = "Sports";
 "Start radio" = "Lancer la radio";
 "Start watching a video and it will appear here for quick resume." = "Commencez à regarder une vidéo et elle apparaîtra ici pour une reprise rapide.";

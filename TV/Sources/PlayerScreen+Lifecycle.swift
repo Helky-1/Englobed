@@ -131,6 +131,7 @@ extension PlayerScreen {
             nextLead: prefs.nextLead,
             musicLyricsEnabled: prefs.youtubeMusicLyrics,
             musicAutoplayEnabled: prefs.youtubeMusicAutoplayNext,
+            sponsorBlockEnabled: prefs.youtubeSponsorBlock,
             musicPlaybackRate: prefs.youtubeMusicPlaybackRate,
             youTubeLiveCaptionsEnabled: prefs.youtubeLiveCaptions,
             youTubeCaptionLanguage: AppLanguage.current,

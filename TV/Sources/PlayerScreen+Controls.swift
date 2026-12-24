@@ -123,12 +123,12 @@ extension PlayerChrome {
             } else if model.isLive {
                 Capsule().fill(Theme.brand500).frame(height: Theme.px(4))
             } else {
-            ProgressTrack(
-                clock: model.clock,
-                scrub: model.scrubState,
-                chapters: model.chapters,
-                focused: focus == .bar
-            )
+                ProgressTrack(
+                    clock: model.clock,
+                    scrub: model.scrubState,
+                    chapters: model.chapters,
+                    focused: focus == .bar
+                )
                 .focusable(shown && panel == nil)
                 .focused($focus, equals: .bar)
                 .onMoveCommand { direction in
@@ -268,10 +268,12 @@ extension PlayerChrome {
                         .focused($focus, equals: .lyrics)
                         .accessibilityLabel(Text(L("Lyrics")))
                 }
-                Button { stats.toggle() } label: { Image(systemName: stats ? "chart.bar.fill" : "chart.bar") }
-                    .buttonStyle(ControlIconStyle(caption: L("Stats")))
-                    .focused($focus, equals: .stats)
-                    .accessibilityLabel(Text(L("Stats")))
+                if !model.request.isYouTubePlayback || model.request.isMusicPlayback {
+                    Button { stats.toggle() } label: { Image(systemName: stats ? "chart.bar.fill" : "chart.bar") }
+                        .buttonStyle(ControlIconStyle(caption: L("Stats")))
+                        .focused($focus, equals: .stats)
+                        .accessibilityLabel(Text(L("Stats")))
+                }
             }
             .focusSection()
         }

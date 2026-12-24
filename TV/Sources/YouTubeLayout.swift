@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum YouTubeLayout {
-    static let pageTop = Theme.px(40)
+    static var pageTop: CGFloat { Theme.pageTopInset }
     static let pageBottom = Theme.px(64)
     static let sectionSpacing = Theme.px(24)
     static let railSpacing = Theme.px(32)
@@ -11,8 +11,7 @@ enum YouTubeLayout {
 
 extension View {
     func youTubePagePadding() -> some View {
-        padding(.leading, pageInset)
-            .padding(.trailing, pageMargin)
+        pagePadding()
             .padding(.top, YouTubeLayout.pageTop)
             .padding(.bottom, YouTubeLayout.pageBottom)
     }
