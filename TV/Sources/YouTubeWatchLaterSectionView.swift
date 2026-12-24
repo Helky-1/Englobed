@@ -6,9 +6,25 @@ struct YouTubeWatchLaterSectionView: View {
     let entries: [YouTubeLocalWatchLaterEntry]
     let onOpen: (Item) -> Void
     let onRemove: (YouTubeVideoID) -> Void
+    let focusScopeID: String
 
     @State private var pendingRemoval: YouTubeVideoID?
     @State private var showRemoveConfirmation = false
+    @FocusState private var focusedItemID: String?
+    @State private var restoredItemID: String?
+
+    init(
+        entries: [YouTubeLocalWatchLaterEntry],
+        onOpen: @escaping (Item) -> Void,
+        onRemove: @escaping (YouTubeVideoID) -> Void,
+        focusScopeID: String = "watch-later"
+    ) {
+        self.entries = entries
+        self.onOpen = onOpen
+        self.onRemove = onRemove
+        self.focusScopeID = focusScopeID
+        _restoredItemID = State(initialValue: YouTubeFocusCache.id(for: focusScopeID))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(12)) {
@@ -22,17 +38,22 @@ struct YouTubeWatchLaterSectionView: View {
                 )
             } else {
                 ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: Theme.px(16)) {
+                    LazyHStack(alignment: .top, spacing: YouTubeLayout.cardSpacing) {
                         ForEach(entries) { entry in
                             YouTubeCard(
                                 metadata: entry.metadata,
                                 progress: nil,
+                                focus: YouTubeCardFocus(id: entry.id, binding: $focusedItemID),
                                 onOpen: { onOpen(YouTubeLocalItemBridge.item(for: entry.metadata)) },
                                 onRemove: { requestRemoval(entry.videoID) }
                             )
                         }
                     }
                     .padding(.vertical, Theme.px(8))
+                    .defaultFocus($focusedItemID, restoredItemID ?? entries.first?.id)
+                    .onChange(of: focusedItemID) { _, newValue in
+                        YouTubeFocusCache.remember(newValue, for: focusScopeID)
+                    }
                 }
                 .scrollIndicators(.hidden)
             }

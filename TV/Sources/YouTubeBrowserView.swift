@@ -12,7 +12,7 @@ struct YouTubeBrowserView: View {
     @Namespace private var scope
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(20)) {
+        VStack(alignment: .leading, spacing: YouTubeLayout.railSpacing) {
             YouTubeSectionPicker(selection: store.section, onSelect: selectSection)
             if store.section == .search {
                 YouTubeSearchFiltersView(
@@ -29,7 +29,7 @@ struct YouTubeBrowserView: View {
                 YouTubeExplorePicker(selection: store.exploreCategory, onSelect: selectCategory)
             }
             ScrollView {
-                VStack(alignment: .leading, spacing: Theme.px(20)) {
+                VStack(alignment: .leading, spacing: YouTubeLayout.railSpacing) {
                     if store.section == .search {
                         YouTubeSearchAuxiliaryView(
                             suggestions: store.suggestions,
@@ -48,7 +48,7 @@ struct YouTubeBrowserView: View {
             }
             .scrollIndicators(.hidden)
         }
-        .pagePadding()
+        .youTubePagePadding()
         .focusScope(scope)
         .task {
             await localData.load()

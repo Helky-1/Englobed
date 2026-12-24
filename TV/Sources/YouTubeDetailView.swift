@@ -132,9 +132,7 @@ struct YouTubeDetailView: View {
                         upNextSection
                     }
                 }
-                .pagePadding()
-                .padding(.top, Theme.px(40))
-                .padding(.bottom, Theme.px(64))
+                .youTubePagePadding()
             }
             .edgeToEdge()
         }

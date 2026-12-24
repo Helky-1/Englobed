@@ -29,7 +29,8 @@ final class YouTubeStore {
 
     init(
         client: YouTubeDiscoveryClient = YouTubeDiscoveryClient(
-            localeProvider: appYouTubeInnerTubeLocaleProvider
+            localeProvider: appYouTubeInnerTubeLocaleProvider,
+            popularTitle: L("Popular")
         ),
         suggestionClient: YouTubeSearchSuggestionClient = YouTubeSearchSuggestionClient()
     ) {

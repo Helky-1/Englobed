@@ -18,7 +18,8 @@ final class YouTubeSubscriptionsFeedStore {
 
     init(
         client: YouTubeDiscoveryClient = YouTubeDiscoveryClient(
-            localeProvider: appYouTubeInnerTubeLocaleProvider
+            localeProvider: appYouTubeInnerTubeLocaleProvider,
+            popularTitle: L("Popular")
         ),
         center: YouTubeLocalDataCenter = .shared
     ) {

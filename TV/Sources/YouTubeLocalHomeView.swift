@@ -11,11 +11,12 @@ struct YouTubeLocalHomeView: View {
     @State private var showHistory = false
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: Theme.px(32)) {
+        LazyVStack(alignment: .leading, spacing: YouTubeLayout.railSpacing) {
             if localData.loadFailed {
                 YouTubeInlineErrorView(
                     message: L("Local data couldn't be loaded."),
-                    onRetry: retryLocalData
+                    onRetry: retryLocalData,
+                    showsOfflineState: false
                 )
             } else if !localData.isLoaded {
                 HStack(spacing: Theme.px(12)) {

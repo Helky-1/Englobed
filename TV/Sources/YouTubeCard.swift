@@ -13,6 +13,7 @@ struct YouTubeCard: View {
     let badgeAlignment: Alignment
     let progress: Double?
     let focusItem: Item?
+    var focus: YouTubeCardFocus? = nil
     let onOpen: () -> Void
     var onRemove: (() -> Void)? = nil
     let accessibilityLabel: String
@@ -46,7 +47,7 @@ struct YouTubeCard: View {
                         .frame(width: Self.size.width, height: Theme.px(52), alignment: .topLeading)
                     if let subtitle, !subtitle.isEmpty {
                         Text(subtitle)
-                            .font(Theme.font(Theme.xs))
+                            .font(Theme.font(Theme.sm))
                             .foregroundStyle(Theme.gray400)
                             .lineLimit(1)
                             .frame(width: Self.size.width, alignment: .leading)
@@ -61,6 +62,7 @@ struct YouTubeCard: View {
             .frame(width: Self.size.width)
             .accessibilityLabel(Text(accessibilityLabel))
             .focusedValue(\.youTubeItem, focusItem)
+            .youTubeFocus(focus)
             if let onRemove {
                 Button(L("Remove from Watch later"), action: onRemove)
                     .buttonStyle(SoftPillStyle())
@@ -78,7 +80,11 @@ struct YouTubeCard: View {
 
 extension YouTubeCard {
     /// Creates a card from a discovery item (search results, explore, shelves).
-    init(item: YouTubeDiscoveryItem, onOpen: @escaping () -> Void) {
+    init(
+        item: YouTubeDiscoveryItem,
+        focus: YouTubeCardFocus? = nil,
+        onOpen: @escaping () -> Void
+    ) {
         let badge: String?
         if let video = item.video {
             if video.isLive { badge = L("Live") }
@@ -103,6 +109,7 @@ extension YouTubeCard {
             badgeAlignment: .bottomTrailing,
             progress: nil,
             focusItem: item.video.map { YouTubeItemBridge.item(for: $0) },
+            focus: focus,
             onOpen: onOpen,
             accessibilityLabel: L("%@: %@", kind, item.title)
         )
@@ -112,6 +119,7 @@ extension YouTubeCard {
     init(
         metadata: YouTubeLocalVideoMetadata,
         progress: YouTubeProgress?,
+        focus: YouTubeCardFocus? = nil,
         onOpen: @escaping () -> Void,
         onRemove: (() -> Void)? = nil
     ) {
@@ -132,6 +140,7 @@ extension YouTubeCard {
             badgeAlignment: .bottomLeading,
             progress: progressValue,
             focusItem: YouTubeLocalItemBridge.item(for: metadata),
+            focus: focus,
             onOpen: onOpen,
             onRemove: onRemove,
             accessibilityLabel: L("Open YouTube video %@", metadata.title ?? metadata.videoID.rawValue)

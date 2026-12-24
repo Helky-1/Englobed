@@ -9,6 +9,13 @@ struct YouTubeHistoryView: View {
     @State private var detailItem: Item?
     @State private var collectionItem: YouTubeDiscoveryItem?
     @State private var choice: VersionChoice?
+    @FocusState private var focusedItemID: String?
+    @State private var restoredItemID: String?
+
+    init(entries: [YouTubeLocalHistoryEntry]) {
+        self.entries = entries
+        _restoredItemID = State(initialValue: YouTubeFocusCache.id(for: "history"))
+    }
 
     var body: some View {
         ScrollView {
@@ -24,15 +31,20 @@ struct YouTubeHistoryView: View {
                     )
                 } else {
                     ForEach(entries) { entry in
-                        YouTubeRow(entry: entry) {
+                        YouTubeRow(
+                            entry: entry,
+                            focus: YouTubeCardFocus(id: entry.id, binding: $focusedItemID)
+                        ) {
                             play(YouTubeLocalItemBridge.item(for: entry.metadata), startMs: nil)
                         }
                     }
                 }
             }
-            .pagePadding()
-            .padding(.top, Theme.px(40))
-            .padding(.bottom, Theme.px(64))
+            .youTubePagePadding()
+            .defaultFocus($focusedItemID, restoredItemID ?? entries.first?.id)
+            .onChange(of: focusedItemID) { _, newValue in
+                YouTubeFocusCache.remember(newValue, for: "history")
+            }
         }
         .edgeToEdge()
         .onExitCommand { dismiss() }

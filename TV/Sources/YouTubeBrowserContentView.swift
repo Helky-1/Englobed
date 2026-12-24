@@ -9,7 +9,7 @@ struct YouTubeBrowserContentView: View {
     var body: some View {
         Group {
             if store.section == .home {
-                LazyVStack(alignment: .leading, spacing: Theme.px(32)) {
+                LazyVStack(alignment: .leading, spacing: YouTubeLayout.railSpacing) {
                     YouTubeLocalHomeView(onOpen: onOpenItem, onOpenCollection: onOpen)
                     YouTubePageContentView(
                         page: store.homePage,
@@ -20,7 +20,8 @@ struct YouTubeBrowserContentView: View {
                         usesGrid: false,
                         onRetry: retry,
                         onLoadMore: loadMore,
-                        onOpen: onOpen
+                        onOpen: onOpen,
+                        focusScopeID: focusScopeID
                     )
                 }
             } else if store.section == .search, store.searchQuery.isEmpty {
@@ -39,9 +40,18 @@ struct YouTubeBrowserContentView: View {
                     usesGrid: true,
                     onRetry: retry,
                     onLoadMore: loadMore,
-                    onOpen: onOpen
+                    onOpen: onOpen,
+                    focusScopeID: focusScopeID
                 )
             }
+        }
+    }
+
+    private var focusScopeID: String {
+        switch store.section {
+        case .home: return "home"
+        case .explore: return "explore-\(store.exploreCategory.rawValue)"
+        case .search: return "search-\(store.searchFilter.rawValue)"
         }
     }
 

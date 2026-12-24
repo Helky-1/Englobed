@@ -6350,6 +6350,22 @@
       "tr": "Takibi bırak",
       "zh-Hans": "取消关注"
     },
+    "You're offline. Check the network and try again.": {
+      "ar": "أنت غير متصل. تحقق من الشبكة وحاول مرة أخرى.",
+      "de": "Du bist offline. Prüfe das Netzwerk und versuche es erneut.",
+      "el": "Είστε εκτός σύνδεσης. Ελέγξτε το δίκτυο και δοκιμάστε ξανά.",
+      "es": "Estás sin conexión. Comprueba la red e inténtalo de nuevo.",
+      "fr": "Vous êtes hors ligne. Vérifiez le réseau et réessayez.",
+      "id": "Anda offline. Periksa jaringan dan coba lagi.",
+      "it": "Sei offline. Controlla la rete e riprova.",
+      "ms": "Anda di luar talian. Semak rangkaian dan cuba lagi.",
+      "pl": "Jesteś offline. Sprawdź sieć i spróbuj ponownie.",
+      "pt-BR": "Você está offline. Verifique a rede e tente novamente.",
+      "pt": "Você está offline. Verifique a rede e tente novamente.",
+      "ro": "Ești offline. Verifică rețeaua și încearcă din nou.",
+      "tr": "Çevrimdışısın. Ağı kontrol et ve tekrar dene.",
+      "zh-Hans": "你已离线。请检查网络后重试。"
+    },
     "View information": {
       "ar": "عرض المعلومات",
       "de": "Informationen anzeigen",

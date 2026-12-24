@@ -5,15 +5,36 @@ struct YouTubeShelfRow: View {
     let shelf: YouTubeDiscoveryShelf
     let onOpen: (YouTubeDiscoveryItem) -> Void
     var onLoadMore: (() -> Void)? = nil
+    let focusScopeID: String
+
+    @FocusState private var focusedItemID: String?
+    @State private var restoredItemID: String?
+
+    init(
+        shelf: YouTubeDiscoveryShelf,
+        onOpen: @escaping (YouTubeDiscoveryItem) -> Void,
+        onLoadMore: (() -> Void)? = nil,
+        focusScopeID: String? = nil
+    ) {
+        self.shelf = shelf
+        self.onOpen = onOpen
+        self.onLoadMore = onLoadMore
+        let scope = focusScopeID ?? shelf.id
+        self.focusScopeID = scope
+        _restoredItemID = State(initialValue: YouTubeFocusCache.id(for: scope))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(12)) {
             Text(shelf.title ?? L("Recommended"))
                 .font(Theme.font(Theme.xl, .semibold))
             ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: Theme.px(16)) {
+                LazyHStack(alignment: .top, spacing: YouTubeLayout.cardSpacing) {
                     ForEach(shelf.items) { item in
-                        YouTubeCard(item: item) {
+                        YouTubeCard(
+                            item: item,
+                            focus: YouTubeCardFocus(id: item.id, binding: $focusedItemID)
+                        ) {
                             onOpen(item)
                         }
                         .onAppear {
@@ -24,6 +45,10 @@ struct YouTubeShelfRow: View {
                     }
                 }
                 .padding(.vertical, Theme.px(8))
+                .defaultFocus($focusedItemID, restoredItemID ?? shelf.items.first?.id)
+                .onChange(of: focusedItemID) { _, newValue in
+                    YouTubeFocusCache.remember(newValue, for: focusScopeID)
+                }
             }
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
