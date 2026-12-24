@@ -77,7 +77,7 @@ enum YouTube {
         } catch let error as YouTubeError where error == .cancelled {
             return nil
         } catch {
-            AppLog.warn("youtube", "\(error.localizedDescription)")
+            AppLog.warn("youtube", YouTubeDiagnosticsStore.redacted("\(error.localizedDescription)"))
             return nil
         }
     }

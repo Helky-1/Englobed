@@ -305,6 +305,16 @@ extension PlayerModel {
         loadTask = Task { [weak self] in
             guard let self else { return }
             var loadOptions = options
+            let engineLoadStartedAt = Date()
+            if self.request.isYouTubePlayback {
+                YouTubeDiagnosticsStore.shared.record(
+                    stage: "engine.load.start",
+                    resolutionID: self.request.youtubeResolutionID,
+                    videoID: self.request.resolvedYouTubeVideoID?.rawValue,
+                    clientName: self.request.youtubeClientName,
+                    message: "loadRequested"
+                )
+            }
             do {
                 // Anime upscaling, decided before the load so the first frame is already upscaled.
                 if self.animeUpscalingRequested {
@@ -323,6 +333,16 @@ extension PlayerModel {
                 let start = self.isLive ? nil : self.request.startMs.map { $0 / 1000 }
                 try await self.engine.load(url: url, startPosition: start, options: loadOptions,
                                            audioSourceStreamIndex: self.audioStreamIndex)
+                if self.request.isYouTubePlayback {
+                    YouTubeDiagnosticsStore.shared.record(
+                        stage: "engine.loaded",
+                        resolutionID: self.request.youtubeResolutionID,
+                        videoID: self.request.resolvedYouTubeVideoID?.rawValue,
+                        clientName: self.request.youtubeClientName,
+                        duration: Date().timeIntervalSince(engineLoadStartedAt),
+                        message: "loadSucceeded"
+                    )
+                }
                 guard !Task.isCancelled, generation == self.loadGeneration else { return }
                 self.committedGeneration = generation
                 self.adoptPublishedYouTubeTracks()
@@ -350,6 +370,16 @@ extension PlayerModel {
                 self.configureTwitchAdProtectionAfterLoad()
             } catch is CancellationError {
             } catch {
+                if self.request.isYouTubePlayback {
+                    YouTubeDiagnosticsStore.shared.record(
+                        stage: "engine.load.failure",
+                        resolutionID: self.request.youtubeResolutionID,
+                        videoID: self.request.resolvedYouTubeVideoID?.rawValue,
+                        clientName: self.request.youtubeClientName,
+                        duration: Date().timeIntervalSince(engineLoadStartedAt),
+                        message: YouTubeDiagnosticsStore.redacted(String(describing: error))
+                    )
+                }
                 if self.fallbackToNativeHLS(
                     url: url, options: loadOptions, reportStart: reportStart,
                     generation: generation, error: error
@@ -360,7 +390,10 @@ extension PlayerModel {
                    self.scheduleYouTubeClientFailover(message: String(describing: error)) {
                     return
                 }
-                AppLog.warn("player", "load failed: \(error)")
+                let failureMessage = self.request.isYouTubePlayback
+                    ? YouTubeDiagnosticsStore.redacted(String(describing: error))
+                    : AppLog.redact(error.localizedDescription)
+                AppLog.warn("player", "load failed: \(failureMessage)")
                 self.reloadingQuality = false
                 self.startupWatch?.cancel()
                 self.startupWatch = nil
@@ -371,7 +404,7 @@ extension PlayerModel {
                         generation: generation
                     )
                 } else {
-                    self.failure = AppLog.redact(error.localizedDescription)
+                    self.failure = failureMessage
                 }
             }
         }

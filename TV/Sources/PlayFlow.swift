@@ -52,6 +52,12 @@ enum LastVersions {
     }
 }
 
+private struct PlayFlowError: Identifiable {
+    let id = UUID()
+    let message: String
+    let displayDuration: TimeInterval
+}
+
 /// Lists a choice's versions, or starts one straight away, then plays it over whatever screen asked.
 /// As the web app's picker does: Play starts the first version when "Auto-play the first version" is on,
 /// and resuming goes back to the version that was playing; otherwise Play lists them.
@@ -81,7 +87,7 @@ struct PlayFlow: ViewModifier {
     @State private var youtubeCollectionAfterPlayer: YouTubeDiscoveryItem?
     @State private var youtubeCollection: YouTubeDiscoveryItem?
     /// Erreur IPTV / démarrage lecture (pas de fatalError silencieux).
-    @State private var playError: String?
+    @State private var playError: PlayFlowError?
     @State private var playTask: Task<Void, Never>?
     @State private var playGeneration: UInt64 = 0
 
@@ -124,18 +130,24 @@ struct PlayFlow: ViewModifier {
                     .background(Color(white: 17 / 255).opacity(0.95), in: Capsule())
                     .padding(.bottom, Theme.px(40))
                     .transition(.opacity)
-                } else if let message = playError {
-                    Text(message)
+                } else if let playError {
+                    Text(playError.message)
                         .font(Theme.font(Theme.base, .medium))
+                        .lineLimit(5)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: Theme.px(900))
                         .padding(.horizontal, Theme.px(20))
                         .padding(.vertical, Theme.px(12))
-                        .background(Color(white: 17 / 255).opacity(0.95), in: Capsule())
+                        .background(
+                            Color(white: 17 / 255).opacity(0.95),
+                            in: RoundedRectangle(cornerRadius: Theme.px(12))
+                        )
                         .padding(.bottom, Theme.px(40))
                         .transition(.opacity)
-                        .task(id: message) {
-                            try? await Task.sleep(for: .seconds(4))
+                        .task(id: playError.id) {
+                            try? await Task.sleep(for: .seconds(playError.displayDuration))
                             guard !Task.isCancelled else { return }
-                            playError = nil
+                            self.playError = nil
                         }
                 }
             }
@@ -303,7 +315,10 @@ struct PlayFlow: ViewModifier {
                 request.recordYouTubeHistory = choice.recordYouTubeHistory
                 present(request)
             } else if playGeneration == token, !Task.isCancelled {
-                playError = YouTubeItemBridge.lastPlayError ?? L("This YouTube video didn't play.")
+                showPlayError(
+                    YouTubeItemBridge.lastPlayError ?? L("This YouTube video didn't play."),
+                    displayDuration: 30
+                )
             }
             return
         }
@@ -313,7 +328,7 @@ struct PlayFlow: ViewModifier {
                 guard playGeneration == token, !Task.isCancelled else { return }
                 present(request)
             } else if playGeneration == token {
-                playError = TwitchItemBridge.lastPlayError ?? L("Ce live Twitch n’a pas pu démarrer.")
+                showPlayError(TwitchItemBridge.lastPlayError ?? L("Ce live Twitch n’a pas pu démarrer."))
             }
             return
         }
@@ -326,7 +341,7 @@ struct PlayFlow: ViewModifier {
                 }
                 present(request)
             } else if playGeneration == token {
-                playError = IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
+                showPlayError(IPTVStore.shared.lastPlayError ?? L("This channel didn't play."))
             }
             return
         }
@@ -351,7 +366,7 @@ struct PlayFlow: ViewModifier {
             return
         }
         guard let option = options.first(where: { $0.id == source.ownId }) else {
-            playError = L("This version didn't play")
+            showPlayError(L("This version didn't play"))
             return
         }
         let request = await option.makePlayRequest(
@@ -363,11 +378,18 @@ struct PlayFlow: ViewModifier {
         if let request {
             LastVersions.set(choice.item.id, request.source)
             present(request)
+        } else if option.stream.hasYouTubeReference {
+            showPlayError(
+                YouTubeItemBridge.lastPlayError ?? L("This YouTube video didn't play."),
+                displayDuration: 30
+            )
         } else {
-            playError = option.stream.hasYouTubeReference
-                ? (YouTubeItemBridge.lastPlayError ?? L("This YouTube video didn't play."))
-                : L("This version didn't play")
+            showPlayError(L("This version didn't play"))
         }
+    }
+
+    private func showPlayError(_ message: String, displayDuration: TimeInterval = 4) {
+        playError = PlayFlowError(message: message, displayDuration: displayDuration)
     }
 
 }

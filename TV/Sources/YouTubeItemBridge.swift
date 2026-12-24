@@ -134,16 +134,38 @@ enum YouTubeItemBridge {
         startMs: Double?,
         queue: [Item]
     ) async -> PlayRequest? {
+        let startedAt = Date()
         lastPlayError = nil
+        YouTubeDiagnosticsStore.shared.record(
+            stage: "click",
+            videoID: videoID.rawValue,
+            message: "playRequest"
+        )
         await YouTubeLocalDataCenter.shared.load()
         guard YouTubeLocalDataCenter.shared.isLoaded else {
+            let cause = YouTubeLocalDataCenter.shared.lastLoadError ?? L("Unknown")
+            YouTubeDiagnosticsStore.shared.record(
+                stage: "playback.failure",
+                videoID: videoID.rawValue,
+                duration: Date().timeIntervalSince(startedAt),
+                message: "stage=localData error=\(cause)"
+            )
             lastPlayError = L("This YouTube video didn't play.")
+                + "\n" + L("Local data couldn't be loaded.")
+                + "\n" + L("Error: %@", cause)
             return nil
         }
         do {
             let stream = try await YouTube.resolve(
                 videoID: videoID,
                 maximumHeight: preferredMaximumHeight(for: item)
+            )
+            YouTubeDiagnosticsStore.shared.record(
+                stage: "resolution.success",
+                videoID: videoID.rawValue,
+                clientName: stream.clientName,
+                duration: Date().timeIntervalSince(startedAt),
+                message: "kind=\(stream.kind.rawValue)"
             )
             let source = MediaSource(
                 id: sourceID,
@@ -175,8 +197,19 @@ enum YouTubeItemBridge {
         } catch let error as YouTubeError where error == .cancelled {
             return nil
         } catch {
-            AppLog.warn("youtube", "playback resolution failed: \(error.localizedDescription)")
+            let cause = (error as? YouTubeError).map {
+                YouTubeDiagnosticReport.playbackError($0)
+            } ?? YouTubeDiagnosticsStore.redacted(String(describing: error))
+            YouTubeDiagnosticsStore.shared.record(
+                stage: "playback.failure",
+                videoID: videoID.rawValue,
+                duration: Date().timeIntervalSince(startedAt),
+                message: "stage=resolution error=\(cause)"
+            )
+            AppLog.warn("youtube", YouTubeDiagnosticsStore.redacted("playback resolution failed: \(cause)"))
             lastPlayError = L("This YouTube video didn't play.")
+                + "\n" + L("YouTube")
+                + "\n" + L("Error: %@", cause)
             return nil
         }
     }

@@ -6,6 +6,7 @@ struct YouTubeDiagnosticPanel: View {
 
     @State private var diagnostic: YouTubeDiagnosticSnapshot?
     @State private var configuration: YouTubeConfigurationSnapshot?
+    @State private var journal: [YouTubeDiagnosticLogEntry] = []
     @State private var refreshing = false
     @State private var showsQR = false
     @State private var qrImage: UIImage?
@@ -13,7 +14,11 @@ struct YouTubeDiagnosticPanel: View {
 
     private var report: String {
         guard let configuration else { return L("Loading diagnostic…") }
-        return YouTubeDiagnosticReport.text(diagnostic: diagnostic, currentConfiguration: configuration)
+        return YouTubeDiagnosticReport.text(
+            diagnostic: diagnostic,
+            currentConfiguration: configuration,
+            journal: journal
+        )
     }
 
     var body: some View {
@@ -31,6 +36,9 @@ struct YouTubeDiagnosticPanel: View {
                     Button(L("QR code"), action: showQR)
                         .buttonStyle(SoftPillStyle())
                         .disabled(configuration == nil)
+                    Button(L("Clear"), action: clearJournal)
+                        .buttonStyle(SoftPillStyle())
+                        .disabled(journal.isEmpty && diagnostic == nil)
                     Button(L("Close"), action: done)
                         .buttonStyle(SoftPillStyle())
                 }
@@ -60,6 +68,7 @@ struct YouTubeDiagnosticPanel: View {
     private func reload() async {
         configuration = await YouTube.configurationSnapshot()
         diagnostic = YouTube.diagnosticSnapshot()
+        journal = YouTubeDiagnosticsStore.shared.logEntries()
     }
 
     private func refresh() {
@@ -67,8 +76,17 @@ struct YouTubeDiagnosticPanel: View {
             refreshing = true
             configuration = await YouTube.refreshConfiguration()
             diagnostic = YouTube.diagnosticSnapshot()
+            journal = YouTubeDiagnosticsStore.shared.logEntries()
             refreshing = false
         }
+    }
+
+    private func clearJournal() {
+        YouTubeDiagnosticsStore.shared.clear()
+        diagnostic = nil
+        journal = []
+        showsQR = false
+        qrImage = nil
     }
 
     private func showQR() {
