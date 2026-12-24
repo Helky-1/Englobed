@@ -9,13 +9,9 @@ struct EnglobedGlassSurface: ViewModifier {
     func body(content: Content) -> some View {
         let colors = EnglobedTheme.colors
         let metrics = EnglobedTheme.metrics
-        let fill: Color
-
-        if reduceTransparency {
-            fill = elevated ? colors.surfaceElevated : colors.surface
-        } else {
-            fill = elevated ? colors.glassElevated : colors.glass
-        }
+        let fill = reduceTransparency
+            ? (elevated ? colors.surfaceElevated : colors.surface)
+            : (elevated ? colors.glassElevated : colors.glass)
 
         content
             .background {
