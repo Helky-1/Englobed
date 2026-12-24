@@ -10,11 +10,12 @@ import YouTubeKit
 enum PlayerFocus: Hashable {
     case surface, bar, play, previous, back, forward, tracks, audio, chapters, skip, next
     case keepWatching, stop, sync, episodes, stats, quality, lyrics, anime, speed, liveEdge, channel
+    case youTubeInfo
     case nextItem(String)
 }
 
 enum PlayerPanel: Hashable {
-    case tracks, audio, chapters, sync, episodes, quality, lyrics, speed, anime
+    case tracks, audio, chapters, sync, episodes, quality, lyrics, speed, anime, youTubeInfo
 }
 
 struct PlayerChrome: View {

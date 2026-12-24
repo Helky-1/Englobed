@@ -56,6 +56,7 @@ private struct PlayFlowError: Identifiable {
     let id = UUID()
     let message: String
     let displayDuration: TimeInterval
+    let retry: (() -> Void)?
 }
 
 /// Lists a choice's versions, or starts one straight away, then plays it over whatever screen asked.
@@ -131,24 +132,30 @@ struct PlayFlow: ViewModifier {
                     .padding(.bottom, Theme.px(40))
                     .transition(.opacity)
                 } else if let playError {
-                    Text(playError.message)
-                        .font(Theme.font(Theme.base, .medium))
-                        .lineLimit(5)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: Theme.px(900))
-                        .padding(.horizontal, Theme.px(20))
-                        .padding(.vertical, Theme.px(12))
-                        .background(
-                            Color(white: 17 / 255).opacity(0.95),
-                            in: RoundedRectangle(cornerRadius: Theme.px(12))
-                        )
-                        .padding(.bottom, Theme.px(40))
-                        .transition(.opacity)
-                        .task(id: playError.id) {
-                            try? await Task.sleep(for: .seconds(playError.displayDuration))
-                            guard !Task.isCancelled else { return }
-                            self.playError = nil
+                    HStack(spacing: Theme.px(16)) {
+                        Text(playError.message)
+                            .font(Theme.font(Theme.base, .medium))
+                            .lineLimit(5)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: Theme.px(760), alignment: .leading)
+                        if playError.retry != nil {
+                            Button(L("Try again"), action: retryPlayback)
+                                .buttonStyle(SoftPillStyle())
                         }
+                    }
+                    .padding(.horizontal, Theme.px(20))
+                    .padding(.vertical, Theme.px(12))
+                    .background(
+                        Color(white: 17 / 255).opacity(0.95),
+                        in: RoundedRectangle(cornerRadius: Theme.px(12))
+                    )
+                    .padding(.bottom, Theme.px(40))
+                    .transition(.opacity)
+                    .task(id: playError.id) {
+                        try? await Task.sleep(for: .seconds(playError.displayDuration))
+                        guard !Task.isCancelled else { return }
+                        self.playError = nil
+                    }
                 }
             }
             .onChange(of: pictureInPicture.restoring?.request.id) { _, _ in
@@ -317,7 +324,8 @@ struct PlayFlow: ViewModifier {
             } else if playGeneration == token, !Task.isCancelled {
                 showPlayError(
                     YouTubeItemBridge.lastPlayError ?? L("This YouTube video didn't play."),
-                    displayDuration: 30
+                    displayDuration: 30,
+                    retry: { self.choice = choice }
                 )
             }
             return
@@ -381,15 +389,30 @@ struct PlayFlow: ViewModifier {
         } else if option.stream.hasYouTubeReference {
             showPlayError(
                 YouTubeItemBridge.lastPlayError ?? L("This YouTube video didn't play."),
-                displayDuration: 30
+                displayDuration: 30,
+                retry: { self.choice = choice }
             )
         } else {
             showPlayError(L("This version didn't play"))
         }
     }
 
-    private func showPlayError(_ message: String, displayDuration: TimeInterval = 4) {
-        playError = PlayFlowError(message: message, displayDuration: displayDuration)
+    private func showPlayError(
+        _ message: String,
+        displayDuration: TimeInterval = 4,
+        retry: (() -> Void)? = nil
+    ) {
+        playError = PlayFlowError(
+            message: message,
+            displayDuration: displayDuration,
+            retry: retry
+        )
+    }
+
+    private func retryPlayback() {
+        let retry = playError?.retry
+        playError = nil
+        retry?()
     }
 
 }

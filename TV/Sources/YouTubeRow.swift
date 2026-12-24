@@ -14,13 +14,16 @@ struct YouTubeRow: View {
     let progress: Double?
     let showsChevron: Bool
     let fallbackSystemImage: String
+    let focusItem: Item?
     let onOpen: () -> Void
     let accessibilityLabel: String
+
+    @Environment(\.youTubeItemMenuPresented) private var menuPresented
 
     private static let thumbnailSize = CGSize(width: Theme.px(160), height: Theme.px(90))
 
     var body: some View {
-        Button(action: onOpen) {
+        Button(action: open) {
             HStack(spacing: Theme.px(16)) {
                 if let url = thumbnailURL.flatMap(URL.init(string:)) {
                     RemoteImage(url: url, targetSize: Self.thumbnailSize)
@@ -75,6 +78,12 @@ struct YouTubeRow: View {
         .buttonStyle(RowStyle())
         .frame(maxWidth: .infinity)
         .accessibilityLabel(Text(accessibilityLabel))
+        .focusedValue(\.youTubeItem, focusItem)
+    }
+
+    private func open() {
+        guard !menuPresented else { return }
+        onOpen()
     }
 }
 
@@ -113,6 +122,7 @@ extension YouTubeRow {
             progress: nil,
             showsChevron: true,
             fallbackSystemImage: fallback,
+            focusItem: item.video.map { YouTubeItemBridge.item(for: $0) },
             onOpen: onOpen,
             accessibilityLabel: item.title
         )
@@ -140,6 +150,7 @@ extension YouTubeRow {
             progress: progressValue,
             showsChevron: true,
             fallbackSystemImage: "play.rectangle",
+            focusItem: YouTubeLocalItemBridge.item(for: entry.metadata),
             onOpen: onOpen,
             accessibilityLabel: L("Open YouTube video %@", displayTitle)
         )

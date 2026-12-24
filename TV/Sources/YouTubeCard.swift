@@ -12,15 +12,18 @@ struct YouTubeCard: View {
     let badgeText: String?
     let badgeAlignment: Alignment
     let progress: Double?
+    let focusItem: Item?
     let onOpen: () -> Void
     var onRemove: (() -> Void)? = nil
     let accessibilityLabel: String
+
+    @Environment(\.youTubeItemMenuPresented) private var menuPresented
 
     static let size = CGSize(width: Theme.px(240), height: Theme.px(135))
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(8)) {
-            Button(action: onOpen) {
+            Button(action: open) {
                 VStack(alignment: .leading, spacing: Theme.px(8)) {
                     ZStack(alignment: badgeAlignment) {
                         RemoteImage(url: thumbnailURL.flatMap(URL.init(string:)), targetSize: Self.size)
@@ -57,11 +60,17 @@ struct YouTubeCard: View {
             .buttonStyle(CardStyle())
             .frame(width: Self.size.width)
             .accessibilityLabel(Text(accessibilityLabel))
+            .focusedValue(\.youTubeItem, focusItem)
             if let onRemove {
                 Button(L("Remove from Watch later"), action: onRemove)
                     .buttonStyle(SoftPillStyle())
             }
         }
+    }
+
+    private func open() {
+        guard !menuPresented else { return }
+        onOpen()
     }
 }
 
@@ -93,6 +102,7 @@ extension YouTubeCard {
             badgeText: badge,
             badgeAlignment: .bottomTrailing,
             progress: nil,
+            focusItem: item.video.map { YouTubeItemBridge.item(for: $0) },
             onOpen: onOpen,
             accessibilityLabel: L("%@: %@", kind, item.title)
         )
@@ -121,6 +131,7 @@ extension YouTubeCard {
             badgeText: metadata.origin == .music ? L("YouTube Music") : L("YouTube"),
             badgeAlignment: .bottomLeading,
             progress: progressValue,
+            focusItem: YouTubeLocalItemBridge.item(for: metadata),
             onOpen: onOpen,
             onRemove: onRemove,
             accessibilityLabel: L("Open YouTube video %@", metadata.title ?? metadata.videoID.rawValue)

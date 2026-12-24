@@ -6350,6 +6350,22 @@
       "tr": "Takibi bırak",
       "zh-Hans": "取消关注"
     },
+    "View information": {
+      "ar": "عرض المعلومات",
+      "de": "Informationen anzeigen",
+      "el": "Προβολή πληροφοριών",
+      "es": "Ver información",
+      "fr": "Voir les informations",
+      "id": "Lihat informasi",
+      "it": "Mostra informazioni",
+      "ms": "Lihat maklumat",
+      "pl": "Zobacz informacje",
+      "pt-BR": "Ver informações",
+      "pt": "Ver informações",
+      "ro": "Vezi informațiile",
+      "tr": "Bilgileri görüntüle",
+      "zh-Hans": "查看信息"
+    },
     "View history": {
       "ar": "عرض السجل",
       "de": "Verlauf anzeigen",

@@ -7,6 +7,7 @@ struct YouTubeBrowserView: View {
     @State private var searchText = ""
     @State private var detailItem: Item?
     @State private var collectionItem: YouTubeDiscoveryItem?
+    @State private var choice: VersionChoice?
     @Environment(\.isShellPlaceActive) private var isActive
     @Namespace private var scope
 
@@ -76,6 +77,8 @@ struct YouTubeBrowserView: View {
         .fullScreenCover(item: $collectionItem) { item in
             YouTubeCollectionView(item: item)
         }
+        .youTubeItemMenu(play: play, openChannel: openCollection, showInfo: openInfo)
+        .playFlow($choice)
     }
 
     private func selectSection(_ section: YouTubeBrowserSection) {
@@ -108,11 +111,23 @@ struct YouTubeBrowserView: View {
         if let video = item.video {
             openItem(YouTubeItemBridge.item(for: video))
         } else {
-            collectionItem = item
+            openCollection(item)
         }
     }
 
     private func openItem(_ item: Item) {
+        play(item, startMs: nil)
+    }
+
+    private func play(_ item: Item, startMs: Double?) {
+        choice = YouTubePlayChoice.make(for: item, startMs: startMs)
+    }
+
+    private func openCollection(_ item: YouTubeDiscoveryItem) {
+        collectionItem = item
+    }
+
+    private func openInfo(_ item: Item) {
         detailItem = item
     }
 }

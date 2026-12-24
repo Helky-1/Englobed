@@ -99,6 +99,7 @@ struct YouTubeCollectionView: View {
         .fullScreenCover(item: $selectedCollection) { item in
             YouTubeCollectionView(item: item)
         }
+        .youTubeItemMenu(play: play, openChannel: openCollection, showInfo: openInfo)
         .playFlow($choice)
     }
 
@@ -241,10 +242,22 @@ struct YouTubeCollectionView: View {
 
     private func open(_ entry: YouTubeDiscoveryItem) {
         if let video = entry.video {
-            detailItem = YouTubeItemBridge.item(for: video)
+            play(YouTubeItemBridge.item(for: video), startMs: nil)
         } else {
-            selectedCollection = entry
+            openCollection(entry)
         }
+    }
+
+    private func play(_ item: Item, startMs: Double?) {
+        choice = YouTubePlayChoice.make(for: item, startMs: startMs)
+    }
+
+    private func openCollection(_ item: YouTubeDiscoveryItem) {
+        selectedCollection = item
+    }
+
+    private func openInfo(_ item: Item) {
+        detailItem = item
     }
 
     private func playAll() {

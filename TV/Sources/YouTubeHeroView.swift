@@ -6,6 +6,8 @@ struct YouTubeHeroView: View {
     let item: YouTubeDiscoveryItem
     let onOpen: () -> Void
 
+    @Environment(\.youTubeItemMenuPresented) private var menuPresented
+
     private static let aspectRatio: CGFloat = 1_000 / 360
     private static let maxHeight: CGFloat = Theme.px(360)
     private static let minHeight: CGFloat = Theme.px(240)
@@ -16,7 +18,7 @@ struct YouTubeHeroView: View {
             let height = min(max(width / Self.aspectRatio, Self.minHeight), Self.maxHeight)
             let imageSize = CGSize(width: width, height: height)
 
-            Button(action: onOpen) {
+            Button(action: open) {
                 ZStack(alignment: .bottomLeading) {
                     RemoteImage(url: item.thumbnailURL.flatMap(URL.init(string:)), targetSize: imageSize)
                         .frame(width: width, height: height)
@@ -60,9 +62,19 @@ struct YouTubeHeroView: View {
             .buttonStyle(CardStyle(radius: Theme.px(16)))
             .frame(width: width, height: height)
             .accessibilityLabel(Text(item.title))
+            .focusedValue(\.youTubeItem, focusItem)
         }
         .frame(maxWidth: .infinity)
         .frame(height: Self.maxHeight)
+    }
+
+    private var focusItem: Item? {
+        item.video.map { YouTubeItemBridge.item(for: $0) }
+    }
+
+    private func open() {
+        guard !menuPresented else { return }
+        onOpen()
     }
 
     private var metadata: String? {

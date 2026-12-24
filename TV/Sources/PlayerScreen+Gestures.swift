@@ -68,6 +68,7 @@ extension PlayerChrome {
         case .lyrics: focus = .lyrics
         case .speed: focus = .speed
         case .anime: focus = .anime
+        case .youTubeInfo: focus = .youTubeInfo
         case nil: break
         }
         wake()

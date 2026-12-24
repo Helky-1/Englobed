@@ -226,6 +226,12 @@ extension PlayerChrome {
                 }
                 youtubeQualityButton
                 youtubePlaybackRateButton
+                if model.request.isYouTubePlayback, !model.request.isMusicPlayback {
+                    Button { open(.youTubeInfo) } label: { Image(systemName: "info.circle") }
+                        .buttonStyle(ControlIconStyle(caption: L("View information")))
+                        .focused($focus, equals: .youTubeInfo)
+                        .accessibilityLabel(Text(L("View information")))
+                }
                 if model.request.item.isEpisode {
                     Button { open(.episodes) } label: { Image(systemName: "list.and.film") }
                         .buttonStyle(ControlIconStyle(caption: L("Episodes")))

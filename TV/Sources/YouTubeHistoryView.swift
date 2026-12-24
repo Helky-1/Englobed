@@ -1,4 +1,5 @@
 import SwiftUI
+import YouTubeKit
 import YouTubeMusicKit
 
 struct YouTubeHistoryView: View {
@@ -6,6 +7,8 @@ struct YouTubeHistoryView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var detailItem: Item?
+    @State private var collectionItem: YouTubeDiscoveryItem?
+    @State private var choice: VersionChoice?
 
     var body: some View {
         ScrollView {
@@ -22,7 +25,7 @@ struct YouTubeHistoryView: View {
                 } else {
                     ForEach(entries) { entry in
                         YouTubeRow(entry: entry) {
-                            detailItem = YouTubeLocalItemBridge.item(for: entry.metadata)
+                            play(YouTubeLocalItemBridge.item(for: entry.metadata), startMs: nil)
                         }
                     }
                 }
@@ -36,5 +39,22 @@ struct YouTubeHistoryView: View {
         .fullScreenCover(item: $detailItem) { item in
             YouTubeDetailView(item: item)
         }
+        .fullScreenCover(item: $collectionItem) { item in
+            YouTubeCollectionView(item: item)
+        }
+        .youTubeItemMenu(play: play, openChannel: openCollection, showInfo: openInfo)
+        .playFlow($choice)
+    }
+
+    private func play(_ item: Item, startMs: Double?) {
+        choice = YouTubePlayChoice.make(for: item, startMs: startMs)
+    }
+
+    private func openCollection(_ item: YouTubeDiscoveryItem) {
+        collectionItem = item
+    }
+
+    private func openInfo(_ item: Item) {
+        detailItem = item
     }
 }
