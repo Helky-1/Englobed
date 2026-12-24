@@ -53,7 +53,7 @@ struct MusicQueueView: View {
                 }
                 .padding(.bottom, Theme.px(40))
             }
-            .edgeToEdge()
+            .mediaEdgeToEdge()
             .navigationTitle(L("Queue"))
             .task(id: isActive) {
                 guard isActive else { return }

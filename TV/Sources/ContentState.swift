@@ -40,6 +40,7 @@ struct ContentStateView<Content: View, Skeleton: View>: View {
     @ViewBuilder var content: () -> Content
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isShellPlaceActive) private var placeActive
     @Namespace private var scope
     @FocusState private var retryFocused: Bool
     /// Squelette différé : pas de flash si le contenu arrive vite (cache chaud).
@@ -125,24 +126,31 @@ struct ContentStateView<Content: View, Skeleton: View>: View {
         .animation(Motion.placeCrossfade(reduceMotion: reduceMotion), value: phase)
         .animation(Motion.ease(Motion.fast), value: skeletonVisible)
         .focusScope(scope)
-        .task(id: phase) {
+        .task(id: "\(phase)|\(placeActive)") {
             await updateSkeletonVisibility()
         }
         .onChange(of: phase) { _, new in
             if new == .error || new == .offline {
+                retryFocused = placeActive
+            } else {
+                retryFocused = false
+            }
+        }
+        .onChange(of: placeActive) { _, active in
+            if active && (phase == .error || phase == .offline) {
                 retryFocused = true
             }
         }
         .onAppear {
             if phase == .error || phase == .offline {
-                retryFocused = true
+                retryFocused = placeActive
             }
         }
     }
 
     @MainActor
     private func updateSkeletonVisibility() async {
-        guard phase == .loading else {
+        guard placeActive, phase == .loading else {
             skeletonVisible = false
             return
         }
@@ -152,7 +160,7 @@ struct ContentStateView<Content: View, Skeleton: View>: View {
         }
         skeletonVisible = false
         try? await Task.sleep(for: .milliseconds(Motion.skeletonDelayMs))
-        guard !Task.isCancelled, phase == .loading else { return }
+        guard !Task.isCancelled, placeActive, phase == .loading else { return }
         skeletonVisible = true
     }
 
@@ -170,7 +178,7 @@ struct ContentStateView<Content: View, Skeleton: View>: View {
                     .focused($retryFocused)
                     .prefersDefaultFocus(true, in: scope)
             } else {
-                Color.clear.frame(height: 1).focusable()
+                Color.clear.frame(height: 1)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -209,7 +217,6 @@ struct ContentSkeletonGrid: View {
         .pagePadding()
         .padding(.top, Theme.px(24))
         .redacted(reason: .placeholder)
-        .focusable()
     }
 
     @ViewBuilder
@@ -324,7 +331,6 @@ struct HomeCatalogSkeletonList: View {
         }
         .padding(.top, Theme.px(40))
         .padding(.bottom, Theme.px(64))
-        .focusable()
     }
 }
 

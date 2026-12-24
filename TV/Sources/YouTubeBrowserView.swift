@@ -48,7 +48,8 @@ struct YouTubeBrowserView: View {
             }
             .scrollIndicators(.hidden)
         }
-        .youTubePagePadding()
+        .pagePadding()
+        .padding(.top, Theme.pageTopInset)
         .focusScope(scope)
         .task {
             await localData.load()

@@ -86,7 +86,7 @@ struct MusicMiniPlayerView: View {
                 }
                 .padding(.horizontal, Theme.px(20))
                 .padding(.vertical, Theme.px(12))
-                .background(Color(white: 17 / 255).opacity(0.97), in: .rect(cornerRadius: Theme.px(16)))
+                .englobedGlassSurface(cornerRadius: Theme.px(16), elevated: true)
             }
             .padding(.horizontal, Theme.px(40))
             .padding(.bottom, Theme.px(20))

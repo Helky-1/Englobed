@@ -46,7 +46,7 @@ struct YouTubeHistoryView: View {
                 YouTubeFocusCache.remember(newValue, for: "history")
             }
         }
-        .edgeToEdge()
+        .mediaEdgeToEdge()
         .onExitCommand { dismiss() }
         .fullScreenCover(item: $detailItem) { item in
             YouTubeDetailView(item: item)

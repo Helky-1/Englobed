@@ -23,7 +23,7 @@ struct MusicNowPlayingContentView: View {
                 }
                 .padding(.horizontal, Theme.px(20))
                 .padding(.vertical, Theme.px(12))
-                .background(Color.black.opacity(0.72), in: .rect(cornerRadius: Theme.px(12)))
+                .englobedGlassSurface(cornerRadius: Theme.px(12))
             }
             if playback.phase == .ended {
                 Text(L("Playback finished."))

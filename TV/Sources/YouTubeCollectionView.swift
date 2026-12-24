@@ -101,7 +101,7 @@ struct YouTubeCollectionView: View {
                 YouTubeFocusCache.remember(newValue, for: "collection-\(item.id)")
             }
         }
-        .edgeToEdge()
+        .mediaEdgeToEdge()
         .task(id: item.id) {
             await loadCollection()
         }

@@ -45,18 +45,19 @@ struct MusicCollectionView: View {
             }
             .padding(.bottom, Theme.px(40))
         }
-        .edgeToEdge()
-        .navigationTitle(ref.title.isEmpty ? L("Music") : ref.title)
+        .mediaEdgeToEdge()
+        .navigationTitle(ref.title.isEmpty ? L("YouTube Music") : ref.title)
         .task(id: "\(ref.kind.rawValue):\(ref.browseID)|\(isActive)") {
             guard isActive else { return }
             await YouTubeLocalDataCenter.shared.load()
+            guard !Task.isCancelled, isActive else { return }
             await store.openCollection(ref)
         }
-        .task(id: radioSong) {
-            guard let occurrence = radioSong else { return }
+        .task(id: "\(radioSong?.id ?? "")|\(isActive)") {
+            guard isActive, let occurrence = radioSong else { return }
             let song = occurrence.song
             let songs = await store.radio(for: song)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, isActive else { return }
             radioSong = nil
             guard let first = songs.first else {
                 notice = L("This radio didn't start.")
@@ -67,13 +68,21 @@ struct MusicCollectionView: View {
                 MusicItemBridge.items(for: Array(songs.dropFirst()))
             )
         }
-        .task(id: lyricsSong) {
-            guard let occurrence = lyricsSong else { return }
+        .task(id: "\(lyricsSong?.id ?? "")|\(isActive)") {
+            guard isActive, let occurrence = lyricsSong else { return }
             let song = occurrence.song
             await store.loadLyrics(for: song, isEnabled: prefs.youtubeMusicLyrics)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, isActive else { return }
             lyricsSong = nil
             showingLyrics = true
+        }
+        .onChange(of: isActive) { _, active in
+            guard !active else { return }
+            menuSong = nil
+            showingLyrics = false
+            notice = nil
+            radioSong = nil
+            lyricsSong = nil
         }
         .sheet(item: $menuSong) { occurrence in
             let song = occurrence.song

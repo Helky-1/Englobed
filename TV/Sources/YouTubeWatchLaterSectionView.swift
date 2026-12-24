@@ -6,25 +6,14 @@ struct YouTubeWatchLaterSectionView: View {
     let entries: [YouTubeLocalWatchLaterEntry]
     let onOpen: (Item) -> Void
     let onRemove: (YouTubeVideoID) -> Void
-    let focusScopeID: String
 
+    @Environment(\.resetFocus) private var resetFocus
+    @Environment(\.isShellPlaceActive) private var isActive
+    @Namespace private var scope
     @State private var pendingRemoval: YouTubeVideoID?
     @State private var showRemoveConfirmation = false
-    @FocusState private var focusedItemID: String?
-    @State private var restoredItemID: String?
-
-    init(
-        entries: [YouTubeLocalWatchLaterEntry],
-        onOpen: @escaping (Item) -> Void,
-        onRemove: @escaping (YouTubeVideoID) -> Void,
-        focusScopeID: String = "watch-later"
-    ) {
-        self.entries = entries
-        self.onOpen = onOpen
-        self.onRemove = onRemove
-        self.focusScopeID = focusScopeID
-        _restoredItemID = State(initialValue: YouTubeFocusCache.id(for: focusScopeID))
-    }
+    @State private var restoredEntryID: YouTubeVideoID?
+    @State private var focusRestorePending = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(12)) {
@@ -38,27 +27,32 @@ struct YouTubeWatchLaterSectionView: View {
                 )
             } else {
                 ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: YouTubeLayout.cardSpacing) {
+                    LazyHStack(alignment: .top, spacing: Theme.px(16)) {
                         ForEach(entries) { entry in
                             YouTubeCard(
                                 metadata: entry.metadata,
                                 progress: nil,
-                                focus: YouTubeCardFocus(id: entry.id, binding: $focusedItemID),
                                 onOpen: { onOpen(YouTubeLocalItemBridge.item(for: entry.metadata)) },
                                 onRemove: { requestRemoval(entry.videoID) }
+                            )
+                            .prefersDefaultFocus(
+                                focusRestorePending && entry.videoID == restoredEntryID,
+                                in: scope
                             )
                         }
                     }
                     .padding(.vertical, Theme.px(8))
-                    .defaultFocus($focusedItemID, restoredItemID ?? entries.first?.id)
-                    .onChange(of: focusedItemID) { _, newValue in
-                        YouTubeFocusCache.remember(newValue, for: focusScopeID)
-                    }
                 }
                 .scrollIndicators(.hidden)
             }
         }
+        .focusScope(scope)
         .focusSection()
+        .onChange(of: isActive) { _, active in
+            guard !active else { return }
+            pendingRemoval = nil
+            showRemoveConfirmation = false
+        }
         .alert(L("Remove from Watch later?"), isPresented: $showRemoveConfirmation) {
             Button(L("Cancel"), role: .cancel) {}
             Button(L("Remove"), role: .destructive, action: confirmRemoval)
@@ -74,7 +68,13 @@ struct YouTubeWatchLaterSectionView: View {
 
     private func confirmRemoval() {
         guard let pendingRemoval else { return }
+        restoredEntryID = YouTubeLocalWatchLaterPolicy.focusID(
+            afterRemoving: pendingRemoval,
+            from: entries
+        )
+        focusRestorePending = true
         onRemove(pendingRemoval)
         self.pendingRemoval = nil
+        if isActive { resetFocus(in: scope) }
     }
 }

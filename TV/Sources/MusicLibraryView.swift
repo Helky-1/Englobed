@@ -6,11 +6,17 @@ struct MusicLibraryView: View {
     let onSongMenu: (MusicSong) -> Void
     let onCreatePlaylist: () -> Void
 
+    @Environment(\.resetFocus) private var resetFocus
+    @Environment(\.isShellPlaceActive) private var isActive
+    @Namespace private var libraryScope
     @State private var favoritesStore = MusicFavoritesStore.shared
     @State private var playlistsStore = MusicPlaylistsStore.shared
     @State private var selectedPlaylistID: String?
     @State private var showDeleteConfirmation = false
     @State private var failureMessage: String?
+    @State private var restoredPlaylistID: String?
+    @State private var restoredSongID: String?
+    @State private var focusRestorePending = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(20)) {
@@ -26,6 +32,12 @@ struct MusicLibraryView: View {
                     .pagePadding()
             }
         }
+        .focusScope(libraryScope)
+        .onChange(of: isActive) { _, active in
+            guard !active else { return }
+            showDeleteConfirmation = false
+            failureMessage = nil
+        }
         .task {
             await playlistsStore.load()
         }
@@ -33,11 +45,20 @@ struct MusicLibraryView: View {
             Button(L("Cancel"), role: .cancel) {}
             Button(L("Remove"), role: .destructive) {
                 guard let selectedPlaylistID else { return }
+                let deletedID = selectedPlaylistID
+                let nextPlaylistID = YouTubeMusicPlaylistPolicy.focusPlaylistID(
+                    afterRemoving: deletedID,
+                    from: playlistsStore.playlists
+                )
                 Task {
-                    let succeeded = await playlistsStore.delete(selectedPlaylistID)
+                    let succeeded = await playlistsStore.delete(deletedID)
                     if succeeded {
+                        restoredPlaylistID = nextPlaylistID
+                        restoredSongID = nil
+                        focusRestorePending = true
                         self.selectedPlaylistID = nil
-                    } else {
+                        if isActive { resetFocus(in: libraryScope) }
+                    } else if isActive {
                         failureMessage = L("Couldn't save the playlist.")
                     }
                 }
@@ -60,6 +81,10 @@ struct MusicLibraryView: View {
                 Spacer()
                 Button(L("New playlist"), systemImage: "plus", action: onCreatePlaylist)
                     .buttonStyle(SoftPillStyle())
+                    .prefersDefaultFocus(
+                        focusRestorePending && restoredPlaylistID == nil,
+                        in: libraryScope
+                    )
             }
             .pagePadding()
 
@@ -96,6 +121,7 @@ struct MusicLibraryView: View {
                     Button {
                         selectedPlaylistID = playlist.id
                         failureMessage = nil
+                        focusRestorePending = false
                     } label: {
                         HStack {
                             Text(playlist.title)
@@ -108,6 +134,10 @@ struct MusicLibraryView: View {
                         .frame(height: Theme.px(56))
                     }
                     .buttonStyle(RowStyle())
+                    .prefersDefaultFocus(
+                        focusRestorePending && playlist.id == restoredPlaylistID,
+                        in: libraryScope
+                    )
                     .pagePadding()
                 }
             }
@@ -120,8 +150,15 @@ struct MusicLibraryView: View {
                 Button(L("Back"), systemImage: "chevron.backward") {
                     selectedPlaylistID = nil
                     failureMessage = nil
+                    focusRestorePending = false
+                    restoredPlaylistID = nil
+                    restoredSongID = nil
                 }
                 .buttonStyle(SoftPillStyle())
+                .prefersDefaultFocus(
+                    focusRestorePending && restoredSongID == nil,
+                    in: libraryScope
+                )
                 Text(playlist.title)
                     .font(Theme.font(Theme.xl, .semibold))
                     .lineLimit(1)
@@ -157,16 +194,29 @@ struct MusicLibraryView: View {
                         },
                         onMenu: { onSongMenu(song) },
                         onRemove: {
+                            let nextSongID = YouTubeMusicPlaylistPolicy.focusSongID(
+                                afterRemoving: song.queueEntryID,
+                                from: playlist
+                            )
                             Task {
                                 let succeeded = await playlistsStore.remove(
                                     queueEntryID: song.queueEntryID,
                                     from: playlist.id
                                 )
-                                if !succeeded {
+                                if succeeded {
+                                    restoredSongID = nextSongID
+                                    restoredPlaylistID = playlist.id
+                                    focusRestorePending = true
+                                    if isActive { resetFocus(in: libraryScope) }
+                                } else if isActive {
                                     failureMessage = L("Couldn't save the playlist.")
                                 }
                             }
                         }
+                    )
+                    .prefersDefaultFocus(
+                        focusRestorePending && song.queueEntryID == restoredSongID,
+                        in: libraryScope
                     )
                     .pagePadding()
                 }

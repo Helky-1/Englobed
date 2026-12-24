@@ -114,4 +114,8 @@ extension View {
     func edgeToEdge() -> some View {
         scrollClipDisabled().ignoresSafeArea()
     }
+
+    func mediaEdgeToEdge() -> some View {
+        scrollClipDisabled().ignoresSafeArea(.container, edges: .horizontal)
+    }
 }

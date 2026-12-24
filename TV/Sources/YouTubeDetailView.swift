@@ -134,7 +134,7 @@ struct YouTubeDetailView: View {
                 }
                 .youTubePagePadding()
             }
-            .edgeToEdge()
+            .mediaEdgeToEdge()
         }
         .focusScope(detailScope)
         .task(id: item.id) {
@@ -156,9 +156,6 @@ struct YouTubeDetailView: View {
         }
         .playFlow($choice) {
             reloadProgress()
-        }
-        .onAppear {
-            playFocused = true
         }
         .onExitCommand {
             dismiss()
@@ -239,6 +236,7 @@ struct YouTubeDetailView: View {
             .buttonStyle(PrimaryPillStyle())
             .disabled(videoID == nil)
             .focused($playFocused)
+            .defaultFocus($playFocused, true)
             .prefersDefaultFocus(true, in: detailScope)
 
             if resumeMs != nil {

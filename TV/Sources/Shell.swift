@@ -36,7 +36,7 @@ enum Place: String, CaseIterable, Identifiable {
         case .discover: return L("Discover")
         case .twitch: return L("Twitch")
         case .youtube: return L("YouTube")
-        case .music: return L("Music")
+        case .music: return L("YouTube Music")
         case .live: return L("Live TV")
         case .search: return L("Search")
         case .settings: return L("Settings")
@@ -166,9 +166,6 @@ struct MainView: View {
         persistShellState()
     }
 
-    /// Where the shade stops being solid: past the open rail's widest name.
-    private static let solidShade = Theme.px(12 + 232 + 32)
-
     private func path(_ place: Place) -> Binding<NavigationPath> {
         Binding(get: { paths[place] ?? NavigationPath() }, set: { paths[place] = $0 })
     }
@@ -192,6 +189,7 @@ struct MainView: View {
                         // Pages déjà visitées restent montées (pas de reload Home) mais
                         // `isShellPlaceActive` gèle tasks / timers des onglets cachés.
                         .environment(\.isShellPlaceActive, place == item)
+                        .disabled(place != item)
                         .opacity(place == item ? 1 : 0)
                         .allowsHitTesting(place == item)
                         .accessibilityHidden(place != item)
@@ -274,17 +272,8 @@ struct MainView: View {
             }
 
             // Rail ouvert : fond opaque à 92 % sous les libellés (pas de superposition sur le héros).
-            LinearGradient(
-                stops: [
-                    .init(color: Theme.background.opacity(0.92), location: 0),
-                    .init(color: Theme.background.opacity(0.92), location: Self.solidShade / Theme.px(576)),
-                    .init(color: Theme.background.opacity(0.55), location: 0.75),
-                    .init(color: .clear, location: 1),
-                ],
-                startPoint: .start,
-                endPoint: .end
-            )
-            .frame(width: Theme.px(576))
+            EnglobedRailBackground()
+            .frame(width: EnglobedTheme.metrics.railOpenWidth)
             .opacity(open && !top ? 1 : 0)
             .allowsHitTesting(false)
             .ignoresSafeArea()
@@ -294,7 +283,7 @@ struct MainView: View {
             }
 
         }
-        .ignoresSafeArea()
+        .ignoresSafeArea(place == .youtube || place == .music ? [] : .all)
         .focusScope(shellScope)
         .font(Theme.font(Theme.base))
         .foregroundStyle(.white)
@@ -496,10 +485,11 @@ struct MainView: View {
     /// holding only the page wouldn't take focus from the rail. The rail is off meanwhile, so it
     /// can't be picked again, and a second try covers a page still appearing.
     private func scheduleFocusReset(after milliseconds: UInt64) {
+        let expectedPlace = place
         focusResetTask?.cancel()
         focusResetTask = Task {
             try? await Task.sleep(for: .milliseconds(milliseconds))
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, place == expectedPlace, railFocus != nil else { return }
             resetFocus(in: shellScope)
         }
     }

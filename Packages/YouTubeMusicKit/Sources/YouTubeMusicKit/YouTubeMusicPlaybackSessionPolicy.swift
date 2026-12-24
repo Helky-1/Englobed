@@ -93,8 +93,16 @@ public enum YouTubeMusicPlaybackSessionPolicy: Sendable {
 
     public static func shouldRestoreMiniPlayerFocus(
         hasActiveSession: Bool,
-        openingQueue: Bool = false
+        originWasMiniPlayer: Bool
     ) -> Bool {
-        hasActiveSession && !openingQueue
+        hasActiveSession && originWasMiniPlayer
+    }
+
+    public static func shouldRestoreNowPlayingFocus(
+        isInitialFocusPending: Bool,
+        focusIsMissing: Bool,
+        isChooserPresented: Bool
+    ) -> Bool {
+        !isChooserPresented && (isInitialFocusPending || focusIsMissing)
     }
 }

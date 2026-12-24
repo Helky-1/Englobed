@@ -144,6 +144,18 @@ import YouTubeKit
     #expect(limited.last?.videoID == makeLocalID(500))
 }
 
+@Test func watchLaterFocusMovesToNextThenPreviousOccurrence() {
+    let entries = [1, 2, 3].map {
+        YouTubeLocalWatchLaterEntry(metadata: makeLocalMetadata($0), addedAt: TimeInterval($0))
+    }
+
+    #expect(YouTubeLocalWatchLaterPolicy.focusID(afterRemoving: makeLocalID(1), from: entries) == makeLocalID(2))
+    #expect(YouTubeLocalWatchLaterPolicy.focusID(afterRemoving: makeLocalID(2), from: entries) == makeLocalID(3))
+    #expect(YouTubeLocalWatchLaterPolicy.focusID(afterRemoving: makeLocalID(3), from: entries) == makeLocalID(2))
+    #expect(YouTubeLocalWatchLaterPolicy.focusID(afterRemoving: makeLocalID(1), from: Array(entries.prefix(1))) == nil)
+    #expect(YouTubeLocalWatchLaterPolicy.focusID(afterRemoving: makeLocalID(9), from: entries) == makeLocalID(1))
+}
+
 @Test func metadataRejectsSignedAndNonHTTPSThumbnails() {
     #expect(YouTubeLocalVideoMetadata.validatedThumbnailURL("https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg") != nil)
     #expect(YouTubeLocalVideoMetadata.validatedThumbnailURL("https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg?sig=secret") == nil)
