@@ -67,6 +67,7 @@
 "Delete playlist?" = "Delete playlist?";
 "Deletes the saved resume position for each YouTube video." = "Deletes the saved resume position for each YouTube video.";
 "Dictation: hold the Siri button while this field is active." = "Dictation: hold the Siri button while this field is active.";
+"Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "Disabled categories are never requested. Manual shows a skip button; Automatic skips it.";
 "Download backup" = "Download backup";
 "Download the JSON backup. Keep it private: it contains your local viewing data." = "Download the JSON backup. Keep it private: it contains your local viewing data.";
 "Enter a valid YouTube URL or video ID." = "Enter a valid YouTube URL or video ID.";
@@ -90,6 +91,7 @@
 "Hide Shorts" = "Hide Shorts";
 "Hide channel %@" = "Hide channel %@";
 "Hide link input" = "Hide link input";
+"Highlight" = "Highlight";
 "History" = "History";
 "History size" = "History size";
 "Home" = "Home";
@@ -101,6 +103,8 @@
 "Import local data?" = "Import local data?";
 "Importing…" = "Importing…";
 "Information" = "Information";
+"Interaction reminder" = "Interaction reminder";
+"Intro" = "Intro";
 "Invalid backup file. Your existing data was kept." = "Invalid backup file. Your existing data was kept.";
 "Invalid method" = "Invalid method";
 "Kept on this Apple TV." = "Kept on this Apple TV.";
@@ -121,6 +125,7 @@
 "Local playlists" = "Local playlists";
 "Lyrics" = "Lyrics";
 "Lyrics are turned off in YouTube Music settings." = "Lyrics are turned off in YouTube Music settings.";
+"Manual" = "Manual";
 "Maximum history" = "Maximum history";
 "Maximum number of titles kept in the playback queue history." = "Maximum number of titles kept in the playback queue history.";
 "Maximum number of videos kept in YouTube recents." = "Maximum number of videos kept in YouTube recents.";
@@ -130,6 +135,7 @@
 "Move %@ down" = "Move %@ down";
 "Move %@ up" = "Move %@ up";
 "Music" = "Music";
+"Music off-topic" = "Music off-topic";
 "Navigation" = "Navigation";
 "New from your channels" = "New from your channels";
 "New playlist" = "New playlist";
@@ -163,6 +169,8 @@
 "Open YouTube video %@" = "Open YouTube video %@";
 "Open a YouTube link" = "Open a YouTube link";
 "Open channel %@" = "Open channel %@";
+"Other" = "Other";
+"Outro" = "Outro";
 "Paste a YouTube URL or enter an 11-character video ID." = "Paste a YouTube URL or enter an 11-character video ID.";
 "Pause" = "Pause";
 "Play" = "Play";
@@ -181,6 +189,7 @@
 "Preferred quality" = "Preferred quality";
 "Prefetch next track" = "Prefetch next track";
 "Preparing local transfer…" = "Preparing local transfer…";
+"Preview / recap" = "Preview / recap";
 "Previous" = "Previous";
 "Previous month" = "Previous month";
 "Next month" = "Next month";
@@ -230,9 +239,12 @@
 "Show more" = "Show more";
 "Shows LrcLib lyrics in a player side panel and highlights the current line." = "Shows LrcLib lyrics in a player side panel and highlights the current line.";
 "Shuffle" = "Shuffle";
+"Skip %@" = "Skip %@";
+"Skipped %@" = "Skipped %@";
 "Sleep timer" = "Sleep timer";
 "Some followed channels couldn't load. Your local subscriptions are unchanged." = "Some followed channels couldn't load. Your local subscriptions are unchanged.";
 "Songs" = "Songs";
+"Sponsor" = "Sponsor";
 "SponsorBlock" = "SponsorBlock";
 "Sports" = "Sports";
 "Start radio" = "Start radio";

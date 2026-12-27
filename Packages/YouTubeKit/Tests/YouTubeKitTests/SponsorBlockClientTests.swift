@@ -138,3 +138,28 @@ private func sponsorBlockJSON(_ value: Any) -> Data {
 
     #expect(oversizedSegments.isEmpty)
 }
+
+@Test func sponsorBlockRequestsEnabledCategoriesWithDocumentedWireNames() async {
+    let http = SponsorBlockHTTP([
+        .response(sponsorBlockJSON([
+            ["segment": [10.0, 20.0], "category": "music_offtopic"],
+            ["segment": [30.0, 40.0], "category": "poi_highlight"],
+            ["segment": [50.0, 60.0], "category": "sponsor"],
+            ["segment": [70.0, 80.0], "category": "intro"],
+        ]), status: 200),
+    ])
+    let client = SponsorBlockClient(http: http)
+
+    let segments = await client.segments(
+        for: sponsorBlockVideoID,
+        categories: [.sponsor, .highlight, .musicOffTopic]
+    )
+    let requests = await http.recordedRequests()
+    let queryItems = requests.first?.url.flatMap {
+        URLComponents(url: $0, resolvingAgainstBaseURL: false)
+    }?.queryItems
+
+    #expect(Set(segments.map(\.category)) == [.sponsor, .highlight, .musicOffTopic])
+    #expect(requests.count == 1)
+    #expect(queryItems?.first { $0.name == "categories" }?.value == "[\"music_offtopic\",\"poi_highlight\",\"sponsor\"]")
+}

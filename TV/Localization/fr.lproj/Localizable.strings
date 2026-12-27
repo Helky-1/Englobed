@@ -175,6 +175,7 @@
 "Deletes the saved resume position for each YouTube video." = "Supprime la position de reprise enregistrée pour chaque vidéo YouTube.";
 "Dialogue boost" = "Amplification des dialogues";
 "Dictation: hold the Siri button while this field is active." = "Dictée : maintenez le bouton Siri pendant que ce champ est actif.";
+"Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "Les catégories désactivées ne sont jamais demandées. Manuel affiche un bouton de saut ; Automatique saute le segment.";
 "Discover" = "Découvrir";
 "Dismiss" = "Ignorer";
 "Don't skip" = "Ne pas passer";
@@ -227,6 +228,7 @@
 "Hide channel %@" = "Masquer la chaîne %@";
 "Hide link input" = "Masquer la saisie d’un lien";
 "High" = "Haut";
+"Highlight" = "Temps fort";
 "History" = "Historique";
 "History size" = "Taille de l’historique";
 "Home" = "Accueil";
@@ -244,7 +246,9 @@
 "In sync" = "Synchronisé";
 "In the party" = "Dans la soirée";
 "Information" = "Infos";
+"Interaction reminder" = "Rappel d’interaction";
 "Interface" = "Interface";
+"Intro" = "Introduction";
 "Intros" = "Intros";
 "Invalid backup file. Your existing data was kept." = "Fichier de sauvegarde invalide. Vos données existantes ont été conservées.";
 "Invalid method" = "Méthode invalide";
@@ -287,6 +291,7 @@
 "Lyrics" = "Paroles";
 "Lyrics are turned off in YouTube Music settings." = "Les paroles sont désactivées dans les réglages YouTube Music.";
 "Main" = "Principal";
+"Manual" = "Manuel";
 "Mark unwatched" = "Marquer comme non vu";
 "Mark watched" = "Marquer comme vu";
 "Mark watched up to here" = "Marquer comme vu jusqu'ici";
@@ -312,6 +317,7 @@
 "Movies" = "Films";
 "Movies, shows and channels" = "Films, séries et chaînes";
 "Music" = "Musique";
+"Music off-topic" = "Passage hors sujet musical";
 "Name" = "Nom";
 "Navigation" = "Navigation";
 "Navy" = "Marine";
@@ -381,10 +387,12 @@
 "Open channel %@" = "Ouvrir la chaîne %@";
 "Orange" = "Orange";
 "Original language" = "Langue originale";
+"Other" = "Autre";
 "Other user" = "Autre utilisateur";
 "Others join with this code in Watch together, on %@." = "Les autres rejoignent avec ce code dans Regarder ensemble, sur %@.";
 "Outline" = "Contour";
 "Outline colour" = "Couleur du contour";
+"Outro" = "Générique de fin";
 "Override styled subtitles" = "Remplacer le style des sous-titres stylisés";
 "Parties run on %@." = "Les soirées passent par %@.";
 "Parties run on your server." = "Les soirées passent par votre serveur.";
@@ -421,6 +429,7 @@
 "Preferred quality" = "Qualité préférée";
 "Prefetch next track" = "Précharger le titre suivant";
 "Preparing local transfer…" = "Préparation du transfert local…";
+"Preview / recap" = "Aperçu / résumé";
 "Previous" = "Précédent";
 "Previous day" = "Jour précédent";
 "Previous month" = "Mois précédent";
@@ -526,12 +535,15 @@
 "Signs and songs" = "Panneaux et chansons";
 "Size" = "Taille";
 "Skip" = "Passer";
+"Skip %@" = "Passer %@";
 "Skip ad" = "Passer la publicité";
 "Skip automatically" = "Passer automatiquement";
 "Skip by the file's chapters" = "Passer selon les chapitres du fichier";
+"Skipped %@" = "%@ passé";
 "Sleep timer" = "Minuteur de veille";
 "Some followed channels couldn't load. Your local subscriptions are unchanged." = "Certaines chaînes suivies n’ont pas pu être chargées. Vos abonnements locaux sont inchangés.";
 "Songs" = "Titres";
+"Sponsor" = "Sponsor";
 "SponsorBlock" = "SponsorBlock";
 "Sports" = "Sports";
 "Start radio" = "Lancer la radio";

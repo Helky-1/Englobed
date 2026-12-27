@@ -188,6 +188,7 @@
 "Diagnostic journal QR code" = "Codice QR del registro di diagnostica";
 "Dialogue boost" = "Potenziamento dei dialoghi";
 "Dictation: hold the Siri button while this field is active." = "Dettatura: tieni premuto il pulsante Siri mentre questo campo è attivo.";
+"Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "Le categorie disattivate non vengono mai richieste. Manuale mostra un pulsante per saltare; Automatico salta il segmento.";
 "Discover" = "Scopri";
 "Dismiss" = "Ignora";
 "Don't skip" = "Non saltare";
@@ -246,6 +247,7 @@
 "Hide channel %@" = "Nascondi il canale %@";
 "Hide link input" = "Nascondi inserimento link";
 "High" = "In alto";
+"Highlight" = "Momento saliente";
 "History" = "Cronologia";
 "History size" = "Dimensione cronologia";
 "Home" = "Home";
@@ -263,7 +265,9 @@
 "In sync" = "In sincronizzazione";
 "In the party" = "Nella festa";
 "Information" = "Info";
+"Interaction reminder" = "Promemoria di interazione";
 "Interface" = "Interfaccia";
+"Intro" = "Intro";
 "Intros" = "Sigle";
 "Invalid backup file. Your existing data was kept." = "File di backup non valido. I dati esistenti sono stati conservati.";
 "Invalid method" = "Metodo non valido";
@@ -308,6 +312,7 @@
 "Lyrics" = "Testo";
 "Lyrics are turned off in YouTube Music settings." = "I testi sono disattivati nelle impostazioni di YouTube Music.";
 "Main" = "Principale";
+"Manual" = "Manuale";
 "Mark unwatched" = "Segna come non visto";
 "Mark watched" = "Segna come visto";
 "Mark watched up to here" = "Segna come visto fino a qui";
@@ -333,6 +338,7 @@
 "Movies" = "Film";
 "Movies, shows and channels" = "Film, serie e canali";
 "Music" = "Musica";
+"Music off-topic" = "Sezione non musicale";
 "Name" = "Nome";
 "Navigation" = "Navigazione";
 "Navy" = "Blu navy";
@@ -404,10 +410,12 @@
 "Open channel %@" = "Apri canale %@";
 "Orange" = "Arancione";
 "Original language" = "Lingua originale";
+"Other" = "Altro";
 "Other user" = "Altro utente";
 "Others join with this code in Watch together, on %@." = "Gli altri si uniscono con questo codice in Visione condivisa, su %@.";
 "Outline" = "Contorno";
 "Outline colour" = "Colore del contorno";
+"Outro" = "Outro";
 "Override styled subtitles" = "Ignora lo stile dei sottotitoli formattati";
 "PO token: %@" = "PO token: %@";
 "Parties run on %@." = "Le feste passano da %@.";
@@ -451,6 +459,7 @@
 "Press Back again to leave" = "Premi Indietro di nuovo per uscire";
 "Press Back to pick another version." = "Premi Indietro per sceglierne un'altra.";
 "Prevent accidental exit" = "Evita uscite accidentali";
+"Preview / recap" = "Anteprima / riepilogo";
 "Previews" = "Anteprime";
 "Previous" = "Indietro";
 "Progressive" = "Progressivo";
@@ -561,6 +570,7 @@
 "Signs and songs" = "Cartelli e brani";
 "Size" = "Dimensione";
 "Skip" = "Salta";
+"Skip %@" = "Salta %@";
 "Skip ad" = "Salta annuncio";
 "Skip automatically" = "Salta automaticamente";
 "Skip by the file's chapters" = "Salta per capitoli del file";
@@ -572,6 +582,7 @@
 "Skip recap episodes" = "Salta gli episodi riassuntivi";
 "Skip step" = "Salto";
 "Skipped" = "Saltato";
+"Skipped %@" = "%@ saltato";
 "Skipped ad" = "Annuncio saltato";
 "Skipped credits" = "Titoli di coda saltati";
 "Skipped intro" = "Sigla saltata";
@@ -589,6 +600,7 @@
 "Songs" = "Brani";
 "Sound" = "Suono";
 "Speed" = "Velocità";
+"Sponsor" = "Sponsor";
 "SponsorBlock" = "SponsorBlock";
 "Sports" = "Sport";
 "Start a party" = "Avvia un watch party";

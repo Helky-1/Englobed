@@ -74,3 +74,60 @@ import Testing
     #expect(SponsorBlockPolicy.evaluate(position: 12, duration: 100, segments: [later, early, long], mode: .automatic) == .skip(long))
     #expect(SponsorBlockPolicy.evaluate(position: 16, duration: 100, segments: [early, long, later], mode: .automatic) == .skip(long))
 }
+
+@Test func sponsorBlockCategoryModesSelectManualAutomaticAndOff() {
+    let sponsor = SponsorBlockSegment(category: .sponsor, start: 10, end: 20)
+    let intro = SponsorBlockSegment(category: .intro, start: 30, end: 40)
+    let outro = SponsorBlockSegment(category: .outro, start: 50, end: 60)
+    let modes: [SponsorBlockCategory: SponsorBlockMode] = [
+        .sponsor: .manual,
+        .intro: .automatic,
+        .outro: .off,
+    ]
+
+    #expect(SponsorBlockPolicy.evaluate(position: 15, duration: 100, segments: [sponsor, intro, outro], modes: modes) == .showToast(sponsor))
+    #expect(SponsorBlockPolicy.evaluate(position: 35, duration: 100, segments: [sponsor, intro, outro], modes: modes) == .skip(intro))
+    #expect(SponsorBlockPolicy.evaluate(position: 55, duration: 100, segments: [sponsor, intro, outro], modes: modes) == .none)
+    #expect(SponsorBlockPolicy.evaluate(position: 15, duration: 100, segments: [sponsor], modes: [:]) == .none)
+}
+
+@Test func sponsorBlockManualOverlapWinsOverAutomatic() {
+    let manual = SponsorBlockSegment(category: .sponsor, start: 10, end: 20)
+    let automatic = SponsorBlockSegment(category: .intro, start: 10, end: 30)
+    let modes: [SponsorBlockCategory: SponsorBlockMode] = [
+        .sponsor: .manual,
+        .intro: .automatic,
+    ]
+
+    #expect(SponsorBlockPolicy.evaluate(position: 15, duration: 100, segments: [automatic, manual], modes: modes) == .showToast(manual))
+}
+
+@Test func sponsorBlockSettingsMigrateLegacyValueAndRoundTripWireNames() throws {
+    var settings = SponsorBlockSettings(legacySponsorBlockEnabled: true)
+    #expect(settings.enabledCategories == [.sponsor])
+    #expect(settings.mode(for: .sponsor) == .automatic)
+
+    settings.set(.manual, for: .intro)
+    settings.set(.off, for: .sponsor)
+    let decoded = try JSONDecoder().decode(
+        SponsorBlockSettings.self,
+        from: JSONEncoder().encode(settings)
+    )
+
+    #expect(decoded == settings)
+    #expect(decoded.mode(for: .sponsor) == .off)
+    #expect(decoded.mode(for: .intro) == .manual)
+    #expect(SponsorBlockCategory(wireValue: "music_offtopic") == .musicOffTopic)
+    #expect(SponsorBlockCategory(wireValue: "musicOffTopic") == .musicOffTopic)
+    #expect(SponsorBlockCategory(wireValue: "poi_highlight") == .highlight)
+}
+
+@Test func sponsorBlockSkipConsumptionSuppressesRepeatsAndReclaimsAfterRewind() {
+    let segment = SponsorBlockSegment(category: .sponsor, start: 10, end: 20)
+    var consumed: Set<String> = []
+
+    #expect(SponsorBlockSkipPolicy.consume(segment, consumed: &consumed))
+    #expect(!SponsorBlockSkipPolicy.consume(segment, consumed: &consumed))
+    #expect(SponsorBlockSkipPolicy.reclaimConsumed(position: 15, segments: [segment], consumed: consumed) == consumed)
+    #expect(SponsorBlockSkipPolicy.reclaimConsumed(position: 9, segments: [segment], consumed: consumed).isEmpty)
+}

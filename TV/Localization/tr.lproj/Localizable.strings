@@ -188,6 +188,7 @@
 "Diagnostic journal QR code" = "Tanılama günlüğü QR kodu";
 "Dialogue boost" = "Diyalogları güçlendir";
 "Dictation: hold the Siri button while this field is active." = "Dikte: Bu alan etkinken Siri düğmesini basılı tutun.";
+"Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "Devre dışı kategoriler asla istenmez. Manuel atlama düğmesi gösterir; Otomatik bölümü atlar.";
 "Discover" = "Keşfet";
 "Dismiss" = "Kapat";
 "Don't skip" = "Atlama";
@@ -246,6 +247,7 @@
 "Hide channel %@" = "%@ kanalını gizle";
 "Hide link input" = "Bağlantı girişini gizle";
 "High" = "Yüksek";
+"Highlight" = "Öne çıkan an";
 "History" = "Geçmiş";
 "History size" = "Geçmiş boyutu";
 "Home" = "Ana sayfa";
@@ -263,7 +265,9 @@
 "In sync" = "Eşitlenmiş";
 "In the party" = "Partide";
 "Information" = "Bilgi";
+"Interaction reminder" = "Etkileşim hatırlatıcısı";
 "Interface" = "Arayüz";
+"Intro" = "Giriş";
 "Intros" = "Girişler";
 "Invalid backup file. Your existing data was kept." = "Geçersiz yedek dosyası. Mevcut verilerin korundu.";
 "Invalid method" = "Geçersiz yöntem";
@@ -308,6 +312,7 @@
 "Lyrics" = "Şarkı sözleri";
 "Lyrics are turned off in YouTube Music settings." = "Şarkı sözleri YouTube Music ayarlarında kapalı.";
 "Main" = "Ana";
+"Manual" = "Manuel";
 "Mark unwatched" = "İzlenmedi olarak işaretle";
 "Mark watched" = "İzlendi olarak işaretle";
 "Mark watched up to here" = "Buraya kadar izlendi olarak işaretle";
@@ -333,6 +338,7 @@
 "Movies" = "Filmler";
 "Movies, shows and channels" = "Filmler, diziler ve kanallar";
 "Music" = "Müzik";
+"Music off-topic" = "Müzik dışı bölüm";
 "Name" = "İsim";
 "Navigation" = "Navigasyon";
 "Navy" = "Lacivert";
@@ -404,10 +410,12 @@
 "Open channel %@" = "%@ kanalını aç";
 "Orange" = "Turuncu";
 "Original language" = "Özgün dil";
+"Other" = "Diğer";
 "Other user" = "Başka kullanıcı";
 "Others join with this code in Watch together, on %@." = "Diğerleri bu kodla Birlikte izle bölümünden %@ üzerinde katılır.";
 "Outline" = "Kenar çizgisi";
 "Outline colour" = "Kenar çizgisi rengi";
+"Outro" = "Outro";
 "Override styled subtitles" = "Stilli altyazıları geçersiz kıl";
 "PO token: %@" = "PO token: %@";
 "Parties run on %@." = "Partiler %@ üzerinde çalışır.";
@@ -451,6 +459,7 @@
 "Press Back again to leave" = "Çıkmak için Geri tuşuna tekrar bas";
 "Press Back to pick another version." = "Başka bir sürüm seçmek için Geri'ye bas.";
 "Prevent accidental exit" = "Yanlışlıkla çıkmayı önle";
+"Preview / recap" = "Ön izleme / özet";
 "Previews" = "Önizlemeler";
 "Previous" = "Geri";
 "Progressive" = "Aşamalı";
@@ -561,6 +570,7 @@
 "Signs and songs" = "Yazılar ve şarkılar";
 "Size" = "Boyut";
 "Skip" = "Atla";
+"Skip %@" = "%@ bölümünü atla";
 "Skip ad" = "Reklamı atla";
 "Skip automatically" = "Otomatik atla";
 "Skip by the file's chapters" = "Dosyadaki sahnelere göre atla";
@@ -572,6 +582,7 @@
 "Skip recap episodes" = "Özet bölümleri atla";
 "Skip step" = "Atlama adımı";
 "Skipped" = "Atlandı";
+"Skipped %@" = "%@ atlandı";
 "Skipped ad" = "Reklam atlandı";
 "Skipped credits" = "Jenerik atlandı";
 "Skipped intro" = "Giriş atlandı";
@@ -589,6 +600,7 @@
 "Songs" = "Şarkılar";
 "Sound" = "Ses";
 "Speed" = "Hız";
+"Sponsor" = "Sponsor";
 "SponsorBlock" = "SponsorBlock";
 "Sports" = "Spor";
 "Start a party" = "Birlikte izlemeyi başlat";

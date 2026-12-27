@@ -188,6 +188,7 @@
 "Diagnostic journal QR code" = "رمز QR لسجل التشخيص";
 "Dialogue boost" = "تعزيز الحوار";
 "Dictation: hold the Siri button while this field is active." = "الإملاء: اضغط مطولاً على زر Siri أثناء نشاط هذا الحقل.";
+"Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "لن تُطلب الفئات المعطلة أبدًا. يعرض الوضع اليدوي زر تخطٍ؛ ويتخطى الوضع التلقائي المقطع.";
 "Discover" = "استكشاف";
 "Dismiss" = "تجاهل";
 "Don't skip" = "عدم التخطي";
@@ -246,6 +247,7 @@
 "Hide channel %@" = "إخفاء القناة %@";
 "Hide link input" = "إخفاء إدخال الرابط";
 "High" = "مرتفع";
+"Highlight" = "لحظة مميزة";
 "History" = "السجل";
 "History size" = "حجم السجل";
 "Home" = "الرئيسية";
@@ -263,7 +265,9 @@
 "In sync" = "متزامن";
 "In the party" = "في الحفلة";
 "Information" = "معلومات";
+"Interaction reminder" = "تذكير بالتفاعل";
 "Interface" = "الواجهة";
+"Intro" = "مقدمة";
 "Intros" = "المقدمات";
 "Invalid backup file. Your existing data was kept." = "ملف النسخة الاحتياطية غير صالح. تم الاحتفاظ ببياناتك الحالية.";
 "Invalid method" = "طريقة غير صالحة";
@@ -308,6 +312,7 @@
 "Lyrics" = "كلمات الأغنية";
 "Lyrics are turned off in YouTube Music settings." = "كلمات الأغنية متوقفة في إعدادات YouTube Music.";
 "Main" = "الرئيسي";
+"Manual" = "يدوي";
 "Mark unwatched" = "وضع علامة غير مشاهد";
 "Mark watched" = "وضع علامة مشاهد";
 "Mark watched up to here" = "وضع علامة مشاهد حتى هنا";
@@ -333,6 +338,7 @@
 "Movies" = "الأفلام";
 "Movies, shows and channels" = "أفلام ومسلسلات وقنوات";
 "Music" = "موسيقى";
+"Music off-topic" = "مقاطع غير موسيقية";
 "Name" = "الاسم";
 "Navigation" = "التنقل";
 "Navy" = "كحلي";
@@ -404,10 +410,12 @@
 "Open channel %@" = "فتح القناة %@";
 "Orange" = "برتقالي";
 "Original language" = "اللغة الأصلية";
+"Other" = "أخرى";
 "Other user" = "مستخدم آخر";
 "Others join with this code in Watch together, on %@." = "ينضم الآخرون بهذا الرمز في «المشاهدة معًا» على %@.";
 "Outline" = "الحد الخارجي";
 "Outline colour" = "لون الحد الخارجي";
+"Outro" = "نهاية";
 "Override styled subtitles" = "تجاوز الترجمات المنسّقة";
 "PO token: %@" = "PO token: %@";
 "Parties run on %@." = "تعمل الحفلات على %@.";
@@ -451,6 +459,7 @@
 "Press Back again to leave" = "اضغط رجوع مرة أخرى للمغادرة";
 "Press Back to pick another version." = "اضغط رجوع لاختيار نسخة أخرى.";
 "Prevent accidental exit" = "منع الخروج غير المقصود";
+"Preview / recap" = "معاينة / ملخص";
 "Previews" = "المعاينات";
 "Previous" = "السابق";
 "Progressive" = "تدريجي";
@@ -561,6 +570,7 @@
 "Signs and songs" = "اللافتات والأغاني";
 "Size" = "الحجم";
 "Skip" = "تخطي";
+"Skip %@" = "تخطى %@";
 "Skip ad" = "تخطي الإعلان";
 "Skip automatically" = "التخطي تلقائيًا";
 "Skip by the file's chapters" = "التخطي حسب فصول الملف";
@@ -572,6 +582,7 @@
 "Skip recap episodes" = "تخطي حلقات الملخص";
 "Skip step" = "مقدار القفز";
 "Skipped" = "تم التخطي";
+"Skipped %@" = "تم تخطي %@";
 "Skipped ad" = "تم تخطي الإعلان";
 "Skipped credits" = "تم تخطي شارات النهاية";
 "Skipped intro" = "تم تخطي المقدمة";
@@ -589,6 +600,7 @@
 "Songs" = "أغانٍ";
 "Sound" = "الصوتيات";
 "Speed" = "السرعة";
+"Sponsor" = "راعٍ";
 "SponsorBlock" = "SponsorBlock";
 "Sports" = "رياضة";
 "Start a party" = "بدء جلسة مشاهدة";

@@ -8,7 +8,7 @@ import YouTubeKit
 // MARK: - Player chrome
 
 enum PlayerFocus: Hashable {
-    case surface, bar, play, previous, back, forward, tracks, audio, chapters, skip, next
+    case surface, bar, play, previous, back, forward, tracks, audio, chapters, skip, sponsorBlockSkip, next
     case cancelAutoplay
     case keepWatching, stop, sync, episodes, stats, quality, lyrics, anime, speed, liveEdge, channel
     case youTubeInfo
@@ -47,6 +47,7 @@ struct PlayerChrome: View {
     /// The first seconds of an offered segment, when its button shows over hidden controls.
     @State var offerFresh = false
     @State var freshTask: Task<Void, Never>?
+    @State var sponsorBlockOfferFresh = false
     /// "Skipped intro", after a skip the settings made.
     @State var notice: String?
     @State var noticeTask: Task<Void, Never>?
@@ -249,7 +250,7 @@ struct PlayerChrome: View {
             }
 
             skipBadgeOverlay
-
+            SponsorBlockOfferLifetime(model: model, fresh: $sponsorBlockOfferFresh, allowed: skipAllowed)
             if let rate = model.heldRate {
                 Label(L("%@×", rate.formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale))),
                       systemImage: "forward.fill")
@@ -321,6 +322,8 @@ struct PlayerChrome: View {
                         youTubeUpNextCard
                     } else if upNextShown, !model.usesYouTubeUpNext, let next = model.nextEpisode {
                         upNextCard(next)
+                    } else if sponsorBlockSkipShown {
+                        sponsorBlockSkipButton
                     } else if skipShown, let offer {
                         Button { skip(offer) } label: {
                             Label(skipLabel(offer.type), systemImage: "forward.end.fill")
@@ -364,6 +367,12 @@ struct PlayerChrome: View {
             else if panel != nil { closePanel() }
             else if upNextShown && (isUpNextFocused || !shown) {
                 cancelAutoplay()
+            } else if sponsorBlockSkipShown && focus == .sponsorBlockSkip && !shown {
+                sponsorBlockOfferFresh = false
+                if let offer = model.sponsorBlockOffer {
+                    model.dismissSponsorBlockOffer(offer)
+                }
+                focus = .surface
             } else if skipShown && focus == .skip && !shown {
                 offerFresh = false
                 focus = .surface
@@ -433,7 +442,7 @@ struct PlayerChrome: View {
         .onChange(of: model.activeSkipSegment?.id) { _, _ in enter(model.activeSkipSegment) }
         .onChange(of: model.sponsorBlockSkipNoticeID) { _, identifier in
             guard identifier != nil else { return }
-            show(L("Skipped ad"))
+            showSponsorBlockSkipNotice()
         }
         .onChange(of: model.request.item.id) { _, _ in
             model.resetSkipConsumption()
@@ -444,6 +453,10 @@ struct PlayerChrome: View {
         .onChange(of: skipShown) { _, showing in
             if showing && !shown { focus = .skip }
             if !showing && focus == .skip { focus = shown ? .play : .surface }
+        }
+        .onChange(of: sponsorBlockSkipShown) { _, showing in
+            if showing && !shown { focus = .sponsorBlockSkip }
+            if !showing && focus == .sponsorBlockSkip { focus = shown ? .play : .surface }
         }
         .onChange(of: model.youTubeUpNextRail.map(\.id)) { _, ids in
             guard let focus, case let .nextItem(id) = focus, !ids.contains(id) else { return }

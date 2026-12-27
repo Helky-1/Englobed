@@ -188,6 +188,7 @@
 "Diagnostic journal QR code" = "Cod QR pentru jurnalul de diagnostic";
 "Dialogue boost" = "Amplificare dialog";
 "Dictation: hold the Siri button while this field is active." = "Dictare: ține apăsat butonul Siri cât timp acest câmp este activ.";
+"Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "Categoriile dezactivate nu sunt niciodată solicitate. Manual afișează un buton de sărire; Automat sare peste segment.";
 "Discover" = "Descoperă";
 "Dismiss" = "Închide";
 "Don't skip" = "Nu sări";
@@ -246,6 +247,7 @@
 "Hide channel %@" = "Ascunde canalul %@";
 "Hide link input" = "Ascunde introducerea linkului";
 "High" = "Sus";
+"Highlight" = "Moment evidențiat";
 "History" = "Istoric";
 "History size" = "Dimensiunea istoricului";
 "Home" = "Acasă";
@@ -263,7 +265,9 @@
 "In sync" = "Sincronizat";
 "In the party" = "În petrecere";
 "Information" = "Informații";
+"Interaction reminder" = "Memento de interacțiune";
 "Interface" = "Interfață";
+"Intro" = "Introducere";
 "Intros" = "Intro-uri";
 "Invalid backup file. Your existing data was kept." = "Fișier de copie invalid. Datele existente au fost păstrate.";
 "Invalid method" = "Metodă invalidă";
@@ -308,6 +312,7 @@
 "Lyrics" = "Versuri";
 "Lyrics are turned off in YouTube Music settings." = "Versurile sunt dezactivate în setările YouTube Music.";
 "Main" = "Principal";
+"Manual" = "Manual";
 "Mark unwatched" = "Marchează ca nevăzut";
 "Mark watched" = "Marchează ca văzut";
 "Mark watched up to here" = "Marchează ca văzut până aici";
@@ -333,6 +338,7 @@
 "Movies" = "Filme";
 "Movies, shows and channels" = "Filme, seriale și canale";
 "Music" = "Muzică";
+"Music off-topic" = "Secțiune în afara subiectului muzical";
 "Name" = "Nume";
 "Navigation" = "Navigare";
 "Navy" = "Bleumarin";
@@ -404,10 +410,12 @@
 "Open channel %@" = "Deschide canalul %@";
 "Orange" = "Portocaliu";
 "Original language" = "Limba originală";
+"Other" = "Altul";
 "Other user" = "Alt utilizator";
 "Others join with this code in Watch together, on %@." = "Ceilalți se alătură cu acest cod în Vizionează împreună, pe %@.";
 "Outline" = "Contur";
 "Outline colour" = "Culoarea conturului";
+"Outro" = "Outro";
 "Override styled subtitles" = "Suprascrie subtitrările stilizate";
 "PO token: %@" = "PO token: %@";
 "Parties run on %@." = "Petrecerile rulează pe %@.";
@@ -451,6 +459,7 @@
 "Press Back again to leave" = "Apasă din nou Înapoi pentru a ieși";
 "Press Back to pick another version." = "Apasă Înapoi pentru a alege altă versiune.";
 "Prevent accidental exit" = "Previne ieșirea accidentală";
+"Preview / recap" = "Previzualizare / rezumat";
 "Previews" = "Previzualizări";
 "Previous" = "Anteriorul";
 "Progressive" = "Progresiv";
@@ -561,6 +570,7 @@
 "Signs and songs" = "Semne și cântece";
 "Size" = "Dimensiune";
 "Skip" = "Sari peste";
+"Skip %@" = "Sari peste %@";
 "Skip ad" = "Sari peste reclamă";
 "Skip automatically" = "Sari automat";
 "Skip by the file's chapters" = "Sari după capitolele fișierului";
@@ -572,6 +582,7 @@
 "Skip recap episodes" = "Sari peste episoadele de recapitulare";
 "Skip step" = "Pas de salt";
 "Skipped" = "Omis";
+"Skipped %@" = "%@ sărit";
 "Skipped ad" = "Reclamă sărită";
 "Skipped credits" = "Generic sărit";
 "Skipped intro" = "Intro sărit";
@@ -589,6 +600,7 @@
 "Songs" = "Piese";
 "Sound" = "Sunet";
 "Speed" = "Viteză";
+"Sponsor" = "Sponsor";
 "SponsorBlock" = "SponsorBlock";
 "Sports" = "Sport";
 "Start a party" = "Pornește o sesiune Watch party";

@@ -38,11 +38,12 @@ extension PlayerModel {
         ) {
             Task { await loadLyrics() }
         }
-        if request.isYouTubePlayback, !request.isMusicPlayback, sponsorBlockEnabled,
+        let sponsorBlockCategories = sponsorBlockModes.enabledCategories
+        if request.isYouTubePlayback, !request.isMusicPlayback, !sponsorBlockCategories.isEmpty,
            let videoID = request.resolvedYouTubeVideoID {
             sponsorBlockTask?.cancel()
             sponsorBlockTask = Task { [weak self] in
-                await self?.loadSponsorBlockSegments(for: videoID)
+                await self?.loadSponsorBlockSegments(for: videoID, categories: sponsorBlockCategories)
             }
         }
         if rules.introDB, !request.isYouTubePlayback {
@@ -79,13 +80,20 @@ extension PlayerModel {
         mergeChapters()
     }
 
-    func loadSponsorBlockSegments(for videoID: YouTubeVideoID) async {
+    func loadSponsorBlockSegments(
+        for videoID: YouTubeVideoID,
+        categories: Set<SponsorBlockCategory>
+    ) async {
+        let requestID = request.id
         let segments = await Self.sponsorBlockClient.segments(
             for: videoID,
-            categories: [.sponsor]
+            categories: categories
         )
-        guard !Task.isCancelled, request.resolvedYouTubeVideoID == videoID else { return }
+        guard !Task.isCancelled,
+              request.id == requestID,
+              request.resolvedYouTubeVideoID == videoID else { return }
         sponsorBlockSegments = segments
+        sponsorBlockOffer = nil
         refreshSkipCursor()
     }
 
@@ -188,7 +196,7 @@ extension PlayerModel {
     }
 
     private func refreshSponsorBlockSkip() {
-        guard sponsorBlockEnabled,
+        guard !sponsorBlockModes.enabledCategories.isEmpty,
               request.isYouTubePlayback,
               !request.isMusicPlayback,
               !request.isTrailer,
@@ -198,28 +206,62 @@ extension PlayerModel {
               failure == nil,
               !isScrubbing,
               duration.isFinite,
-              duration > 0 else { return }
-        for segment in sponsorBlockSegments where rawPosition < segment.start {
-            consumedSponsorBlockSegmentIDs.remove(sponsorBlockID(segment))
+              duration > 0 else {
+            sponsorBlockOffer = nil
+            return
+        }
+        let reclaimed = SponsorBlockSkipPolicy.reclaimConsumed(
+            position: rawPosition,
+            segments: sponsorBlockSegments,
+            consumed: consumedSponsorBlockSegmentIDs
+        )
+        if reclaimed != consumedSponsorBlockSegmentIDs {
+            consumedSponsorBlockSegmentIDs = reclaimed
+        }
+        if let offer = sponsorBlockOffer,
+           rawPosition < offer.start || rawPosition >= offer.end {
+            if rawPosition >= offer.end {
+                SponsorBlockSkipPolicy.consume(offer, consumed: &consumedSponsorBlockSegmentIDs)
+            }
+            sponsorBlockOffer = nil
         }
         let segments = sponsorBlockSegments.filter { segment in
-            segment.category == .sponsor && !consumedSponsorBlockSegmentIDs.contains(sponsorBlockID(segment))
+            !consumedSponsorBlockSegmentIDs.contains(SponsorBlockSkipPolicy.identifier(for: segment))
         }
         let decision = SponsorBlockPolicy.evaluate(
             position: rawPosition,
             duration: duration,
             segments: segments,
-            mode: .automatic,
+            modes: sponsorBlockModes.modes,
             isSeekInProgress: isScrubbing
         )
-        guard case let .skip(segment) = decision else { return }
-        consumedSponsorBlockSegmentIDs.insert(sponsorBlockID(segment))
+        switch decision {
+        case .none:
+            break
+        case .showToast(let segment):
+            if sponsorBlockOffer != segment {
+                sponsorBlockOffer = segment
+            }
+        case .skip(let segment):
+            skipSponsorBlock(segment)
+        }
+    }
+
+    func skipSponsorBlock(_ segment: SponsorBlockSegment) {
+        guard SponsorBlockSkipPolicy.consume(segment, consumed: &consumedSponsorBlockSegmentIDs) else {
+            if sponsorBlockOffer == segment { sponsorBlockOffer = nil }
+            return
+        }
+        sponsorBlockOffer = nil
+        sponsorBlockSkipNoticeCategory = segment.category
         sponsorBlockSkipNoticeID = UUID()
         seek(to: segment.end)
     }
 
-    private func sponsorBlockID(_ segment: SponsorBlockSegment) -> String {
-        "\(segment.category.rawValue):\(segment.start):\(segment.end)"
+    func dismissSponsorBlockOffer(_ segment: SponsorBlockSegment) {
+        guard sponsorBlockOffer == segment else { return }
+        SponsorBlockSkipPolicy.consume(segment, consumed: &consumedSponsorBlockSegmentIDs)
+        sponsorBlockOffer = nil
     }
 
     var usesYouTubeUpNext: Bool {
@@ -264,6 +306,13 @@ extension PlayerModel {
         consumedSegmentIDs = []
         activeSkipSegment = nil
         upNextEligible = false
+        sponsorBlockTask?.cancel()
+        sponsorBlockTask = nil
+        sponsorBlockSegments = []
+        consumedSponsorBlockSegmentIDs = []
+        sponsorBlockOffer = nil
+        sponsorBlockSkipNoticeID = nil
+        sponsorBlockSkipNoticeCategory = nil
         refreshSkipCursor()
     }
 

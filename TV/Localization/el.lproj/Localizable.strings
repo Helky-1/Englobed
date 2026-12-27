@@ -188,6 +188,7 @@
 "Diagnostic journal QR code" = "Κωδικός QR ημερολογίου διάγνωσης";
 "Dialogue boost" = "Ενίσχυση διαλόγων";
 "Dictation: hold the Siri button while this field is active." = "Υπαγόρευση: κρατήστε πατημένο το κουμπί Siri ενώ αυτό το πεδίο είναι ενεργό.";
+"Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "Οι απενεργοποιημένες κατηγορίες δεν ζητούνται ποτέ. Το χειροκίνητο δείχνει κουμπί παράλειψης· το αυτόματο παραλείπει το τμήμα.";
 "Discover" = "Ανακάλυψη";
 "Dismiss" = "Απόρριψη";
 "Don't skip" = "Χωρίς παράλειψη";
@@ -246,6 +247,7 @@
 "Hide channel %@" = "Απόκρυψη καναλιού %@";
 "Hide link input" = "Απόκρυψη εισαγωγής συνδέσμου";
 "High" = "Ψηλά";
+"Highlight" = "Στιγμιότυπο";
 "History" = "Ιστορικό";
 "History size" = "Μέγεθος ιστορικού";
 "Home" = "Αρχική";
@@ -263,7 +265,9 @@
 "In sync" = "Σε συγχρονισμό";
 "In the party" = "Στο πάρτι";
 "Information" = "Πληροφορίες";
+"Interaction reminder" = "Υπενθύμιση αλληλεπίδρασης";
 "Interface" = "Περιβάλλον χρήστη";
+"Intro" = "Εισαγωγή";
 "Intros" = "Εισαγωγές";
 "Invalid backup file. Your existing data was kept." = "Μη έγκυρο αρχείο αντιγράφου. Τα υπάρχοντα δεδομένα σου διατηρήθηκαν.";
 "Invalid method" = "Μη έγκυρη μέθοδος";
@@ -308,6 +312,7 @@
 "Lyrics" = "Στίχοι";
 "Lyrics are turned off in YouTube Music settings." = "Οι στίχοι είναι απενεργοποιημένοι στις ρυθμίσεις YouTube Music.";
 "Main" = "Κύριο";
+"Manual" = "Χειροκίνητο";
 "Mark unwatched" = "Δεν το έχω δει";
 "Mark watched" = "Το έχω δει";
 "Mark watched up to here" = "Τα έχω δει μέχρι εδώ";
@@ -333,6 +338,7 @@
 "Movies" = "Ταινίες";
 "Movies, shows and channels" = "Ταινίες, σειρές και κανάλια";
 "Music" = "Μουσική";
+"Music off-topic" = "Εκτός μουσικού θέματος";
 "Name" = "Όνομα";
 "Navigation" = "Πλοήγηση";
 "Navy" = "Ναυτικό μπλε";
@@ -404,10 +410,12 @@
 "Open channel %@" = "Άνοιγμα καναλιού %@";
 "Orange" = "Πορτοκαλί";
 "Original language" = "Πρωτότυπη γλώσσα";
+"Other" = "Άλλο";
 "Other user" = "Άλλος χρήστης";
 "Others join with this code in Watch together, on %@." = "Οι άλλοι μπαίνουν με αυτόν τον κωδικό στο «Δείτε μαζί», στο %@.";
 "Outline" = "Περίγραμμα";
 "Outline colour" = "Χρώμα περιγράμματος";
+"Outro" = "Outro";
 "Override styled subtitles" = "Αντικατάσταση μορφοποιημένων υποτίτλων";
 "PO token: %@" = "PO token: %@";
 "Parties run on %@." = "Τα πάρτι τρέχουν στο %@.";
@@ -451,6 +459,7 @@
 "Press Back again to leave" = "Πάτησε ξανά «Πίσω» για έξοδο";
 "Press Back to pick another version." = "Πάτησε «Πίσω» για να επιλέξεις άλλη έκδοση.";
 "Prevent accidental exit" = "Αποτροπή κατά λάθος εξόδου";
+"Preview / recap" = "Προεπισκόπηση / περίληψη";
 "Previews" = "Προεπισκοπήσεις";
 "Previous" = "Προηγούμενο";
 "Progressive" = "Προοδευτική";
@@ -561,6 +570,7 @@
 "Signs and songs" = "Επιγραφές και τραγούδια";
 "Size" = "Μέγεθος";
 "Skip" = "Παράλειψη";
+"Skip %@" = "Παράλειψη %@";
 "Skip ad" = "Παράλειψη διαφήμισης";
 "Skip automatically" = "Αυτόματη παράλειψη";
 "Skip by the file's chapters" = "Μετακίνηση ανά κεφάλαιο του αρχείου";
@@ -572,6 +582,7 @@
 "Skip recap episodes" = "Παράλειψη επεισοδίων ανακεφαλαίωσης";
 "Skip step" = "Βήμα μετάβασης";
 "Skipped" = "Παραλείφθηκε";
+"Skipped %@" = "Παραλείφθηκε %@";
 "Skipped ad" = "Η διαφήμιση παραλείφθηκε";
 "Skipped credits" = "Οι τίτλοι τέλους παραλείφθηκαν";
 "Skipped intro" = "Η εισαγωγή παραλείφθηκε";
@@ -589,6 +600,7 @@
 "Songs" = "Τραγούδια";
 "Sound" = "Ήχος";
 "Speed" = "Ταχύτητα";
+"Sponsor" = "Χορηγός";
 "SponsorBlock" = "SponsorBlock";
 "Sports" = "Αθλητικά";
 "Start a party" = "Έναρξη ομαδικής προβολής";

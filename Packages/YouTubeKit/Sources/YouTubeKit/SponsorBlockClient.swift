@@ -37,7 +37,7 @@ public actor SponsorBlockClient {
         }
         do {
             var components = URLComponents(string: Self.endpoint)
-            let categoryList = categories.map(\.rawValue).sorted().map { "\"\($0)\"" }.joined(separator: ",")
+            let categoryList = categories.map(\.wireValue).sorted().map { "\"\($0)\"" }.joined(separator: ",")
             components?.queryItems = [
                 URLQueryItem(name: "videoID", value: videoID.rawValue),
                 URLQueryItem(name: "categories", value: "[\(categoryList)]"),
@@ -71,7 +71,7 @@ public actor SponsorBlockClient {
                   let bounds = object["segment"] as? [Double],
                   bounds.count == 2,
                   let rawCategory = object["category"] as? String,
-                  let category = SponsorBlockCategory(rawValue: rawCategory),
+                  let category = SponsorBlockCategory(wireValue: rawCategory),
                   categories.contains(category),
                   bounds[0].isFinite,
                   bounds[1].isFinite,
@@ -89,7 +89,7 @@ public actor SponsorBlockClient {
         for videoID: YouTubeVideoID,
         categories: Set<SponsorBlockCategory>
     ) -> String {
-        let categoryList = categories.map(\.rawValue).sorted().joined(separator: ",")
+        let categoryList = categories.map(\.wireValue).sorted().joined(separator: ",")
         return "\(videoID.rawValue)|\(categoryList)"
     }
 

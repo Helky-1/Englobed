@@ -21,10 +21,6 @@ extension SettingsView {
                     prefs.autoplayYouTubeNext.toggle()
                 }
                 note(L("Automatically plays the first YouTube recommendation at the end of the video."))
-                row(L("SponsorBlock"), value: prefs.youtubeSponsorBlock ? L("On") : L("Off")) {
-                    prefs.youtubeSponsorBlock.toggle()
-                }
-                note(L("Automatically skips only segments categorized as sponsor. Other categories are not requested."))
                 row(L("Preferred quality"), value: youtubeQualityLabel) {
                     chooser = Chooser(
                         title: L("Preferred quality"),
@@ -61,6 +57,30 @@ extension SettingsView {
                     }
                 }
                 note(L("Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior."))
+            }
+            section(
+                L("SponsorBlock"),
+                note: L("Disabled categories are never requested. Manual shows a skip button; Automatic skips it.")
+            ) {
+                ForEach(SponsorBlockCategory.allCases, id: \.self) { category in
+                    let mode = prefs.youtubeSponsorBlockModes.mode(for: category)
+                    row(
+                        youTubeSponsorBlockCategoryLabel(category),
+                        value: youTubeSponsorBlockModeLabel(mode)
+                    ) {
+                        chooser = Chooser(
+                            title: youTubeSponsorBlockCategoryLabel(category),
+                            options: SponsorBlockMode.allCases.map {
+                                (youTubeSponsorBlockModeLabel($0), $0.rawValue)
+                            },
+                            current: mode.rawValue
+                        ) { picked in
+                            var settings = prefs.youtubeSponsorBlockModes
+                            settings.set(SponsorBlockMode(rawValue: picked) ?? .off, for: category)
+                            prefs.youtubeSponsorBlockModes = settings
+                        }
+                    }
+                }
             }
             section(
                 L("Content filters"),

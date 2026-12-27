@@ -188,6 +188,7 @@
 "Diagnostic journal QR code" = "Kod QR jurnal diagnostik";
 "Dialogue boost" = "Peningkatan Dialog";
 "Dictation: hold the Siri button while this field is active." = "Imlak: tahan butang Siri semasa medan ini aktif.";
+"Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "Kategori yang dilumpuhkan tidak pernah diminta. Manual menunjukkan butang langkau; Automatik melangkaunya.";
 "Discover" = "Teroka";
 "Dismiss" = "Tutup";
 "Don't skip" = "Jangan langkau";
@@ -246,6 +247,7 @@
 "Hide channel %@" = "Sembunyikan saluran %@";
 "Hide link input" = "Sembunyikan input pautan";
 "High" = "Tinggi";
+"Highlight" = "Sorotan";
 "History" = "Sejarah";
 "History size" = "Saiz sejarah";
 "Home" = "Laman utama";
@@ -263,7 +265,9 @@
 "In sync" = "Disegerakkan";
 "In the party" = "Dalam parti";
 "Information" = "Maklumat";
+"Interaction reminder" = "Peringatan interaksi";
 "Interface" = "Antaramuka";
+"Intro" = "Intro";
 "Intros" = "Intro";
 "Invalid backup file. Your existing data was kept." = "Fail sandaran tidak sah. Data sedia ada anda disimpan.";
 "Invalid method" = "Kaedah tidak sah";
@@ -308,6 +312,7 @@
 "Lyrics" = "Lirik";
 "Lyrics are turned off in YouTube Music settings." = "Lirik dimatikan dalam seting YouTube Music.";
 "Main" = "Utama";
+"Manual" = "Manual";
 "Mark unwatched" = "Tanda belum ditonton";
 "Mark watched" = "Tanda telah ditonton";
 "Mark watched up to here" = "Tanda telah ditonton sehingga sini";
@@ -333,6 +338,7 @@
 "Movies" = "Filem";
 "Movies, shows and channels" = "Filem, rancangan dan saluran";
 "Music" = "Muzik";
+"Music off-topic" = "Bahagian bukan muzik";
 "Name" = "Nama";
 "Navigation" = "Navigasi";
 "Navy" = "Biru laut";
@@ -404,10 +410,12 @@
 "Open channel %@" = "Buka saluran %@";
 "Orange" = "Oren";
 "Original language" = "Bahasa asal";
+"Other" = "Lain-lain";
 "Other user" = "Pengguna lain";
 "Others join with this code in Watch together, on %@." = "Orang lain menyertai dengan kod ini dalam Tonton bersama, di %@.";
 "Outline" = "Garis luar";
 "Outline colour" = "Warna garis luar";
+"Outro" = "Outro";
 "Override styled subtitles" = "Atasi sari kata bergaya";
 "PO token: %@" = "PO token: %@";
 "Parties run on %@." = "Parti berjalan di %@.";
@@ -451,6 +459,7 @@
 "Press Back again to leave" = "Tekan Kembali sekali lagi untuk keluar";
 "Press Back to pick another version." = "Tekan Kembali untuk memilih versi lain.";
 "Prevent accidental exit" = "Elak keluar secara tidak sengaja";
+"Preview / recap" = "Pratonton / ringkasan";
 "Previews" = "Pratonton";
 "Previous" = "Sebelumnya";
 "Progressive" = "Progresif";
@@ -561,6 +570,7 @@
 "Signs and songs" = "Tanda dan lagu";
 "Size" = "Saiz";
 "Skip" = "Langkau";
+"Skip %@" = "Langkau %@";
 "Skip ad" = "Langkau iklan";
 "Skip automatically" = "Langkau secara automatik";
 "Skip by the file's chapters" = "Langkau mengikut bab fail";
@@ -572,6 +582,7 @@
 "Skip recap episodes" = "Langkau episod imbas kembali";
 "Skip step" = "Langkah lompat";
 "Skipped" = "Dilangkau";
+"Skipped %@" = "%@ dilangkau";
 "Skipped ad" = "Iklan dilangkau";
 "Skipped credits" = "Kredit dilangkau";
 "Skipped intro" = "Intro dilangkau";
@@ -589,6 +600,7 @@
 "Songs" = "Lagu";
 "Sound" = "Bunyi";
 "Speed" = "Kelajuan";
+"Sponsor" = "Penaja";
 "SponsorBlock" = "SponsorBlock";
 "Sports" = "Sukan";
 "Start a party" = "Mulakan sesi tontonan";

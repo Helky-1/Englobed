@@ -18,14 +18,15 @@ Socle YouTube d’EnglobeD pour la lecture par lien et le navigateur invité.
 - Boundary HTTP injectable pour des tests sans réseau.
 - Politiques pures de sélection stable des pistes YouTube et de bornage DVR ; aucun index moteur, ID brut de sous-titre ou URL signée n’est persisté par ces préférences.
 - Socle 10A de filtrage défensif de renderers et de décisions SponsorBlock pures, avec catégories `Hashable` et fixtures ; le filtrage des renderers n’est **pas intégré** au parsing.
-- Client SponsorBlock borné pour la seule catégorie `sponsor` : timeout 10 s, réponse limitée à 64 Kio, cache mémoire de 50 entrées pendant 6 h et 404 mis en cache comme absence de segments. L’intégration player est opt-in et désactivée par défaut.
+- `SponsorBlockSettings` conserve un mode off/manuel/automatique par catégorie et reprend l’ancien réglage `sponsor`. `SponsorBlockSkipPolicy` teste la consommation unique et le réarmement après rewind.
+- Client SponsorBlock borné pour les catégories activées : timeout 10 s, réponse limitée à 64 Kio, cache mémoire de 50 entrées pendant 6 h et 404 mis en cache comme absence de segments. Les noms de fil `music_offtopic` et `poi_highlight` sont acceptés avec leurs anciens alias. L’intégration player est opt-in et désactivée par défaut.
 
 ## Ne fait pas
 
 - UI SwiftUI, navigation ou lecteur.
 - Authentification Google / OAuth, refresh de tokens ou stockage Keychain.
 - Abonnements, historique, likes ou actions sociales synchronisés avec un compte Google.
-- Vraies tendances YouTube Data API, DeArrow, catégories SponsorBlock autres que `sponsor`, vote SponsorBlock ou commentaires.
+- Vraies tendances YouTube Data API, DeArrow (bloqué R4 sans fixture réelle anonymisée), catégories SponsorBlock non modélisées, vote SponsorBlock ou commentaires.
 - Réutilisation du player AVKit de SmartTube.
 - Garantie « zéro pub » ou contournement BotGuard / PO-token.
 
@@ -35,7 +36,7 @@ Socle YouTube d’EnglobeD pour la lecture par lien et le navigateur invité.
 swift test --package-path Packages/YouTubeKit
 ```
 
-Les tests couvrent les parseurs, pages et rayons, continuations, fallback Popular, configuration dynamique, autorisation injectée, préférences de pistes, politiques DVR, sélection des recommandations liées à l’historique, insertion/réordonnancement de file, composition du rail et décision de fin/autoplay, socle pur 10A et client SponsorBlock (requête, filtrage, cache et réponses invalides). Ils utilisent uniquement des fixtures et doubles HTTP. Leur présence ne prouve pas leur exécution sur la révision courante : résultats datés et gate Apple TV sont dans [docs/validation.md](../../docs/validation.md).
+Les tests couvrent les parseurs, pages et rayons, continuations, fallback Popular, configuration dynamique, autorisation injectée, préférences de pistes, politiques DVR, sélection des recommandations liées à l’historique, insertion/réordonnancement de file, composition du rail et décision de fin/autoplay, socle pur 10A et client SponsorBlock (modes par catégorie, noms de fil, consommation anti-répétition, requête, filtrage, cache et réponses invalides). Ils utilisent uniquement des fixtures et doubles HTTP. Leur présence ne prouve pas leur exécution sur la révision courante : résultats datés et gate Apple TV sont dans [docs/validation.md](../../docs/validation.md).
 
 ## Intégration
 

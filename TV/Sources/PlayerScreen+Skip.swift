@@ -76,6 +76,27 @@ extension PlayerChrome {
         return shown || offerFresh
     }
 
+    var sponsorBlockSkipShown: Bool {
+        guard skipAllowed, panel == nil, !askingStill, !upNextShown,
+              model.sponsorBlockOffer != nil else { return false }
+        return shown || sponsorBlockOfferFresh
+    }
+
+    func skipSponsorBlock(_ segment: SponsorBlockSegment) {
+        input()
+        sponsorBlockOfferFresh = false
+        model.skipSponsorBlock(segment)
+        wake()
+    }
+
+    func showSponsorBlockSkipNotice() {
+        if let category = model.sponsorBlockSkipNoticeCategory {
+            show(youTubeSponsorBlockSkippedLabel(category))
+        } else {
+            show(L("Skipped"))
+        }
+    }
+
     /// A segment starting: skipped where the settings say, else offered as a button.
     func enter(_ segment: MediaSegment?) {
         freshTask?.cancel()

@@ -188,6 +188,7 @@
 "Diagnostic journal QR code" = "诊断日志二维码";
 "Dialogue boost" = "对白增强";
 "Dictation: hold the Siri button while this field is active." = "听写：在此字段处于活动状态时按住 Siri 按钮.";
+"Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "已停用的类别绝不会请求。手动模式显示跳过按钮；自动模式会跳过该片段。";
 "Discover" = "发现";
 "Dismiss" = "关闭";
 "Don't skip" = "不跳过";
@@ -246,6 +247,7 @@
 "Hide channel %@" = "隐藏频道 %@";
 "Hide link input" = "隐藏链接输入";
 "High" = "高";
+"Highlight" = "精彩片段";
 "History" = "历史记录";
 "History size" = "历史记录大小";
 "Home" = "首页";
@@ -263,7 +265,9 @@
 "In sync" = "同步中";
 "In the party" = "派对成员";
 "Information" = "资讯";
+"Interaction reminder" = "互动提醒";
 "Interface" = "界面";
+"Intro" = "片头";
 "Intros" = "片头";
 "Invalid backup file. Your existing data was kept." = "备份文件无效。已保留你现有的数据。";
 "Invalid method" = "无效方法";
@@ -308,6 +312,7 @@
 "Lyrics" = "歌词";
 "Lyrics are turned off in YouTube Music settings." = "歌词已在 YouTube Music 设置中关闭。";
 "Main" = "主要";
+"Manual" = "手动";
 "Mark unwatched" = "标记为未观看";
 "Mark watched" = "标记为已观看";
 "Mark watched up to here" = "将此前内容标记为已观看";
@@ -333,6 +338,7 @@
 "Movies" = "电影";
 "Movies, shows and channels" = "电影、剧集和频道";
 "Music" = "音乐";
+"Music off-topic" = "非音乐片段";
 "Name" = "名称";
 "Navigation" = "导航";
 "Navy" = "海军蓝";
@@ -404,10 +410,12 @@
 "Open channel %@" = "打开频道 %@";
 "Orange" = "橙色";
 "Original language" = "原始语言";
+"Other" = "其他";
 "Other user" = "其他用户";
 "Others join with this code in Watch together, on %@." = "其他人在“一起观看”中用此代码加入，地址为 %@。";
 "Outline" = "描边";
 "Outline colour" = "描边颜色";
+"Outro" = "片尾";
 "Override styled subtitles" = "覆盖带样式的字幕";
 "PO token: %@" = "PO token: %@";
 "Parties run on %@." = "派对运行在 %@ 上。";
@@ -451,6 +459,7 @@
 "Press Back again to leave" = "再次按返回键退出";
 "Press Back to pick another version." = "按返回键选择其他版本。";
 "Prevent accidental exit" = "防止误退出";
+"Preview / recap" = "预告 / 回顾";
 "Previews" = "预告";
 "Previous" = "上一首";
 "Progressive" = "渐进式";
@@ -561,6 +570,7 @@
 "Signs and songs" = "标志与歌曲";
 "Size" = "大小";
 "Skip" = "跳过";
+"Skip %@" = "跳过%@";
 "Skip ad" = "跳过广告";
 "Skip automatically" = "自动跳过";
 "Skip by the file's chapters" = "根据文件章节跳过";
@@ -572,6 +582,7 @@
 "Skip recap episodes" = "跳过剧情回顾集";
 "Skip step" = "快进/快退间隔";
 "Skipped" = "已跳过";
+"Skipped %@" = "已跳过%@";
 "Skipped ad" = "已跳过广告";
 "Skipped credits" = "已跳过片尾字幕";
 "Skipped intro" = "已跳过片头";
@@ -589,6 +600,7 @@
 "Songs" = "歌曲";
 "Sound" = "声音";
 "Speed" = "速度";
+"Sponsor" = "赞助商";
 "SponsorBlock" = "SponsorBlock";
 "Sports" = "体育";
 "Start a party" = "开始一起观看";

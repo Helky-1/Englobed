@@ -2,7 +2,7 @@
 
 ## Statut et cadre
 
-**Socle 10A partiel mergé ; le reste est une proposition non implémentée.** Les politiques pures de filtrage des renderers et de décision SponsorBlock, avec leurs fixtures, sont présentes dans `main` depuis la PR #49 mergée. Elles ne sont pas intégrées au parsing ou au player. Les caches TTL/LRU génériques, le prefetch coalescé, la recovery qualité, les réglages et les clients SponsorBlock/DeArrow restent à faire.
+**Socle 10A partiel mergé ; 10B est partiel sur la branche LOT 10 ; le reste est une proposition non implémentée.** Les politiques pures de filtrage des renderers et de décision SponsorBlock sont présentes dans `main` depuis la PR #49 mergée. Le filtrage des renderers n’est toujours pas intégré au parsing. Sur la branche LOT 10, SponsorBlock possède des réglages par catégorie, un client borné et une intégration player avec modes manuel/automatique et gardes anti-répétition. DeArrow reste **bloqué R4** sans réponse réelle anonymisée. Les caches TTL/LRU génériques, le prefetch coalescé et la recovery qualité restent à faire.
 
 Les preuves de compilation et de device sur la révision courante sont dans [validation.md](validation.md) ; l’état par capacité est dans [youtube-roadmap-status.md](youtube-roadmap-status.md).
 
@@ -44,15 +44,15 @@ L’expression « no ads » est volontairement remplacée par **réduction des p
 
 **Livrable de cette phase :** policies et tests hermétiques uniquement. Aucun appel réseau réel et aucun changement de player sans gate séparé.
 
-### 10B — SponsorBlock et DeArrow optionnels — non implémenté
+### 10B — SponsorBlock et DeArrow optionnels — partiel sur la branche LOT 10
 
-1. Ajouter des réglages locaux allowlistés, désactivés par défaut, avec localisation `L()` dans les 15 catalogues : activation générale SponsorBlock, action par catégorie, durée minimale, channels exclus et activation DeArrow séparée.
-2. Implémenter un client HTTP injectable pour `sponsor.ajay.app` avec timeout, taille de réponse bornée, parsing strict et cache TTL. Les erreurs réseau laissent la lecture normale.
-3. Intégrer les segments à la session existante, sans second player : un adaptateur de seek AetherEngine, garde `isSkipInProgress`, génération de lecture, toast manuel accessible et réinitialisation à chaque video ID.
-4. DeArrow ne modifie que les métadonnées affichées après choix explicite. Conserver le titre original dans les données locales et ne jamais utiliser de paramètre de tracking dans les liens.
-5. Faire une revue des conditions d’utilisation et de confidentialité avant activation. Pas de vote, soumission, identifiant persistant ou rapport automatique sans décision produit séparée.
+1. **Présent sur la branche :** les huit catégories modélisées ont un réglage local Off / Manual / Automatic, localisé dans les 15 catalogues et désactivé par défaut pour un nouvel utilisateur. L’ancien booléen `sponsor` est conservé comme migration vers `sponsor = Automatic`. La durée minimale et les channels exclus restent des politiques pures, pas de nouveaux réglages dans ce lot.
+2. **Présent :** le client HTTP injectable pour `sponsor.ajay.app` conserve son timeout de 10 s, sa réponse de 64 Kio, son cache de 50 entrées / 6 h et son 404 mis en cache. Seules les catégories actives sont demandées ; les erreurs réseau laissent la lecture normale.
+3. **Présent :** les segments utilisent la session existante, avec garde `isScrubbing`, identité de requête/video ID, bouton manuel accessible et consommation anti-répétition. Le spike Apple TV reste à exécuter.
+4. **Bloqué R4 :** DeArrow ne doit modifier que les métadonnées affichées après choix explicite, avec cache borné et titres originaux conservés. Aucune réponse réelle anonymisée n’est disponible ; aucun client, parseur ou réglage factice n’est ajouté.
+5. **Toujours ouvert :** revue des conditions d’utilisation et de confidentialité avant activation réelle. Pas de vote, soumission, identifiant persistant ou rapport automatique sans décision produit séparée.
 
-**Gate :** spike sur Apple TV avec un segment fictif injecté, puis un segment public réel uniquement si l’utilisateur l’autorise. Vérifier seek, fin de vidéo, pause, retry, arrière-plan, focus et absence de boucle.
+**Gate :** spike sur Apple TV avec un segment fictif injecté, puis un segment public réel uniquement si l’utilisateur l’autorise. Vérifier seek, fin de vidéo, pause, retry, arrière-plan, focus et absence de boucle. Ce gate et la revue produit/confidentialité ne sont pas déclarés satisfaits par les contrôles statiques du LOT 10.
 
 ### 10C — Prefetch, caches et qualité mesurés — non implémenté
 
@@ -99,5 +99,5 @@ Le prefetch Music existant est spécifique à un titre suivant et ne satisfait p
 
 - Référence consultée en lecture seule : `milika/SmartTubeIOS`, commit `3eb8063`, licence GPL-3.0.
 - Aucun code SmartTubeIOS importé et aucun test réseau lancé pour cette revue documentaire.
-- Le socle pur 10A décrit ci-dessus est mergé ; il ne déclare ni intégration player, ni validation Swift courante, ni validation Apple TV.
-- Les critères d’acceptation restent décochés tant que les tests, mesures et recette device n’ont pas été exécutés.
+- Le socle pur 10A est mergé ; l’intégration SponsorBlock 10B est seulement présente sur la branche LOT 10 et ne déclare ni validation Swift courante, ni validation Apple TV, ni revue confidentialité.
+- Les critères d’acceptation restent décochés tant que les tests, mesures, fixtures DeArrow et recette device n’ont pas été exécutés.
