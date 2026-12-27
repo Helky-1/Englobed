@@ -14,3 +14,9 @@ public protocol YouTubeLocalDataStorage: Sendable {
 public extension YouTubeLocalDataStorage {
     var isPurgeable: Bool { false }
 }
+
+public protocol YouTubeLocalBackupStorage: Sendable {
+    func readLocalBackup() throws -> Data?
+    func writeLocalBackup(_ data: Data) throws
+    func removeLocalBackup() throws
+}

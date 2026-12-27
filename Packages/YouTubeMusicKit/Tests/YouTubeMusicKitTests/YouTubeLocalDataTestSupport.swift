@@ -72,7 +72,45 @@ func makeLocalSnapshot() -> YouTubeLocalSnapshot {
     )
 }
 
-final class MockLocalDataStorage: @unchecked Sendable, YouTubeLocalDataStorage, YouTubeLocalProgressCheckpointStorage {
+func makeLocalBackupSnapshot() -> YouTubeLocalSnapshot {
+    var snapshot = makeLocalSnapshot()
+    snapshot.subscriptions = [
+        YouTubeLocalSubscription(
+            channelID: makeLocalChannelID(1),
+            title: "Channel 1",
+            addedAt: 1
+        ),
+        YouTubeLocalSubscription(
+            channelID: makeLocalChannelID(2),
+            title: "Channel 2",
+            addedAt: 2
+        ),
+    ]
+    snapshot.musicPlaylists = [
+        YouTubeMusicPlaylist(
+            id: "123e4567-e89b-12d3-a456-426614174000",
+            title: "Backup playlist",
+            songs: [
+                makeLocalSong(10, title: "First occurrence", queueEntryID: "backup-occurrence-1"),
+                makeLocalSong(10, title: "Second occurrence", queueEntryID: "backup-occurrence-2"),
+            ],
+            createdAt: 3,
+            updatedAt: 4
+        ),
+    ]
+    snapshot.favorites = MusicFavorites(songs: [
+        makeLocalSong(20, title: "Favorite", queueEntryID: "backup-favorite"),
+    ])
+    snapshot.watchLater = [
+        YouTubeLocalWatchLaterEntry(
+            metadata: makeLocalMetadata(30, title: "Later", origin: .music),
+            addedAt: 5
+        ),
+    ]
+    return snapshot
+}
+
+final class MockLocalDataStorage: @unchecked Sendable, YouTubeLocalDataStorage, YouTubeLocalProgressCheckpointStorage, YouTubeLocalBackupStorage {
     let isPurgeable: Bool
     private let lock = NSLock()
     private var data: [Int: Data]
@@ -85,6 +123,10 @@ final class MockLocalDataStorage: @unchecked Sendable, YouTubeLocalDataStorage, 
     private var writes = 0
     private var checkpoint: Data?
     private var checkpointWrites = 0
+    private var backup: Data?
+    private var backupWriteError: (any Error)?
+    private var backupReadError: (any Error)?
+    private var backupReadErrorAfterNextWrite: (any Error)?
 
     init(
         snapshot: Data? = nil,
@@ -92,13 +134,15 @@ final class MockLocalDataStorage: @unchecked Sendable, YouTubeLocalDataStorage, 
         migrationCompleted: Bool = false,
         version: Int = YouTubeLocalSnapshot.currentSchemaVersion,
         progressCheckpoint: Data? = nil,
-        isPurgeable: Bool = false
+        isPurgeable: Bool = false,
+        backup: Data? = nil
     ) {
         self.isPurgeable = isPurgeable
         data = snapshot.map { [version: $0] } ?? [:]
         self.legacy = .success(legacy)
         markers = [version: migrationCompleted]
         checkpoint = progressCheckpoint
+        self.backup = backup
     }
 
     func latestSnapshotVersion() -> Int? {
@@ -153,6 +197,33 @@ final class MockLocalDataStorage: @unchecked Sendable, YouTubeLocalDataStorage, 
         lock.lock()
         defer { lock.unlock() }
         checkpoint = nil
+    }
+
+    func readLocalBackup() throws -> Data? {
+        lock.lock()
+        defer { lock.unlock() }
+        if let backupReadError {
+            self.backupReadError = nil
+            throw backupReadError
+        }
+        return backup
+    }
+
+    func writeLocalBackup(_ data: Data) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        if let backupWriteError { throw backupWriteError }
+        backup = data
+        if let backupReadErrorAfterNextWrite {
+            backupReadError = backupReadErrorAfterNextWrite
+            self.backupReadErrorAfterNextWrite = nil
+        }
+    }
+
+    func removeLocalBackup() throws {
+        lock.lock()
+        defer { lock.unlock() }
+        backup = nil
     }
 
     func readLegacy() throws -> YouTubeLegacyLocalData {
@@ -227,6 +298,30 @@ final class MockLocalDataStorage: @unchecked Sendable, YouTubeLocalDataStorage, 
         lock.lock()
         defer { lock.unlock() }
         return checkpointWrites
+    }
+
+    func setBackupWriteError(_ error: (any Error)?) {
+        lock.lock()
+        defer { lock.unlock() }
+        backupWriteError = error
+    }
+
+    func setBackupReadErrorAfterNextWrite(_ error: (any Error)?) {
+        lock.lock()
+        defer { lock.unlock() }
+        backupReadErrorAfterNextWrite = error
+    }
+
+    func storedLocalBackup() -> Data? {
+        lock.lock()
+        defer { lock.unlock() }
+        return backup
+    }
+
+    func setStoredLocalBackup(_ data: Data?) {
+        lock.lock()
+        defer { lock.unlock() }
+        backup = data
     }
 
     func writeCount() -> Int {

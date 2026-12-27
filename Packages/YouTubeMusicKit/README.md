@@ -60,7 +60,9 @@ Le package contient les modèles et politiques pures du snapshot **schéma 7**, 
 - préférences de vitesse, pistes stables et DVR YouTube ;
 - prefetch Music `youtubeMusicPrefetchNext`, **false par défaut** en migration 6→7.
 
-Le stockage fichier et la lecture des clés legacy sont injectés depuis `TV/Sources` ; ce package ne fait ni UI, ni player, ni export/import. Le repository distingue un stockage purgeable, dont le snapshot peut être recréé après purge tvOS, d’un stockage non purgeable où un marqueur sans fichier reste une erreur. Voir [docs/youtube-local-data.md](../../docs/youtube-local-data.md) pour l’inventaire, les migrations, l’atomicité, les limites et la confidentialité.
+Le stockage fichier et la lecture des clés legacy sont injectés depuis `TV/Sources` ; ce package ne fait ni UI, ni player, ni export/import. Le repository distingue un stockage purgeable, dont le snapshot peut être recréé après purge tvOS, d’un stockage non purgeable où un marqueur sans fichier reste une erreur.
+
+Une enveloppe de secours **v1**, indépendante du schéma 7, copie les abonnements, playlists, favoris et Watch Later dans UserDefaults. Son JSON est borné à **200 Kio** ; au-delà, l’éviction suit la priorité abonnements > playlists > favoris > Watch Later et les playlists sont retirées entières. Seuls les IDs, titres, dates, l’origine et les `queueEntryID` sont conservés. Le snapshot reste prioritaire et une suppression écrite dans la copie ne ressuscite pas depuis les clés legacy. Voir [docs/youtube-local-data.md](../../docs/youtube-local-data.md) pour l’inventaire, les migrations, l’atomicité, les limites et la confidentialité.
 
 ## Tests
 
@@ -70,4 +72,4 @@ swift test --package-path Packages/YouTubeMusicKit
 
 Les fixtures de `Tests/YouTubeMusicKitTests/Fixtures` sont des extraits assainis de réponses publiques réelles : playlist, album, mix et playlist de 171 titres sur deux pages. Leur provenance et les données retirées sont documentées dans [le dossier de fixtures](Tests/YouTubeMusicKitTests/Fixtures/README.md).
 
-Les tests couvrent notamment les collections, radios, prefetch, files, playlists, occurrences dupliquées, migrations jusqu’à v7, repository, cache LrcLib et composition de l’accueil Music. Leur présence ne prouve pas leur exécution sur la révision courante : commandes, résultats datés et gate Apple TV sont dans [docs/validation.md](../../docs/validation.md).
+Les tests couvrent notamment les collections, radios, prefetch, files, playlists, occurrences dupliquées, migrations jusqu’à v7, repository, copie de secours après purge et rollback, cache LrcLib et composition de l’accueil Music. Leur présence ne prouve pas leur exécution sur la révision courante : commandes, résultats datés et gate Apple TV sont dans [docs/validation.md](../../docs/validation.md).

@@ -9,6 +9,7 @@ struct MusicLibraryView: View {
     @Environment(\.resetFocus) private var resetFocus
     @Environment(\.isShellPlaceActive) private var isActive
     @Namespace private var libraryScope
+    @State private var localData = YouTubeLocalDataCenter.shared
     @State private var favoritesStore = MusicFavoritesStore.shared
     @State private var playlistsStore = MusicPlaylistsStore.shared
     @State private var selectedPlaylistID: String?
@@ -20,7 +21,17 @@ struct MusicLibraryView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MediaTheme.railSpacing) {
-            if let playlist = selectedPlaylist {
+            if localData.loadFailed {
+                YouTubeInlineErrorView(
+                    message: L("Local data couldn't be loaded."),
+                    onRetry: retryLocalData,
+                    showsOfflineState: false
+                )
+                .pagePadding()
+            } else if !localData.isLoaded {
+                MediaLoadingView(kind: .songRow)
+                    .pagePadding()
+            } else if let playlist = selectedPlaylist {
                 playlistDetail(playlist)
             } else {
                 libraryOverview
@@ -68,6 +79,10 @@ struct MusicLibraryView: View {
         } message: {
             Text(L("This removes only the local entry on this Apple TV."))
         }
+    }
+
+    private func retryLocalData() {
+        Task { await localData.load() }
     }
 
     private var selectedPlaylist: YouTubeMusicPlaylist? {

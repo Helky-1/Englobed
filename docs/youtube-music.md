@@ -111,6 +111,8 @@ La branche `vibe/youtube-tv-lots-2860cc` conserve les corrections de focus de `m
 
 Le snapshot conserve les favoris, 50 playlists locales de 500 occurrences maximum, les 13 réglages allowlistés, la file technique courante/historique, l’historique de lecture unifié YouTube / Music, « À regarder plus tard », les abonnements, les recherches et les préférences YouTube. La taille totale est bornée à **2 Mio**.
 
+Une copie de secours UserDefaults **v1** conserve une version compacte des abonnements, playlists, favoris et Watch Later après une purge du cache. Elle est bornée à **200 Kio**, avec éviction par priorité documentée ; les métadonnées secondaires et les autres sections ne sont pas garanties par cette copie.
+
 Les lectures Music explicites enregistrent leur origine, leurs dates et leur progression valide sans doublon d’historique par `videoID`. La file est enregistrée lors d’actions explicites ; sa restauration ne lance aucune lecture ni résolution réseau. Les URLs de flux, tokens, en-têtes, `PlayerModel`, `PlayRequest`, `MediaSource` et sessions techniques ne sont pas persistés.
 
 Inventaire et migrations : [youtube-local-data.md](youtube-local-data.md). **L’import téléphone/QR est reporté par décision produit**, sans serveur ni synchronisation.

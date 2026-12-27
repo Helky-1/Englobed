@@ -5,6 +5,9 @@ public enum YouTubeLocalDataError: Error, Equatable, Sendable {
     case invalidSettings
     case corruptSnapshot
     case corruptProgressCheckpoint
+    case corruptLocalBackup
+    case unsupportedBackupVersion(Int)
+    case localBackupTooLarge(Int)
     case progressCheckpointTooLarge(Int)
     case corruptLegacyRecents
     case corruptLegacyProgress

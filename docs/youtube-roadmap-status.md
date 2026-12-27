@@ -29,6 +29,9 @@ Les anciennes fiches utilisent deux numérotations qui se chevauchent : le « lo
 | Navigateur YouTube invité et link player | **Partiel — branche** | Le socle est dans `main` ; la branche ajoute lecture directe, menu long, diagnostic persistant et sept onglets YouTube. API InnerTube et parcours device à revalider. |
 | Lecture YouTube avancée | **Mergé** | Vitesse 0,25–2× hors direct, préférences stables de pistes, DVR optionnel basé sur la plage publiée et fiche enrichie ; comportement AetherEngine à recetter. |
 | Données locales YouTube / Music | **Mergé — schéma 7** | Migrations v1 à v7, historique unifié, abonnements, Watch Later, recherches, file, favoris, playlists et réglages allowlistés ; import téléphone/QR reporté. |
+| Copie de secours après purge | **Partiel — branche** | Enveloppe UserDefaults v1 pour abonnements, playlists, favoris et Watch Later, bornée à 200 Kio avec priorité documentée ; tests ajoutés non exécutés et recette de purge requise. |
+| Albums et playlists Music | **Mergé** | `fa50ea1` lit `secondaryContents` et `musicPlaylistShelfRenderer`, pagine les titres et couvre 81/171 titres par fixtures réelles ; recette device toujours requise. |
+| Durées des collections et Humeurs/genres | **Bloqué — fixtures R4** | Une réponse réelle avec `fixedColumns` et durées, puis une avec `gridRenderer`, sont requises avant tout nouveau parseur. |
 | File et bibliothèque Music | **Mergé** | File persistée, gestionnaire, favoris et playlists locales bornées ; identité des occurrences par `queueEntryID`, y compris pour les doublons de `videoID`. |
 | Mini-lecteur et « En lecture » | **Mergé** | Session et moteur uniques, shell et couvertures `PlayFlow` équipées du modifier dédié ; toutes les feuilles ne sont pas couvertes. |
 | Accueil Music et menus | **Partiel — branche** | Reprise locale bornée, titres rapides dédupliqués sur quatre lignes, carrousels et menu par appui long avec action VoiceOver ; geste et focus à recetter. |

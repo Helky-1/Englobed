@@ -2,10 +2,11 @@ import EnglobeDCore
 import Foundation
 import YouTubeMusicKit
 
-struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage, YouTubeLocalProgressCheckpointStorage {
+struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage, YouTubeLocalProgressCheckpointStorage, YouTubeLocalBackupStorage {
     static let recentsKey = "youtube.recentVideoIDs"
     static let progressKey = "youtube.progress.v1"
     static let favoritesKey = "youtubeMusic.favorites.v1"
+    static let backupKey = "youtube.localData.backup.v1"
 
     var isPurgeable: Bool { true }
 
@@ -155,6 +156,22 @@ struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage, YouTubeLocalProgres
             guard manager.fileExists(atPath: url.path) else { continue }
             try manager.removeItem(at: url)
         }
+    }
+
+    func readLocalBackup() throws -> Data? {
+        guard let object = UserDefaults.standard.object(forKey: Self.backupKey) else { return nil }
+        guard let data = object as? Data else {
+            throw YouTubeLocalDataError.corruptLocalBackup
+        }
+        return data
+    }
+
+    func writeLocalBackup(_ data: Data) throws {
+        UserDefaults.standard.set(data, forKey: Self.backupKey)
+    }
+
+    func removeLocalBackup() throws {
+        UserDefaults.standard.removeObject(forKey: Self.backupKey)
     }
 
     func readLegacy() throws -> YouTubeLegacyLocalData {

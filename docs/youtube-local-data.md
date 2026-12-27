@@ -22,6 +22,15 @@ La dictée utilise uniquement celle du `TextField` système tvOS. Aucun moteur o
 | `watchLater` | Métadonnée vidéo et `addedAt` | Ordre existant puis nouveautés ; métadonnée existante prioritaire | **500** ; `addedAt` le plus ancien évincé, ID décroissant à égalité |
 | `searchHistory` | Requêtes normalisées | Plus récente d’abord, dédoublonnage insensible à la casse | **50** ; les plus anciennes sortent en premier |
 | Snapshot complet | JSON trié | Écriture acteur sérialisée | **2 Mio** |
+| Copie de secours | Abonnements, playlists, favoris et Watch Later dans `UserDefaults` | Enveloppe v1 indépendante du snapshot ; snapshot courant prioritaire | **200 Kio** de JSON, avec éviction documentée ci-dessous |
+
+### Copie de secours après purge du cache
+
+La clé `youtube.localData.backup.v1` contient une enveloppe JSON compactée de **version 1**, indépendante du schéma 7 du snapshot. Elle conserve uniquement les identifiants, titres, dates, l’origine Watch Later et les `queueEntryID` nécessaires aux occurrences des playlists. Les vignettes, artistes, albums, durées, `listItemID` et métadonnées de chaîne secondaires ne sont pas copiés ; les vues utilisent leurs replis habituels après restauration.
+
+Si le JSON dépasse **200 Kio** (204 800 octets), les suffixes sont évincés en conservant les préfixes dans l’ordre existant, selon la priorité **abonnements > playlists > favoris > Watch Later**. Watch Later est donc réduit en premier, puis les favoris, puis les playlists — toujours entières — et enfin les abonnements. La copie peut ainsi être partielle au-delà de cette limite ; le snapshot complet reste la source prioritaire tant qu’il existe.
+
+Au lancement, l’ordre est **snapshot courant → copie de secours → clés legacy**. Sans snapshot, les clés legacy sont d’abord migrées vers le schéma courant, puis les quatre sections de la copie remplacent exactement leurs homologues. Une section vide dans la copie ne laisse donc pas ressusciter une ancienne valeur legacy. Les autres sections ne sont garanties que par le snapshot ou les clés legacy, pas par cette copie de secours.
 
 Les identifiants sont `YouTubeVideoID` (11 caractères validés), `YouTubeChannelID` (`UC` + 22 caractères validés) et `queueEntryID` pour les occurrences Music. Les textes sont bornés à 500 caractères, sauf titre de playlist à 120, et les requêtes à 200. Les vignettes persistées sont limitées à 2 048 caractères, en HTTPS, sans utilisateur, mot de passe, query ou fragment.
 
@@ -55,9 +64,11 @@ Sont exclus des modèles persistés : URLs de flux ou manifestes, HLS, sous-titr
 | **5 → 6** | Conserve les sections et initialise `musicPlaylists` à `[]`. |
 | **6 → 7** | Conserve les playlists et force `youtubeMusicPrefetchNext` à **false**. |
 
+La copie de secours possède son propre numéro de version, actuellement **1**, et ne consomme pas le schéma 8 réservé à une évolution ultérieure du snapshot. Il n’existe aucune version antérieure de cette enveloppe à migrer ; une version future inconnue est refusée sans écriture. Toute évolution de l’enveloppe devra ajouter sa migration et ses tests sans modifier rétroactivement la v1.
+
 Le repository lit la v7 puis, si absente, migre la v6, v5, v4, v3, v2 ou v1. Un fichier courant corrompu n’est jamais remplacé silencieusement par une version plus ancienne ou les clés legacy. La plus haute version de fichier est inspectée : un `snapshot-v8.json` futur est refusé avec `unsupportedSchemaVersion`, sans écriture.
 
-Si aucun fichier n’existe, les clés legacy allowlistées peuvent être migrées directement vers la v7. Sur un stockage non purgeable, un marqueur v1 à v7 sans aucun fichier provoque `snapshotMissing` au lieu de remigrer des données potentiellement obsolètes. Sur tvOS, le stockage fichier est purgeable : si tvOS a supprimé les snapshots du cache alors que le marqueur subsiste, une nouvelle v7 est recréée depuis les clés legacy allowlistées pour ne pas bloquer la lecture. Les données présentes uniquement dans le cache purgé sont alors perdues.
+Si aucun fichier n’existe, une copie de secours v1 valide est restaurée avant toute remigration legacy. Sur un stockage non purgeable, un marqueur v1 à v7 sans aucun fichier provoque toujours `snapshotMissing` au lieu de remigrer des données potentiellement obsolètes. Sur tvOS, le stockage fichier est purgeable : si tvOS a supprimé les snapshots du cache alors que le marqueur subsiste, une nouvelle v7 est recréée depuis la copie de secours puis, pour les autres sections, depuis les clés legacy allowlistées. Une copie corrompue ou d’une version future est signalée sans écrire un snapshot vide ; en son absence, le comportement legacy existant s’applique. Les données présentes uniquement dans le cache purgé et hors des quatre sections sauvegardées restent perdues.
 
 ## Fichiers, atomicité et retour arrière
 
@@ -66,6 +77,7 @@ Emplacement courant : `Caches/EnglobeD/YouTubeLocalData/`. Sur Apple TV physique
 - Les `snapshot-v1.json` à `snapshot-v6.json` et leurs marqueurs correspondants sont conservés pour la migration et le retour arrière.
 - `snapshot-v7.json` et `youtube.localData.migrated.v7` représentent l’état courant.
 - Chaque écriture est validée et encodée, écrite dans un fichier temporaire du même répertoire, déplacée/remplacée atomiquement puis **relue et comparée**. Le marqueur ne change qu’après ce contrôle.
+- La copie UserDefaults est également encodée, bornée puis **relue et décodée** après chaque écriture du snapshot et au chargement d’un snapshot existant. En cas d’échec, le repository tente de restaurer le couple snapshot/copie précédent ; une mutation n’est pas confirmée si sa copie de secours ne peut pas être écrite.
 - En cas d’échec après remplacement, le repository tente de restaurer le fichier précédent ; sans précédent, il retire le nouveau fichier partiel. Les anciennes clés et snapshots ne sont jamais supprimés par la migration.
 - La normalisation applique les limites documentées et écarte les entrées invalides. Elle ne s’effectue sur disque qu’après une écriture validée ; le fichier précédent reste en place en cas d’échec.
 
@@ -99,11 +111,12 @@ Radio infinie et gapless restent hors périmètre. Le périmètre réel du mini-
 
 ## Vérification
 
-Les tests hermétiques couvrent les round-trips et migrations, leur idempotence, les réglages allowlistés, les échecs d’écriture/relecture avec restauration, les écritures concurrentes, les abonnements, les conflits d’historique, Watch Later, les recherches, les occurrences dupliquées et les URLs interdites. **Leur présence ne prouve pas leur exécution sur la révision courante.**
+Les tests hermétiques couvrent les round-trips et migrations, leur idempotence, les réglages allowlistés, les échecs d’écriture/relecture avec restauration, les écritures concurrentes, les abonnements, les conflits d’historique, Watch Later, les recherches, les occurrences dupliquées et les URLs interdites. Les tests de la copie v1 couvrent sa restauration après purge, la non-resurrection des suppressions, les occurrences dupliquées, les versions futures/corrompues, la limite de 200 Kio, l’ordre de priorité et le rollback snapshot/copie. **Leur présence ne prouve pas leur exécution sur la révision courante.**
 
 Exécuter les six suites, les contrôles de localisation, `xcodegen generate` et `bash scripts/make-ipa.sh` selon [validation.md](validation.md), puis recetter sur Apple TV :
 
 - migrations v1→v7 et second redémarrage sans nouvelle migration ;
+- suppression du snapshot puis relance : restauration des abonnements, playlists, favoris et Watch Later depuis UserDefaults, sans résurrection d’une section supprimée et avec message/Réessayer si la copie est invalide ;
 - conservation des réglages, récents, progressions, favoris, files, playlists, abonnements, historiques, Watch Later et recherches ;
 - doublons de `videoID` avec `queueEntryID` distincts et résultat des écritures asynchrones ;
 - suivi hors ligne, reprise, historique YouTube/Music, limites et éviction ;

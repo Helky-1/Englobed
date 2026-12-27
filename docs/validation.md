@@ -26,6 +26,16 @@ Cette fiche est la **source de vérité datée** pour les preuves de validation.
 - Contrôles locaux réussis : parité YouTube **282 clés / 15 catalogues**, JSON des traductions valide et `git diff --check`.
 - Tests Swift, génération Xcode, six suites et build IPA : **non exécutés**, `swift`, `xcodegen` et `xcodebuild` étant absents. Le workflow manuel `Build IPA` doit être lancé sur la branche ; ses résultats restent à consigner ici.
 
+## Lot 1 du 27 décembre 2026 — données justes et durables
+
+- Branche : `vibe/lot-01-donnees-eeba1b`, basée sur `main` `5eec8a7`. Le lot 0 a été intégré par push direct confirmé ; le build OK est **rapporté par l’utilisateur**, sans run GitHub visible à revérifier.
+- Statut : **partiel**. US-1.1 et US-1.2 sont **bloquées R4** en attendant une réponse réelle anonymisée avec `fixedColumns`/durées et une avec `gridRenderer`. US-1.4 est implémentée en branche, sans validation Swift ou device.
+- US-1.3 : **déjà présente dans `main`** par `fa50ea1`. Cause : les titres étaient lus dans les onglets mais pas dans `twoColumnBrowseResultsRenderer.secondaryContents` / `musicPlaylistShelfRenderer`. Les fixtures réelles et tests existants couvrent 81 titres, 171 titres sur deux pages, les albums et les mixes ; aucune réimplémentation n’a été faite.
+- US-1.4 : enveloppe UserDefaults **v1** pour abonnements, playlists, favoris et Watch Later, restauration après purge, non-resurrection des suppressions, rollback snapshot/copie et JSON borné à **200 Kio**. Priorité d’éviction : abonnements > playlists > favoris > Watch Later, playlists entières. Le snapshot reste en **schéma 7** et `MusicLibraryView` affiche chargement/erreur/Réessayer au lieu d’états vides trompes.
+- Contrôles locaux réussis : parité YouTube **282 clés / 15 catalogues**, JSON des traductions valide, `git diff --check`, revue des délimiteurs Swift et fichiers modifiés sous 500 lignes.
+- Tests ajoutés : round-trip compact, purge, suppressions définitives, occurrences dupliquées, priorité/limite, versions futures et corrompues, échecs d’écriture/relecture avec rollback. **Non exécutés**, `swift` étant absent ; les six suites et le build IPA restent requis.
+- Recette device requise : purge du snapshot puis relance, contrôle des quatre listes et de leurs replis de métadonnées, suppression avant une seconde purge, copie invalide avec message/Réessayer, focus/VoiceOver et smoke tests des autres sources.
+
 ## Correctif du 27 décembre 2026 — stockage YouTube / Music tvOS
 
 - Branche : `vibe/fix-youtube-tvos-storage-cf3ad8`, basée sur `main` `e47dc67`.

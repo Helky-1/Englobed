@@ -10,6 +10,10 @@ public actor YouTubeLocalDataRepository {
         storage as? any YouTubeLocalProgressCheckpointStorage
     }
 
+    private var backupStorage: (any YouTubeLocalBackupStorage)? {
+        storage as? any YouTubeLocalBackupStorage
+    }
+
     public init(storage: any YouTubeLocalDataStorage) {
         self.storage = storage
     }
@@ -86,6 +90,7 @@ public actor YouTubeLocalDataRepository {
                     try storage.markMigrationCompleted(version: version)
                 }
                 loaded = normalized
+                try writeLocalBackup(loaded)
             } else {
                 loaded = try writeValidated(normalized)
                 try storage.markMigrationCompleted(version: YouTubeLocalSnapshot.currentSchemaVersion)
@@ -100,6 +105,17 @@ public actor YouTubeLocalDataRepository {
                storage.migrationCompleted(version: $0)
            }) {
             throw YouTubeLocalDataError.snapshotMissing
+        }
+
+        if let backup = try readLocalBackup() {
+            let legacy = try makeSnapshot(from: storage.readLegacy())
+            let currentLegacy = try legacy.validated()
+            let restored = try backup.applying(to: currentLegacy)
+            let written = try writeValidated(restored)
+            try storage.markMigrationCompleted(version: YouTubeLocalSnapshot.currentSchemaVersion)
+            baseCurrent = written
+            current = try applyingProgressCheckpoint(to: written)
+            return
         }
 
         let migrated = try makeSnapshot(from: storage.readLegacy())
@@ -217,6 +233,42 @@ public actor YouTubeLocalDataRepository {
             YouTubeProgressPolicy.resumeMs(for: value) != nil
     }
 
+    private func readLocalBackup() throws -> YouTubeLocalBackup? {
+        guard let backupStorage,
+              let data = try backupStorage.readLocalBackup() else {
+            return nil
+        }
+        return try YouTubeLocalBackupCompactor.decode(data)
+    }
+
+    private func writeLocalBackup(_ snapshot: YouTubeLocalSnapshot) throws {
+        guard let backupStorage else { return }
+        let encoded = try YouTubeLocalBackupCompactor.encoded(
+            YouTubeLocalBackup(snapshot: snapshot)
+        )
+        let previous = try backupStorage.readLocalBackup()
+        do {
+            try backupStorage.writeLocalBackup(encoded.data)
+            guard let persisted = try backupStorage.readLocalBackup() else {
+                throw YouTubeLocalDataError.corruptLocalBackup
+            }
+            guard persisted == encoded.data else {
+                throw YouTubeLocalDataError.corruptLocalBackup
+            }
+            let readBack = try YouTubeLocalBackupCompactor.decode(persisted)
+            guard readBack == encoded.backup else {
+                throw YouTubeLocalDataError.corruptLocalBackup
+            }
+        } catch {
+            if let previous {
+                try? backupStorage.writeLocalBackup(previous)
+            } else {
+                try? backupStorage.removeLocalBackup()
+            }
+            throw error
+        }
+    }
+
     private func writeValidated(_ snapshot: YouTubeLocalSnapshot) throws -> YouTubeLocalSnapshot {
         let normalized = try snapshot.validated()
         guard normalized.schemaVersion == YouTubeLocalSnapshot.currentSchemaVersion else {
@@ -240,6 +292,7 @@ public actor YouTubeLocalDataRepository {
             guard persisted == data else { throw YouTubeLocalDataError.corruptSnapshot }
             let readBack = try decodeSnapshot(persisted).validated()
             guard readBack == normalized else { throw YouTubeLocalDataError.corruptSnapshot }
+            try writeLocalBackup(normalized)
             return normalized
         } catch {
             if let previous {
