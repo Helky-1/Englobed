@@ -222,6 +222,13 @@ final class YouTubeLocalDataCenter {
         }
     }
 
+    @discardableResult
+    func clearMusicStatisticsSources() -> Task<Void, Never> {
+        update { snapshot in
+            snapshot.clearMusicStatisticsSources()
+        }
+    }
+
     func snapshotForTransfer() async -> YouTubeLocalSnapshot? {
         let previous = operationTail
         let task = Task { @MainActor () -> YouTubeLocalSnapshot? in

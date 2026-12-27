@@ -9,6 +9,7 @@
 "%@ joined" = "Ο/Η %@ μπήκε";
 "%@ jumped to %@" = "Μετάβαση στο %2$@ από: %1$@";
 "%@ left" = "Υπόλοιπο: %@";
+"%@ mix" = "Μίξη %@";
 "%@ on %@" = "%1$@ στο %2$@";
 "%@ paused" = "Παύση από: %@";
 "%@ resumed" = "Συνέχιση από: %@";
@@ -140,6 +141,8 @@
 "Clear playback progress" = "Εκκαθάριση προόδου αναπαραγωγής";
 "Clear queue" = "Εκκαθάριση ουράς";
 "Clear recents" = "Εκκαθάριση πρόσφατων βίντεο";
+"Clear statistics data" = "Διαγραφή δεδομένων στατιστικών";
+"Clear statistics data?" = "Να διαγραφούν τα δεδομένα στατιστικών;";
 "Client: %@" = "Πελάτης: %@";
 "Close" = "Κλείσιμο";
 "Code" = "Κωδικός";
@@ -160,6 +163,7 @@
 "Continuing" = "Συνεχίζεται";
 "Could not connect to YouTube Music. Check your network and try again." = "Δεν ήταν δυνατή η σύνδεση με το YouTube Music. Ελέγξτε το δίκτυο και δοκιμάστε ξανά.";
 "Could not connect to YouTube. Check your network and try again." = "Δεν ήταν δυνατή η σύνδεση με το YouTube. Ελέγξτε το δίκτυο και δοκιμάστε ξανά.";
+"Couldn't clear statistics data. Try again." = "Δεν ήταν δυνατή η διαγραφή των δεδομένων στατιστικών. Δοκιμάστε ξανά.";
 "Couldn't load new videos from your channels." = "Δεν ήταν δυνατή η φόρτωση νέων βίντεο από τα κανάλια σας.";
 "Couldn't open %@." = "Δεν ήταν δυνατό το άνοιγμα του %@.";
 "Couldn't reach %@." = "Δεν ήταν δυνατή η επικοινωνία με τον διακομιστή αναμετάδοσης %@.";
@@ -210,6 +214,7 @@
 "Export unavailable" = "Η εξαγωγή δεν είναι διαθέσιμη";
 "Failure" = "Αποτυχία";
 "Faint" = "Αχνό";
+"Favorites mix" = "Μίξη αγαπημένων";
 "Favourites" = "Αγαπημένα";
 "Featured on YouTube" = "Προτείνεται στο YouTube";
 "Featured on home" = "Προβεβλημένα στην αρχική";
@@ -249,6 +254,7 @@
 "High" = "Ψηλά";
 "Highlight" = "Στιγμιότυπο";
 "History" = "Ιστορικό";
+"History mix" = "Μίξη ιστορικού";
 "History size" = "Μέγεθος ιστορικού";
 "Home" = "Αρχική";
 "How fast playback runs while you hold Select on the video." = "Πόσο γρήγορα παίζει το βίντεο όσο κρατάς πατημένο το κουμπί επιλογής.";
@@ -361,6 +367,7 @@
 "No guide for this channel" = "Δεν υπάρχει πρόγραμμα για αυτό το κανάλι";
 "No hidden videos or channels." = "Δεν υπάρχουν κρυφά βίντεο ή κανάλια.";
 "No history yet" = "Δεν υπάρχει ακόμη ιστορικό";
+"No local statistics yet." = "Δεν υπάρχουν ακόμη τοπικά στατιστικά.";
 "No lyrics available." = "Δεν υπάρχουν διαθέσιμοι στίχοι.";
 "No lyrics found for this search." = "Δεν βρέθηκαν στίχοι για αυτήν την αναζήτηση.";
 "No lyrics found for this track." = "Δεν βρέθηκαν στίχοι για αυτό το κομμάτι.";
@@ -429,6 +436,7 @@
 "Pink" = "Ροζ";
 "Play" = "Αναπαραγωγή";
 "Play %@" = "Αναπαραγωγή %@";
+"Play Music titles or add favorites to create local statistics and mixes." = "Αναπαραγάγετε κομμάτια Music ή προσθέστε αγαπημένα για να δημιουργήσετε τοπικά στατιστικά και μίξεις.";
 "Play all" = "Αναπαραγωγή όλων";
 "Play lists the versions to choose from, but resuming goes back to the version you were watching. Hold select on a title and choose Play straight away to start the first." = "Η αναπαραγωγή εμφανίζει τις εκδόσεις για επιλογή, αλλά η συνέχιση επιστρέφει στην έκδοση που έβλεπες. Κράτα πατημένο το κουμπί επιλογής σε έναν τίτλο και διάλεξε «Άμεση αναπαραγωγή» για να ξεκινήσει η πρώτη.";
 "Play next" = "Αναπαραγωγή επόμενου";
@@ -497,6 +505,7 @@
 "Remove from favorites" = "Αφαίρεση από τα αγαπημένα";
 "Remove from library" = "Αφαίρεση από τη βιβλιοθήκη";
 "Remove from playlist" = "Αφαίρεση από τη λίστα αναπαραγωγής";
+"Removes Music listening history and favorites used by statistics and mixes. YouTube history, queues and playlists are kept." = "Αφαιρεί το ιστορικό ακρόασης Music και τα αγαπημένα που χρησιμοποιούνται για στατιστικά και μίξεις. Το ιστορικό YouTube, οι ουρές και οι λίστες αναπαραγωγής διατηρούνται.";
 "Removes all titles added to YouTube Music favorites." = "Αφαιρεί όλα τα κομμάτια που προστέθηκαν στα αγαπημένα YouTube Music.";
 "Repeat" = "Επανάληψη";
 "Report a problem" = "Αναφορά προβλήματος";
@@ -692,7 +701,9 @@
 "Tomorrow" = "Αύριο";
 "Too many requests. Try again shortly." = "Πάρα πολλά αιτήματα. Δοκίμασε ξανά σε λίγο.";
 "Too many tries. Wait a moment and try again." = "Πάρα πολλές προσπάθειες. Περίμενε λίγο και δοκίμασε ξανά.";
+"Top artists" = "Κορυφαίοι καλλιτέχνες";
 "Top bar" = "Επάνω γραμμή";
+"Top titles" = "Κορυφαία κομμάτια";
 "Track" = "Κομμάτι";
 "Track %@" = "Κομμάτι %@";
 "Trailer" = "Τρέιλερ";
@@ -779,6 +790,7 @@
 "YouTube returned an invalid response." = "Το YouTube επέστρεψε μη έγκυρη απόκριση.";
 "YouTube returned an invalid response. Try again." = "Το YouTube επέστρεψε μη έγκυρη απόκριση. Δοκιμάστε ξανά.";
 "YouTube video" = "Βίντεο YouTube";
+"Your mixes" = "Οι μίξεις σου";
 "away" = "εκτός";
 "loading" = "φόρτωση";
 "something this device cannot read" = "κάτι που δεν μπορεί να διαβάσει αυτή η συσκευή";

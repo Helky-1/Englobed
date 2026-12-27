@@ -9,6 +9,7 @@
 "%@ joined" = "%@ bergabung";
 "%@ jumped to %@" = "%1$@ melompat ke %2$@";
 "%@ left" = "%@ tersisa";
+"%@ mix" = "Mix %@";
 "%@ on %@" = "%1$@ di %2$@";
 "%@ paused" = "%@ menjeda pemutaran";
 "%@ resumed" = "%@ melanjutkan pemutaran";
@@ -140,6 +141,8 @@
 "Clear playback progress" = "Hapus progres pemutaran";
 "Clear queue" = "Kosongkan antrean";
 "Clear recents" = "Hapus video terbaru";
+"Clear statistics data" = "Hapus data statistik";
+"Clear statistics data?" = "Hapus data statistik?";
 "Client: %@" = "Klien: %@";
 "Close" = "Tutup";
 "Code" = "Kode";
@@ -160,6 +163,7 @@
 "Continuing" = "Berlanjut";
 "Could not connect to YouTube Music. Check your network and try again." = "Tidak dapat terhubung ke YouTube Music. Periksa jaringan dan coba lagi.";
 "Could not connect to YouTube. Check your network and try again." = "Tidak dapat terhubung ke YouTube. Periksa jaringan dan coba lagi.";
+"Couldn't clear statistics data. Try again." = "Data statistik tidak dapat dihapus. Coba lagi.";
 "Couldn't load new videos from your channels." = "Video baru dari channel Anda tidak dapat dimuat.";
 "Couldn't open %@." = "Tidak dapat membuka %@.";
 "Couldn't reach %@." = "Tidak dapat terhubung ke %@.";
@@ -210,6 +214,7 @@
 "Export unavailable" = "Ekspor tidak tersedia";
 "Failure" = "Gagal";
 "Faint" = "Samar";
+"Favorites mix" = "Mix favorit";
 "Favourites" = "Favorit";
 "Featured on YouTube" = "Unggulan di YouTube";
 "Featured on home" = "Unggulan di beranda";
@@ -249,6 +254,7 @@
 "High" = "Tinggi";
 "Highlight" = "Sorotan";
 "History" = "Riwayat";
+"History mix" = "Mix riwayat";
 "History size" = "Ukuran riwayat";
 "Home" = "Beranda";
 "How fast playback runs while you hold Select on the video." = "Kecepatan pemutaran saat kamu menahan tombol pilih di video.";
@@ -361,6 +367,7 @@
 "No guide for this channel" = "Tidak ada panduan untuk saluran ini";
 "No hidden videos or channels." = "Tidak ada video atau kanal tersembunyi.";
 "No history yet" = "Belum ada riwayat";
+"No local statistics yet." = "Belum ada statistik lokal.";
 "No lyrics available." = "Lirik tidak tersedia.";
 "No lyrics found for this search." = "Tidak ada lirik yang ditemukan untuk pencarian ini.";
 "No lyrics found for this track." = "Lirik untuk lagu ini tidak ditemukan.";
@@ -429,6 +436,7 @@
 "Pink" = "Merah muda";
 "Play" = "Putar";
 "Play %@" = "Putar %@";
+"Play Music titles or add favorites to create local statistics and mixes." = "Putar judul Music atau tambahkan favorit untuk membuat statistik dan mix lokal.";
 "Play all" = "Putar semua";
 "Play lists the versions to choose from, but resuming goes back to the version you were watching. Hold select on a title and choose Play straight away to start the first." = "Putar menampilkan daftar versi untuk dipilih, tetapi melanjutkan kembali ke versi yang sedang kamu tonton. Tahan tombol pilih pada judul dan pilih Langsung putar untuk memulai yang pertama.";
 "Play next" = "Putar berikutnya";
@@ -497,6 +505,7 @@
 "Remove from favorites" = "Hapus dari favorit";
 "Remove from library" = "Hapus dari pustaka";
 "Remove from playlist" = "Hapus dari daftar putar";
+"Removes Music listening history and favorites used by statistics and mixes. YouTube history, queues and playlists are kept." = "Menghapus riwayat mendengarkan Music dan favorit yang digunakan untuk statistik dan mix. Riwayat YouTube, antrean, dan playlist tetap disimpan.";
 "Removes all titles added to YouTube Music favorites." = "Menghapus semua judul yang ditambahkan ke favorit YouTube Music.";
 "Repeat" = "Ulang";
 "Report a problem" = "Laporkan masalah";
@@ -692,7 +701,9 @@
 "Tomorrow" = "Besok";
 "Too many requests. Try again shortly." = "Terlalu banyak permintaan. Coba lagi sebentar lagi.";
 "Too many tries. Wait a moment and try again." = "Terlalu banyak percobaan. Tunggu sebentar dan coba lagi.";
+"Top artists" = "Artis teratas";
 "Top bar" = "Bilah atas";
+"Top titles" = "Judul teratas";
 "Track" = "Trek";
 "Track %@" = "Trek %@";
 "Trailer" = "Cuplikan";
@@ -779,6 +790,7 @@
 "YouTube returned an invalid response." = "YouTube mengembalikan respons tidak valid.";
 "YouTube returned an invalid response. Try again." = "YouTube mengembalikan respons tidak valid. Coba lagi.";
 "YouTube video" = "Video YouTube";
+"Your mixes" = "Mix Anda";
 "away" = "pergi";
 "loading" = "memuat";
 "something this device cannot read" = "sesuatu yang tidak dapat dibaca perangkat ini";

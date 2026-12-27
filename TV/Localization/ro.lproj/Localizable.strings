@@ -9,6 +9,7 @@
 "%@ joined" = "%@ s-a alăturat";
 "%@ jumped to %@" = "%1$@ a sărit la %2$@";
 "%@ left" = "%@ rămas";
+"%@ mix" = "Mix %@";
 "%@ on %@" = "%1$@ pe %2$@";
 "%@ paused" = "%@ a pus pauză";
 "%@ resumed" = "%@ a reluat redarea";
@@ -140,6 +141,8 @@
 "Clear playback progress" = "Șterge progresul redării";
 "Clear queue" = "Golește coada";
 "Clear recents" = "Șterge videoclipurile recente";
+"Clear statistics data" = "Șterge datele statistice";
+"Clear statistics data?" = "Ștergi datele statistice?";
 "Client: %@" = "Client: %@";
 "Close" = "Închide";
 "Code" = "Cod";
@@ -160,6 +163,7 @@
 "Continuing" = "În desfășurare";
 "Could not connect to YouTube Music. Check your network and try again." = "Nu s-a putut conecta la YouTube Music. Verificați rețeaua și încercați din nou.";
 "Could not connect to YouTube. Check your network and try again." = "Nu s-a putut conecta la YouTube. Verificați rețeaua și încercați din nou.";
+"Couldn't clear statistics data. Try again." = "Datele statistice nu au putut fi șterse. Încearcă din nou.";
 "Couldn't load new videos from your channels." = "Nu s-au putut încărca videoclipurile noi de pe canalele tale.";
 "Couldn't open %@." = "Nu s-a putut deschide %@.";
 "Couldn't reach %@." = "Nu s-a putut conecta la %@.";
@@ -210,6 +214,7 @@
 "Export unavailable" = "Export indisponibil";
 "Failure" = "Eșec";
 "Faint" = "Slab";
+"Favorites mix" = "Mix de favorite";
 "Favourites" = "Favorite";
 "Featured on YouTube" = "Recomandat pe YouTube";
 "Featured on home" = "Recomandat pe pagina principală";
@@ -249,6 +254,7 @@
 "High" = "Sus";
 "Highlight" = "Moment evidențiat";
 "History" = "Istoric";
+"History mix" = "Mix de istoric";
 "History size" = "Dimensiunea istoricului";
 "Home" = "Acasă";
 "How fast playback runs while you hold Select on the video." = "Cât de repede rulează redarea cât ții apăsat pe selectare pe videoclip.";
@@ -361,6 +367,7 @@
 "No guide for this channel" = "Niciun ghid pentru acest canal";
 "No hidden videos or channels." = "Nu există videoclipuri sau canale ascunse.";
 "No history yet" = "Încă nu există istoric";
+"No local statistics yet." = "Încă nu există statistici locale.";
 "No lyrics available." = "Versurile nu sunt disponibile.";
 "No lyrics found for this search." = "Nu s-au găsit versuri pentru această căutare.";
 "No lyrics found for this track." = "Nu s-au găsit versuri pentru această piesă.";
@@ -429,6 +436,7 @@
 "Pink" = "Roz";
 "Play" = "Redă";
 "Play %@" = "Redă %@";
+"Play Music titles or add favorites to create local statistics and mixes." = "Redă titluri Music sau adaugă favorite pentru a crea statistici și mixuri locale.";
 "Play all" = "Redă tot";
 "Play lists the versions to choose from, but resuming goes back to the version you were watching. Hold select on a title and choose Play straight away to start the first." = "Redă afișează versiunile din care să alegi, dar reluarea revine la versiunea pe care o vizionai. Ține apăsat pe selectare pe un titlu și alege Redă imediat pentru a o porni pe prima.";
 "Play next" = "Redă următorul";
@@ -497,6 +505,7 @@
 "Remove from favorites" = "Elimină din favorite";
 "Remove from library" = "Elimină din bibliotecă";
 "Remove from playlist" = "Elimină din lista de redare";
+"Removes Music listening history and favorites used by statistics and mixes. YouTube history, queues and playlists are kept." = "Șterge istoricul de ascultare Music și favoritele folosite pentru statistici și mixuri. Istoricul YouTube, cozile și playlisturile sunt păstrate.";
 "Removes all titles added to YouTube Music favorites." = "Elimină toate piesele adăugate la favoritele YouTube Music.";
 "Repeat" = "Repetă";
 "Report a problem" = "Raportează o problemă";
@@ -692,7 +701,9 @@
 "Tomorrow" = "Mâine";
 "Too many requests. Try again shortly." = "Prea multe cereri. Încearcă din nou în curând.";
 "Too many tries. Wait a moment and try again." = "Prea multe încercări. Așteaptă o clipă și încearcă din nou.";
+"Top artists" = "Artiști de top";
 "Top bar" = "Bara de sus";
+"Top titles" = "Titluri de top";
 "Track" = "Piesă";
 "Track %@" = "Pista %@";
 "Trailer" = "Trailer";
@@ -779,6 +790,7 @@
 "YouTube returned an invalid response." = "YouTube a returnat un răspuns nevalid.";
 "YouTube returned an invalid response. Try again." = "YouTube a returnat un răspuns nevalid. Încercați din nou.";
 "YouTube video" = "Videoclip YouTube";
+"Your mixes" = "Mixurile tale";
 "away" = "absent";
 "loading" = "se încarcă";
 "something this device cannot read" = "ceva ce acest dispozitiv nu poate citi";

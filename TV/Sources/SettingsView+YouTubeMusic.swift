@@ -81,6 +81,10 @@ extension SettingsView {
                 MusicFavoritesStore.shared.removeAll()
             }
             note(L("Removes all titles added to YouTube Music favorites."))
+            row(L("Clear statistics data"), value: "") {
+                presentation = .musicStatisticsClear
+            }
+            note(L("Removes Music listening history and favorites used by statistics and mixes. YouTube history, queues and playlists are kept."))
         }
     }
 }

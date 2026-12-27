@@ -9,6 +9,7 @@
 "%@ joined" = "%@ entrou";
 "%@ jumped to %@" = "%1$@ avançou para %2$@";
 "%@ left" = "%@ restantes";
+"%@ mix" = "Mix de %@";
 "%@ on %@" = "Às %1$@, no canal %2$@";
 "%@ paused" = "%@ pausou";
 "%@ resumed" = "%@ retomou a reprodução";
@@ -140,6 +141,8 @@
 "Clear playback progress" = "Limpar progresso de reprodução";
 "Clear queue" = "Limpar fila";
 "Clear recents" = "Limpar vídeos recentes";
+"Clear statistics data" = "Limpar dados de estatísticas";
+"Clear statistics data?" = "Limpar dados de estatísticas?";
 "Client: %@" = "Cliente: %@";
 "Close" = "Fechar";
 "Code" = "Código";
@@ -160,6 +163,7 @@
 "Continuing" = "Em exibição";
 "Could not connect to YouTube Music. Check your network and try again." = "Não foi possível ligar ao YouTube Music. Verifique a rede e tente novamente.";
 "Could not connect to YouTube. Check your network and try again." = "Não foi possível ligar ao YouTube. Verifique a rede e tente novamente.";
+"Couldn't clear statistics data. Try again." = "Não foi possível limpar os dados de estatísticas. Tente novamente.";
 "Couldn't load new videos from your channels." = "Não foi possível carregar os novos vídeos dos seus canais.";
 "Couldn't open %@." = "Não foi possível abrir %@.";
 "Couldn't reach %@." = "Não foi possível conectar ao %@.";
@@ -210,6 +214,7 @@
 "Export unavailable" = "Exportação indisponível";
 "Failure" = "Falha";
 "Faint" = "Fraco";
+"Favorites mix" = "Mix de favoritos";
 "Favourites" = "Favoritos";
 "Featured on YouTube" = "Em destaque no YouTube";
 "Featured on home" = "Em destaque na página inicial";
@@ -249,6 +254,7 @@
 "High" = "Alto";
 "Highlight" = "Destaque";
 "History" = "Histórico";
+"History mix" = "Mix do histórico";
 "History size" = "Tamanho do histórico";
 "Home" = "Início";
 "How fast playback runs while you hold Select on the video." = "A velocidade da reprodução enquanto você segura selecionar no vídeo.";
@@ -361,6 +367,7 @@
 "No guide for this channel" = "Sem guia para este canal";
 "No hidden videos or channels." = "Nenhum vídeo ou canal oculto.";
 "No history yet" = "Ainda não há histórico";
+"No local statistics yet." = "Ainda não há estatísticas locais.";
 "No lyrics available." = "Letra indisponível.";
 "No lyrics found for this search." = "Nenhuma letra encontrada para esta pesquisa.";
 "No lyrics found for this track." = "Letra não encontrada para esta faixa.";
@@ -429,6 +436,7 @@
 "Pink" = "Rosa";
 "Play" = "Reproduzir";
 "Play %@" = "Reproduzir %@";
+"Play Music titles or add favorites to create local statistics and mixes." = "Reproduza músicas do Music ou adicione favoritos para criar estatísticas e mixes locais.";
 "Play all" = "Reproduzir tudo";
 "Play lists the versions to choose from, but resuming goes back to the version you were watching. Hold select on a title and choose Play straight away to start the first." = "Reproduzir lista as versões para escolher, mas retomar volta à versão que você estava assistindo. Segure selecionar em um título e escolha Reproduzir diretamente para iniciar a primeira.";
 "Play next" = "Reproduzir o próximo";
@@ -497,6 +505,7 @@
 "Remove from favorites" = "Remover dos favoritos";
 "Remove from library" = "Remover da biblioteca";
 "Remove from playlist" = "Remover da playlist";
+"Removes Music listening history and favorites used by statistics and mixes. YouTube history, queues and playlists are kept." = "Remove o histórico de reprodução do Music e os favoritos usados nas estatísticas e mixes. O histórico do YouTube, as filas e as playlists são mantidos.";
 "Removes all titles added to YouTube Music favorites." = "Remove todas as faixas adicionadas aos favoritos do YouTube Music.";
 "Repeat" = "Repetir";
 "Report a problem" = "Relatar um problema";
@@ -692,7 +701,9 @@
 "Tomorrow" = "Amanhã";
 "Too many requests. Try again shortly." = "Solicitações demais. Tente novamente em instantes.";
 "Too many tries. Wait a moment and try again." = "Tentativas em excesso. Aguarde um momento e tente novamente.";
+"Top artists" = "Artistas mais ouvidos";
 "Top bar" = "Barra superior";
+"Top titles" = "Músicas mais ouvidas";
 "Track" = "Faixa";
 "Track %@" = "Faixa %@";
 "Trailer" = "Trailer";
@@ -779,6 +790,7 @@
 "YouTube returned an invalid response." = "O YouTube devolveu uma resposta inválida.";
 "YouTube returned an invalid response. Try again." = "O YouTube devolveu uma resposta inválida. Tente novamente.";
 "YouTube video" = "Vídeo do YouTube";
+"Your mixes" = "Seus mixes";
 "away" = "ausente";
 "loading" = "carregando";
 "something this device cannot read" = "algo que este dispositivo não consegue ler";

@@ -9,6 +9,7 @@
 "%@ joined" = "%@ a rejoint";
 "%@ jumped to %@" = "%1$@ a sauté à %2$@";
 "%@ left" = "%@ restants";
+"%@ mix" = "Mix %@";
 "%@ on %@" = "%1$@ sur %2$@";
 "%@ paused" = "%@ a mis en pause";
 "%@ resumed" = "%@ a repris la lecture";
@@ -133,6 +134,8 @@
 "Clear playback progress" = "Effacer la progression";
 "Clear queue" = "Vider la file d’attente";
 "Clear recents" = "Effacer les récents";
+"Clear statistics data" = "Effacer les données de statistiques";
+"Clear statistics data?" = "Effacer les données de statistiques ?";
 "Close" = "Fermer";
 "Code" = "Code";
 "Colours and background" = "Couleurs et arrière-plan";
@@ -149,6 +152,7 @@
 "Continuing" = "En cours";
 "Could not connect to YouTube Music. Check your network and try again." = "Impossible de contacter YouTube Music. Vérifiez le réseau et réessayez.";
 "Could not connect to YouTube. Check your network and try again." = "Impossible de contacter YouTube. Vérifiez le réseau et réessayez.";
+"Couldn't clear statistics data. Try again." = "Impossible d’effacer les données de statistiques. Réessayez.";
 "Couldn't load new videos from your channels." = "Impossible de charger les nouvelles vidéos de vos chaînes.";
 "Couldn't open %@." = "Impossible d'ouvrir %@.";
 "Couldn't reach %@." = "Impossible de joindre %@.";
@@ -194,6 +198,7 @@
 "Export or import the complete YouTube and YouTube Music snapshot over the local network." = "Exportez ou importez l’instantané complet YouTube et YouTube Music sur le réseau local.";
 "Export unavailable" = "Exportation indisponible";
 "Faint" = "Léger";
+"Favorites mix" = "Mix des favoris";
 "Favourites" = "Favoris";
 "Featured on YouTube" = "À la une sur YouTube";
 "Featured on home" = "À la une sur l'accueil";
@@ -230,6 +235,7 @@
 "High" = "Haut";
 "Highlight" = "Temps fort";
 "History" = "Historique";
+"History mix" = "Mix de l’historique";
 "History size" = "Taille de l’historique";
 "Home" = "Accueil";
 "How fast playback runs while you hold Select on the video." = "La vitesse de lecture tant que vous maintenez la sélection sur la vidéo.";
@@ -340,6 +346,7 @@
 "No guide for this channel" = "Pas de guide pour cette chaîne";
 "No hidden videos or channels." = "Aucune vidéo ni chaîne masquée.";
 "No history yet" = "Aucun historique pour le moment";
+"No local statistics yet." = "Pas encore de statistiques locales.";
 "No lyrics available." = "Aucune parole disponible.";
 "No lyrics found for this search." = "Aucune parole trouvée pour cette recherche.";
 "No lyrics found for this track." = "Aucune parole trouvée pour ce titre.";
@@ -404,6 +411,7 @@
 "Pink" = "Rose";
 "Play" = "Lecture";
 "Play %@" = "Lire %@";
+"Play Music titles or add favorites to create local statistics and mixes." = "Lisez des titres Music ou ajoutez des favoris pour créer des statistiques et des mixes locaux.";
 "Play lists the versions to choose from, but resuming goes back to the version you were watching. Hold select on a title and choose Play straight away to start the first." = "Lecture liste les versions au choix, mais la reprise revient à la version que vous regardiez. Maintenez la sélection sur un titre et choisissez Lire immédiatement pour démarrer la première.";
 "Play next" = "Lire la suite";
 "Play starts the first version, and resuming goes back to the version you were watching. Hold select on a title and choose Choose a version to pick instead." = "Lecture démarre la première version, et la reprise revient à la version que vous regardiez. Maintenez la sélection sur un titre et choisissez Choisir une version pour choisir vous-même.";
@@ -469,6 +477,7 @@
 "Remove from favorites" = "Retirer des favoris";
 "Remove from library" = "Retirer de la bibliothèque";
 "Remove from playlist" = "Retirer de la playlist";
+"Removes Music listening history and favorites used by statistics and mixes. YouTube history, queues and playlists are kept." = "Supprime l’historique d’écoute Music et les favoris utilisés par les statistiques et les mixes. L’historique YouTube, les files et les playlists sont conservés.";
 "Removes all titles added to YouTube Music favorites." = "Supprime tous les titres ajoutés aux favoris YouTube Music.";
 "Repeat" = "Répéter";
 "Report a problem" = "Signaler un problème";
@@ -566,6 +575,8 @@
 "This removes only the local entry on this Apple TV." = "Cette action retire uniquement l’entrée locale sur cette Apple TV.";
 "This removes the current track and up next titles. History is kept." = "Cette action retire le titre actuel et les titres « À suivre ». L’historique est conservé.";
 "This replaces all current YouTube and YouTube Music local data. Cancel keeps the existing data." = "Cette action remplace toutes les données locales actuelles de YouTube et YouTube Music. « Annuler » conserve les données existantes.";
+"Top artists" = "Artistes les plus écoutés";
+"Top titles" = "Titres les plus écoutés";
 "Track" = "Titre";
 "Translated" = "Traduit";
 "Unable to load the queue." = "Impossible de charger la file d’attente.";
@@ -726,6 +737,7 @@
 "YouTube rejected this request. Try another section or try again later." = "YouTube a refusé la requête. Essayez une autre section ou réessayez plus tard.";
 "YouTube returned HTTP %ld. Try again later." = "YouTube a renvoyé une erreur HTTP %ld. Réessayez plus tard.";
 "YouTube returned an invalid response. Try again." = "YouTube a renvoyé une réponse invalide. Réessayez.";
+"Your mixes" = "Vos mixes";
 "away" = "absent";
 "loading" = "chargement";
 "something this device cannot read" = "quelque chose que cet appareil ne peut pas lire";

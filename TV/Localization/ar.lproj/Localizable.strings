@@ -9,6 +9,7 @@
 "%@ joined" = "انضم %@";
 "%@ jumped to %@" = "انتقل %1$@ إلى %2$@";
 "%@ left" = "المتبقي %@";
+"%@ mix" = "مزيج %@";
 "%@ on %@" = "%1$@ على %2$@";
 "%@ paused" = "أوقف %@ التشغيل مؤقتًا";
 "%@ resumed" = "استأنف %@ التشغيل";
@@ -140,6 +141,8 @@
 "Clear playback progress" = "مسح تقدم التشغيل";
 "Clear queue" = "مسح قائمة الانتظار";
 "Clear recents" = "مسح الفيديوهات الأخيرة";
+"Clear statistics data" = "مسح بيانات الإحصاءات";
+"Clear statistics data?" = "هل تريد مسح بيانات الإحصاءات؟";
 "Client: %@" = "العميل: %@";
 "Close" = "إغلاق";
 "Code" = "الرمز";
@@ -160,6 +163,7 @@
 "Continuing" = "مستمر";
 "Could not connect to YouTube Music. Check your network and try again." = "تعذر الاتصال بـ YouTube Music. تحقق من الشبكة وحاول مجددًا.";
 "Could not connect to YouTube. Check your network and try again." = "تعذر الاتصال بـ YouTube. تحقق من الشبكة وحاول مجددًا.";
+"Couldn't clear statistics data. Try again." = "تعذّر مسح بيانات الإحصاءات. حاول مرة أخرى.";
 "Couldn't load new videos from your channels." = "تعذر تحميل الفيديوهات الجديدة من قنواتك.";
 "Couldn't open %@." = "تعذّر فتح %@.";
 "Couldn't reach %@." = "تعذّر الوصول إلى %@.";
@@ -210,6 +214,7 @@
 "Export unavailable" = "التصدير غير متاح";
 "Failure" = "إخفاق";
 "Faint" = "خافت";
+"Favorites mix" = "مزيج المفضلة";
 "Favourites" = "المفضلة";
 "Featured on YouTube" = "مميز على YouTube";
 "Featured on home" = "مميز في الرئيسية";
@@ -249,6 +254,7 @@
 "High" = "مرتفع";
 "Highlight" = "لحظة مميزة";
 "History" = "السجل";
+"History mix" = "مزيج السجل";
 "History size" = "حجم السجل";
 "Home" = "الرئيسية";
 "How fast playback runs while you hold Select on the video." = "سرعة التشغيل أثناء الضغط مطولًا على زر التحديد فوق الفيديو.";
@@ -361,6 +367,7 @@
 "No guide for this channel" = "لا يوجد دليل لهذه القناة";
 "No hidden videos or channels." = "لا توجد فيديوهات أو قنوات مخفية.";
 "No history yet" = "لا يوجد سجل بعد";
+"No local statistics yet." = "لا توجد إحصاءات محلية بعد.";
 "No lyrics available." = "لا تتوفر كلمات.";
 "No lyrics found for this search." = "لم يتم العثور على كلمات لهذا البحث.";
 "No lyrics found for this track." = "لم يتم العثور على كلمات لهذه الأغنية.";
@@ -429,6 +436,7 @@
 "Pink" = "وردي";
 "Play" = "تشغيل";
 "Play %@" = "تشغيل %@";
+"Play Music titles or add favorites to create local statistics and mixes." = "شغّل مقاطع Music أو أضف مفضلة لإنشاء إحصاءات ومزيجات محلية.";
 "Play all" = "تشغيل الكل";
 "Play lists the versions to choose from, but resuming goes back to the version you were watching. Hold select on a title and choose Play straight away to start the first." = "«تشغيل» يسرد النسخ لتختار منها، لكن الاستئناف يعود إلى النسخة التي كنت تشاهدها. اضغط مطولًا على زر التحديد في عنوان واختر «التشغيل فورًا» لبدء الأولى.";
 "Play next" = "تشغيل التالي";
@@ -497,6 +505,7 @@
 "Remove from favorites" = "إزالة من المفضلة";
 "Remove from library" = "إزالة من المكتبة";
 "Remove from playlist" = "إزالة من قائمة التشغيل";
+"Removes Music listening history and favorites used by statistics and mixes. YouTube history, queues and playlists are kept." = "يزيل سجل استماع Music والمفضلة المستخدمة في الإحصاءات والمزيجات. يتم الاحتفاظ بسجل YouTube وقوائم الانتظار وقوائم التشغيل.";
 "Removes all titles added to YouTube Music favorites." = "يزيل جميع العناوين المضافة إلى مفضلة YouTube Music.";
 "Repeat" = "تكرار";
 "Report a problem" = "الإبلاغ عن مشكلة";
@@ -692,7 +701,9 @@
 "Tomorrow" = "غدًا";
 "Too many requests. Try again shortly." = "طلبات كثيرة جدًا. حاول مجددًا بعد قليل.";
 "Too many tries. Wait a moment and try again." = "محاولات كثيرة جدًا. انتظر لحظة ثم حاول مرة أخرى.";
+"Top artists" = "أهم الفنانين";
 "Top bar" = "الشريط العلوي";
+"Top titles" = "أهم المقاطع";
 "Track" = "المقطع";
 "Track %@" = "المسار %@";
 "Trailer" = "إعلان تشويقي";
@@ -779,6 +790,7 @@
 "YouTube returned an invalid response." = "أعاد YouTube ردًا غير صالح.";
 "YouTube returned an invalid response. Try again." = "أعاد YouTube ردًا غير صالح. حاول مجددًا.";
 "YouTube video" = "فيديو YouTube";
+"Your mixes" = "مزيجاتك";
 "away" = "غائب";
 "loading" = "جارٍ التحميل";
 "something this device cannot read" = "شيء لا يستطيع هذا الجهاز قراءته";

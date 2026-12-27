@@ -51,6 +51,11 @@ extension YouTubeLocalSnapshot {
         }
     }
 
+    public mutating func clearMusicStatisticsSources() {
+        history.removeAll { $0.metadata.origin == .music }
+        favorites = MusicFavorites()
+    }
+
     public mutating func toggle(favorite song: MusicSong) {
         favorites.toggle(song)
     }

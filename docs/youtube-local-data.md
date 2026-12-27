@@ -26,6 +26,12 @@ La dictée utilise uniquement celle du `TextField` système tvOS. Aucun moteur o
 | Snapshot complet | JSON trié | Écriture acteur sérialisée | **2 Mio** |
 | Copie de secours | Collections enregistrées, abonnements, playlists locales, favoris et Watch Later dans `UserDefaults` | Enveloppe v2 indépendante du snapshot, migration/repli v1 ; snapshot courant prioritaire | **200 Kio** de JSON, avec éviction documentée ci-dessous |
 
+### Statistiques dérivées — branche LOT 11
+
+`YouTubeLocalStatisticsPolicy` ne persiste aucune statistique et ne change pas le **schéma 9**. À chaque affichage de la Bibliothèque Music, il filtre les entrées `history` sur `metadata.origin == .music`, les valide et les dédoublonne avec `YouTubeLocalHistoryPolicy`, puis combine jusqu’à 500 entrées d’historique et 500 favoris. Le score est une hypothèse produit **récence + boost favoris** : l’historique ne contient pas de nombre de lectures et les favoris n’ont pas de date. La politique limite les Top titles / Top artists à 10, chaque mix à 25 titres et le nombre de mixes artiste à 3 ; la vue Music affiche au maximum 6 titres et 3 artistes. Les métadonnées d’un favori enrichissent l’entrée d’historique correspondante sans créer de doublon ; les occurrences dérivées utilisent `statistics-<videoID>` comme `queueEntryID`.
+
+**Settings → Music → History → Clear statistics data** affiche une confirmation Cancel-first. La mutation confirmée retire uniquement les entrées d’historique dont l’origine est Music et vide `favorites` ; elle conserve l’historique YouTube, `musicQueue`, `musicPlaylists` et les autres sections. Elle utilise le repository sérialisé habituel, donc la copie de secours est réécrite avec une liste de favoris vide et un échec d’écriture n’est pas confirmé. L’historique n’est pas ajouté à la copie v2 ; la non-resurrection des statistiques après redémarrage et purge fait partie de la recette device, sans prétendre qu’un contrôle statique la prouve.
+
 ### Transfert QR local — branche LOT 9
 
 Le QR ne contient pas les données : il ouvre une page HTTP sur le LAN avec un jeton de session à usage unique et une fenêtre de **3 minutes**. L’export et l’import utilisent deux sessions distinctes. `GET /youtube-local-data/export` télécharge le snapshot complet encodé en JSON trié ; `POST /youtube-local-data/import` accepte uniquement un multipart contenant exactement le jeton et un fichier.
@@ -135,6 +141,8 @@ Les tests hermétiques couvrent les round-trips et migrations, leur idempotence,
 
 Le LOT 9 ajoute **sept tests** : quatre pour le round-trip complet, les champs/versions/tailles invalides et le rollback du remplacement, et trois pour les limites et le parsing multipart. **Ils n’ont pas été exécutés**, Swift et Xcode étant absents.
 
+La branche LOT 11 ajoute **cinq tests** pour le classement récence/favoris, les bornes et l’agrégation artiste, la fusion sans doublon, les entrées vides/invalides/YouTube et l’effacement préservant YouTube/files/playlists/schéma 9. **Ils n’ont pas été exécutés**, Swift et Xcode étant absents ; aucun résultat de calcul n’est donc déclaré validé par une exécution locale.
+
 Exécuter les six suites, les contrôles de localisation, `xcodegen generate` et `bash scripts/make-ipa.sh` selon [validation.md](validation.md), puis recetter sur Apple TV :
 
 - migrations v1→v9 et second redémarrage sans nouvelle migration ;
@@ -146,4 +154,5 @@ Exécuter les six suites, les contrôles de localisation, `xcodegen generate` et
 - recherche/pagination/suggestions/dictée, focus/Retour/VoiceOver et 15 catalogues ;
 - export QR puis import du même fichier : comparaison de toutes les sections, deux sessions à jeton unique, expiration de 3 minutes, refus d’un second usage, confirmation Cancel-first et retour du focus ;
 - fichier JSON invalide, champ inconnu, schéma ancien/futur et fichier de plus de 1 Mio refusés sans modification ; annulation et échec d’écriture sans perte, puis nouvel export/import après Retry ;
+- sur la branche LOT 11, Top titles / Top artists et mixes après lectures Music et favoris, état vide, lecture d’un mix avec la file attendue, focus/Menu/VoiceOver ; Cancel sans effet puis Clear limité à l’historique Music et aux favoris, sans résurrection après redémarrage/purge et avec conservation de YouTube/files/playlists ;
 - smoke tests TMDB/IPTV après le découpage de `LocalPairingServer`, puis Stremio/IPTV/Twitch/AetherEngine et absence de secrets dans les snapshots et logs.

@@ -12,6 +12,7 @@ enum SettingsPresentation: Identifiable {
     case youtubeDiagnostic
     case youtubeDataExport
     case youtubeDataImport
+    case musicStatisticsClear
 
     var id: String {
         switch self {
@@ -35,6 +36,8 @@ enum SettingsPresentation: Identifiable {
             return "youtubeDataExport"
         case .youtubeDataImport:
             return "youtubeDataImport"
+        case .musicStatisticsClear:
+            return "musicStatisticsClear"
         }
     }
 }
@@ -120,6 +123,8 @@ extension SettingsView {
             YouTubeLocalDataTransferPanel(mode: .export) { self.presentation = nil }
         case .youtubeDataImport:
             YouTubeLocalDataTransferPanel(mode: .import) { self.presentation = nil }
+        case .musicStatisticsClear:
+            MusicStatisticsClearPanel { self.presentation = nil }
         }
     }
 }

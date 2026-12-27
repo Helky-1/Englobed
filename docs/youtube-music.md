@@ -1,6 +1,6 @@
 # YouTube Music — mode invité
 
-Navigateur **YouTube Music** dans EnglobeD, sans compte Google : accueil, Explorer, recherche filtrée, collections (album / playlist / artiste / mix), bibliothèque locale avec favoris, playlists et collections enregistrées, file d’attente, radio explicite rechargée, mini-lecteur, « En lecture » et paroles via LrcLib.
+Navigateur **YouTube Music** dans EnglobeD, sans compte Google : accueil, Explorer, recherche filtrée, collections (album / playlist / artiste / mix), bibliothèque locale avec favoris, playlists, collections enregistrées, statistiques et mixes dérivés, file d’attente, radio explicite rechargée, mini-lecteur, « En lecture » et paroles via LrcLib.
 
 Référence architecturale : le module Music de [NuvioPlusIPTV](https://github.com/homelessbrian/NuvioPlusIPTV) (BitChord / Nuvio One, GPL-3.0) — **aucun code importé** ; implémentation Swift clean-room. L’API InnerTube est **non officielle** : les réponses peuvent changer sans préavis.
 
@@ -32,6 +32,7 @@ File « up next » via LiveStartupPlan.loadExtras
 
 - `Packages/YouTubeMusicKit` ne contient ni SwiftUI, ni player, ni OAuth. Son HTTP est injectable (`YouTubeHTTPPerforming` de YouTubeKit) et ses tests n’utilisent pas le réseau.
 - `YouTubeMusicHomePolicy` filtre la reprise Music avec progression valide, déduplique les titres rapides par `videoID` et ne conserve que les rayons de collections non vides. Les limites sont 8 titres en reprise et 24 titres rapides ; la grille horizontale compte 4 lignes.
+- Sur la branche LOT 11, `YouTubeLocalStatisticsPolicy` dérive les Top titles / Top artists et les mixes History / Favorites / artiste depuis l’historique Music et les favoris, sans appel réseau ni persistance supplémentaire. `MusicStatisticsView` les présente dans la Bibliothèque et réutilise `onPlaySong` pour lancer le mix choisi.
 - Les albums et playlists lisent `twoColumnBrowseResultsRenderer.secondaryContents`, `musicShelfRenderer` et `musicPlaylistShelfRenderer`. Les continuations du rayon de titres sont suivies et fusionnées dans la file de lecture ; celles des rayons associés sont ignorées. Les mixes et radios ouvrent leur file par `next`, pas par `browse`.
 - Un titre musical garde un id `youtube:video:` : la résolution du flux, le retry et le player sont ceux du link player YouTube, sans duplication. Le type `MusicTrack` le distingue pour la file d’attente et l’UI.
 - `PlayRequest.isMusicPlayback` active dans `LiveStartupPlan` le seul `loadExtras` de file « up next » — sans IntroDB, sous-titres addons ni écriture bibliothèque Stremio.
@@ -44,7 +45,7 @@ File « up next » via LiveStartupPlan.loadExtras
 | Accueil | Reprise locale bornée à 8 titres, jusqu’à 24 titres rapides dédupliqués sur une grille horizontale de 4 lignes, puis carrousels de collections ; rayons vides masqués |
 | Carte collection | Page collection : type, auteur lorsqu’il est fourni, nombre de titres et durée totale, pochette avec repli `music.note`, Tout lire / Aléatoire, pistes numérotées et rayons associés |
 | Ligne de titre | Lecture depuis le titre N avec les occurrences suivantes, doublons compris ; appui long : Play next, Add to queue, View artist lorsque son browse ID est connu, radio, paroles, album et actions de bibliothèque, avec action VoiceOver équivalente |
-| Bibliothèque | Favoris, jusqu’à 50 playlists locales et jusqu’à 50 albums / playlists / artistes enregistrés de chaque type ; ajout / retrait local |
+| Bibliothèque | Sur la branche LOT 11 : Top titles / Top artists et mixes History / Favorites / artiste dérivés localement, puis favoris, jusqu’à 50 playlists locales et jusqu’à 50 albums / playlists / artistes enregistrés de chaque type ; ajout / retrait local |
 | File d’attente | `current`, `upNext` et `history` ; réordonner, retirer, vider, effacer l’historique et rejouer explicitement |
 | Mini-lecteur | Lecture/pause, ouverture de « En lecture », précédent/suivant lorsqu’une cible réelle existe et accès à la file avec restauration du focus |
 | « En lecture » | Métadonnées, progression, paroles, transport groupé et options dans un menu ; ancien écran derrière « Legacy Now Playing » |
@@ -86,11 +87,11 @@ Dans les deux cas, `YouTubeMusicPlaybackSessionPolicy.shouldShowMiniPlayer` cond
 
 **Limite :** toutes les autres feuilles et `fullScreenCover` ne sont pas équipées du modifier. Sur ces présentations sans nouvelle lecture, l’audio peut continuer sans mini-lecteur visible. Il ne faut donc pas documenter une visibilité universelle. Le focus, les transitions et la conservation audio restent à recetter sur Apple TV.
 
-### LOT 8 intégré et LOT 9 en cours — 27 décembre 2026
+### LOT 10 intégré et LOT 11 en cours — 27 décembre 2026
 
-Le LOT 8 est **fusionné sur `main` par la PR #67** au commit `9176cf9` : transport groupé, options plein écran et Legacy Now Playing, propriété Play/Pause conditionnée à AetherEngine, puis radio rechargée à 5 titres avec déduplication et file de 100. Quatre tests restent **non exécutés** et la recette device reste requise.
+Le LOT 10 est **fusionné sur `main` par la PR #69** au commit `c2d2045` : les huit catégories SponsorBlock modélisées ont des modes Off / Manual / Automatic. US-10.2 DeArrow reste **BLOQUÉE R4** sans fixture réelle anonymisée. Les tests et la recette device du LOT 10 restent requis.
 
-La branche `vibe/lot-09-local-backup-eeba1b` ajoute US-9.1 : export/import du snapshot schéma 9 complet par QR sur le LAN, deux sessions à jeton unique, limite de 1 Mio, validation stricte et confirmation avant remplacement. Sept tests sont ajoutés mais **non exécutés** ; la parité réussit avec **345 clés / 15 catalogues**.
+La branche `vibe/lot-11-local-statistics-eeba1b` ajoute US-11.1 : Top titles / Top artists et mixes History / Favorites / artiste dans la Bibliothèque, calculés à la demande depuis l’historique Music et les favoris. Le score est une hypothèse de **récence + boost favoris**, pas un play count ; la politique limite les Top à 10 et les mixes à 25 titres avec trois mixes artiste ; la vue affiche au maximum 6 titres et 3 artistes. Aucun champ n’est ajouté au snapshot schéma 9. Cinq tests sont ajoutés mais **non exécutés** ; la parité réussit avec **368 clés / 15 catalogues**.
 
 **US-7.2 reste BLOQUÉE (R4)** : aucune réponse InnerTube réelle anonymisée de page artiste contenant titres phares, albums, singles et artistes similaires n’est fournie. Aucun parseur ni fixture inventée n’a été ajouté.
 
@@ -118,7 +119,7 @@ Le snapshot conserve les favoris, 50 playlists locales de 500 occurrences maximu
 
 Une copie de secours UserDefaults **v2**, avec repli et migration depuis **v1**, conserve une version compacte des collections enregistrées, abonnements, playlists, favoris et Watch Later après une purge du cache. Elle est bornée à **200 Kio**, avec priorité **collections enregistrées > abonnements > playlists locales > favoris > Watch Later**. Les pochettes des collections et les métadonnées secondaires ne sont pas copiées ; les filtres de contenu et les autres sections ne sont pas garantis par cette copie. La clé v1 est conservée pour le retour arrière.
 
-Les lectures Music explicites enregistrent leur origine, leurs dates et leur progression valide sans doublon d’historique par `videoID`. La file est enregistrée lors d’actions explicites ; sa restauration ne lance aucune lecture ni résolution réseau. Les URLs de flux, tokens, en-têtes, `PlayerModel`, `PlayRequest`, `MediaSource` et sessions techniques ne sont pas persistés. La continuation radio et les IDs vus restent runtime ; seule la file de 100 titres est sauvegardée et redevient finie après relance.
+Les lectures Music explicites enregistrent leur origine, leurs dates et leur progression valide sans doublon d’historique par `videoID`. Sur la branche LOT 11, ces entrées Music et les favoris alimentent les statistiques à la demande ; aucune statistique n’est écrite dans le snapshot. **Clear statistics data** confirme puis supprime ces deux sources Music seulement, en conservant l’historique YouTube, les files et les playlists ; la mutation réécrit la copie de secours comme toute autre écriture. La file est enregistrée lors d’actions explicites ; sa restauration ne lance aucune lecture ni résolution réseau. Les URLs de flux, tokens, en-têtes, `PlayerModel`, `PlayRequest`, `MediaSource` et sessions techniques ne sont pas persistés. La continuation radio et les IDs vus restent runtime ; seule la file de 100 titres est sauvegardée et redevient finie après relance.
 
 Inventaire et migrations : [youtube-local-data.md](youtube-local-data.md). Sur la branche LOT 9, l’export/import QR local utilise le snapshot complet schéma 9, une limite de 1 Mio et une confirmation avant remplacement, sans tunnel ni synchronisation cloud.
 
@@ -142,6 +143,7 @@ La recette sur macOS / Apple TV doit couvrir :
 12. **LOT 7** : enregistrer puis retirer un album, une playlist et un artiste ; vérifier les trois rails et leurs états vides, l’ouverture d’une collection, la limite de 50 par type, la conservation après redémarrage et après purge du snapshot, sans résurrection d’un retrait. La page artiste enrichie US-7.2 n’est pas recette tant que sa fixture réelle R4 manque.
 13. **LOT 8** : un appui sur Play/Pause, Next ou Previous ne doit agir qu’une fois, à l’écran comme en arrière-plan ; ouvrir Options, modifier chaque réglage, fermer avec Menu et vérifier le focus. Laisser une radio explicite dépasser 50 titres avec autoplay global off, puis simuler une erreur de continuation et utiliser Retry sans boucle.
 14. **LOT 9** : exporter par QR, importer le même JSON dans une seconde session et comparer toutes les sections ; vérifier Cancel, Menu, focus, expiration, second usage refusé, fichier invalide/trop grand sans perte et rollback après échec d’écriture. Recetter aussi les anciens pairings TMDB/IPTV.
+15. **LOT 11** : après des lectures Music et des favoris, vérifier les Top titles / Top artists, les mixes et la file lancée ; tester l’état vide, le focus au retour, Menu et VoiceOver. Annuler ne change rien ; confirmer Clear statistics data efface seulement l’historique Music et les favoris, sans ressuscitation après redémarrage/purge, et conserve YouTube, les files et les playlists.
 
 Commandes et statut daté : [validation.md](validation.md).
 

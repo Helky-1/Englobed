@@ -2,13 +2,17 @@
 
 ## Cadre courant
 
-- Référentiel intégré : `main` au commit `7317cd47bc9460c1944372feba62e860a6577c16`, le **27 décembre 2026**. La PR [#68](https://github.com/Helky-1/Englobed/pull/68) du LOT 9 est **MERGED** avec ce commit.
-- Le LOT 10 est préparé sur `vibe/lot-10-sponsorblock-dearrow-eeba1b` depuis ce `main`. US-10.1 est implémentée localement avec contrôles statiques ; US-10.2 reste **BLOQUÉE R4** sans réponse DeArrow réelle anonymisée. US-4.1, US-1.1, US-1.2, US-5.2 et US-7.2 conservent leurs blocages fixtures.
+- Référentiel intégré : `main` au commit `c2d20456b596a12d494bb2a2c94076ddad455a41`, le **27 décembre 2026**. La PR [#69](https://github.com/Helky-1/Englobed/pull/69) du LOT 10 est **MERGED** avec ce commit.
+- Le LOT 11 est préparé sur `vibe/lot-11-local-statistics-eeba1b` depuis ce `main`. US-11.1 dérive des statistiques et mixes Music locaux, sans nouveau champ persisté ni changement du schéma 9. US-4.1, US-1.1, US-1.2, US-5.2 et US-7.2 conservent leurs blocages fixtures ; US-10.2 reste **BLOQUÉE R4** sans réponse DeArrow réelle anonymisée.
 - Les preuves de compilation, de CI et de recette device sont centralisées dans [validation.md](validation.md). Aucun succès CI sur le SHA courant n’est revendiqué.
 
-## Travail en cours — 27 décembre 2026, LOT 10
+## Lot intégré — 27 décembre 2026, LOT 10
 
-La branche `vibe/lot-10-sponsorblock-dearrow-eeba1b` étend **US-10.1** aux huit catégories déjà modélisées : chaque catégorie possède un réglage **Off / Manual / Automatic**, seule les catégories actives sont demandées, et l’ancien interrupteur `sponsor` est repris comme `sponsor = Automatic`. Le mode manuel affiche un bouton de saut fokussable ; le mode automatique consomme le segment avant son seek et le réarme seulement après un retour avant son début. Les réponses asynchrones sont liées à la requête et au video ID. **US-10.2 DeArrow reste bloquée R4** : aucun client, parseur ou fixture n’a été inventé. La parité de localisation réussit avec **356 clés / 15 catalogues** ; Swift, Xcode, les tests et la recette Apple TV ne sont pas exécutés.
+La PR #69 est **MERGED** au commit `c2d2045`. **US-10.1** étend les huit catégories déjà modélisées avec un réglage **Off / Manual / Automatic** : seules les catégories actives sont demandées et l’ancien interrupteur `sponsor` est repris comme `sponsor = Automatic`. Le mode manuel affiche un bouton de saut fokussable ; le mode automatique consomme le segment avant son seek et le réarme seulement après un retour avant son début. Les réponses asynchrones sont liées à la requête et au video ID. **US-10.2 DeArrow reste bloquée R4** : aucun client, parseur ou fixture n’a été inventé. Les contrôles statiques et la parité de localisation à **356 clés / 15 catalogues** sont consignés dans [validation.md](validation.md) ; Swift, Xcode, les tests et la recette Apple TV n’ont pas été exécutés localement.
+
+## Travail en cours — 27 décembre 2026, LOT 11
+
+La branche `vibe/lot-11-local-statistics-eeba1b` implémente **US-11.1** dans la Bibliothèque Music : Top titles, Top artists et mixes History, Favorites et artiste, calculés localement à la demande depuis l’historique Music et les favoris existants. Le score est une hypothèse produit **récence + boost favoris**, pas un compteur de lectures : l’historique schéma 9 ne conserve pas de nombre de lectures. Les entrées sont bornées, les mixes limités à 25 titres, la vue affiche au maximum 6 titres et 3 artistes, et aucun résultat n’est persisté. **Clear statistics data** demande une confirmation Cancel-first puis supprime seulement l’historique Music et les favoris sources ; l’historique YouTube, les files et les playlists sont conservés. Cinq tests sont ajoutés mais **non exécutés** car Swift et Xcode sont absents ; la parité de localisation réussit avec **368 clés / 15 catalogues**.
 
 ## Lot intégré — 27 décembre 2026, LOT 9
 
@@ -62,6 +66,7 @@ Les anciennes fiches utilisent deux numérotations qui se chevauchent : le « lo
 | Albums et playlists Music | **Mergé — LOT 7, validation requise** | En-têtes, menus et enregistrement local des albums / playlists / artistes sont sur `main` via PR #65 et #66 ; compilation et recette device requises. |
 | Durées des collections et Humeurs/genres | **Bloqué — fixtures R4** | Une réponse réelle avec `fixedColumns` et durées, puis une avec `gridRenderer`, sont requises avant tout nouveau parseur. |
 | File et bibliothèque Music | **Mergé — LOT 7, validation requise** | File persistée, favoris, playlists locales, menus et rails Albums / Playlists / Artistes enregistrés sur `main` ; tests Swift et recette requis. |
+| Statistiques et mixes Music | **Branche LOT 11, validation requise** | Top titles / Top artists et mixes History / Favorites / artiste dérivés de l’historique Music et des favoris, sans persistance ajoutée ; score de récence + boost favoris, effacement confirmé des sources et tests Swift/device requis. |
 | Mini-lecteur et « En lecture » | **Mergé — LOT 8, validation requise** | Transport groupé, menu Options et Legacy Now Playing ; propriété Play/Pause conditionnée à AetherEngine. Focus, arrière-plan et absence de double commande à recetter. |
 | Accueil Music et menus | **Mergé — LOT 6, validation requise** | En-tête unique derrière un mode legacy et menus Play next / Add to queue / View artist sur `main` ; geste, focus et écritures à recetter. |
 | Contrôles Music | **Mergé — LOT 8, validation requise** | Shuffle, repeat, vitesse et sleep timer déplacés dans Options ; ancien écran conservé derrière Legacy Now Playing. Focus et écritures à recetter. |
@@ -69,7 +74,7 @@ Les anciennes fiches utilisent deux numérotations qui se chevauchent : le « lo
 | Paroles LrcLib | **Mergé / branche** | LRC/texte, recherche manuelle, cache borné et offset ±120 s dans `main` ; indicateur de chargement ajouté sur la branche. Mapping audio↔clip non activé. |
 | Mode invité | **Mergé** | Aucun compte Google ni provider OAuth livré ; le protocole d’autorisation injectable ne constitue pas une connexion OAuth. |
 | Socle 10A — renderers et SponsorBlock | **Partiel** | Politiques pures et consommation anti-répétition dans `main` ; le filtrage des renderers reste non branché au parsing. |
-| SponsorBlock / DeArrow intégrés | **Partiel — branche LOT 10** | Les huit catégories modélisées ont des modes Off / Manual / Automatic, avec requête filtrée, cache borné et gardes de génération/seek. DeArrow reste **BLOQUÉ R4** sans fixture réelle anonymisée ; vote, revue confidentialité et validation device restent absents. |
+| SponsorBlock / DeArrow intégrés | **Partiel — LOT 10 mergé** | Les huit catégories modélisées ont des modes Off / Manual / Automatic, avec requête filtrée, cache borné et gardes de génération/seek sur `main`. DeArrow reste **BLOQUÉ R4** sans fixture réelle anonymisée ; vote, revue confidentialité et validation device restent absents. |
 | Caches génériques, recovery qualité et prefetch coalescé 10C | **Non implémenté** | Le prefetch Music spécifique existant ne livre pas ce périmètre général. |
 | Shorts vertical, onglets chaîne complets, commentaires, chapitres, chat et storyboards | **Bloqué / non livré** | US-4.1 attend une réponse réelle anonymisée avec `shortDescription` et au moins trois horodatages croissants dont le premier à `0:00`. US-5.2 attend des réponses réelles avec onglets Vidéos/Directs/Playlists et paramètres de tri. Les autres formes InnerTube et comportements device ne sont pas validés ; aucun faux contenu ne doit être simulé. |
 | 4K / HDR | **Bloqué / non livré** | Plafond manuel visible de 1080p ; toute évolution exige mesures et arbitrage produit. |
@@ -95,4 +100,4 @@ Les anciennes fiches utilisent deux numérotations qui se chevauchent : le « lo
 
 ## Vérification documentaire
 
-Lors de la revue de la branche LOT 10, la parité YouTube réussit avec **356 clés dans 15 catalogues** et le JSON de traduction est valide. Les liens relatifs des documents modifiés sont contrôlés séparément ; ces résultats ne constituent pas une validation Swift ou device. Les commandes Swift/Xcode et les critères de livraison sont dans [validation.md](validation.md).
+Lors de la revue de la branche LOT 11, la parité YouTube réussit avec **368 clés dans 15 catalogues** et le JSON de traduction est valide. Les liens relatifs des documents modifiés sont contrôlés séparément ; ces résultats ne constituent pas une validation Swift ou device. Les commandes Swift/Xcode et les critères de livraison sont dans [validation.md](validation.md).

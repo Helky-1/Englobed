@@ -9,6 +9,7 @@
 "%@ joined" = "%@ katıldı";
 "%@ jumped to %@" = "%1$@ %2$@ tarafına geçti";
 "%@ left" = "%@ kaldı";
+"%@ mix" = "%@ karışımı";
 "%@ on %@" = "%2$@ kanalında %1$@";
 "%@ paused" = "%@ duraklattı";
 "%@ resumed" = "%@ kaldığı yerden devam ettirdi";
@@ -140,6 +141,8 @@
 "Clear playback progress" = "Oynatma ilerlemesini temizle";
 "Clear queue" = "Sırayı temizle";
 "Clear recents" = "Son videoları temizle";
+"Clear statistics data" = "İstatistik verilerini temizle";
+"Clear statistics data?" = "İstatistik verileri temizlensin mi?";
 "Client: %@" = "İstemci: %@";
 "Close" = "Kapat";
 "Code" = "Kod";
@@ -160,6 +163,7 @@
 "Continuing" = "Devam ediyor";
 "Could not connect to YouTube Music. Check your network and try again." = "YouTube Music'e bağlanılamadı. Ağı kontrol edip tekrar deneyin.";
 "Could not connect to YouTube. Check your network and try again." = "YouTube'a bağlanılamadı. Ağı kontrol edip tekrar deneyin.";
+"Couldn't clear statistics data. Try again." = "İstatistik verileri temizlenemedi. Tekrar dene.";
 "Couldn't load new videos from your channels." = "Kanallarınızdaki yeni videolar yüklenemedi.";
 "Couldn't open %@." = "%@ açılamadı.";
 "Couldn't reach %@." = "%@ adresine ulaşılamadı.";
@@ -210,6 +214,7 @@
 "Export unavailable" = "Dışa aktarma kullanılamıyor";
 "Failure" = "Başarısız";
 "Faint" = "Hafif";
+"Favorites mix" = "Favoriler karışımı";
 "Favourites" = "Favoriler";
 "Featured on YouTube" = "YouTube'da öne çıkan";
 "Featured on home" = "Ana sayfada öne çıkanlar";
@@ -249,6 +254,7 @@
 "High" = "Yüksek";
 "Highlight" = "Öne çıkan an";
 "History" = "Geçmiş";
+"History mix" = "Geçmiş karışımı";
 "History size" = "Geçmiş boyutu";
 "Home" = "Ana sayfa";
 "How fast playback runs while you hold Select on the video." = "Videoda seçme tuşunu basılı tutarken oynatmanın hızı.";
@@ -361,6 +367,7 @@
 "No guide for this channel" = "Bu kanal için yayın akışı yok";
 "No hidden videos or channels." = "Gizli video veya kanal yok.";
 "No history yet" = "Henüz geçmiş yok";
+"No local statistics yet." = "Henüz yerel istatistik yok.";
 "No lyrics available." = "Şarkı sözü mevcut değil.";
 "No lyrics found for this search." = "Bu arama için şarkı sözü bulunamadı.";
 "No lyrics found for this track." = "Bu parça için şarkı sözü bulunamadı.";
@@ -429,6 +436,7 @@
 "Pink" = "Pembe";
 "Play" = "Oynat";
 "Play %@" = "%@ oynat";
+"Play Music titles or add favorites to create local statistics and mixes." = "Yerel istatistikler ve karışımlar oluşturmak için Music parçalarını çal veya favoriler ekle.";
 "Play all" = "Tümünü çal";
 "Play lists the versions to choose from, but resuming goes back to the version you were watching. Hold select on a title and choose Play straight away to start the first." = "Oynat seçebileceğin sürümleri listeler, ama devam etmek izlediğin sürüme döner. İlkini başlatmak için bir içerikte seçme tuşunu basılı tut ve Hemen oynat'ı seç.";
 "Play next" = "Sonrakini oynat";
@@ -497,6 +505,7 @@
 "Remove from favorites" = "Favorilerden çıkar";
 "Remove from library" = "Kitaplıktan kaldır";
 "Remove from playlist" = "Oynatma listesinden kaldır";
+"Removes Music listening history and favorites used by statistics and mixes. YouTube history, queues and playlists are kept." = "İstatistikler ve karışımlar tarafından kullanılan Music dinleme geçmişini ve favorileri kaldırır. YouTube geçmişi, kuyruklar ve çalma listeleri korunur.";
 "Removes all titles added to YouTube Music favorites." = "YouTube Music favorilerine eklenen tüm parçaları kaldırır.";
 "Repeat" = "Tekrarla";
 "Report a problem" = "Sorun bildir";
@@ -692,7 +701,9 @@
 "Tomorrow" = "Yarın";
 "Too many requests. Try again shortly." = "Çok fazla istek. Birazdan tekrar dene.";
 "Too many tries. Wait a moment and try again." = "Çok fazla deneme yapıldı. Biraz bekleyip yeniden dene.";
+"Top artists" = "En çok dinlenen sanatçılar";
 "Top bar" = "Üst çubuk";
+"Top titles" = "En çok dinlenen parçalar";
 "Track" = "Parça";
 "Track %@" = "%@. parça";
 "Trailer" = "Fragman";
@@ -779,6 +790,7 @@
 "YouTube returned an invalid response." = "YouTube geçersiz bir yanıt döndürdü.";
 "YouTube returned an invalid response. Try again." = "YouTube geçersiz bir yanıt döndürdü. Tekrar deneyin.";
 "YouTube video" = "YouTube videosu";
+"Your mixes" = "Karışımların";
 "away" = "uzakta";
 "loading" = "yükleniyor";
 "something this device cannot read" = "bu cihazın okuyamadığı bir içerik";

@@ -112,12 +112,21 @@ struct MusicLibraryView: View {
         localData.savedCollections.filter { $0.kind == .artist }
     }
 
+    private var statistics: YouTubeLocalStatistics {
+        YouTubeLocalStatisticsPolicy.make(
+            history: localData.history,
+            favorites: localData.favorites
+        )
+    }
+
     private func open(savedCollection: YouTubeMusicSavedCollection) {
         openRoute(.musicCollection(MusicCollectionRef(from: savedCollection.collection)))
     }
 
     private var libraryOverview: some View {
         VStack(alignment: .leading, spacing: MediaTheme.cardSpacing) {
+            MusicStatisticsView(statistics: statistics, onPlaySong: onPlaySong)
+
             HStack {
                 Text(L("Favourites"))
                     .font(MediaTheme.font(.sectionTitle, .semibold))
