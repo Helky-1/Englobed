@@ -221,6 +221,15 @@ import YouTubeKit
     ) == .startup)
 }
 
+@Test func remotePlayPauseHasOneOwnerBetweenEngineAndSwiftUI() {
+    #expect(!YouTubeMusicPlaybackSessionPolicy.shouldHandlePlayPauseLocally(
+        engineOwnsAudioNowPlaying: true
+    ))
+    #expect(YouTubeMusicPlaybackSessionPolicy.shouldHandlePlayPauseLocally(
+        engineOwnsAudioNowPlaying: false
+    ))
+}
+
 @Test func backgroundPolicyPausesOnlyMusicThatDisabledBackgroundAudio() {
     #expect(YouTubeMusicPlaybackPolicy.shouldPauseForBackground(
         isMusicPlayback: true,

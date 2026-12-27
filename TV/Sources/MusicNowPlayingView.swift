@@ -73,7 +73,7 @@ struct MusicNowPlayingView: View {
             restoreFocusIfNeeded()
         }
         .onExitCommand(perform: dismiss)
-        .onPlayPauseCommand(perform: togglePlayback)
+        .onPlayPauseCommand(perform: playPauseAction)
     }
 
     private var backgroundItem: Item {
@@ -167,6 +167,13 @@ struct MusicNowPlayingView: View {
 
     private func retry() {
         Task { await playback.retry(session: session, prefs: prefs) }
+    }
+
+    private var playPauseAction: (() -> Void)? {
+        guard YouTubeMusicPlaybackSessionPolicy.shouldHandlePlayPauseLocally(
+            engineOwnsAudioNowPlaying: playback.model?.engine.ownsAudioNowPlaying ?? false
+        ) else { return nil }
+        return togglePlayback
     }
 
     private func togglePlayback() {

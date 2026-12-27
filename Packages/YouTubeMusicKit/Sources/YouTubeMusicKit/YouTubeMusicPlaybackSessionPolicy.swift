@@ -84,6 +84,12 @@ public enum YouTubeMusicPlaybackSessionPolicy: Sendable {
         return .startup
     }
 
+    public static func shouldHandlePlayPauseLocally(
+        engineOwnsAudioNowPlaying: Bool
+    ) -> Bool {
+        !engineOwnsAudioNowPlaying
+    }
+
     public static func shouldShowMiniPlayer(
         hasActiveSession: Bool,
         isFullScreenPresented: Bool
