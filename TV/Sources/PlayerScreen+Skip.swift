@@ -213,7 +213,37 @@ extension PlayerChrome {
         .transition(.opacity)
     }
 
+    var hasYouTubeUpNextContent: Bool {
+        prefs.youtubeLegacyPlayer ? !model.youTubeUpNext.isEmpty : !model.youTubeUpNextRail.isEmpty
+    }
+
+    var isRoadmapYouTubeUpNextFocused: Bool {
+        !prefs.youtubeLegacyPlayer && model.usesYouTubeUpNext && !model.isLive && isUpNextFocused
+    }
+
     var youTubeUpNextCard: some View {
+        if prefs.youtubeLegacyPlayer {
+            legacyYouTubeUpNextCard
+        } else {
+            YouTubePlayerUpNextRail(
+                items: model.youTubeUpNextRail,
+                counting: counting,
+                countdownLeft: countdownLeft,
+                focus: $focus,
+                play: { playOn(auto: false, item: $0) },
+                playNext: { enqueueYouTubeItem($0, insertion: .playNext) },
+                addToQueue: { enqueueYouTubeItem($0, insertion: .append) }
+            )
+        }
+    }
+
+    func enqueueYouTubeItem(_ item: Item, insertion: YouTubeQueueInsertion) {
+        input()
+        guard model.enqueueYouTube(item, insertion: insertion) else { return }
+        show(model.youTubeQueueNotice(for: insertion))
+    }
+
+    var legacyYouTubeUpNextCard: some View {
         VStack(alignment: .leading, spacing: Theme.px(8)) {
             Text(L("Up next"))
                 .font(Theme.font(Theme.lg, .semibold))

@@ -11,6 +11,12 @@ extension SettingsView {
                 ) {
                     prefs.youtubeLegacyNavigation.toggle()
                 }
+                row(
+                    L("Legacy YouTube player"),
+                    value: prefs.youtubeLegacyPlayer ? L("On") : L("Off")
+                ) {
+                    prefs.youtubeLegacyPlayer.toggle()
+                }
                 row(L("Automatic up next"), value: prefs.autoplayYouTubeNext ? L("On") : L("Off")) {
                     prefs.autoplayYouTubeNext.toggle()
                 }

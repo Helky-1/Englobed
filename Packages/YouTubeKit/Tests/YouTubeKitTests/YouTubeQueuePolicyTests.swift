@@ -1,6 +1,74 @@
 import Testing
 @testable import YouTubeKit
 
+@Test func queuePolicyInsertsPlayNextAndAppendsWithoutDuplicatingItems() {
+    let playNext = YouTubeQueuePolicy.adding(
+        itemID: "c",
+        currentID: "a",
+        queueIDs: ["b", "c"],
+        historyIDs: ["old"],
+        insertion: .playNext
+    )
+    #expect(playNext == YouTubeQueueTransition(queueIDs: ["c", "b"], historyIDs: ["old"]))
+
+    let append = YouTubeQueuePolicy.adding(
+        itemID: "b",
+        currentID: "a",
+        queueIDs: ["b", "c"],
+        historyIDs: ["old"],
+        insertion: .append
+    )
+    #expect(append == YouTubeQueueTransition(queueIDs: ["c", "b"], historyIDs: ["old"]))
+}
+
+@Test func queuePolicyRejectsCurrentAndEmptyItems() {
+    #expect(YouTubeQueuePolicy.adding(
+        itemID: "a",
+        currentID: "a",
+        queueIDs: [],
+        historyIDs: [],
+        insertion: .playNext
+    ) == nil)
+    #expect(YouTubeQueuePolicy.adding(
+        itemID: "",
+        currentID: "a",
+        queueIDs: [],
+        historyIDs: [],
+        insertion: .append
+    ) == nil)
+}
+
+@Test func queueRailPutsQueueBeforeRecommendationsAndDeduplicates() {
+    let ids = YouTubeQueuePolicy.railIDs(
+        currentID: "current",
+        queueIDs: ["queued", "shared"],
+        recommendationIDs: ["shared", "current", "suggestion", "last"],
+        limit: 4
+    )
+    #expect(ids == ["queued", "shared", "suggestion", "last"])
+    #expect(ids.first == "queued")
+}
+
+@Test func queueRailHonorsLimitAndRejectsInvalidInput() {
+    #expect(YouTubeQueuePolicy.railIDs(
+        currentID: "current",
+        queueIDs: ["a", "b"],
+        recommendationIDs: ["c"],
+        limit: 2
+    ) == ["a", "b"])
+    #expect(YouTubeQueuePolicy.railIDs(
+        currentID: "current",
+        queueIDs: ["a"],
+        recommendationIDs: [],
+        limit: 0
+    ).isEmpty)
+    #expect(YouTubeQueuePolicy.railIDs(
+        currentID: "",
+        queueIDs: ["a"],
+        recommendationIDs: []
+    ).isEmpty)
+}
+
 @Test func queuePolicyAdvancesAndGoesBackWithoutLosingUpcomingItems() {
     let forward = YouTubeQueuePolicy.transition(
         currentID: "a",

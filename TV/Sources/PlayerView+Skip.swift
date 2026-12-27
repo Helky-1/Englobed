@@ -52,10 +52,13 @@ extension PlayerModel {
             combineSegments()
         }
         // From a playlist, its next title plays on, in place of a show's next episode.
-        if let next = request.queue.first(where: { $0.playable && $0.locationType != "Virtual" }) {
-            nextEpisode = next
-            mergeChapters()
-            return
+        let queuedNext = request.queue.first { $0.playable && $0.locationType != "Virtual" }
+        if let queuedNext {
+            nextEpisode = queuedNext
+            if !request.isYouTubePlayback || request.isMusicPlayback {
+                mergeChapters()
+                return
+            }
         }
         if request.isYouTubePlayback {
             // Up next YouTube : recommandations de la vidéo courante (link player).
@@ -63,7 +66,7 @@ extension PlayerModel {
             if !request.isMusicPlayback {
                 let recommendations = await YouTubeUpNext.fetch(for: request)
                 youTubeUpNext = recommendations
-                nextEpisode = recommendations.first
+                nextEpisode = queuedNext ?? recommendations.first
             }
             guard !Task.isCancelled else { return }
             mergeChapters()

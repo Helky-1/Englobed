@@ -49,7 +49,9 @@
 "Add titles to a playlist from their menu: hold Select on a title and choose Add to playlist." = "Menülerinden oynatma listesine içerik ekle: bir içerikte seçme tuşunu basılı tut ve Oynatma listesine ekle'yi seç.";
 "Add to favorites" = "Favorilere ekle";
 "Add to playlist" = "Oynatma listesine ekle";
+"Add to queue" = "Sıraya ekle";
 "Added to %@" = "%@ öğesine eklendi";
+"Added to queue" = "Sıraya eklendi";
 "Addon" = "Eklenti";
 "Ads" = "Reklamlar";
 "AetherEngine: %@" = "AetherEngine: %@";
@@ -253,6 +255,7 @@
 "Later shows subtitles, or plays the sound, after the picture; earlier, before it. Kept for this title." = "Daha geç, altyazıları gösterir ya da sesi görüntüden sonra çalar; daha erken, ondan önce. Bu içerik için saklanır.";
 "Leave the party" = "Birlikte izlemeden ayrıl";
 "Legacy YouTube navigation" = "Klasik YouTube gezintisi";
+"Legacy YouTube player" = "Klasik YouTube oynatıcısı";
 "Library" = "Kütüphane";
 "Light grey" = "Açık gri";
 "List" = "Liste";
@@ -419,6 +422,7 @@
 "QR code" = "QR code";
 "Quality" = "Kalite";
 "Queue" = "Sıra";
+"Queue actions for %@" = "%@ için sıra işlemleri";
 "Quick Connect" = "Hızlı bağlantı";
 "Quick picks" = "Hızlı seçim";
 "Rail" = "Yan menü";
@@ -677,6 +681,7 @@
 "White" = "Beyaz";
 "Who you are signed in as" = "Oturum açtığın hesap";
 "Who's watching?" = "Kim izliyor?";
+"Will play next" = "Sıradaki oynatılacak";
 "Without credits, offer it" = "Jenerik yoksa öner";
 "Year" = "Yıl";
 "Yellow" = "Sarı";

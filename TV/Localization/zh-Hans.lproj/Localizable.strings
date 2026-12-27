@@ -49,7 +49,9 @@
 "Add titles to a playlist from their menu: hold Select on a title and choose Add to playlist." = "从影片的菜单将其添加到播放列表：在影片上按住选择键并选择“添加到播放列表”。";
 "Add to favorites" = "添加到收藏";
 "Add to playlist" = "添加到播放列表";
+"Add to queue" = "添加到队列";
 "Added to %@" = "已添加到 %@";
+"Added to queue" = "已添加到队列";
 "Addon" = "插件";
 "Ads" = "广告";
 "AetherEngine: %@" = "AetherEngine: %@";
@@ -253,6 +255,7 @@
 "Later shows subtitles, or plays the sound, after the picture; earlier, before it. Kept for this title." = "延后会在画面之后显示字幕或播放声音；提前则在画面之前。仅对此影片保存。";
 "Leave the party" = "离开一起观看";
 "Legacy YouTube navigation" = "旧版 YouTube 导航";
+"Legacy YouTube player" = "旧版 YouTube 播放器";
 "Library" = "媒体库";
 "Light grey" = "浅灰";
 "List" = "列表";
@@ -419,6 +422,7 @@
 "QR code" = "QR code";
 "Quality" = "画质";
 "Queue" = "播放队列";
+"Queue actions for %@" = "“%@”的队列操作";
 "Quick Connect" = "快速连接";
 "Quick picks" = "快速精选";
 "Rail" = "侧栏";
@@ -677,6 +681,7 @@
 "White" = "白色";
 "Who you are signed in as" = "当前登录的用户";
 "Who's watching?" = "谁在观看？";
+"Will play next" = "将接下来播放";
 "Without credits, offer it" = "没有片尾时，提前提示";
 "Year" = "年份";
 "Yellow" = "黄色";

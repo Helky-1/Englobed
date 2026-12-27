@@ -275,6 +275,10 @@ final class Preferences {
         get { flag("youtubeLegacyNavigation", false) }
         set { set("youtubeLegacyNavigation", newValue ? "1" : nil, fallback: "0") }
     }
+    var youtubeLegacyPlayer: Bool {
+        get { flag("youtubeLegacyPlayer", false) }
+        set { set("youtubeLegacyPlayer", newValue ? "1" : nil, fallback: "0") }
+    }
 
     // MARK: YouTube
 

@@ -159,7 +159,8 @@ struct PlayerChrome: View {
             PressHold(
                 presses: [.select],
                 begin: { _ in
-                    guard !shown, panel == nil, !model.isLive, !model.paused, model.failure == nil else { return false }
+                    guard !shown, panel == nil, !model.isLive, !model.paused, model.failure == nil,
+                          !isRoadmapYouTubeUpNextFocused else { return false }
                     heldSelect = true
                     model.hold(prefs.holdRate)
                     return true
@@ -315,7 +316,7 @@ struct PlayerChrome: View {
                     }
                     if askingStill {
                         stillWatchingCard
-                    } else if upNextShown, model.usesYouTubeUpNext, !model.youTubeUpNext.isEmpty {
+                    } else if upNextShown, model.usesYouTubeUpNext, hasYouTubeUpNextContent {
                         youTubeUpNextCard
                     } else if upNextShown, let next = model.nextEpisode {
                         upNextCard(next)
@@ -428,7 +429,13 @@ struct PlayerChrome: View {
             if !showing && focus == .skip { focus = shown ? .play : .surface }
         }
         .onChange(of: upNextShown) { _, showing in
-            if showing && !shown { focus = .next }
+            if showing && !shown {
+                if prefs.youtubeLegacyPlayer {
+                    focus = .next
+                } else if let first = model.youTubeUpNextRail.first {
+                    focus = .nextItem(first.id)
+                }
+            }
             if !showing {
                 countdownLeft = prefs.nextCountdown
                 if isUpNextFocused { focus = shown ? .play : .surface }

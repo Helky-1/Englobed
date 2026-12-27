@@ -49,7 +49,9 @@
 "Add titles to a playlist from their menu: hold Select on a title and choose Add to playlist." = "Adaugă titluri într-un playlist din meniul lor: ține apăsat pe selectare pe un titlu și alege Adaugă în playlist.";
 "Add to favorites" = "Adaugă la favorite";
 "Add to playlist" = "Adaugă în lista de redare";
+"Add to queue" = "Adaugă în coadă";
 "Added to %@" = "Adăugat în %@";
+"Added to queue" = "Adăugat în coadă";
 "Addon" = "Addon";
 "Ads" = "Reclame";
 "AetherEngine: %@" = "AetherEngine: %@";
@@ -253,6 +255,7 @@
 "Later shows subtitles, or plays the sound, after the picture; earlier, before it. Kept for this title." = "Mai târziu afișează subtitrările sau redă sunetul după imagine; mai devreme, înaintea ei. Se păstrează pentru acest titlu.";
 "Leave the party" = "Părăsește sesiunea Watch party";
 "Legacy YouTube navigation" = "Navigare YouTube clasică";
+"Legacy YouTube player" = "Player YouTube clasic";
 "Library" = "Bibliotecă";
 "Light grey" = "Gri deschis";
 "List" = "Listă";
@@ -419,6 +422,7 @@
 "QR code" = "QR code";
 "Quality" = "Calitate";
 "Queue" = "Coadă";
+"Queue actions for %@" = "Acțiuni de coadă pentru %@";
 "Quick Connect" = "Conectare rapidă";
 "Quick picks" = "Selecție rapidă";
 "Rail" = "Bară laterală";
@@ -677,6 +681,7 @@
 "White" = "Alb";
 "Who you are signed in as" = "Cine ești conectat";
 "Who's watching?" = "Cine vizionează?";
+"Will play next" = "Va fi redat în continuare";
 "Without credits, offer it" = "Fără generic, propune-l";
 "Year" = "An";
 "Yellow" = "Galben";

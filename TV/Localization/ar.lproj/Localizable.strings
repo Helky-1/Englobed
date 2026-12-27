@@ -49,7 +49,9 @@
 "Add titles to a playlist from their menu: hold Select on a title and choose Add to playlist." = "أضف عناوين إلى قائمة تشغيل من قائمتها: اضغط مطولًا على زر التحديد في عنوان واختر «إضافة إلى قائمة التشغيل».";
 "Add to favorites" = "إضافة إلى المفضلة";
 "Add to playlist" = "إضافة إلى قائمة التشغيل";
+"Add to queue" = "إضافة إلى قائمة الانتظار";
 "Added to %@" = "تمت الإضافة إلى %@";
+"Added to queue" = "تمت الإضافة إلى قائمة الانتظار";
 "Addon" = "إضافة";
 "Ads" = "الإعلانات";
 "AetherEngine: %@" = "AetherEngine: %@";
@@ -253,6 +255,7 @@
 "Later shows subtitles, or plays the sound, after the picture; earlier, before it. Kept for this title." = "«لاحقًا» يعرض الترجمة أو يشغّل الصوت بعد الصورة؛ و«مبكرًا» قبلها. يُحفظ لهذا العنوان.";
 "Leave the party" = "مغادرة جلسة المشاهدة";
 "Legacy YouTube navigation" = "التنقل القديم في YouTube";
+"Legacy YouTube player" = "مشغل YouTube القديم";
 "Library" = "المكتبة";
 "Light grey" = "رمادي فاتح";
 "List" = "قائمة";
@@ -419,6 +422,7 @@
 "QR code" = "QR code";
 "Quality" = "الجودة";
 "Queue" = "قائمة الانتظار";
+"Queue actions for %@" = "إجراءات قائمة الانتظار لـ %@";
 "Quick Connect" = "الاتصال السريع";
 "Quick picks" = "اختيارات سريعة";
 "Rail" = "شريط ضيق";
@@ -677,6 +681,7 @@
 "White" = "أبيض";
 "Who you are signed in as" = "المستخدم الذي سجّلت الدخول به";
 "Who's watching?" = "من يشاهد؟";
+"Will play next" = "سيتم تشغيله التالي";
 "Without credits, offer it" = "دون شارة نهاية، اعرضها";
 "Year" = "السنة";
 "Yellow" = "أصفر";

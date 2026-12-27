@@ -49,7 +49,9 @@
 "Add titles to a playlist from their menu: hold Select on a title and choose Add to playlist." = "Πρόσθεσε τίτλους σε λίστα από το μενού τους: κράτα πατημένο το κουμπί επιλογής σε έναν τίτλο και διάλεξε «Προσθήκη σε λίστα».";
 "Add to favorites" = "Προσθήκη στα αγαπημένα";
 "Add to playlist" = "Προσθήκη σε λίστα αναπαραγωγής";
+"Add to queue" = "Προσθήκη στην ουρά";
 "Added to %@" = "Προστέθηκε στη λίστα %@";
+"Added to queue" = "Προστέθηκε στην ουρά";
 "Addon" = "Πρόσθετο";
 "Ads" = "Διαφημίσεις";
 "AetherEngine: %@" = "AetherEngine: %@";
@@ -253,6 +255,7 @@
 "Later shows subtitles, or plays the sound, after the picture; earlier, before it. Kept for this title." = "Το «αργότερα» δείχνει τους υπότιτλους, ή παίζει τον ήχο, μετά την εικόνα· το «νωρίτερα», πριν από αυτήν. Αποθηκεύεται για αυτόν τον τίτλο.";
 "Leave the party" = "Αποχώρηση από την ομαδική προβολή";
 "Legacy YouTube navigation" = "Κλασική πλοήγηση YouTube";
+"Legacy YouTube player" = "Κλασικό πρόγραμμα αναπαραγωγής YouTube";
 "Library" = "Βιβλιοθήκη";
 "Light grey" = "Ανοιχτό γκρι";
 "List" = "Λίστα";
@@ -419,6 +422,7 @@
 "QR code" = "QR code";
 "Quality" = "Ποιότητα";
 "Queue" = "Ουρά";
+"Queue actions for %@" = "Ενέργειες ουράς για %@";
 "Quick Connect" = "Γρήγορη σύνδεση";
 "Quick picks" = "Γρήγορες επιλογές";
 "Rail" = "Πλευρική στήλη";
@@ -677,6 +681,7 @@
 "White" = "Λευκό";
 "Who you are signed in as" = "Ο χρήστης με τον οποίο έχεις συνδεθεί";
 "Who's watching?" = "Ποιος παρακολουθεί;";
+"Will play next" = "Θα αναπαραχθεί επόμενο";
 "Without credits, offer it" = "Χωρίς τίτλους τέλους, πρότεινέ το";
 "Year" = "Έτος";
 "Yellow" = "Κίτρινο";

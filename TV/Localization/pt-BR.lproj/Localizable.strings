@@ -49,7 +49,9 @@
 "Add titles to a playlist from their menu: hold Select on a title and choose Add to playlist." = "Adicione títulos a uma playlist pelo menu deles: segure selecionar em um título e escolha Adicionar à playlist.";
 "Add to favorites" = "Adicionar aos favoritos";
 "Add to playlist" = "Adicionar à playlist";
+"Add to queue" = "Adicionar à fila";
 "Added to %@" = "Adicionado a %@";
+"Added to queue" = "Adicionado à fila";
 "Addon" = "Addon";
 "Ads" = "Anúncios";
 "AetherEngine: %@" = "AetherEngine: %@";
@@ -253,6 +255,7 @@
 "Later shows subtitles, or plays the sound, after the picture; earlier, before it. Kept for this title." = "Depois mostra as legendas, ou toca o som, após a imagem; antes, adiantado. Salvo para este título.";
 "Leave the party" = "Sair da sessão";
 "Legacy YouTube navigation" = "Navegação clássica do YouTube";
+"Legacy YouTube player" = "Player clássico do YouTube";
 "Library" = "Biblioteca";
 "Light grey" = "Cinza-claro";
 "List" = "Lista";
@@ -419,6 +422,7 @@
 "QR code" = "QR code";
 "Quality" = "Qualidade";
 "Queue" = "Fila";
+"Queue actions for %@" = "Ações da fila para %@";
 "Quick Connect" = "Conexão rápida";
 "Quick picks" = "Seleção rápida";
 "Rail" = "Barra de navegação lateral";
@@ -677,6 +681,7 @@
 "White" = "Branco";
 "Who you are signed in as" = "Conta em uso";
 "Who's watching?" = "Quem está assistindo?";
+"Will play next" = "Será reproduzido a seguir";
 "Without credits, offer it" = "Sem créditos, oferecer";
 "Year" = "Ano";
 "Yellow" = "Amarelo";

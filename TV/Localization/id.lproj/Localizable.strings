@@ -49,7 +49,9 @@
 "Add titles to a playlist from their menu: hold Select on a title and choose Add to playlist." = "Tambahkan judul ke daftar putar dari menunya: tahan tombol pilih pada judul dan pilih Tambahkan ke daftar putar.";
 "Add to favorites" = "Tambah ke favorit";
 "Add to playlist" = "Tambahkan ke daftar putar";
+"Add to queue" = "Tambahkan ke antrean";
 "Added to %@" = "Ditambahkan ke %@";
+"Added to queue" = "Ditambahkan ke antrean";
 "Addon" = "Addon";
 "Ads" = "Iklan";
 "AetherEngine: %@" = "AetherEngine: %@";
@@ -253,6 +255,7 @@
 "Later shows subtitles, or plays the sound, after the picture; earlier, before it. Kept for this title." = "Lebih lambat menampilkan subtitel, atau memutar suara, setelah gambar; lebih cepat, sebelumnya. Disimpan untuk judul ini.";
 "Leave the party" = "Tinggalkan sesi nonton bersama";
 "Legacy YouTube navigation" = "Navigasi YouTube lama";
+"Legacy YouTube player" = "Pemutar YouTube lama";
 "Library" = "Pustaka";
 "Light grey" = "Abu-abu muda";
 "List" = "Daftar";
@@ -419,6 +422,7 @@
 "QR code" = "QR code";
 "Quality" = "Kualitas";
 "Queue" = "Antrean";
+"Queue actions for %@" = "Tindakan antrean untuk %@";
 "Quick Connect" = "Koneksi Cepat";
 "Quick picks" = "Pilihan cepat";
 "Rail" = "Bilah samping";
@@ -677,6 +681,7 @@
 "White" = "Putih";
 "Who you are signed in as" = "Identitas pengguna yang Anda gunakan untuk masuk";
 "Who's watching?" = "Siapa yang sedang menonton?";
+"Will play next" = "Akan diputar berikutnya";
 "Without credits, offer it" = "Tanpa kredit, tawarkan";
 "Year" = "Tahun";
 "Yellow" = "Kuning";

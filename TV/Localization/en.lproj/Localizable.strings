@@ -20,6 +20,8 @@
 "Actions for %@" = "Actions for %@";
 "Add to favorites" = "Add to favorites";
 "Add to playlist" = "Add to playlist";
+"Add to queue" = "Add to queue";
+"Added to queue" = "Added to queue";
 "Albums" = "Albums";
 "All" = "All";
 "Artist" = "Artist";
@@ -76,6 +78,7 @@
 "Information" = "Information";
 "Kept on this Apple TV." = "Kept on this Apple TV.";
 "Legacy YouTube navigation" = "Legacy YouTube navigation";
+"Legacy YouTube player" = "Legacy YouTube player";
 "Library" = "Library";
 "Live" = "Live";
 "Live subtitles" = "Live subtitles";
@@ -148,6 +151,7 @@
 "Play all" = "Play all";
 "Quality" = "Quality";
 "Queue" = "Queue";
+"Queue actions for %@" = "Queue actions for %@";
 "Quick picks" = "Quick picks";
 "Recent" = "Recent";
 "Recent searches" = "Recent searches";
@@ -226,6 +230,7 @@
 "Watch later" = "Watch later";
 "Watch later is empty" = "Watch later is empty";
 "Watch later is full; the oldest entry will be removed." = "Watch later is full; the oldest entry will be removed.";
+"Will play next" = "Will play next";
 "You can follow up to 500 channels on this Apple TV." = "You can follow up to 500 channels on this Apple TV.";
 "You're offline. Check the network and try again." = "You're offline. Check the network and try again.";
 "YouTube" = "YouTube";
