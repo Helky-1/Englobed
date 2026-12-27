@@ -55,6 +55,7 @@
 "Addon" = "Addon";
 "Ads" = "Iklan";
 "AetherEngine: %@" = "AetherEngine: %@";
+"Album" = "Album";
 "Albums" = "Album";
 "All" = "Semua";
 "All channels" = "Semua saluran";
@@ -297,6 +298,7 @@
 "Medium" = "Sederhana";
 "Merge continue watching and next up" = "Gabungkan 'Teruskan menonton' dan 'Seterusnya'";
 "Message" = "Mesej";
+"Mix" = "Campuran";
 "Mono" = "Mono";
 "Monospace" = "Monospace";
 "Moods & genres" = "Mood & genre";

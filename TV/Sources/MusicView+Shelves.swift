@@ -174,6 +174,7 @@ struct MusicCollectionCard: View {
 /// Ligne de titre : vignette, titre, artistes / durée, menu par appui long.
 struct MusicSongRow: View {
     let song: MusicSong
+    var trackNumber: Int? = nil
     let onPlay: () -> Void
     var onMenu: (() -> Void)? = nil
     var onRemove: (() -> Void)? = nil
@@ -185,6 +186,14 @@ struct MusicSongRow: View {
 
     var body: some View {
         HStack(spacing: MediaTheme.compactSpacing) {
+            if let trackNumber {
+                Text(verbatim: "\(trackNumber).")
+                    .font(MediaTheme.font(.metadata, .medium))
+                    .foregroundStyle(MediaTheme.textTertiary)
+                    .monospacedDigit()
+                    .frame(minWidth: 36, alignment: .trailing)
+                    .accessibilityHidden(true)
+            }
             Button(action: open) {
                 HStack(spacing: MediaTheme.contentSpacing) {
                     RemoteImage(

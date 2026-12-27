@@ -209,12 +209,26 @@ public struct MusicMoodGenre: Equatable, Sendable {
 public struct MusicCollectionPage: Equatable, Sendable {
     public let title: String
     public let subtitle: String?
+    public let author: String?
+    public let authorBrowseID: String?
+    public let detailsText: String?
     public let thumbnailURL: String?
     public let shelves: [MusicShelf]
 
-    public init(title: String, subtitle: String? = nil, thumbnailURL: String? = nil, shelves: [MusicShelf]) {
+    public init(
+        title: String,
+        subtitle: String? = nil,
+        author: String? = nil,
+        authorBrowseID: String? = nil,
+        detailsText: String? = nil,
+        thumbnailURL: String? = nil,
+        shelves: [MusicShelf]
+    ) {
         self.title = title
         self.subtitle = subtitle
+        self.author = author
+        self.authorBrowseID = authorBrowseID
+        self.detailsText = detailsText
         self.thumbnailURL = thumbnailURL
         self.shelves = shelves
     }
@@ -230,6 +244,14 @@ public struct MusicCollectionPage: Equatable, Sendable {
 
     public var playbackTracks: [MusicSong] {
         playbackShelf?.songs ?? []
+    }
+
+    public var totalDurationSeconds: Int? {
+        let tracks = playbackTracks
+        guard !tracks.isEmpty else { return nil }
+        let durations = tracks.compactMap(\.durationSeconds)
+        guard durations.count == tracks.count else { return nil }
+        return durations.reduce(0, +)
     }
 
     public func appending(_ next: MusicCollectionPage) -> MusicCollectionPage {
@@ -251,6 +273,9 @@ public struct MusicCollectionPage: Equatable, Sendable {
         return MusicCollectionPage(
             title: title.isEmpty ? next.title : title,
             subtitle: subtitle ?? next.subtitle,
+            author: author ?? next.author,
+            authorBrowseID: authorBrowseID ?? next.authorBrowseID,
+            detailsText: detailsText ?? next.detailsText,
             thumbnailURL: thumbnailURL ?? next.thumbnailURL,
             shelves: merged
         )

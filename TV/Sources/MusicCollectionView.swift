@@ -65,20 +65,47 @@ struct MusicCollectionView: View {
     @ViewBuilder
     private var header: some View {
         let page = store.collectionPage
+        let thumbnail = (page?.thumbnailURL ?? ref.thumbnailURL).flatMap(URL.init(string:))
         HStack(alignment: .bottom, spacing: MediaTheme.railSpacing) {
-            if let thumbnail = (page?.thumbnailURL ?? ref.thumbnailURL).flatMap(URL.init(string:)) {
-                RemoteImage(url: thumbnail, targetSize: CGSize(width: 300, height: 300))
-                    .frame(width: 300, height: 300)
-                    .clipShape(.rect(cornerRadius: MediaTheme.cardCornerRadius))
+            ZStack {
+                if let thumbnail {
+                    RemoteImage(url: thumbnail, targetSize: CGSize(width: 300, height: 300))
+                } else {
+                    Image(systemName: "music.note")
+                        .font(MediaTheme.symbol(64))
+                        .foregroundStyle(MediaTheme.textTertiary)
+                }
             }
+            .frame(width: 300, height: 300)
+            .background(MediaTheme.surfaceElevated)
+            .clipShape(.rect(cornerRadius: MediaTheme.cardCornerRadius))
+            .accessibilityHidden(true)
+
             VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
+                if let kindLabel {
+                    Text(kindLabel)
+                        .font(MediaTheme.font(.metadata, .semibold))
+                        .foregroundStyle(MediaTheme.textTertiary)
+                }
                 Text(page.flatMap { $0.title.isEmpty ? nil : $0.title } ?? ref.title)
                     .font(MediaTheme.font(.pageTitle, .semibold))
                     .foregroundStyle(MediaTheme.textPrimary)
                     .lineLimit(2)
+                if let author = page?.author, !author.isEmpty {
+                    Text(author)
+                        .font(MediaTheme.font(.body, .medium))
+                        .foregroundStyle(MediaTheme.textSecondary)
+                        .lineLimit(2)
+                }
                 if let subtitle = page?.subtitle ?? ref.subtitle, !subtitle.isEmpty {
                     Text(subtitle)
                         .font(MediaTheme.font(.body))
+                        .foregroundStyle(MediaTheme.textTertiary)
+                        .lineLimit(2)
+                }
+                if let details = detailsText(for: page) {
+                    Text(details)
+                        .font(MediaTheme.font(.metadata, .medium))
                         .foregroundStyle(MediaTheme.textTertiary)
                         .lineLimit(2)
                 }
@@ -86,6 +113,28 @@ struct MusicCollectionView: View {
         }
         .pagePadding()
         .padding(.top, 60)
+    }
+
+    private var kindLabel: String? {
+        switch ref.kind {
+        case .album: return L("Album")
+        case .playlist: return L("Playlist")
+        case .artist: return L("Artist")
+        case .station: return L("Mix")
+        case .unknown: return nil
+        }
+    }
+
+    private func detailsText(for page: MusicCollectionPage?) -> String? {
+        guard let page else { return nil }
+        if let details = page.detailsText, !details.isEmpty { return details }
+        let tracks = page.playbackTracks
+        guard !tracks.isEmpty else { return nil }
+        var parts = [L("%ld titles", tracks.count)]
+        if let total = page.totalDurationSeconds {
+            parts.append(musicCollectionDurationLabel(total))
+        }
+        return parts.joined(separator: " • ")
     }
 
     // MARK: - Lecture
@@ -127,13 +176,11 @@ struct MusicCollectionView: View {
         let songs = page.playbackTracks
         if !songs.isEmpty {
             LazyVStack(spacing: MediaTheme.contentSpacing) {
-                ForEach(songs, id: \.queueEntryID) { song in
+                ForEach(Array(songs.enumerated()), id: \.element.queueEntryID) { index, song in
                     MusicSongRow(
                         song: song,
+                        trackNumber: index + 1,
                         onPlay: {
-                            guard let index = songs.firstIndex(where: {
-                                $0.queueEntryID == song.queueEntryID
-                            }) else { return }
                             playMusic(
                                 MusicItemBridge.item(for: song),
                                 MusicItemBridge.items(for: Array(songs.dropFirst(index + 1)))

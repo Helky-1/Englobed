@@ -55,6 +55,7 @@
 "Addon" = "Addon";
 "Ads" = "Werbung";
 "AetherEngine: %@" = "AetherEngine: %@";
+"Album" = "Album";
 "Albums" = "Alben";
 "All" = "Alle";
 "All channels" = "Alle Kanäle";
@@ -297,6 +298,7 @@
 "Medium" = "Mittel";
 "Merge continue watching and next up" = "Weiterschauen und Als Nächstes zusammenführen";
 "Message" = "Nachricht";
+"Mix" = "Mix";
 "Mono" = "Mono";
 "Monospace" = "Nichtproportional";
 "Moods & genres" = "Stimmungen & Genres";

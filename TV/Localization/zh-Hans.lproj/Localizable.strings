@@ -55,6 +55,7 @@
 "Addon" = "插件";
 "Ads" = "广告";
 "AetherEngine: %@" = "AetherEngine: %@";
+"Album" = "专辑";
 "Albums" = "专辑";
 "All" = "全部";
 "All channels" = "所有频道";
@@ -297,6 +298,7 @@
 "Medium" = "中";
 "Merge continue watching and next up" = "合并「继续观看」和「接下来播放」";
 "Message" = "消息";
+"Mix" = "混合";
 "Mono" = "单声道";
 "Monospace" = "等宽字体";
 "Moods & genres" = "心情与流派";

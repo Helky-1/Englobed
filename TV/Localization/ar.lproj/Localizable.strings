@@ -55,6 +55,7 @@
 "Addon" = "إضافة";
 "Ads" = "الإعلانات";
 "AetherEngine: %@" = "AetherEngine: %@";
+"Album" = "ألبوم";
 "Albums" = "ألبومات";
 "All" = "الكل";
 "All channels" = "كل القنوات";
@@ -297,6 +298,7 @@
 "Medium" = "متوسط";
 "Merge continue watching and next up" = "دمج متابعة المشاهدة والتالي";
 "Message" = "الرسالة";
+"Mix" = "مزيج";
 "Mono" = "أحادي";
 "Monospace" = "خط أحادي المسافة";
 "Moods & genres" = "الأمزجة والأنواع";

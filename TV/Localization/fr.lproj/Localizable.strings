@@ -53,6 +53,7 @@
 "Added to queue" = "Ajouté à la file";
 "Addon" = "Addon";
 "Ads" = "Publicités";
+"Album" = "Album";
 "Albums" = "Albums";
 "All" = "Tout";
 "All channels" = "Toutes les chaînes";
@@ -276,6 +277,7 @@
 "Medium" = "Moyen";
 "Merge continue watching and next up" = "Fusionner Reprendre la lecture et À suivre";
 "Message" = "Message";
+"Mix" = "Mix";
 "Mono" = "Mono";
 "Monospace" = "Monospace";
 "Moods & genres" = "Humeurs et genres";

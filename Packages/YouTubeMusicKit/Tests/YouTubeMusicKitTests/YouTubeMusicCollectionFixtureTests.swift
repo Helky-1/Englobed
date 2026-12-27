@@ -17,6 +17,8 @@ import Testing
     )
 
     #expect(page.title == "Feel-Good Pop & Rock")
+    #expect(page.author == nil)
+    #expect(page.detailsText == "81\u{00a0}titres • 5\u{00a0}heures et 11 minutes")
     #expect(page.songs.count == 81)
     #expect(page.songs.first?.title == "Shape of You")
     #expect(page.songs.last?.title == "I Know You (avec Bastille)")
@@ -41,6 +43,9 @@ import Testing
     let page = try await client.collection(browseID: "MPREb_K8qWMWVqXGi")
 
     #expect(page.title == "Random Access Memories")
+    #expect(page.author == "Daft Punk")
+    #expect(page.authorBrowseID == "UCRr1xG_2WIDs18a6cIiCxeA")
+    #expect(page.detailsText == "13\u{00a0}titres • 1\u{00a0}heure et 14 minutes")
     #expect(page.songs.count == 13)
     #expect(page.songs.first?.title == "Give Life Back to Music")
     #expect(page.songs.last?.title == "Contact")

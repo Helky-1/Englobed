@@ -50,6 +50,27 @@ import YouTubeKit
     #expect(collection.id == "MPREb_album1")
 }
 
+@Test func collectionDurationRequiresEveryTrackAndCountsDuplicateOccurrences() {
+    let first = makeLocalSong(1, queueEntryID: "duplicate-1")
+    let duplicate = makeLocalSong(1, queueEntryID: "duplicate-2")
+    let last = makeLocalSong(2, queueEntryID: "last")
+    let page = MusicCollectionPage(
+        title: "Album",
+        shelves: [MusicShelf(title: "Tracks", items: [.song(first), .song(duplicate), .song(last)])]
+    )
+
+    #expect(page.playbackTracks.map(\.queueEntryID) == ["duplicate-1", "duplicate-2", "last"])
+    #expect(page.totalDurationSeconds == 540)
+
+    let unknown = MusicSong(videoID: makeLocalID(3), title: "Unknown duration")
+    let incomplete = MusicCollectionPage(
+        title: "Album",
+        shelves: [MusicShelf(title: "Tracks", items: [.song(first), .song(unknown)])]
+    )
+    #expect(incomplete.totalDurationSeconds == nil)
+    #expect(MusicCollectionPage(title: "Empty", shelves: []).totalDurationSeconds == nil)
+}
+
 @Test func shelfIdentityDerivesFromContent() {
     let song = MusicSong(videoID: YouTubeVideoID("dQw4w9WgXcQ")!, title: "Get Lucky")
     let shelf = MusicShelf(title: "Tracks", items: [.song(song)])

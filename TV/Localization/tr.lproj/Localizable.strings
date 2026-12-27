@@ -55,6 +55,7 @@
 "Addon" = "Eklenti";
 "Ads" = "Reklamlar";
 "AetherEngine: %@" = "AetherEngine: %@";
+"Album" = "Albüm";
 "Albums" = "Albümler";
 "All" = "Hepsi";
 "All channels" = "Tüm kanallar";
@@ -297,6 +298,7 @@
 "Medium" = "Orta";
 "Merge continue watching and next up" = "İzlemeye devam et ve Sıradaki listelerini birleştir";
 "Message" = "Mesaj";
+"Mix" = "Karma";
 "Mono" = "Mono";
 "Monospace" = "Sabit genişlikli";
 "Moods & genres" = "Modlar ve türler";

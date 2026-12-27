@@ -7949,6 +7949,38 @@
       "ro": "Afișează din nou canalele în Setări > Filtre de conținut.",
       "tr": "Kanalları Ayarlar > İçerik filtreleri bölümünde yeniden göster.",
       "zh-Hans": "请在“设置 > 内容筛选器”中取消隐藏频道。"
+    },
+    "Album": {
+      "ar": "ألبوم",
+      "de": "Album",
+      "el": "Άλμπουμ",
+      "es": "Álbum",
+      "fr": "Album",
+      "id": "Album",
+      "it": "Album",
+      "ms": "Album",
+      "pl": "Album",
+      "pt-BR": "Álbum",
+      "pt": "Álbum",
+      "ro": "Album",
+      "tr": "Albüm",
+      "zh-Hans": "专辑"
+    },
+    "Mix": {
+      "ar": "مزيج",
+      "de": "Mix",
+      "el": "Μιξ",
+      "es": "Mix",
+      "fr": "Mix",
+      "id": "Campuran",
+      "it": "Mix",
+      "ms": "Campuran",
+      "pl": "Miks",
+      "pt-BR": "Mix",
+      "pt": "Mix",
+      "ro": "Mix",
+      "tr": "Karma",
+      "zh-Hans": "混合"
     }
   },
   "plurals": {

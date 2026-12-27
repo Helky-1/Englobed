@@ -4,6 +4,9 @@ extension YouTubeMusicParser {
     public static func collectionPage(from answer: [String: Any]) -> MusicCollectionPage {
         var title = ""
         var subtitle: String?
+        var author: String?
+        var authorBrowseID: String?
+        var detailsText: String?
         var thumbnail: String?
         walk(answer) { node in
             guard title.isEmpty else { return }
@@ -13,6 +16,9 @@ extension YouTubeMusicParser {
                 guard let header = node[key] as? [String: Any] else { continue }
                 title = firstText(in: header, key: "title") ?? ""
                 subtitle = firstText(in: header, key: "subtitle") ?? firstText(in: header, key: "strapline")
+                author = firstText(in: header, key: "straplineTextOne")
+                authorBrowseID = browseID(in: header["straplineTextOne"])
+                detailsText = firstText(in: header, key: "secondSubtitle")
                 thumbnail = firstThumbnail(in: header)
                 if !title.isEmpty { return }
             }
@@ -20,9 +26,24 @@ extension YouTubeMusicParser {
         return MusicCollectionPage(
             title: title,
             subtitle: subtitle,
+            author: author,
+            authorBrowseID: authorBrowseID,
+            detailsText: detailsText,
             thumbnailURL: thumbnail,
             shelves: shelves(from: answer)
         )
+    }
+
+    private static func browseID(in textObject: Any?) -> String? {
+        guard let object = textObject as? [String: Any],
+              let runs = object["runs"] as? [[String: Any]] else { return nil }
+        for run in runs {
+            guard let endpoint = run["navigationEndpoint"] as? [String: Any],
+                  let browse = endpoint["browseEndpoint"] as? [String: Any],
+                  let browseID = browse["browseId"] as? String, !browseID.isEmpty else { continue }
+            return browseID
+        }
+        return nil
     }
 
     public static func collectionContinuation(from answer: [String: Any]) -> String? {

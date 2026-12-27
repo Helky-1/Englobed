@@ -35,6 +35,8 @@ enum MusicPreviewData {
     static let collectionPage = MusicCollectionPage(
         title: "Preview playlist",
         subtitle: "Preview subtitle",
+        author: "Preview artist",
+        detailsText: "1 title • 3:45",
         shelves: [MusicShelf(title: "Preview tracks", items: [.song(song)])]
     )
 

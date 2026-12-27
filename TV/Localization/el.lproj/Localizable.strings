@@ -55,6 +55,7 @@
 "Addon" = "Πρόσθετο";
 "Ads" = "Διαφημίσεις";
 "AetherEngine: %@" = "AetherEngine: %@";
+"Album" = "Άλμπουμ";
 "Albums" = "Άλμπουμ";
 "All" = "Όλα";
 "All channels" = "Όλα τα κανάλια";
@@ -297,6 +298,7 @@
 "Medium" = "Μεσαίο";
 "Merge continue watching and next up" = "Ενοποίηση της συνέχειας παρακολούθησης με τα επόμενα επεισόδια";
 "Message" = "Μήνυμα";
+"Mix" = "Μιξ";
 "Mono" = "Μονοφωνικό";
 "Monospace" = "Σταθερού πλάτους";
 "Moods & genres" = "Διαθέσεις & είδη";

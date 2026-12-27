@@ -55,6 +55,7 @@
 "Addon" = "Addon";
 "Ads" = "Reclame";
 "AetherEngine: %@" = "AetherEngine: %@";
+"Album" = "Album";
 "Albums" = "Albume";
 "All" = "Toate";
 "All channels" = "Toate canalele";
@@ -297,6 +298,7 @@
 "Medium" = "Mediu";
 "Merge continue watching and next up" = "Combină Continuă vizionarea cu Urmează";
 "Message" = "Mesaj";
+"Mix" = "Mix";
 "Mono" = "Mono";
 "Monospace" = "Monospațiat";
 "Moods & genres" = "Stări și genuri";

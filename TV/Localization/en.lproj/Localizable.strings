@@ -22,6 +22,7 @@
 "Add to playlist" = "Add to playlist";
 "Add to queue" = "Add to queue";
 "Added to queue" = "Added to queue";
+"Album" = "Album";
 "Albums" = "Albums";
 "All" = "All";
 "All subscriptions are hidden" = "All subscriptions are hidden";
@@ -101,6 +102,7 @@
 "Maximum number of titles kept in the playback queue history." = "Maximum number of titles kept in the playback queue history.";
 "Maximum number of videos kept in YouTube recents." = "Maximum number of videos kept in YouTube recents.";
 "Maximum recent videos" = "Maximum recent videos";
+"Mix" = "Mix";
 "Moods & genres" = "Moods & genres";
 "Move %@ down" = "Move %@ down";
 "Move %@ up" = "Move %@ up";
