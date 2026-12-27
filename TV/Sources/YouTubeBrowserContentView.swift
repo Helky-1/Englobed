@@ -61,10 +61,14 @@ struct YouTubeBrowserContentView: View {
                     onRetry: retry,
                     onLoadMore: loadMore,
                     onOpen: onOpen,
-                    focusScopeID: focusScopeID
+                    focusScopeID: focusScopeID,
+                    emptyMessage: store.section == .search
+                        ? L("No result for this search.")
+                        : L("No YouTube recommendations yet.")
                 )
             }
         }
+        .focusSection()
     }
 
     private var focusScopeID: String {

@@ -2,12 +2,21 @@ import SwiftUI
 
 struct MusicNowPlayingArtworkView: View {
     let item: Item
+    var compact = false
+
+    private var artworkSize: CGFloat {
+        compact ? MediaTheme.nowPlayingCompactArtworkSize : MediaTheme.nowPlayingArtworkSize
+    }
+
+    private var titleRole: MediaTheme.FontRole {
+        compact ? .sectionTitle : .nowPlayingTitle
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(20)) {
+        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
             CachedImage(
                 url: ArtURL.still(item, height: 512),
-                targetSize: CGSize(width: Theme.px(360), height: Theme.px(360))
+                targetSize: CGSize(width: artworkSize, height: artworkSize)
             ) { phase in
                 if case .success(let image) = phase {
                     image
@@ -15,36 +24,37 @@ struct MusicNowPlayingArtworkView: View {
                         .aspectRatio(contentMode: .fill)
                 } else {
                     ZStack {
-                        Theme.gray900
+                        MediaTheme.surface
                         Image(systemName: "music.note")
-                            .font(Theme.symbol(64, weight: .regular))
-                            .foregroundStyle(Theme.gray400)
+                            .font(MediaTheme.symbol(compact ? 48 : 64, weight: .regular))
+                            .foregroundStyle(MediaTheme.textTertiary)
                     }
                 }
             }
-            .frame(width: Theme.px(360), height: Theme.px(360))
-            .clipShape(.rect(cornerRadius: Theme.px(16)))
+            .frame(width: artworkSize, height: artworkSize)
+            .clipShape(.rect(cornerRadius: MediaTheme.cardCornerRadius))
             .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: Theme.px(8)) {
+            VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
                 Text(item.displayTitle)
-                    .font(Theme.font(Theme.xl3, .bold))
+                    .font(MediaTheme.font(titleRole, .semibold))
+                    .foregroundStyle(MediaTheme.textPrimary)
                     .lineLimit(2)
                 if let artist = item.seriesName, !artist.isEmpty {
                     Text(artist)
-                        .font(Theme.font(Theme.xl, .medium))
-                        .foregroundStyle(Theme.gray300)
-                        .lineLimit(2)
+                        .font(MediaTheme.font(.body, .medium))
+                        .foregroundStyle(MediaTheme.textSecondary)
+                        .lineLimit(1)
                 }
                 if let album = item.overview, !album.isEmpty {
                     Text(album)
-                        .font(Theme.font(Theme.base))
-                        .foregroundStyle(Theme.gray400)
-                        .lineLimit(2)
+                        .font(MediaTheme.font(.metadata))
+                        .foregroundStyle(MediaTheme.textTertiary)
+                        .lineLimit(1)
                 }
             }
-            .frame(width: Theme.px(360), alignment: .leading)
+            .frame(width: artworkSize, alignment: .leading)
         }
-        .frame(width: Theme.px(360))
+        .frame(width: artworkSize)
     }
 }

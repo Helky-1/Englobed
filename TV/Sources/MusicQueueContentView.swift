@@ -11,7 +11,7 @@ struct MusicQueueContentView: View {
     @Environment(\.playMusicQueue) private var playMusicQueue
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(24)) {
+        VStack(alignment: .leading, spacing: MediaTheme.sectionSpacing) {
             if store.actionFailed {
                 MusicQueueErrorView(
                     message: L("Unable to update the queue."),

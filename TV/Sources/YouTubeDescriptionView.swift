@@ -5,19 +5,19 @@ struct YouTubeDescriptionView: View {
     @State private var isExpanded = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(12)) {
+        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
             Text(description)
-                .font(Theme.font(Theme.base))
-                .foregroundStyle(Theme.gray300)
+                .font(MediaTheme.font(.body))
+                .foregroundStyle(MediaTheme.textSecondary)
                 .lineLimit(isExpanded ? nil : 4)
-                .frame(maxWidth: Theme.px(960), alignment: .leading)
+                .frame(maxWidth: 960, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .focusable()
             Button(isExpanded ? L("Show less") : L("Show more"), action: toggle)
-                .buttonStyle(SoftPillStyle())
+                .buttonStyle(MediaButtonStyle(kind: .secondary))
                 .accessibilityLabel(Text(isExpanded ? L("Show less") : L("Show more")))
         }
-        .frame(maxWidth: Theme.px(960), alignment: .leading)
+        .frame(maxWidth: 960, alignment: .leading)
         .focusSection()
     }
 

@@ -45,37 +45,39 @@ struct YouTubeItemMenuView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(12)) {
+        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
             Text(item.displayTitle)
-                .font(Theme.font(Theme.xl, .bold))
+                .font(MediaTheme.font(.sectionTitle, .semibold))
+                .foregroundStyle(MediaTheme.textPrimary)
                 .lineLimit(3)
-                .padding(.bottom, Theme.px(8))
+                .padding(.bottom, MediaTheme.compactSpacing)
             Button(action: toggleWatchLater) {
                 Label(
                     isInWatchLater ? L("Remove from Watch later") : L("Watch later"),
                     systemImage: isInWatchLater ? "checkmark.circle" : "clock"
                 )
             }
-            .buttonStyle(SoftPillStyle(selected: isInWatchLater))
+            .buttonStyle(MediaMenuRowStyle(isSelected: isInWatchLater))
             .prefersDefaultFocus(true, in: menuScope)
             if let channelCollection {
                 Button(L("Open channel %@", channelCollection.title)) {
                     openChannel(.channel(channelCollection))
                 }
-                .buttonStyle(SoftPillStyle())
+                .buttonStyle(MediaMenuRowStyle())
             }
             Button(L("From the start"), action: restart)
-                .buttonStyle(SoftPillStyle())
+                .buttonStyle(MediaMenuRowStyle())
                 .disabled(videoID == nil)
             Button(L("View information")) {
                 showInfo(item)
             }
-            .buttonStyle(SoftPillStyle())
+            .buttonStyle(MediaMenuRowStyle())
             Button(L("Cancel"), action: cancel)
-                .buttonStyle(SoftPillStyle())
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .buttonStyle(MediaButtonStyle(kind: .secondary))
         }
-        .frame(maxWidth: Theme.px(520), alignment: .leading)
-        .padding(Theme.px(28))
+        .frame(maxWidth: 720, alignment: .leading)
+        .padding(MediaTheme.railSpacing)
         .focusScope(menuScope)
         .focusSection()
         .task(id: item.id) {

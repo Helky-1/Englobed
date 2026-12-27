@@ -2,11 +2,11 @@ import SwiftUI
 
 enum YouTubeLayout {
     static var pageTop: CGFloat { Theme.pageTopInset }
-    static let pageBottom = Theme.px(64)
-    static let sectionSpacing = Theme.px(24)
-    static let railSpacing = Theme.px(32)
-    static let cardSpacing = Theme.px(16)
-    static let gridSpacing = Theme.px(20)
+    static let pageBottom: CGFloat = 96
+    static let sectionSpacing = MediaTheme.sectionSpacing
+    static let railSpacing = MediaTheme.railSpacing
+    static let cardSpacing = MediaTheme.cardSpacing
+    static let gridSpacing = MediaTheme.cardSpacing
 }
 
 extension View {

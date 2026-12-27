@@ -13,22 +13,25 @@ struct MusicQueueView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: Theme.px(24)) {
+                LazyVStack(alignment: .leading, spacing: MediaTheme.railSpacing) {
                     HStack {
                         Button(L("Back"), systemImage: "chevron.backward", action: { close() })
-                            .buttonStyle(SoftPillStyle())
+                            .buttonStyle(MediaButtonStyle(kind: .secondary))
                             .focused($focus, equals: .back)
                         Spacer()
                     }
                     .pagePadding()
 
-                    PageTitle(text: L("Queue"))
+                    Text(L("Queue"))
+                        .font(MediaTheme.font(.pageTitle, .semibold))
+                        .foregroundStyle(MediaTheme.textPrimary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .pagePadding()
 
                     switch store.phase {
                     case .loading:
-                        ProgressView()
+                        MediaNoticeView(title: L("Loading Music…"), showsProgress: true)
                             .pagePadding()
-                            .padding(.top, Theme.px(40))
                     case .failed:
                         MusicQueueErrorView(
                             message: L("Unable to load the queue."),
@@ -38,10 +41,11 @@ struct MusicQueueView: View {
                             }
                         )
                     case .empty:
-                        Text(L("No tracks to show."))
-                            .font(Theme.font(Theme.base))
-                            .foregroundStyle(Theme.gray400)
-                            .pagePadding()
+                        MediaEmptyStateView(
+                            systemImage: "list.bullets",
+                            title: L("No tracks to show.")
+                        )
+                        .pagePadding()
                     case .loaded(let queue):
                         MusicQueueContentView(
                             queue: queue,
@@ -51,7 +55,8 @@ struct MusicQueueView: View {
                         )
                     }
                 }
-                .padding(.bottom, Theme.px(40))
+                .padding(.top, MediaTheme.railSpacing)
+                .padding(.bottom, MediaTheme.sectionSpacing)
             }
             .mediaEdgeToEdge()
             .navigationTitle(L("Queue"))

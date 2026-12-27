@@ -9,9 +9,10 @@ struct YouTubeSubscriptionsSectionView: View {
     let onOpenCollection: (YouTubeDiscoveryItem) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(16)) {
+        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
             Text(L("Subscriptions"))
-                .font(Theme.font(Theme.xl, .semibold))
+                .font(MediaTheme.font(.sectionTitle, .semibold))
+                .foregroundStyle(MediaTheme.textPrimary)
             if subscriptions.isEmpty {
                 YouTubeEmptyState(
                     systemImage: "person.crop.circle.badge.plus",
@@ -20,16 +21,17 @@ struct YouTubeSubscriptionsSectionView: View {
                 )
             } else {
                 ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: Theme.px(16)) {
+                    LazyHStack(alignment: .top, spacing: MediaTheme.cardSpacing) {
                         ForEach(subscriptions) { subscription in
                             YouTubeLocalSubscriptionCardView(subscription: subscription) {
                                 onOpenCollection(collection(for: subscription))
                             }
                         }
                     }
-                    .padding(.vertical, Theme.px(8))
+                    .padding(.vertical, MediaTheme.focusReserve)
                 }
                 .scrollIndicators(.hidden)
+                .scrollClipDisabled()
                 YouTubeSubscriptionsRemoteView(store: store, onOpen: onOpen)
             }
         }

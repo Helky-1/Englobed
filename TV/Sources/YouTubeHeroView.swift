@@ -9,8 +9,8 @@ struct YouTubeHeroView: View {
     @Environment(\.youTubeItemMenuPresented) private var menuPresented
 
     private static let aspectRatio: CGFloat = 1_000 / 300
-    private static let maxHeight: CGFloat = Theme.px(240)
-    private static let minHeight: CGFloat = Theme.px(180)
+    private static let maxHeight: CGFloat = 360
+    private static let minHeight: CGFloat = 270
 
     var body: some View {
         GeometryReader { geo in
@@ -28,38 +28,37 @@ struct YouTubeHeroView: View {
                         endPoint: .bottom
                     )
                     .allowsHitTesting(false)
-                    VStack(alignment: .leading, spacing: Theme.px(12)) {
+                    VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
                         Text(L("Featured on YouTube"))
-                            .font(Theme.typography.metadata(.semibold))
-                            .foregroundStyle(Theme.colors.textSecondary)
+                            .font(MediaTheme.font(.metadata, .medium))
+                            .foregroundStyle(MediaTheme.textSecondary)
                         Text(item.title)
-                            .font(Theme.typography.title(.bold))
-                            .foregroundStyle(Theme.colors.textPrimary)
+                            .font(MediaTheme.font(.hero, .semibold))
+                            .foregroundStyle(MediaTheme.textPrimary)
                             .lineLimit(2)
                         if let subtitle = item.subtitle, !subtitle.isEmpty {
                             Text(subtitle)
-                                .font(Theme.typography.body())
-                                .foregroundStyle(Theme.colors.textSecondary)
+                                .font(MediaTheme.font(.body))
+                                .foregroundStyle(MediaTheme.textSecondary)
                                 .lineLimit(1)
                         }
                         if let metadata {
                             Text(metadata)
-                                .font(Theme.typography.metadata(.medium))
-                                .foregroundStyle(Theme.colors.textSecondary)
+                                .font(MediaTheme.font(.metadata))
+                                .foregroundStyle(MediaTheme.textSecondary)
                                 .lineLimit(1)
                         }
-                        Label(L("Play"), systemImage: "play.fill")
-                            .font(Theme.typography.body(.semibold))
-                            .foregroundStyle(Theme.colors.textPrimary)
-                            .padding(.top, Theme.px(4))
+                        Label(actionTitle, systemImage: actionSystemImage)
+                            .font(MediaTheme.font(.body, .semibold))
+                            .foregroundStyle(MediaTheme.textPrimary)
                     }
-                    .padding(Theme.px(24))
-                    .frame(maxWidth: width * 0.76, alignment: .leading)
+                    .padding(MediaTheme.railSpacing)
+                    .frame(maxWidth: width * 0.60, alignment: .leading)
                 }
                 .frame(width: width, height: height)
-                .clipShape(.rect(cornerRadius: Theme.px(16)))
+                .clipShape(.rect(cornerRadius: MediaTheme.cardCornerRadius))
             }
-            .buttonStyle(CardStyle(radius: Theme.px(16)))
+            .buttonStyle(MediaCardStyle(cornerRadius: MediaTheme.cardCornerRadius))
             .frame(width: width, height: height)
             .accessibilityLabel(Text(item.title))
             .focusedValue(\.youTubeItem, focusItem)
@@ -70,6 +69,14 @@ struct YouTubeHeroView: View {
 
     private var focusItem: Item? {
         item.video.map { YouTubeItemBridge.item(for: $0) }
+    }
+
+    private var actionTitle: String {
+        item.video == nil ? L("Open") : L("Play")
+    }
+
+    private var actionSystemImage: String {
+        item.video == nil ? "chevron.right" : "play.fill"
     }
 
     private func open() {

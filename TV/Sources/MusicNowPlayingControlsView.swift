@@ -13,7 +13,7 @@ struct MusicNowPlayingControlsView: View {
     @Environment(Preferences.self) private var prefs
 
     var body: some View {
-        VStack(spacing: Theme.px(12)) {
+        VStack(spacing: MediaTheme.contentSpacing) {
             ProgressTrack(
                 clock: model.clock,
                 scrub: model.scrubState,
@@ -26,45 +26,50 @@ struct MusicNowPlayingControlsView: View {
                 scrub: model.scrubState,
                 showTimeLeft: prefs.showTimeLeft
             )
-            HStack(spacing: Theme.px(20)) {
+            HStack(spacing: MediaTheme.cardSpacing) {
                 if playback.previousItem != nil {
                     Button(L("Previous"), systemImage: "backward.end.fill", action: previous)
                         .labelStyle(.iconOnly)
-                        .buttonStyle(ControlIconStyle(caption: L("Previous")))
+                        .buttonStyle(MediaButtonStyle(kind: .secondary))
+                        .accessibilityLabel(Text(L("Previous")))
                         .focused(focus, equals: .previous)
                 }
                 Button(playLabel, systemImage: playIcon, action: togglePlayback)
                     .labelStyle(.iconOnly)
-                    .buttonStyle(BigPlayStyle(caption: playLabel))
+                    .buttonStyle(MediaButtonStyle(kind: .primary))
+                    .accessibilityLabel(Text(playLabel))
                     .focused(focus, equals: .play)
                 if playback.nextItem != nil {
                     Button(L("Next"), systemImage: "forward.end.fill", action: next)
                         .labelStyle(.iconOnly)
-                        .buttonStyle(ControlIconStyle(caption: L("Next")))
+                        .buttonStyle(MediaButtonStyle(kind: .secondary))
+                        .accessibilityLabel(Text(L("Next")))
                         .focused(focus, equals: .next)
                 }
                 if let openQueue {
                     Button(L("Queue"), systemImage: "list.bullets", action: openQueue)
-                        .buttonStyle(SoftPillStyle())
+                        .buttonStyle(MediaButtonStyle(kind: .secondary))
                         .focused(focus, equals: .queue)
                 }
             }
-            .frame(minHeight: Theme.px(64))
+            .frame(minHeight: 96)
             .focusSection()
 
-            HStack(spacing: Theme.px(12)) {
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 280), spacing: MediaTheme.contentSpacing)],
+                spacing: MediaTheme.contentSpacing
+            ) {
                 Button(L("Shuffle"), systemImage: "shuffle") {
                     Task { await playback.toggleShuffle() }
                 }
-                .buttonStyle(SoftPillStyle())
-                .opacity(playback.shuffleEnabled ? 1 : 0.65)
+                .buttonStyle(MediaButtonStyle(kind: .selection(isCurrent: playback.shuffleEnabled)))
                 .accessibilityValue(Text(playback.shuffleEnabled ? L("On") : L("Off")))
                 .focused(focus, equals: .shuffle)
 
                 Button(musicRepeatModeLabel(playback.repeatMode), systemImage: repeatIcon) {
                     Task { await playback.cycleRepeat() }
                 }
-                .buttonStyle(SoftPillStyle())
+                .buttonStyle(MediaButtonStyle(kind: .selection(isCurrent: playback.repeatMode != .off)))
                 .accessibilityLabel(Text(L("Repeat")))
                 .accessibilityValue(Text(musicRepeatModeLabel(playback.repeatMode)))
                 .focused(focus, equals: .repeatMode)
@@ -72,13 +77,13 @@ struct MusicNowPlayingControlsView: View {
                 Button(action: openSpeedChooser) {
                     Label(musicPlaybackRateLabel(model.speed), systemImage: "gauge.with.dots.needle.bottom.50percent")
                 }
-                .buttonStyle(SoftPillStyle())
+                .buttonStyle(MediaButtonStyle(kind: .secondary))
                 .accessibilityLabel(Text(L("Playback speed")))
                 .accessibilityValue(Text(musicPlaybackRateLabel(model.speed)))
                 .focused(focus, equals: .speed)
 
                 Button(action: openSleepTimerChooser) {
-                    HStack(spacing: Theme.px(8)) {
+                    HStack(spacing: MediaTheme.compactSpacing) {
                         Image(systemName: "moon.zzz.fill")
                         MusicSleepTimerLabel(
                             minutes: playback.sleepTimerMinutes,
@@ -86,7 +91,7 @@ struct MusicNowPlayingControlsView: View {
                         )
                     }
                 }
-                .buttonStyle(SoftPillStyle())
+                .buttonStyle(MediaButtonStyle(kind: .secondary))
                 .accessibilityLabel(Text(L("Sleep timer")))
                 .focused(focus, equals: .sleepTimer)
             }

@@ -14,6 +14,7 @@ struct YouTubePageContentView: View {
     let onOpen: (YouTubeDiscoveryItem) -> Void
     var focusScopeID = "youtube"
     var sectionTitle: String? = nil
+    var emptyMessage = L("No YouTube recommendations yet.")
 
     @Bindable private var reachability = NetworkReachability.shared
 
@@ -30,7 +31,8 @@ struct YouTubePageContentView: View {
                 }
                 if let sectionTitle {
                     Text(sectionTitle)
-                        .font(Theme.font(Theme.xl, .semibold))
+                        .font(MediaTheme.font(.sectionTitle, .semibold))
+                        .foregroundStyle(MediaTheme.textPrimary)
                 }
                 if usesGrid {
                     YouTubeDiscoveryGrid(
@@ -51,24 +53,25 @@ struct YouTubePageContentView: View {
                 }
                 if page.nextContinuation != nil, !isLoadingMore {
                     Button(L("Load more"), action: onLoadMore)
-                        .buttonStyle(SoftPillStyle())
+                        .buttonStyle(MediaButtonStyle(kind: .secondary))
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if isLoadingMore {
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, Theme.px(8))
+                    MediaLoadingView(kind: usesGrid ? .videoCard : .videoRow)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, MediaTheme.contentSpacing)
                 }
                 if let paginationError {
                     YouTubeInlineErrorView(message: paginationError, onRetry: onLoadMore)
                 }
             } else {
-                ContentStateView(
+                MediaContentStateView(
                     phase: contentPhase,
+                    loadingKind: usesGrid ? .videoCard : .hero,
+                    emptySystemImage: "play.rectangle",
+                    emptyMessage: emptyMessage,
                     errorMessage: errorMessage,
-                    emptyMessage: L("No YouTube recommendations yet."),
-                    onRetry: onRetry,
-                    skeletonStyle: .wide
+                    onRetry: onRetry
                 ) {
                     EmptyView()
                 }

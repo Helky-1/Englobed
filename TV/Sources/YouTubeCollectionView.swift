@@ -17,6 +17,7 @@ struct YouTubeCollectionView: View {
     @Bindable private var reachability = NetworkReachability.shared
     @FocusState private var focusedItemID: String?
     @State private var restoredItemID: String?
+    @Namespace private var collectionScope
 
     init(item: YouTubeDiscoveryItem) {
         self.item = item
@@ -27,7 +28,7 @@ struct YouTubeCollectionView: View {
         localeProvider: appYouTubeInnerTubeLocaleProvider,
         popularTitle: L("Popular")
     )
-    private static let thumbnailSize = CGSize(width: Theme.px(240), height: Theme.px(135))
+    private static let thumbnailSize = MediaTheme.videoCardSize
 
     var body: some View {
         ScrollView {
@@ -37,7 +38,8 @@ struct YouTubeCollectionView: View {
                 } label: {
                     Label(L("Back"), systemImage: "arrow.left")
                 }
-                .buttonStyle(SoftPillStyle())
+                .buttonStyle(MediaButtonStyle(kind: .secondary))
+                .prefersDefaultFocus(page?.videos.isEmpty ?? true, in: collectionScope)
 
                 header
                 if let channelID {
@@ -49,48 +51,52 @@ struct YouTubeCollectionView: View {
                 }
 
                 if page == nil {
-                    ContentStateView(
+                    MediaContentStateView(
                         phase: collectionPhase,
-                        errorMessage: errorMessage,
+                        loadingKind: .videoRow,
+                        emptySystemImage: "list.and.film",
                         emptyMessage: L("No videos are available in this collection yet."),
-                        onRetry: retryCollection,
-                        skeletonStyle: .wide
+                        errorMessage: errorMessage,
+                        onRetry: retryCollection
                     ) {
                         EmptyView()
                     }
                 } else if let page {
                     actions(for: page)
                     if page.items.isEmpty, !isLoading {
-                        ContentStateView(
+                        MediaContentStateView(
                             phase: collectionPhase,
-                            errorMessage: errorMessage,
+                            loadingKind: .videoRow,
+                            emptySystemImage: "list.and.film",
                             emptyMessage: L("No videos are available in this collection yet."),
-                            onRetry: retryCollection,
-                            skeletonStyle: .wide
+                            errorMessage: errorMessage,
+                            onRetry: retryCollection
                         ) {
                             EmptyView()
                         }
                     }
-                    ForEach(page.items) { entry in
-                        YouTubeRow(
-                            item: entry,
-                            focus: YouTubeCardFocus(id: entry.id, binding: $focusedItemID)
-                        ) {
-                            open(entry)
-                        }
-                        .onAppear {
-                            loadMoreIfNeeded(for: entry)
+                    LazyVStack(alignment: .leading, spacing: MediaTheme.cardSpacing) {
+                        ForEach(page.items) { entry in
+                            YouTubeRow(
+                                item: entry,
+                                focus: YouTubeCardFocus(id: entry.id, binding: $focusedItemID)
+                            ) {
+                                open(entry)
+                            }
+                            .onAppear {
+                                loadMoreIfNeeded(for: entry)
+                            }
                         }
                     }
                     if page.nextContinuation != nil, !isLoadingMore {
                         Button(L("Load more"), action: loadMoreFromButton)
-                        .buttonStyle(SoftPillStyle())
+                        .buttonStyle(MediaButtonStyle(kind: .secondary))
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     if isLoadingMore {
-                        ProgressView()
+                        MediaLoadingView(kind: .videoRow)
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, Theme.px(8))
+                            .padding(.vertical, MediaTheme.contentSpacing)
                     }
                 }
             }
@@ -101,6 +107,7 @@ struct YouTubeCollectionView: View {
             }
         }
         .mediaEdgeToEdge()
+        .focusScope(collectionScope)
         .task(id: item.id) {
             await loadCollection()
         }
@@ -118,35 +125,36 @@ struct YouTubeCollectionView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .bottom, spacing: Theme.px(24)) {
+        HStack(alignment: .bottom, spacing: MediaTheme.railSpacing) {
             if let url = displayThumbnail.flatMap(URL.init(string:)) {
                 RemoteImage(url: url, targetSize: Self.thumbnailSize)
                     .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
-                    .clipShape(.rect(cornerRadius: Theme.px(12)))
+                    .clipShape(.rect(cornerRadius: MediaTheme.cardCornerRadius))
             } else {
                 Image(systemName: "list.and.film")
-                    .font(Theme.symbol(44))
-                    .foregroundStyle(Theme.gray400)
+                    .font(MediaTheme.symbol(48))
+                    .foregroundStyle(MediaTheme.textTertiary)
                     .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
-                    .background(Theme.gray800)
-                    .clipShape(.rect(cornerRadius: Theme.px(12)))
+                    .background(MediaTheme.surfaceElevated)
+                    .clipShape(.rect(cornerRadius: MediaTheme.cardCornerRadius))
                     .accessibilityHidden(true)
             }
-            VStack(alignment: .leading, spacing: Theme.px(8)) {
+            VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
                 Text(kindLabel)
-                    .font(Theme.font(Theme.sm, .semibold))
-                    .foregroundStyle(Theme.gray400)
+                    .font(MediaTheme.font(.metadata, .semibold))
+                    .foregroundStyle(MediaTheme.textTertiary)
                 Text(displayTitle)
-                    .font(Theme.font(Theme.xl3, .bold))
+                    .font(MediaTheme.font(.pageTitle, .semibold))
+                    .foregroundStyle(MediaTheme.textPrimary)
                     .lineLimit(3)
                 if let subtitle = displaySubtitle, !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(Theme.font(Theme.base))
-                        .foregroundStyle(Theme.gray300)
+                        .font(MediaTheme.font(.body))
+                        .foregroundStyle(MediaTheme.textSecondary)
                         .lineLimit(3)
                 }
             }
-            .frame(maxWidth: Theme.px(720), alignment: .leading)
+            .frame(maxWidth: 960, alignment: .leading)
         }
     }
 
@@ -156,7 +164,8 @@ struct YouTubeCollectionView: View {
             Button(action: playAll) {
                 Label(L("Play all"), systemImage: "play.fill")
             }
-            .buttonStyle(PrimaryPillStyle())
+            .buttonStyle(MediaButtonStyle(kind: .primary))
+            .prefersDefaultFocus(!(page?.videos.isEmpty ?? true), in: collectionScope)
             .focusSection()
         }
     }
