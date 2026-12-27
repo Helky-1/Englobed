@@ -8,6 +8,7 @@ struct YouTubeItemMenuView: View {
     let openChannel: (YouTubeDiscoveryItem) -> Void
     let showInfo: (Item) -> Void
     let cancel: () -> Void
+    var removeWatchLater: ((YouTubeVideoID) -> Void)? = nil
 
     @State private var localData = YouTubeLocalDataCenter.shared
     @State private var details: YouTubeVideoDetails?
@@ -103,7 +104,11 @@ struct YouTubeItemMenuView: View {
 
     private func confirmWatchLaterRemoval() {
         guard let watchLaterMetadata else { return }
-        _ = localData.removeWatchLater(watchLaterMetadata.videoID)
+        if let removeWatchLater {
+            removeWatchLater(watchLaterMetadata.videoID)
+        } else {
+            _ = localData.removeWatchLater(watchLaterMetadata.videoID)
+        }
     }
 
     private func restart() {

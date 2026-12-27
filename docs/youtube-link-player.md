@@ -4,7 +4,7 @@
 
 Ouvrir, découvrir et lire des vidéos YouTube dans EnglobeD **sans compte Google et sans compte Stremio**. SmartTube sert uniquement de référence architecturale : aucun code, credential OAuth ou player SmartTube n’est importé.
 
-Le navigateur invité comprend sept onglets YouTube (Accueil, Tendances, Musique, Jeux, Infos, Recherche, Bibliothèque), l’accueil avec reprise, les abonnements locaux et leurs nouveautés, « À regarder plus tard », l’historique YouTube / Music unifié, la recherche avec suggestions/filtres/historique local, les chaînes, les playlists et les continuations. Un clic sur une vidéo lance le lecteur ; un appui long ouvre Watch Later, la chaîne, Recommencer et les informations. La lecture avancée comprend la vitesse persistée, les préférences stables de pistes, un DVR YouTube optionnel basé sur la plage réelle du moteur et un panneau d’informations.
+Le navigateur invité propose Accueil, Abonnements, Explorer, Bibliothèque et un bouton Recherche ; Musique, Gaming et Infos sont des filtres d’Explorer. L’accueil roadmap organise Reprendre, les nouveautés des abonnements, les recommandations proches de l’historique puis Pour vous, avec rayons vides masqués et actions Explorer/Recherche si aucune donnée n’est disponible. L’ancien navigateur à sept onglets reste disponible derrière le réglage « Legacy YouTube navigation ». Le navigateur conserve « À regarder plus tard », l’historique YouTube / Music unifié, la recherche avec suggestions/filtres/historique local, les chaînes, les playlists et les continuations. Un clic sur une vidéo lance le lecteur ; un appui long ouvre Watch Later, la chaîne, Recommencer et les informations. La lecture avancée comprend la vitesse persistée, les préférences stables de pistes, un DVR YouTube optionnel basé sur la plage réelle du moteur et un panneau d’informations.
 
 Sont absents : connexion Google, abonnements/historique synchronisés, likes, commentaires, DeArrow, catégories SponsorBlock autres que `sponsor`, chapitres YouTube, player Shorts vertical, chat des directs, bannières chaîne non fournies par l’API et 4K/HDR validée. Explore utilise des recherches **Popular / catégories**, pas l’ancien endpoint `FEtrending`.
 
@@ -52,9 +52,9 @@ URL / ID / deep link / stream Stremio / trailer
 
 | Entrée | Comportement |
 | --- | --- |
-| Onglet YouTube | Accueil, Tendances, Musique, Jeux, Infos, Recherche et Bibliothèque dans `YouTubeBrowserView`, sans modifier le shell Stremio/IPTV/Twitch |
-| Home | Vidéo à la une compacte, Reprendre, Pour toi, Abonnements puis « À regarder plus tard » ; rayons vides masqués et préchargement borné des premières vignettes |
-| Explore | Tendances (= Popular, avec filtres Live/Sports/Shorts), Musique, Jeux et Infos via des recherches catégorielles paginées |
+| Onglet YouTube | Navigation roadmap : Accueil, Abonnements, Explorer, Bibliothèque et bouton Recherche dans `YouTubeBrowserView` ; `YouTubeLegacyBrowserView` conserve les sept anciens onglets derrière le réglage dédié, sans modifier le shell Stremio/IPTV/Twitch |
+| Home | Ordre roadmap : Reprendre, nouveautés des abonnements, recommandations proches de l’historique puis Pour vous ; Watch Later reste accessible après ces rails. Rayons vides masqués, actions Explorer/Recherche si tout est vide et préchargement borné des premières vignettes |
+| Explore | Filtres Popular, Live, Sports, Shorts, Musique, Gaming et Infos via des recherches catégorielles paginées |
 | Search | Suggestions bornées, 50 recherches locales, filtres vidéo/chaîne/playlist, résultats en grille tvOS et continuations dédoublonnées ; date/durée désactivés et expliqués |
 | Collection | Page chaîne/playlist, « Tout lire », file des vidéos et pagination |
 | Mode invité | Shell limité à YouTube et au retour vers la connexion Stremio ; aucune page Stremio montée |
@@ -77,7 +77,7 @@ englobed://youtube?url=https%3A%2F%2Fyoutu.be%2FdQw4w9WgXcQ
 - Les parseurs acceptent les anciens `videoRenderer`, `gridVideoRenderer`, `compactVideoRenderer` et `playlistVideoRenderer`, ainsi que `richItemRenderer`, `lockupViewModel`, `shortsLockupViewModel`, `reelItemRenderer` et `tileRenderer`.
 - `YouTubeDiscoveryPageParser` extrait les rayons `richShelfRenderer` / `reelShelfRenderer`, les tokens de continuation et les états de personnalisation limitée.
 - Les parcours sont limités en profondeur, les identifiants sont dédoublonnés sans réordonner les éléments et les pages suivantes sont ajoutées sans faire sauter le focus.
-- Les vignettes sont dimensionnées pour tvOS. `YouTubeDiscoveryGrid` utilise une `LazyVGrid` adaptative et mémorise l’identifiant focalisé par rayon afin de conserver une navigation Siri Remote prévisible.
+- Les vignettes sont dimensionnées pour tvOS. `YouTubeDiscoveryGrid` utilise une `LazyVGrid` adaptative et mémorise l’identifiant focalisé par rayon afin de conserver une navigation Siri Remote prévisible. En mode roadmap, `YouTubeCard` affiche la durée, la progression locale et les métadonnées chaîne/vues/date disponibles, sans badges « Video » ou « YouTube » ; le mode legacy conserve l’ancienne présentation.
 - `YouTubeRendererFilterPolicy` sait filtrer défensivement certains renderers publicitaires, mais **cette politique pure n’est pas intégrée aux parseurs**. Elle ne doit pas être présentée comme un blocage de publicités livré.
 
 ## Invariants player
@@ -124,7 +124,7 @@ La première commande modifie les catalogues ; la seconde est le contrôle à ut
 
 Les tests YouTubeKit et YouTubeMusicKit utilisent des fixtures et doubles HTTP sans réseau. Ils couvrent notamment les renderers, rayons, Shorts, continuations, fallback Popular, configuration dynamique, autorisation injectée, pistes, DVR, migrations jusqu’à v7, politiques pures 10A et client SponsorBlock. Des tests de composition de l’accueil Music ont aussi été ajoutés. **Leur présence ne prouve ni leur exécution sur la révision courante, ni la compatibilité du réseau réel ou d’AetherEngine.**
 
-Commandes et état daté : [validation.md](validation.md). La recette Apple TV doit notamment couvrir la configuration InnerTube réelle et son refresh GitHub Raw, le focus, la pagination, les chaînes/playlists, les quatre clients, le master HLS local et le fallback progressif, les groupes audio, la qualité effective, les en-têtes HTTP, les deep links, l’expiration des URLs, le diagnostic persistant et le QR code, les sept onglets, le clic/appui long et SponsorBlock off/on sans boucle de seek.
+Commandes et état daté : [validation.md](validation.md). La recette Apple TV doit notamment couvrir la configuration InnerTube réelle et son refresh GitHub Raw, le focus, la pagination, les chaînes/playlists, les quatre clients, le master HLS local et le fallback progressif, les groupes audio, la qualité effective, les en-têtes HTTP, les deep links, l’expiration des URLs, le diagnostic persistant et le QR code, la navigation roadmap et son mode legacy, le clic/appui long, le retrait Watch Later avec restauration du focus et SponsorBlock off/on sans boucle de seek.
 
 ## Migration tvOS — chantier séparé
 

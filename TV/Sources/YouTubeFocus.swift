@@ -26,6 +26,12 @@ enum YouTubeFocusCache {
         }
         lock.unlock()
     }
+
+    static func forget(for key: String) {
+        lock.lock()
+        ids.removeValue(forKey: key)
+        lock.unlock()
+    }
 }
 
 extension View {
@@ -45,6 +51,24 @@ extension View {
     ) -> some View {
         if active, let namespace {
             prefersDefaultFocus(true, in: namespace)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func youTubeRoadmapRailFocus(
+        _ active: Bool,
+        binding: FocusState<String?>.Binding,
+        currentID: String?,
+        restoredID: String?,
+        cacheKey: String
+    ) -> some View {
+        if active {
+            defaultFocus(binding, restoredID)
+                .onChange(of: currentID) { _, newValue in
+                    YouTubeFocusCache.remember(newValue, for: cacheKey)
+                }
         } else {
             self
         }

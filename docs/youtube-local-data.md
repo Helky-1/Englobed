@@ -95,7 +95,7 @@ Ce flux agrège des pages publiques de chaînes suivies localement ; ce n’est 
 
 ## « À regarder plus tard » et recherche
 
-L’ajout est disponible sur la fiche vidéo et dans le menu Music. Les retraits demandent une confirmation localisée. À capacité, l’ajout évince l’entrée au `addedAt` le plus ancien ; à date égale, les ID lexicographiquement plus grands sont évincés en premier. L’ordre relatif des entrées conservées ne change pas.
+L’ajout est disponible sur la fiche vidéo et dans le menu Music. Les retraits demandent une confirmation localisée avec « Cancel » en premier. Dans la navigation roadmap, l’appui long ouvre le menu plein écran et le retrait restaure le focus sur la carte voisine ; l’ancien bouton visible reste uniquement dans le mode legacy. À capacité, l’ajout évince l’entrée au `addedAt` le plus ancien ; à date égale, les ID lexicographiquement plus grands sont évincés en premier. L’ordre relatif des entrées conservées ne change pas.
 
 La recherche réutilise `YouTubeDiscoveryClient` et ses transports injectables : filtres vidéo/chaîne/playlist par `params`, continuations avec dédoublonnage stable et identité `(requête, filtre)`. Les filtres date/durée sont expliqués comme indisponibles, car leurs paramètres ne sont pas validés. Les suggestions utilisent un client HTTP injectable, une réponse bornée à 64 Kio et des fixtures JSON/JSONP. Elles sont annulées par `.task(id:)` et leurs erreurs ne bloquent pas la recherche.
 

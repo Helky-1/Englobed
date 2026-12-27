@@ -83,7 +83,7 @@ struct YouTubeCard: View {
             .accessibilityLabel(Text(accessibilityLabel))
             .focusedValue(\.youTubeItem, focusItem)
             .youTubeFocus(focus)
-            if let onRemove {
+            if presentation == .legacy, let onRemove {
                 Button(L("Remove from Watch later"), action: onRemove)
                     .buttonStyle(MediaButtonStyle(kind: .secondary))
             }

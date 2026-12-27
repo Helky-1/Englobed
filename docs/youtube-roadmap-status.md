@@ -7,6 +7,10 @@
 - Les derniers correctifs inspectés incluent l’identité des occurrences Music et l’attente des écritures asynchrones (`59a5ece`), ainsi que le typage `Hashable` des catégories SponsorBlock (`cd5cfa1`).
 - Les preuves de compilation, de CI et de recette device sont centralisées dans [validation.md](validation.md). Le dernier succès CI consulté porte sur un SHA antérieur à cette roadmap.
 
+## Travail en cours — 27 décembre 2026, LOT 3
+
+La branche `vibe/lot-03-navigation-eeba1b`, basée sur `main` `d2ea6b7`, implémente US-3.1 à US-3.4 : navigation Accueil/Abonnements/Explorer/Bibliothèque avec bouton Recherche, ancien navigateur conservé derrière « Legacy YouTube navigation », accueil ordonné avec rail « Related to your history », cartes roadmap enrichies et retrait Watch Later par menu long avec restauration du focus. Le rail utilise le client `/next` et le parseur existants pour la vidéo d’historique la plus récente, avec au maximum 12 recommandations ; aucun nouveau parseur InnerTube ni changement de schéma n’est introduit. Les contrôles statiques et de localisation sont consignés dans [validation.md](validation.md). Les suites Swift, l’IPA et la recette Apple TV restent à exécuter.
+
 ## Travail en cours — 24 décembre 2026
 
 La branche `vibe/youtube-tv-lots-2860cc` intègre la refonte `main` `913baca` (tokens, surfaces glass et focus), puis ajoute le diagnostic persistant, la lecture directe, les fondations UI, les sept onglets YouTube, l’accueil revu, SponsorBlock `sponsor` opt-in et l’accueil Music avec menu par appui long. Le lot 1 de correction lecture reste **bloqué** en attendant un journal produit par le lot 0 ou une réponse InnerTube réelle anonymisée. Les compilations, suites Swift, la CI et la recette Apple TV ne sont **pas exécutées** sur cette branche ; les seules preuves locales sont les contrôles statiques et de localisation consignés dans [validation.md](validation.md).
@@ -26,7 +30,7 @@ Les anciennes fiches utilisent deux numérotations qui se chevauchent : le « lo
 
 | Capacité | État | Périmètre et limite |
 | --- | --- | --- |
-| Navigateur YouTube invité et link player | **Partiel — branche** | Le socle est dans `main` ; la branche ajoute lecture directe, menu long, diagnostic persistant et sept onglets YouTube. API InnerTube et parcours device à revalider. |
+| Navigateur YouTube invité et link player | **Partiel — branche LOT 3** | Navigation roadmap et mode legacy, accueil ordonné, rail lié à l’historique, cartes enrichies et retrait Watch Later par appui long. API InnerTube, compilation et parcours device à revalider. |
 | Lecture YouTube avancée | **Mergé** | Vitesse 0,25–2× hors direct, préférences stables de pistes, DVR optionnel basé sur la plage publiée et fiche enrichie ; comportement AetherEngine à recetter. |
 | Données locales YouTube / Music | **Mergé — schéma 7** | Migrations v1 à v7, historique unifié, abonnements, Watch Later, recherches, file, favoris, playlists et réglages allowlistés ; import téléphone/QR reporté. |
 | Copie de secours après purge | **Partiel — branche** | Enveloppe UserDefaults v1 pour abonnements, playlists, favoris et Watch Later, bornée à 200 Kio avec priorité documentée ; tests ajoutés non exécutés et recette de purge requise. |

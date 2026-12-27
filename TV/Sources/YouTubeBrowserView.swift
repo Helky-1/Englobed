@@ -1,5 +1,6 @@
 import SwiftUI
 import YouTubeKit
+import YouTubeMusicKit
 
 struct YouTubeBrowserView: View {
     @State private var store = YouTubeStore()
@@ -9,6 +10,7 @@ struct YouTubeBrowserView: View {
     @State private var collectionItem: YouTubeDiscoveryItem?
     @State private var choice: VersionChoice?
     @Environment(\.isShellPlaceActive) private var isActive
+    @Environment(\.resetFocus) private var resetFocus
     @Namespace private var scope
 
     var body: some View {
@@ -98,7 +100,12 @@ struct YouTubeBrowserView: View {
         .fullScreenCover(item: $collectionItem) { item in
             YouTubeCollectionView(item: item)
         }
-        .youTubeItemMenu(play: play, openChannel: openCollection, showInfo: openInfo)
+        .youTubeRoadmapItemMenu(
+            play: play,
+            openChannel: openCollection,
+            showInfo: openInfo,
+            removeWatchLater: { videoID in self.removeWatchLater(videoID) }
+        )
         .playFlow($choice)
     }
 
@@ -146,6 +153,40 @@ struct YouTubeBrowserView: View {
 
     private func openCollection(_ item: YouTubeDiscoveryItem) {
         collectionItem = item
+    }
+
+    private func removeWatchLater(_ videoID: YouTubeVideoID) {
+        let cacheKey = YouTubeWatchLaterSectionView.roadmapFocusCacheKey
+        let previousFocus = YouTubeFocusCache.id(for: cacheKey)
+        let nextID = YouTubeLocalWatchLaterPolicy.focusID(
+            afterRemoving: videoID,
+            from: localData.watchLater
+        )
+        let write = localData.removeWatchLater(videoID)
+        Task { @MainActor in
+            await write.value
+            guard !localData.watchLater.contains(where: { $0.videoID == videoID }) else {
+                if let previousFocus {
+                    YouTubeFocusCache.remember(previousFocus, for: cacheKey)
+                } else {
+                    YouTubeFocusCache.forget(for: cacheKey)
+                }
+                return
+            }
+            let restoredID = nextID.flatMap { candidate in
+                localData.watchLater.contains { $0.videoID == candidate } ? candidate : nil
+            } ?? localData.watchLater.first?.videoID
+            if let restoredID {
+                YouTubeFocusCache.remember(restoredID.rawValue, for: cacheKey)
+                NotificationCenter.default.post(
+                    name: YouTubeWatchLaterSectionView.roadmapDidRemove,
+                    object: nil
+                )
+            } else {
+                YouTubeFocusCache.forget(for: cacheKey)
+                resetFocus(in: scope)
+            }
+        }
     }
 
     private func openInfo(_ item: Item) {

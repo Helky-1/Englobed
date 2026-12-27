@@ -17,6 +17,18 @@ Cette fiche est la **source de vérité datée** pour les preuves de validation.
 | **Recetté Apple TV** | La checklist device correspondante est exécutée et ses résultats sont consignés. Des fixtures ou une revue statique ne suffisent pas. |
 | **Partiel / bloqué** | Une partie du périmètre est absente ou dépend d’une mesure, d’une décision produit ou d’une validation moteur encore ouverte. |
 
+## Lot 3 du 27 décembre 2026 — navigation et accueil YouTube
+
+- Branche : `vibe/lot-03-navigation-eeba1b`, basée sur `main` `d2ea6b7`. LOT 2 a été poussé sur `main` à la demande de l’utilisateur et la PR #61 est marquée **MERGED** ; cela ne constitue pas une validation Swift ou device de LOT 3.
+- Statut : **partiel**. US-3.1 à US-3.4 sont implémentés en commits séparés, sans compilation, suites Swift, IPA ou recette Apple TV exécutée à cette étape.
+- US-3.1 : navigation Accueil, Abonnements, Explorer, Bibliothèque et bouton Recherche ; Musique/Gaming/Infos sont des filtres d’Explorer. `YouTubeLegacyBrowserView` conserve l’ancien navigateur derrière le réglage UserDefaults « Legacy YouTube navigation », indépendant du snapshot schéma 7. Les deep links du Shell sont inchangés.
+- US-3.2 : accueil roadmap ordonné Reprendre → nouveautés des abonnements → Related to your history → Pour vous, rayons vides masqués et actions Explorer/Recherche si tout est vide. Le rail utilise la vidéo d’historique la plus récente, le client `/next` et le parseur existants, avec exclusion de la source, dédoublonnage stable et maximum 12 recommandations. Le focus initial cible la carte Reprendre mémorisée, sans réassertion différée.
+- US-3.3 : en mode roadmap seulement, les cartes affichent durée, progression locale et métadonnées chaîne/vues/date disponibles, sans badges « Video » ou « YouTube ». Le mode legacy conserve l’ancienne présentation et le schéma reste 7.
+- US-3.4 : le menu long roadmap utilise `.fullScreenCover` et `.onExitCommand` ; le bouton de retrait visible est réservé au mode legacy. La confirmation déclare Cancel en premier et le focus est restauré sur la carte voisine après une suppression confirmée, avec repli racine si la liste devient vide.
+- Contrôles locaux réussis : parité YouTube **284 clés / 15 catalogues**, JSON des traductions valide, `git diff --check`, revue des délimiteurs et fichiers modifiés sous 500 lignes.
+- Tests ajoutés : trois tests de `YouTubeRelatedHistoryPolicy` pour la source, l’exclusion/dédoublonnage et la limite. **Non exécutés**, `swift` étant absent ; `xcodegen` et `xcodebuild` sont également absents. Les six suites et le build IPA doivent être lancés avec le workflow manuel « Build IPA » sur la branche.
+- Recette device requise : navigation roadmap et retour legacy, deep links, focus initial et retour sur la même carte, rails chargement/vide/erreur/hors ligne, clic direct sans fiche intermédiaire, appui long sans lecture, Menu/VoiceOver, métadonnées et progression, retrait Watch Later avec Cancel-first et focus voisin, puis smoke tests Stremio/IPTV/Twitch/AetherEngine.
+
 ## Lot 0 du 27 décembre 2026 — compilation de `main`
 
 - Branche : `vibe/lot-00-compilation-eeba1b`, basée sur `main` `be2eb4b`.

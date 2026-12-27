@@ -3,6 +3,9 @@ import YouTubeKit
 import YouTubeMusicKit
 
 struct YouTubeWatchLaterSectionView: View {
+    static let roadmapFocusCacheKey = "roadmap-watch-later"
+    static let roadmapDidRemove = Notification.Name("englobed.youtube.roadmap-watch-later.did-remove")
+
     let entries: [YouTubeLocalWatchLaterEntry]
     let onOpen: (Item) -> Void
     let onRemove: (YouTubeVideoID) -> Void
@@ -15,6 +18,7 @@ struct YouTubeWatchLaterSectionView: View {
     @State private var showRemoveConfirmation = false
     @State private var restoredEntryID: YouTubeVideoID?
     @State private var focusRestorePending = false
+    @FocusState private var focusedEntryID: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
@@ -34,6 +38,9 @@ struct YouTubeWatchLaterSectionView: View {
                             YouTubeCard(
                                 metadata: entry.metadata,
                                 progress: nil,
+                                focus: presentation == .roadmap
+                                    ? YouTubeCardFocus(id: entry.id, binding: $focusedEntryID)
+                                    : nil,
                                 presentation: presentation,
                                 onOpen: { onOpen(YouTubeLocalItemBridge.item(for: entry.metadata)) },
                                 onRemove: { requestRemoval(entry.videoID) }
@@ -45,6 +52,13 @@ struct YouTubeWatchLaterSectionView: View {
                         }
                     }
                     .padding(.vertical, MediaTheme.focusReserve)
+                    .youTubeRoadmapRailFocus(
+                        presentation == .roadmap,
+                        binding: $focusedEntryID,
+                        currentID: focusedEntryID,
+                        restoredID: YouTubeFocusCache.id(for: Self.roadmapFocusCacheKey) ?? entries.first?.id,
+                        cacheKey: Self.roadmapFocusCacheKey
+                    )
                 }
                 .scrollIndicators(.hidden)
                 .scrollClipDisabled()
@@ -56,6 +70,10 @@ struct YouTubeWatchLaterSectionView: View {
             guard !active else { return }
             pendingRemoval = nil
             showRemoveConfirmation = false
+        }
+        .onReceive(NotificationCenter.default.publisher(for: Self.roadmapDidRemove)) { _ in
+            guard presentation == .roadmap, isActive else { return }
+            resetFocus(in: scope)
         }
         .alert(L("Remove from Watch later?"), isPresented: $showRemoveConfirmation) {
             Button(L("Cancel"), role: .cancel) {}

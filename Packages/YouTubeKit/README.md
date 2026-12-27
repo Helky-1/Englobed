@@ -9,6 +9,7 @@ Socle YouTube d’EnglobeD pour la lecture par lien et le navigateur invité.
 - Résolution asynchrone d’un stream HLS ou progressif avec fallback borné et retry `visitorData`.
 - Chaîne courante de **quatre profils** : `VISIONOS`, `ANDROID`, `ANDROID_VR` et `IOS`, configurée en version 2 dans `Configuration/youtube-playback-clients.json`.
 - Home, Explore, recherche avec filtres type et suggestions bornées, chaînes, playlists, rayons et continuations InnerTube.
+- Politique pure `YouTubeRelatedHistoryPolicy` pour le rail roadmap « Related to your history » : source la plus récente, exclusion de la vidéo source, dédoublonnage stable et maximum 12 recommandations via le client `/next` existant, sans nouveau parseur.
 - Validation des IDs de chaîne stables pour les abonnements locaux portés par YouTubeMusicKit.
 - Fallback `popular` quand le Home invité est vide ou limité par `feedNudgeRenderer`.
 - Parsing des anciens renderers et des formats `lockupViewModel`, `shortsLockupViewModel`, `reelItemRenderer` et `tileRenderer`.
@@ -33,7 +34,7 @@ Socle YouTube d’EnglobeD pour la lecture par lien et le navigateur invité.
 swift test --package-path Packages/YouTubeKit
 ```
 
-Les tests couvrent les parseurs, pages et rayons, continuations, fallback Popular, configuration dynamique, autorisation injectée, préférences de pistes, politiques DVR, socle pur 10A et client SponsorBlock (requête, filtrage, cache et réponses invalides). Ils utilisent uniquement des fixtures et doubles HTTP. Leur présence ne prouve pas leur exécution sur la révision courante : résultats datés et gate Apple TV sont dans [docs/validation.md](../../docs/validation.md).
+Les tests couvrent les parseurs, pages et rayons, continuations, fallback Popular, configuration dynamique, autorisation injectée, préférences de pistes, politiques DVR, sélection des recommandations liées à l’historique, socle pur 10A et client SponsorBlock (requête, filtrage, cache et réponses invalides). Ils utilisent uniquement des fixtures et doubles HTTP. Leur présence ne prouve pas leur exécution sur la révision courante : résultats datés et gate Apple TV sont dans [docs/validation.md](../../docs/validation.md).
 
 ## Intégration
 
