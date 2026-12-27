@@ -21,17 +21,17 @@ struct YouTubeSectionPicker: View {
 
     var body: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: Theme.px(12)) {
+            HStack(spacing: MediaTheme.contentSpacing) {
                 ForEach(YouTubeTab.allCases) { section in
                     Button(section.title) {
                         select(section)
                     }
-                    .buttonStyle(UnifiedPillStyle(current: selection == section))
+                    .buttonStyle(MediaButtonStyle(kind: .selection(isCurrent: selection == section)))
                     .focused($focusedSection, equals: section)
                     .accessibilityAddTraits(selection == section ? .isSelected : AccessibilityTraits())
                 }
             }
-            .padding(.vertical, Theme.px(4))
+            .padding(.vertical, MediaTheme.focusReserve)
             .defaultFocus($focusedSection, restoredSection ?? selection)
             .onChange(of: focusedSection) { _, newValue in
                 YouTubeFocusCache.remember(newValue?.rawValue, for: "youtube-section")

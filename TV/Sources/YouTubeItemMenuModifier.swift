@@ -39,6 +39,12 @@ struct YouTubeItemMenuModifier: ViewModifier {
                 )
                 .frame(width: 0, height: 0)
             }
+            .accessibilityAction(
+                named: Text(L("Actions for %@", focusedItem?.displayTitle ?? ""))
+            ) {
+                guard menuItem == nil, pendingAction == nil, let focusedItem else { return }
+                menuItem = focusedItem
+            }
             .sheet(item: $menuItem, onDismiss: performPendingAction) { item in
                 YouTubeItemMenuView(
                     item: item,

@@ -9,30 +9,56 @@ struct MusicNowPlayingContentView: View {
     let openSpeedChooser: () -> Void
     let openSleepTimerChooser: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        VStack(spacing: Theme.px(24)) {
+        VStack(spacing: MediaTheme.contentSpacing) {
             if let message = displayedFailure {
-                HStack(spacing: Theme.px(16)) {
+                HStack(alignment: .center, spacing: MediaTheme.contentSpacing) {
                     Text(message)
-                        .font(Theme.font(Theme.base))
-                        .foregroundStyle(Theme.gray300)
-                        .lineLimit(2)
+                        .font(MediaTheme.font(.body))
+                        .foregroundStyle(MediaTheme.error)
+                        .frame(maxWidth: 720, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
                     Button(L("Retry"), action: retry)
-                        .buttonStyle(SoftPillStyle())
+                        .buttonStyle(MediaButtonStyle(kind: .secondary))
                         .focused(focus, equals: .retry)
                 }
-                .padding(.horizontal, Theme.px(20))
-                .padding(.vertical, Theme.px(12))
-                .englobedGlassSurface(cornerRadius: Theme.px(12))
+                .padding(MediaTheme.contentSpacing)
+                .background(
+                    MediaTheme.surface,
+                    in: .rect(cornerRadius: MediaTheme.cardCornerRadius)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: MediaTheme.cardCornerRadius, style: .continuous)
+                        .stroke(MediaTheme.border, lineWidth: 1)
+                }
             }
             if playback.phase == .ended {
                 Text(L("Playback finished."))
-                    .font(Theme.font(Theme.base, .medium))
-                    .foregroundStyle(Theme.gray300)
+                    .font(MediaTheme.font(.body, .medium))
+                    .foregroundStyle(MediaTheme.textSecondary)
             }
-            HStack(alignment: .center, spacing: Theme.px(48)) {
-                MusicNowPlayingArtworkView(item: model.request.item)
-                MusicNowPlayingLyricsView(model: model)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .center, spacing: MediaTheme.sectionSpacing) {
+                            MusicNowPlayingArtworkView(item: model.request.item)
+                            MusicNowPlayingLyricsView(
+                                model: model,
+                                scrollToLine: { scrollToLine($0, proxy: proxy) }
+                            )
+                        }
+                        VStack(alignment: .leading, spacing: MediaTheme.railSpacing) {
+                            MusicNowPlayingArtworkView(item: model.request.item, compact: true)
+                            MusicNowPlayingLyricsView(
+                                model: model,
+                                scrollToLine: { scrollToLine($0, proxy: proxy) }
+                            )
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             MusicNowPlayingControlsView(
@@ -44,12 +70,22 @@ struct MusicNowPlayingContentView: View {
                 openSleepTimerChooser: openSleepTimerChooser
             )
         }
-        .padding(.horizontal, Theme.px(48))
-        .padding(.bottom, Theme.px(32))
+        .padding(.horizontal, MediaTheme.pageMargin)
+        .padding(.bottom, MediaTheme.railSpacing)
     }
 
     private var displayedFailure: String? {
         if model.failure != nil { return L("This YouTube video didn't play.") }
         return playback.failureMessage
+    }
+
+    private func scrollToLine(_ id: String, proxy: ScrollViewProxy) {
+        if reduceMotion {
+            proxy.scrollTo(id, anchor: .center)
+        } else {
+            withAnimation(Motion.ease(Motion.base)) {
+                proxy.scrollTo(id, anchor: .center)
+            }
+        }
     }
 }

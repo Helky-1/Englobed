@@ -11,34 +11,41 @@ struct MusicQueueRowView: View {
     let onRemove: () -> Void
     let onMove: ((Int) -> Void)?
 
-    private static let artSize = Theme.px(56)
-
     var body: some View {
-        HStack(spacing: Theme.px(8)) {
+        HStack(alignment: .center, spacing: MediaTheme.contentSpacing) {
             Button(action: onReplay) {
-                HStack(spacing: Theme.px(12)) {
+                HStack(spacing: MediaTheme.contentSpacing) {
                     RemoteImage(
                         url: URL(string: song.thumbnailURL ?? ""),
-                        targetSize: CGSize(width: Self.artSize, height: Self.artSize)
+                        targetSize: CGSize(
+                            width: MediaTheme.songArtworkSize,
+                            height: MediaTheme.songArtworkSize
+                        )
                     )
-                    .frame(width: Self.artSize, height: Self.artSize)
-                    .clipShape(.rect(cornerRadius: Theme.px(6)))
+                    .frame(
+                        width: MediaTheme.songArtworkSize,
+                        height: MediaTheme.songArtworkSize
+                    )
+                    .background(MediaTheme.surfaceElevated)
+                    .clipShape(.rect(cornerRadius: MediaTheme.badgeCornerRadius))
                     .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: Theme.px(2)) {
+                    VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
                         Text(song.title)
-                            .font(Theme.font(Theme.base, .medium))
+                            .font(MediaTheme.font(.body, .medium))
+                            .foregroundStyle(MediaTheme.textPrimary)
                             .lineLimit(1)
                         Text(metaText)
-                            .font(Theme.font(Theme.sm))
-                            .foregroundStyle(Theme.gray400)
+                            .font(MediaTheme.font(.metadata))
+                            .foregroundStyle(MediaTheme.textTertiary)
                             .lineLimit(1)
                     }
-                    Spacer(minLength: Theme.px(8))
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(.horizontal, Theme.px(12))
-                .frame(height: Theme.px(72))
+                .padding(.horizontal, MediaTheme.contentSpacing)
+                .frame(maxWidth: .infinity, minHeight: MediaTheme.songRowHeight)
             }
-            .buttonStyle(RowStyle())
+            .buttonStyle(MediaRowStyle())
+            .frame(maxWidth: .infinity)
             .focused(focus, equals: .replay(section: section, queueEntryID: queueEntryID))
             .accessibilityLabel(Text(L("Play %@", song.title)))
 

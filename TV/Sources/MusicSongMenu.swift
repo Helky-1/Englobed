@@ -39,15 +39,16 @@ struct MusicSongMenu: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.px(16)) {
-                VStack(alignment: .leading, spacing: Theme.px(4)) {
+            VStack(alignment: .leading, spacing: MediaTheme.cardSpacing) {
+                VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
                     Text(song.title)
-                        .font(Theme.font(Theme.xl, .semibold))
+                        .font(MediaTheme.font(.sectionTitle, .semibold))
+                        .foregroundStyle(MediaTheme.textPrimary)
                         .lineLimit(2)
                     if !song.artistsText.isEmpty {
                         Text(song.artistsText)
-                            .font(Theme.font(Theme.base))
-                            .foregroundStyle(Theme.gray400)
+                            .font(MediaTheme.font(.body))
+                            .foregroundStyle(MediaTheme.textTertiary)
                             .lineLimit(1)
                     }
                 }
@@ -62,7 +63,7 @@ struct MusicSongMenu: View {
                     )
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .buttonStyle(MusicSongMenuRowStyle())
+                .buttonStyle(MediaMenuRowStyle(isSelected: isFavorite))
 
                 Button(action: toggleWatchLater) {
                     Label(
@@ -71,11 +72,11 @@ struct MusicSongMenu: View {
                     )
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .buttonStyle(MusicSongMenuRowStyle())
+                .buttonStyle(MediaMenuRowStyle(isSelected: isInWatchLater))
                 if !isInWatchLater, localData.watchLater.count >= YouTubeLocalWatchLaterPolicy.limit {
                     Text(L("Watch later is full; the oldest entry will be removed."))
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray400)
+                        .font(MediaTheme.font(.metadata))
+                        .foregroundStyle(MediaTheme.textTertiary)
                 }
 
                 Button {
@@ -104,8 +105,8 @@ struct MusicSongMenu: View {
                     .buttonStyle(MusicSongMenuRowStyle())
                 } else {
                     Text(L("Lyrics are turned off in YouTube Music settings."))
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray400)
+                        .font(MediaTheme.font(.metadata))
+                        .foregroundStyle(MediaTheme.textTertiary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
@@ -120,12 +121,13 @@ struct MusicSongMenu: View {
                 }
 
                 Button(L("Cancel")) { dismiss() }
-                    .buttonStyle(SoftPillStyle())
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .buttonStyle(MediaButtonStyle(kind: .secondary))
             }
         }
-        .padding(Theme.px(32))
-        .frame(width: Theme.px(480))
-        .frame(maxHeight: Theme.px(600))
+        .padding(MediaTheme.railSpacing)
+        .frame(width: 720)
+        .frame(maxHeight: 900)
         .task {
             await localData.load()
         }

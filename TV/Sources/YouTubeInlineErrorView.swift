@@ -14,14 +14,6 @@ struct YouTubeInlineErrorView: View {
     }
 
     var body: some View {
-        HStack(spacing: Theme.px(16)) {
-            Text(displayMessage)
-                .font(Theme.font(Theme.sm))
-                .foregroundStyle(Theme.gray400)
-                .lineLimit(2)
-            Button(L("Try again"), action: onRetry)
-                .buttonStyle(SoftPillStyle())
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        MediaErrorView(message: displayMessage, retryTitle: L("Try again"), onRetry: onRetry)
     }
 }

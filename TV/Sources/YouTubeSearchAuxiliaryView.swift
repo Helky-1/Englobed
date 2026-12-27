@@ -8,35 +8,41 @@ struct YouTubeSearchAuxiliaryView: View {
     let onClearHistory: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(16)) {
+        VStack(alignment: .leading, spacing: MediaTheme.cardSpacing) {
             if !suggestions.isEmpty {
                 Text(L("Suggestions"))
-                    .font(Theme.font(Theme.base, .semibold))
+                    .font(MediaTheme.font(.sectionTitle, .semibold))
+                    .foregroundStyle(MediaTheme.textPrimary)
                 ForEach(suggestions, id: \.self) { suggestion in
                     Button(suggestion) {
                         onSelect(suggestion)
                     }
-                    .buttonStyle(RowStyle())
+                    .frame(maxWidth: .infinity, minHeight: MediaTheme.controlHeight, alignment: .leading)
+                    .padding(.horizontal, MediaTheme.contentSpacing)
+                    .buttonStyle(MediaRowStyle())
                 }
             }
             if suggestionsUnavailable {
                 Text(L("Suggestions are unavailable. You can still submit your search."))
-                    .font(Theme.font(Theme.sm))
-                    .foregroundStyle(Theme.gray400)
+                    .font(MediaTheme.font(.metadata))
+                    .foregroundStyle(MediaTheme.textTertiary)
             }
             if !history.isEmpty {
                 HStack {
                     Text(L("Recent searches"))
-                        .font(Theme.font(Theme.base, .semibold))
-                    Spacer(minLength: Theme.px(12))
+                        .font(MediaTheme.font(.sectionTitle, .semibold))
+                        .foregroundStyle(MediaTheme.textPrimary)
+                    Spacer(minLength: MediaTheme.contentSpacing)
                     Button(L("Clear history"), action: onClearHistory)
-                        .buttonStyle(SoftPillStyle())
+                        .buttonStyle(MediaButtonStyle(kind: .secondary))
                 }
                 ForEach(history, id: \.self) { query in
                     Button(query) {
                         onSelect(query)
                     }
-                    .buttonStyle(RowStyle())
+                    .frame(maxWidth: .infinity, minHeight: MediaTheme.controlHeight, alignment: .leading)
+                    .padding(.horizontal, MediaTheme.contentSpacing)
+                    .buttonStyle(MediaRowStyle())
                 }
             }
         }

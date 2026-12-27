@@ -27,14 +27,15 @@ struct YouTubeResumeSectionView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(12)) {
-            HStack {
+        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
+            HStack(alignment: .center) {
                 Text(L("Resume"))
-                    .font(Theme.font(Theme.xl, .semibold))
-                Spacer(minLength: Theme.px(12))
+                    .font(MediaTheme.font(.sectionTitle, .semibold))
+                    .foregroundStyle(MediaTheme.textPrimary)
+                Spacer(minLength: MediaTheme.contentSpacing)
                 if hasHistory {
                     Button(L("View history"), action: onShowHistory)
-                        .buttonStyle(SoftPillStyle())
+                        .buttonStyle(MediaButtonStyle(kind: .secondary))
                 }
             }
             if entries.isEmpty {
@@ -55,13 +56,14 @@ struct YouTubeResumeSectionView: View {
                             )
                         }
                     }
-                    .padding(.vertical, Theme.px(8))
+                    .padding(.vertical, MediaTheme.focusReserve)
                     .defaultFocus($focusedItemID, restoredItemID ?? entries.first?.id)
                     .onChange(of: focusedItemID) { _, newValue in
                         YouTubeFocusCache.remember(newValue, for: focusScopeID)
                     }
                 }
                 .scrollIndicators(.hidden)
+                .scrollClipDisabled()
             }
         }
         .focusSection()

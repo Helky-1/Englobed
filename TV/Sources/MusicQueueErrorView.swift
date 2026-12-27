@@ -6,15 +6,23 @@ struct MusicQueueErrorView: View {
     let retry: () -> Void
 
     var body: some View {
-        HStack(spacing: Theme.px(16)) {
+        HStack(alignment: .center, spacing: MediaTheme.contentSpacing) {
             Text(message)
-                .font(Theme.font(Theme.base))
-                .foregroundStyle(Theme.gray400)
-                .lineLimit(2)
+                .font(MediaTheme.font(.body))
+                .foregroundStyle(MediaTheme.error)
+                .frame(maxWidth: 720, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
             Button(L("Retry"), action: retry)
-                .buttonStyle(SoftPillStyle())
+                .buttonStyle(MediaButtonStyle(kind: .secondary))
                 .focused(focus, equals: .retry)
         }
+        .padding(MediaTheme.contentSpacing)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            MediaTheme.surface,
+            in: .rect(cornerRadius: MediaTheme.rowCornerRadius)
+        )
         .pagePadding()
+        .focusSection()
     }
 }

@@ -5,34 +5,31 @@ struct YouTubeSearchBar: View {
     let isSearching: Bool
     let onSubmit: () -> Void
     let onClear: () -> Void
+    let focusNamespace: Namespace.ID
+
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(8)) {
-            HStack(spacing: Theme.px(12)) {
+        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
+            HStack(spacing: MediaTheme.contentSpacing) {
                 TextField(L("Search YouTube"), text: $text)
                     .focused($isFocused)
                     .onSubmit(onSubmit)
-                    .padding(.horizontal, Theme.px(16))
-                    .frame(height: Theme.px(52))
+                    .mediaTextField(isFocused: isFocused)
                     .frame(maxWidth: .infinity)
-                    .background(Theme.gray800, in: .rect(cornerRadius: Theme.px(10)))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: Theme.px(10))
-                            .stroke(isFocused ? Theme.ring : Theme.gray700, lineWidth: Theme.px(1))
-                    }
+                    .prefersDefaultFocus(true, in: focusNamespace)
                     .accessibilityLabel(L("Search YouTube"))
                 Button(L("Search"), action: onSubmit)
-                    .buttonStyle(PrimaryPillStyle())
+                    .buttonStyle(MediaButtonStyle(kind: .primary))
                     .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSearching)
                 if !text.isEmpty {
                     Button(L("Clear"), action: clear)
-                        .buttonStyle(SoftPillStyle())
+                        .buttonStyle(MediaButtonStyle(kind: .secondary))
                 }
             }
             Text(L("Dictation: hold the Siri button while this field is active."))
-                .font(Theme.font(Theme.sm))
-                .foregroundStyle(Theme.gray400)
+                .font(MediaTheme.font(.metadata))
+                .foregroundStyle(MediaTheme.textTertiary)
         }
         .focusSection()
     }

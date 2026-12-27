@@ -27,11 +27,17 @@ struct MusicView: View {
     @State private var showingPlaylistPicker = false
     @FocusState private var searchFocused: Bool
     @FocusState private var queueButtonFocused: Bool
+    @Namespace private var scope
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: Theme.px(24)) {
-                PageTitle(text: L("YouTube Music"))
+            LazyVStack(alignment: .leading, spacing: MediaTheme.sectionSpacing) {
+                Text(L("YouTube Music"))
+                    .font(MediaTheme.font(.pageTitle, .semibold))
+                    .foregroundStyle(MediaTheme.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .pagePadding()
+                    .padding(.top, 60)
 
                 sectionPicker
                     .pagePadding()
@@ -41,18 +47,23 @@ struct MusicView: View {
                     Button(L("Refresh"), systemImage: "arrow.clockwise") {
                         Task { await store.refresh() }
                     }
-                    .buttonStyle(SoftPillStyle())
+                    .buttonStyle(MediaButtonStyle(kind: .secondary))
                     Button(L("Queue"), systemImage: "list.bullets", action: openQueue)
-                        .buttonStyle(SoftPillStyle())
+                        .buttonStyle(MediaButtonStyle(kind: .secondary))
                         .focused($queueButtonFocused)
                 }
                 .pagePadding()
                 .focusSection()
 
                 switch store.section {
-                case .home: homeContent
-                case .explore: exploreContent
-                case .search: searchContent
+                case .home:
+                    homeContent
+                        .prefersDefaultFocus(true, in: scope)
+                case .explore:
+                    exploreContent
+                        .prefersDefaultFocus(true, in: scope)
+                case .search:
+                    searchContent
                 case .favorites:
                     MusicLibraryView(
                         onPlaySong: { song, queue in
@@ -61,11 +72,14 @@ struct MusicView: View {
                         onSongMenu: { menuSong = MusicSongOccurrence(song: $0) },
                         onCreatePlaylist: { showingPlaylistPicker = true }
                     )
+                    .prefersDefaultFocus(true, in: scope)
                 }
             }
-            .padding(.bottom, Theme.px(40))
+            .padding(.bottom, 60)
+            .focusSection()
         }
         .mediaEdgeToEdge()
+        .focusScope(scope)
         .musicSongMenu(presented: menuSong != nil) { menuSong = MusicSongOccurrence(song: $0) }
         .onReceive(NotificationCenter.default.publisher(for: MusicQueueNavigation.didClose)) { _ in
             guard isActive else { return }
@@ -145,14 +159,10 @@ struct MusicView: View {
                 MusicLoadingNotice(
                     title: radioSong != nil ? L("Loading radio…") : L("Loading lyrics…")
                 )
-                .padding(.bottom, Theme.px(40))
+                .padding(.bottom, 60)
             } else if let notice {
-                Text(notice)
-                    .font(Theme.font(Theme.base, .medium))
-                    .padding(.horizontal, Theme.px(20))
-                    .padding(.vertical, Theme.px(12))
-                    .englobedGlassSurface(cornerRadius: Theme.px(24), elevated: true)
-                    .padding(.bottom, Theme.px(40))
+                MediaNoticeView(title: notice)
+                    .padding(.bottom, 60)
                     .transition(.opacity)
                     .task(id: notice) {
                         try? await Task.sleep(for: .seconds(4))
@@ -166,19 +176,17 @@ struct MusicView: View {
     // MARK: - Sélecteur de section
 
     private var sectionPicker: some View {
-        HStack(spacing: Theme.px(8)) {
+        HStack(spacing: MediaTheme.contentSpacing) {
             ForEach(MusicStore.Section.allCases, id: \.rawValue) { section in
                 Button {
                     store.select(section)
                 } label: {
                     Text(sectionTitle(section))
-                        .font(Theme.font(Theme.base, .medium))
-                        .padding(.horizontal, Theme.px(20))
-                        .frame(height: Theme.px(44))
                 }
-                .buttonStyle(UnifiedPillStyle(current: store.section == section))
+                .buttonStyle(MediaButtonStyle(kind: .selection(isCurrent: store.section == section)))
             }
         }
+        .padding(.vertical, MediaTheme.focusReserve)
         .focusSection()
     }
 
@@ -195,7 +203,7 @@ struct MusicView: View {
 
     @ViewBuilder
     private var homeContent: some View {
-        VStack(alignment: .leading, spacing: Theme.px(24)) {
+        VStack(alignment: .leading, spacing: MediaTheme.sectionSpacing) {
             if !resumeSongs.isEmpty {
                 MusicShelfRow(
                     shelf: MusicShelf(
@@ -210,15 +218,18 @@ struct MusicView: View {
             }
             switch store.homePhase {
             case .idle, .loading:
-                ProgressView().pagePadding().padding(.top, Theme.px(40))
+                MediaLoadingView(kind: .collectionCard)
+                    .pagePadding()
+                    .padding(.top, 60)
             case .failed(let message):
                 MusicErrorRow(message: message) { Task { await store.loadHome() } }
             case .loaded:
                 if resumeSongs.isEmpty, quickPickSongs.isEmpty, homeCollectionShelves.isEmpty {
-                    Text(L("Nothing to show yet."))
-                        .font(Theme.font(Theme.base))
-                        .foregroundStyle(Theme.gray400)
-                        .pagePadding()
+                    MediaEmptyStateView(
+                        systemImage: "music.note",
+                        title: L("Nothing to show yet.")
+                    )
+                    .pagePadding()
                 }
                 if !quickPickSongs.isEmpty {
                     MusicShelfRow(
@@ -270,7 +281,10 @@ struct MusicView: View {
     }
 
     private func prefetchHomeImages() async {
-        let songSize = CGSize(width: Theme.px(56), height: Theme.px(56))
+        let songSize = CGSize(
+            width: MediaTheme.songArtworkSize,
+            height: MediaTheme.songArtworkSize
+        )
         let songPixels = ImageMemoryCache.maxPixelSize(for: songSize, scale: displayScale)
         let songURLs = quickPickSongs.prefix(8).compactMap {
             $0.thumbnailURL.flatMap(URL.init(string:))
@@ -278,7 +292,10 @@ struct MusicView: View {
         await ImageMemoryCache.prefetch(songURLs, maxConcurrent: 4, maxPixelSize: songPixels)
         guard !Task.isCancelled else { return }
 
-        let collectionSize = CGSize(width: Theme.px(168), height: Theme.px(168))
+        let collectionSize = CGSize(
+            width: MediaTheme.collectionArtworkSize,
+            height: MediaTheme.collectionArtworkSize
+        )
         let collectionPixels = ImageMemoryCache.maxPixelSize(for: collectionSize, scale: displayScale)
         let collectionURLs = homeCollectionShelves.flatMap(\.collections).prefix(8).compactMap {
             $0.thumbnailURL.flatMap(URL.init(string:))
@@ -292,7 +309,9 @@ struct MusicView: View {
     private var exploreContent: some View {
         switch store.explorePhase {
         case .idle, .loading:
-            ProgressView().pagePadding().padding(.top, Theme.px(40))
+            MediaLoadingView(kind: .collectionCard)
+                .pagePadding()
+                .padding(.top, 60)
         case .failed(let message):
             MusicErrorRow(message: message) { Task { await store.retryExplore() } }
         case .loaded:
@@ -300,14 +319,16 @@ struct MusicView: View {
                 MusicErrorRow(message: MusicErrorMessage.text(for: error)) { Task { await store.retryExplore() } }
             }
             if store.exploreIsEmpty, store.exploreErrors.isEmpty {
-                Text(L("Nothing to show yet."))
-                    .font(Theme.font(Theme.base))
-                    .foregroundStyle(Theme.gray400)
-                    .pagePadding()
+                MediaEmptyStateView(
+                    systemImage: "music.note",
+                    title: L("Nothing to show yet.")
+                )
+                .pagePadding()
             }
             if !store.moods.isEmpty {
                 Text(L("Moods & genres"))
-                    .font(Theme.font(Theme.xl, .semibold))
+                    .font(MediaTheme.font(.sectionTitle, .semibold))
+                    .foregroundStyle(MediaTheme.textPrimary)
                     .pagePadding()
                 MoodGrid(moods: store.moods) { mood in
                     openRoute(.musicCollection(MusicCollectionRef(browseID: mood.browseID, title: mood.title, params: mood.params)))
@@ -344,33 +365,27 @@ struct MusicView: View {
 
     @ViewBuilder
     private var searchContent: some View {
-        VStack(alignment: .leading, spacing: Theme.px(16)) {
+        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
             TextField(L("Search YouTube Music"), text: $searchText)
                 .onChange(of: searchText) { _, new in store.search(new) }
-            .focused($searchFocused)
-            .padding(.horizontal, Theme.px(16))
-            .frame(height: Theme.px(52))
-            .background(Theme.gray800, in: .rect(cornerRadius: Theme.px(10)))
-            .overlay {
-                RoundedRectangle(cornerRadius: Theme.px(10))
-                    .stroke(searchFocused ? Theme.ring : Theme.gray700, lineWidth: Theme.px(1))
-            }
+                .focused($searchFocused)
+                .mediaTextField(isFocused: searchFocused)
+                .prefersDefaultFocus(true, in: scope)
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Theme.px(8)) {
+                HStack(spacing: MediaTheme.contentSpacing) {
                     ForEach(MusicSearchFilter.allCases, id: \.rawValue) { filter in
                         Button {
                             store.setFilter(filter)
                         } label: {
                             Text(filterTitle(filter))
-                                .font(Theme.font(Theme.sm, .medium))
-                                .padding(.horizontal, Theme.px(16))
-                                .frame(height: Theme.px(36))
                         }
-                        .buttonStyle(UnifiedPillStyle(current: store.searchFilter == filter))
+                        .buttonStyle(MediaButtonStyle(kind: .selection(isCurrent: store.searchFilter == filter)))
                     }
                 }
+                .padding(.vertical, MediaTheme.focusReserve)
             }
+            .scrollClipDisabled()
         }
         .pagePadding()
         .focusSection()
@@ -379,17 +394,19 @@ struct MusicView: View {
         case .idle:
             EmptyView()
         case .loading:
-            ProgressView().pagePadding()
+            MediaLoadingView(kind: .songRow)
+                .pagePadding()
         case .failed(let message):
             MusicErrorRow(message: message) {
                 store.search(store.searchQuery)
             }
         case .loaded:
             if let page = store.searchPage, page.isEmpty {
-                Text(L("No result for this search."))
-                    .font(Theme.font(Theme.base))
-                    .foregroundStyle(Theme.gray400)
-                    .pagePadding()
+                MediaEmptyStateView(
+                    systemImage: "magnifyingglass",
+                    title: L("No result for this search.")
+                )
+                .pagePadding()
             }
             if let page = store.searchPage {
                 ForEach(page.shelves) { shelf in
@@ -439,14 +456,7 @@ struct MusicErrorRow: View {
     let retry: () -> Void
 
     var body: some View {
-        HStack(spacing: Theme.px(16)) {
-            Text(message)
-                .font(Theme.font(Theme.base))
-                .foregroundStyle(Theme.gray400)
-                .lineLimit(2)
-            Button(L("Retry"), action: retry)
-                .buttonStyle(SoftPillStyle())
-        }
-        .pagePadding()
+        MediaErrorView(message: message, retryTitle: L("Retry"), onRetry: retry)
+            .pagePadding()
     }
 }
