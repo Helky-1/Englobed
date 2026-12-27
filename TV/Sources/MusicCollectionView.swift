@@ -6,12 +6,17 @@ import YouTubeMusicKit
 struct MusicCollectionView: View {
     let ref: MusicCollectionRef
 
-    @State private var store = MusicStore()
+    @State private var store: MusicStore
     @Environment(\.playMusic) private var playMusic
     @Environment(\.openRoute) private var openRoute
     @Environment(\.isShellPlaceActive) private var isActive
 
     @Namespace private var collectionScope
+
+    init(ref: MusicCollectionRef, store: MusicStore = MusicStore()) {
+        self.ref = ref
+        _store = State(initialValue: store)
+    }
 
     var body: some View {
         ScrollView {
@@ -48,7 +53,7 @@ struct MusicCollectionView: View {
         .musicSongMenu(store: store)
         .navigationTitle(ref.title.isEmpty ? L("YouTube Music") : ref.title)
         .task(id: "\(ref.kind.rawValue):\(ref.browseID)|\(isActive)") {
-            guard isActive else { return }
+            guard isActive, !store.isPreview else { return }
             await YouTubeLocalDataCenter.shared.load()
             guard !Task.isCancelled, isActive else { return }
             await store.openCollection(ref)

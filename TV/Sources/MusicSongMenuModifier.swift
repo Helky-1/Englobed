@@ -78,7 +78,7 @@ struct MusicSongMenuModifier: ViewModifier {
                 }
             }
             .task(id: "\(controller.radioSong?.id ?? "")|\(isActive)") {
-                guard isActive, let occurrence = controller.radioSong else { return }
+                guard isActive, !store.isPreview, let occurrence = controller.radioSong else { return }
                 let song = occurrence.song
                 let songs = await store.radio(for: song)
                 guard !Task.isCancelled, isActive else { return }
@@ -93,7 +93,7 @@ struct MusicSongMenuModifier: ViewModifier {
                 )
             }
             .task(id: "\(controller.lyricsSong?.id ?? "")|\(isActive)") {
-                guard isActive, let occurrence = controller.lyricsSong else { return }
+                guard isActive, !store.isPreview, let occurrence = controller.lyricsSong else { return }
                 let song = occurrence.song
                 await store.loadLyrics(for: song, isEnabled: prefs.youtubeMusicLyrics)
                 guard !Task.isCancelled, isActive else { return }

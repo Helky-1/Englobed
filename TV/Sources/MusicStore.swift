@@ -16,6 +16,15 @@ final class MusicStore {
         case failed(String)
     }
 
+#if DEBUG
+    enum PreviewState {
+        case loading
+        case content
+        case empty
+        case error
+    }
+#endif
+
     /// Section affichée par la page Music.
     enum Section: String, CaseIterable {
         case home, explore, search, favorites
@@ -65,6 +74,7 @@ final class MusicStore {
 
     let client: YouTubeMusicClient
     let lyricsClient: LrcLibClient
+    let isPreview: Bool
 
     init(
         client: YouTubeMusicClient = YouTubeMusicClient(
@@ -75,7 +85,34 @@ final class MusicStore {
     ) {
         self.client = client
         self.lyricsClient = lyricsClient
+        isPreview = false
     }
+
+#if DEBUG
+    init(previewState: PreviewState) {
+        let http = MusicPreviewHTTP()
+        client = YouTubeMusicClient(http: http, clientVersion: "preview")
+        lyricsClient = LrcLibClient(http: http)
+        isPreview = true
+        switch previewState {
+        case .loading:
+            homePhase = .loading
+            collectionPhase = .loading
+        case .content:
+            homePhase = .loaded
+            homeShelves = [MusicPreviewData.shelf]
+            collectionPhase = .loaded
+            collectionPage = MusicPreviewData.collectionPage
+        case .empty:
+            homePhase = .loaded
+            collectionPhase = .loaded
+            collectionPage = MusicPreviewData.emptyCollectionPage
+        case .error:
+            homePhase = .failed(L("YouTube Music is unavailable. Try again later."))
+            collectionPhase = .failed(L("Unable to load this collection."))
+        }
+    }
+#endif
 
     func select(_ section: Section) {
         self.section = section
@@ -84,6 +121,7 @@ final class MusicStore {
     // MARK: - Chargements
 
     func loadHome(refresh: Bool = false) async {
+        guard !isPreview else { return }
         if !refresh {
             guard homePhase != .loading else { return }
             if case .loaded = homePhase { return }
@@ -106,6 +144,7 @@ final class MusicStore {
     }
 
     func loadExplore(refresh: Bool = false) async {
+        guard !isPreview else { return }
         if !refresh {
             guard explorePhase != .loading else { return }
             if case .loaded = explorePhase { return }
@@ -151,6 +190,7 @@ final class MusicStore {
 
     /// Recherche avec debounce : chaque frappe annule la précédente.
     func search(_ query: String) {
+        guard !isPreview else { return }
         searchQuery = query
         searchTask?.cancel()
         searchGeneration += 1
@@ -170,6 +210,7 @@ final class MusicStore {
     }
 
     func setFilter(_ filter: MusicSearchFilter) {
+        guard !isPreview else { return }
         searchFilter = filter
         let trimmed = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
@@ -199,6 +240,7 @@ final class MusicStore {
     }
 
     func openCollection(_ ref: MusicCollectionRef) async {
+        guard !isPreview else { return }
         collectionGeneration += 1
         let generation = collectionGeneration
         collectionPhase = .loading
@@ -219,6 +261,7 @@ final class MusicStore {
 
     /// File « radio » d'un titre (RDAMVM) : ce que YouTube Music jouerait ensuite.
     func radio(for song: MusicSong) async -> [MusicSong] {
+        guard !isPreview else { return [] }
         radioGeneration += 1
         let generation = radioGeneration
         do {
@@ -233,6 +276,7 @@ final class MusicStore {
 
     /// File d'une playlist / d'un mix (watchPlaylistEndpoint).
     func radio(playlistID: String, params: String?) async -> [MusicSong] {
+        guard !isPreview else { return [] }
         radioGeneration += 1
         let generation = radioGeneration
         do {
@@ -248,6 +292,7 @@ final class MusicStore {
     // MARK: - Paroles (LrcLib)
 
     func loadLyrics(for song: MusicSong, isEnabled: Bool) async {
+        guard !isPreview else { return }
         lyricsGeneration += 1
         let generation = lyricsGeneration
         lyrics = nil
@@ -287,6 +332,7 @@ final class MusicStore {
     }
 
     func searchLyrics(track: String, artist: String) async {
+        guard !isPreview else { return }
         lyricsGeneration += 1
         let generation = lyricsGeneration
         let track = track.trimmingCharacters(in: .whitespacesAndNewlines)

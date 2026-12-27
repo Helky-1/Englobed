@@ -6,7 +6,7 @@ import YouTubeMusicKit
 /// recherche). La lecture passe par l'environnement `playMusic` (PlayFlow existant) ;
 /// les collections s'ouvrent par `openRoute(.musicCollection)`.
 struct MusicView: View {
-    @State private var store = MusicStore()
+    @State private var store: MusicStore
     @State private var localData = YouTubeLocalDataCenter.shared
     /// Texte du champ de recherche — possédé par la vue (binding direct),
     /// propagé au store par `onChange` (pas de binding par closure).
@@ -20,6 +20,10 @@ struct MusicView: View {
     @FocusState private var searchFocused: Bool
     @FocusState private var queueButtonFocused: Bool
     @Namespace private var scope
+
+    init(store: MusicStore = MusicStore()) {
+        _store = State(initialValue: store)
+    }
 
     var body: some View {
         ScrollView {
@@ -77,7 +81,7 @@ struct MusicView: View {
             queueButtonFocused = true
         }
         .task(id: "\(store.section.rawValue)|\(isActive)") {
-            guard isActive else { return }
+            guard isActive, !store.isPreview else { return }
             await YouTubeLocalDataCenter.shared.load()
             guard !Task.isCancelled, isActive else { return }
             switch store.section {
@@ -87,7 +91,7 @@ struct MusicView: View {
             }
         }
         .task(id: "\(store.section.rawValue)|\(store.homeShelves.map(\.id))|\(isActive)") {
-            guard isActive, store.section == .home else { return }
+            guard isActive, !store.isPreview, store.section == .home else { return }
             guard case .loaded = store.homePhase else { return }
             await prefetchHomeImages()
         }
@@ -180,7 +184,8 @@ struct MusicView: View {
     }
 
     private var resumeSongs: [MusicSong] {
-        YouTubeMusicHomePolicy.resumableHistory(localData.history).compactMap { entry in
+        guard !store.isPreview else { return [] }
+        return YouTubeMusicHomePolicy.resumableHistory(localData.history).compactMap { entry in
             YouTubeLocalItemBridge.song(
                 for: entry.metadata,
                 queueEntryID: "resume-\(entry.id)"
