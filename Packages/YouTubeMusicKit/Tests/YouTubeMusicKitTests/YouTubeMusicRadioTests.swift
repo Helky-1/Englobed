@@ -173,6 +173,144 @@ private func radioThirdAnswer() -> [String: Any] {
     ))
 }
 
+@Test func radioContinuationClientCarriesSeenTokensAndStopsRepeatedToken() async throws {
+    let http = MockHTTP([
+        .json(json(radioSecondAnswer())),
+    ])
+    let client = YouTubeMusicClient(http: http)
+
+    let page = try await client.watchQueuePage(
+        continuation: "token-1",
+        maximumContinuationPages: 0
+    )
+
+    #expect(page.songs.map(\.videoID.rawValue) == [radioVideo2, radioVideo1])
+    #expect(page.continuation == "token-2")
+    #expect(page.seenTokens == ["token-1"])
+    let requests = await http.recordedRequests()
+    #expect(requests.count == 1)
+    let body = try JSONSerialization.jsonObject(with: requests[0].httpBody!) as! [String: Any]
+    #expect(body["continuation"] as? String == "token-1")
+
+    let repeatedHTTP = MockHTTP([
+        .json(json(radioThirdAnswer())),
+    ])
+    let repeatedClient = YouTubeMusicClient(http: repeatedHTTP)
+    let repeated = try await repeatedClient.watchQueuePage(continuation: "token-1")
+    #expect(repeated.continuation == nil)
+    #expect(repeated.seenTokens == ["token-1"])
+}
+
+@Test func radioStateReloadsAtFiveDeduplicatesAndCapsQueue() {
+    let initialSongs = (0..<6).map { makeLocalSong($0) }
+    let initial = MusicWatchQueuePage(
+        songs: initialSongs,
+        continuation: "token-1",
+        seenTokens: ["token-0"]
+    )
+    let state = YouTubeMusicRadioState(
+        seedVideoID: initialSongs[0].videoID,
+        page: initial
+    )
+    let queue = Array(initialSongs.suffix(5))
+
+    #expect(YouTubeMusicRadioPolicy.shouldReload(
+        queueCount: 5,
+        continuation: state.continuation,
+        isLoading: false
+    ))
+    #expect(!YouTubeMusicRadioPolicy.shouldReload(
+        queueCount: 6,
+        continuation: state.continuation,
+        isLoading: false
+    ))
+    #expect(!YouTubeMusicRadioPolicy.shouldReload(
+        queueCount: 5,
+        continuation: state.continuation,
+        isLoading: true
+    ))
+
+    let next = MusicWatchQueuePage(
+        songs: [makeLocalSong(5), makeLocalSong(6), makeLocalSong(7)],
+        continuation: "token-2",
+        seenTokens: ["token-1"]
+    )
+    let merged = YouTubeMusicRadioPolicy.appending(
+        next,
+        to: state,
+        queue: queue,
+        maximumCount: 6
+    )
+
+    let expectedIDs = initialSongs.suffix(5).map(\.videoID) + [makeLocalID(6)]
+    #expect(merged.queue.map(\.videoID) == expectedIDs)
+    #expect(merged.state.continuation == "token-2")
+    #expect(merged.state.seenTokens == ["token-0", "token-1"])
+    #expect(merged.state.seenVideoIDs.contains(makeLocalID(7).rawValue))
+    #expect(YouTubeMusicRadioPolicy.shouldAutomaticallyAdvance(
+        isRadio: true,
+        globalAutoplay: false
+    ))
+    #expect(!YouTubeMusicRadioPolicy.shouldAutomaticallyAdvance(
+        isRadio: false,
+        globalAutoplay: false
+    ))
+    #expect(YouTubeMusicRadioPolicy.shouldAutomaticallyAdvance(
+        isRadio: false,
+        globalAutoplay: true
+    ))
+}
+
+@Test func radioReloadRejectsStaleGenerationSeedAndToken() {
+    let seed = makeLocalID(1)
+    let valid = YouTubeMusicRadioPolicy.acceptsReload(
+        currentSeedVideoID: seed,
+        expectedSeedVideoID: seed,
+        currentContinuation: "token-1",
+        expectedContinuation: "token-1",
+        currentGeneration: 2,
+        expectedGeneration: 2,
+        isCancelled: false
+    )
+    #expect(valid)
+    #expect(!YouTubeMusicRadioPolicy.acceptsReload(
+        currentSeedVideoID: seed,
+        expectedSeedVideoID: seed,
+        currentContinuation: "token-1",
+        expectedContinuation: "token-1",
+        currentGeneration: 1,
+        expectedGeneration: 2,
+        isCancelled: false
+    ))
+    #expect(!YouTubeMusicRadioPolicy.acceptsReload(
+        currentSeedVideoID: makeLocalID(2),
+        expectedSeedVideoID: seed,
+        currentContinuation: "token-1",
+        expectedContinuation: "token-1",
+        currentGeneration: 2,
+        expectedGeneration: 2,
+        isCancelled: false
+    ))
+    #expect(!YouTubeMusicRadioPolicy.acceptsReload(
+        currentSeedVideoID: seed,
+        expectedSeedVideoID: seed,
+        currentContinuation: "token-2",
+        expectedContinuation: "token-1",
+        currentGeneration: 2,
+        expectedGeneration: 2,
+        isCancelled: false
+    ))
+    #expect(!YouTubeMusicRadioPolicy.acceptsReload(
+        currentSeedVideoID: seed,
+        expectedSeedVideoID: seed,
+        currentContinuation: "token-1",
+        expectedContinuation: "token-1",
+        currentGeneration: 2,
+        expectedGeneration: 2,
+        isCancelled: true
+    ))
+}
+
 @Test func prefetchPolicyRequiresOptInAndANewPlayableOccurrence() {
     #expect(YouTubeMusicPrefetchPolicy.shouldPrefetch(
         isEnabled: true,

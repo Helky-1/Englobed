@@ -164,6 +164,26 @@ public final class YouTubeMusicClient: @unchecked Sendable {
         )
     }
 
+    public func watchQueuePage(
+        continuation: String,
+        maximumSongs: Int = YouTubeMusicRadioPolicy.defaultMaximumSongs,
+        maximumContinuationPages: Int = YouTubeMusicRadioPolicy.defaultMaximumContinuationPages
+    ) async throws -> MusicWatchQueuePage {
+        guard !continuation.isEmpty,
+              continuation.count <= YouTubeMusicRadioPolicy.maximumTokenCharacters else {
+            throw MusicError.invalidResponse
+        }
+        return try await watchQueuePage(
+            initialBody: [
+                "continuation": continuation,
+                "isAudioOnly": true,
+            ],
+            maximumSongs: maximumSongs,
+            maximumContinuationPages: maximumContinuationPages,
+            initialSeenTokens: [continuation]
+        )
+    }
+
     /// File d'attente d'une playlist ou d'un mix (`watchPlaylistEndpoint`).
     public func watchQueue(playlistID: String, params: String? = nil) async throws -> [MusicSong] {
         let page = try await watchQueuePage(playlistID: playlistID, params: params)
@@ -191,7 +211,8 @@ public final class YouTubeMusicClient: @unchecked Sendable {
     private func watchQueuePage(
         initialBody: [String: Any],
         maximumSongs: Int,
-        maximumContinuationPages: Int
+        maximumContinuationPages: Int,
+        initialSeenTokens: Set<String> = []
     ) async throws -> MusicWatchQueuePage {
         var answer = try await post("next", body: initialBody)
         let initial = YouTubeMusicParser.watchQueuePage(from: answer)
@@ -199,7 +220,7 @@ public final class YouTubeMusicClient: @unchecked Sendable {
             songs: Array(initial.songs.prefix(YouTubeMusicRadioPolicy.normalizedMaximumSongs(maximumSongs))),
             continuation: initial.continuation
         )
-        var seenTokens: Set<String> = []
+        var seenTokens = initialSeenTokens
         var pageCount = 0
 
         while YouTubeMusicRadioPolicy.shouldContinue(
@@ -227,6 +248,7 @@ public final class YouTubeMusicClient: @unchecked Sendable {
         if let token = page.continuation, seenTokens.contains(token) {
             page.continuation = nil
         }
+        page.seenTokens = seenTokens
         return page
     }
 

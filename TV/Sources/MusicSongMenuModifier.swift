@@ -15,7 +15,7 @@ struct MusicSongMenuModifier: ViewModifier {
     let store: MusicStore
 
     @FocusedValue(\.musicSong) private var focusedSong
-    @Environment(\.playMusic) private var playMusic
+    @Environment(\.playMusicQueue) private var playMusicQueue
     @Environment(\.openRoute) private var openRoute
     @Environment(MusicPlaybackSession.self) private var playback
     @Environment(Preferences.self) private var prefs
@@ -93,17 +93,20 @@ struct MusicSongMenuModifier: ViewModifier {
             .task(id: "\(controller.radioSong?.id ?? "")|\(isActive)") {
                 guard isActive, !store.isPreview, let occurrence = controller.radioSong else { return }
                 let song = occurrence.song
-                let songs = await store.radio(for: song)
+                let page = await store.radioPage(for: song)
                 guard !Task.isCancelled, isActive else { return }
                 controller.radioSong = nil
-                guard let first = songs.first else {
+                guard let page, let first = page.songs.first else {
                     controller.notice = L("This radio didn't start.")
                     return
                 }
-                playMusic(
-                    MusicItemBridge.item(for: first),
-                    MusicItemBridge.items(for: Array(songs.dropFirst()))
-                )
+                let radio = YouTubeMusicRadioState(seedVideoID: song.videoID, page: page)
+                playMusicQueue(MusicQueuePlayback(
+                    current: MusicItemBridge.item(for: first),
+                    upNext: MusicItemBridge.items(for: Array(page.songs.dropFirst())),
+                    history: [],
+                    radio: radio
+                ))
             }
             .task(id: controller.queueRequest?.id) {
                 guard !store.isPreview, let request = controller.queueRequest else { return }

@@ -440,6 +440,7 @@
 "Queue actions for %@" = "Acciones de cola para %@";
 "Quick Connect" = "Conexión Rápida";
 "Quick picks" = "Selección rápida";
+"Radio update failed. Try again." = "No se pudo actualizar la radio. Inténtalo de nuevo.";
 "Rail" = "Barra";
 "Raised" = "Más alto";
 "Raised a little" = "Un poco más alto";

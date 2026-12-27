@@ -2,15 +2,17 @@
 
 ## Cadre courant
 
-- Référentiel intégré : `main` au commit `8829eb22e0f26c75490f5f7092b711989a292167`, le **27 décembre 2026**. La PR [#65](https://github.com/Helky-1/Englobed/pull/65) du LOT 6 est **MERGED** avec ce merge commit.
-- Le LOT 7 est préparé sur `vibe/lot-07-library-artist-eeba1b` depuis ce même `main` ; US-7.1 est locale, non compilée et non recettée. US-7.2 est **BLOQUÉE R4**.
+- Référentiel intégré : `main` au commit `d1deafbd26e5d7b5eb8734bc6187af46b28e24c8`, le **27 décembre 2026**. La PR [#66](https://github.com/Helky-1/Englobed/pull/66) du LOT 7 est **MERGED** avec ce commit.
+- Le LOT 8 est préparé sur `vibe/lot-08-playback-radio-eeba1b` depuis ce même `main` ; US-8.1 à US-8.3 sont locales, non compilées et non recettées. US-7.2 reste **BLOQUÉE R4**.
 - Les preuves de compilation, de CI et de recette device sont centralisées dans [validation.md](validation.md). Aucun succès CI sur le SHA courant n’est revendiqué.
 
-## Travail en cours — 27 décembre 2026, LOT 7
+## Travail en cours — 27 décembre 2026, LOT 8
 
-La branche `vibe/lot-07-library-artist-eeba1b` implémente **US-7.1** : enregistrement local des albums, playlists et artistes, bouton Save/Remove sur la collection et trois rails dans Library. Les entrées sont limitées à **50 par type**, dédoublonnées par `browseID` et triées de la plus récente à la plus ancienne. Le snapshot passe au **schéma 9** avec migration 8→9 ; la copie UserDefaults passe en **v2**, lit la v1 en repli et la conserve. Neuf tests sont ajoutés, **non exécutés** car Swift et Xcode sont absents ; la parité de localisation réussit avec **314 clés / 15 catalogues**.
+La branche `vibe/lot-08-playback-radio-eeba1b` implémente **US-8.1** avec un transport groupé et un menu Options plein écran, tout en conservant l’ancien écran derrière **Legacy Now Playing** (`545632c`). **US-8.2** désactive le repli SwiftUI Play/Pause lorsque AetherEngine possède Now Playing (`9a01c88`). **US-8.3** transporte un état radio runtime, recharge à **5 titres restants**, déduplique les `videoID` et tokens pendant la session, rejette les réponses obsolètes et plafonne la file à **100 titres**. Une radio explicite avance même avec autoplay global off ; repeat et shuffle restent respectés. Quatre tests sont ajoutés, **non exécutés** car Swift et Xcode sont absents ; la parité réussit avec **318 clés / 15 catalogues**.
 
-**US-7.2 est BLOQUÉE R4** : il manque une réponse InnerTube réelle anonymisée de page artiste avec titres phares, albums, singles et artistes similaires. Aucun parseur ni fixture n’est inventé. Les suites Swift, l’IPA et la recette Apple TV restent à exécuter.
+## Lot intégré — 27 décembre 2026, LOT 7
+
+La PR #66 est **MERGED** au commit `d1deafb`. US-7.1 livre les albums, playlists et artistes enregistrés, trois rails dans Library, le snapshot **schéma 9** et la copie UserDefaults **v2** avec repli v1. Neuf tests ont été ajoutés sans être exécutés. **US-7.2 reste BLOQUÉE R4** : il manque une réponse InnerTube réelle anonymisée de page artiste avec titres phares, albums, singles et artistes similaires. Aucun parseur ni fixture n’a été inventé. Cette intégration ne constitue pas une validation Swift ou device.
 
 ## Lot intégré — 27 décembre 2026, LOT 5
 
@@ -46,16 +48,16 @@ Les anciennes fiches utilisent deux numérotations qui se chevauchent : le « lo
 | Navigateur YouTube invité et link player | **Mergé — LOT 5, partiel** | Navigation roadmap et mode legacy, accueil ordonné, cartes enrichies et filtres de contenu implémentés. Onglets/tri de chaîne US-5.2 bloqués R4 ; API InnerTube, compilation et parcours device à revalider. |
 | Lecture YouTube avancée | **Mergé** | Vitesse 0,25–2× hors direct, préférences stables de pistes, DVR optionnel basé sur la plage publiée et fiche enrichie ; comportement AetherEngine à recetter. |
 | File et autoplay YouTube | **Mergé — LOT 4, partiel** | Rail horizontal, file prioritaire, Play next/Add to queue et annulation du compte à rebours ; ancienne carte derrière un réglage. Chapitres US-4.1 bloqués R4, suites et recette device requises. |
-| Données locales YouTube / Music | **Partiel — branche LOT 7, schéma 9** | Migrations v1 à v9, collections enregistrées et sections existantes ; import téléphone/QR reporté. Tests Swift et recette requis. |
+| Données locales YouTube / Music | **Mergé — LOT 7, schéma 9** | Migrations v1 à v9, collections enregistrées et sections existantes ; import téléphone/QR reporté. Tests Swift et recette requis. |
 | Filtres de contenu YouTube | **Mergé — LOT 5** | Vidéos, chaînes et Shorts masqués sur accueil/recherche/collections/suggestions, liste réversible et persistance dans le snapshot courant après redémarrage. Liens directs/file explicite inchangés ; filtres exclus de la copie après purge. |
-| Copie de secours après purge | **Partiel — branche LOT 7, enveloppe v2** | Collections enregistrées, abonnements, playlists locales, favoris et Watch Later ; repli/migration v1, limite 200 Kio et priorité documentée. Filtres exclus et recette de purge requise. |
-| Albums et playlists Music | **Mergé — LOT 6, validation requise** | En-têtes réels, durée complète, pistes numérotées et menus sont sur `main` via PR #65. La branche LOT 7 ajoute leur enregistrement local ; compilation et recette device requises. |
+| Copie de secours après purge | **Mergé — LOT 7, enveloppe v2** | Collections enregistrées, abonnements, playlists locales, favoris et Watch Later ; repli/migration v1, limite 200 Kio et priorité documentée. Filtres exclus et recette de purge requise. |
+| Albums et playlists Music | **Mergé — LOT 7, validation requise** | En-têtes, menus et enregistrement local des albums / playlists / artistes sont sur `main` via PR #65 et #66 ; compilation et recette device requises. |
 | Durées des collections et Humeurs/genres | **Bloqué — fixtures R4** | Une réponse réelle avec `fixedColumns` et durées, puis une avec `gridRenderer`, sont requises avant tout nouveau parseur. |
-| File et bibliothèque Music | **Partiel — LOT 6 mergé, LOT 7 local** | File persistée, favoris, playlists locales et menus LOT 6 sur `main`. LOT 7 ajoute les rails Albums / Playlists / Artistes enregistrés ; tests Swift et recette requis. |
-| Mini-lecteur et « En lecture » | **Mergé — LOT 6, validation requise** | Session et moteur uniques, accès à la file et restauration du focus sur `main` ; toutes les feuilles ne sont pas couvertes. Recette avec Picture-in-Picture et les autres sources requise. |
+| File et bibliothèque Music | **Mergé — LOT 7, validation requise** | File persistée, favoris, playlists locales, menus et rails Albums / Playlists / Artistes enregistrés sur `main` ; tests Swift et recette requis. |
+| Mini-lecteur et « En lecture » | **Partiel — branche LOT 8** | Transport groupé, menu Options et Legacy Now Playing ; propriété Play/Pause conditionnée à AetherEngine. Focus, arrière-plan et absence de double commande à recetter. |
 | Accueil Music et menus | **Mergé — LOT 6, validation requise** | En-tête unique derrière un mode legacy et menus Play next / Add to queue / View artist sur `main` ; geste, focus et écritures à recetter. |
-| Contrôles Music | **Mergé** | Shuffle, repeat Off/All/One, sleep timer, vitesse et qualité indépendantes ; écriture asynchrone attendue avant le résultat des mutations de playlists. |
-| Radio et prefetch Music | **Mergé — borné** | Radio finie avec continuations et titres plafonnés ; prefetch du titre suivant opt-in, off par défaut. Ni radio infinie ni gapless. |
+| Contrôles Music | **Partiel — branche LOT 8** | Shuffle, repeat, vitesse et sleep timer déplacés dans Options ; ancien écran conservé derrière Legacy Now Playing. Focus et écritures à recetter. |
+| Radio et prefetch Music | **Partiel — branche LOT 8** | Radio explicite rechargée à 5 titres restants, déduplication de session et file de 100 ; prefetch opt-in inchangé. Plus de 50 titres et retry à recetter ; pas de gapless. |
 | Paroles LrcLib | **Mergé / branche** | LRC/texte, recherche manuelle, cache borné et offset ±120 s dans `main` ; indicateur de chargement ajouté sur la branche. Mapping audio↔clip non activé. |
 | Mode invité | **Mergé** | Aucun compte Google ni provider OAuth livré ; le protocole d’autorisation injectable ne constitue pas une connexion OAuth. |
 | Socle 10A — renderers et SponsorBlock | **Partiel** | Politiques pures dans `main` ; sur la branche, client et saut limités à `sponsor`. Le filtrage des renderers reste non branché au parsing. |
@@ -63,7 +65,7 @@ Les anciennes fiches utilisent deux numérotations qui se chevauchent : le « lo
 | Caches génériques, recovery qualité et prefetch coalescé 10C | **Non implémenté** | Le prefetch Music spécifique existant ne livre pas ce périmètre général. |
 | Shorts vertical, onglets chaîne complets, commentaires, chapitres, chat et storyboards | **Bloqué / non livré** | US-4.1 attend une réponse réelle anonymisée avec `shortDescription` et au moins trois horodatages croissants dont le premier à `0:00`. US-5.2 attend des réponses réelles avec onglets Vidéos/Directs/Playlists et paramètres de tri. Les autres formes InnerTube et comportements device ne sont pas validés ; aucun faux contenu ne doit être simulé. |
 | 4K / HDR | **Bloqué / non livré** | Plafond manuel visible de 1080p ; toute évolution exige mesures et arbitrage produit. |
-| Radio infinie, gapless et crossfade | **Non implémenté** | Requiert une validation des routes audio-only et du moteur sur Apple TV. |
+| Radio rechargée, gapless et crossfade | **Radio partielle LOT 8 ; gapless/crossfade non implémentés** | La radio explicite recharge sa file sans persister les tokens. Gapless et crossfade requièrent une validation des routes audio-only et du moteur sur Apple TV. |
 | Égaliseur, normalisation et skip-silence | **Bloqué** | Les préférences ou API moteur existantes ne prouvent pas ces comportements. |
 | Téléchargements | **Exclu par décision produit** | Ne pas réintroduire dans les prochaines passes. |
 | WebDAV, Navidrome, Last.fm, Party Mode, Jellyfin et connecteurs associés | **Exclu** | Aucun connecteur de ce type n’est livré. |
@@ -78,10 +80,10 @@ Les anciennes fiches utilisent deux numérotations qui se chevauchent : le « lo
 ## Priorités produit recommandées
 
 1. **P0 — Valider avant d’étendre :** exécuter les six suites et le build sur le SHA courant, puis la recette Apple TV de [validation.md](validation.md).
-2. **P1 — Mesurer les fondations :** endpoints InnerTube, expiration des URLs, qualité effective, migrations v1→v9, collections enregistrées, filtres de contenu, focus, arrière-plan et consommation mémoire.
+2. **P1 — Mesurer les fondations :** endpoints InnerTube, expiration des URLs, qualité effective, migrations v1→v9, collections enregistrées, commandes Now Playing, continuation radio, focus, arrière-plan et consommation mémoire.
 3. **P2 — Arbitrer les intégrations tierces :** valider le client SponsorBlock `sponsor` opt-in sur device avant toute autre catégorie ou DeArrow ; ne pas ajouter de mapping audio↔clip sans spike.
 4. **P3 — Ne planifier les fonctions bloquées qu’après levée de leurs gates :** pas de promesse de date tant que les mesures moteur et device sont absentes.
 
 ## Vérification documentaire
 
-Lors de la revue de la branche LOT 7, la parité YouTube réussit avec **314 clés dans 15 catalogues** et le JSON de traduction est valide. Les liens relatifs des documents modifiés sont contrôlés séparément ; ces résultats ne constituent pas une validation Swift ou device. Les commandes Swift/Xcode et les critères de livraison sont dans [validation.md](validation.md).
+Lors de la revue de la branche LOT 8, la parité YouTube réussit avec **318 clés dans 15 catalogues** et le JSON de traduction est valide. Les liens relatifs des documents modifiés sont contrôlés séparément ; ces résultats ne constituent pas une validation Swift ou device. Les commandes Swift/Xcode et les critères de livraison sont dans [validation.md](validation.md).

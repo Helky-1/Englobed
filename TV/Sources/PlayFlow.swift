@@ -19,6 +19,7 @@ struct VersionChoice: Identifiable {
     var youTubeQueueHistory: [Item] = []
     var rememberYouTubeRecent = false
     var recordYouTubeHistory = false
+    var radio: YouTubeMusicRadioState? = nil
 }
 
 /// The version each title last played in, kept on this device, which resuming goes back to.
@@ -328,6 +329,7 @@ struct PlayFlow: ViewModifier {
                 request.youTubeQueueHistory = choice.youTubeQueueHistory
                 request.rememberYouTubeRecent = choice.rememberYouTubeRecent
                 request.recordYouTubeHistory = choice.recordYouTubeHistory
+                request.radio = choice.radio
                 present(request)
             } else if playGeneration == token, !Task.isCancelled {
                 showPlayError(

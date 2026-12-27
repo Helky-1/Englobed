@@ -440,6 +440,7 @@
 "Queue actions for %@" = "Warteschlangenaktionen für %@";
 "Quick Connect" = "Quick Connect";
 "Quick picks" = "Schnellauswahl";
+"Radio update failed. Try again." = "Radio konnte nicht aktualisiert werden. Versuche es erneut.";
 "Rail" = "Navigationsleiste";
 "Raised" = "Höher";
 "Raised a little" = "Etwas höher";

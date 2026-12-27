@@ -260,17 +260,17 @@ final class MusicStore {
     }
 
     /// File « radio » d'un titre (RDAMVM) : ce que YouTube Music jouerait ensuite.
-    func radio(for song: MusicSong) async -> [MusicSong] {
-        guard !isPreview else { return [] }
+    func radioPage(for song: MusicSong) async -> MusicWatchQueuePage? {
+        guard !isPreview else { return nil }
         radioGeneration += 1
         let generation = radioGeneration
         do {
-            let songs = try await client.watchQueue(videoID: song.videoID)
-            return generation == radioGeneration && !Task.isCancelled ? songs : []
+            let page = try await client.watchQueuePage(videoID: song.videoID)
+            return generation == radioGeneration && !Task.isCancelled ? page : nil
         } catch {
-            guard generation == radioGeneration else { return [] }
+            guard generation == radioGeneration else { return nil }
             AppLog.warn("music", "radio failed: \(error.localizedDescription)")
-            return []
+            return nil
         }
     }
 

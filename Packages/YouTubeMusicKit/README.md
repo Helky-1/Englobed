@@ -1,6 +1,6 @@
 # YouTubeMusicKit
 
-Navigateur **YouTube Music en mode invité** pour EnglobeD : accueil, Explorer, recherche filtrée, collections (album / playlist / artiste / mix), favoris, playlists locales, file d’attente, radio bornée et paroles LrcLib.
+Navigateur **YouTube Music en mode invité** pour EnglobeD : accueil, Explorer, recherche filtrée, collections (album / playlist / artiste / mix), favoris, playlists locales, file d’attente, radio explicite rechargée et paroles LrcLib.
 
 - Client InnerTube `WEB_REMIX` contre `https://music.youtube.com/youtubei/v1` (endpoints `browse`, `search`, `next`) — **sans compte Google, sans OAuth**.
 - La version client est relue sur la coquille HTML du site (`fetchLiveClientVersion`) avec repli sur une version connue.
@@ -25,7 +25,7 @@ Guide fonctionnel : [docs/youtube-music.md](../../docs/youtube-music.md). État 
 | `newReleases()` | `browse FEmusic_new_releases` | `[MusicShelf]` |
 | `charts()` | `browse FEmusic_charts` | `[MusicShelf]` |
 | `search(_:filter:)` | `search` (+ params de filtre) | `MusicSearchPage` |
-| `watchQueue(videoID:)` | `next` (`RDAMVM<id>`, audio only) | file / page de `MusicSong` |
+| `watchQueuePage(videoID:)` / `watchQueuePage(continuation:)` | `next` (`RDAMVM<id>` puis token, audio only) | page de `MusicSong`, continuation et tokens vus |
 | `watchQueue(playlistID:params:)` | `next` (playlist / mix) | file / page de `MusicSong` |
 | `collection(browseID:params:)` | `browse VL…` / `MPREb…`, continuations du rayon de titres | `MusicCollectionPage` |
 | `collection(_:)` | `browse` pour une collection, `next` pour un mix / une radio | `MusicCollectionPage` |
@@ -44,10 +44,10 @@ Les pages `twoColumnBrowseResultsRenderer` lisent les titres dans `secondaryCont
 
 ## Radio et prefetch
 
-- `YouTubeMusicRadioPolicy` borne les radios à **2 continuations / 100 titres** par défaut, avec plafonds absolus de **5 pages / 250 titres**, dédoublonnage par `videoID` et arrêt sur token répété.
+- `YouTubeMusicRadioPolicy` borne chaque appel à **2 continuations / 100 titres** par défaut, avec plafonds absolus de **5 pages / 250 titres**. Une radio explicite recharge à **5 titres restants**, dédoublonne par `videoID` et token pendant toute la session et plafonne la file à **100 titres**.
 - `YouTubeMusicPrefetchPolicy` conditionne le prefetch à un réglage opt-in, une lecture Music, un titre jouable et une occurrence différente du courant.
 - `MusicNextItemPrefetcher` côté app conserve au maximum une tâche et un `PlayRequest`, avec annulation par génération et occurrence.
-- Ces politiques ne livrent ni radio infinie, ni gapless, ni crossfade, ni le prefetch coalescé général de la proposition 10C.
+- La radio explicite avance même si l’autoplay global est off ; repeat et shuffle restent respectés. L’état de continuation reste runtime et n’est pas persisté. Ces politiques ne livrent ni gapless, ni crossfade, ni le prefetch coalescé général de la proposition 10C.
 
 ## Données locales — schéma 9
 
@@ -74,4 +74,4 @@ swift test --package-path Packages/YouTubeMusicKit
 
 Les fixtures de `Tests/YouTubeMusicKitTests/Fixtures` sont des extraits assainis de réponses publiques réelles : playlist, album, mix et playlist de 171 titres sur deux pages. Leur provenance et les données retirées sont documentées dans [le dossier de fixtures](Tests/YouTubeMusicKitTests/Fixtures/README.md).
 
-Les tests couvrent notamment les collections, radios, prefetch, files, playlists, occurrences dupliquées, migrations jusqu’à v9, filtres de contenu et leurs limites, repository, copie de secours après purge et rollback, cache LrcLib et composition de l’accueil Music. Leur présence ne prouve pas leur exécution sur la révision courante : les sept tests ajoutés au LOT 5, les quatre tests ajoutés au LOT 6 et les neuf tests ajoutés au LOT 7 n’ont pas été exécutés, Swift étant absent. Le LOT 6 étend aussi les deux tests de fixtures réelles album / playlist avec les nouveaux champs d’en-tête, sans changer le schéma 8. Commandes, résultats datés et gate Apple TV sont dans [docs/validation.md](../../docs/validation.md).
+Les tests couvrent notamment les collections, radios, prefetch, files, playlists, occurrences dupliquées, migrations jusqu’à v9, filtres de contenu et leurs limites, repository, copie de secours après purge et rollback, cache LrcLib et composition de l’accueil Music. Leur présence ne prouve pas leur exécution sur la révision courante : les sept tests ajoutés au LOT 5, les quatre tests ajoutés au LOT 6 et les neuf tests ajoutés au LOT 7 et les quatre tests ajoutés au LOT 8 n’ont pas été exécutés, Swift étant absent. Le LOT 6 étend aussi les deux tests de fixtures réelles album / playlist avec les nouveaux champs d’en-tête, sans changer le schéma 8. Commandes, résultats datés et gate Apple TV sont dans [docs/validation.md](../../docs/validation.md).

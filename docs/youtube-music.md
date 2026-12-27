@@ -1,6 +1,6 @@
 # YouTube Music — mode invité
 
-Navigateur **YouTube Music** dans EnglobeD, sans compte Google : accueil, Explorer, recherche filtrée, collections (album / playlist / artiste / mix), bibliothèque locale avec favoris, playlists et collections enregistrées, file d’attente, radio bornée, mini-lecteur, « En lecture » et paroles via LrcLib.
+Navigateur **YouTube Music** dans EnglobeD, sans compte Google : accueil, Explorer, recherche filtrée, collections (album / playlist / artiste / mix), bibliothèque locale avec favoris, playlists et collections enregistrées, file d’attente, radio explicite rechargée, mini-lecteur, « En lecture » et paroles via LrcLib.
 
 Référence architecturale : le module Music de [NuvioPlusIPTV](https://github.com/homelessbrian/NuvioPlusIPTV) (BitChord / Nuvio One, GPL-3.0) — **aucun code importé** ; implémentation Swift clean-room. L’API InnerTube est **non officielle** : les réponses peuvent changer sans préavis.
 
@@ -44,11 +44,11 @@ File « up next » via LiveStartupPlan.loadExtras
 | Accueil | Reprise locale bornée à 8 titres, jusqu’à 24 titres rapides dédupliqués sur une grille horizontale de 4 lignes, puis carrousels de collections ; rayons vides masqués |
 | Carte collection | Page collection : type, auteur lorsqu’il est fourni, nombre de titres et durée totale, pochette avec repli `music.note`, Tout lire / Aléatoire, pistes numérotées et rayons associés |
 | Ligne de titre | Lecture depuis le titre N avec les occurrences suivantes, doublons compris ; appui long : Play next, Add to queue, View artist lorsque son browse ID est connu, radio, paroles, album et actions de bibliothèque, avec action VoiceOver équivalente |
-| Bibliothèque | Favoris, jusqu’à 50 playlists locales et, sur la branche LOT 7, jusqu’à 50 albums / playlists / artistes enregistrés ; ajout / retrait local |
+| Bibliothèque | Favoris, jusqu’à 50 playlists locales et jusqu’à 50 albums / playlists / artistes enregistrés de chaque type ; ajout / retrait local |
 | File d’attente | `current`, `upNext` et `history` ; réordonner, retirer, vider, effacer l’historique et rejouer explicitement |
 | Mini-lecteur | Lecture/pause, ouverture de « En lecture », précédent/suivant lorsqu’une cible réelle existe et accès à la file avec restauration du focus |
-| « En lecture » | Métadonnées, progression, paroles, file, shuffle, repeat Off/All/One et sleep timer |
-| Radio | `next` avec `RDAMVM<videoId>` en audio only ; continuations bornées, pas de radio infinie |
+| « En lecture » | Métadonnées, progression, paroles, transport groupé et options dans un menu ; ancien écran derrière « Legacy Now Playing » |
+| Radio | `next` avec `RDAMVM<videoId>` puis tokens en audio only ; rechargement à 5 titres restants, déduplication de session et file de 100 titres |
 
 ## Identité des occurrences et mutations
 
@@ -63,8 +63,8 @@ File « up next » via LiveStartupPlan.loadExtras
 ## Invariants player
 
 - Une lecture musicale n’écrit **jamais** dans la bibliothèque Stremio et ne déclenche ni IntroDB ni sous-titres addons.
-- L’avance automatique de la file est désactivée par défaut et indépendante de Stremio et de YouTube. Les commandes manuelles restent disponibles lorsqu’une cible existe.
-- Les radios et mixes suivent au maximum **2 continuations et 100 titres** par appel par défaut, avec des plafonds absolus de **5 pages et 250 titres**. Les `videoID` sont dédoublonnés entre les pages et un token déjà vu stoppe la boucle.
+- L’avance automatique de la file est désactivée par défaut et indépendante de Stremio et de YouTube. Une radio explicitement lancée avance même si ce réglage est off ; repeat et shuffle restent respectés. Les commandes manuelles restent disponibles lorsqu’une cible existe.
+- Chaque appel radio ou mix suit au maximum **2 continuations et 100 titres** par défaut, avec des plafonds absolus de **5 pages et 250 titres**. Pour une radio explicite, la session recharge à **5 titres restants**, conserve les `videoID` et tokens vus pendant toute la session et plafonne la file à **100 titres**. Une réponse tardive est rejetée si la génération, la radio ou le token a changé.
 - Le prefetch du titre suivant est **opt-in et off par défaut**. Il conserve au maximum une requête en vol et un `PlayRequest` en mémoire, avec annulation par génération et par occurrence. Les URLs signées ne sont ni persistées ni journalisées.
 - Le prefetch Music ne constitue pas le prefetch coalescé général de la proposition 10C et ne livre ni gapless ni crossfade.
 - Le « up next » YouTube non Music utilise la première recommandation de l’endpoint `next` de www.youtube.com. Les bandes-annonces n’ont pas d’up next.
@@ -86,20 +86,20 @@ Dans les deux cas, `YouTubeMusicPlaybackSessionPolicy.shouldShowMiniPlayer` cond
 
 **Limite :** toutes les autres feuilles et `fullScreenCover` ne sont pas équipées du modifier. Sur ces présentations sans nouvelle lecture, l’audio peut continuer sans mini-lecteur visible. Il ne faut donc pas documenter une visibilité universelle. Le focus, les transitions et la conservation audio restent à recetter sur Apple TV.
 
-### Travail en cours — 27 décembre 2026, LOT 7
+### Travail en cours — 27 décembre 2026, LOT 8
 
-Le LOT 6 est **fusionné sur `main` par la PR #65** au commit `8829eb2` ; cela ne prouve ni compilation ni recette device. La branche `vibe/lot-07-library-artist-eeba1b` implémente US-7.1 : bouton **Save to library / Remove from library** sur les albums, playlists et artistes connus, trois rails dédiés dans Library et persistance de 50 éléments par type, du plus récent au plus ancien. Le snapshot passe au **schéma 9** et la copie compacte à **v2**, avec repli/migration v1. Neuf tests sont ajoutés mais **non exécutés**, Swift et Xcode étant absents.
+Le LOT 7 est **fusionné sur `main` par la PR #66** au commit `d1deafb`. La branche `vibe/lot-08-playback-radio-eeba1b` implémente US-8.1 : transport groupé, réglages rares dans un menu plein écran et ancien écran derrière **Legacy Now Playing** (`545632c`). US-8.2 conditionne le repli SwiftUI Play/Pause lorsque AetherEngine ne possède pas Now Playing, évitant une double commande (`9a01c88`). US-8.3 transporte la continuation radio dans la requête, recharge à 5 titres, déduplique et plafonne la file à 100. Quatre tests sont ajoutés mais **non exécutés**, Swift et Xcode étant absents ; la parité réussit avec **318 clés / 15 catalogues**.
 
-**US-7.2 est BLOQUÉE (R4)** : aucune réponse InnerTube réelle anonymisée de page artiste contenant titres phares, albums, singles et artistes similaires n’est fournie. Aucun parseur ni fixture inventée n’a été ajouté.
+**US-7.2 reste BLOQUÉE (R4)** : aucune réponse InnerTube réelle anonymisée de page artiste contenant titres phares, albums, singles et artistes similaires n’est fournie. Aucun parseur ni fixture inventée n’a été ajouté.
 
 ## Lecture en arrière-plan
 
 - Les titres YouTube Music utilisent `LoadOptions.audioOnly` d’AetherEngine, y compris au premier plan : les clips vidéo ne sont pas affichés.
 - Quand « Audio en arrière-plan » est activé, le backend audio conserve la lecture quand l’app passe en arrière-plan ; `UIBackgroundModes: audio` est déclaré dans `project.yml`.
-- Now Playing publie le titre, les artistes, l’album et la pochette, avec play/pause et les commandes de file next/previous.
+- Now Playing publie le titre, les artistes, l’album et la pochette. AetherEngine 7.85.0 enregistre play/pause/toggle et next/previous ; le repli SwiftUI Play/Pause est désactivé quand `ownsAudioNowPlaying` est vrai pour éviter une double commande.
 - L’historique de file est borné par « Taille de l’historique » — 50 titres par défaut, 1 000 maximum — y compris après diminution de la limite.
 - Si le réglage est off, la lecture est mise en pause lors du passage en arrière-plan. Le comportement écran verrouillé, les appels et les interruptions restent à valider sur Apple TV.
-- Le moteur étant partagé, une lecture non musicale ou l’arrêt d’un titre Music réinitialise le ownership Now Playing et les métadonnées audio.
+- Le moteur étant partagé, une lecture non musicale ou l’arrêt d’un titre Music réinitialise la propriété Now Playing et les métadonnées audio.
 
 ## Paroles synchronisées
 
@@ -116,7 +116,7 @@ Le snapshot conserve les favoris, 50 playlists locales de 500 occurrences maximu
 
 Une copie de secours UserDefaults **v2**, avec repli et migration depuis **v1**, conserve une version compacte des collections enregistrées, abonnements, playlists, favoris et Watch Later après une purge du cache. Elle est bornée à **200 Kio**, avec priorité **collections enregistrées > abonnements > playlists locales > favoris > Watch Later**. Les pochettes des collections et les métadonnées secondaires ne sont pas copiées ; les filtres de contenu et les autres sections ne sont pas garantis par cette copie. La clé v1 est conservée pour le retour arrière.
 
-Les lectures Music explicites enregistrent leur origine, leurs dates et leur progression valide sans doublon d’historique par `videoID`. La file est enregistrée lors d’actions explicites ; sa restauration ne lance aucune lecture ni résolution réseau. Les URLs de flux, tokens, en-têtes, `PlayerModel`, `PlayRequest`, `MediaSource` et sessions techniques ne sont pas persistés.
+Les lectures Music explicites enregistrent leur origine, leurs dates et leur progression valide sans doublon d’historique par `videoID`. La file est enregistrée lors d’actions explicites ; sa restauration ne lance aucune lecture ni résolution réseau. Les URLs de flux, tokens, en-têtes, `PlayerModel`, `PlayRequest`, `MediaSource` et sessions techniques ne sont pas persistés. La continuation radio et les IDs vus restent runtime ; seule la file de 100 titres est sauvegardée et redevient finie après relance.
 
 Inventaire et migrations : [youtube-local-data.md](youtube-local-data.md). **L’import téléphone/QR est reporté par décision produit**, sans serveur ni synchronisation.
 
@@ -132,12 +132,13 @@ La recette sur macOS / Apple TV doit couvrir :
 4. La création d’une playlist, l’ajout de deux occurrences du même titre, le retrait de la bonne occurrence et la conservation après deux redémarrages.
 5. Le résultat des mutations asynchrones après la fin réelle de l’écriture, y compris en cas d’échec.
 6. Accueil / Explorer / Recherche réels contre l’API et lecture audio HLS / progressive via AetherEngine ; reprise locale, titres rapides sur quatre lignes, carrousels et absence de rayon factice.
-7. File, radio RDAMVM bornée, prefetch off/on, annulation et absence de gapless simulé ; indicateur pendant le chargement de la radio.
+7. File, radio RDAMVM rechargée à 5 titres restants, plus de 50 titres sans coupure, déduplication, plafond de 100, retry après erreur et absence de gapless simulé ; prefetch off/on et indicateur pendant le chargement.
 8. Paroles LrcLib LRC et texte, recherche manuelle, cache, offset, indicateurs de chargement et absence de fuite des requêtes dans les logs.
 9. Clic sur un titre, appui long sur la même ligne sans lecture parasite, Play next / Add to queue / View artist, confirmation seulement après l’écriture, action VoiceOver équivalente et retour du focus après fermeture du menu.
-10. En-tête Music unique et mode legacy, file depuis l’en-tête / mini-lecteur / « En lecture » avec focus restauré, mini-lecteur dans son périmètre réel, arrière-plan, écran éteint, Now Playing, interruptions et next/previous ; smoke tests de navigation, deep links, Picture-in-Picture, Stremio, IPTV, Twitch et AetherEngine après le découpage Shell / PlayFlow.
+10. En-tête Music unique et mode legacy, transport « En lecture » et menu Options avec focus restauré, ancien écran via Legacy Now Playing, file depuis l’en-tête / mini-lecteur / « En lecture », arrière-plan, écran éteint, Now Playing, interruptions et next/previous ; smoke tests de navigation, deep links, Picture-in-Picture, Stremio, IPTV, Twitch et AetherEngine après les changements PlayFlow / PlayRequest.
 11. Focus Siri Remote, VoiceOver, Reduce Motion, Reduce Transparency, Mode Allégé, préchargement borné et 15 catalogues.
 12. **LOT 7** : enregistrer puis retirer un album, une playlist et un artiste ; vérifier les trois rails et leurs états vides, l’ouverture d’une collection, la limite de 50 par type, la conservation après redémarrage et après purge du snapshot, sans résurrection d’un retrait. La page artiste enrichie US-7.2 n’est pas recette tant que sa fixture réelle R4 manque.
+13. **LOT 8** : un appui sur Play/Pause, Next ou Previous ne doit agir qu’une fois, à l’écran comme en arrière-plan ; ouvrir Options, modifier chaque réglage, fermer avec Menu et vérifier le focus. Laisser une radio explicite dépasser 50 titres avec autoplay global off, puis simuler une erreur de continuation et utiliser Retry sans boucle.
 
 Commandes et statut daté : [validation.md](validation.md).
 
@@ -149,4 +150,4 @@ Commandes et statut daté : [validation.md](validation.md).
 - Lecture audio-only, y compris au premier plan.
 - API InnerTube non officielle : profils client et réponses à revalider sur device.
 - Ordre des recommandations : extraction par chemins JSON explicites ; une forme inconnue retombe sur un parcours profond à l’ordre « au mieux ».
-- Radio finie, pas de radio infinie ; pas de gapless / crossfade, égaliseur, normalisation ou skip-silence validé.
+- Radio explicite rechargée avec file de 100 titres et IDs vus conservés pendant la session ; pas de gapless / crossfade, égaliseur, normalisation ou skip-silence validé.

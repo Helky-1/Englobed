@@ -18,6 +18,12 @@ Re-export **AetherEngine 7.85.0** avec traits SPM pour EnglobeD. XcodeGen ne peu
 
 - [AetherEngine](https://github.com/superuser404notfound/AetherEngine) `exact: 7.85.0`
 
+## Now Playing et commandes — vérification 7.85.0
+
+- `ownsAudioNowPlaying` active la carte audio et les commandes système play / pause / toggle, avec réactivation de la session audio à la reprise distante.
+- `setNowPlayingTrackCommands(next:previous:)` fournit next / previous sans empiler les cibles lors des changements de disponibilité ; l’arbitre Now Playing évite deux owners sur le centre partagé.
+- L’app ne doit pas enregistrer une seconde cible `MPRemoteCommandCenter`. Le repli SwiftUI Play/Pause n’est actif que si le moteur ne possède pas `ownsAudioNowPlaying`. Cette inspection des sources taguées `7.85.0` ne constitue pas une recette Apple TV.
+
 ## Tests
 
 Pas de tests locaux. Vérifier via `xcodegen generate` puis `bash scripts/make-ipa.sh`. Les résultats datés et le gate device sont dans [docs/validation.md](../../docs/validation.md).

@@ -28,6 +28,7 @@ public enum YouTubeMusicPlaybackFailureKind: Equatable, Sendable {
     case current
     case next
     case startup
+    case radio
 }
 
 public enum YouTubeMusicPlaybackSessionPolicy: Sendable {

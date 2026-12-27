@@ -1,6 +1,7 @@
 import Foundation
 import TwitchKit
 import YouTubeKit
+import YouTubeMusicKit
 
 struct PlayRequest: Identifiable {
     let id = UUID()
@@ -19,6 +20,7 @@ struct PlayRequest: Identifiable {
     var queue: [Item] = []
     var youTubeQueueHistory: [Item] = []
     var musicOriginalQueueIDs: [String]? = nil
+    var radio: YouTubeMusicRadioState? = nil
     /// Audio languages in place of the account's, as a trailer's own language stands in for Original.
     var audioLanguages: [String]?
     /// Master HLS Twitch (pour Auto) et ladder de qualités.

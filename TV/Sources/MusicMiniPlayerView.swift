@@ -13,7 +13,8 @@ struct MusicMiniPlayerView: View {
     var body: some View {
         if let model = playback.model {
             VStack(spacing: MediaTheme.compactSpacing) {
-                if playback.failureKind == .next, let message = playback.failureMessage {
+                if playback.failureKind == .next || playback.failureKind == .radio,
+                   let message = playback.failureMessage {
                     HStack(spacing: MediaTheme.contentSpacing) {
                         Text(message)
                             .font(MediaTheme.font(.metadata))

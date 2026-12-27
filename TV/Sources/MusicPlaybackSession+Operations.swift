@@ -28,6 +28,7 @@ extension MusicPlaybackSession {
             request.youTubeQueueHistory = MusicItemBridge.items(for: adjusted.history)
             request.musicOriginalQueueIDs = adjusted.originalQueueIDs
         }
+        cancelRadioReload()
         let token = beginOperation()
         phase = .loading
         pendingItem = request.item
@@ -114,6 +115,7 @@ extension MusicPlaybackSession {
         request.rememberYouTubeRecent = current.request.rememberYouTubeRecent
         request.recordYouTubeHistory = current.request.recordYouTubeHistory
         request.musicOriginalQueueIDs = current.request.musicOriginalQueueIDs
+        request.radio = current.request.radio
         await performStart(request, session: session, prefs: prefs, token: token)
     }
 
@@ -218,8 +220,17 @@ extension MusicPlaybackSession {
                 mode: self.center.settings.youtubeMusicRepeat,
                 hasNext: player.nextEpisode != nil,
                 hasHistory: !player.request.youTubeQueueHistory.isEmpty,
-                autoplay: prefs.youtubeMusicAutoplayNext
+                autoplay: YouTubeMusicRadioPolicy.shouldAutomaticallyAdvance(
+                    isRadio: player.request.radio != nil,
+                    globalAutoplay: prefs.youtubeMusicAutoplayNext
+                )
             )
+            if action == .stop, player.request.radio != nil {
+                Task { @MainActor in
+                    await self.advanceFinishedRadio(player: player, session: session, prefs: prefs)
+                }
+                return
+            }
             switch action {
             case .next:
                 if let next = player.nextEpisode {
@@ -261,6 +272,7 @@ extension MusicPlaybackSession {
             failureKind = nil
         }
         prefetchNext(after: request)
+        reloadRadioIfNeeded(after: player, session: session, prefs: prefs)
     }
 
     func prefetchNext(after request: PlayRequest) {
@@ -305,7 +317,7 @@ extension MusicPlaybackSession {
         }
     }
 
-    private func finishPlayback() {
+    func finishPlayback() {
         pendingItem = nil
         failureMessage = nil
         failureKind = nil

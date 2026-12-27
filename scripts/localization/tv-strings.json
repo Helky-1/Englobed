@@ -8205,6 +8205,22 @@
       "ro": "Restabilește comenzile anterioare Now Playing cu butoane de setări separate.",
       "tr": "Ayrı ayar düğmeleriyle önceki Now Playing kontrollerini geri getirir.",
       "zh-Hans": "恢复旧版“正在播放”控件，各设置使用独立按钮。"
+    },
+    "Radio update failed. Try again.": {
+      "ar": "فشل تحديث الراديو. حاول مرة أخرى.",
+      "de": "Radio konnte nicht aktualisiert werden. Versuche es erneut.",
+      "el": "Η ενημέρωση του ραδιοφώνου απέτυχε. Δοκιμάστε ξανά.",
+      "es": "No se pudo actualizar la radio. Inténtalo de nuevo.",
+      "fr": "Impossible d’actualiser la radio. Réessayez.",
+      "id": "Radio tidak dapat diperbarui. Coba lagi.",
+      "it": "Impossibile aggiornare la radio. Riprova.",
+      "ms": "Radio tidak dapat dikemas kini. Cuba lagi.",
+      "pl": "Nie udało się odświeżyć radia. Spróbuj ponownie.",
+      "pt-BR": "Não foi possível atualizar a rádio. Tente novamente.",
+      "pt": "Não foi possível atualizar a rádio. Tenta novamente.",
+      "ro": "Radio nu a putut fi actualizat. Încearcă din nou.",
+      "tr": "Radyo güncellenemedi. Tekrar dene.",
+      "zh-Hans": "无法更新电台，请重试."
     }
   },
   "plurals": {

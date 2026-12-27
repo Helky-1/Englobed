@@ -440,6 +440,7 @@
 "Queue actions for %@" = "“%@”的队列操作";
 "Quick Connect" = "快速连接";
 "Quick picks" = "快速精选";
+"Radio update failed. Try again." = "无法更新电台，请重试.";
 "Rail" = "侧栏";
 "Raised" = "较高";
 "Raised a little" = "稍高";

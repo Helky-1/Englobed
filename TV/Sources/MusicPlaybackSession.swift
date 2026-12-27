@@ -24,6 +24,10 @@ final class MusicPlaybackSession {
     var retryItem: Item?
     private let sleepTimer = MusicSleepTimerController()
     let nextItemPrefetcher = MusicNextItemPrefetcher()
+    let radioClient: YouTubeMusicClient
+    var radioTask: Task<Void, Never>?
+    var radioGeneration: UInt64 = 0
+    var radioFailedToken: String?
 
     var model: PlayerModel?
     var phase: Phase = .idle
@@ -32,8 +36,15 @@ final class MusicPlaybackSession {
     var failureKind: YouTubeMusicPlaybackFailureKind?
     private(set) var isFullScreenPresented = false
 
-    init(center: YouTubeLocalDataCenter = .shared) {
+    init(
+        center: YouTubeLocalDataCenter = .shared,
+        radioClient: YouTubeMusicClient = YouTubeMusicClient(
+            localeProvider: appYouTubeInnerTubeLocaleProvider,
+            configurationStore: YouTubeMusicConfigurationStore()
+        )
+    ) {
         self.center = center
+        self.radioClient = radioClient
         sleepTimer.onFire = { [weak self] in
             self?.pauseForSleepTimer()
         }
@@ -194,6 +205,17 @@ final class MusicPlaybackSession {
     }
 
     func retry(session: Session, prefs: Preferences) async {
+        if failureKind == .radio, let player = model {
+            radioFailedToken = nil
+            failureMessage = nil
+            failureKind = nil
+            if phase == .ended {
+                await advanceFinishedRadio(player: player, session: session, prefs: prefs)
+            } else {
+                reloadRadioIfNeeded(after: player, session: session, prefs: prefs)
+            }
+            return
+        }
         let action = YouTubeMusicPlaybackSessionPolicy.retryAction(
             modelExists: model != nil,
             modelFailed: model?.failure != nil,
@@ -247,6 +269,7 @@ final class MusicPlaybackSession {
     }
 
     func stop() {
+        cancelRadioReload()
         currentToken = operationGeneration.next()
         operationTask?.cancel()
         operationTask = nil
