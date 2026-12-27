@@ -132,6 +132,22 @@ final class MusicPlaybackSession {
         await write.value
     }
 
+    func enqueue(_ song: MusicSong, insertion: YouTubeQueueInsertion) async -> Bool {
+        await center.load()
+        guard center.isLoaded else { return false }
+        let write = center.update { snapshot in
+            snapshot.musicQueue = YouTubeMusicQueueEditor.adding(
+                song,
+                insertion: insertion,
+                to: snapshot.musicQueue
+            )
+        }
+        await write.value
+        guard !center.lastOperationFailed else { return false }
+        apply(queue: center.musicQueue)
+        return true
+    }
+
     func selectPlaybackRate(_ rate: Double) {
         guard YouTubeLocalSettings.supportedMusicPlaybackRates.contains(rate) else { return }
         model?.selectMusicPlaybackRate(rate)

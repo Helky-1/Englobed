@@ -163,6 +163,7 @@
 "Couldn't reach %@." = "Δεν ήταν δυνατή η επικοινωνία με τον διακομιστή αναμετάδοσης %@.";
 "Couldn't save the playlist." = "Δεν ήταν δυνατή η αποθήκευση της λίστας αναπαραγωγής.";
 "Couldn't update content filters. Try again." = "Δεν ήταν δυνατή η ενημέρωση των φίλτρων περιεχομένου. Δοκιμάστε ξανά.";
+"Couldn't update the queue. Try again." = "Δεν ήταν δυνατή η ενημέρωση της ουράς. Δοκιμάστε ξανά.";
 "Countdown" = "Αντίστροφη μέτρηση";
 "Create" = "Δημιουργία";
 "Create playlist" = "Δημιουργία λίστας αναπαραγωγής";
@@ -674,6 +675,7 @@
 "Video" = "Βίντεο";
 "Videos" = "Βίντεο";
 "Videos you watch on YouTube and YouTube Music will appear here." = "Τα βίντεο που παρακολουθείτε στο YouTube και το YouTube Music θα εμφανιστούν εδώ.";
+"View artist" = "Προβολή καλλιτέχνη";
 "View history" = "Προβολή ιστορικού";
 "View information" = "Προβολή πληροφοριών";
 "View lyrics" = "Προβολή στίχων";

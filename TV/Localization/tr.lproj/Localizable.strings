@@ -163,6 +163,7 @@
 "Couldn't reach %@." = "%@ adresine ulaşılamadı.";
 "Couldn't save the playlist." = "Oynatma listesi kaydedilemedi.";
 "Couldn't update content filters. Try again." = "İçerik filtreleri güncellenemedi. Tekrar dene.";
+"Couldn't update the queue. Try again." = "Sıra güncellenemedi. Tekrar dene.";
 "Countdown" = "Geri sayım";
 "Create" = "Oluştur";
 "Create playlist" = "Oynatma listesi oluştur";
@@ -674,6 +675,7 @@
 "Video" = "Video";
 "Videos" = "Videolar";
 "Videos you watch on YouTube and YouTube Music will appear here." = "YouTube ve YouTube Music’te izlediğiniz videolar burada görünecek.";
+"View artist" = "Sanatçıyı görüntüle";
 "View history" = "Geçmişi görüntüle";
 "View information" = "Bilgileri görüntüle";
 "View lyrics" = "Şarkı sözlerini göster";

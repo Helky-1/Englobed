@@ -152,6 +152,7 @@
 "Couldn't reach %@." = "Impossible de joindre %@.";
 "Couldn't save the playlist." = "Impossible d’enregistrer la playlist.";
 "Couldn't update content filters. Try again." = "Impossible de mettre à jour les filtres de contenu. Réessayez.";
+"Couldn't update the queue. Try again." = "Impossible de mettre à jour la file. Réessayez.";
 "Countdown" = "Compte à rebours";
 "Create" = "Créer";
 "Create playlist" = "Créer une playlist";
@@ -529,6 +530,7 @@
 "Intros, recaps and credits come from IntroDB when an IMDb id is known, and from the file's chapters when present." = "Les intros, récaps et génériques viennent d’IntroDB quand un id IMDb est connu, et des chapitres du fichier s’ils sont présents.";
 "Videos" = "Vidéos";
 "Videos you watch on YouTube and YouTube Music will appear here." = "Les vidéos que vous regardez sur YouTube et YouTube Music apparaîtront ici.";
+"View artist" = "Voir l’artiste";
 "View history" = "Voir l’historique";
 "View information" = "Voir les informations";
 "View lyrics" = "Voir les paroles";

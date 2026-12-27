@@ -163,6 +163,7 @@
 "Couldn't reach %@." = "Tidak dapat terhubung ke %@.";
 "Couldn't save the playlist." = "Tidak dapat menyimpan playlist.";
 "Couldn't update content filters. Try again." = "Filter konten tidak dapat diperbarui. Coba lagi.";
+"Couldn't update the queue. Try again." = "Tidak dapat memperbarui antrean. Coba lagi.";
 "Countdown" = "Hitung mundur";
 "Create" = "Buat";
 "Create playlist" = "Buat playlist";
@@ -674,6 +675,7 @@
 "Video" = "Video";
 "Videos" = "Video";
 "Videos you watch on YouTube and YouTube Music will appear here." = "Video yang Anda tonton di YouTube dan YouTube Music akan muncul di sini.";
+"View artist" = "Lihat artis";
 "View history" = "Lihat riwayat";
 "View information" = "Lihat informasi";
 "View lyrics" = "Lihat lirik";

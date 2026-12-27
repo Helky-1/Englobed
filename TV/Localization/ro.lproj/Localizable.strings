@@ -163,6 +163,7 @@
 "Couldn't reach %@." = "Nu s-a putut conecta la %@.";
 "Couldn't save the playlist." = "Nu s-a putut salva playlistul.";
 "Couldn't update content filters. Try again." = "Filtrele de conținut nu au putut fi actualizate. Încearcă din nou.";
+"Couldn't update the queue. Try again." = "Nu s-a putut actualiza coada. Încearcă din nou.";
 "Countdown" = "Numărătoare inversă";
 "Create" = "Creează";
 "Create playlist" = "Creează playlist";
@@ -674,6 +675,7 @@
 "Video" = "Video";
 "Videos" = "Videoclipuri";
 "Videos you watch on YouTube and YouTube Music will appear here." = "Videoclipurile vizionate pe YouTube și YouTube Music vor apărea aici.";
+"View artist" = "Vezi artistul";
 "View history" = "Vezi istoricul";
 "View information" = "Vezi informațiile";
 "View lyrics" = "Vezi versurile";

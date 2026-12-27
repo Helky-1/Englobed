@@ -20,6 +20,49 @@ import YouTubeKit
     #expect(queue.upNext.map(\.videoID) == [makeLocalID(2), makeLocalID(3), makeLocalID(4)])
 }
 
+@Test func addingCreatesFreshOccurrencesAndPreservesDuplicateVideoIDs() {
+    let source = makeLocalSong(1, title: "Source", queueEntryID: "source")
+    let queue = YouTubeMusicQueueSnapshot(
+        current: makeLocalSong(9, queueEntryID: "current"),
+        upNext: [makeLocalSong(1, title: "Existing", queueEntryID: "existing")],
+        history: [makeLocalSong(0, queueEntryID: "history")]
+    )
+
+    let playNext = YouTubeMusicQueueEditor.adding(source, insertion: .playNext, to: queue)
+    #expect(playNext.current == queue.current)
+    #expect(playNext.history == queue.history)
+    #expect(playNext.upNext.count == 2)
+    #expect(playNext.upNext[0].videoID == source.videoID)
+    #expect(playNext.upNext[0].queueEntryID != "source")
+    #expect(playNext.upNext[1].queueEntryID == "existing")
+
+    let appended = YouTubeMusicQueueEditor.adding(source, insertion: .append, to: playNext)
+    #expect(appended.upNext.count == 3)
+    #expect(appended.upNext.map(\.videoID) == [source.videoID, source.videoID, source.videoID])
+    #expect(Set(appended.upNext.map(\.queueEntryID)).count == 3)
+    #expect(appended.upNext[1].queueEntryID == "existing")
+    #expect(appended.upNext[2].queueEntryID != appended.upNext[0].queueEntryID)
+}
+
+@Test func addingReconcilesOriginalOrderWithoutDroppingExistingOccurrences() throws {
+    let queue = YouTubeMusicQueueSnapshot(
+        current: makeLocalSong(9, queueEntryID: "current"),
+        upNext: [makeLocalSong(1, queueEntryID: "existing")],
+        originalQueueIDs: ["current", "existing"]
+    )
+
+    let updated = YouTubeMusicQueueEditor.adding(
+        makeLocalSong(2, queueEntryID: "source"),
+        insertion: .playNext,
+        to: queue
+    )
+    let addedID = try #require(updated.upNext.first?.queueEntryID)
+
+    #expect(addedID != "source")
+    #expect(updated.originalQueueIDs == ["current", "existing", addedID])
+    #expect(updated.upNext.map(\.queueEntryID) == [addedID, "existing"])
+}
+
 @Test func removingIsScopedToTheSelectedSection() {
     let queue = YouTubeMusicQueueSnapshot(
         current: makeLocalSong(1),
@@ -154,6 +197,29 @@ import YouTubeKit
             in: YouTubeMusicQueueSnapshot(upNext: [makeLocalSong(2)])
         ) == nil
     )
+}
+
+@Test func addedOccurrencePersistsInSchemaEightAfterRelaunch() async throws {
+    let storage = MockLocalDataStorage()
+    let repository = YouTubeLocalDataRepository(storage: storage)
+    _ = try await repository.snapshot()
+    let queue = YouTubeMusicQueueSnapshot(
+        current: makeLocalSong(1, queueEntryID: "current"),
+        upNext: [makeLocalSong(2, queueEntryID: "existing")]
+    )
+    let updated = YouTubeMusicQueueEditor.adding(
+        makeLocalSong(2, queueEntryID: "source"),
+        insertion: .append,
+        to: queue
+    )
+
+    _ = try await repository.update { $0.musicQueue = updated }
+    let restored = try await YouTubeLocalDataRepository(storage: storage).snapshot()
+
+    #expect(restored.schemaVersion == 8)
+    #expect(restored.musicQueue == updated)
+    #expect(restored.musicQueue.upNext.count == 2)
+    #expect(Set(restored.musicQueue.upNext.map(\.queueEntryID)).count == 2)
 }
 
 @Test func editedQueuePersistsInSchemaEightAfterRelaunch() async throws {

@@ -6,10 +6,13 @@ import YouTubeMusicKit
 struct MusicSongMenu: View {
     let song: MusicSong
     let lyricsEnabled: Bool
+    let onPlayNext: () -> Void
+    let onAddToQueue: () -> Void
     let onRadio: () -> Void
     let onLyrics: () -> Void
     /// Browse ID de l'album, si connu.
     let onAlbum: (String) -> Void
+    let onArtist: (String, String) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var favoritesStore = MusicFavoritesStore.shared
@@ -37,6 +40,12 @@ struct MusicSongMenu: View {
         localData.watchLater.contains { $0.videoID == song.videoID }
     }
 
+    private var artist: (browseID: String, name: String)? {
+        guard let browseID = song.artistBrowseIDs.first, !browseID.isEmpty,
+              let name = song.artists.first, !name.isEmpty else { return nil }
+        return (browseID, name)
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: MediaTheme.cardSpacing) {
@@ -52,6 +61,18 @@ struct MusicSongMenu: View {
                             .lineLimit(1)
                     }
                 }
+
+                Button(action: onPlayNext) {
+                    Label(L("Play next"), systemImage: "play.fill")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(MusicSongMenuRowStyle())
+
+                Button(action: onAddToQueue) {
+                    Label(L("Add to queue"), systemImage: "list.bullets")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(MusicSongMenuRowStyle())
 
                 Button {
                     favoritesStore.toggle(song)
@@ -110,6 +131,16 @@ struct MusicSongMenu: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
+                if let artist {
+                    Button {
+                        onArtist(artist.browseID, artist.name)
+                    } label: {
+                        Label(L("View artist"), systemImage: "person.fill")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(MusicSongMenuRowStyle())
+                }
+
                 if let albumID = song.albumBrowseID, !albumID.isEmpty {
                     Button {
                         onAlbum(albumID)
@@ -128,9 +159,10 @@ struct MusicSongMenu: View {
         .padding(MediaTheme.railSpacing)
         .frame(width: 720)
         .frame(maxHeight: 900)
-        .task {
+        .task(id: song.queueEntryID) {
             await localData.load()
         }
+        .onExitCommand { dismiss() }
         .alert(L("Remove from Watch later?"), isPresented: $showWatchLaterConfirmation) {
             Button(L("Cancel"), role: .cancel) {}
             Button(L("Remove"), role: .destructive, action: confirmWatchLaterRemoval)

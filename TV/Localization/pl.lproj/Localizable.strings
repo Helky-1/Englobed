@@ -163,6 +163,7 @@
 "Couldn't reach %@." = "Nie udało się połączyć z serwerem pośredniczącym %@.";
 "Couldn't save the playlist." = "Nie udało się zapisać listy odtwarzania.";
 "Couldn't update content filters. Try again." = "Nie udało się zaktualizować filtrów treści. Spróbuj ponownie.";
+"Couldn't update the queue. Try again." = "Nie udało się zaktualizować kolejki. Spróbuj ponownie.";
 "Countdown" = "Odliczanie";
 "Create" = "Utwórz";
 "Create playlist" = "Utwórz listę odtwarzania";
@@ -674,6 +675,7 @@
 "Video" = "Wideo";
 "Videos" = "Filmy";
 "Videos you watch on YouTube and YouTube Music will appear here." = "Filmy oglądane w YouTube i YouTube Music pojawią się tutaj.";
+"View artist" = "Zobacz wykonawcę";
 "View history" = "Zobacz historię";
 "View information" = "Zobacz informacje";
 "View lyrics" = "Pokaż tekst";

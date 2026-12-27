@@ -163,6 +163,7 @@
 "Couldn't reach %@." = "Verbindung zu %@ fehlgeschlagen.";
 "Couldn't save the playlist." = "Die Wiedergabeliste konnte nicht gespeichert werden.";
 "Couldn't update content filters. Try again." = "Inhaltsfilter konnten nicht aktualisiert werden. Versuche es erneut.";
+"Couldn't update the queue. Try again." = "Die Warteschlange konnte nicht aktualisiert werden. Versuche es erneut.";
 "Countdown" = "Countdown";
 "Create" = "Erstellen";
 "Create playlist" = "Wiedergabeliste erstellen";
@@ -674,6 +675,7 @@
 "Video" = "Video";
 "Videos" = "Videos";
 "Videos you watch on YouTube and YouTube Music will appear here." = "Videos, die du auf YouTube und YouTube Music ansiehst, erscheinen hier.";
+"View artist" = "Künstler anzeigen";
 "View history" = "Verlauf anzeigen";
 "View information" = "Informationen anzeigen";
 "View lyrics" = "Songtext anzeigen";

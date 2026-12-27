@@ -163,6 +163,7 @@
 "Couldn't reach %@." = "无法连接到 %@。";
 "Couldn't save the playlist." = "无法保存播放列表。";
 "Couldn't update content filters. Try again." = "无法更新内容筛选器。请重试。";
+"Couldn't update the queue. Try again." = "无法更新播放队列。请重试。";
 "Countdown" = "倒计时";
 "Create" = "创建";
 "Create playlist" = "创建播放列表";
@@ -674,6 +675,7 @@
 "Video" = "视频";
 "Videos" = "视频";
 "Videos you watch on YouTube and YouTube Music will appear here." = "你在 YouTube 和 YouTube Music 上观看的视频会显示在这里。";
+"View artist" = "查看艺术家";
 "View history" = "查看历史记录";
 "View information" = "查看信息";
 "View lyrics" = "查看歌词";

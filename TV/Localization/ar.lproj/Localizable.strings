@@ -163,6 +163,7 @@
 "Couldn't reach %@." = "تعذّر الوصول إلى %@.";
 "Couldn't save the playlist." = "تعذر حفظ قائمة التشغيل.";
 "Couldn't update content filters. Try again." = "تعذر تحديث عوامل تصفية المحتوى. حاول مرة أخرى.";
+"Couldn't update the queue. Try again." = "تعذر تحديث قائمة الانتظار. حاول مرة أخرى.";
 "Countdown" = "العد التنازلي";
 "Create" = "إنشاء";
 "Create playlist" = "إنشاء قائمة تشغيل";
@@ -674,6 +675,7 @@
 "Video" = "الفيديو";
 "Videos" = "فيديوهات";
 "Videos you watch on YouTube and YouTube Music will appear here." = "ستظهر هنا مقاطع الفيديو التي تشاهدها على YouTube وYouTube Music.";
+"View artist" = "عرض الفنان";
 "View history" = "عرض السجل";
 "View information" = "عرض المعلومات";
 "View lyrics" = "عرض الكلمات";

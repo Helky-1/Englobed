@@ -29,6 +29,23 @@ public enum YouTubeMusicQueueEditor: Sendable {
         return moving(song.queueEntryID, offset: offset, in: queue)
     }
 
+    public static func adding(
+        _ song: MusicSong,
+        insertion: YouTubeQueueInsertion,
+        to queue: YouTubeMusicQueueSnapshot
+    ) -> YouTubeMusicQueueSnapshot {
+        var occurrence = song
+        occurrence.regenerateQueueEntryID()
+        var updated = queue
+        switch insertion {
+        case .playNext:
+            updated.upNext.insert(occurrence, at: 0)
+        case .append:
+            updated.upNext.append(occurrence)
+        }
+        return YouTubeMusicQueuePolicy.reconcilingOriginalOrder(updated)
+    }
+
     public static func removingCurrent(
         from queue: YouTubeMusicQueueSnapshot
     ) -> YouTubeMusicQueueSnapshot? {

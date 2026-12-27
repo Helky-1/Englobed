@@ -163,6 +163,7 @@
 "Couldn't reach %@." = "Tidak dapat menghubungi %@.";
 "Couldn't save the playlist." = "Tidak dapat menyimpan senarai main.";
 "Couldn't update content filters. Try again." = "Penapis kandungan tidak dapat dikemas kini. Cuba lagi.";
+"Couldn't update the queue. Try again." = "Tidak dapat mengemas kini baris gilir. Cuba lagi.";
 "Countdown" = "Pemeriksaan/Masa Undur";
 "Create" = "Cipta";
 "Create playlist" = "Cipta senarai main";
@@ -674,6 +675,7 @@
 "Video" = "Video";
 "Videos" = "Video";
 "Videos you watch on YouTube and YouTube Music will appear here." = "Video yang anda tonton di YouTube dan YouTube Music akan muncul di sini.";
+"View artist" = "Lihat artis";
 "View history" = "Lihat sejarah";
 "View information" = "Lihat maklumat";
 "View lyrics" = "Lihat lirik";

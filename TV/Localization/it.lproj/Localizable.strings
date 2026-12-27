@@ -163,6 +163,7 @@
 "Couldn't reach %@." = "Impossibile raggiungere %@.";
 "Couldn't save the playlist." = "Impossibile salvare la playlist.";
 "Couldn't update content filters. Try again." = "Impossibile aggiornare i filtri dei contenuti. Riprova.";
+"Couldn't update the queue. Try again." = "Impossibile aggiornare la coda. Riprova.";
 "Countdown" = "Conto alla rovescia";
 "Create" = "Crea";
 "Create playlist" = "Crea playlist";
@@ -674,6 +675,7 @@
 "Video" = "Video";
 "Videos" = "Video";
 "Videos you watch on YouTube and YouTube Music will appear here." = "I video guardati su YouTube e YouTube Music appariranno qui.";
+"View artist" = "Vedi artista";
 "View history" = "Vedi cronologia";
 "View information" = "Mostra informazioni";
 "View lyrics" = "Mostra testo";

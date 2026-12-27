@@ -1,4 +1,5 @@
 import SwiftUI
+import YouTubeKit
 import YouTubeMusicKit
 
 extension FocusedValues {
@@ -16,6 +17,7 @@ struct MusicSongMenuModifier: ViewModifier {
     @FocusedValue(\.musicSong) private var focusedSong
     @Environment(\.playMusic) private var playMusic
     @Environment(\.openRoute) private var openRoute
+    @Environment(MusicPlaybackSession.self) private var playback
     @Environment(Preferences.self) private var prefs
     @Environment(\.isShellPlaceActive) private var isActive
     @State private var controller = MusicSongMenuController()
@@ -42,6 +44,8 @@ struct MusicSongMenuModifier: ViewModifier {
                 MusicSongMenu(
                     song: song,
                     lyricsEnabled: prefs.youtubeMusicLyrics,
+                    onPlayNext: { controller.enqueue(song, insertion: .playNext) },
+                    onAddToQueue: { controller.enqueue(song, insertion: .append) },
                     onRadio: { startRadio(for: song) },
                     onLyrics: {
                         controller.menuSong = nil
@@ -52,7 +56,16 @@ struct MusicSongMenuModifier: ViewModifier {
                         openRoute(.musicCollection(MusicCollectionRef(
                             browseID: browseID,
                             title: song.album ?? song.title,
-                            params: nil
+                            params: nil,
+                            kind: .album
+                        )))
+                    },
+                    onArtist: { browseID, name in
+                        controller.menuSong = nil
+                        openRoute(.musicCollection(MusicCollectionRef(
+                            browseID: browseID,
+                            title: name,
+                            kind: .artist
                         )))
                     }
                 )
@@ -91,6 +104,27 @@ struct MusicSongMenuModifier: ViewModifier {
                     MusicItemBridge.item(for: first),
                     MusicItemBridge.items(for: Array(songs.dropFirst()))
                 )
+            }
+            .task(id: controller.queueRequest?.id) {
+                guard !store.isPreview, let request = controller.queueRequest else { return }
+                let insertion: YouTubeQueueInsertion
+                switch request.insertion {
+                case .playNext: insertion = .playNext
+                case .append: insertion = .append
+                }
+                let succeeded = await playback.enqueue(
+                    request.occurrence.song,
+                    insertion: insertion
+                )
+                controller.queueRequest = nil
+                if succeeded {
+                    switch request.insertion {
+                    case .playNext: controller.notice = L("Will play next")
+                    case .append: controller.notice = L("Added to queue")
+                    }
+                } else {
+                    controller.notice = L("Couldn't update the queue. Try again.")
+                }
             }
             .task(id: "\(controller.lyricsSong?.id ?? "")|\(isActive)") {
                 guard isActive, !store.isPreview, let occurrence = controller.lyricsSong else { return }

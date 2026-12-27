@@ -56,6 +56,7 @@
 "Couldn't load new videos from your channels." = "Couldn't load new videos from your channels.";
 "Couldn't save the playlist." = "Couldn't save the playlist.";
 "Couldn't update content filters. Try again." = "Couldn't update content filters. Try again.";
+"Couldn't update the queue. Try again." = "Couldn't update the queue. Try again.";
 "Create playlist" = "Create playlist";
 "Current track" = "Current track";
 "DVR" = "DVR";
@@ -237,6 +238,7 @@
 "Video" = "Video";
 "Videos" = "Videos";
 "Videos you watch on YouTube and YouTube Music will appear here." = "Videos you watch on YouTube and YouTube Music will appear here.";
+"View artist" = "View artist";
 "View history" = "View history";
 "View information" = "View information";
 "View lyrics" = "View lyrics";

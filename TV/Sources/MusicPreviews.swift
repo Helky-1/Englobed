@@ -55,21 +55,25 @@ enum MusicPreviewData {
 #Preview("Music — Loading") {
     MusicView(store: MusicStore(previewState: .loading))
         .environment(Preferences())
+        .environment(MusicPlaybackSession())
 }
 
 #Preview("Music — Content") {
     MusicView(store: MusicStore(previewState: .content))
         .environment(Preferences())
+        .environment(MusicPlaybackSession())
 }
 
 #Preview("Music — Empty") {
     MusicView(store: MusicStore(previewState: .empty))
         .environment(Preferences())
+        .environment(MusicPlaybackSession())
 }
 
 #Preview("Music — Error") {
     MusicView(store: MusicStore(previewState: .error))
         .environment(Preferences())
+        .environment(MusicPlaybackSession())
 }
 
 #Preview("Collection — Loading") {
@@ -78,6 +82,7 @@ enum MusicPreviewData {
         store: MusicStore(previewState: .loading)
     )
     .environment(Preferences())
+    .environment(MusicPlaybackSession())
 }
 
 #Preview("Collection — Content") {
@@ -86,6 +91,7 @@ enum MusicPreviewData {
         store: MusicStore(previewState: .content)
     )
     .environment(Preferences())
+    .environment(MusicPlaybackSession())
 }
 
 #Preview("Collection — Empty") {
@@ -94,6 +100,7 @@ enum MusicPreviewData {
         store: MusicStore(previewState: .empty)
     )
     .environment(Preferences())
+    .environment(MusicPlaybackSession())
 }
 
 #Preview("Collection — Error") {
@@ -102,5 +109,6 @@ enum MusicPreviewData {
         store: MusicStore(previewState: .error)
     )
     .environment(Preferences())
+    .environment(MusicPlaybackSession())
 }
 #endif

@@ -7981,6 +7981,38 @@
       "ro": "Mix",
       "tr": "Karma",
       "zh-Hans": "混合"
+    },
+    "View artist": {
+      "ar": "عرض الفنان",
+      "de": "Künstler anzeigen",
+      "el": "Προβολή καλλιτέχνη",
+      "es": "Ver artista",
+      "fr": "Voir l’artiste",
+      "id": "Lihat artis",
+      "it": "Vedi artista",
+      "ms": "Lihat artis",
+      "pl": "Zobacz wykonawcę",
+      "pt-BR": "Ver artista",
+      "pt": "Ver artista",
+      "ro": "Vezi artistul",
+      "tr": "Sanatçıyı görüntüle",
+      "zh-Hans": "查看艺术家"
+    },
+    "Couldn't update the queue. Try again.": {
+      "ar": "تعذر تحديث قائمة الانتظار. حاول مرة أخرى.",
+      "de": "Die Warteschlange konnte nicht aktualisiert werden. Versuche es erneut.",
+      "el": "Δεν ήταν δυνατή η ενημέρωση της ουράς. Δοκιμάστε ξανά.",
+      "es": "No se pudo actualizar la cola. Inténtalo de nuevo.",
+      "fr": "Impossible de mettre à jour la file. Réessayez.",
+      "id": "Tidak dapat memperbarui antrean. Coba lagi.",
+      "it": "Impossibile aggiornare la coda. Riprova.",
+      "ms": "Tidak dapat mengemas kini baris gilir. Cuba lagi.",
+      "pl": "Nie udało się zaktualizować kolejki. Spróbuj ponownie.",
+      "pt-BR": "Não foi possível atualizar a fila. Tente novamente.",
+      "pt": "Não foi possível atualizar a fila. Tenta novamente.",
+      "ro": "Nu s-a putut actualiza coada. Încearcă din nou.",
+      "tr": "Sıra güncellenemedi. Tekrar dene.",
+      "zh-Hans": "无法更新播放队列。请重试。"
     }
   },
   "plurals": {
