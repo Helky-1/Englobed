@@ -51,7 +51,7 @@ extension PlayerChrome {
     var isUpNextFocused: Bool {
         guard let focus else { return false }
         switch focus {
-        case .next, .nextItem: return true
+        case .next, .nextItem, .cancelAutoplay: return true
         default: return false
         }
     }
@@ -217,8 +217,26 @@ extension PlayerChrome {
         prefs.youtubeLegacyPlayer ? !model.youTubeUpNext.isEmpty : !model.youTubeUpNextRail.isEmpty
     }
 
+    var usesRoadmapYouTubeUpNext: Bool {
+        guard !model.request.isTrailer else { return false }
+        return YouTubePlaybackPolicy.usesRoadmapUpNext(
+            isYouTubePlayback: model.request.isYouTubePlayback,
+            isMusicPlayback: model.request.isMusicPlayback,
+            isLive: model.isLive,
+            legacyPlayer: prefs.youtubeLegacyPlayer
+        )
+    }
+
     var isRoadmapYouTubeUpNextFocused: Bool {
-        !prefs.youtubeLegacyPlayer && model.usesYouTubeUpNext && !model.isLive && isUpNextFocused
+        usesRoadmapYouTubeUpNext && isUpNextFocused
+    }
+
+    func cancelAutoplay() {
+        upNextDismissed = true
+        countdownLeft = prefs.nextCountdown
+        if isUpNextFocused || !shown {
+            focus = shown ? .play : .surface
+        }
     }
 
     var youTubeUpNextCard: some View {
@@ -232,7 +250,8 @@ extension PlayerChrome {
                 focus: $focus,
                 play: { playOn(auto: false, item: $0) },
                 playNext: { enqueueYouTubeItem($0, insertion: .playNext) },
-                addToQueue: { enqueueYouTubeItem($0, insertion: .append) }
+                addToQueue: { enqueueYouTubeItem($0, insertion: .append) },
+                cancel: cancelAutoplay
             )
         }
     }

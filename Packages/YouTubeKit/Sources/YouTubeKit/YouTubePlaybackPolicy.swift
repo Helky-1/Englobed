@@ -1,4 +1,31 @@
+public enum YouTubeFinishAction: Equatable, Sendable {
+    case playNext
+    case waitForCountdown
+    case stay
+    case close
+}
+
 public enum YouTubePlaybackPolicy: Sendable {
+    public static func usesRoadmapUpNext(
+        isYouTubePlayback: Bool,
+        isMusicPlayback: Bool,
+        isLive: Bool,
+        legacyPlayer: Bool
+    ) -> Bool {
+        isYouTubePlayback && !isMusicPlayback && !isLive && !legacyPlayer
+    }
+
+    public static func finishAction(
+        autoplayEnabled: Bool,
+        hasNext: Bool,
+        countdownRunning: Bool,
+        cancelled: Bool
+    ) -> YouTubeFinishAction {
+        if cancelled, autoplayEnabled, hasNext { return .stay }
+        guard autoplayEnabled, hasNext else { return .close }
+        return countdownRunning ? .waitForCountdown : .playNext
+    }
+
     public static func usesUpNextList(
         isYouTubePlayback: Bool,
         isMusicPlayback: Bool

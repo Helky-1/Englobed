@@ -9,6 +9,7 @@ import YouTubeKit
 
 enum PlayerFocus: Hashable {
     case surface, bar, play, previous, back, forward, tracks, audio, chapters, skip, next
+    case cancelAutoplay
     case keepWatching, stop, sync, episodes, stats, quality, lyrics, anime, speed, liveEdge, channel
     case youTubeInfo
     case nextItem(String)
@@ -362,8 +363,7 @@ struct PlayerChrome: View {
             else if askingStill { close() }
             else if panel != nil { closePanel() }
             else if upNextShown && (isUpNextFocused || !shown) {
-                upNextDismissed = true
-                focus = shown ? .play : .surface
+                cancelAutoplay()
             } else if skipShown && focus == .skip && !shown {
                 offerFresh = false
                 focus = .surface
@@ -405,6 +405,23 @@ struct PlayerChrome: View {
         // Fin d’épisode : retour fiche série (pas d’auto-next — spécif. EnglobeD).
         .onChange(of: model.finished) { _, done in
             guard done else { return }
+            if model.usesYouTubeUpNext, !model.isLive, !model.request.isTrailer {
+                switch YouTubePlaybackPolicy.finishAction(
+                    autoplayEnabled: autoplayNext,
+                    hasNext: model.nextEpisode != nil,
+                    countdownRunning: counting,
+                    cancelled: upNextDismissed
+                ) {
+                case .playNext:
+                    playOn(auto: true)
+                case .waitForCountdown, .stay:
+                    break
+                case .close:
+                    returnToSeriesDetail()
+                    close()
+                }
+                return
+            }
             if autoplayNext, model.nextEpisode != nil {
                 playOn(auto: true)
                 return
@@ -430,10 +447,10 @@ struct PlayerChrome: View {
         }
         .onChange(of: upNextShown) { _, showing in
             if showing && !shown {
-                if prefs.youtubeLegacyPlayer {
-                    focus = .next
-                } else if let first = model.youTubeUpNextRail.first {
+                if usesRoadmapYouTubeUpNext, let first = model.youTubeUpNextRail.first {
                     focus = .nextItem(first.id)
+                } else {
+                    focus = .next
                 }
             }
             if !showing {

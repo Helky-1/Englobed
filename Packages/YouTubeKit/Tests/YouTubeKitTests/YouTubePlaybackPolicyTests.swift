@@ -8,6 +8,75 @@ import Testing
     #expect(!YouTubePlaybackPolicy.usesUpNextList(isYouTubePlayback: false, isMusicPlayback: false))
 }
 
+@Test func roadmapUpNextExcludesLiveMusicLegacyAndOtherPlayback() {
+    #expect(YouTubePlaybackPolicy.usesRoadmapUpNext(
+        isYouTubePlayback: true,
+        isMusicPlayback: false,
+        isLive: false,
+        legacyPlayer: false
+    ))
+    #expect(!YouTubePlaybackPolicy.usesRoadmapUpNext(
+        isYouTubePlayback: true,
+        isMusicPlayback: false,
+        isLive: true,
+        legacyPlayer: false
+    ))
+    #expect(!YouTubePlaybackPolicy.usesRoadmapUpNext(
+        isYouTubePlayback: true,
+        isMusicPlayback: true,
+        isLive: false,
+        legacyPlayer: false
+    ))
+    #expect(!YouTubePlaybackPolicy.usesRoadmapUpNext(
+        isYouTubePlayback: true,
+        isMusicPlayback: false,
+        isLive: false,
+        legacyPlayer: true
+    ))
+    #expect(!YouTubePlaybackPolicy.usesRoadmapUpNext(
+        isYouTubePlayback: false,
+        isMusicPlayback: false,
+        isLive: false,
+        legacyPlayer: false
+    ))
+}
+
+@Test func youTubeFinishWaitsForCountdownBeforePlayingNext() {
+    #expect(YouTubePlaybackPolicy.finishAction(
+        autoplayEnabled: true,
+        hasNext: true,
+        countdownRunning: true,
+        cancelled: false
+    ) == .waitForCountdown)
+    #expect(YouTubePlaybackPolicy.finishAction(
+        autoplayEnabled: true,
+        hasNext: true,
+        countdownRunning: false,
+        cancelled: false
+    ) == .playNext)
+}
+
+@Test func youTubeFinishCancellationPreventsAutoplay() {
+    #expect(YouTubePlaybackPolicy.finishAction(
+        autoplayEnabled: true,
+        hasNext: true,
+        countdownRunning: false,
+        cancelled: true
+    ) == .stay)
+    #expect(YouTubePlaybackPolicy.finishAction(
+        autoplayEnabled: false,
+        hasNext: true,
+        countdownRunning: false,
+        cancelled: true
+    ) == .close)
+    #expect(YouTubePlaybackPolicy.finishAction(
+        autoplayEnabled: true,
+        hasNext: false,
+        countdownRunning: false,
+        cancelled: false
+    ) == .close)
+}
+
 @Test func autoplayPreferencesAreIndependentAcrossAllDomainCombinations() {
     for stremio in [false, true] {
         for youTube in [false, true] {

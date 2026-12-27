@@ -8,6 +8,7 @@ struct YouTubePlayerUpNextRail: View {
     let play: (Item) -> Void
     let playNext: (Item) -> Void
     let addToQueue: (Item) -> Void
+    let cancel: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
@@ -34,6 +35,11 @@ struct YouTubePlayerUpNextRail: View {
             .scrollTargetBehavior(.viewAligned)
             .frame(height: 370)
             .youTubePlayerQueueMenu(playNext: playNext, addToQueue: addToQueue)
+            if counting {
+                Button(L("Cancel"), action: cancel)
+                    .buttonStyle(SoftPillStyle())
+                    .focused(focus, equals: .cancelAutoplay)
+            }
         }
         .padding(MediaTheme.contentSpacing)
         .frame(maxWidth: .infinity, alignment: .leading)

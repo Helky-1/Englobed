@@ -17,10 +17,22 @@ Cette fiche est la **source de vérité datée** pour les preuves de validation.
 | **Recetté Apple TV** | La checklist device correspondante est exécutée et ses résultats sont consignés. Des fixtures ou une revue statique ne suffisent pas. |
 | **Partiel / bloqué** | Une partie du périmètre est absente ou dépend d’une mesure, d’une décision produit ou d’une validation moteur encore ouverte. |
 
+## Lot 4 du 27 décembre 2026 — lecteur YouTube
+
+- Branche : `vibe/lot-04-player-eeba1b`, basée sur `main` `f2a3223`. Le LOT 3 a été poussé sur `main` à la demande de l’utilisateur et la PR #62 est **MERGED** ; cela ne constitue pas une validation Swift ou device du LOT 4.
+- Statut : **partiel**. US-4.1 est **bloquée R4** ; US-4.2 et US-4.3 sont implémentées en commits séparés, sans compilation, suites Swift, IPA ou recette Apple TV exécutée à cette étape.
+- US-4.1 : aucune réponse InnerTube réelle anonymisée contenant `videoDetails.shortDescription` et au moins trois chapitres croissants à partir de `0:00` n’est disponible. Aucun parseur ni fixture inventée n’a été ajouté ; la réponse réelle reste requise.
+- US-4.2 : `YouTubeQueuePolicy` insère « Play next » en tête et « Add to queue » en fin, en déplaçant une occurrence existante sans doublon. Le rail horizontal borné à cinq cartes affiche la file avant les suggestions dédupliquées, même quand une file existe déjà. Le clic lit directement ; l’appui long ouvre un `.fullScreenCover` avec les deux actions et Cancel. Le focus utilise l’identifiant stable de la carte et le geste de vitesse rapide est neutralisé seulement sur ce rail roadmap.
+- Le réglage UserDefaults « Legacy YouTube player », désactivé par défaut, conserve l’ancienne carte verticale sans changer le snapshot schéma 7.
+- US-4.3 : le rail roadmap expose Cancel pendant le compte à rebours et Menu annule également. `YouTubePlaybackPolicy.finishAction` attend la fin du compte à rebours ou empêche l’autoplay après annulation, y compris en présentation legacy. Les directs, trailers, Music, Stremio, IPTV et Twitch conservent leur chemin de fin existant ; aucune commande distante n’est enregistrée.
+- Contrôles locaux réussis : parité YouTube **289 clés / 15 catalogues**, JSON des traductions valide, `git diff --check`, revue des délimiteurs, liens documentaires et fichiers modifiés sous 500 lignes.
+- Tests ajoutés : quatre tests de file/rail et trois tests de présentation/fin de lecture dans YouTubeKit. **Non exécutés**, `swift` étant absent ; `xcodegen` et `xcodebuild` sont également absents. Les six suites et le build IPA doivent être lancés avec le workflow manuel « Build IPA » sur la branche.
+- Recette device requise : clic direct et retour du focus, appui long sans lecture ni vitesse rapide, Play next/Add to queue et réordonnancement sans doublon, priorité de la file à la fin, Cancel avant et après la fin, Menu/VoiceOver, mode legacy, direct inchangé, états vide/erreur/hors ligne et smoke tests Stremio/IPTV/Twitch/AetherEngine.
+
 ## Lot 3 du 27 décembre 2026 — navigation et accueil YouTube
 
-- Branche : `vibe/lot-03-navigation-eeba1b`, basée sur `main` `d2ea6b7`. LOT 2 a été poussé sur `main` à la demande de l’utilisateur et la PR #61 est marquée **MERGED** ; cela ne constitue pas une validation Swift ou device de LOT 3.
-- Statut : **partiel**. US-3.1 à US-3.4 sont implémentés en commits séparés, sans compilation, suites Swift, IPA ou recette Apple TV exécutée à cette étape.
+- Branche : `vibe/lot-03-navigation-eeba1b`, basée sur `main` `d2ea6b7`, poussée sur `main` à la demande de l’utilisateur jusqu’à `f2a3223`. La PR #62 est **MERGED** ; cela ne constitue pas une validation Swift ou device de LOT 3.
+- Statut : **mergé, validation Swift/device en attente**. US-3.1 à US-3.4 sont implémentés en commits séparés, sans compilation, suites Swift, IPA ou recette Apple TV exécutée à cette étape.
 - US-3.1 : navigation Accueil, Abonnements, Explorer, Bibliothèque et bouton Recherche ; Musique/Gaming/Infos sont des filtres d’Explorer. `YouTubeLegacyBrowserView` conserve l’ancien navigateur derrière le réglage UserDefaults « Legacy YouTube navigation », indépendant du snapshot schéma 7. Les deep links du Shell sont inchangés.
 - US-3.2 : accueil roadmap ordonné Reprendre → nouveautés des abonnements → Related to your history → Pour vous, rayons vides masqués et actions Explorer/Recherche si tout est vide. Le rail utilise la vidéo d’historique la plus récente, le client `/next` et le parseur existants, avec exclusion de la source, dédoublonnage stable et maximum 12 recommandations. Le focus initial cible la carte Reprendre mémorisée, sans réassertion différée.
 - US-3.3 : en mode roadmap seulement, les cartes affichent durée, progression locale et métadonnées chaîne/vues/date disponibles, sans badges « Video » ou « YouTube ». Le mode legacy conserve l’ancienne présentation et le schéma reste 7.
