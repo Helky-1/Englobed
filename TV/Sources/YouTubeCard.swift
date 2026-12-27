@@ -17,7 +17,7 @@ struct YouTubeCard: View {
     let onOpen: () -> Void
     var onRemove: (() -> Void)? = nil
     let accessibilityLabel: String
-    let kindLabel: String? = nil
+    let kindLabel: String?
 
     @Environment(\.youTubeItemMenuPresented) private var menuPresented
 
@@ -158,7 +158,8 @@ extension YouTubeCard {
             focus: focus,
             onOpen: onOpen,
             onRemove: onRemove,
-            accessibilityLabel: L("Open YouTube video %@", metadata.title ?? metadata.videoID.rawValue)
+            accessibilityLabel: L("Open YouTube video %@", metadata.title ?? metadata.videoID.rawValue),
+            kindLabel: nil
         )
     }
 }

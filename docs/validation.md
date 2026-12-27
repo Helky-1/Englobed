@@ -17,6 +17,15 @@ Cette fiche est la **source de vérité datée** pour les preuves de validation.
 | **Recetté Apple TV** | La checklist device correspondante est exécutée et ses résultats sont consignés. Des fixtures ou une revue statique ne suffisent pas. |
 | **Partiel / bloqué** | Une partie du périmètre est absente ou dépend d’une mesure, d’une décision produit ou d’une validation moteur encore ouverte. |
 
+## Lot 0 du 27 décembre 2026 — compilation de `main`
+
+- Branche : `vibe/lot-00-compilation-eeba1b`, basée sur `main` `be2eb4b`.
+- Statut : **correctifs statiques non validés par Swift/Xcode**. Le lot n’est ni CI validé ni recetté Apple TV.
+- Périmètre : suppression de la valeur par défaut de `YouTubeCard.kindLabel` et passage explicite de `kindLabel` dans ses deux adaptateurs ; remplacement du chaînage optionnel fautif dans `YouTubeCollectionView.actions(for:)`.
+- Audit : appels de `YouTubeCard`, propriétés structurelles `let` avec valeur par défaut et chaînages optionnels ajoutés par la refonte inspectés. Aucune autre erreur n’a été corrigée sans diagnostic concret.
+- Contrôles locaux réussis : parité YouTube **282 clés / 15 catalogues**, JSON des traductions valide et `git diff --check`.
+- Tests Swift, génération Xcode, six suites et build IPA : **non exécutés**, `swift`, `xcodegen` et `xcodebuild` étant absents. Le workflow manuel `Build IPA` doit être lancé sur la branche ; ses résultats restent à consigner ici.
+
 ## Correctif du 27 décembre 2026 — stockage YouTube / Music tvOS
 
 - Branche : `vibe/fix-youtube-tvos-storage-cf3ad8`, basée sur `main` `e47dc67`.

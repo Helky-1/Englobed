@@ -165,7 +165,7 @@ struct YouTubeCollectionView: View {
                 Label(L("Play all"), systemImage: "play.fill")
             }
             .buttonStyle(MediaButtonStyle(kind: .primary))
-            .prefersDefaultFocus(!(page?.videos.isEmpty ?? true), in: collectionScope)
+            .prefersDefaultFocus(!page.videos.isEmpty, in: collectionScope)
             .focusSection()
         }
     }
