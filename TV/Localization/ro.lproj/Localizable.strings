@@ -282,6 +282,7 @@
 "Local cache" = "Cache local";
 "Local data couldn't be loaded." = "Datele locale nu au putut fi încărcate.";
 "Local diagnostic, without media URLs or credentials." = "Diagnostic local, fără URL-uri media sau acreditări.";
+"Local playlists" = "Playlisturi locale";
 "Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it." = "Caută versiuni imediat ce se deschide pagina unui titlu, ca Redare și lista de versiuni să nu aștepte. Fiecare titlu pe care îl deschizi este căutat, chiar dacă nu îl redai.";
 "Lowest" = "Cel mai jos";
 "Lyrics" = "Versuri";
@@ -462,6 +463,7 @@
 "Remove from Watch later?" = "Elimini din „Vizionează mai târziu”?";
 "Remove from continue watching" = "Elimină din Continuă vizionarea";
 "Remove from favorites" = "Elimină din favorite";
+"Remove from library" = "Elimină din bibliotecă";
 "Remove from playlist" = "Elimină din lista de redare";
 "Removes all titles added to YouTube Music favorites." = "Elimină toate piesele adăugate la favoritele YouTube Music.";
 "Repeat" = "Repetă";
@@ -484,7 +486,11 @@
 "Runtime" = "Durată";
 "SDH, with sounds described" = "SDH, cu sunetele descrise";
 "Sans serif" = "Fără serife";
+"Save to library" = "Salvează în bibliotecă";
 "Save videos to watch them later from any video page." = "Salvează videoclipuri pentru a le viziona mai târziu de pe orice pagină video.";
+"Saved albums" = "Albume salvate";
+"Saved artists" = "Artiști salvați";
+"Saved playlists" = "Playlisturi salvate";
 "Saved to your account, so the web app and your other devices use them too." = "Salvate în contul tău, astfel încât aplicația web și celelalte dispozitive ale tale le folosesc și ele.";
 "Scan this code with a local QR reader." = "Scanați acest cod cu un cititor QR local.";
 "Search" = "Caută";
@@ -705,6 +711,7 @@
 "Yesterday" = "Ieri";
 "You" = "Tu";
 "You can follow up to 500 channels on this Apple TV." = "Poți urmări până la 500 de canale pe acest Apple TV.";
+"You can save up to 50 collections of each type on this Apple TV." = "Poți salva până la 50 de colecții din fiecare tip pe acest Apple TV.";
 "You left the party." = "Ai părăsit sesiunea Watch party.";
 "You're offline. Check the network and try again." = "Ești offline. Verifică rețeaua și încearcă din nou.";
 "You're the host" = "Tu ești gazda";

@@ -33,6 +33,22 @@ func makeLocalSong(_ value: Int, title: String? = nil, queueEntryID: String? = n
     )
 }
 
+func makeSavedCollection(
+    _ value: Int,
+    kind: MusicCollectionKind = .album,
+    title: String? = nil
+) -> YouTubeMusicSavedCollection {
+    YouTubeMusicSavedCollection(
+        browseID: "saved-\(value)",
+        title: title ?? "Saved \(value)",
+        kind: kind,
+        params: "params-\(value)",
+        subtitle: "Subtitle \(value)",
+        thumbnailURL: "https://i.ytimg.com/saved-\(value).jpg",
+        addedAt: TimeInterval(value)
+    )
+}
+
 func makeLocalProgress(_ value: Int, updatedAt: TimeInterval) -> YouTubeProgress {
     YouTubeProgress(positionMs: 30_000, durationMs: 120_000, updatedAt: updatedAt)
 }
@@ -108,6 +124,11 @@ func makeLocalBackupSnapshot() -> YouTubeLocalSnapshot {
             metadata: makeLocalMetadata(30, title: "Later", origin: .music),
             addedAt: 5
         ),
+    ]
+    snapshot.savedCollections = [
+        makeSavedCollection(40, kind: .album),
+        makeSavedCollection(41, kind: .playlist),
+        makeSavedCollection(42, kind: .artist),
     ]
     return snapshot
 }

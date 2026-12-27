@@ -282,6 +282,7 @@
 "Local cache" = "Cache lokal";
 "Local data couldn't be loaded." = "Data lokal tidak dapat dimuat.";
 "Local diagnostic, without media URLs or credentials." = "Diagnostik lokal, tanpa URL media atau kredensial.";
+"Local playlists" = "Daftar putar lokal";
 "Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it." = "Mencari versi segera setelah halaman judul dibuka, sehingga tombol Putar dan daftar versi siap tanpa menunggu. Pencarian dilakukan untuk setiap judul yang Anda buka, meskipun tidak diputar.";
 "Lowest" = "Paling bawah";
 "Lyrics" = "Lirik";
@@ -462,6 +463,7 @@
 "Remove from Watch later?" = "Hapus dari Tonton nanti?";
 "Remove from continue watching" = "Hapus dari Lanjutkan menonton";
 "Remove from favorites" = "Hapus dari favorit";
+"Remove from library" = "Hapus dari pustaka";
 "Remove from playlist" = "Hapus dari daftar putar";
 "Removes all titles added to YouTube Music favorites." = "Menghapus semua judul yang ditambahkan ke favorit YouTube Music.";
 "Repeat" = "Ulang";
@@ -484,7 +486,11 @@
 "Runtime" = "Durasi";
 "SDH, with sounds described" = "SDH, dengan deskripsi suara";
 "Sans serif" = "Sans serif";
+"Save to library" = "Simpan ke pustaka";
 "Save videos to watch them later from any video page." = "Simpan video untuk ditonton nanti dari halaman video mana pun.";
+"Saved albums" = "Album tersimpan";
+"Saved artists" = "Artis tersimpan";
+"Saved playlists" = "Daftar putar tersimpan";
 "Saved to your account, so the web app and your other devices use them too." = "Disimpan ke akunmu, jadi aplikasi web dan perangkatmu yang lain juga memakainya.";
 "Scan this code with a local QR reader." = "Pindai kode ini dengan pembaca QR lokal.";
 "Search" = "Cari";
@@ -705,6 +711,7 @@
 "Yesterday" = "Kemarin";
 "You" = "Anda";
 "You can follow up to 500 channels on this Apple TV." = "Anda dapat mengikuti hingga 500 channel di Apple TV ini.";
+"You can save up to 50 collections of each type on this Apple TV." = "Kamu dapat menyimpan hingga 50 koleksi setiap jenis di Apple TV ini.";
 "You left the party." = "Anda meninggalkan sesi nonton bersama.";
 "You're offline. Check the network and try again." = "Anda offline. Periksa jaringan dan coba lagi.";
 "You're the host" = "Kamu tuan rumahnya";

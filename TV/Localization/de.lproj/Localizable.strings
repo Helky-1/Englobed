@@ -282,6 +282,7 @@
 "Local cache" = "Lokaler Cache";
 "Local data couldn't be loaded." = "Lokale Daten konnten nicht geladen werden.";
 "Local diagnostic, without media URLs or credentials." = "Lokale Diagnose ohne Medien-URLs oder Zugangsdaten.";
+"Local playlists" = "Lokale Playlists";
 "Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it." = "Sucht bereits beim Aufrufen der Seite eines Titels nach Versionen, um Wartezeiten beim Abspielen oder in der Versionsliste zu vermeiden. Es wird jeder geöffnete Titel abgefragt, selbst wenn keine Wiedergabe erfolgt.";
 "Lowest" = "Ganz unten";
 "Lyrics" = "Songtext";
@@ -462,6 +463,7 @@
 "Remove from Watch later?" = "Aus „Später ansehen“ entfernen?";
 "Remove from continue watching" = "Aus Weiterschauen entfernen";
 "Remove from favorites" = "Aus Favoriten entfernen";
+"Remove from library" = "Aus Mediathek entfernen";
 "Remove from playlist" = "Aus Playlist entfernen";
 "Removes all titles added to YouTube Music favorites." = "Entfernt alle Titel aus den YouTube-Music-Favoriten.";
 "Repeat" = "Wiederholen";
@@ -484,7 +486,11 @@
 "Runtime" = "Laufzeit";
 "SDH, with sounds described" = "SDH, mit Beschreibung von Geräuschen";
 "Sans serif" = "Serifenlos";
+"Save to library" = "In Mediathek speichern";
 "Save videos to watch them later from any video page." = "Speichere Videos von einer beliebigen Videoseite, um sie später anzusehen.";
+"Saved albums" = "Gespeicherte Alben";
+"Saved artists" = "Gespeicherte Künstler";
+"Saved playlists" = "Gespeicherte Playlists";
 "Saved to your account, so the web app and your other devices use them too." = "In deinem Konto gespeichert, sodass die Web-App und deine anderen Geräte sie auch verwenden.";
 "Scan this code with a local QR reader." = "Scanne diesen Code mit einem lokalen QR-Leser.";
 "Search" = "Suche";
@@ -705,6 +711,7 @@
 "Yesterday" = "Gestern";
 "You" = "Du";
 "You can follow up to 500 channels on this Apple TV." = "Du kannst auf diesem Apple TV bis zu 500 Kanäle abonnieren.";
+"You can save up to 50 collections of each type on this Apple TV." = "Du kannst bis zu 50 Sammlungen jedes Typs auf diesem Apple TV speichern.";
 "You left the party." = "Du hast die Watch-Party verlassen.";
 "You're offline. Check the network and try again." = "Du bist offline. Prüfe das Netzwerk und versuche es erneut.";
 "You're the host" = "Du bist Gastgeber";

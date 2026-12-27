@@ -111,7 +111,7 @@ public struct MusicSong: Hashable, Identifiable, Sendable, Codable {
 }
 
 /// Le type d'une collection navigable.
-public enum MusicCollectionKind: String, Hashable, Sendable {
+public enum MusicCollectionKind: String, Hashable, Sendable, Codable {
     case album
     case playlist
     case artist

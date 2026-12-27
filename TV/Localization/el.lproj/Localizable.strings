@@ -282,6 +282,7 @@
 "Local cache" = "Τοπική κρυφή μνήμη";
 "Local data couldn't be loaded." = "Δεν ήταν δυνατή η φόρτωση των τοπικών δεδομένων.";
 "Local diagnostic, without media URLs or credentials." = "Τοπική διάγνωση, χωρίς URL μέσων ή διαπιστευτήρια.";
+"Local playlists" = "Τοπικές λίστες αναπαραγωγής";
 "Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it." = "Αναζητά εκδόσεις μόλις ανοίξει η σελίδα ενός τίτλου, ώστε η αναπαραγωγή και η λίστα εκδόσεων να είναι έτοιμες. Γίνεται αναζήτηση για κάθε τίτλο που ανοίγεις, ακόμη κι αν δεν τον αναπαράγεις.";
 "Lowest" = "Χαμηλότερα";
 "Lyrics" = "Στίχοι";
@@ -462,6 +463,7 @@
 "Remove from Watch later?" = "Αφαίρεση από το Παρακολουθήστε αργότερα;";
 "Remove from continue watching" = "Αφαίρεση από τη συνέχεια παρακολούθησης";
 "Remove from favorites" = "Αφαίρεση από τα αγαπημένα";
+"Remove from library" = "Αφαίρεση από τη βιβλιοθήκη";
 "Remove from playlist" = "Αφαίρεση από τη λίστα αναπαραγωγής";
 "Removes all titles added to YouTube Music favorites." = "Αφαιρεί όλα τα κομμάτια που προστέθηκαν στα αγαπημένα YouTube Music.";
 "Repeat" = "Επανάληψη";
@@ -484,7 +486,11 @@
 "Runtime" = "Διάρκεια";
 "SDH, with sounds described" = "SDH, με περιγραφή ήχων";
 "Sans serif" = "Χωρίς πατούρες";
+"Save to library" = "Αποθήκευση στη βιβλιοθήκη";
 "Save videos to watch them later from any video page." = "Αποθηκεύστε βίντεο για να τα παρακολουθήσετε αργότερα από οποιαδήποτε σελίδα βίντεο.";
+"Saved albums" = "Αποθηκευμένα άλμπουμ";
+"Saved artists" = "Αποθηκευμένοι καλλιτέχνες";
+"Saved playlists" = "Αποθηκευμένες λίστες αναπαραγωγής";
 "Saved to your account, so the web app and your other devices use them too." = "Αποθηκεύονται στον λογαριασμό σου, ώστε να τις χρησιμοποιούν και η εφαρμογή web και οι άλλες συσκευές σου.";
 "Scan this code with a local QR reader." = "Σαρώστε αυτόν τον κωδικό με ένα τοπικό πρόγραμμα ανάγνωσης QR.";
 "Search" = "Αναζήτηση";
@@ -705,6 +711,7 @@
 "Yesterday" = "Χθες";
 "You" = "Εσύ";
 "You can follow up to 500 channels on this Apple TV." = "Μπορείτε να ακολουθείτε έως 500 κανάλια σε αυτό το Apple TV.";
+"You can save up to 50 collections of each type on this Apple TV." = "Μπορείτε να αποθηκεύσετε έως 50 συλλογές κάθε τύπου σε αυτό το Apple TV.";
 "You left the party." = "Αποχώρησες από την ομαδική προβολή.";
 "You're offline. Check the network and try again." = "Είστε εκτός σύνδεσης. Ελέγξτε το δίκτυο και δοκιμάστε ξανά.";
 "You're the host" = "Είσαι ο οικοδεσπότης";

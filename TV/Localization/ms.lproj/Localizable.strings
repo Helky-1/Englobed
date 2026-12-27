@@ -282,6 +282,7 @@
 "Local cache" = "Cache tempatan";
 "Local data couldn't be loaded." = "Data setempat tidak dapat dimuatkan.";
 "Local diagnostic, without media URLs or credentials." = "Diagnostik tempatan, tanpa URL media atau kredenśial.";
+"Local playlists" = "Senarai main tempatan";
 "Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it." = "Mencari versi sebaik sahaja halaman tajuk dibuka, supaya Main dan senarai versi tidak menunggu. Setiap tajuk yang anda buka dicari, walaupun anda tidak memainkannya.";
 "Lowest" = "Paling rendah";
 "Lyrics" = "Lirik";
@@ -462,6 +463,7 @@
 "Remove from Watch later?" = "Alih keluar daripada Tonton kemudian?";
 "Remove from continue watching" = "Keluarkan daripada teruskan menonton";
 "Remove from favorites" = "Buang dari kegemaran";
+"Remove from library" = "Alih keluar dari pustaka";
 "Remove from playlist" = "Keluarkan daripada senarai main";
 "Removes all titles added to YouTube Music favorites." = "Memadam semua tajuk yang ditambah ke kegemaran YouTube Music.";
 "Repeat" = "Ulang";
@@ -484,7 +486,11 @@
 "Runtime" = "Tempoh tayangan";
 "SDH, with sounds described" = "SDH, dengan penerangan bunyi";
 "Sans serif" = "Sans serif";
+"Save to library" = "Simpan ke pustaka";
 "Save videos to watch them later from any video page." = "Simpan video untuk ditonton kemudian daripada mana-mana halaman video.";
+"Saved albums" = "Album disimpan";
+"Saved artists" = "Artis disimpan";
+"Saved playlists" = "Senarai main disimpan";
 "Saved to your account, so the web app and your other devices use them too." = "Disimpan pada akaun anda, supaya apl web dan peranti anda yang lain turut menggunakannya.";
 "Scan this code with a local QR reader." = "Imbas kod ini dengan pembaca QR tempatan.";
 "Search" = "Cari";
@@ -705,6 +711,7 @@
 "Yesterday" = "Semalam";
 "You" = "Anda";
 "You can follow up to 500 channels on this Apple TV." = "Anda boleh mengikuti sehingga 500 saluran pada Apple TV ini.";
+"You can save up to 50 collections of each type on this Apple TV." = "Anda boleh menyimpan sehingga 50 koleksi setiap jenis pada Apple TV ini.";
 "You left the party." = "Anda telah meninggalkan sesi.";
 "You're offline. Check the network and try again." = "Anda di luar talian. Semak rangkaian dan cuba lagi.";
 "You're the host" = "Anda hos";

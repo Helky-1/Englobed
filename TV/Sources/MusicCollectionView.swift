@@ -109,6 +109,7 @@ struct MusicCollectionView: View {
                         .foregroundStyle(MediaTheme.textTertiary)
                         .lineLimit(2)
                 }
+                MusicSaveCollectionButtonView(ref: ref, page: page, isPreview: store.isPreview)
             }
         }
         .pagePadding()

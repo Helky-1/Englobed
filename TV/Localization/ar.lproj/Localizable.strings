@@ -282,6 +282,7 @@
 "Local cache" = "التخزين المؤقت المحلي";
 "Local data couldn't be loaded." = "تعذر تحميل البيانات المحلية.";
 "Local diagnostic, without media URLs or credentials." = "تشخيص محلي، دون عناوين URL للوسائط أو بيانات اعتماد.";
+"Local playlists" = "قوائم التشغيل المحلية";
 "Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it." = "يبحث عن النسخ بمجرد فتح صفحة العنوان، فلا ينتظر التشغيل وقائمة النسخ. يُبحث عن كل عنوان تفتحه، حتى لو لم تشغّله.";
 "Lowest" = "الأدنى";
 "Lyrics" = "كلمات الأغنية";
@@ -462,6 +463,7 @@
 "Remove from Watch later?" = "هل تريد الإزالة من «المشاهدة لاحقاً»؟";
 "Remove from continue watching" = "إزالة من متابعة المشاهدة";
 "Remove from favorites" = "إزالة من المفضلة";
+"Remove from library" = "إزالة من المكتبة";
 "Remove from playlist" = "إزالة من قائمة التشغيل";
 "Removes all titles added to YouTube Music favorites." = "يزيل جميع العناوين المضافة إلى مفضلة YouTube Music.";
 "Repeat" = "تكرار";
@@ -484,7 +486,11 @@
 "Runtime" = "مدة العرض";
 "SDH, with sounds described" = "SDH، مع وصف الأصوات";
 "Sans serif" = "خط بلا زوائد";
+"Save to library" = "حفظ في المكتبة";
 "Save videos to watch them later from any video page." = "احفظ مقاطع الفيديو لمشاهدتها لاحقًا من أي صفحة فيديو.";
+"Saved albums" = "الألبومات المحفوظة";
+"Saved artists" = "الفنانون المحفوظون";
+"Saved playlists" = "قوائم التشغيل المحفوظة";
 "Saved to your account, so the web app and your other devices use them too." = "تُحفظ في حسابك، فيستخدمها تطبيق الويب وأجهزتك الأخرى أيضًا.";
 "Scan this code with a local QR reader." = "امسح هذا الرمز باستخدام قارئ QR محلي.";
 "Search" = "بحث";
@@ -705,6 +711,7 @@
 "Yesterday" = "أمس";
 "You" = "أنت";
 "You can follow up to 500 channels on this Apple TV." = "يمكنك متابعة ما يصل إلى 500 قناة على Apple TV هذا.";
+"You can save up to 50 collections of each type on this Apple TV." = "يمكنك حفظ ما يصل إلى 50 مجموعة من كل نوع على Apple TV هذا.";
 "You left the party." = "غادرت جلسة المشاهدة.";
 "You're offline. Check the network and try again." = "أنت غير متصل. تحقق من الشبكة وحاول مرة أخرى.";
 "You're the host" = "أنت المضيف";

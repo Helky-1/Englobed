@@ -1,6 +1,6 @@
 # YouTube Music — mode invité
 
-Navigateur **YouTube Music** dans EnglobeD, sans compte Google : accueil, Explorer, recherche filtrée, collections (album / playlist / artiste / mix), bibliothèque locale avec favoris et playlists, file d’attente, radio bornée, mini-lecteur, « En lecture » et paroles via LrcLib.
+Navigateur **YouTube Music** dans EnglobeD, sans compte Google : accueil, Explorer, recherche filtrée, collections (album / playlist / artiste / mix), bibliothèque locale avec favoris, playlists et collections enregistrées, file d’attente, radio bornée, mini-lecteur, « En lecture » et paroles via LrcLib.
 
 Référence architecturale : le module Music de [NuvioPlusIPTV](https://github.com/homelessbrian/NuvioPlusIPTV) (BitChord / Nuvio One, GPL-3.0) — **aucun code importé** ; implémentation Swift clean-room. L’API InnerTube est **non officielle** : les réponses peuvent changer sans préavis.
 
@@ -44,7 +44,7 @@ File « up next » via LiveStartupPlan.loadExtras
 | Accueil | Reprise locale bornée à 8 titres, jusqu’à 24 titres rapides dédupliqués sur une grille horizontale de 4 lignes, puis carrousels de collections ; rayons vides masqués |
 | Carte collection | Page collection : type, auteur lorsqu’il est fourni, nombre de titres et durée totale, pochette avec repli `music.note`, Tout lire / Aléatoire, pistes numérotées et rayons associés |
 | Ligne de titre | Lecture depuis le titre N avec les occurrences suivantes, doublons compris ; appui long : Play next, Add to queue, View artist lorsque son browse ID est connu, radio, paroles, album et actions de bibliothèque, avec action VoiceOver équivalente |
-| Bibliothèque | Favoris et jusqu’à 50 playlists locales ; ajout / retrait par occurrence |
+| Bibliothèque | Favoris, jusqu’à 50 playlists locales et, sur la branche LOT 7, jusqu’à 50 albums / playlists / artistes enregistrés ; ajout / retrait local |
 | File d’attente | `current`, `upNext` et `history` ; réordonner, retirer, vider, effacer l’historique et rejouer explicitement |
 | Mini-lecteur | Lecture/pause, ouverture de « En lecture », précédent/suivant lorsqu’une cible réelle existe et accès à la file avec restauration du focus |
 | « En lecture » | Métadonnées, progression, paroles, file, shuffle, repeat Off/All/One et sleep timer |
@@ -57,7 +57,7 @@ File « up next » via LiveStartupPlan.loadExtras
 - Deux occurrences du même titre peuvent donc être affichées, déplacées ou supprimées indépendamment. Une suppression ciblée ne doit pas retirer l’autre occurrence.
 - `musicQueue.originalQueueIDs` conserve l’ordre d’origine par `queueEntryID` pour restaurer l’ordre après shuffle.
 - Les stores de playlists attendent la complétion de l’écriture asynchrone avant de retourner leur résultat. L’UI ne doit pas annoncer un succès à partir d’un état antérieur à la fin de l’écriture.
-- Play next insère la nouvelle occurrence au début de `upNext` ; Add to queue l’ajoute à la fin. Les deux régénèrent son `queueEntryID`, attendent l’écriture schéma 8 et n’annoncent le succès qu’après celle-ci. Une lecture active conserve son identité d’occurrence ; sans lecture active, la file est seulement persistée.
+- Play next insère la nouvelle occurrence au début de `upNext` ; Add to queue l’ajoute à la fin. Les deux régénèrent son `queueEntryID`, attendent l’écriture du schéma courant et n’annoncent le succès qu’après celle-ci. Une lecture active conserve son identité d’occurrence ; sans lecture active, la file est seulement persistée.
 - La restauration d’une file ne lance aucune lecture et ne résout aucune URL. Les actions de lecture et de rejeu restent explicites.
 
 ## Invariants player
@@ -86,9 +86,11 @@ Dans les deux cas, `YouTubeMusicPlaybackSessionPolicy.shouldShowMiniPlayer` cond
 
 **Limite :** toutes les autres feuilles et `fullScreenCover` ne sont pas équipées du modifier. Sur ces présentations sans nouvelle lecture, l’audio peut continuer sans mini-lecteur visible. Il ne faut donc pas documenter une visibilité universelle. Le focus, les transitions et la conservation audio restent à recetter sur Apple TV.
 
-### Travail en cours — 27 décembre 2026, LOT 6
+### Travail en cours — 27 décembre 2026, LOT 7
 
-La branche `vibe/lot-06-music-collection-eeba1b`, basée sur `main` `87e3104`, enrichit les en-têtes de collection et les pistes, ajoute les actions de file et View artist au menu, unifie l’en-tête d’accueil et expose la file depuis le mini-lecteur. L’ancienne présentation reste disponible derrière « Legacy Music header », désactivé par défaut. Quatre tests sont ajoutés et deux tests de fixtures réelles sont étendus, mais **non exécutés** car Swift est absent. `Shell.swift` et `PlayFlow.swift` sont découpés pour respecter la limite de 500 lignes : navigation, deep links, focus, Picture-in-Picture, mini-lecteur et lectures Stremio / IPTV / Twitch / AetherEngine restent à recetter. Aucun changement de schéma n’est introduit.
+Le LOT 6 est **fusionné sur `main` par la PR #65** au commit `8829eb2` ; cela ne prouve ni compilation ni recette device. La branche `vibe/lot-07-library-artist-eeba1b` implémente US-7.1 : bouton **Save to library / Remove from library** sur les albums, playlists et artistes connus, trois rails dédiés dans Library et persistance de 50 éléments par type, du plus récent au plus ancien. Le snapshot passe au **schéma 9** et la copie compacte à **v2**, avec repli/migration v1. Neuf tests sont ajoutés mais **non exécutés**, Swift et Xcode étant absents.
+
+**US-7.2 est BLOQUÉE (R4)** : aucune réponse InnerTube réelle anonymisée de page artiste contenant titres phares, albums, singles et artistes similaires n’est fournie. Aucun parseur ni fixture inventée n’a été ajouté.
 
 ## Lecture en arrière-plan
 
@@ -108,11 +110,11 @@ La branche `vibe/lot-06-music-collection-eeba1b`, basée sur `main` `87e3104`, e
 - La feuille Music permet une recherche manuelle `/api/search` avec titre, artiste optionnel et au maximum **20 candidats**, puis une sélection explicite. Une génération de requête empêche une ancienne réponse d’écraser une action plus récente.
 - LrcLib reste le seul provider réseau. Aucun mapping audio↔clip, provider supplémentaire, gapless ou crossfade n’est activé sans spike AetherEngine/Apple TV. Le contexte historique est conservé dans [l’archive paroles](youtube-lot6-lyrics.md).
 
-## Données locales — schéma 8
+## Données locales — schéma 9
 
-Le snapshot conserve les favoris, 50 playlists locales de 500 occurrences maximum, les 13 réglages allowlistés, la file technique courante/historique, l’historique de lecture unifié YouTube / Music, « À regarder plus tard », les abonnements, les recherches, les préférences YouTube et les filtres de contenu YouTube. La taille totale est bornée à **2 Mio**.
+Le snapshot conserve les favoris, 50 playlists locales de 500 occurrences maximum, jusqu’à 50 enregistrements par type (albums, playlists et artistes), les 13 réglages allowlistés, la file technique courante/historique, l’historique de lecture unifié YouTube / Music, « À regarder plus tard », les abonnements, les recherches, les préférences YouTube et les filtres de contenu YouTube. La taille totale est bornée à **2 Mio**.
 
-Une copie de secours UserDefaults **v1** conserve une version compacte des abonnements, playlists, favoris et Watch Later après une purge du cache. Elle est bornée à **200 Kio**, avec éviction par priorité documentée ; les métadonnées secondaires, les filtres de contenu et les autres sections ne sont pas garanties par cette copie.
+Une copie de secours UserDefaults **v2**, avec repli et migration depuis **v1**, conserve une version compacte des collections enregistrées, abonnements, playlists, favoris et Watch Later après une purge du cache. Elle est bornée à **200 Kio**, avec priorité **collections enregistrées > abonnements > playlists locales > favoris > Watch Later**. Les pochettes des collections et les métadonnées secondaires ne sont pas copiées ; les filtres de contenu et les autres sections ne sont pas garantis par cette copie. La clé v1 est conservée pour le retour arrière.
 
 Les lectures Music explicites enregistrent leur origine, leurs dates et leur progression valide sans doublon d’historique par `videoID`. La file est enregistrée lors d’actions explicites ; sa restauration ne lance aucune lecture ni résolution réseau. Les URLs de flux, tokens, en-têtes, `PlayerModel`, `PlayRequest`, `MediaSource` et sessions techniques ne sont pas persistés.
 
@@ -135,6 +137,7 @@ La recette sur macOS / Apple TV doit couvrir :
 9. Clic sur un titre, appui long sur la même ligne sans lecture parasite, Play next / Add to queue / View artist, confirmation seulement après l’écriture, action VoiceOver équivalente et retour du focus après fermeture du menu.
 10. En-tête Music unique et mode legacy, file depuis l’en-tête / mini-lecteur / « En lecture » avec focus restauré, mini-lecteur dans son périmètre réel, arrière-plan, écran éteint, Now Playing, interruptions et next/previous ; smoke tests de navigation, deep links, Picture-in-Picture, Stremio, IPTV, Twitch et AetherEngine après le découpage Shell / PlayFlow.
 11. Focus Siri Remote, VoiceOver, Reduce Motion, Reduce Transparency, Mode Allégé, préchargement borné et 15 catalogues.
+12. **LOT 7** : enregistrer puis retirer un album, une playlist et un artiste ; vérifier les trois rails et leurs états vides, l’ouverture d’une collection, la limite de 50 par type, la conservation après redémarrage et après purge du snapshot, sans résurrection d’un retrait. La page artiste enrichie US-7.2 n’est pas recette tant que sa fixture réelle R4 manque.
 
 Commandes et statut daté : [validation.md](validation.md).
 

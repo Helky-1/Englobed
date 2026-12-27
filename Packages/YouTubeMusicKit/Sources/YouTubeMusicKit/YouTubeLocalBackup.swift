@@ -2,27 +2,30 @@ import Foundation
 import YouTubeKit
 
 struct YouTubeLocalBackup: Codable, Equatable, Sendable {
-    static let currentVersion = 1
+    static let currentVersion = 2
     static let maximumBytes = 200 * 1_024
 
-    let version: Int
+    var version: Int
     var subscriptions: [Subscription]
     var playlists: [Playlist]
     var favorites: [Song]
     var watchLater: [WatchLaterEntry]
+    var savedCollections: [SavedCollection]
 
     init(
         version: Int = currentVersion,
         subscriptions: [Subscription] = [],
         playlists: [Playlist] = [],
         favorites: [Song] = [],
-        watchLater: [WatchLaterEntry] = []
+        watchLater: [WatchLaterEntry] = [],
+        savedCollections: [SavedCollection] = []
     ) {
         self.version = version
         self.subscriptions = subscriptions
         self.playlists = playlists
         self.favorites = favorites
         self.watchLater = watchLater
+        self.savedCollections = savedCollections
     }
 
     init(snapshot: YouTubeLocalSnapshot) {
@@ -31,20 +34,55 @@ struct YouTubeLocalBackup: Codable, Equatable, Sendable {
         playlists = snapshot.musicPlaylists.map(Playlist.init)
         favorites = snapshot.favorites.songs.map(Song.init)
         watchLater = snapshot.watchLater.map(WatchLaterEntry.init)
+        savedCollections = snapshot.savedCollections.map(SavedCollection.init)
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        version = try container.decode(Int.self, forKey: .version)
+        subscriptions = try container.decode([Subscription].self, forKey: .subscriptions)
+        playlists = try container.decode([Playlist].self, forKey: .playlists)
+        favorites = try container.decode([Song].self, forKey: .favorites)
+        watchLater = try container.decode([WatchLaterEntry].self, forKey: .watchLater)
+        if version >= 2 {
+            savedCollections = try container.decodeIfPresent(
+                [SavedCollection].self,
+                forKey: .savedCollections
+            ) ?? []
+        } else {
+            savedCollections = []
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(version, forKey: .version)
+        try container.encode(subscriptions, forKey: .subscriptions)
+        try container.encode(playlists, forKey: .playlists)
+        try container.encode(favorites, forKey: .favorites)
+        try container.encode(watchLater, forKey: .watchLater)
+        if version >= 2 {
+            try container.encode(savedCollections, forKey: .savedCollections)
+        }
     }
 
     func validated() throws -> YouTubeLocalBackup {
-        guard version == Self.currentVersion else {
+        guard (1...Self.currentVersion).contains(version) else {
             throw YouTubeLocalDataError.unsupportedBackupVersion(version)
         }
-        guard subscriptions.count <= YouTubeLocalSubscriptionPolicy.limit,
-              playlists.count <= YouTubeMusicPlaylistPolicy.maximumPlaylists,
-              watchLater.count <= YouTubeLocalWatchLaterPolicy.limit else {
+        var copy = self
+        if copy.version == 1 {
+            copy.version = 2
+            copy.savedCollections = []
+        }
+        guard copy.subscriptions.count <= YouTubeLocalSubscriptionPolicy.limit,
+              copy.playlists.count <= YouTubeMusicPlaylistPolicy.maximumPlaylists,
+              copy.watchLater.count <= YouTubeLocalWatchLaterPolicy.limit else {
             throw YouTubeLocalDataError.corruptLocalBackup
         }
 
         var channelIDs: Set<YouTubeChannelID> = []
-        for subscription in subscriptions {
+        for subscription in copy.subscriptions {
             let validated = try subscription.validated()
             guard channelIDs.insert(validated.channelID).inserted else {
                 throw YouTubeLocalDataError.corruptLocalBackup
@@ -52,7 +90,7 @@ struct YouTubeLocalBackup: Codable, Equatable, Sendable {
         }
 
         var playlistIDs: Set<String> = []
-        for playlist in playlists {
+        for playlist in copy.playlists {
             let validated = try playlist.validated()
             guard playlistIDs.insert(validated.id).inserted else {
                 throw YouTubeLocalDataError.corruptLocalBackup
@@ -60,7 +98,7 @@ struct YouTubeLocalBackup: Codable, Equatable, Sendable {
         }
 
         var favoriteIDs: Set<YouTubeVideoID> = []
-        for favorite in favorites {
+        for favorite in copy.favorites {
             let validated = try favorite.validated()
             guard favoriteIDs.insert(validated.videoID).inserted else {
                 throw YouTubeLocalDataError.corruptLocalBackup
@@ -68,13 +106,25 @@ struct YouTubeLocalBackup: Codable, Equatable, Sendable {
         }
 
         var watchLaterIDs: Set<YouTubeVideoID> = []
-        for entry in watchLater {
+        for entry in copy.watchLater {
             let validated = try entry.validated()
             guard watchLaterIDs.insert(validated.videoID).inserted else {
                 throw YouTubeLocalDataError.corruptLocalBackup
             }
         }
-        return self
+
+        var savedIDs: Set<String> = []
+        var savedCounts: [MusicCollectionKind: Int] = [:]
+        for entry in copy.savedCollections {
+            let validated = try entry.validated()
+            let count = savedCounts[validated.kind, default: 0]
+            guard savedIDs.insert(validated.browseID).inserted,
+                  count < YouTubeMusicSavedCollectionPolicy.limitPerKind else {
+                throw YouTubeLocalDataError.corruptLocalBackup
+            }
+            savedCounts[validated.kind] = count + 1
+        }
+        return copy
     }
 
     func applying(to snapshot: YouTubeLocalSnapshot) throws -> YouTubeLocalSnapshot {
@@ -83,6 +133,7 @@ struct YouTubeLocalBackup: Codable, Equatable, Sendable {
         restored.musicPlaylists = try playlists.map { try $0.validated() }
         restored.favorites = MusicFavorites(songs: try favorites.map { try $0.validated() })
         restored.watchLater = try watchLater.map { try $0.validated() }
+        restored.savedCollections = try savedCollections.map { try $0.validated() }
         return restored
     }
 
@@ -206,6 +257,40 @@ struct YouTubeLocalBackup: Codable, Equatable, Sendable {
         }
     }
 
+    struct SavedCollection: Codable, Equatable, Sendable {
+        let browseID: String
+        let title: String
+        let kind: MusicCollectionKind
+        let params: String?
+        let subtitle: String?
+        let addedAt: TimeInterval
+
+        init(_ entry: YouTubeMusicSavedCollection) {
+            browseID = entry.browseID
+            title = entry.title
+            kind = entry.kind
+            params = entry.params
+            subtitle = entry.subtitle
+            addedAt = entry.addedAt
+        }
+
+        func validated() throws -> YouTubeMusicSavedCollection {
+            do {
+                return try YouTubeMusicSavedCollection(
+                    browseID: browseID,
+                    title: title,
+                    kind: kind,
+                    params: params,
+                    subtitle: subtitle,
+                    thumbnailURL: nil,
+                    addedAt: addedAt
+                ).validated()
+            } catch {
+                throw YouTubeLocalDataError.corruptLocalBackup
+            }
+        }
+    }
+
     struct WatchLaterEntry: Codable, Equatable, Sendable {
         let videoID: String
         let title: String?
@@ -254,5 +339,14 @@ struct YouTubeLocalBackup: Codable, Equatable, Sendable {
                 addedAt: addedAt
             )
         }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case version
+        case subscriptions
+        case playlists
+        case favorites
+        case watchLater
+        case savedCollections
     }
 }

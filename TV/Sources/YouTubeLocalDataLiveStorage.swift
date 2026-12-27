@@ -6,7 +6,8 @@ struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage, YouTubeLocalProgres
     static let recentsKey = "youtube.recentVideoIDs"
     static let progressKey = "youtube.progress.v1"
     static let favoritesKey = "youtubeMusic.favorites.v1"
-    static let backupKey = "youtube.localData.backup.v1"
+    static let backupKey = "youtube.localData.backup.v2"
+    static let previousBackupKey = "youtube.localData.backup.v1"
 
     var isPurgeable: Bool { true }
 
@@ -159,7 +160,9 @@ struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage, YouTubeLocalProgres
     }
 
     func readLocalBackup() throws -> Data? {
-        guard let object = UserDefaults.standard.object(forKey: Self.backupKey) else { return nil }
+        let object = UserDefaults.standard.object(forKey: Self.backupKey)
+            ?? UserDefaults.standard.object(forKey: Self.previousBackupKey)
+        guard let object else { return nil }
         guard let data = object as? Data else {
             throw YouTubeLocalDataError.corruptLocalBackup
         }
@@ -233,6 +236,7 @@ struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage, YouTubeLocalProgres
         case 6: return .youtubeLocalDataMigratedV6
         case 7: return .youtubeLocalDataMigratedV7
         case 8: return .youtubeLocalDataMigratedV8
+        case 9: return .youtubeLocalDataMigratedV9
         default: return nil
         }
     }

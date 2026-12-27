@@ -282,6 +282,7 @@
 "Local cache" = "本地缓存";
 "Local data couldn't be loaded." = "无法加载本地数据。";
 "Local diagnostic, without media URLs or credentials." = "本地诊断，不包含媒体 URL 或凭据。";
+"Local playlists" = "本地播放列表";
 "Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it." = "影片页面一打开就查找版本，这样播放和版本列表无需等待。你打开的每部影片都会被查找，即使你不播放。";
 "Lowest" = "最低";
 "Lyrics" = "歌词";
@@ -462,6 +463,7 @@
 "Remove from Watch later?" = "从“稍后观看”中移除？";
 "Remove from continue watching" = "从「继续观看」中移除";
 "Remove from favorites" = "从收藏中移除";
+"Remove from library" = "从媒体库移除";
 "Remove from playlist" = "从播放列表中移除";
 "Removes all titles added to YouTube Music favorites." = "移除所有添加到 YouTube Music 收藏的曲目。";
 "Repeat" = "循环播放";
@@ -484,7 +486,11 @@
 "Runtime" = "时长";
 "SDH, with sounds described" = "SDH 字幕（包含声音描述）";
 "Sans serif" = "无衬线体";
+"Save to library" = "保存到媒体库";
 "Save videos to watch them later from any video page." = "可从任何视频页面保存视频，以便稍后观看。";
+"Saved albums" = "已保存的专辑";
+"Saved artists" = "已保存的艺术家";
+"Saved playlists" = "已保存的播放列表";
 "Saved to your account, so the web app and your other devices use them too." = "保存在你的账户中，网页应用和你的其他设备也会使用。";
 "Scan this code with a local QR reader." = "使用本地二维码读取器扫描此代码。";
 "Search" = "搜索";
@@ -705,6 +711,7 @@
 "Yesterday" = "昨天";
 "You" = "你";
 "You can follow up to 500 channels on this Apple TV." = "在此 Apple TV 上最多可关注 500 个频道.";
+"You can save up to 50 collections of each type on this Apple TV." = "在此 Apple TV 上，每种类型最多可保存 50 个集合。";
 "You left the party." = "你已离开一起观看。";
 "You're offline. Check the network and try again." = "你已离线。请检查网络后重试。";
 "You're the host" = "你是主持人";

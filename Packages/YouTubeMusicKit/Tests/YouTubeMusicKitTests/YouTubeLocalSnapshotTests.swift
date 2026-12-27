@@ -11,6 +11,7 @@ import YouTubeKit
         at: 1,
         id: "123e4567-e89b-12d3-a456-426614174000"
     ))]
+    original.savedCollections = [makeSavedCollection(1, kind: .album)]
     original.subscriptions = [YouTubeLocalSubscription(
         channelID: makeLocalChannelID(1),
         title: "Channel",
@@ -43,13 +44,14 @@ import YouTubeKit
     #expect(decoded == original)
 
     let migrated = try decoded.validated()
-    #expect(migrated.schemaVersion == 8)
+    #expect(migrated.schemaVersion == 9)
     #expect(migrated.settings == original.settings)
     #expect(migrated.recents == original.recents)
     #expect(migrated.progress == original.progress)
     #expect(migrated.favorites == original.favorites)
     #expect(migrated.musicQueue == original.musicQueue)
     #expect(migrated.subscriptions.isEmpty)
+    #expect(migrated.savedCollections.isEmpty)
     #expect(migrated.watchLater.isEmpty)
     #expect(migrated.searchHistory.isEmpty)
     #expect(try migrated.validated() == migrated)
@@ -94,15 +96,15 @@ import YouTubeKit
     )]
     snapshot.watchLater = [YouTubeLocalWatchLaterEntry(metadata: makeLocalMetadata(2), addedAt: 3)]
     snapshot.searchHistory = ["daft punk"]
-    #expect(snapshot.schemaVersion == 8)
+    #expect(snapshot.schemaVersion == 9)
     let data = try JSONEncoder().encode(snapshot)
     let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     let settings = try #require(object["settings"] as? [String: Any])
 
     #expect(Set(object.keys) == Set([
         "schemaVersion", "settings", "recents", "progress", "favorites", "musicQueue",
-        "musicPlaylists", "subscriptions", "history", "watchLater", "searchHistory", "playbackPreferences",
-        "contentFilters",
+        "musicPlaylists", "savedCollections", "subscriptions", "history", "watchLater", "searchHistory",
+        "playbackPreferences", "contentFilters",
     ]))
     #expect(Set(settings.keys) == Set([
         "youtubeAutoplayNext", "youtubeMaxRecents", "youtubePreferredQualityItag",
@@ -128,7 +130,7 @@ import YouTubeKit
     }
 }
 
-@Test func schemaEightValidationPreservesDuplicateVideosAndRepairsQueueEntryIDs() throws {
+@Test func schemaNineValidationPreservesDuplicateVideosAndRepairsQueueEntryIDs() throws {
     var snapshot = makeLocalSnapshot()
     snapshot.musicQueue = YouTubeMusicQueueSnapshot(
         current: makeLocalSong(1, queueEntryID: "shared"),
@@ -205,7 +207,7 @@ import YouTubeKit
     let migratedData = try JSONSerialization.data(withJSONObject: object)
     let migrated = try JSONDecoder().decode(YouTubeLocalSnapshot.self, from: migratedData).validated()
 
-    #expect(migrated.schemaVersion == 8)
+    #expect(migrated.schemaVersion == 9)
     #expect(migrated.settings.youtubeMusicAutoplayNext)
     #expect(migrated.settings.youtubeMusicMaxHistory == 75)
     #expect(migrated.settings.youtubeMusicShuffle == false)
@@ -232,7 +234,7 @@ import YouTubeKit
     let migratedData = try JSONSerialization.data(withJSONObject: object)
     let migrated = try JSONDecoder().decode(YouTubeLocalSnapshot.self, from: migratedData).validated()
 
-    #expect(migrated.schemaVersion == 8)
+    #expect(migrated.schemaVersion == 9)
     #expect(migrated.musicPlaylists.isEmpty)
     #expect(migrated.settings.youtubeMusicShuffle)
     #expect(migrated.settings.youtubeMusicRepeat == .all)
@@ -254,7 +256,7 @@ import YouTubeKit
         from: JSONEncoder().encode(original)
     ).validated()
 
-    #expect(migrated.schemaVersion == 8)
+    #expect(migrated.schemaVersion == 9)
     #expect(migrated.settings.youtubeMusicPrefetchNext == false)
     #expect(migrated.musicPlaylists == original.musicPlaylists)
 }
@@ -265,6 +267,6 @@ import YouTubeKit
     var invalid = makeLocalSnapshot()
     invalid.settings.youtubeMaxRecents = 0
 
-    #expect(throws: YouTubeLocalDataError.unsupportedSchemaVersion(9)) { try future.validated() }
+    #expect(throws: YouTubeLocalDataError.unsupportedSchemaVersion(10)) { try future.validated() }
     #expect(throws: YouTubeLocalDataError.invalidSettings) { try invalid.validated() }
 }

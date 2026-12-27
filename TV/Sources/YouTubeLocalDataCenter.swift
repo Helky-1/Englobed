@@ -18,6 +18,7 @@ final class YouTubeLocalDataCenter {
     private(set) var favorites = MusicFavorites()
     private(set) var musicQueue = YouTubeMusicQueueSnapshot.empty
     private(set) var musicPlaylists: [YouTubeMusicPlaylist] = []
+    private(set) var savedCollections: [YouTubeMusicSavedCollection] = []
     private(set) var subscriptions: [YouTubeLocalSubscription] = []
     private(set) var history: [YouTubeLocalHistoryEntry] = []
     private(set) var watchLater: [YouTubeLocalWatchLaterEntry] = []
@@ -246,6 +247,7 @@ final class YouTubeLocalDataCenter {
         favorites = snapshot.favorites
         musicQueue = snapshot.musicQueue
         musicPlaylists = snapshot.musicPlaylists
+        savedCollections = snapshot.savedCollections
         subscriptions = snapshot.subscriptions
         history = snapshot.history
         watchLater = snapshot.watchLater

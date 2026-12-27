@@ -282,6 +282,7 @@
 "Local cache" = "Yerel önbellek";
 "Local data couldn't be loaded." = "Yerel veriler yüklenemedi.";
 "Local diagnostic, without media URLs or credentials." = "Medya URL'leri veya kimlik bilgileri olmadan yerel tanılama.";
+"Local playlists" = "Yerel oynatma listeleri";
 "Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it." = "Oynat ve sürüm listesi beklemesin diye bir başlığın sayfası açılır açılmaz sürümleri arar. Oynatmasanız bile açtığınız her başlık aranır.";
 "Lowest" = "En alt";
 "Lyrics" = "Şarkı sözleri";
@@ -462,6 +463,7 @@
 "Remove from Watch later?" = "Daha Sonra İzle’den çıkarılsın mı?";
 "Remove from continue watching" = "İzlemeye devam et listesinden kaldır";
 "Remove from favorites" = "Favorilerden çıkar";
+"Remove from library" = "Kitaplıktan kaldır";
 "Remove from playlist" = "Oynatma listesinden kaldır";
 "Removes all titles added to YouTube Music favorites." = "YouTube Music favorilerine eklenen tüm parçaları kaldırır.";
 "Repeat" = "Tekrarla";
@@ -484,7 +486,11 @@
 "Runtime" = "Süre";
 "SDH, with sounds described" = "SDH, sesleri betimleyen altyazı";
 "Sans serif" = "Serifsiz";
+"Save to library" = "Kitaplığa kaydet";
 "Save videos to watch them later from any video page." = "Herhangi bir video sayfasından videoları daha sonra izlemek üzere kaydedin.";
+"Saved albums" = "Kayıtlı albümler";
+"Saved artists" = "Kayıtlı sanatçılar";
+"Saved playlists" = "Kayıtlı oynatma listeleri";
 "Saved to your account, so the web app and your other devices use them too." = "Hesabına kaydedilir, böylece web uygulaması ve diğer cihazların da bunları kullanır.";
 "Scan this code with a local QR reader." = "Bu kodu yerel bir QR okuyucuyla tarayın.";
 "Search" = "Ara";
@@ -705,6 +711,7 @@
 "Yesterday" = "Dün";
 "You" = "Siz";
 "You can follow up to 500 channels on this Apple TV." = "Bu Apple TV’de en fazla 500 kanal takip edebilirsiniz.";
+"You can save up to 50 collections of each type on this Apple TV." = "Bu Apple TV'de her türden en fazla 50 koleksiyon kaydedebilirsin.";
 "You left the party." = "Birlikte izlemeden ayrıldın.";
 "You're offline. Check the network and try again." = "Çevrimdışısın. Ağı kontrol et ve tekrar dene.";
 "You're the host" = "Ev sahibi sensin";

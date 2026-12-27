@@ -3,7 +3,7 @@ import Testing
 import YouTubeKit
 @testable import YouTubeMusicKit
 
-@Test func backupRoundTripPreservesFourListsAndPlaylistOccurrences() throws {
+@Test func backupRoundTripPreservesLocalListsAndPlaylistOccurrences() throws {
     let backup = YouTubeLocalBackup(snapshot: makeLocalBackupSnapshot())
     let encoded = try YouTubeLocalBackupCompactor.encoded(backup)
 
@@ -23,6 +23,8 @@ import YouTubeKit
     #expect(restored.favorites.songs.first?.artists.isEmpty == true)
     #expect(restored.subscriptions.first?.thumbnailURL == nil)
     #expect(restored.watchLater.first?.metadata.origin == .music)
+    #expect(restored.savedCollections.map(\.kind) == [.album, .playlist, .artist])
+    #expect(restored.savedCollections.allSatisfy { $0.thumbnailURL == nil })
 }
 
 @Test func backupCompactionKeepsHigherPriorityListsWithinByteLimit() throws {
@@ -69,9 +71,56 @@ import YouTubeKit
     #expect(try YouTubeLocalBackupCompactor.decode(compacted.data) == compacted.backup)
 }
 
+@Test func backupVersionOneMigratesToVersionTwoAndDropsFutureFields() throws {
+    let current = YouTubeLocalBackup(snapshot: makeLocalBackupSnapshot())
+    let currentData = try YouTubeLocalBackupCompactor.encode(current)
+    var object = try #require(
+        JSONSerialization.jsonObject(with: currentData) as? [String: Any]
+    )
+    object["version"] = 1
+    object["savedCollections"] = [["browseID": "unexpected"]]
+
+    let migrated = try YouTubeLocalBackupCompactor.decode(
+        JSONSerialization.data(withJSONObject: object)
+    )
+    #expect(migrated.version == 2)
+    #expect(migrated.savedCollections.isEmpty)
+    #expect(migrated.subscriptions == current.subscriptions)
+    #expect(migrated.playlists == current.playlists)
+    #expect(migrated.favorites == current.favorites)
+    #expect(migrated.watchLater == current.watchLater)
+
+    object.removeValue(forKey: "savedCollections")
+    let withoutFutureField = try YouTubeLocalBackupCompactor.decode(
+        JSONSerialization.data(withJSONObject: object)
+    )
+    #expect(withoutFutureField.version == 2)
+    #expect(withoutFutureField.savedCollections.isEmpty)
+}
+
+@Test func backupCompactionKeepsSavedCollectionsBeforeOtherLists() throws {
+    let backup = YouTubeLocalBackup(snapshot: makeLocalBackupSnapshot())
+    var expected = backup
+    expected.subscriptions = []
+    expected.playlists = []
+    expected.favorites = []
+    expected.watchLater = []
+    let maximumBytes = try YouTubeLocalBackupCompactor.encode(expected).count
+
+    let compacted = try YouTubeLocalBackupCompactor.encoded(
+        backup,
+        maximumBytes: maximumBytes
+    )
+
+    #expect(compacted.data.count <= maximumBytes)
+    #expect(compacted.backup == expected)
+    #expect(compacted.backup.savedCollections == backup.savedCollections)
+    #expect(compacted.backup.subscriptions.isEmpty)
+}
+
 @Test func backupDecodeRejectsCorruptFutureAndOversizedData() throws {
-    let futureData = try YouTubeLocalBackupCompactor.encode(YouTubeLocalBackup(version: 2))
-    #expect(throws: YouTubeLocalDataError.unsupportedBackupVersion(2)) {
+    let futureData = try YouTubeLocalBackupCompactor.encode(YouTubeLocalBackup(version: 3))
+    #expect(throws: YouTubeLocalDataError.unsupportedBackupVersion(3)) {
         try YouTubeLocalBackupCompactor.decode(futureData)
     }
     #expect(throws: YouTubeLocalDataError.corruptLocalBackup) {
@@ -81,6 +130,16 @@ import YouTubeKit
     let oversized = Data(repeating: 0, count: YouTubeLocalBackup.maximumBytes + 1)
     #expect(throws: YouTubeLocalDataError.localBackupTooLarge(oversized.count)) {
         try YouTubeLocalBackupCompactor.decode(oversized)
+    }
+}
+
+@Test func backupValidationRejectsDuplicateSavedCollectionIDs() {
+    var backup = YouTubeLocalBackup(snapshot: makeLocalBackupSnapshot())
+    let duplicate = backup.savedCollections[0]
+    backup.savedCollections.append(duplicate)
+
+    #expect(throws: YouTubeLocalDataError.corruptLocalBackup) {
+        try backup.validated()
     }
 }
 

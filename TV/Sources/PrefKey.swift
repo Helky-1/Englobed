@@ -42,6 +42,7 @@ enum PrefKey: String, Sendable {
     case youtubeLocalDataMigratedV6 = "youtube.localData.migrated.v6"
     case youtubeLocalDataMigratedV7 = "youtube.localData.migrated.v7"
     case youtubeLocalDataMigratedV8 = "youtube.localData.migrated.v8"
+    case youtubeLocalDataMigratedV9 = "youtube.localData.migrated.v9"
 
     // MARK: Live / shell
 

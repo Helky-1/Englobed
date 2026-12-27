@@ -7,6 +7,7 @@ struct MusicLibraryView: View {
     let onCreatePlaylist: () -> Void
 
     @Environment(\.musicSongMenuController) private var menuController
+    @Environment(\.openRoute) private var openRoute
     @Environment(\.resetFocus) private var resetFocus
     @Environment(\.isShellPlaceActive) private var isActive
     @Namespace private var libraryScope
@@ -99,6 +100,22 @@ struct MusicLibraryView: View {
         return playlistsStore.playlist(id: selectedPlaylistID)
     }
 
+    private var savedAlbums: [YouTubeMusicSavedCollection] {
+        localData.savedCollections.filter { $0.kind == .album }
+    }
+
+    private var savedPlaylists: [YouTubeMusicSavedCollection] {
+        localData.savedCollections.filter { $0.kind == .playlist }
+    }
+
+    private var savedArtists: [YouTubeMusicSavedCollection] {
+        localData.savedCollections.filter { $0.kind == .artist }
+    }
+
+    private func open(savedCollection: YouTubeMusicSavedCollection) {
+        openRoute(.musicCollection(MusicCollectionRef(from: savedCollection.collection)))
+    }
+
     private var libraryOverview: some View {
         VStack(alignment: .leading, spacing: MediaTheme.cardSpacing) {
             HStack {
@@ -136,7 +153,7 @@ struct MusicLibraryView: View {
                 }
             }
 
-            Text(L("Playlists"))
+            Text(L("Local playlists"))
                 .font(MediaTheme.font(.sectionTitle, .semibold))
                 .foregroundStyle(MediaTheme.textPrimary)
                 .pagePadding()
@@ -171,6 +188,22 @@ struct MusicLibraryView: View {
                     .pagePadding()
                 }
             }
+
+            MusicSavedCollectionsSectionView(
+                title: L("Saved albums"),
+                collections: savedAlbums,
+                onOpen: open(savedCollection:)
+            )
+            MusicSavedCollectionsSectionView(
+                title: L("Saved playlists"),
+                collections: savedPlaylists,
+                onOpen: open(savedCollection:)
+            )
+            MusicSavedCollectionsSectionView(
+                title: L("Saved artists"),
+                collections: savedArtists,
+                onOpen: open(savedCollection:)
+            )
         }
     }
 

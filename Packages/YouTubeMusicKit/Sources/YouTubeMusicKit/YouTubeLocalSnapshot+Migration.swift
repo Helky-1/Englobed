@@ -2,6 +2,12 @@ import Foundation
 import YouTubeKit
 
 extension YouTubeLocalSnapshot {
+    mutating func migrateToSchema9() {
+        guard schemaVersion == 8 else { return }
+        schemaVersion = 9
+        savedCollections = []
+    }
+
     mutating func migrateToSchema8() {
         guard schemaVersion == 7 else { return }
         schemaVersion = 8

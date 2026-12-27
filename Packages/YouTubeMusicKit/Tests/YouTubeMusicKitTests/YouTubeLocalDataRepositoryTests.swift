@@ -235,21 +235,21 @@ import YouTubeKit
 
 @Test func futureSnapshotVersionIsRejectedWithoutAnyWrite() async throws {
     var future = makeLocalSnapshot()
-    future.schemaVersion = 9
+    future.schemaVersion = 10
     let futureData = try JSONEncoder().encode(future)
-    let storage = MockLocalDataStorage(snapshot: futureData, migrationCompleted: true, version: 9)
+    let storage = MockLocalDataStorage(snapshot: futureData, migrationCompleted: true, version: 10)
     let repository = YouTubeLocalDataRepository(storage: storage)
 
-    await #expect(throws: YouTubeLocalDataError.unsupportedSchemaVersion(9)) {
+    await #expect(throws: YouTubeLocalDataError.unsupportedSchemaVersion(10)) {
         try await repository.snapshot()
     }
 
-    #expect(storage.storedSnapshot(version: 9) == futureData)
-    #expect(storage.storedSnapshot(version: 8) == nil)
+    #expect(storage.storedSnapshot(version: 10) == futureData)
+    #expect(storage.storedSnapshot(version: 9) == nil)
     #expect(storage.writeCount() == 0)
 }
 
-@Test func schemaSevenFileMigratesToEightAndPersistsContentFiltersAfterRelaunch() async throws {
+@Test func schemaSevenFileMigratesToCurrentAndPersistsContentFiltersAfterRelaunch() async throws {
     var versionSeven = makeLocalSnapshot()
     versionSeven.schemaVersion = 7
     let versionSevenData = try JSONEncoder().encode(versionSeven)
@@ -261,10 +261,10 @@ import YouTubeKit
     let repository = YouTubeLocalDataRepository(storage: storage)
 
     let migrated = try await repository.snapshot()
-    #expect(migrated.schemaVersion == 8)
+    #expect(migrated.schemaVersion == 9)
     #expect(migrated.contentFilters == .empty)
     #expect(storage.storedSnapshot(version: 7) == versionSevenData)
-    #expect(storage.storedSnapshot(version: 8) != nil)
+    #expect(storage.storedSnapshot(version: 9) != nil)
 
     _ = try await repository.update { snapshot in
         snapshot.contentFilters = YouTubeLocalContentFilterPolicy.hiding(
@@ -282,6 +282,32 @@ import YouTubeKit
     #expect(try await YouTubeLocalDataRepository(storage: storage).snapshot() == restored)
 }
 
+@Test func schemaEightFileMigratesToNineAndRemainsAvailableForRollback() async throws {
+    var versionEight = makeLocalSnapshot()
+    versionEight.schemaVersion = 8
+    let versionEightData = try JSONEncoder().encode(versionEight)
+    let storage = MockLocalDataStorage(
+        snapshot: versionEightData,
+        migrationCompleted: true,
+        version: 8
+    )
+    let repository = YouTubeLocalDataRepository(storage: storage)
+
+    let migrated = try await repository.snapshot()
+
+    #expect(migrated.schemaVersion == 9)
+    #expect(migrated.savedCollections.isEmpty)
+    #expect(storage.storedSnapshot(version: 8) == versionEightData)
+    #expect(storage.storedSnapshot(version: 9) != nil)
+    #expect(storage.migrationCompleted(version: 8))
+    #expect(storage.migrationCompleted(version: 9))
+    #expect(storage.writeCount() == 1)
+
+    let secondLaunch = YouTubeLocalDataRepository(storage: storage)
+    #expect(try await secondLaunch.snapshot() == migrated)
+    #expect(storage.writeCount() == 1)
+}
+
 @Test func schemaOneFileMigratesToCurrentVersionAndRemainsAvailableForRollback() async throws {
     var versionOne = makeLocalSnapshot()
     versionOne.schemaVersion = 1
@@ -295,11 +321,11 @@ import YouTubeKit
 
     let migrated = try await repository.snapshot()
 
-    #expect(migrated.schemaVersion == 8)
+    #expect(migrated.schemaVersion == 9)
     #expect(storage.storedSnapshot(version: 1) == versionOneData)
-    #expect(storage.storedSnapshot(version: 8) != nil)
+    #expect(storage.storedSnapshot(version: 9) != nil)
     #expect(storage.migrationCompleted(version: 1))
-    #expect(storage.migrationCompleted(version: 8))
+    #expect(storage.migrationCompleted(version: 9))
     #expect(storage.writeCount() == 1)
 
     let secondLaunch = YouTubeLocalDataRepository(storage: storage)
@@ -324,12 +350,12 @@ import YouTubeKit
 
     let migrated = try await repository.snapshot()
 
-    #expect(migrated.schemaVersion == 8)
+    #expect(migrated.schemaVersion == 9)
     #expect(migrated.musicQueue.upNext.map(\.queueEntryID) == ["first", "second"])
     #expect(migrated.musicQueue.upNext.map(\.videoID) == [makeLocalID(8), makeLocalID(8)])
     #expect(storage.storedSnapshot(version: 3) == versionThreeData)
-    #expect(storage.storedSnapshot(version: 8) != nil)
-    #expect(storage.migrationCompleted(version: 8))
+    #expect(storage.storedSnapshot(version: 9) != nil)
+    #expect(storage.migrationCompleted(version: 9))
     #expect(try await YouTubeLocalDataRepository(storage: storage).snapshot() == migrated)
 }
 
@@ -337,7 +363,7 @@ import YouTubeKit
     let storage = MockLocalDataStorage()
     let repository = YouTubeLocalDataRepository(storage: storage)
     let original = try await repository.snapshot()
-    let originalData = storage.storedSnapshot(version: 8)
+    let originalData = storage.storedSnapshot(version: 9)
     let failure = MockLocalDataFailure(message: "read back failed")
     storage.setReadErrorAfterNextWrite(failure)
 
@@ -345,9 +371,9 @@ import YouTubeKit
         try await repository.update { $0.remember(search: "new query") }
     }
 
-    #expect(storage.storedSnapshot(version: 8) == originalData)
+    #expect(storage.storedSnapshot(version: 9) == originalData)
     #expect(try await repository.snapshot() == original)
-    #expect(storage.migrationCompleted(version: 8))
+    #expect(storage.migrationCompleted(version: 9))
 }
 
 @Test func failedSchemaMigrationKeepsVersionOneAndRemovesPartialCurrentVersion() async throws {
@@ -368,13 +394,13 @@ import YouTubeKit
     }
 
     #expect(storage.storedSnapshot(version: 1) == versionOneData)
-    #expect(storage.storedSnapshot(version: 8) == nil)
-    #expect(!storage.migrationCompleted(version: 8))
+    #expect(storage.storedSnapshot(version: 9) == nil)
+    #expect(!storage.migrationCompleted(version: 9))
 
     let migrated = try await repository.snapshot()
-    #expect(migrated.schemaVersion == 8)
+    #expect(migrated.schemaVersion == 9)
     #expect(storage.storedSnapshot(version: 1) == versionOneData)
-    #expect(storage.migrationCompleted(version: 8))
+    #expect(storage.migrationCompleted(version: 9))
 }
 
 @Test func schemaTwoFileMigratesToCurrentVersionIdempotentlyAndPreservesRollbackSnapshot() async throws {
@@ -400,7 +426,7 @@ import YouTubeKit
 
     let migrated = try await repository.snapshot()
 
-    #expect(migrated.schemaVersion == 8)
+    #expect(migrated.schemaVersion == 9)
     #expect(migrated.playbackPreferences.playbackRate == 1)
     #expect(migrated.recents == versionTwo.recents)
     #expect(migrated.progress == versionTwo.progress)
@@ -411,9 +437,9 @@ import YouTubeKit
     #expect(migrated.watchLater == versionTwo.watchLater)
     #expect(migrated.searchHistory == versionTwo.searchHistory)
     #expect(storage.storedSnapshot(version: 2) == versionTwoData)
-    #expect(storage.storedSnapshot(version: 8) != nil)
+    #expect(storage.storedSnapshot(version: 9) != nil)
     #expect(storage.migrationCompleted(version: 2))
-    #expect(storage.migrationCompleted(version: 8))
+    #expect(storage.migrationCompleted(version: 9))
     #expect(storage.writeCount() == 1)
 
     let secondLaunch = YouTubeLocalDataRepository(storage: storage)
@@ -439,13 +465,13 @@ import YouTubeKit
     }
 
     #expect(storage.storedSnapshot(version: 2) == versionTwoData)
-    #expect(storage.storedSnapshot(version: 8) == nil)
-    #expect(!storage.migrationCompleted(version: 8))
+    #expect(storage.storedSnapshot(version: 9) == nil)
+    #expect(!storage.migrationCompleted(version: 9))
 
     let migrated = try await repository.snapshot()
-    #expect(migrated.schemaVersion == 8)
+    #expect(migrated.schemaVersion == 9)
     #expect(storage.storedSnapshot(version: 2) == versionTwoData)
-    #expect(storage.migrationCompleted(version: 8))
+    #expect(storage.migrationCompleted(version: 9))
 }
 
 @Test func missingVersionTwoFileWithMarkerDoesNotRemigrateLegacyKeys() async throws {

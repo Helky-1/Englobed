@@ -98,6 +98,7 @@
 "Loading new videos…" = "Loading new videos…";
 "Loading radio…" = "Loading radio…";
 "Local data couldn't be loaded." = "Local data couldn't be loaded.";
+"Local playlists" = "Local playlists";
 "Lyrics" = "Lyrics";
 "Lyrics are turned off in YouTube Music settings." = "Lyrics are turned off in YouTube Music settings.";
 "Maximum history" = "Maximum history";
@@ -177,6 +178,7 @@
 "Remove from Watch later" = "Remove from Watch later";
 "Remove from Watch later?" = "Remove from Watch later?";
 "Remove from favorites" = "Remove from favorites";
+"Remove from library" = "Remove from library";
 "Remove from playlist" = "Remove from playlist";
 "Removes all titles added to YouTube Music favorites." = "Removes all titles added to YouTube Music favorites.";
 "Repeat" = "Repeat";
@@ -187,7 +189,11 @@
 "Retry" = "Retry";
 "No tracks to show." = "No tracks to show.";
 "Return to live" = "Return to live";
+"Save to library" = "Save to library";
 "Save videos to watch them later from any video page." = "Save videos to watch them later from any video page.";
+"Saved albums" = "Saved albums";
+"Saved artists" = "Saved artists";
+"Saved playlists" = "Saved playlists";
 "Search" = "Search";
 "Search YouTube" = "Search YouTube";
 "Search YouTube Music" = "Search YouTube Music";
@@ -250,6 +256,7 @@
 "Watch later is full; the oldest entry will be removed." = "Watch later is full; the oldest entry will be removed.";
 "Will play next" = "Will play next";
 "You can follow up to 500 channels on this Apple TV." = "You can follow up to 500 channels on this Apple TV.";
+"You can save up to 50 collections of each type on this Apple TV." = "You can save up to 50 collections of each type on this Apple TV.";
 "You're offline. Check the network and try again." = "You're offline. Check the network and try again.";
 "YouTube" = "YouTube";
 "YouTube DVR timeline" = "YouTube DVR timeline";

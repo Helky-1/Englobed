@@ -175,7 +175,7 @@ import YouTubeKit
         .map(\.videoID) == [makeLocalID(2), makeLocalID(3)])
 }
 
-@Test func schemaEightRoundTripPreservesFiltersAndShortMetadata() throws {
+@Test func schemaNineRoundTripPreservesFiltersAndShortMetadata() throws {
     var snapshot = makeLocalSnapshot()
     snapshot.contentFilters = YouTubeLocalContentFilterPolicy.hiding(
         video: makeLocalMetadata(1, isShort: true),
@@ -192,7 +192,7 @@ import YouTubeKit
     ]
 
     let validated = try snapshot.validated()
-    #expect(validated.schemaVersion == 8)
+    #expect(validated.schemaVersion == 9)
     let data = try JSONEncoder().encode(validated)
     let decoded = try JSONDecoder().decode(YouTubeLocalSnapshot.self, from: data)
     #expect(decoded == validated)
@@ -225,7 +225,7 @@ import YouTubeKit
         YouTubeLocalSnapshot.self,
         from: JSONSerialization.data(withJSONObject: object)
     ).validated()
-    #expect(migrated.schemaVersion == 8)
+    #expect(migrated.schemaVersion == 9)
     #expect(migrated.contentFilters == .empty)
     #expect(migrated.subscriptions == original.subscriptions)
     #expect(migrated.history == original.history)

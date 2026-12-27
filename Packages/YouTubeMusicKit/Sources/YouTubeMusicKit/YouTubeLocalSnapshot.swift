@@ -2,7 +2,7 @@ import Foundation
 import YouTubeKit
 
 public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 8
+    public static let currentSchemaVersion = 9
     public static let progressLimit = 50
     public static let maximumPersistedQueueCount = 1_000
     public static let maximumSnapshotBytes = 2 * 1_024 * 1_024
@@ -14,6 +14,7 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
     public var favorites: MusicFavorites
     public var musicQueue: YouTubeMusicQueueSnapshot
     public var musicPlaylists: [YouTubeMusicPlaylist]
+    public var savedCollections: [YouTubeMusicSavedCollection]
     public var subscriptions: [YouTubeLocalSubscription]
     public var history: [YouTubeLocalHistoryEntry]
     public var watchLater: [YouTubeLocalWatchLaterEntry]
@@ -29,6 +30,7 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         favorites: MusicFavorites = MusicFavorites(),
         musicQueue: YouTubeMusicQueueSnapshot = .empty,
         musicPlaylists: [YouTubeMusicPlaylist] = [],
+        savedCollections: [YouTubeMusicSavedCollection] = [],
         subscriptions: [YouTubeLocalSubscription] = [],
         history: [YouTubeLocalHistoryEntry] = [],
         watchLater: [YouTubeLocalWatchLaterEntry] = [],
@@ -43,6 +45,7 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         self.favorites = favorites
         self.musicQueue = musicQueue
         self.musicPlaylists = musicPlaylists
+        self.savedCollections = savedCollections
         self.subscriptions = subscriptions
         self.history = history
         self.watchLater = watchLater
@@ -63,6 +66,14 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
             musicPlaylists = try container.decodeIfPresent([YouTubeMusicPlaylist].self, forKey: .musicPlaylists) ?? []
         } else {
             musicPlaylists = []
+        }
+        if schemaVersion >= 9 {
+            savedCollections = try container.decodeIfPresent(
+                [YouTubeMusicSavedCollection].self,
+                forKey: .savedCollections
+            ) ?? []
+        } else {
+            savedCollections = []
         }
         subscriptions = try container.decodeIfPresent([YouTubeLocalSubscription].self, forKey: .subscriptions) ?? []
         history = try container.decodeIfPresent([YouTubeLocalHistoryEntry].self, forKey: .history) ?? []
@@ -96,6 +107,9 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         try container.encode(musicQueue, forKey: .musicQueue)
         if schemaVersion >= 6 {
             try container.encode(musicPlaylists, forKey: .musicPlaylists)
+        }
+        if schemaVersion >= 9 {
+            try container.encode(savedCollections, forKey: .savedCollections)
         }
         if schemaVersion >= 2 {
             try container.encode(subscriptions, forKey: .subscriptions)
@@ -140,6 +154,9 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         if copy.schemaVersion == 7 {
             copy.migrateToSchema8()
         }
+        if copy.schemaVersion == 8 {
+            copy.migrateToSchema9()
+        }
         copy.schemaVersion = Self.currentSchemaVersion
         copy.recents = YouTubeRecents.validatedIDs(
             from: copy.recents.map(\.rawValue),
@@ -169,6 +186,7 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
             historyLimit: copy.settings.youtubeMusicMaxHistory
         )
         copy.musicPlaylists = YouTubeMusicPlaylistPolicy.validated(copy.musicPlaylists)
+        copy.savedCollections = YouTubeMusicSavedCollectionPolicy.validated(copy.savedCollections)
         copy.subscriptions = YouTubeLocalSubscriptionPolicy.validated(copy.subscriptions)
         copy.history = YouTubeLocalHistoryPolicy.validated(copy.history)
         copy.watchLater = YouTubeLocalWatchLaterPolicy.validated(copy.watchLater)
@@ -207,6 +225,7 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         case favorites
         case musicQueue
         case musicPlaylists
+        case savedCollections
         case subscriptions
         case history
         case watchLater

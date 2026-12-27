@@ -12,7 +12,13 @@ enum YouTubeLocalBackupCompactor {
         }
 
         var candidate = normalized
-        for collection in [Collection.watchLater, .favorites, .playlists, .subscriptions] {
+        for collection in [
+            Collection.watchLater,
+            .favorites,
+            .playlists,
+            .subscriptions,
+            .savedCollections,
+        ] {
             let result = try bestPrefix(
                 of: collection,
                 in: candidate,
@@ -83,6 +89,7 @@ enum YouTubeLocalBackupCompactor {
         case .playlists: return backup.playlists.count
         case .favorites: return backup.favorites.count
         case .watchLater: return backup.watchLater.count
+        case .savedCollections: return backup.savedCollections.count
         }
     }
 
@@ -101,6 +108,8 @@ enum YouTubeLocalBackupCompactor {
             copy.favorites = Array(copy.favorites.prefix(count))
         case .watchLater:
             copy.watchLater = Array(copy.watchLater.prefix(count))
+        case .savedCollections:
+            copy.savedCollections = Array(copy.savedCollections.prefix(count))
         }
         return copy
     }
@@ -110,5 +119,6 @@ enum YouTubeLocalBackupCompactor {
         case playlists
         case favorites
         case watchLater
+        case savedCollections
     }
 }

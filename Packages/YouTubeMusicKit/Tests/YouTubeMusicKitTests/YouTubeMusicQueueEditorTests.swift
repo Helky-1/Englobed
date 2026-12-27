@@ -199,7 +199,7 @@ import YouTubeKit
     )
 }
 
-@Test func addedOccurrencePersistsInSchemaEightAfterRelaunch() async throws {
+@Test func addedOccurrencePersistsInSchemaNineAfterRelaunch() async throws {
     let storage = MockLocalDataStorage()
     let repository = YouTubeLocalDataRepository(storage: storage)
     _ = try await repository.snapshot()
@@ -216,13 +216,13 @@ import YouTubeKit
     _ = try await repository.update { $0.musicQueue = updated }
     let restored = try await YouTubeLocalDataRepository(storage: storage).snapshot()
 
-    #expect(restored.schemaVersion == 8)
+    #expect(restored.schemaVersion == 9)
     #expect(restored.musicQueue == updated)
     #expect(restored.musicQueue.upNext.count == 2)
     #expect(Set(restored.musicQueue.upNext.map(\.queueEntryID)).count == 2)
 }
 
-@Test func editedQueuePersistsInSchemaEightAfterRelaunch() async throws {
+@Test func editedQueuePersistsInSchemaNineAfterRelaunch() async throws {
     let storage = MockLocalDataStorage()
     let repository = YouTubeLocalDataRepository(storage: storage)
     let initial = try await repository.snapshot()
@@ -238,7 +238,7 @@ import YouTubeKit
     let relaunched = YouTubeLocalDataRepository(storage: storage)
     let restored = try await relaunched.snapshot()
 
-    #expect(restored.schemaVersion == 8)
+    #expect(restored.schemaVersion == 9)
     #expect(restored.musicQueue == edited)
     #expect(restored.settings == initial.settings)
     #expect(storage.writeCount() == 3)
