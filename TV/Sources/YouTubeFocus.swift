@@ -32,6 +32,22 @@ enum YouTubeFocusCache {
         ids.removeValue(forKey: key)
         lock.unlock()
     }
+
+    static func reconciled(
+        focusedID: String?,
+        restoredID: String?,
+        visibleIDs: [String]
+    ) -> (focused: String?, restored: String?) {
+        let restored = restoredID.flatMap { visibleIDs.contains($0) ? $0 : nil } ?? visibleIDs.first
+        guard let focusedID else { return (nil, restored) }
+        return (visibleIDs.contains(focusedID) ? focusedID : restored, restored)
+    }
+
+    static func removeAll() {
+        lock.lock()
+        ids.removeAll()
+        lock.unlock()
+    }
 }
 
 extension View {

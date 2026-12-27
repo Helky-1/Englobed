@@ -22,7 +22,8 @@ enum YouTubeLocalItemBridge {
             channelID: channelID,
             thumbnailURL: song?.thumbnailURL ?? item.imageTags?["primary"],
             durationSeconds: duration,
-            origin: item.isMusicTrack ? .music : .youtube
+            origin: item.isMusicTrack ? .music : .youtube,
+            isShort: item.isShort
         )
     }
 
@@ -45,7 +46,9 @@ enum YouTubeLocalItemBridge {
     static func item(for metadata: YouTubeLocalVideoMetadata) -> Item {
         let title = metadata.title ?? metadata.videoID.rawValue
         if let song = song(for: metadata) {
-            return MusicItemBridge.item(for: song)
+            var item = MusicItemBridge.item(for: song)
+            item.isShort = metadata.isShort
+            return item
         }
         var item = YouTubeItemBridge.item(
             for: metadata.videoID,
@@ -56,6 +59,7 @@ enum YouTubeLocalItemBridge {
         )
         item.channelId = metadata.channelID?.rawValue
         item.channelName = metadata.channelName
+        item.isShort = metadata.isShort
         return item
     }
 }

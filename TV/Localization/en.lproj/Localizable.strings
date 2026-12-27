@@ -24,6 +24,7 @@
 "Added to queue" = "Added to queue";
 "Albums" = "Albums";
 "All" = "All";
+"All subscriptions are hidden" = "All subscriptions are hidden";
 "Artist" = "Artist";
 "Artists" = "Artists";
 "Audio playback, lyrics and favorites" = "Audio playback, lyrics and favorites";
@@ -47,11 +48,13 @@
 "Clear playback progress" = "Clear playback progress";
 "Clear queue" = "Clear queue";
 "Clear recents" = "Clear recents";
+"Content filters" = "Content filters";
 "Continues audio playback when the app goes into the background or the screen turns off." = "Continues audio playback when the app goes into the background or the screen turns off.";
 "Could not connect to YouTube Music. Check your network and try again." = "Could not connect to YouTube Music. Check your network and try again.";
 "Could not connect to YouTube. Check your network and try again." = "Could not connect to YouTube. Check your network and try again.";
 "Couldn't load new videos from your channels." = "Couldn't load new videos from your channels.";
 "Couldn't save the playlist." = "Couldn't save the playlist.";
+"Couldn't update content filters. Try again." = "Couldn't update content filters. Try again.";
 "Create playlist" = "Create playlist";
 "Current track" = "Current track";
 "DVR" = "DVR";
@@ -71,6 +74,9 @@
 "From the start" = "From the start";
 "Gaming" = "Gaming";
 "Go to album" = "Go to album";
+"Hidden items remain playable from direct links." = "Hidden items remain playable from direct links.";
+"Hide Shorts" = "Hide Shorts";
+"Hide channel %@" = "Hide channel %@";
 "Hide link input" = "Hide link input";
 "History" = "History";
 "History size" = "History size";
@@ -105,6 +111,7 @@
 "Next" = "Next";
 "No YouTube or YouTube Music history yet." = "No YouTube or YouTube Music history yet.";
 "No YouTube recommendations yet." = "No YouTube recommendations yet.";
+"No hidden videos or channels." = "No hidden videos or channels.";
 "No history yet" = "No history yet";
 "No lyrics available." = "No lyrics available.";
 "No lyrics found for this search." = "No lyrics found for this search.";
@@ -115,6 +122,7 @@
 "No video to resume yet." = "No video to resume yet.";
 "No videos are available in this collection yet." = "No videos are available in this collection yet.";
 "No videos saved for later." = "No videos saved for later.";
+"Not interested" = "Not interested";
 "Nothing airs this month from your shows or watchlist." = "Nothing airs this month from your shows or watchlist.";
 "Nothing to resume" = "Nothing to resume";
 "Nothing to show yet." = "Nothing to show yet.";
@@ -180,6 +188,7 @@
 "Search for videos, channels and playlists." = "Search for videos, channels and playlists.";
 "Short" = "Short";
 "Shorts" = "Shorts";
+"Show Shorts" = "Show Shorts";
 "Show less" = "Show less";
 "Show more" = "Show more";
 "Shows LrcLib lyrics in a player side panel and highlights the current line." = "Shows LrcLib lyrics in a player side panel and highlights the current line.";
@@ -220,6 +229,8 @@
 "Loading diagnostic…" = "Loading diagnostic…";
 "Unable to update the queue." = "Unable to update the queue.";
 "Unfollow" = "Unfollow";
+"Unhide" = "Unhide";
+"Unhide channels in Settings > Content filters." = "Unhide channels in Settings > Content filters.";
 "Up next" = "Up next";
 "Video" = "Video";
 "Videos" = "Videos";

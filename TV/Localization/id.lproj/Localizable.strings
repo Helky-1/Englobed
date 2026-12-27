@@ -58,6 +58,7 @@
 "Albums" = "Album";
 "All" = "Semua";
 "All channels" = "Semua saluran";
+"All subscriptions are hidden" = "Semua langganan disembunyikan";
 "Already in %@" = "Sudah ada di %@";
 "Also when you come back to it after half an hour. Whoever was watching carries on without their PIN." = "Juga saat Anda kembali setelah setengah jam. Pengguna yang sebelumnya menonton dapat melanjutkan tanpa memasukkan PIN.";
 "Always" = "Selalu";
@@ -150,6 +151,7 @@
 "Connect" = "Hubungkan";
 "Connect to your server" = "Hubungkan ke servermu";
 "Connecting…" = "Menghubungkan…";
+"Content filters" = "Filter konten";
 "Continue watching" = "Lanjutkan menonton";
 "Continues audio playback when the app goes into the background or the screen turns off." = "Melanjutkan audio saat app beralih ke latar belakang atau layar mati.";
 "Continuing" = "Berlanjut";
@@ -159,6 +161,7 @@
 "Couldn't open %@." = "Tidak dapat membuka %@.";
 "Couldn't reach %@." = "Tidak dapat terhubung ke %@.";
 "Couldn't save the playlist." = "Tidak dapat menyimpan playlist.";
+"Couldn't update content filters. Try again." = "Filter konten tidak dapat diperbarui. Coba lagi.";
 "Countdown" = "Hitung mundur";
 "Create" = "Buat";
 "Create playlist" = "Buat playlist";
@@ -226,6 +229,9 @@
 "Held speed" = "Kecepatan saat ditahan";
 "Hero" = "Banner utama";
 "Hero turns every" = "Banner utama berganti setiap";
+"Hidden items remain playable from direct links." = "Item tersembunyi tetap dapat diputar melalui tautan langsung.";
+"Hide Shorts" = "Sembunyikan Shorts";
+"Hide channel %@" = "Sembunyikan kanal %@";
 "Hide link input" = "Sembunyikan input tautan";
 "High" = "Tinggi";
 "History" = "Riwayat";
@@ -322,6 +328,7 @@
 "No YouTube recommendations yet." = "Belum ada rekomendasi YouTube.";
 "No channels in this group." = "Tidak ada saluran dalam kelompok ini.";
 "No guide for this channel" = "Tidak ada panduan untuk saluran ini";
+"No hidden videos or channels." = "Tidak ada video atau kanal tersembunyi.";
 "No history yet" = "Belum ada riwayat";
 "No lyrics available." = "Lirik tidak tersedia.";
 "No lyrics found for this search." = "Tidak ada lirik yang ditemukan untuk pencarian ini.";
@@ -343,6 +350,7 @@
 "Normal" = "Normal";
 "Not determined" = "Tidak ditentukan";
 "Not found on this server." = "Tidak ditemukan di server ini.";
+"Not interested" = "Tidak tertarik";
 "Not required for this response" = "Tidak diperlukan untuk respons ini";
 "Nothing airs in the next two weeks." = "Tidak ada yang tayang dalam dua minggu ke depan.";
 "Nothing here yet. Add catalogs to your configuration." = "Belum ada apa pun. Tambahkan katalog ke konfigurasimu.";
@@ -499,6 +507,7 @@
 "Shared with the web app. Intros, recaps and credits come from your server, with Skip intro and credits on in its configuration." = "Dibagikan dengan aplikasi web. Pembuka, rekap, dan kredit berasal dari servermu, dengan opsi lewati pembuka dan kredit aktif di konfigurasinya.";
 "Short" = "Short";
 "Shorts" = "Shorts";
+"Show Shorts" = "Tampilkan Shorts";
 "Show a skip button" = "Tampilkan tombol lewati";
 "Show less" = "Tampilkan lebih sedikit";
 "Show more" = "Tampilkan lebih banyak";
@@ -648,6 +657,8 @@
 "Unable to load this collection." = "Koleksi ini tidak dapat dimuat.";
 "Unable to update the queue." = "Antrean tidak dapat diperbarui.";
 "Unfollow" = "Berhenti mengikuti";
+"Unhide" = "Tampilkan";
+"Unhide channels in Settings > Content filters." = "Tampilkan lagi kanal di Pengaturan > Filter konten.";
 "Unknown" = "Tidak diketahui";
 "Unwatched" = "Belum ditonton";
 "Up next" = "Berikutnya ditonton";

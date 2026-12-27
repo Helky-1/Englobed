@@ -1,17 +1,18 @@
 import Foundation
 import Observation
 import YouTubeKit
+import YouTubeMusicKit
 
 @Observable
 @MainActor
 final class YouTubeStore {
     private(set) var section: YouTubeBrowserSection = .home
-    private(set) var homePage: YouTubeDiscoveryPage?
+    private var rawHomePage: YouTubeDiscoveryPage?
     private(set) var homePhase: YouTubeLoadPhase = .idle
     private(set) var exploreCategory: YouTubeExploreCategory = .popular
-    private(set) var explorePage: YouTubeDiscoveryPage?
+    private var rawExplorePage: YouTubeDiscoveryPage?
     private(set) var explorePhase: YouTubeLoadPhase = .idle
-    private(set) var searchPage: YouTubeDiscoveryPage?
+    private var rawSearchPage: YouTubeDiscoveryPage?
     private(set) var searchPhase: YouTubeLoadPhase = .idle
     private(set) var searchQuery = ""
     private(set) var searchFilter: YouTubeSearchFilter = .all
@@ -22,6 +23,7 @@ final class YouTubeStore {
 
     private let client: YouTubeDiscoveryClient
     private let suggestionClient: YouTubeSearchSuggestionClient
+    private let center: YouTubeLocalDataCenter
     private var loadedExploreCategory: YouTubeExploreCategory?
     private var searchTask: Task<Void, Never>?
     private var searchGeneration = 0
@@ -32,10 +34,30 @@ final class YouTubeStore {
             localeProvider: appYouTubeInnerTubeLocaleProvider,
             popularTitle: L("Popular")
         ),
-        suggestionClient: YouTubeSearchSuggestionClient = YouTubeSearchSuggestionClient()
+        suggestionClient: YouTubeSearchSuggestionClient = YouTubeSearchSuggestionClient(),
+        center: YouTubeLocalDataCenter = .shared
     ) {
         self.client = client
         self.suggestionClient = suggestionClient
+        self.center = center
+    }
+
+    var homePage: YouTubeDiscoveryPage? {
+        rawHomePage.map {
+            YouTubeLocalContentFilterPolicy.visible($0, filters: center.contentFilters)
+        }
+    }
+
+    var explorePage: YouTubeDiscoveryPage? {
+        rawExplorePage.map {
+            YouTubeLocalContentFilterPolicy.visible($0, filters: center.contentFilters)
+        }
+    }
+
+    var searchPage: YouTubeDiscoveryPage? {
+        rawSearchPage.map {
+            YouTubeLocalContentFilterPolicy.visible($0, filters: center.contentFilters)
+        }
     }
 
     var currentPage: YouTubeDiscoveryPage? {
@@ -68,7 +90,7 @@ final class YouTubeStore {
     func select(_ category: YouTubeExploreCategory) {
         guard category != exploreCategory else { return }
         exploreCategory = category
-        explorePage = nil
+        rawExplorePage = nil
         explorePhase = .idle
         loadedExploreCategory = nil
         paginationError = nil
@@ -91,18 +113,19 @@ final class YouTubeStore {
 
     func loadHome(refresh: Bool = false) async {
         if case .loading = homePhase { return }
-        if !refresh, homePage != nil { return }
+        if !refresh, rawHomePage != nil { return }
         homePhase = .loading
         paginationError = nil
+        await center.load()
         do {
             let page = try await client.homePage()
             guard !Task.isCancelled else { return }
-            homePage = page
+            rawHomePage = page
             homePhase = .loaded
         } catch is CancellationError {
-            if homePage == nil { homePhase = .idle }
+            if rawHomePage == nil { homePhase = .idle }
         } catch let error as YouTubeError where error == .cancelled {
-            if homePage == nil { homePhase = .idle }
+            if rawHomePage == nil { homePhase = .idle }
         } catch {
             guard !Task.isCancelled else { return }
             homePhase = .failed(YouTubeDiscoveryErrorMessage.text(for: error))
@@ -112,13 +135,14 @@ final class YouTubeStore {
     func loadExplore(refresh: Bool = false) async {
         let category = exploreCategory
         if case .loading = explorePhase, loadedExploreCategory == category { return }
-        if !refresh, loadedExploreCategory == category, explorePage != nil { return }
+        if !refresh, loadedExploreCategory == category, rawExplorePage != nil { return }
         explorePhase = .loading
         paginationError = nil
+        await center.load()
         do {
             let page = try await client.explore(category)
             guard !Task.isCancelled, exploreCategory == category else { return }
-            explorePage = page
+            rawExplorePage = page
             loadedExploreCategory = category
             explorePhase = .loaded
         } catch is CancellationError {
@@ -142,11 +166,11 @@ final class YouTubeStore {
         suggestions = []
         suggestionQuery = ""
         guard !normalized.isEmpty else {
-            searchPage = nil
+            rawSearchPage = nil
             searchPhase = .idle
             return
         }
-        searchPage = nil
+        rawSearchPage = nil
         searchPhase = .loading
         let filter = searchFilter
         searchTask = Task { [weak self] in
@@ -188,7 +212,7 @@ final class YouTubeStore {
         searchTask?.cancel()
         searchQuery = ""
         suggestionQuery = ""
-        searchPage = nil
+        rawSearchPage = nil
         searchPhase = .idle
         suggestions = []
         suggestionsUnavailable = false
@@ -213,13 +237,14 @@ final class YouTubeStore {
         let targetSearchGeneration = searchGeneration
         let continuation: String?
         switch targetSection {
-        case .home: continuation = homePage?.nextContinuation
-        case .explore: continuation = explorePage?.nextContinuation
-        case .search: continuation = searchPage?.nextContinuation
+        case .home: continuation = rawHomePage?.nextContinuation
+        case .explore: continuation = rawExplorePage?.nextContinuation
+        case .search: continuation = rawSearchPage?.nextContinuation
         case .subscriptions, .library: continuation = nil
         }
         guard let continuation else { return }
         isLoadingMore = true
+        await center.load()
         paginationError = nil
         defer { isLoadingMore = false }
         do {
@@ -241,15 +266,15 @@ final class YouTubeStore {
             guard !Task.isCancelled, section == targetSection else { return }
             switch targetSection {
             case .home:
-                homePage = homePage?.appending(newPage)
+                rawHomePage = rawHomePage?.appending(newPage)
             case .explore:
                 guard exploreCategory == targetCategory else { return }
-                explorePage = explorePage?.appending(newPage)
+                rawExplorePage = rawExplorePage?.appending(newPage)
             case .search:
                 guard searchGeneration == targetSearchGeneration,
                       searchQuery == targetQuery,
                       searchFilter == targetFilter else { return }
-                searchPage = searchPage?.appending(newPage)
+                rawSearchPage = rawSearchPage?.appending(newPage)
             case .subscriptions, .library:
                 break
             }
@@ -269,13 +294,14 @@ final class YouTubeStore {
         filter: YouTubeSearchFilter,
         generation: Int
     ) async {
+        await center.load()
         do {
             let page = try await client.searchPage(query, filter: filter)
             guard !Task.isCancelled,
                   generation == searchGeneration,
                   searchQuery == query,
                   searchFilter == filter else { return }
-            searchPage = page
+            rawSearchPage = page
             searchPhase = .loaded
         } catch is CancellationError {
             guard generation == searchGeneration, searchQuery == query, searchFilter == filter else { return }

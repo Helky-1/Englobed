@@ -62,6 +62,37 @@ extension SettingsView {
                 }
                 note(L("Only YouTube live streams are affected. The seekable window can be shorter when device storage is limited; off preserves the previous live-only behavior."))
             }
+            section(
+                L("Content filters"),
+                note: L("Hidden items remain playable from direct links.")
+            ) {
+                row(
+                    L("Hide Shorts"),
+                    value: youtubeLocalData.contentFilters.hidesShorts ? L("On") : L("Off")
+                ) {
+                    _ = youtubeLocalData.setHidesShorts(!youtubeLocalData.contentFilters.hidesShorts)
+                }
+                if youtubeLocalData.contentFilters.hiddenVideos.isEmpty,
+                   youtubeLocalData.contentFilters.hiddenChannels.isEmpty {
+                    note(L("No hidden videos or channels."))
+                }
+                ForEach(youtubeLocalData.contentFilters.hiddenVideos) { entry in
+                    row(
+                        entry.metadata.title ?? entry.metadata.videoID.rawValue,
+                        value: L("Unhide")
+                    ) {
+                        _ = youtubeLocalData.unhideVideo(entry.metadata.videoID)
+                    }
+                }
+                ForEach(youtubeLocalData.contentFilters.hiddenChannels) { channel in
+                    row(channel.title, value: L("Unhide")) {
+                        _ = youtubeLocalData.unhideChannel(channel.channelID)
+                    }
+                }
+                if youtubeLocalData.lastOperationFailed {
+                    note(L("Couldn't update content filters. Try again."))
+                }
+            }
             section(L("History"), note: L("Stored locally on this Apple TV.")) {
                 row(L("Recent videos"), value: L("%ld / %ld", youtubeRecentsCount, prefs.youtubeMaxRecents)) {
                     chooser = Chooser(
@@ -87,7 +118,7 @@ extension SettingsView {
             }
         }
         .task(id: prefs.youtubeMaxRecents) {
-            await YouTubeLocalDataCenter.shared.load()
+            await youtubeLocalData.load()
             refreshYouTubeRecentsCount()
         }
         .onReceive(NotificationCenter.default.publisher(for: YouTubeRecentsStore.didChange)) { _ in

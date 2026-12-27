@@ -9,6 +9,7 @@ struct YouTubeSubscriptionsSectionView: View {
     let onOpenCollection: (YouTubeDiscoveryItem) -> Void
     var presentation: YouTubePresentationMode = .legacy
     var showsChannelCards = true
+    var hasHiddenSubscriptions = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
@@ -21,9 +22,11 @@ struct YouTubeSubscriptionsSectionView: View {
                 .foregroundStyle(MediaTheme.textPrimary)
             if subscriptions.isEmpty {
                 YouTubeEmptyState(
-                    systemImage: "person.crop.circle.badge.plus",
-                    title: L("No subscriptions yet"),
-                    message: L("Follow a channel to keep it here without a Google account.")
+                    systemImage: hasHiddenSubscriptions ? "eye.slash" : "person.crop.circle.badge.plus",
+                    title: hasHiddenSubscriptions ? L("All subscriptions are hidden") : L("No subscriptions yet"),
+                    message: hasHiddenSubscriptions
+                        ? L("Unhide channels in Settings > Content filters.")
+                        : L("Follow a channel to keep it here without a Google account.")
                 )
             } else {
                 if showsChannelCards {

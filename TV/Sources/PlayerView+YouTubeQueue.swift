@@ -1,10 +1,18 @@
 import Foundation
 import YouTubeKit
+import YouTubeMusicKit
 
 extension PlayerModel {
+    var visibleYouTubeUpNext: [Item] {
+        YouTubeContentFilterBridge.visible(
+            youTubeUpNext,
+            filters: YouTubeLocalDataCenter.shared.contentFilters
+        )
+    }
+
     var youTubeUpNextRail: [Item] {
         let queue = request.queue.filter { $0.playable && $0.locationType != "Virtual" }
-        let recommendations = youTubeUpNext.filter { $0.playable && $0.locationType != "Virtual" }
+        let recommendations = visibleYouTubeUpNext.filter { $0.playable && $0.locationType != "Virtual" }
         let items = queue + recommendations
         let ids = YouTubeQueuePolicy.railIDs(
             currentID: request.item.id,

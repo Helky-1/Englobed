@@ -16,15 +16,7 @@ enum YouTubeUpNext {
         do {
             let items = try await client.upNext(videoID: videoID, limit: Self.limit)
             guard !Task.isCancelled else { return [] }
-            return items.map { item in
-                YouTubeItemBridge.item(
-                    for: item.videoID,
-                    name: item.title,
-                    overview: item.channelName,
-                    thumbnailURL: item.thumbnailURL,
-                    durationSeconds: item.durationSeconds
-                )
-            }
+            return YouTubeItemBridge.items(for: items)
         } catch is CancellationError {
             return []
         } catch let error as YouTubeError where error == .cancelled {

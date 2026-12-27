@@ -58,6 +58,7 @@
 "Albums" = "Alben";
 "All" = "Alle";
 "All channels" = "Alle Kanäle";
+"All subscriptions are hidden" = "Alle Abos sind ausgeblendet";
 "Already in %@" = "Bereits in %@";
 "Also when you come back to it after half an hour. Whoever was watching carries on without their PIN." = "Auch wenn du nach einer halben Stunde zur App zurückkehrst. Wer zuletzt geschaut hat, kann ohne erneute PIN-Eingabe weiterschauen.";
 "Always" = "Immer";
@@ -150,6 +151,7 @@
 "Connect" = "Verbinden";
 "Connect to your server" = "Mit deinem Server verbinden";
 "Connecting…" = "Verbinde…";
+"Content filters" = "Inhaltsfilter";
 "Continue watching" = "Weiterschauen";
 "Continues audio playback when the app goes into the background or the screen turns off." = "Setzt die Audiowiedergabe fort, wenn die App in den Hintergrund wechselt oder der Bildschirm ausgeht.";
 "Continuing" = "Laufend";
@@ -159,6 +161,7 @@
 "Couldn't open %@." = "\"%@\" konnte nicht geöffnet werden.";
 "Couldn't reach %@." = "Verbindung zu %@ fehlgeschlagen.";
 "Couldn't save the playlist." = "Die Wiedergabeliste konnte nicht gespeichert werden.";
+"Couldn't update content filters. Try again." = "Inhaltsfilter konnten nicht aktualisiert werden. Versuche es erneut.";
 "Countdown" = "Countdown";
 "Create" = "Erstellen";
 "Create playlist" = "Wiedergabeliste erstellen";
@@ -226,6 +229,9 @@
 "Held speed" = "Geschwindigkeit beim Halten";
 "Hero" = "Titelbanner";
 "Hero turns every" = "Titelbanner wechselt alle";
+"Hidden items remain playable from direct links." = "Ausgeblendete Elemente bleiben über direkte Links abspielbar.";
+"Hide Shorts" = "Shorts ausblenden";
+"Hide channel %@" = "Kanal %@ ausblenden";
 "Hide link input" = "Linkeingabe ausblenden";
 "High" = "Hoch";
 "History" = "Verlauf";
@@ -322,6 +328,7 @@
 "No YouTube recommendations yet." = "Noch keine YouTube-Empfehlungen.";
 "No channels in this group." = "Keine Kanäle in dieser Gruppe vorhanden.";
 "No guide for this channel" = "Kein Programm für diesen Sender";
+"No hidden videos or channels." = "Keine ausgeblendeten Videos oder Kanäle.";
 "No history yet" = "Noch kein Verlauf";
 "No lyrics available." = "Keine Songtexte verfügbar.";
 "No lyrics found for this search." = "Keine Liedtexte für diese Suche gefunden.";
@@ -343,6 +350,7 @@
 "Normal" = "Normal";
 "Not determined" = "Nicht bestimmt";
 "Not found on this server." = "Auf diesem Server nicht gefunden.";
+"Not interested" = "Nicht interessiert";
 "Not required for this response" = "Für diese Antwort nicht erforderlich";
 "Nothing airs in the next two weeks." = "In den nächsten zwei Wochen läuft nichts.";
 "Nothing here yet. Add catalogs to your configuration." = "Hier ist noch nichts. Füge Kataloge zu deiner Konfiguration hinzu.";
@@ -499,6 +507,7 @@
 "Shared with the web app. Intros, recaps and credits come from your server, with Skip intro and credits on in its configuration." = "Mit der Web-App geteilt. Intros, Rückblicke und Abspann kommen von deinem Server, wenn dort „Intro und Abspann überspringen“ in der Konfiguration aktiviert ist.";
 "Short" = "Short";
 "Shorts" = "Shorts";
+"Show Shorts" = "Shorts einblenden";
 "Show a skip button" = "Schaltfläche zum Überspringen anzeigen";
 "Show less" = "Weniger anzeigen";
 "Show more" = "Mehr anzeigen";
@@ -648,6 +657,8 @@
 "Unable to load this collection." = "Diese Sammlung konnte nicht geladen werden.";
 "Unable to update the queue." = "Die Warteschlange konnte nicht aktualisiert werden.";
 "Unfollow" = "Nicht mehr folgen";
+"Unhide" = "Einblenden";
+"Unhide channels in Settings > Content filters." = "Blende Kanäle in Einstellungen > Inhaltsfilter wieder ein.";
 "Unknown" = "Unbekannt";
 "Unwatched" = "Ungesehen";
 "Up next" = "Als Nächstes";

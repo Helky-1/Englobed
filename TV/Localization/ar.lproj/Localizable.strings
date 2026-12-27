@@ -58,6 +58,7 @@
 "Albums" = "ألبومات";
 "All" = "الكل";
 "All channels" = "كل القنوات";
+"All subscriptions are hidden" = "كل الاشتراكات مخفية";
 "Already in %@" = "موجود بالفعل في %@";
 "Also when you come back to it after half an hour. Whoever was watching carries on without their PIN." = "وأيضًا عند العودة إليه بعد نصف ساعة. يتابع من كان يشاهد دون رقمه السري.";
 "Always" = "دائمًا";
@@ -150,6 +151,7 @@
 "Connect" = "اتصال";
 "Connect to your server" = "اتصل بخادمك";
 "Connecting…" = "جارٍ الاتصال…";
+"Content filters" = "عوامل تصفية المحتوى";
 "Continue watching" = "متابعة المشاهدة";
 "Continues audio playback when the app goes into the background or the screen turns off." = "يستمر تشغيل الصوت عند انتقال التطبيق إلى الخلفية أو إطفاء الشاشة.";
 "Continuing" = "مستمر";
@@ -159,6 +161,7 @@
 "Couldn't open %@." = "تعذّر فتح %@.";
 "Couldn't reach %@." = "تعذّر الوصول إلى %@.";
 "Couldn't save the playlist." = "تعذر حفظ قائمة التشغيل.";
+"Couldn't update content filters. Try again." = "تعذر تحديث عوامل تصفية المحتوى. حاول مرة أخرى.";
 "Countdown" = "العد التنازلي";
 "Create" = "إنشاء";
 "Create playlist" = "إنشاء قائمة تشغيل";
@@ -226,6 +229,9 @@
 "Held speed" = "سرعة الضغط المطوّل";
 "Hero" = "اللافتة الرئيسية";
 "Hero turns every" = "تتبدل اللافتة الرئيسية كل";
+"Hidden items remain playable from direct links." = "تبقى العناصر المخفية قابلة للتشغيل عبر الروابط المباشرة.";
+"Hide Shorts" = "إخفاء Shorts";
+"Hide channel %@" = "إخفاء القناة %@";
 "Hide link input" = "إخفاء إدخال الرابط";
 "High" = "مرتفع";
 "History" = "السجل";
@@ -322,6 +328,7 @@
 "No YouTube recommendations yet." = "لا توجد توصيات YouTube بعد.";
 "No channels in this group." = "لا توجد قنوات في هذه المجموعة.";
 "No guide for this channel" = "لا يوجد دليل لهذه القناة";
+"No hidden videos or channels." = "لا توجد فيديوهات أو قنوات مخفية.";
 "No history yet" = "لا يوجد سجل بعد";
 "No lyrics available." = "لا تتوفر كلمات.";
 "No lyrics found for this search." = "لم يتم العثور على كلمات لهذا البحث.";
@@ -343,6 +350,7 @@
 "Normal" = "عادي";
 "Not determined" = "غير محدد";
 "Not found on this server." = "غير موجود على هذا الخادم.";
+"Not interested" = "غير مهتم";
 "Not required for this response" = "غير مطلوب لهذه الاستجابة";
 "Nothing airs in the next two weeks." = "لا يُعرض شيء في الأسبوعين القادمين.";
 "Nothing here yet. Add catalogs to your configuration." = "لا شيء هنا بعد. أضف كتالوجات إلى إعداداتك.";
@@ -499,6 +507,7 @@
 "Shared with the web app. Intros, recaps and credits come from your server, with Skip intro and credits on in its configuration." = "مشترك مع تطبيق الويب. تأتي المقدمات والملخصات وشارات النهاية من خادمك، مع تفعيل تخطي المقدمة وشارة النهاية في إعداداته.";
 "Short" = "Short";
 "Shorts" = "Shorts";
+"Show Shorts" = "إظهار Shorts";
 "Show a skip button" = "إظهار زر التخطي";
 "Show less" = "عرض أقل";
 "Show more" = "عرض المزيد";
@@ -648,6 +657,8 @@
 "Unable to load this collection." = "تعذر تحميل هذه المجموعة.";
 "Unable to update the queue." = "تعذر تحديث قائمة الانتظار.";
 "Unfollow" = "إلغاء المتابعة";
+"Unhide" = "إلغاء الإخفاء";
+"Unhide channels in Settings > Content filters." = "أظهِر القنوات في الإعدادات > عوامل تصفية المحتوى.";
 "Unknown" = "غير معروف";
 "Unwatched" = "غير مشاهد";
 "Up next" = "التالي";

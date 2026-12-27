@@ -47,7 +47,19 @@ extension PlayerChrome {
             defaultAutoplay: prefs.autoplayNext
         )
     }
-    var counting: Bool { upNextShown && autoplayNext && !model.paused }
+    var automaticNextItem: Item? {
+        if model.usesYouTubeUpNext, !model.isLive {
+            return model.youTubeUpNextRail.first
+        }
+        return model.nextEpisode
+    }
+
+    var hasAutomaticNextItem: Bool { automaticNextItem != nil }
+
+    var counting: Bool {
+        upNextShown && autoplayNext && !model.paused && hasAutomaticNextItem
+    }
+
     var isUpNextFocused: Bool {
         guard let focus else { return false }
         switch focus {
@@ -167,7 +179,7 @@ extension PlayerChrome {
     /// Moves on to the next episode; by itself, after a run of them, it asks first.
     func playOn(auto: Bool, item: Item? = nil) {
         guard !playingOn else { return }
-        guard let next = item ?? model.nextEpisode else {
+        guard let next = item ?? automaticNextItem else {
             returnToSeriesDetail()
             return close()
         }
@@ -214,7 +226,7 @@ extension PlayerChrome {
     }
 
     var hasYouTubeUpNextContent: Bool {
-        prefs.youtubeLegacyPlayer ? !model.youTubeUpNext.isEmpty : !model.youTubeUpNextRail.isEmpty
+        !model.youTubeUpNextRail.isEmpty
     }
 
     var usesRoadmapYouTubeUpNext: Bool {
@@ -266,7 +278,7 @@ extension PlayerChrome {
         VStack(alignment: .leading, spacing: Theme.px(8)) {
             Text(L("Up next"))
                 .font(Theme.font(Theme.lg, .semibold))
-            ForEach(Array(model.youTubeUpNext.prefix(5).enumerated()), id: \.element.id) { index, item in
+            ForEach(Array(model.youTubeUpNextRail.prefix(5).enumerated()), id: \.element.id) { index, item in
                 Button { playOn(auto: false, item: item) } label: {
                     HStack(spacing: Theme.px(12)) {
                         if let url = ArtURL.still(item, height: 144) {

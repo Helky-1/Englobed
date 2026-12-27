@@ -24,6 +24,7 @@ struct SettingsView: View {
     @State var clearCachesBusy = false
     @State var librarySessionLogs: [String] = []
     @State var youtubeRecentsCount = 0
+    @State var youtubeLocalData = YouTubeLocalDataCenter.shared
     @State var helpModel = SettingsHelpModel()
 
     @State private var page: SettingsPage
@@ -72,7 +73,7 @@ struct SettingsView: View {
         }
         .onChange(of: page) { _, _ in helpModel.clear() }
         .task {
-            await YouTubeLocalDataCenter.shared.load()
+            await youtubeLocalData.load()
             newer = await UpdateCheck.newer()
         }
         .fullScreenCover(item: $presentation) { presentation in

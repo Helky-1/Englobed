@@ -54,19 +54,6 @@ struct YouTubePageContentView: View {
                         )
                     }
                 }
-                if page.nextContinuation != nil, !isLoadingMore {
-                    Button(L("Load more"), action: onLoadMore)
-                        .buttonStyle(MediaButtonStyle(kind: .secondary))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                if isLoadingMore {
-                    MediaLoadingView(kind: usesGrid ? .videoCard : .videoRow)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, MediaTheme.contentSpacing)
-                }
-                if let paginationError {
-                    YouTubeInlineErrorView(message: paginationError, onRetry: onLoadMore)
-                }
             } else {
                 MediaContentStateView(
                     phase: contentPhase,
@@ -78,6 +65,19 @@ struct YouTubePageContentView: View {
                 ) {
                     EmptyView()
                 }
+            }
+            if page?.nextContinuation != nil, !isLoadingMore {
+                Button(L("Load more"), action: onLoadMore)
+                    .buttonStyle(MediaButtonStyle(kind: .secondary))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if isLoadingMore {
+                MediaLoadingView(kind: usesGrid ? .videoCard : .videoRow)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, MediaTheme.contentSpacing)
+            }
+            if let paginationError {
+                YouTubeInlineErrorView(message: paginationError, onRetry: onLoadMore)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

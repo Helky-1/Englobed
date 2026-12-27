@@ -66,6 +66,15 @@ struct YouTubeWatchLaterSectionView: View {
         }
         .focusScope(scope)
         .focusSection()
+        .onChange(of: entries.map(\.id)) { _, ids in
+            if let currentFocusedID = focusedEntryID, !ids.contains(currentFocusedID) {
+                focusedEntryID = ids.first
+            }
+            if let currentRestoredID = restoredEntryID,
+               !entries.contains(where: { $0.videoID == currentRestoredID }) {
+                restoredEntryID = entries.first?.videoID
+            }
+        }
         .onChange(of: isActive) { _, active in
             guard !active else { return }
             pendingRemoval = nil

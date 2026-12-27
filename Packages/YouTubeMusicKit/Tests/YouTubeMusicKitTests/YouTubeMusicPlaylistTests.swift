@@ -148,7 +148,7 @@ private let playlistTestID = "123e4567-e89b-12d3-a456-426614174000"
     #expect(Set(validated[0].songs.map(\.queueEntryID)).count == 2)
 }
 
-@Test func playlistPersistsInSchemaSevenAfterRelaunch() async throws {
+@Test func playlistPersistsInSchemaEightAfterRelaunch() async throws {
     let storage = MockLocalDataStorage()
     let repository = YouTubeLocalDataRepository(storage: storage)
     _ = try await repository.snapshot()
@@ -162,7 +162,7 @@ private let playlistTestID = "123e4567-e89b-12d3-a456-426614174000"
     _ = try await repository.update { $0.musicPlaylists = [playlist] }
     let restored = try await YouTubeLocalDataRepository(storage: storage).snapshot()
 
-    #expect(restored.schemaVersion == 7)
+    #expect(restored.schemaVersion == 8)
     #expect(restored.musicPlaylists == [playlist])
 }
 

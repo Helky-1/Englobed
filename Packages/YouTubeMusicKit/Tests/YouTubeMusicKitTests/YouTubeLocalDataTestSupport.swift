@@ -40,7 +40,8 @@ func makeLocalProgress(_ value: Int, updatedAt: TimeInterval) -> YouTubeProgress
 func makeLocalMetadata(
     _ value: Int,
     title: String? = nil,
-    origin: YouTubeLocalPlaybackOrigin = .youtube
+    origin: YouTubeLocalPlaybackOrigin = .youtube,
+    isShort: Bool? = nil
 ) -> YouTubeLocalVideoMetadata {
     let videoID = makeLocalID(value)
     return YouTubeLocalVideoMetadata(
@@ -50,7 +51,8 @@ func makeLocalMetadata(
         channelID: makeLocalChannelID(value),
         thumbnailURL: "https://i.ytimg.com/vi/\(videoID.rawValue)/hqdefault.jpg",
         durationSeconds: 180,
-        origin: origin
+        origin: origin,
+        isShort: isShort
     )
 }
 

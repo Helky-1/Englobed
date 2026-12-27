@@ -24,7 +24,7 @@ struct YouTubeRoadmapHomeView: View {
                 if !resumableEntries.isEmpty {
                     YouTubeResumeSectionView(
                         entries: resumableEntries,
-                        hasHistory: !localData.history.isEmpty,
+                        hasHistory: !visibleHistory.isEmpty,
                         onOpen: onOpenItem,
                         onShowHistory: { showHistory = true },
                         focusScopeID: "home-resume",
@@ -35,7 +35,7 @@ struct YouTubeRoadmapHomeView: View {
                 if shouldShowSubscriptionsRail {
                     YouTubeSubscriptionsSectionView(
                         store: subscriptionsStore,
-                        subscriptions: localData.subscriptions,
+                        subscriptions: visibleSubscriptions,
                         onOpen: onOpenItem,
                         onOpenCollection: onOpen,
                         presentation: .roadmap,
@@ -52,9 +52,9 @@ struct YouTubeRoadmapHomeView: View {
                 }
             }
             remoteContent
-            if localData.isLoaded, !localData.loadFailed, !localData.watchLater.isEmpty {
+            if localData.isLoaded, !localData.loadFailed, !visibleWatchLater.isEmpty {
                 YouTubeWatchLaterSectionView(
-                    entries: localData.watchLater,
+                    entries: visibleWatchLater,
                     onOpen: onOpenItem,
                     onRemove: removeWatchLater,
                     presentation: .roadmap
@@ -65,7 +65,7 @@ struct YouTubeRoadmapHomeView: View {
             guard isActive else { return }
             await localData.load()
         }
-        .task(id: "\(localData.subscriptions.map(\.id))|\(isActive)") {
+        .task(id: "\(visibleSubscriptions.map(\.id))|\(isActive)") {
             guard isActive else { return }
             await subscriptionsStore.load()
         }
@@ -77,7 +77,7 @@ struct YouTubeRoadmapHomeView: View {
             await prefetchHomeImages()
         }
         .fullScreenCover(isPresented: $showHistory) {
-            YouTubeHistoryView(entries: localData.history)
+            YouTubeHistoryView(entries: visibleHistory)
         }
     }
 
@@ -101,7 +101,7 @@ struct YouTubeRoadmapHomeView: View {
     private var remoteContent: some View {
         if shouldShowEmptyHome {
             emptyActions
-        } else if store.homePage?.isEmpty == false {
+        } else if store.homePage?.isEmpty == false || store.homePage?.nextContinuation != nil {
             pageContent
         } else {
             switch store.homePhase {
@@ -161,19 +161,40 @@ struct YouTubeRoadmapHomeView: View {
         )
     }
 
+    private var visibleHistory: [YouTubeLocalHistoryEntry] {
+        YouTubeLocalContentFilterPolicy.visible(
+            localData.history,
+            filters: localData.contentFilters
+        ) { $0.metadata }
+    }
+
+    private var visibleWatchLater: [YouTubeLocalWatchLaterEntry] {
+        YouTubeLocalContentFilterPolicy.visible(
+            localData.watchLater,
+            filters: localData.contentFilters
+        ) { $0.metadata }
+    }
+
+    private var visibleSubscriptions: [YouTubeLocalSubscription] {
+        YouTubeLocalContentFilterPolicy.visible(
+            channels: localData.subscriptions,
+            filters: localData.contentFilters
+        )
+    }
+
     private var resumableEntries: [YouTubeLocalHistoryEntry] {
-        Array(localData.history.filter {
+        Array(visibleHistory.filter {
             guard let progress = $0.progress else { return false }
             return YouTubeProgressPolicy.resumeMs(for: progress) != nil
         }.prefix(12))
     }
 
     private var historyIDs: [YouTubeVideoID] {
-        localData.history.map(\.videoID)
+        visibleHistory.map(\.videoID)
     }
 
     private var shouldShowSubscriptionsRail: Bool {
-        guard !localData.subscriptions.isEmpty else { return false }
+        guard !visibleSubscriptions.isEmpty else { return false }
         if !subscriptionsStore.videos.isEmpty { return true }
         if case .idle = subscriptionsStore.phase { return true }
         if case .loading = subscriptionsStore.phase { return true }
@@ -194,12 +215,14 @@ struct YouTubeRoadmapHomeView: View {
         !resumableEntries.isEmpty
             || shouldShowSubscriptionsRail
             || shouldShowRelatedRail
-            || !localData.watchLater.isEmpty
+            || !visibleWatchLater.isEmpty
     }
 
     private var shouldShowEmptyHome: Bool {
         guard localData.isLoaded, !localData.loadFailed else { return false }
-        guard !hasVisibleLocalContent, store.homePage?.isEmpty != false else { return false }
+        guard !hasVisibleLocalContent,
+              store.homePage?.isEmpty != false,
+              store.homePage?.nextContinuation == nil else { return false }
         return store.homePhase == .loaded
     }
 

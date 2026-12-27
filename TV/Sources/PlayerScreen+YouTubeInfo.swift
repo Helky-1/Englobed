@@ -36,11 +36,11 @@ struct YouTubePlayerInfoPanel: View {
             if let description = displayDetails?.description, !description.isEmpty {
                 YouTubeDescriptionView(description: description)
             }
-            if !model.youTubeUpNext.isEmpty {
+            if !model.visibleYouTubeUpNext.isEmpty {
                 Text(L("Up next"))
                     .font(MediaTheme.font(.sectionTitle, .semibold))
                     .foregroundStyle(MediaTheme.textPrimary)
-                ForEach(model.youTubeUpNext) { item in
+                ForEach(model.visibleYouTubeUpNext) { item in
                     Button {
                         play(item)
                     } label: {

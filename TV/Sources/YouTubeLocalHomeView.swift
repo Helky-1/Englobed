@@ -38,7 +38,7 @@ struct YouTubeLocalHomeView<Content: View>: View {
             } else if !localData.isLoaded {
                 MediaLoadingView(kind: .videoRow)
                     .accessibilityLabel(Text(L("Loading local data…")))
-            } else if !resumableEntries.isEmpty || (!hidesEmptySections && !localData.history.isEmpty) {
+            } else if !resumableEntries.isEmpty || (!hidesEmptySections && !visibleHistory.isEmpty) {
                 YouTubeResumeSectionView(
                     entries: resumableEntries,
                     hasHistory: true,
@@ -49,18 +49,19 @@ struct YouTubeLocalHomeView<Content: View>: View {
             }
             additionalContent
             if localData.isLoaded, !localData.loadFailed {
-                if !localData.subscriptions.isEmpty || !hidesEmptySections {
+                if !visibleSubscriptions.isEmpty || !hidesEmptySections {
                     YouTubeSubscriptionsSectionView(
                         store: subscriptionsStore,
-                        subscriptions: localData.subscriptions,
+                        subscriptions: visibleSubscriptions,
                         onOpen: onOpen,
                         onOpenCollection: onOpenCollection,
-                        presentation: presentation
+                        presentation: presentation,
+                        hasHiddenSubscriptions: !localData.subscriptions.isEmpty
                     )
                 }
-                if !localData.watchLater.isEmpty || !hidesEmptySections {
+                if !visibleWatchLater.isEmpty || !hidesEmptySections {
                     YouTubeWatchLaterSectionView(
-                        entries: localData.watchLater,
+                        entries: visibleWatchLater,
                         onOpen: onOpen,
                         onRemove: removeWatchLater,
                         presentation: presentation
@@ -71,16 +72,37 @@ struct YouTubeLocalHomeView<Content: View>: View {
         .task {
             await localData.load()
         }
-        .task(id: localData.subscriptions.map(\.id)) {
+        .task(id: visibleSubscriptions.map(\.id)) {
             await subscriptionsStore.load()
         }
         .fullScreenCover(isPresented: $showHistory) {
-            YouTubeHistoryView(entries: localData.history)
+            YouTubeHistoryView(entries: visibleHistory)
         }
     }
 
+    private var visibleHistory: [YouTubeLocalHistoryEntry] {
+        YouTubeLocalContentFilterPolicy.visible(
+            localData.history,
+            filters: localData.contentFilters
+        ) { $0.metadata }
+    }
+
+    private var visibleWatchLater: [YouTubeLocalWatchLaterEntry] {
+        YouTubeLocalContentFilterPolicy.visible(
+            localData.watchLater,
+            filters: localData.contentFilters
+        ) { $0.metadata }
+    }
+
+    private var visibleSubscriptions: [YouTubeLocalSubscription] {
+        YouTubeLocalContentFilterPolicy.visible(
+            channels: localData.subscriptions,
+            filters: localData.contentFilters
+        )
+    }
+
     private var resumableEntries: [YouTubeLocalHistoryEntry] {
-        Array(localData.history.filter {
+        Array(visibleHistory.filter {
             guard let progress = $0.progress else { return false }
             return YouTubeProgressPolicy.resumeMs(for: progress) != nil
         }.prefix(12))

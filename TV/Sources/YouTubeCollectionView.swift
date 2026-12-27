@@ -7,7 +7,8 @@ struct YouTubeCollectionView: View {
     let item: YouTubeDiscoveryItem
 
     @Environment(\.dismiss) private var dismiss
-    @State private var page: YouTubeCollectionPage?
+    @State private var rawPage: YouTubeCollectionPage?
+    @State private var localData = YouTubeLocalDataCenter.shared
     @State private var isLoading = true
     @State private var isLoadingMore = false
     @State private var errorMessage: String?
@@ -29,6 +30,12 @@ struct YouTubeCollectionView: View {
         popularTitle: L("Popular")
     )
     private static let thumbnailSize = MediaTheme.videoCardSize
+
+    private var page: YouTubeCollectionPage? {
+        rawPage.map {
+            YouTubeLocalContentFilterPolicy.visible($0, filters: localData.contentFilters)
+        }
+    }
 
     var body: some View {
         ScrollView {
@@ -104,6 +111,16 @@ struct YouTubeCollectionView: View {
             .defaultFocus($focusedItemID, restoredItemID ?? page?.items.first?.id)
             .onChange(of: focusedItemID) { _, newValue in
                 YouTubeFocusCache.remember(newValue, for: "collection-\(item.id)")
+            }
+            .onChange(of: page?.items.map(\.id) ?? []) { _, ids in
+                let next = YouTubeFocusCache.reconciled(
+                    focusedID: focusedItemID,
+                    restoredID: restoredItemID,
+                    visibleIDs: ids
+                )
+                if next.focused != focusedItemID { focusedItemID = next.focused }
+                if next.restored != restoredItemID { restoredItemID = next.restored }
+                YouTubeFocusCache.remember(next.restored, for: "collection-\(item.id)")
             }
         }
         .mediaEdgeToEdge()
@@ -216,7 +233,8 @@ struct YouTubeCollectionView: View {
         }
         isLoading = true
         errorMessage = nil
-        page = nil
+        rawPage = nil
+        await localData.load()
         do {
             let loaded = try await Self.client.collection(
                 browseID: collection.browseID,
@@ -225,7 +243,7 @@ struct YouTubeCollectionView: View {
                 thumbnailURL: collection.thumbnailURL
             )
             guard !Task.isCancelled else { return }
-            page = loaded
+            rawPage = loaded
             isLoading = false
         } catch is CancellationError {
             return
@@ -248,13 +266,14 @@ struct YouTubeCollectionView: View {
     }
 
     private func loadMore() async {
-        guard let page,
+        guard let currentPage = rawPage,
               let collection = item.collection,
-              let continuation = page.nextContinuation,
+              let continuation = currentPage.nextContinuation,
               !isLoadingMore else {
             return
         }
         isLoadingMore = true
+        await localData.load()
         defer { isLoadingMore = false }
         do {
             let loaded = try await Self.client.collection(
@@ -265,7 +284,7 @@ struct YouTubeCollectionView: View {
                 continuation: continuation
             )
             guard !Task.isCancelled else { return }
-            self.page = page.appending(loaded)
+            rawPage = currentPage.appending(loaded)
         } catch is CancellationError {
             return
         } catch let error as YouTubeError where error == .cancelled {

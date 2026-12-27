@@ -1,6 +1,6 @@
-# Données locales YouTube / YouTube Music — schéma 7
+# Données locales YouTube / YouTube Music — schéma 8
 
-**État courant inspecté :** `YouTubeLocalSnapshot.currentSchemaVersion = 7`. Le fichier courant est `snapshot-v7.json`, avec le marqueur `youtube.localData.migrated.v7`. Les numéros de lots des anciennes fiches ne définissent pas la version du schéma.
+**État courant inspecté :** `YouTubeLocalSnapshot.currentSchemaVersion = 8`. Le fichier courant est `snapshot-v8.json`, avec le marqueur `youtube.localData.migrated.v8`. Les numéros de lots des anciennes fiches ne définissent pas la version du schéma.
 
 Tout reste sur l’Apple TV : aucun compte Google, OAuth, backend applicatif, cloud ou synchronisation automatique. **L’import téléphone/QR est reporté par décision produit** : aucun format d’import, serveur, tunnel, relais ou QR de transfert n’est livré. Une future solution devra faire l’objet d’une nouvelle décision produit et sécurité.
 
@@ -12,6 +12,7 @@ La dictée utilise uniquement celle du `TextField` système tvOS. Aucun moteur o
 | --- | --- | --- | --- |
 | `settings` | 13 réglages allowlistés : lecture YouTube / Music, récents, qualité, sous-titres live, paroles, arrière-plan, historique, shuffle, repeat, vitesse et prefetch | Valeurs par défaut et bornes validées | Prefetch Music **off** par défaut ; listes de valeurs allowlistées |
 | `playbackPreferences` | Vitesse YouTube, pistes audio/sous-titres stables et fenêtre DVR optionnelle — introduites en schéma 3 | Défaut 1×, aucun choix explicite, DVR off ; écritures sérialisées avec le snapshot | Vitesses 0,25–2× ; DVR nil/300/900 s ; textes et identifiants bornés |
+| `contentFilters` | Vidéos et chaînes masquées, date d’ajout et option Shorts — ajoutés en schéma 8 | Ordre initial, dédoublonnage par ID ; validation et écritures sérialisées | **500 vidéos**, **500 chaînes** ; un ajout à capacité est refusé |
 | `recents` | IDs YouTube du rail legacy | Plus récent d’abord | Réglage `youtubeMaxRecents`, 1 à 1 000, distinct de l’historique |
 | `progress` | Positions de reprise par `videoID` | Éviction par `updatedAt`, ID à égalité | **50**, distinct des 500 entrées d’historique |
 | `favorites` | Favoris Music | Première métadonnée conservée | Métadonnées `MusicSong` validées |
@@ -24,9 +25,17 @@ La dictée utilise uniquement celle du `TextField` système tvOS. Aucun moteur o
 | Snapshot complet | JSON trié | Écriture acteur sérialisée | **2 Mio** |
 | Copie de secours | Abonnements, playlists, favoris et Watch Later dans `UserDefaults` | Enveloppe v1 indépendante du snapshot ; snapshot courant prioritaire | **200 Kio** de JSON, avec éviction documentée ci-dessous |
 
+### Filtres de contenu — schéma 8
+
+« Not interested » masque une vidéo, « Hide channel » masque ses vidéos et sa carte chaîne, et « Hide Shorts » masque les Shorts explicitement détectés par les parseurs existants. Les filtres s’appliquent aux pages Accueil/Explorer/Recherche, aux collections, abonnements, rails locaux et recommandations Up next. Les pages distantes brutes et leurs continuations sont conservées : masquer puis réafficher ne nécessite pas de nouveau réseau et la pagination reste disponible même si tous les éléments visibles sont filtrés.
+
+La liste **Settings → Content filters** permet de réactiver chaque vidéo ou chaîne et de réafficher les Shorts. Si tous les abonnements sont masqués, la page l’indique au lieu d’afficher à tort « No subscriptions yet ». Un lien direct vers une vidéo masquée et une occurrence placée explicitement dans la file restent lisibles ; seule la sélection automatique parmi les recommandations visibles est filtrée.
+
+`YouTubeLocalVideoMetadata.isShort` est optionnel : une ancienne valeur inconnue (`nil`) n’est pas reclassée et reste visible. Seule une valeur connue `true` est masquée par « Hide Shorts ». Les masquages survivent à un redémarrage dans `snapshot-v8.json`. Ils ne sont **pas inclus dans la copie de secours v1** et ne sont donc pas garantis après une purge du cache.
+
 ### Copie de secours après purge du cache
 
-La clé `youtube.localData.backup.v1` contient une enveloppe JSON compactée de **version 1**, indépendante du schéma 7 du snapshot. Elle conserve uniquement les identifiants, titres, dates, l’origine Watch Later et les `queueEntryID` nécessaires aux occurrences des playlists. Les vignettes, artistes, albums, durées, `listItemID` et métadonnées de chaîne secondaires ne sont pas copiés ; les vues utilisent leurs replis habituels après restauration.
+La clé `youtube.localData.backup.v1` contient une enveloppe JSON compactée de **version 1**, indépendante du schéma 8 du snapshot. Elle conserve uniquement les identifiants, titres, dates, l’origine Watch Later et les `queueEntryID` nécessaires aux occurrences des playlists. Les vignettes, artistes, albums, durées, `listItemID`, métadonnées de chaîne secondaires et **`contentFilters`** ne sont pas copiés ; les vues utilisent leurs replis habituels après restauration et les masquages ne sont pas restaurés après purge.
 
 Si le JSON dépasse **200 Kio** (204 800 octets), les suffixes sont évincés en conservant les préfixes dans l’ordre existant, selon la priorité **abonnements > playlists > favoris > Watch Later**. Watch Later est donc réduit en premier, puis les favoris, puis les playlists — toujours entières — et enfin les abonnements. La copie peut ainsi être partielle au-delà de cette limite ; le snapshot complet reste la source prioritaire tant qu’il existe.
 
@@ -53,7 +62,7 @@ Sont exclus des modèles persistés : URLs de flux ou manifestes, HLS, sous-titr
 - Lors d’une nouvelle lecture du même `videoID`, les métadonnées les plus récentes sont conservées et `firstPlayedAt` reste la plus ancienne date connue. Si la migration avait laissé cette date à `0`, la première nouvelle lecture datée fournit la première date connue ; aucune date legacy n’est inventée.
 - La progression peut être mise à jour sans changer `lastPlayedAt`.
 
-## Migrations v1 → v7
+## Migrations v1 → v8
 
 | Migration | Effet principal |
 | --- | --- |
@@ -63,19 +72,20 @@ Sont exclus des modèles persistés : URLs de flux ou manifestes, HLS, sous-titr
 | **4 → 5** | Conserve la file et ajoute les réglages Music — shuffle, repeat, vitesse et qualité — avec leurs valeurs par défaut. |
 | **5 → 6** | Conserve les sections et initialise `musicPlaylists` à `[]`. |
 | **6 → 7** | Conserve les playlists et force `youtubeMusicPrefetchNext` à **false**. |
+| **7 → 8** | Conserve toutes les sections et initialise `contentFilters` à vide. Les anciennes métadonnées sans `isShort` restent inconnues (`nil`). |
 
-La copie de secours possède son propre numéro de version, actuellement **1**, et ne consomme pas le schéma 8 réservé à une évolution ultérieure du snapshot. Il n’existe aucune version antérieure de cette enveloppe à migrer ; une version future inconnue est refusée sans écriture. Toute évolution de l’enveloppe devra ajouter sa migration et ses tests sans modifier rétroactivement la v1.
+La copie de secours possède son propre numéro de version, actuellement **1**, indépendant du schéma 8. Il n’existe aucune version antérieure de cette enveloppe à migrer ; une version future inconnue est refusée sans écriture. Toute évolution de l’enveloppe devra ajouter sa migration et ses tests sans modifier rétroactivement la v1. Ajouter les filtres à cette copie nécessiterait une nouvelle version d’enveloppe et ses migrations ; ils restent exclus du LOT 5.
 
-Le repository lit la v7 puis, si absente, migre la v6, v5, v4, v3, v2 ou v1. Un fichier courant corrompu n’est jamais remplacé silencieusement par une version plus ancienne ou les clés legacy. La plus haute version de fichier est inspectée : un `snapshot-v8.json` futur est refusé avec `unsupportedSchemaVersion`, sans écriture.
+Le repository lit la v8 puis, si absente, migre la v7, v6, v5, v4, v3, v2 ou v1. Un fichier courant corrompu n’est jamais remplacé silencieusement par une version plus ancienne ou les clés legacy. La plus haute version de fichier est inspectée : un `snapshot-v9.json` futur est refusé avec `unsupportedSchemaVersion`, sans écriture.
 
-Si aucun fichier n’existe, une copie de secours v1 valide est restaurée avant toute remigration legacy. Sur un stockage non purgeable, un marqueur v1 à v7 sans aucun fichier provoque toujours `snapshotMissing` au lieu de remigrer des données potentiellement obsolètes. Sur tvOS, le stockage fichier est purgeable : si tvOS a supprimé les snapshots du cache alors que le marqueur subsiste, une nouvelle v7 est recréée depuis la copie de secours puis, pour les autres sections, depuis les clés legacy allowlistées. Une copie corrompue ou d’une version future est signalée sans écrire un snapshot vide ; en son absence, le comportement legacy existant s’applique. Les données présentes uniquement dans le cache purgé et hors des quatre sections sauvegardées restent perdues.
+Si aucun fichier n’existe, une copie de secours v1 valide est restaurée avant toute remigration legacy. Sur un stockage non purgeable, un marqueur v1 à v8 sans aucun fichier provoque toujours `snapshotMissing` au lieu de remigrer des données potentiellement obsolètes. Sur tvOS, le stockage fichier est purgeable : si tvOS a supprimé les snapshots du cache alors que le marqueur subsiste, une nouvelle v8 est recréée depuis la copie de secours puis, pour les autres sections, depuis les clés legacy allowlistées. Une copie corrompue ou d’une version future est signalée sans écrire un snapshot vide ; en son absence, le comportement legacy existant s’applique. Les données présentes uniquement dans le cache purgé et hors des quatre sections sauvegardées restent perdues, y compris les filtres de contenu.
 
 ## Fichiers, atomicité et retour arrière
 
 Emplacement courant : `Caches/EnglobeD/YouTubeLocalData/`. Sur Apple TV physique, `Application Support` n’est pas un emplacement d’écriture fiable et tvOS impose que les fichiers hors `UserDefaults` soient purgeables. Les anciens snapshots d’`Application Support/EnglobeD/YouTubeLocalData/` sont relus en secours quand le fichier correspondant est absent du cache ; les nouvelles écritures vont toujours dans `Caches`. Lorsque l’espace manque et que l’app n’est pas au premier plan, tvOS peut supprimer ce cache.
 
-- Les `snapshot-v1.json` à `snapshot-v6.json` et leurs marqueurs correspondants sont conservés pour la migration et le retour arrière.
-- `snapshot-v7.json` et `youtube.localData.migrated.v7` représentent l’état courant.
+- Les `snapshot-v1.json` à `snapshot-v7.json` et leurs marqueurs correspondants sont conservés pour la migration et le retour arrière.
+- `snapshot-v8.json` et `youtube.localData.migrated.v8` représentent l’état courant.
 - Chaque écriture est validée et encodée, écrite dans un fichier temporaire du même répertoire, déplacée/remplacée atomiquement puis **relue et comparée**. Le marqueur ne change qu’après ce contrôle.
 - La copie UserDefaults est également encodée, bornée puis **relue et décodée** après chaque écriture du snapshot et au chargement d’un snapshot existant. En cas d’échec, le repository tente de restaurer le couple snapshot/copie précédent ; une mutation n’est pas confirmée si sa copie de secours ne peut pas être écrite.
 - En cas d’échec après remplacement, le repository tente de restaurer le fichier précédent ; sans précédent, il retire le nouveau fichier partiel. Les anciennes clés et snapshots ne sont jamais supprimés par la migration.
@@ -111,13 +121,14 @@ Radio infinie et gapless restent hors périmètre. Le périmètre réel du mini-
 
 ## Vérification
 
-Les tests hermétiques couvrent les round-trips et migrations, leur idempotence, les réglages allowlistés, les échecs d’écriture/relecture avec restauration, les écritures concurrentes, les abonnements, les conflits d’historique, Watch Later, les recherches, les occurrences dupliquées et les URLs interdites. Les tests de la copie v1 couvrent sa restauration après purge, la non-resurrection des suppressions, les occurrences dupliquées, les versions futures/corrompues, la limite de 200 Kio, l’ordre de priorité et le rollback snapshot/copie. **Leur présence ne prouve pas leur exécution sur la révision courante.**
+Les tests hermétiques couvrent les round-trips et migrations, leur idempotence, les réglages allowlistés, les échecs d’écriture/relecture avec restauration, les écritures concurrentes, les abonnements, les conflits d’historique, Watch Later, les recherches, les occurrences dupliquées et les URLs interdites. Les tests du LOT 5 couvrent le masquage/réaffichage des vidéos, chaînes et Shorts connus, les métadonnées `isShort` inconnues, les limites de 500 vidéos/chaînes, la conservation des pages/continuations, le round-trip schéma 8 et la migration d’un fichier v7 avec persistance après rechargement. Les tests de la copie v1 couvrent sa restauration après purge, la non-resurrection des suppressions, les occurrences dupliquées, les versions futures/corrompues, la limite de 200 Kio, l’ordre de priorité et le rollback snapshot/copie. **Leur présence ne prouve pas leur exécution sur la révision courante : les sept tests ajoutés au LOT 5 n’ont pas été exécutés, Swift étant absent.**
 
 Exécuter les six suites, les contrôles de localisation, `xcodegen generate` et `bash scripts/make-ipa.sh` selon [validation.md](validation.md), puis recetter sur Apple TV :
 
-- migrations v1→v7 et second redémarrage sans nouvelle migration ;
-- suppression du snapshot puis relance : restauration des abonnements, playlists, favoris et Watch Later depuis UserDefaults, sans résurrection d’une section supprimée et avec message/Réessayer si la copie est invalide ;
-- conservation des réglages, récents, progressions, favoris, files, playlists, abonnements, historiques, Watch Later et recherches ;
+- migrations v1→v8 et second redémarrage sans nouvelle migration ;
+- suppression du snapshot puis relance : restauration des abonnements, playlists, favoris et Watch Later depuis UserDefaults, sans résurrection d’une section supprimée et avec message/Réessayer si la copie est invalide ; les filtres ne sont pas restaurés après cette purge ;
+- conservation des réglages, récents, progressions, favoris, files, playlists, abonnements, historiques, Watch Later, recherches et filtres après un simple redémarrage ;
+- masquage/réaffichage d’une vidéo, d’une chaîne et des Shorts sur Accueil, Recherche et Up next, pagination conservée, lien direct et file explicite toujours lisibles, focus voisin et état « All subscriptions are hidden » ;
 - doublons de `videoID` avec `queueEntryID` distincts et résultat des écritures asynchrones ;
 - suivi hors ligne, reprise, historique YouTube/Music, limites et éviction ;
 - recherche/pagination/suggestions/dictée, focus/Retour/VoiceOver et 15 catalogues ;

@@ -25,10 +25,11 @@ struct YouTubeSubscriptionsPageView: View {
             } else {
                 YouTubeSubscriptionsSectionView(
                     store: subscriptionsStore,
-                    subscriptions: localData.subscriptions,
+                    subscriptions: visibleSubscriptions,
                     onOpen: onOpen,
                     onOpenCollection: onOpenCollection,
-                    presentation: presentation
+                    presentation: presentation,
+                    hasHiddenSubscriptions: !localData.subscriptions.isEmpty
                 )
             }
         }
@@ -36,10 +37,17 @@ struct YouTubeSubscriptionsPageView: View {
             guard isActive else { return }
             await localData.load()
         }
-        .task(id: "\(localData.subscriptions.map(\.id))|\(isActive)") {
+        .task(id: "\(visibleSubscriptions.map(\.id))|\(isActive)") {
             guard isActive else { return }
             await subscriptionsStore.load()
         }
+    }
+
+    private var visibleSubscriptions: [YouTubeLocalSubscription] {
+        YouTubeLocalContentFilterPolicy.visible(
+            channels: localData.subscriptions,
+            filters: localData.contentFilters
+        )
     }
 
     private func retryLocalData() {

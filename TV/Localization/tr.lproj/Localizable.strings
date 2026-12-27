@@ -58,6 +58,7 @@
 "Albums" = "Albümler";
 "All" = "Hepsi";
 "All channels" = "Tüm kanallar";
+"All subscriptions are hidden" = "Tüm abonelikler gizli";
 "Already in %@" = "Zaten %@ içinde";
 "Also when you come back to it after half an hour. Whoever was watching carries on without their PIN." = "Yarım saat sonra uygulamaya döndüğünde de sorulur. İzleyen kişi PIN girmeden devam eder.";
 "Always" = "Her zaman";
@@ -150,6 +151,7 @@
 "Connect" = "Bağlan";
 "Connect to your server" = "Sunucuna bağlan";
 "Connecting…" = "Bağlanıyor…";
+"Content filters" = "İçerik filtreleri";
 "Continue watching" = "İzlemeye devam et";
 "Continues audio playback when the app goes into the background or the screen turns off." = "Uygulama arka plana geçtiğinde veya ekran kapandığında ses çalmaya devam eder.";
 "Continuing" = "Devam ediyor";
@@ -159,6 +161,7 @@
 "Couldn't open %@." = "%@ açılamadı.";
 "Couldn't reach %@." = "%@ adresine ulaşılamadı.";
 "Couldn't save the playlist." = "Oynatma listesi kaydedilemedi.";
+"Couldn't update content filters. Try again." = "İçerik filtreleri güncellenemedi. Tekrar dene.";
 "Countdown" = "Geri sayım";
 "Create" = "Oluştur";
 "Create playlist" = "Oynatma listesi oluştur";
@@ -226,6 +229,9 @@
 "Held speed" = "Basılı tutma hızı";
 "Hero" = "Vitrin";
 "Hero turns every" = "Vitrin şu aralıkla değişir:";
+"Hidden items remain playable from direct links." = "Gizli öğeler doğrudan bağlantılardan oynatılabilir.";
+"Hide Shorts" = "Shorts videolarını gizle";
+"Hide channel %@" = "%@ kanalını gizle";
 "Hide link input" = "Bağlantı girişini gizle";
 "High" = "Yüksek";
 "History" = "Geçmiş";
@@ -322,6 +328,7 @@
 "No YouTube recommendations yet." = "Henüz YouTube önerisi yok.";
 "No channels in this group." = "Bu grupta kanal yok.";
 "No guide for this channel" = "Bu kanal için yayın akışı yok";
+"No hidden videos or channels." = "Gizli video veya kanal yok.";
 "No history yet" = "Henüz geçmiş yok";
 "No lyrics available." = "Şarkı sözü mevcut değil.";
 "No lyrics found for this search." = "Bu arama için şarkı sözü bulunamadı.";
@@ -343,6 +350,7 @@
 "Normal" = "Normal";
 "Not determined" = "Belirlenmedi";
 "Not found on this server." = "Bu sunucuda bulunamadı.";
+"Not interested" = "İlgilenmiyorum";
 "Not required for this response" = "Bu yanıt için gerekli değil";
 "Nothing airs in the next two weeks." = "Önümüzdeki iki haftada yayınlanacak bir şey yok.";
 "Nothing here yet. Add catalogs to your configuration." = "Henüz burada bir şey yok. Yapılandırmana katalog ekle.";
@@ -499,6 +507,7 @@
 "Shared with the web app. Intros, recaps and credits come from your server, with Skip intro and credits on in its configuration." = "Web uygulamasıyla paylaşılır. Girişler, özetler ve jenerikler sunucundan gelir; bunun için yapılandırmasında giriş ve jenerik atlama açık olmalıdır.";
 "Short" = "Short";
 "Shorts" = "Shorts";
+"Show Shorts" = "Shorts videolarını göster";
 "Show a skip button" = "Atlama düğmesi göster";
 "Show less" = "Daha az göster";
 "Show more" = "Daha fazla göster";
@@ -648,6 +657,8 @@
 "Unable to load this collection." = "Bu koleksiyon yüklenemedi.";
 "Unable to update the queue." = "Sıra güncellenemedi.";
 "Unfollow" = "Takibi bırak";
+"Unhide" = "Göster";
+"Unhide channels in Settings > Content filters." = "Kanalları Ayarlar > İçerik filtreleri bölümünde yeniden göster.";
 "Unknown" = "Bilinmiyor";
 "Unwatched" = "İzlenmedi";
 "Up next" = "Sıradaki";

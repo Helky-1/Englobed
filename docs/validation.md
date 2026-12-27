@@ -17,10 +17,22 @@ Cette fiche est la **source de vérité datée** pour les preuves de validation.
 | **Recetté Apple TV** | La checklist device correspondante est exécutée et ses résultats sont consignés. Des fixtures ou une revue statique ne suffisent pas. |
 | **Partiel / bloqué** | Une partie du périmètre est absente ou dépend d’une mesure, d’une décision produit ou d’une validation moteur encore ouverte. |
 
+## Lot 5 du 27 décembre 2026 — filtres de contenu YouTube
+
+- Branche : `vibe/lot-05-filters-eeba1b`, basée sur `main` `8bdc5af88dfafa1b1fc17fd29b94d5378e6c4efe`. Statut : **partiel, non compilé et non recetté**. US-5.1 est implémentée dans un commit de story ; US-5.2 est **bloquée R4** et n’a aucun commit de parseur.
+- US-5.1 : « Not interested », « Hide channel » et « Hide Shorts » filtrent les pages Accueil/Explorer/Recherche, collections, abonnements, rails locaux et recommandations Up next. Les pages brutes et continuations sont conservées pour réafficher sans refetch et paginer même lorsque tous les éléments visibles sont masqués. Settings → Content filters permet Unhide et Show Shorts ; un état dédié évite « No subscriptions yet » lorsque tous les abonnements sont masqués.
+- Persistance : snapshot **schéma 8**, fichier `snapshot-v8.json`, marqueur `youtube.localData.migrated.v8`, migration 7→8 avec `contentFilters = .empty`, conservation des fichiers v1 à v7 et refus d’une version future v9. Limites : 500 vidéos et 500 chaînes masquées. `isShort` reste optionnel dans les métadonnées locales : une ancienne valeur inconnue n’est pas reclassée.
+- Les masquages survivent à un redémarrage, mais **ne sont pas inclus dans la copie UserDefaults v1** et ne sont donc pas garantis après purge du cache. Un lien direct vers une vidéo masquée et une occurrence explicitement mise en file restent lisibles ; l’autoplay choisit seulement dans les recommandations visibles.
+- US-5.2 : les onglets Vidéos/Directs/Playlists et le tri de chaîne nécessitent des réponses InnerTube réelles anonymisées avec leurs paramètres. Les fixtures et le client actuels ne les démontrent pas ; aucun parser, paramètre ou fixture n’a été inventé.
+- Contrôles locaux réussis : parité YouTube **300 clés / 15 catalogues**, JSON des traductions valide, `git -c core.whitespace=cr-at-eol diff --check`, revue des délimiteurs, liens documentaires et fichiers modifiés sous 500 lignes.
+- Tests ajoutés : six tests de politique/schéma dans `YouTubeLocalContentFilterPolicyTests.swift` et un test repository de migration v7→v8 avec écriture, rechargement et idempotence. **Sept tests non exécutés**, `swift` étant absent ; `xcodegen` et `xcodebuild` sont également absents. Les six suites et le build IPA doivent être lancés avec le workflow manuel « Build IPA » sur la branche.
+- Recette device requise : masquer/réafficher vidéo, chaîne et Shorts depuis Accueil, Recherche et Up next ; vérifier pagination et focus voisin ; redémarrer sans purge puis purger le cache pour distinguer les deux comportements ; ouvrir un lien direct masqué et une file explicite ; afficher l’état où tous les abonnements sont masqués ; erreur d’écriture avec menu conservé ; VoiceOver/Menu/Retour et 15 catalogues.
+- Risque partagé : `PlayerScreen+Chrome.swift`, `PlayerScreen+Skip.swift`, `PlayerScreen+YouTubeInfo.swift` et `PlayerView+YouTubeQueue.swift` sont modifiés. Les nouveaux chemins sont conditionnés à YouTube, mais les smoke tests Stremio, IPTV, Twitch, trailers, directs, Music et AetherEngine restent obligatoires. Aucun fichier Twitch, IPTV ou Stremio n’est modifié.
+
 ## Lot 4 du 27 décembre 2026 — lecteur YouTube
 
-- Branche : `vibe/lot-04-player-eeba1b`, basée sur `main` `f2a3223`. Le LOT 3 a été poussé sur `main` à la demande de l’utilisateur et la PR #62 est **MERGED** ; cela ne constitue pas une validation Swift ou device du LOT 4.
-- Statut : **partiel**. US-4.1 est **bloquée R4** ; US-4.2 et US-4.3 sont implémentées en commits séparés, sans compilation, suites Swift, IPA ou recette Apple TV exécutée à cette étape.
+- Branche : `vibe/lot-04-player-eeba1b`, basée sur `main` `f2a3223`, poussée sur `main` jusqu’à `8bdc5af88dfafa1b1fc17fd29b94d5378e6c4efe`. La PR #63 est **MERGED** ; cela ne constitue pas une validation Swift ou device du LOT 4.
+- Statut : **mergé, partiel**. US-4.1 reste **bloquée R4** ; US-4.2 et US-4.3 sont implémentées en commits séparés, sans compilation, suites Swift, IPA ou recette Apple TV exécutée à cette étape.
 - US-4.1 : aucune réponse InnerTube réelle anonymisée contenant `videoDetails.shortDescription` et au moins trois chapitres croissants à partir de `0:00` n’est disponible. Aucun parseur ni fixture inventée n’a été ajouté ; la réponse réelle reste requise.
 - US-4.2 : `YouTubeQueuePolicy` insère « Play next » en tête et « Add to queue » en fin, en déplaçant une occurrence existante sans doublon. Le rail horizontal borné à cinq cartes affiche la file avant les suggestions dédupliquées, même quand une file existe déjà. Le clic lit directement ; l’appui long ouvre un `.fullScreenCover` avec les deux actions et Cancel. Le focus utilise l’identifiant stable de la carte et le geste de vitesse rapide est neutralisé seulement sur ce rail roadmap.
 - Le réglage UserDefaults « Legacy YouTube player », désactivé par défaut, conserve l’ancienne carte verticale sans changer le snapshot schéma 7.
@@ -131,7 +143,7 @@ Le workflow GitHub Actions `Build IPA` est manuel (`workflow_dispatch`). Codemag
 Avant de déclarer une révision **CI validée** puis **recettée Apple TV** :
 
 1. Exécuter les six suites, les contrôles de localisation et le build IPA sur le SHA exact, puis conserver les liens ou journaux de résultat.
-2. Vérifier les migrations locales v1 à v7, leur idempotence après deux redémarrages, les limites et l’absence de données techniques ou de secrets dans les snapshots.
+2. Vérifier les migrations locales v1 à v8, leur idempotence après deux redémarrages, les limites, les filtres après redémarrage/purge et l’absence de données techniques ou de secrets dans les snapshots.
 3. Recetter les parcours YouTube et YouTube Music : résolution et expiration des URLs, qualité, pistes, DVR, file et doublons d’occurrences, playlists, mini-lecteur, « En lecture », arrière-plan, paroles, radio bornée et prefetch.
 4. Vérifier le périmètre réel du mini-lecteur : shell et couvertures `PlayFlow` équipées de `musicMiniPlayerOverlay()` ; ne pas le déclarer visible sur toutes les feuilles.
 5. Exécuter les smoke tests Stremio, IPTV, Twitch et AetherEngine, puis le focus Siri Remote, VoiceOver, Reduce Motion, Mode Allégé et les 15 catalogues.

@@ -2,7 +2,7 @@ import Foundation
 import YouTubeKit
 
 public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 7
+    public static let currentSchemaVersion = 8
     public static let progressLimit = 50
     public static let maximumPersistedQueueCount = 1_000
     public static let maximumSnapshotBytes = 2 * 1_024 * 1_024
@@ -19,6 +19,7 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
     public var watchLater: [YouTubeLocalWatchLaterEntry]
     public var searchHistory: [String]
     public var playbackPreferences: YouTubeLocalPlaybackPreferences
+    public var contentFilters: YouTubeLocalContentFilters
 
     public init(
         schemaVersion: Int = YouTubeLocalSnapshot.currentSchemaVersion,
@@ -32,7 +33,8 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         history: [YouTubeLocalHistoryEntry] = [],
         watchLater: [YouTubeLocalWatchLaterEntry] = [],
         searchHistory: [String] = [],
-        playbackPreferences: YouTubeLocalPlaybackPreferences = YouTubeLocalPlaybackPreferences()
+        playbackPreferences: YouTubeLocalPlaybackPreferences = YouTubeLocalPlaybackPreferences(),
+        contentFilters: YouTubeLocalContentFilters = .empty
     ) {
         self.schemaVersion = schemaVersion
         self.settings = settings
@@ -46,6 +48,7 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         self.watchLater = watchLater
         self.searchHistory = searchHistory
         self.playbackPreferences = playbackPreferences
+        self.contentFilters = contentFilters
     }
 
     public init(from decoder: Decoder) throws {
@@ -73,6 +76,14 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         } else {
             playbackPreferences = YouTubeLocalPlaybackPreferences()
         }
+        if schemaVersion >= 8 {
+            contentFilters = try container.decodeIfPresent(
+                YouTubeLocalContentFilters.self,
+                forKey: .contentFilters
+            ) ?? .empty
+        } else {
+            contentFilters = .empty
+        }
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -94,6 +105,9 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         }
         if schemaVersion >= 3 {
             try container.encode(playbackPreferences, forKey: .playbackPreferences)
+        }
+        if schemaVersion >= 8 {
+            try container.encode(contentFilters, forKey: .contentFilters)
         }
     }
 
@@ -122,6 +136,9 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         }
         if copy.schemaVersion == 6 {
             copy.migrateToSchema7()
+        }
+        if copy.schemaVersion == 7 {
+            copy.migrateToSchema8()
         }
         copy.schemaVersion = Self.currentSchemaVersion
         copy.recents = YouTubeRecents.validatedIDs(
@@ -156,6 +173,7 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         copy.history = YouTubeLocalHistoryPolicy.validated(copy.history)
         copy.watchLater = YouTubeLocalWatchLaterPolicy.validated(copy.watchLater)
         copy.searchHistory = YouTubeLocalSearchHistory.validated(copy.searchHistory)
+        copy.contentFilters = YouTubeLocalContentFilterPolicy.validated(copy.contentFilters)
         return copy
     }
 
@@ -194,5 +212,6 @@ public struct YouTubeLocalSnapshot: Codable, Equatable, Sendable {
         case watchLater
         case searchHistory
         case playbackPreferences
+        case contentFilters
     }
 }

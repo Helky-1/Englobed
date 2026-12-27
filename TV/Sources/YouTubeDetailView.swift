@@ -49,6 +49,10 @@ struct YouTubeDetailView: View {
         return merged
     }
 
+    private var visibleUpNext: [Item] {
+        YouTubeContentFilterBridge.visible(upNext, filters: localData.contentFilters)
+    }
+
     private var metadataText: String? {
         var parts: [String] = []
         if let duration = durationText(for: displayItem) { parts.append(duration) }
@@ -129,7 +133,7 @@ struct YouTubeDetailView: View {
                             .id(item.id)
                     }
 
-                    if !upNext.isEmpty {
+                    if !visibleUpNext.isEmpty {
                         upNextSection
                     }
                 }
@@ -175,7 +179,7 @@ struct YouTubeDetailView: View {
             Text(L("Up next"))
                 .font(MediaTheme.font(.sectionTitle, .semibold))
                 .foregroundStyle(MediaTheme.textPrimary)
-            ForEach(upNext) { recommendation in
+            ForEach(visibleUpNext) { recommendation in
                 Button {
                     open(recommendation, startMs: nil, rememberRecent: false)
                 } label: {

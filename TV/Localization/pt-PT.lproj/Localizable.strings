@@ -58,6 +58,7 @@
 "Albums" = "Álbuns";
 "All" = "Tudo";
 "All channels" = "Todos os canais";
+"All subscriptions are hidden" = "Todas as subscrições estão ocultas";
 "Already in %@" = "Já está em %@";
 "Also when you come back to it after half an hour. Whoever was watching carries on without their PIN." = "Também quando voltar a ela após meia hora. Quem estava a ver continua sem o seu PIN.";
 "Always" = "Sempre";
@@ -150,6 +151,7 @@
 "Connect" = "Ligar";
 "Connect to your server" = "Ligue-se ao seu servidor";
 "Connecting…" = "A ligar…";
+"Content filters" = "Filtros de conteúdo";
 "Continue watching" = "Continuar a ver";
 "Continues audio playback when the app goes into the background or the screen turns off." = "Continua o áudio quando a app passa para segundo plano ou o ecrã se apaga.";
 "Continuing" = "Em exibição";
@@ -159,6 +161,7 @@
 "Couldn't open %@." = "Não foi possível abrir %@.";
 "Couldn't reach %@." = "Não foi possível contactar %@.";
 "Couldn't save the playlist." = "Não foi possível guardar a playlist.";
+"Couldn't update content filters. Try again." = "Não foi possível atualizar os filtros de conteúdo. Tenta novamente.";
 "Countdown" = "Contagem decrescente";
 "Create" = "Criar";
 "Create playlist" = "Criar playlist";
@@ -226,6 +229,9 @@
 "Held speed" = "Velocidade mantida";
 "Hero" = "Destaque";
 "Hero turns every" = "O destaque muda a cada";
+"Hidden items remain playable from direct links." = "Itens ocultos continuam reproduzíveis através de links diretos.";
+"Hide Shorts" = "Ocultar Shorts";
+"Hide channel %@" = "Ocultar o canal %@";
 "Hide link input" = "Ocultar introdução de ligação";
 "High" = "Alto";
 "History" = "Histórico";
@@ -322,6 +328,7 @@
 "No YouTube recommendations yet." = "Ainda não há recomendações do YouTube.";
 "No channels in this group." = "Não há canais neste grupo.";
 "No guide for this channel" = "Sem guia para este canal";
+"No hidden videos or channels." = "Nenhum vídeo ou canal oculto.";
 "No history yet" = "Ainda sem histórico";
 "No lyrics available." = "Letra não disponível.";
 "No lyrics found for this search." = "Não foram encontradas letras para esta pesquisa.";
@@ -343,6 +350,7 @@
 "Normal" = "Normal";
 "Not determined" = "Não determinado";
 "Not found on this server." = "Não encontrado neste servidor.";
+"Not interested" = "Não estou interessado";
 "Not required for this response" = "Não necessário para esta resposta";
 "Nothing airs in the next two weeks." = "Nada é emitido nas próximas duas semanas.";
 "Nothing here yet. Add catalogs to your configuration." = "Ainda não há nada. Adicione catálogos à sua configuração.";
@@ -499,6 +507,7 @@
 "Shared with the web app. Intros, recaps and credits come from your server, with Skip intro and credits on in its configuration." = "Partilhado com a app web. Genéricos, resumos e créditos vêm do seu servidor, com a opção de saltar o genérico e os créditos ativada na configuração dele.";
 "Short" = "Short";
 "Shorts" = "Shorts";
+"Show Shorts" = "Mostrar Shorts";
 "Show a skip button" = "Mostrar um botão para saltar";
 "Show less" = "Mostrar menos";
 "Show more" = "Mostrar mais";
@@ -648,6 +657,8 @@
 "Unable to load this collection." = "Não foi possível carregar esta coleção.";
 "Unable to update the queue." = "Não foi possível atualizar a fila.";
 "Unfollow" = "Deixar de seguir";
+"Unhide" = "Reexibir";
+"Unhide channels in Settings > Content filters." = "Mostre novamente os canais em Definições > Filtros de conteúdo.";
 "Unknown" = "Desconhecido";
 "Unwatched" = "Não visto";
 "Up next" = "A seguir";

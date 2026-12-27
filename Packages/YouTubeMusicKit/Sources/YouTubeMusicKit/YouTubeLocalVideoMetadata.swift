@@ -12,6 +12,7 @@ public struct YouTubeLocalVideoMetadata: Codable, Equatable, Sendable {
     public let thumbnailURL: String?
     public let durationSeconds: Int?
     public let origin: YouTubeLocalPlaybackOrigin
+    public let isShort: Bool?
 
     public init(
         videoID: YouTubeVideoID,
@@ -20,7 +21,8 @@ public struct YouTubeLocalVideoMetadata: Codable, Equatable, Sendable {
         channelID: YouTubeChannelID? = nil,
         thumbnailURL: String? = nil,
         durationSeconds: Int? = nil,
-        origin: YouTubeLocalPlaybackOrigin = .youtube
+        origin: YouTubeLocalPlaybackOrigin = .youtube,
+        isShort: Bool? = nil
     ) {
         self.videoID = videoID
         self.title = title
@@ -29,6 +31,7 @@ public struct YouTubeLocalVideoMetadata: Codable, Equatable, Sendable {
         self.thumbnailURL = thumbnailURL
         self.durationSeconds = durationSeconds
         self.origin = origin
+        self.isShort = isShort
     }
 
     public func validated() -> YouTubeLocalVideoMetadata {
@@ -39,7 +42,8 @@ public struct YouTubeLocalVideoMetadata: Codable, Equatable, Sendable {
             channelID: channelID,
             thumbnailURL: Self.validatedThumbnailURL(thumbnailURL),
             durationSeconds: durationSeconds.flatMap { $0 > 0 ? $0 : nil },
-            origin: origin
+            origin: origin,
+            isShort: isShort
         )
     }
 

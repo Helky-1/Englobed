@@ -107,11 +107,11 @@ La branche `vibe/youtube-tv-lots-2860cc` conserve les corrections de focus de `m
 - La feuille Music permet une recherche manuelle `/api/search` avec titre, artiste optionnel et au maximum **20 candidats**, puis une sélection explicite. Une génération de requête empêche une ancienne réponse d’écraser une action plus récente.
 - LrcLib reste le seul provider réseau. Aucun mapping audio↔clip, provider supplémentaire, gapless ou crossfade n’est activé sans spike AetherEngine/Apple TV. Le contexte historique est conservé dans [l’archive paroles](youtube-lot6-lyrics.md).
 
-## Données locales — schéma 7
+## Données locales — schéma 8
 
-Le snapshot conserve les favoris, 50 playlists locales de 500 occurrences maximum, les 13 réglages allowlistés, la file technique courante/historique, l’historique de lecture unifié YouTube / Music, « À regarder plus tard », les abonnements, les recherches et les préférences YouTube. La taille totale est bornée à **2 Mio**.
+Le snapshot conserve les favoris, 50 playlists locales de 500 occurrences maximum, les 13 réglages allowlistés, la file technique courante/historique, l’historique de lecture unifié YouTube / Music, « À regarder plus tard », les abonnements, les recherches, les préférences YouTube et les filtres de contenu YouTube. La taille totale est bornée à **2 Mio**.
 
-Une copie de secours UserDefaults **v1** conserve une version compacte des abonnements, playlists, favoris et Watch Later après une purge du cache. Elle est bornée à **200 Kio**, avec éviction par priorité documentée ; les métadonnées secondaires et les autres sections ne sont pas garanties par cette copie.
+Une copie de secours UserDefaults **v1** conserve une version compacte des abonnements, playlists, favoris et Watch Later après une purge du cache. Elle est bornée à **200 Kio**, avec éviction par priorité documentée ; les métadonnées secondaires, les filtres de contenu et les autres sections ne sont pas garanties par cette copie.
 
 Les lectures Music explicites enregistrent leur origine, leurs dates et leur progression valide sans doublon d’historique par `videoID`. La file est enregistrée lors d’actions explicites ; sa restauration ne lance aucune lecture ni résolution réseau. Les URLs de flux, tokens, en-têtes, `PlayerModel`, `PlayRequest`, `MediaSource` et sessions techniques ne sont pas persistés.
 

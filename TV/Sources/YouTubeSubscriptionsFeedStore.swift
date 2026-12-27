@@ -6,7 +6,7 @@ import YouTubeMusicKit
 @Observable
 @MainActor
 final class YouTubeSubscriptionsFeedStore {
-    private(set) var videos: [YouTubeUpNextItem] = []
+    private var rawVideos: [YouTubeUpNextItem] = []
     private(set) var phase: YouTubeLoadPhase = .idle
     private(set) var partialError: String?
 
@@ -15,6 +15,10 @@ final class YouTubeSubscriptionsFeedStore {
     private var loadedSubscriptionIDs: [String]?
     private var loadingSubscriptionIDs: [String]?
     private var loadGeneration = 0
+
+    var videos: [YouTubeUpNextItem] {
+        YouTubeLocalContentFilterPolicy.visible(rawVideos, filters: center.contentFilters)
+    }
 
     init(
         client: YouTubeDiscoveryClient = YouTubeDiscoveryClient(
@@ -28,7 +32,10 @@ final class YouTubeSubscriptionsFeedStore {
     }
 
     func load(force: Bool = false) async {
-        let subscriptions = center.subscriptions
+        let subscriptions = YouTubeLocalContentFilterPolicy.visible(
+            channels: center.subscriptions,
+            filters: center.contentFilters
+        )
         let identifiers = subscriptions.map(\.id)
         if loadingSubscriptionIDs == identifiers { return }
         if !force, loadingSubscriptionIDs == nil, loadedSubscriptionIDs == identifiers { return }
@@ -51,7 +58,7 @@ final class YouTubeSubscriptionsFeedStore {
             }
         }
         if subscriptions.isEmpty {
-            videos = []
+            rawVideos = []
             partialError = nil
             loadedSubscriptionIDs = identifiers
             phase = .loaded
@@ -99,17 +106,21 @@ final class YouTubeSubscriptionsFeedStore {
             guard !Task.isCancelled, generation == loadGeneration else { return }
         }
 
-        guard generation == loadGeneration, center.subscriptions.map(\.id) == identifiers else { return }
+        let currentIdentifiers = YouTubeLocalContentFilterPolicy.visible(
+            channels: center.subscriptions,
+            filters: center.contentFilters
+        ).map(\.id)
+        guard generation == loadGeneration, currentIdentifiers == identifiers else { return }
         let failedCount = results.count(where: { $0.failed })
         var seen: Set<YouTubeVideoID> = []
-        videos = results.sorted { $0.index < $1.index }.flatMap(\.videos).filter { video in
+        rawVideos = results.sorted { $0.index < $1.index }.flatMap(\.videos).filter { video in
             seen.insert(video.videoID).inserted
         }
         loadedSubscriptionIDs = identifiers
         if failedCount > 0 {
             partialError = L("Some followed channels couldn't load. Your local subscriptions are unchanged.")
         }
-        if videos.isEmpty, failedCount > 0 {
+        if rawVideos.isEmpty, failedCount > 0 {
             phase = .failed(L("Couldn't load new videos from your channels."))
         } else {
             phase = .loaded

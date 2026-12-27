@@ -72,6 +72,7 @@ enum YouTubeItemBridge {
         )
         item.channelId = video.channelID
         item.channelName = video.channelName
+        item.isShort = video.isShort
         return item
     }
 

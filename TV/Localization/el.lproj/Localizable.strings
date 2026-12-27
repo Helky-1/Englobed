@@ -58,6 +58,7 @@
 "Albums" = "Άλμπουμ";
 "All" = "Όλα";
 "All channels" = "Όλα τα κανάλια";
+"All subscriptions are hidden" = "Όλες οι συνδρομές είναι κρυφές";
 "Already in %@" = "Υπάρχει ήδη στη λίστα %@";
 "Also when you come back to it after half an hour. Whoever was watching carries on without their PIN." = "Επίσης, όταν επιστρέφεις μετά από μισή ώρα. Όποιος παρακολουθούσε συνεχίζει χωρίς να εισαγάγει PIN.";
 "Always" = "Πάντα";
@@ -150,6 +151,7 @@
 "Connect" = "Σύνδεση";
 "Connect to your server" = "Σύνδεση με τον διακομιστή σου";
 "Connecting…" = "Σύνδεση…";
+"Content filters" = "Φίλτρα περιεχομένου";
 "Continue watching" = "Συνέχεια παρακολούθησης";
 "Continues audio playback when the app goes into the background or the screen turns off." = "Συνεχίζει την αναπαραγωγή ήχου όταν η εφαρμογή μεταβαίνει στο παρασκήνιο ή σβήνει η οθόνη.";
 "Continuing" = "Συνεχίζεται";
@@ -159,6 +161,7 @@
 "Couldn't open %@." = "Δεν ήταν δυνατό το άνοιγμα του %@.";
 "Couldn't reach %@." = "Δεν ήταν δυνατή η επικοινωνία με τον διακομιστή αναμετάδοσης %@.";
 "Couldn't save the playlist." = "Δεν ήταν δυνατή η αποθήκευση της λίστας αναπαραγωγής.";
+"Couldn't update content filters. Try again." = "Δεν ήταν δυνατή η ενημέρωση των φίλτρων περιεχομένου. Δοκιμάστε ξανά.";
 "Countdown" = "Αντίστροφη μέτρηση";
 "Create" = "Δημιουργία";
 "Create playlist" = "Δημιουργία λίστας αναπαραγωγής";
@@ -226,6 +229,9 @@
 "Held speed" = "Ταχύτητα παρατεταμένου πατήματος";
 "Hero" = "Κεντρικό πλαίσιο";
 "Hero turns every" = "Το κεντρικό πλαίσιο αλλάζει κάθε";
+"Hidden items remain playable from direct links." = "Τα κρυφά στοιχεία παραμένουν αναπαραγώγιμα μέσω απευθείας συνδέσμων.";
+"Hide Shorts" = "Απόκρυψη Shorts";
+"Hide channel %@" = "Απόκρυψη καναλιού %@";
 "Hide link input" = "Απόκρυψη εισαγωγής συνδέσμου";
 "High" = "Ψηλά";
 "History" = "Ιστορικό";
@@ -322,6 +328,7 @@
 "No YouTube recommendations yet." = "Δεν υπάρχουν προτάσεις YouTube ακόμη.";
 "No channels in this group." = "Δεν υπάρχουν κανάλια σε αυτή την ομάδα.";
 "No guide for this channel" = "Δεν υπάρχει πρόγραμμα για αυτό το κανάλι";
+"No hidden videos or channels." = "Δεν υπάρχουν κρυφά βίντεο ή κανάλια.";
 "No history yet" = "Δεν υπάρχει ακόμη ιστορικό";
 "No lyrics available." = "Δεν υπάρχουν διαθέσιμοι στίχοι.";
 "No lyrics found for this search." = "Δεν βρέθηκαν στίχοι για αυτήν την αναζήτηση.";
@@ -343,6 +350,7 @@
 "Normal" = "Κανονική";
 "Not determined" = "Μη καθορισμένο";
 "Not found on this server." = "Δεν βρέθηκε σε αυτόν τον διακομιστή.";
+"Not interested" = "Δεν ενδιαφέρομαι";
 "Not required for this response" = "Δεν απαιτείται για αυτή την απόκριση";
 "Nothing airs in the next two weeks." = "Δεν προβάλλεται τίποτα τις επόμενες δύο εβδομάδες.";
 "Nothing here yet. Add catalogs to your configuration." = "Δεν υπάρχει τίποτα ακόμα. Πρόσθεσε καταλόγους στη διαμόρφωσή σου.";
@@ -499,6 +507,7 @@
 "Shared with the web app. Intros, recaps and credits come from your server, with Skip intro and credits on in its configuration." = "Κοινά με την εφαρμογή web. Οι εισαγωγές, οι ανακεφαλαιώσεις και οι τίτλοι τέλους έρχονται από τον διακομιστή σου, με ενεργή την παράλειψη εισαγωγής και τίτλων τέλους στη διαμόρφωσή του.";
 "Short" = "Short";
 "Shorts" = "Shorts";
+"Show Shorts" = "Εμφάνιση Shorts";
 "Show a skip button" = "Εμφάνιση κουμπιού παράλειψης";
 "Show less" = "Εμφάνιση λιγότερων";
 "Show more" = "Εμφάνιση περισσότερων";
@@ -648,6 +657,8 @@
 "Unable to load this collection." = "Δεν ήταν δυνατή η φόρτωση αυτής της συλλογής.";
 "Unable to update the queue." = "Η ουρά δεν ήταν δυνατό να ενημερωθεί.";
 "Unfollow" = "Κατάργηση παρακολούθησης";
+"Unhide" = "Εμφάνιση";
+"Unhide channels in Settings > Content filters." = "Εμφανίστε ξανά τα κανάλια στις Ρυθμίσεις > Φίλτρα περιεχομένου.";
 "Unknown" = "Άγνωστο";
 "Unwatched" = "Δεν τα έχω δει";
 "Up next" = "Αμέσως μετά";

@@ -58,6 +58,7 @@
 "Albums" = "专辑";
 "All" = "全部";
 "All channels" = "所有频道";
+"All subscriptions are hidden" = "所有订阅均已隐藏";
 "Already in %@" = "已在 %@ 中";
 "Also when you come back to it after half an hour. Whoever was watching carries on without their PIN." = "即使你在半小时后重新打开应用也会询问。继续观看的人无需输入 PIN 码。";
 "Always" = "始终";
@@ -150,6 +151,7 @@
 "Connect" = "连接";
 "Connect to your server" = "连接到你的服务器";
 "Connecting…" = "正在连接…";
+"Content filters" = "内容筛选器";
 "Continue watching" = "继续观看";
 "Continues audio playback when the app goes into the background or the screen turns off." = "应用进入后台或屏幕关闭时继续播放音频。";
 "Continuing" = "连载中";
@@ -159,6 +161,7 @@
 "Couldn't open %@." = "无法打开《%@》。";
 "Couldn't reach %@." = "无法连接到 %@。";
 "Couldn't save the playlist." = "无法保存播放列表。";
+"Couldn't update content filters. Try again." = "无法更新内容筛选器。请重试。";
 "Countdown" = "倒计时";
 "Create" = "创建";
 "Create playlist" = "创建播放列表";
@@ -226,6 +229,9 @@
 "Held speed" = "按住时的播放速度";
 "Hero" = "主视觉";
 "Hero turns every" = "主视觉切换间隔";
+"Hidden items remain playable from direct links." = "隐藏的内容仍可通过直接链接播放。";
+"Hide Shorts" = "隐藏 Shorts";
+"Hide channel %@" = "隐藏频道 %@";
 "Hide link input" = "隐藏链接输入";
 "High" = "高";
 "History" = "历史记录";
@@ -322,6 +328,7 @@
 "No YouTube recommendations yet." = "暂无 YouTube 推荐。";
 "No channels in this group." = "此分组中没有频道。";
 "No guide for this channel" = "此频道没有节目指南";
+"No hidden videos or channels." = "没有隐藏的视频或频道。";
 "No history yet" = "暂无历史记录";
 "No lyrics available." = "暂无歌词。";
 "No lyrics found for this search." = "未找到此搜索的歌词。";
@@ -343,6 +350,7 @@
 "Normal" = "普通";
 "Not determined" = "未确定";
 "Not found on this server." = "在此服务器上未找到。";
+"Not interested" = "不感兴趣";
 "Not required for this response" = "此响应无需此项";
 "Nothing airs in the next two weeks." = "接下来两周没有播出内容。";
 "Nothing here yet. Add catalogs to your configuration." = "这里还没有内容。请在配置中添加目录。";
@@ -499,6 +507,7 @@
 "Shared with the web app. Intros, recaps and credits come from your server, with Skip intro and credits on in its configuration." = "与网页应用共享。片头、回顾和片尾来自你的服务器，需要在其配置中开启跳过片头和片尾。";
 "Short" = "Short";
 "Shorts" = "Shorts";
+"Show Shorts" = "显示 Shorts";
 "Show a skip button" = "显示跳过按钮";
 "Show less" = "收起";
 "Show more" = "展开";
@@ -648,6 +657,8 @@
 "Unable to load this collection." = "无法加载此合集。";
 "Unable to update the queue." = "无法更新队列。";
 "Unfollow" = "取消关注";
+"Unhide" = "取消隐藏";
+"Unhide channels in Settings > Content filters." = "请在“设置 > 内容筛选器”中取消隐藏频道。";
 "Unknown" = "未知";
 "Unwatched" = "未观看";
 "Up next" = "接下来播放";

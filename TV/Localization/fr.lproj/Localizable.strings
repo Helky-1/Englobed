@@ -56,6 +56,7 @@
 "Albums" = "Albums";
 "All" = "Tout";
 "All channels" = "Toutes les chaînes";
+"All subscriptions are hidden" = "Tous les abonnements sont masqués";
 "Already in %@" = "Déjà dans %@";
 "Also when you come back to it after half an hour. Whoever was watching carries on without their PIN." = "Également lors du retour après une demi-heure. L'utilisateur actif continue sans son code PIN.";
 "Always" = "Toujours";
@@ -139,6 +140,7 @@
 "Connect" = "Se connecter";
 "Connect to your server" = "Connectez-vous à votre serveur";
 "Connecting…" = "Connexion…";
+"Content filters" = "Filtres de contenu";
 "Continue watching" = "Reprendre la lecture";
 "Continues audio playback when the app goes into the background or the screen turns off." = "Continue la lecture audio quand l’app passe en arrière-plan ou que l’écran s’éteint.";
 "Continuing" = "En cours";
@@ -148,6 +150,7 @@
 "Couldn't open %@." = "Impossible d'ouvrir %@.";
 "Couldn't reach %@." = "Impossible de joindre %@.";
 "Couldn't save the playlist." = "Impossible d’enregistrer la playlist.";
+"Couldn't update content filters. Try again." = "Impossible de mettre à jour les filtres de contenu. Réessayez.";
 "Countdown" = "Compte à rebours";
 "Create" = "Créer";
 "Create playlist" = "Créer une playlist";
@@ -207,6 +210,9 @@
 "Held speed" = "Vitesse maintenue";
 "Hero" = "Bannière à la une";
 "Hero turns every" = "La bannière change toutes les";
+"Hidden items remain playable from direct links." = "Les éléments masqués restent lisibles depuis leurs liens directs.";
+"Hide Shorts" = "Masquer les Shorts";
+"Hide channel %@" = "Masquer la chaîne %@";
 "Hide link input" = "Masquer la saisie d’un lien";
 "High" = "Haut";
 "History" = "Historique";
@@ -301,6 +307,7 @@
 "No YouTube recommendations yet." = "Aucune recommandation YouTube pour le moment.";
 "No channels in this group." = "Pas de canaux dans ce groupe.";
 "No guide for this channel" = "Pas de guide pour cette chaîne";
+"No hidden videos or channels." = "Aucune vidéo ni chaîne masquée.";
 "No history yet" = "Aucun historique pour le moment";
 "No lyrics available." = "Aucune parole disponible.";
 "No lyrics found for this search." = "Aucune parole trouvée pour cette recherche.";
@@ -311,6 +318,7 @@
 "No video to resume yet." = "Aucune vidéo à reprendre pour le moment.";
 "No videos are available in this collection yet." = "Aucune vidéo n’est encore disponible dans cette collection.";
 "No videos saved for later." = "Aucune vidéo enregistrée pour plus tard.";
+"Not interested" = "Pas intéressé";
 "Nothing to resume" = "Rien à reprendre";
 "Nothing to show yet." = "Rien à afficher pour le moment.";
 "Now" = "Maintenant";
@@ -465,6 +473,7 @@
 "Shared with the web app. Intros, recaps and credits come from your server, with Skip intro and credits on in its configuration." = "Partagé avec l'application web. Les intros, récapitulatifs et génériques viennent de votre serveur, avec l'option pour passer l'intro et le générique activée dans sa configuration.";
 "Short" = "Short";
 "Shorts" = "Shorts";
+"Show Shorts" = "Afficher les Shorts";
 "Show a skip button" = "Afficher un bouton Passer";
 "Show less" = "Réduire";
 "Show more" = "Afficher plus";
@@ -512,6 +521,8 @@
 "Unable to load the queue." = "Impossible de charger la file d’attente.";
 "Unable to update the queue." = "Impossible de mettre à jour la file d’attente.";
 "Unfollow" = "Ne plus suivre";
+"Unhide" = "Réafficher";
+"Unhide channels in Settings > Content filters." = "Réaffichez les chaînes dans Réglages > Filtres de contenu.";
 "Use IntroDB" = "Utiliser IntroDB";
 "Intros, recaps and credits come from IntroDB when an IMDb id is known, and from the file's chapters when present." = "Les intros, récaps et génériques viennent d’IntroDB quand un id IMDb est connu, et des chapitres du fichier s’ils sont présents.";
 "Videos" = "Vidéos";

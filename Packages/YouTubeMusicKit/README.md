@@ -49,20 +49,21 @@ Les pages `twoColumnBrowseResultsRenderer` lisent les titres dans `secondaryCont
 - `MusicNextItemPrefetcher` côté app conserve au maximum une tâche et un `PlayRequest`, avec annulation par génération et occurrence.
 - Ces politiques ne livrent ni radio infinie, ni gapless, ni crossfade, ni le prefetch coalescé général de la proposition 10C.
 
-## Données locales — schéma 7
+## Données locales — schéma 8
 
-Le package contient les modèles et politiques pures du snapshot **schéma 7**, le repository acteur versionné et les migrations v1→v7 :
+Le package contient les modèles et politiques pures du snapshot **schéma 8**, le repository acteur versionné et les migrations v1→v8 :
 
 - réglages allowlistés, récents et 50 positions de reprise ;
 - favoris, file Music et ordre original par occurrence ;
 - 50 playlists locales de 500 titres maximum ;
 - 500 abonnements, 500 entrées d’historique unifié, 500 titres Watch Later et 50 recherches ;
 - préférences de vitesse, pistes stables et DVR YouTube ;
-- prefetch Music `youtubeMusicPrefetchNext`, **false par défaut** en migration 6→7.
+- prefetch Music `youtubeMusicPrefetchNext`, **false par défaut** en migration 6→7 ;
+- filtres de contenu réversibles : 500 vidéos et 500 chaînes masquées, option Shorts et métadonnée `isShort` optionnelle, ajoutés en migration 7→8.
 
 Le stockage fichier et la lecture des clés legacy sont injectés depuis `TV/Sources` ; ce package ne fait ni UI, ni player, ni export/import. Le repository distingue un stockage purgeable, dont le snapshot peut être recréé après purge tvOS, d’un stockage non purgeable où un marqueur sans fichier reste une erreur.
 
-Une enveloppe de secours **v1**, indépendante du schéma 7, copie les abonnements, playlists, favoris et Watch Later dans UserDefaults. Son JSON est borné à **200 Kio** ; au-delà, l’éviction suit la priorité abonnements > playlists > favoris > Watch Later et les playlists sont retirées entières. Seuls les IDs, titres, dates, l’origine et les `queueEntryID` sont conservés. Le snapshot reste prioritaire et une suppression écrite dans la copie ne ressuscite pas depuis les clés legacy. Voir [docs/youtube-local-data.md](../../docs/youtube-local-data.md) pour l’inventaire, les migrations, l’atomicité, les limites et la confidentialité.
+Une enveloppe de secours **v1**, indépendante du schéma 8, copie les abonnements, playlists, favoris et Watch Later dans UserDefaults. Son JSON est borné à **200 Kio** ; au-delà, l’éviction suit la priorité abonnements > playlists > favoris > Watch Later et les playlists sont retirées entières. Seuls les IDs, titres, dates, l’origine et les `queueEntryID` sont conservés : les filtres de contenu ne sont pas restaurés après purge. Le snapshot reste prioritaire et une suppression écrite dans la copie ne ressuscite pas depuis les clés legacy. Voir [docs/youtube-local-data.md](../../docs/youtube-local-data.md) pour l’inventaire, les migrations, l’atomicité, les limites et la confidentialité.
 
 ## Tests
 
@@ -72,4 +73,4 @@ swift test --package-path Packages/YouTubeMusicKit
 
 Les fixtures de `Tests/YouTubeMusicKitTests/Fixtures` sont des extraits assainis de réponses publiques réelles : playlist, album, mix et playlist de 171 titres sur deux pages. Leur provenance et les données retirées sont documentées dans [le dossier de fixtures](Tests/YouTubeMusicKitTests/Fixtures/README.md).
 
-Les tests couvrent notamment les collections, radios, prefetch, files, playlists, occurrences dupliquées, migrations jusqu’à v7, repository, copie de secours après purge et rollback, cache LrcLib et composition de l’accueil Music. Leur présence ne prouve pas leur exécution sur la révision courante : commandes, résultats datés et gate Apple TV sont dans [docs/validation.md](../../docs/validation.md).
+Les tests couvrent notamment les collections, radios, prefetch, files, playlists, occurrences dupliquées, migrations jusqu’à v8, filtres de contenu et leurs limites, repository, copie de secours après purge et rollback, cache LrcLib et composition de l’accueil Music. Leur présence ne prouve pas leur exécution sur la révision courante : les sept tests ajoutés au LOT 5 n’ont pas été exécutés, Swift étant absent. Commandes, résultats datés et gate Apple TV sont dans [docs/validation.md](../../docs/validation.md).

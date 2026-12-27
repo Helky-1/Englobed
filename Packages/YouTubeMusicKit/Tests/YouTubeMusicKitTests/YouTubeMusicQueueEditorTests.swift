@@ -156,7 +156,7 @@ import YouTubeKit
     )
 }
 
-@Test func editedQueuePersistsInSchemaSevenAfterRelaunch() async throws {
+@Test func editedQueuePersistsInSchemaEightAfterRelaunch() async throws {
     let storage = MockLocalDataStorage()
     let repository = YouTubeLocalDataRepository(storage: storage)
     let initial = try await repository.snapshot()
@@ -172,7 +172,7 @@ import YouTubeKit
     let relaunched = YouTubeLocalDataRepository(storage: storage)
     let restored = try await relaunched.snapshot()
 
-    #expect(restored.schemaVersion == 7)
+    #expect(restored.schemaVersion == 8)
     #expect(restored.musicQueue == edited)
     #expect(restored.settings == initial.settings)
     #expect(storage.writeCount() == 3)

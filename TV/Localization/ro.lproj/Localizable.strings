@@ -58,6 +58,7 @@
 "Albums" = "Albume";
 "All" = "Toate";
 "All channels" = "Toate canalele";
+"All subscriptions are hidden" = "Toate abonamentele sunt ascunse";
 "Already in %@" = "Deja în %@";
 "Also when you come back to it after half an hour. Whoever was watching carries on without their PIN." = "La fel și când revii la el după o jumătate de oră. Cine se uita continuă fără PIN.";
 "Always" = "Întotdeauna";
@@ -150,6 +151,7 @@
 "Connect" = "Conectează";
 "Connect to your server" = "Conectează-te la serverul tău";
 "Connecting…" = "Se conectează…";
+"Content filters" = "Filtre de conținut";
 "Continue watching" = "Continuă vizionarea";
 "Continues audio playback when the app goes into the background or the screen turns off." = "Continuă redarea audio când aplicația trece în fundal sau ecranul se stinge.";
 "Continuing" = "În desfășurare";
@@ -159,6 +161,7 @@
 "Couldn't open %@." = "Nu s-a putut deschide %@.";
 "Couldn't reach %@." = "Nu s-a putut conecta la %@.";
 "Couldn't save the playlist." = "Nu s-a putut salva playlistul.";
+"Couldn't update content filters. Try again." = "Filtrele de conținut nu au putut fi actualizate. Încearcă din nou.";
 "Countdown" = "Numărătoare inversă";
 "Create" = "Creează";
 "Create playlist" = "Creează playlist";
@@ -226,6 +229,9 @@
 "Held speed" = "Viteza menținută";
 "Hero" = "Banner principal";
 "Hero turns every" = "Bannerul principal se schimbă la fiecare";
+"Hidden items remain playable from direct links." = "Elementele ascunse pot fi redate în continuare prin linkuri directe.";
+"Hide Shorts" = "Ascunde Shorts";
+"Hide channel %@" = "Ascunde canalul %@";
 "Hide link input" = "Ascunde introducerea linkului";
 "High" = "Sus";
 "History" = "Istoric";
@@ -322,6 +328,7 @@
 "No YouTube recommendations yet." = "Încă nu există recomandări YouTube.";
 "No channels in this group." = "Niciun canal în acest grup.";
 "No guide for this channel" = "Niciun ghid pentru acest canal";
+"No hidden videos or channels." = "Nu există videoclipuri sau canale ascunse.";
 "No history yet" = "Încă nu există istoric";
 "No lyrics available." = "Versurile nu sunt disponibile.";
 "No lyrics found for this search." = "Nu s-au găsit versuri pentru această căutare.";
@@ -343,6 +350,7 @@
 "Normal" = "Normal";
 "Not determined" = "Nedeterminat";
 "Not found on this server." = "Nu a fost găsit pe acest server.";
+"Not interested" = "Nu sunt interesat";
 "Not required for this response" = "Nu este necesar pentru acest răspuns";
 "Nothing airs in the next two weeks." = "Nimic nu se difuzează în următoarele două săptămâni.";
 "Nothing here yet. Add catalogs to your configuration." = "Încă nimic aici. Adaugă cataloage în configurația ta.";
@@ -499,6 +507,7 @@
 "Shared with the web app. Intros, recaps and credits come from your server, with Skip intro and credits on in its configuration." = "Partajat cu aplicația web. Introurile, rezumatele și genericele vin de la serverul tău, cu omiterea introului și a genericului activată în configurația sa.";
 "Short" = "Short";
 "Shorts" = "Shorts";
+"Show Shorts" = "Afișează Shorts";
 "Show a skip button" = "Afișează un buton de sărire";
 "Show less" = "Afișează mai puțin";
 "Show more" = "Afișează mai mult";
@@ -648,6 +657,8 @@
 "Unable to load this collection." = "Această colecție nu a putut fi încărcată.";
 "Unable to update the queue." = "Coada nu a putut fi actualizată.";
 "Unfollow" = "Nu mai urmări";
+"Unhide" = "Afișează";
+"Unhide channels in Settings > Content filters." = "Afișează din nou canalele în Setări > Filtre de conținut.";
 "Unknown" = "Necunoscut";
 "Unwatched" = "Nevăzut";
 "Up next" = "Urmează";

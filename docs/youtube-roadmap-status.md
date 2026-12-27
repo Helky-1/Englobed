@@ -7,9 +7,13 @@
 - Les derniers correctifs inspectés incluent l’identité des occurrences Music et l’attente des écritures asynchrones (`59a5ece`), ainsi que le typage `Hashable` des catégories SponsorBlock (`cd5cfa1`).
 - Les preuves de compilation, de CI et de recette device sont centralisées dans [validation.md](validation.md). Le dernier succès CI consulté porte sur un SHA antérieur à cette roadmap.
 
-## Travail en cours — 27 décembre 2026, LOT 4
+## Travail en cours — 27 décembre 2026, LOT 5
 
-La branche `vibe/lot-04-player-eeba1b`, basée sur `main` `f2a3223`, implémente US-4.2 et US-4.3 : rail « Up next » horizontal avec file prioritaire sur les suggestions, actions long-press « Play next » / « Add to queue » sans doublon, clic direct, focus stable et ancien player derrière « Legacy YouTube player ». Le compte à rebours peut être annulé par Cancel ou Menu et la fin de vidéo ne contourne plus cette annulation. Les directs et les autres domaines conservent leur chemin existant. US-4.1 reste **bloquée R4** en attendant une réponse InnerTube réelle anonymisée avec une description contenant au moins trois chapitres croissants à partir de `0:00`. Les contrôles statiques et de localisation sont consignés dans [validation.md](validation.md). Les suites Swift, l’IPA et la recette Apple TV restent à exécuter.
+La branche `vibe/lot-05-filters-eeba1b`, basée sur `main` `8bdc5af`, implémente US-5.1 et fait passer le snapshot au **schéma 8** : « Not interested », masquage d’une chaîne ou des Shorts, listes réversibles dans Settings → Content filters, filtrage de l’accueil/recherche/collections/rails/Up next et conservation des pages brutes pour réafficher sans refetch. Les masquages persistent après redémarrage, mais restent exclus de la copie de secours v1 après purge. Les liens directs et les occurrences explicitement mises en file restent lisibles. Sept tests sont ajoutés, **non exécutés** car Swift est absent ; la parité de localisation réussit avec **300 clés / 15 catalogues**. US-5.2 est **bloquée R4** : aucune réponse InnerTube réelle anonymisée avec onglets Vidéos/Directs/Playlists et paramètres de tri n’est disponible, donc aucun parseur n’est inventé. Les suites Swift, l’IPA et la recette Apple TV restent à exécuter.
+
+## Lot intégré — 27 décembre 2026, LOT 4
+
+La branche `vibe/lot-04-player-eeba1b` a été poussée sur `main` jusqu’à `8bdc5af` et la PR #63 est **MERGED**. US-4.2 et US-4.3 livrent le rail « Up next » horizontal avec file prioritaire, Play next/Add to queue, clic direct, focus stable, ancien player derrière « Legacy YouTube player » et compte à rebours annulable par Cancel ou Menu. US-4.1 reste **bloquée R4** en attendant une réponse InnerTube réelle anonymisée avec au moins trois chapitres croissants à partir de `0:00`. Cette intégration ne constitue pas une validation Swift ou device de la révision courante.
 
 ## Lot intégré — 27 décembre 2026, LOT 3
 
@@ -34,11 +38,12 @@ Les anciennes fiches utilisent deux numérotations qui se chevauchent : le « lo
 
 | Capacité | État | Périmètre et limite |
 | --- | --- | --- |
-| Navigateur YouTube invité et link player | **Mergé — LOT 3** | Navigation roadmap et mode legacy, accueil ordonné, rail lié à l’historique, cartes enrichies et retrait Watch Later par appui long. API InnerTube, compilation et parcours device à revalider. |
+| Navigateur YouTube invité et link player | **Partiel — branche LOT 5** | Navigation roadmap et mode legacy, accueil ordonné, cartes enrichies et filtres de contenu implémentés. Onglets/tri de chaîne US-5.2 bloqués R4 ; API InnerTube, compilation et parcours device à revalider. |
 | Lecture YouTube avancée | **Mergé** | Vitesse 0,25–2× hors direct, préférences stables de pistes, DVR optionnel basé sur la plage publiée et fiche enrichie ; comportement AetherEngine à recetter. |
-| File et autoplay YouTube | **Partiel — branche LOT 4** | Rail horizontal, file prioritaire, Play next/Add to queue et annulation du compte à rebours ; ancienne carte derrière un réglage. Chapitres US-4.1 bloqués R4, suites et recette device requises. |
-| Données locales YouTube / Music | **Mergé — schéma 7** | Migrations v1 à v7, historique unifié, abonnements, Watch Later, recherches, file, favoris, playlists et réglages allowlistés ; import téléphone/QR reporté. |
-| Copie de secours après purge | **Partiel — branche** | Enveloppe UserDefaults v1 pour abonnements, playlists, favoris et Watch Later, bornée à 200 Kio avec priorité documentée ; tests ajoutés non exécutés et recette de purge requise. |
+| File et autoplay YouTube | **Mergé — LOT 4, partiel** | Rail horizontal, file prioritaire, Play next/Add to queue et annulation du compte à rebours ; ancienne carte derrière un réglage. Chapitres US-4.1 bloqués R4, suites et recette device requises. |
+| Données locales YouTube / Music | **Partiel — branche LOT 5, schéma 8** | Migrations v1 à v8, historique unifié, abonnements, Watch Later, recherches, file, favoris, playlists, réglages allowlistés et filtres de contenu ; import téléphone/QR reporté. Tests et recette requis. |
+| Filtres de contenu YouTube | **Partiel — branche LOT 5** | Vidéos, chaînes et Shorts masqués sur accueil/recherche/collections/suggestions, liste réversible et persistance schéma 8 après redémarrage. Liens directs/file explicite inchangés ; filtres exclus de la copie après purge. |
+| Copie de secours après purge | **Mergé — enveloppe v1** | Enveloppe UserDefaults v1 pour abonnements, playlists, favoris et Watch Later, bornée à 200 Kio avec priorité documentée ; filtres exclus et recette de purge requise. |
 | Albums et playlists Music | **Mergé** | `fa50ea1` lit `secondaryContents` et `musicPlaylistShelfRenderer`, pagine les titres et couvre 81/171 titres par fixtures réelles ; recette device toujours requise. |
 | Durées des collections et Humeurs/genres | **Bloqué — fixtures R4** | Une réponse réelle avec `fixedColumns` et durées, puis une avec `gridRenderer`, sont requises avant tout nouveau parseur. |
 | File et bibliothèque Music | **Mergé** | File persistée, gestionnaire, favoris et playlists locales bornées ; identité des occurrences par `queueEntryID`, y compris pour les doublons de `videoID`. |
@@ -51,7 +56,7 @@ Les anciennes fiches utilisent deux numérotations qui se chevauchent : le « lo
 | Socle 10A — renderers et SponsorBlock | **Partiel** | Politiques pures dans `main` ; sur la branche, client et saut limités à `sponsor`. Le filtrage des renderers reste non branché au parsing. |
 | SponsorBlock / DeArrow intégrés | **Partiel — branche** | SponsorBlock `sponsor` est opt-in, off par défaut, avec cache borné et tests hermétiques ajoutés non exécutés. DeArrow, les autres catégories, le vote et la validation device restent absents. |
 | Caches génériques, recovery qualité et prefetch coalescé 10C | **Non implémenté** | Le prefetch Music spécifique existant ne livre pas ce périmètre général. |
-| Shorts vertical, onglets chaîne complets, commentaires, chapitres, chat et storyboards | **Bloqué / non livré** | US-4.1 attend une réponse réelle anonymisée avec `shortDescription` et au moins trois horodatages croissants dont le premier à `0:00`. Les autres formes InnerTube et comportements device ne sont pas validés ; aucun faux contenu ne doit être simulé. |
+| Shorts vertical, onglets chaîne complets, commentaires, chapitres, chat et storyboards | **Bloqué / non livré** | US-4.1 attend une réponse réelle anonymisée avec `shortDescription` et au moins trois horodatages croissants dont le premier à `0:00`. US-5.2 attend des réponses réelles avec onglets Vidéos/Directs/Playlists et paramètres de tri. Les autres formes InnerTube et comportements device ne sont pas validés ; aucun faux contenu ne doit être simulé. |
 | 4K / HDR | **Bloqué / non livré** | Plafond manuel visible de 1080p ; toute évolution exige mesures et arbitrage produit. |
 | Radio infinie, gapless et crossfade | **Non implémenté** | Requiert une validation des routes audio-only et du moteur sur Apple TV. |
 | Égaliseur, normalisation et skip-silence | **Bloqué** | Les préférences ou API moteur existantes ne prouvent pas ces comportements. |
@@ -68,10 +73,10 @@ Les anciennes fiches utilisent deux numérotations qui se chevauchent : le « lo
 ## Priorités produit recommandées
 
 1. **P0 — Valider avant d’étendre :** exécuter les six suites et le build sur le SHA courant, puis la recette Apple TV de [validation.md](validation.md).
-2. **P1 — Mesurer les fondations :** endpoints InnerTube, expiration des URLs, qualité effective, migrations v1→v7, focus, arrière-plan et consommation mémoire.
+2. **P1 — Mesurer les fondations :** endpoints InnerTube, expiration des URLs, qualité effective, migrations v1→v8, filtres de contenu, focus, arrière-plan et consommation mémoire.
 3. **P2 — Arbitrer les intégrations tierces :** valider le client SponsorBlock `sponsor` opt-in sur device avant toute autre catégorie ou DeArrow ; ne pas ajouter de mapping audio↔clip sans spike.
 4. **P3 — Ne planifier les fonctions bloquées qu’après levée de leurs gates :** pas de promesse de date tant que les mesures moteur et device sont absentes.
 
 ## Vérification documentaire
 
-Lors de la revue de la branche LOT 4, la parité YouTube a réussi avec **289 clés dans 15 catalogues** et le JSON de traduction est valide. Les liens relatifs des documents modifiés sont contrôlés séparément ; ces résultats ne constituent pas une validation Swift ou device. Les commandes Swift/Xcode et les critères de livraison sont dans [validation.md](validation.md).
+Lors de la revue de la branche LOT 5, la parité YouTube a réussi avec **300 clés dans 15 catalogues** et le JSON de traduction est valide. Les liens relatifs des documents modifiés sont contrôlés séparément ; ces résultats ne constituent pas une validation Swift ou device. Les commandes Swift/Xcode et les critères de livraison sont dans [validation.md](validation.md).

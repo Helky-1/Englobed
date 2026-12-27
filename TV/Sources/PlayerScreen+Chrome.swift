@@ -319,7 +319,7 @@ struct PlayerChrome: View {
                         stillWatchingCard
                     } else if upNextShown, model.usesYouTubeUpNext, hasYouTubeUpNextContent {
                         youTubeUpNextCard
-                    } else if upNextShown, let next = model.nextEpisode {
+                    } else if upNextShown, !model.usesYouTubeUpNext, let next = model.nextEpisode {
                         upNextCard(next)
                     } else if skipShown, let offer {
                         Button { skip(offer) } label: {
@@ -408,7 +408,7 @@ struct PlayerChrome: View {
             if model.usesYouTubeUpNext, !model.isLive, !model.request.isTrailer {
                 switch YouTubePlaybackPolicy.finishAction(
                     autoplayEnabled: autoplayNext,
-                    hasNext: model.nextEpisode != nil,
+                    hasNext: hasAutomaticNextItem,
                     countdownRunning: counting,
                     cancelled: upNextDismissed
                 ) {
@@ -445,10 +445,18 @@ struct PlayerChrome: View {
             if showing && !shown { focus = .skip }
             if !showing && focus == .skip { focus = shown ? .play : .surface }
         }
+        .onChange(of: model.youTubeUpNextRail.map(\.id)) { _, ids in
+            guard let focus, case let .nextItem(id) = focus, !ids.contains(id) else { return }
+            focus = ids.first.map { PlayerFocus.nextItem($0) } ?? (shown ? .play : .surface)
+        }
         .onChange(of: upNextShown) { _, showing in
             if showing && !shown {
-                if usesRoadmapYouTubeUpNext, let first = model.youTubeUpNextRail.first {
-                    focus = .nextItem(first.id)
+                if usesRoadmapYouTubeUpNext {
+                    if let first = model.youTubeUpNextRail.first {
+                        focus = .nextItem(first.id)
+                    } else {
+                        focus = shown ? .play : .surface
+                    }
                 } else {
                     focus = .next
                 }

@@ -23,6 +23,7 @@ final class YouTubeLocalDataCenter {
     private(set) var watchLater: [YouTubeLocalWatchLaterEntry] = []
     private(set) var searchHistory: [String] = []
     private(set) var playbackPreferences = YouTubeLocalPlaybackPreferences()
+    private(set) var contentFilters = YouTubeLocalContentFilters.empty
     private(set) var isLoaded = false
     private(set) var loadFailed = false
     private(set) var lastOperationFailed = false
@@ -166,6 +167,47 @@ final class YouTubeLocalDataCenter {
     }
 
     @discardableResult
+    func hideVideo(
+        metadata: YouTubeLocalVideoMetadata,
+        at date: Date = .now
+    ) -> Task<Void, Never> {
+        let timestamp = date.timeIntervalSince1970
+        return updateContentFilters { filters in
+            filters = YouTubeLocalContentFilterPolicy.hiding(
+                video: metadata,
+                at: timestamp,
+                in: filters
+            ).filters
+        }
+    }
+
+    @discardableResult
+    func hideChannel(_ channel: YouTubeLocalSubscription) -> Task<Void, Never> {
+        updateContentFilters { filters in
+            filters = YouTubeLocalContentFilterPolicy.hiding(channel: channel, in: filters).filters
+        }
+    }
+
+    @discardableResult
+    func unhideVideo(_ videoID: YouTubeVideoID) -> Task<Void, Never> {
+        updateContentFilters { filters in
+            filters = YouTubeLocalContentFilterPolicy.removing(video: videoID, from: filters)
+        }
+    }
+
+    @discardableResult
+    func unhideChannel(_ channelID: YouTubeChannelID) -> Task<Void, Never> {
+        updateContentFilters { filters in
+            filters = YouTubeLocalContentFilterPolicy.removing(channel: channelID, from: filters)
+        }
+    }
+
+    @discardableResult
+    func setHidesShorts(_ value: Bool) -> Task<Void, Never> {
+        updateContentFilters { $0.hidesShorts = value }
+    }
+
+    @discardableResult
     func remember(search query: String) -> Task<Void, Never> {
         update { snapshot in
             snapshot.remember(search: query)
@@ -177,6 +219,24 @@ final class YouTubeLocalDataCenter {
         update { snapshot in
             snapshot.searchHistory = []
         }
+    }
+
+    private func updateContentFilters(
+        _ transform: @escaping @Sendable (inout YouTubeLocalContentFilters) -> Void
+    ) -> Task<Void, Never> {
+        let write = update { snapshot in
+            var filters = snapshot.contentFilters
+            transform(&filters)
+            snapshot.contentFilters = filters
+        }
+        let task = Task { @MainActor in
+            await write.value
+            if !self.lastOperationFailed {
+                YouTubeFocusCache.removeAll()
+            }
+        }
+        operationTail = task
+        return task
     }
 
     private func apply(_ snapshot: YouTubeLocalSnapshot) {
@@ -191,6 +251,7 @@ final class YouTubeLocalDataCenter {
         watchLater = snapshot.watchLater
         searchHistory = snapshot.searchHistory
         playbackPreferences = snapshot.playbackPreferences
+        contentFilters = snapshot.contentFilters
         schemaVersion = snapshot.schemaVersion
         lastLoadError = nil
         isLoaded = true

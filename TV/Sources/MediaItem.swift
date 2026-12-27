@@ -89,6 +89,7 @@ struct MediaItem: Decodable, Identifiable, Hashable {
     var originCountry: String?
     var originalLanguage: String?
     var runTimeTicks: Int64?
+    var isShort: Bool?
     var officialRating: String?
     var communityRating: Double?
     var genres: [String]?

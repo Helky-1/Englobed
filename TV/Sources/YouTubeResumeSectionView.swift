@@ -76,6 +76,16 @@ struct YouTubeResumeSectionView: View {
                     .onChange(of: focusedItemID) { _, newValue in
                         YouTubeFocusCache.remember(newValue, for: focusScopeID)
                     }
+                    .onChange(of: entries.map(\.id)) { _, ids in
+                        let next = YouTubeFocusCache.reconciled(
+                            focusedID: focusedItemID,
+                            restoredID: restoredItemID,
+                            visibleIDs: ids
+                        )
+                        if next.focused != focusedItemID { focusedItemID = next.focused }
+                        if next.restored != restoredItemID { restoredItemID = next.restored }
+                        YouTubeFocusCache.remember(next.restored, for: focusScopeID)
+                    }
                 }
                 .scrollIndicators(.hidden)
                 .scrollClipDisabled()
