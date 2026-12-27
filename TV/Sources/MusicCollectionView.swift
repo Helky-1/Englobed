@@ -8,15 +8,9 @@ struct MusicCollectionView: View {
 
     @State private var store = MusicStore()
     @Environment(\.playMusic) private var playMusic
-    @Environment(Preferences.self) private var prefs
     @Environment(\.openRoute) private var openRoute
     @Environment(\.isShellPlaceActive) private var isActive
 
-    @State private var menuSong: MusicSongOccurrence?
-    @State private var showingLyrics = false
-    @State private var notice: String?
-    @State private var radioSong: MusicSongOccurrence?
-    @State private var lyricsSong: MusicSongOccurrence?
     @Namespace private var collectionScope
 
     var body: some View {
@@ -51,80 +45,13 @@ struct MusicCollectionView: View {
         }
         .mediaEdgeToEdge()
         .focusScope(collectionScope)
-        .musicSongMenu(presented: menuSong != nil) { menuSong = MusicSongOccurrence(song: $0) }
+        .musicSongMenu(store: store)
         .navigationTitle(ref.title.isEmpty ? L("YouTube Music") : ref.title)
         .task(id: "\(ref.kind.rawValue):\(ref.browseID)|\(isActive)") {
             guard isActive else { return }
             await YouTubeLocalDataCenter.shared.load()
             guard !Task.isCancelled, isActive else { return }
             await store.openCollection(ref)
-        }
-        .task(id: "\(radioSong?.id ?? "")|\(isActive)") {
-            guard isActive, let occurrence = radioSong else { return }
-            let song = occurrence.song
-            let songs = await store.radio(for: song)
-            guard !Task.isCancelled, isActive else { return }
-            radioSong = nil
-            guard let first = songs.first else {
-                notice = L("This radio didn't start.")
-                return
-            }
-            playMusic(
-                MusicItemBridge.item(for: first),
-                MusicItemBridge.items(for: Array(songs.dropFirst()))
-            )
-        }
-        .task(id: "\(lyricsSong?.id ?? "")|\(isActive)") {
-            guard isActive, let occurrence = lyricsSong else { return }
-            let song = occurrence.song
-            await store.loadLyrics(for: song, isEnabled: prefs.youtubeMusicLyrics)
-            guard !Task.isCancelled, isActive else { return }
-            lyricsSong = nil
-            showingLyrics = true
-        }
-        .onChange(of: isActive) { _, active in
-            guard !active else { return }
-            menuSong = nil
-            showingLyrics = false
-            notice = nil
-            radioSong = nil
-            lyricsSong = nil
-        }
-        .sheet(item: $menuSong) { occurrence in
-            let song = occurrence.song
-            MusicSongMenu(
-                song: song,
-                lyricsEnabled: prefs.youtubeMusicLyrics,
-                onRadio: { startRadio(for: song) },
-                onLyrics: {
-                    menuSong = nil
-                    showLyrics(for: song)
-                },
-                onAlbum: { browseID in
-                    menuSong = nil
-                    openRoute(.musicCollection(MusicCollectionRef(browseID: browseID, title: song.album ?? song.title, params: nil)))
-                }
-            )
-        }
-        .sheet(isPresented: $showingLyrics) {
-            MusicLyricsView(store: store)
-        }
-        .overlay(alignment: .bottom) {
-            if radioSong != nil || lyricsSong != nil {
-                MusicLoadingNotice(
-                    title: radioSong != nil ? L("Loading radio…") : L("Loading lyrics…")
-                )
-                .padding(.bottom, 60)
-            } else if let notice {
-                MediaNoticeView(title: notice)
-                    .padding(.bottom, 60)
-                    .transition(.opacity)
-                    .task(id: notice) {
-                        try? await Task.sleep(for: .seconds(4))
-                        guard !Task.isCancelled else { return }
-                        self.notice = nil
-                    }
-            }
         }
     }
 
@@ -206,8 +133,7 @@ struct MusicCollectionView: View {
                                 MusicItemBridge.item(for: song),
                                 MusicItemBridge.items(for: Array(songs.dropFirst(index + 1)))
                             )
-                        },
-                        onMenu: { menuSong = MusicSongOccurrence(song: song) }
+                        }
                     )
                     .pagePadding()
                 }
@@ -226,8 +152,7 @@ struct MusicCollectionView: View {
                 onPlaySong: { song, queue in
                     playMusic(MusicItemBridge.item(for: song), MusicItemBridge.items(for: queue))
                 },
-                onOpenCollection: { openRoute(.musicCollection(MusicCollectionRef(from: $0))) },
-                onSongMenu: { menuSong = MusicSongOccurrence(song: $0) }
+                onOpenCollection: { openRoute(.musicCollection(MusicCollectionRef(from: $0))) }
             )
         }
     }
@@ -238,12 +163,4 @@ struct MusicCollectionView: View {
         return ref.kind == .playlist || ref.kind == .album || ref.kind == .station
     }
 
-    private func showLyrics(for song: MusicSong) {
-        lyricsSong = MusicSongOccurrence(song: song)
-    }
-
-    private func startRadio(for song: MusicSong) {
-        menuSong = nil
-        radioSong = MusicSongOccurrence(song: song)
-    }
 }

@@ -18,7 +18,6 @@ struct MusicShelfRow: View {
     let shelf: MusicShelf
     let onPlaySong: (MusicSong, [MusicSong]) -> Void
     let onOpenCollection: (MusicCollection) -> Void
-    let onSongMenu: (MusicSong) -> Void
     var songLayout: MusicShelfSongLayout = .list
 
     var body: some View {
@@ -58,8 +57,7 @@ struct MusicShelfRow: View {
                             ForEach(songs, id: \.queueEntryID) { song in
                                 MusicSongRow(
                                     song: song,
-                                    onPlay: { play(song, in: songs) },
-                                    onMenu: { onSongMenu(song) }
+                                    onPlay: { play(song, in: songs) }
                                 )
                                 .pagePadding()
                             }
@@ -67,8 +65,7 @@ struct MusicShelfRow: View {
                     case .horizontalGrid:
                         MusicSongHorizontalGrid(
                             songs: songs,
-                            onPlaySong: onPlaySong,
-                            onSongMenu: onSongMenu
+                            onPlaySong: onPlaySong
                         )
                     }
                 }
@@ -87,7 +84,6 @@ struct MusicShelfRow: View {
 struct MusicSongHorizontalGrid: View {
     let songs: [MusicSong]
     let onPlaySong: (MusicSong, [MusicSong]) -> Void
-    let onSongMenu: (MusicSong) -> Void
 
     private let rows = Array(
         repeating: GridItem(.flexible(minimum: MediaTheme.songRowHeight), spacing: MediaTheme.contentSpacing),
@@ -100,8 +96,7 @@ struct MusicSongHorizontalGrid: View {
                 ForEach(songs, id: \.queueEntryID) { song in
                     MusicSongRow(
                         song: song,
-                        onPlay: { play(song) },
-                        onMenu: { onSongMenu(song) }
+                        onPlay: { play(song) }
                     )
                     .frame(width: MediaTheme.songCardWidth)
                 }
@@ -180,10 +175,11 @@ struct MusicCollectionCard: View {
 struct MusicSongRow: View {
     let song: MusicSong
     let onPlay: () -> Void
-    let onMenu: () -> Void
+    var onMenu: (() -> Void)? = nil
     var onRemove: (() -> Void)? = nil
 
     @Environment(\.musicSongMenuPresented) private var menuPresented
+    @Environment(\.musicSongMenuController) private var menuController
 
     private static let artSize = MediaTheme.songArtworkSize
 
@@ -222,7 +218,7 @@ struct MusicSongRow: View {
             .focusedValue(\.musicSong, song)
             .accessibilityLabel(Text(L("Play %@", song.title)))
             .accessibilityAction(named: Text(L("Actions for %@", song.title))) {
-                onMenu()
+                showMenu()
             }
 
             if let onRemove {
@@ -243,6 +239,14 @@ struct MusicSongRow: View {
         if !song.artistsText.isEmpty { parts.append(song.artistsText) }
         if let album = song.album, !album.isEmpty { parts.append(album) }
         return parts.joined(separator: " • ")
+    }
+
+    private func showMenu() {
+        if let onMenu {
+            onMenu()
+        } else {
+            menuController?.open(song)
+        }
     }
 
     private func open() {

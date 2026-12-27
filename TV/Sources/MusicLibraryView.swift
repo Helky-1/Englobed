@@ -3,9 +3,10 @@ import YouTubeMusicKit
 
 struct MusicLibraryView: View {
     let onPlaySong: (MusicSong, [MusicSong]) -> Void
-    let onSongMenu: (MusicSong) -> Void
+    var onSongMenu: ((MusicSong) -> Void)? = nil
     let onCreatePlaylist: () -> Void
 
+    @Environment(\.musicSongMenuController) private var menuController
     @Environment(\.resetFocus) private var resetFocus
     @Environment(\.isShellPlaceActive) private var isActive
     @Namespace private var libraryScope
@@ -85,6 +86,14 @@ struct MusicLibraryView: View {
         Task { await localData.load() }
     }
 
+    private func showMenu(for song: MusicSong) {
+        if let onSongMenu {
+            onSongMenu(song)
+        } else {
+            menuController?.open(song)
+        }
+    }
+
     private var selectedPlaylist: YouTubeMusicPlaylist? {
         guard let selectedPlaylistID else { return nil }
         return playlistsStore.playlist(id: selectedPlaylistID)
@@ -121,7 +130,7 @@ struct MusicLibraryView: View {
                             guard let index = songs.firstIndex(where: { $0.videoID == song.videoID }) else { return }
                             onPlaySong(song, Array(songs.dropFirst(index + 1)))
                         },
-                        onMenu: { onSongMenu(song) }
+                        onMenu: { showMenu(for: song) }
                     )
                     .pagePadding()
                 }
@@ -216,7 +225,7 @@ struct MusicLibraryView: View {
                             }) else { return }
                             onPlaySong(song, Array(playlist.songs.dropFirst(index + 1)))
                         },
-                        onMenu: { onSongMenu(song) },
+                        onMenu: { showMenu(for: song) },
                         onRemove: {
                             let nextSongID = YouTubeMusicPlaylistPolicy.focusSongID(
                                 afterRemoving: song.queueEntryID,
