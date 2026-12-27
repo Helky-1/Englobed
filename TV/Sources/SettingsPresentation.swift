@@ -10,6 +10,8 @@ enum SettingsPresentation: Identifiable {
     case homeRowsReport
     case iptvJournal
     case youtubeDiagnostic
+    case youtubeDataExport
+    case youtubeDataImport
 
     var id: String {
         switch self {
@@ -29,6 +31,10 @@ enum SettingsPresentation: Identifiable {
             return "iptvJournal"
         case .youtubeDiagnostic:
             return "youtubeDiagnostic"
+        case .youtubeDataExport:
+            return "youtubeDataExport"
+        case .youtubeDataImport:
+            return "youtubeDataImport"
         }
     }
 }
@@ -110,6 +116,10 @@ extension SettingsView {
             IPTVJournalPanel { self.presentation = nil }
         case .youtubeDiagnostic:
             YouTubeDiagnosticPanel { self.presentation = nil }
+        case .youtubeDataExport:
+            YouTubeLocalDataTransferPanel(mode: .export) { self.presentation = nil }
+        case .youtubeDataImport:
+            YouTubeLocalDataTransferPanel(mode: .import) { self.presentation = nil }
         }
     }
 }

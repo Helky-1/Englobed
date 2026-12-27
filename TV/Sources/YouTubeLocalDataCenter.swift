@@ -222,6 +222,45 @@ final class YouTubeLocalDataCenter {
         }
     }
 
+    func snapshotForTransfer() async -> YouTubeLocalSnapshot? {
+        let previous = operationTail
+        let task = Task { @MainActor () -> YouTubeLocalSnapshot? in
+            await previous?.value
+            await self.refreshIfNeeded()
+            guard self.isLoaded else { return nil }
+            return try? await self.repository.snapshot()
+        }
+        operationTail = Task { @MainActor in
+            _ = await task.value
+        }
+        return await task.value
+    }
+
+    func replaceForTransfer(with snapshot: YouTubeLocalSnapshot) async -> Bool {
+        let previous = operationTail
+        let task = Task { @MainActor () -> Bool in
+            await previous?.value
+            await self.refreshIfNeeded()
+            guard self.isLoaded else { return false }
+            do {
+                let written = try await self.repository.replace(with: snapshot)
+                self.apply(written)
+                self.lastOperationFailed = false
+                YouTubeFocusCache.removeAll()
+                NotificationCenter.default.post(name: Self.didChange, object: nil)
+                return true
+            } catch {
+                self.lastOperationFailed = true
+                AppLog.warn("youtube-data", "local data import failed")
+                return false
+            }
+        }
+        operationTail = Task { @MainActor in
+            _ = await task.value
+        }
+        return await task.value
+    }
+
     private func updateContentFilters(
         _ transform: @escaping @Sendable (inout YouTubeLocalContentFilters) -> Void
     ) -> Task<Void, Never> {

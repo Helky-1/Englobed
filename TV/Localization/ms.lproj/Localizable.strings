@@ -133,6 +133,7 @@
 "Chat" = "Sembang";
 "Choose a programme on now to watch its channel, or an earlier one marked ↺ to watch it from the start. Choosing one still to come reminds you as it starts." = "Pilih rancangan yang sedang bersiaran untuk menonton salurannya, atau yang lebih awal bertanda ↺ untuk menontonnya dari awal. Memilih rancangan yang akan datang mengingatkan anda apabila ia bermula.";
 "Choose a version" = "Pilih versi";
+"Choose the JSON backup to upload. Nothing changes until you confirm on Apple TV." = "Pilih sandaran JSON untuk dimuat naik. Tiada apa-apa berubah sehingga anda mengesahkan pada Apple TV.";
 "Clear" = "Kosongkan";
 "Clear favorites" = "Kosongkan kegemaran";
 "Clear history" = "Kosongkan sejarah";
@@ -149,6 +150,7 @@
 "Configuration HTTP error %ld." = "Ralat HTTP konfigurasi %ld.";
 "Configuration error: %@" = "Ralat konfigurasi: %@";
 "Configuration: version %ld (%@)" = "Konfigurasi: versi %ld (%@)";
+"Confirm the import on Apple TV." = "Sahkan import pada Apple TV.";
 "Connect" = "Sambung";
 "Connect to your server" = "Sambung ke pelayan anda";
 "Connecting…" = "Menyambung…";
@@ -189,6 +191,8 @@
 "Discover" = "Teroka";
 "Dismiss" = "Tutup";
 "Don't skip" = "Jangan langkau";
+"Download backup" = "Muat turun sandaran";
+"Download the JSON backup. Keep it private: it contains your local viewing data." = "Muat turun sandaran JSON. Simpan secara sulit: ia mengandungi data tontonan tempatan anda.";
 "Earlier" = "Lebih awal";
 "Ended" = "Tamat";
 "Enter a valid YouTube URL or video ID." = "Masukkan URL YouTube atau ID video yang sah.";
@@ -197,6 +201,12 @@
 "Error: %@" = "Ralat: %@";
 "Evens out loud and quiet scenes, for listening at a low volume. Not for sound passed through." = "Menseimbangkan babak kuat dan perlahan, untuk pendengaran pada kelantangan rendah.";
 "Explore" = "Terokai";
+"Export YouTube data" = "Eksport data YouTube";
+"Export YouTube data (QR)" = "Eksport data YouTube (QR)";
+"Export complete." = "Eksport selesai.";
+"Export failed. The backup is limited to 1 MB." = "Eksport gagal. Sandaran dihadkan kepada 1 MB.";
+"Export or import the complete YouTube and YouTube Music snapshot over the local network." = "Eksport atau import snapshot penuh YouTube dan YouTube Music melalui rangkaian setempat.";
+"Export unavailable" = "Eksport tidak tersedia";
 "Failure" = "Gagal";
 "Faint" = "Samar";
 "Favourites" = "Kegemaran";
@@ -242,12 +252,21 @@
 "How fast playback runs while you hold Select on the video." = "Kelajuan main semasa anda menahan pilih pada video.";
 "Huge" = "Sangat Besar";
 "If the user has a PIN, add it after the password with a /, like password/1234." = "Jika pengguna mempunyai PIN, tambahkannya selepas kata laluan dengan /, seperti password/1234.";
+"Import YouTube data" = "Import data YouTube";
+"Import YouTube data (QR)" = "Import data YouTube (QR)";
+"Import and replace" = "Import dan gantikan";
+"Import complete." = "Import selesai.";
+"Import failed. Your existing data was kept." = "Import gagal. Data sedia ada anda disimpan.";
+"Import local data?" = "Import data setempat?";
+"Importing…" = "Mengimport…";
 "In progress" = "Sedang berjalan";
 "In sync" = "Disegerakkan";
 "In the party" = "Dalam parti";
 "Information" = "Maklumat";
 "Interface" = "Antaramuka";
 "Intros" = "Intro";
+"Invalid backup file. Your existing data was kept." = "Fail sandaran tidak sah. Data sedia ada anda disimpan.";
+"Invalid method" = "Kaedah tidak sah";
 "Join" = "Sertai";
 "Join a party" = "Sertai sesi";
 "Joining…" = "Menyertai…";
@@ -428,6 +447,7 @@
 "Poster text" = "Teks poster";
 "Preferred quality" = "Kualiti pilihan";
 "Prefetch next track" = "Pra-muat trek seterusnya";
+"Preparing local transfer…" = "Menyediakan pemindahan setempat…";
 "Press Back again to leave" = "Tekan Kembali sekali lagi untuk keluar";
 "Press Back to pick another version." = "Tekan Kembali untuk memilih versi lain.";
 "Prevent accidental exit" = "Elak keluar secara tidak sengaja";
@@ -496,6 +516,7 @@
 "Saved artists" = "Artis disimpan";
 "Saved playlists" = "Senarai main disimpan";
 "Saved to your account, so the web app and your other devices use them too." = "Disimpan pada akaun anda, supaya apl web dan peranti anda yang lain turut menggunakannya.";
+"Scan this QR with your phone on the same Wi-Fi. The session expires after 3 minutes." = "Imbas QR ini dengan telefon anda pada Wi-Fi yang sama. Sesi tamat selepas 3 minit.";
 "Scan this code with a local QR reader." = "Imbas kod ini dengan pembaca QR tempatan.";
 "Search" = "Cari";
 "Search YouTube" = "Cari di YouTube";
@@ -603,6 +624,7 @@
 "That relay doesn't let you in." = "Geganti tersebut tidak membenarkan anda masuk.";
 "That relay is too busy for another party." = "Geganti tersebut terlalu sibuk untuk sesi lain.";
 "That relay runs a different version of watch parties." = "Geganti tersebut menjalankan versi sesi tontonan yang berbeza.";
+"The JSON file contains local viewing data. Keep it private." = "Fail JSON mengandungi data tontonan tempatan. Simpan secara sulit.";
 "The QR code contains only the beginning of the redacted report." = "Kod QR hanya mengandungi permulaan laporan yang disunting.";
 "The QR code could not be created." = "Kod QR tidak dapat dibuat.";
 "The YouTube Music request was cancelled." = "Permintaan YouTube Music dibatalkan.";
@@ -643,6 +665,7 @@
 "This radio didn't start." = "Radio tidak dapat dimulakan.";
 "This removes only the local entry on this Apple TV." = "Tindakan ini hanya mengalih keluar entri setempat pada Apple TV ini.";
 "This removes the current track and up next titles. History is kept." = "Tindakan ini mengalih keluar lagu semasa dan lagu dalam «Seterusnya». Sejarah akan disimpan.";
+"This replaces all current YouTube and YouTube Music local data. Cancel keeps the existing data." = "Tindakan ini menggantikan semua data setempat YouTube dan YouTube Music semasa. «Batal» mengekalkan data sedia ada.";
 "This trailer didn't load." = "Treler ini tidak dapat dimuatkan.";
 "This version didn't play" = "Versi ini tidak dapat dimainkan";
 "This version has no address to play." = "Versi ini tiada alamat untuk dimainkan.";
@@ -675,11 +698,13 @@
 "Unhide" = "Tunjukkan";
 "Unhide channels in Settings > Content filters." = "Tunjukkan semula saluran dalam Seting > Penapis kandungan.";
 "Unknown" = "Tidak diketahui";
+"Unknown route" = "Laluan tidak diketahui";
 "Unwatched" = "Belum ditonton";
 "Up next" = "Seterusnya";
 "Up to %@, mixed together. Left empty, your first movie and show libraries are featured." = "Sehingga %@, dicampur bersama. Jika dibiarkan kosong, pustaka filem dan rancangan pertama anda akan dipaparkan sebagai pilihan.";
 "Upcoming" = "Akan Datang";
 "Update" = "Kemas kini";
+"Upload backup" = "Muat naik sandaran";
 "User" = "Pengguna";
 "Version" = "Versi";
 "Version %@ is out. Install it the way you installed this copy." = "Versi %@ telah keluar. Pasangnya seperti anda memasang salinan ini.";
@@ -693,6 +718,7 @@
 "View lyrics" = "Lihat lirik";
 "Violet" = "Ungu";
 "Wait for episodes to air" = "Tunggu episod disiarkan";
+"Waiting for the phone…" = "Menunggu telefon…";
 "Watch" = "Tonton";
 "Watch later" = "Tonton kemudian";
 "Watch later is empty" = "Senarai Tonton kemudian kosong";
@@ -731,6 +757,7 @@
 "YouTube diagnostic" = "Diagnostik YouTube";
 "YouTube discovery is unavailable. Try again later." = "Penemuan YouTube tidak tersedia. Cuba lagi nanti.";
 "YouTube live DVR" = "DVR strim langsung YouTube";
+"YouTube local backup" = "Sandaran setempat YouTube";
 "YouTube playability status: %@" = "Status boleh main YouTube: %@";
 "YouTube rejected this request. Try another section or try again later." = "YouTube menolak permintaan ini. Cuba bahagian lain atau lagi nanti.";
 "YouTube requires a sign-in, which guest mode does not use." = "YouTube memerlukan log masuk, yang tidak digunakan oleh mod tetamu.";

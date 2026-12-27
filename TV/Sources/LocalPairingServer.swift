@@ -1,12 +1,12 @@
 import Darwin
 import EnglobeDCore
 import Foundation
-import IPTVKit
 import Network
 import Observation
 import Security
+import YouTubeMusicKit
 
-/// Mini serveur HTTP local pour saisir un secret (jeton TMDB, credentials IPTV) depuis le téléphone via QR.
+/// Mini serveur HTTP local pour le pairing TMDB/IPTV et le transfert YouTube via QR.
 ///
 /// Contrat pairing :
 /// 1. `start` ouvre un port TCP éphémère (OS) + jeton session à usage unique (`k`, 6 caractères).
@@ -15,7 +15,7 @@ import Security
 /// 3. `POST /save` exige `Content-Type: application/x-www-form-urlencoded` et un `k` valide ;
 ///    le jeton n’est consommé qu’après succès.
 /// 4. Fenêtre max `pairingWindow` (3 min), puis `stop` automatique.
-/// 5. Corps borné : `Content-Length` respecté, plafond 8 KiB (requête totale ≤ 16 KiB).
+/// 5. Corps borné : 8 KiB pour TMDB/IPTV, 1 Mio pour la route d’import YouTube dédiée.
 /// 6. Après 5 jetons invalides cumulés → `stop` + `lastError`.
 @Observable
 @MainActor
@@ -23,6 +23,8 @@ final class LocalPairingServer {
     enum Kind: String {
         case tmdb
         case iptv
+        case youtubeDataExport
+        case youtubeDataImport
     }
 
     static let pairingWindow: TimeInterval = PairingHTTP.pairingWindowSeconds
@@ -38,15 +40,49 @@ final class LocalPairingServer {
     @ObservationIgnored private var listener: NWListener?
     @ObservationIgnored private var timeoutTask: Task<Void, Never>?
     @ObservationIgnored private var boundPort: NWEndpoint.Port?
-    @ObservationIgnored private var onToken: ((String) -> Void)?
+    @ObservationIgnored var onToken: ((String) -> Void)?
+    @ObservationIgnored var onSnapshot: ((YouTubeLocalSnapshot) -> Void)?
+    @ObservationIgnored var onExported: (() -> Void)?
     /// État partagé avec les callbacks Network (hors MainActor).
-    @ObservationIgnored private nonisolated let session = PairingSession()
+    @ObservationIgnored nonisolated let session = PairingSession()
     @ObservationIgnored private nonisolated let connectionGate = PairingConnectionGate(max: PairingHTTP.maxConcurrentConnections)
 
     func start(kind: Kind, onToken: @escaping (String) -> Void) {
+        start(kind: kind, onToken: onToken, onSnapshot: nil, onExported: nil, exportData: nil)
+    }
+
+    func startYouTubeDataExport(_ data: Data, onExported: @escaping () -> Void) {
+        start(
+            kind: .youtubeDataExport,
+            onToken: nil,
+            onSnapshot: nil,
+            onExported: onExported,
+            exportData: data
+        )
+    }
+
+    func startYouTubeDataImport(onSnapshot: @escaping (YouTubeLocalSnapshot) -> Void) {
+        start(
+            kind: .youtubeDataImport,
+            onToken: nil,
+            onSnapshot: onSnapshot,
+            onExported: nil,
+            exportData: nil
+        )
+    }
+
+    private func start(
+        kind: Kind,
+        onToken: ((String) -> Void)?,
+        onSnapshot: ((YouTubeLocalSnapshot) -> Void)?,
+        onExported: (() -> Void)?,
+        exportData: Data?
+    ) {
         stop()
-        session.reset(kind: kind, token: Self.makeSessionToken())
+        session.reset(kind: kind, token: Self.makeSessionToken(), exportData: exportData)
         self.onToken = onToken
+        self.onSnapshot = onSnapshot
+        self.onExported = onExported
         lastError = nil
         do {
             let params = NWParameters.tcp
@@ -96,6 +132,8 @@ final class LocalPairingServer {
         isRunning = false
         pairURL = nil
         onToken = nil
+        onSnapshot = nil
+        onExported = nil
         session.clear()
     }
 
@@ -169,8 +207,20 @@ final class LocalPairingServer {
         receiveRequest(connection: connection, buffer: Data(), finisher: finisher)
     }
 
+    private nonisolated func maximumBodyBytes() -> Int {
+        session.kindSnapshot() == .youtubeDataImport
+            ? PairingHTTP.maxTransferMultipartBodyBytes
+            : Self.maxBodyBytes
+    }
+
+    private nonisolated func maximumRequestBytes() -> Int {
+        session.kindSnapshot() == .youtubeDataImport
+            ? PairingHTTP.maxTransferRequestBytes
+            : Self.maxRequestBytes
+    }
+
     private nonisolated func receiveRequest(connection: NWConnection, buffer: Data, finisher: PairingConnectionFinisher) {
-        if buffer.count > Self.maxRequestBytes {
+        if buffer.count > maximumRequestBytes() {
             connection.send(content: Self.http(413, html: Self.errorPage("Requête trop grande")), completion: .contentProcessed { _ in
                 finisher.finish(connection)
             })
@@ -189,7 +239,7 @@ final class LocalPairingServer {
             if let data, !data.isEmpty {
                 next.append(data)
             }
-            if next.count > Self.maxRequestBytes {
+            if next.count > maximumRequestBytes() {
                 connection.send(content: Self.http(413, html: Self.errorPage("Requête trop grande")), completion: .contentProcessed { _ in
                     finisher.finish(connection)
                 })
@@ -209,7 +259,7 @@ final class LocalPairingServer {
                 return
             }
             let contentLength = PairingHTTP.contentLength(from: headerText) ?? 0
-            if contentLength < 0 || contentLength > Self.maxBodyBytes {
+            if contentLength < 0 || contentLength > maximumBodyBytes() {
                 connection.send(content: Self.http(413, html: Self.errorPage("Corps trop grand")), completion: .contentProcessed { _ in
                     finisher.finish(connection)
                 })
@@ -228,8 +278,7 @@ final class LocalPairingServer {
             let bodyData = contentLength > 0
                 ? next.subdata(in: bodyStart..<(bodyStart + contentLength))
                 : Data()
-            let bodyText = String(data: bodyData, encoding: .utf8) ?? ""
-            let response = self.respond(headers: headerText, body: bodyText)
+            let response = self.respond(headers: headerText, body: bodyData)
             connection.send(content: response, completion: .contentProcessed { _ in
                 finisher.finish(connection)
             })
@@ -241,61 +290,7 @@ final class LocalPairingServer {
         return data.range(of: needle)
     }
 
-    private nonisolated func respond(headers: String, body: String) -> Data {
-        let request = PairingHTTP.parseRequestLine(from: headers)
-        let queryToken = PairingHTTP.queryValue("k", in: request.pathAndQuery)
-        let kind = session.kindSnapshot()
-
-        if request.method == "POST", request.path.hasPrefix("/save") {
-            guard PairingHTTP.isFormURLEncoded(contentType: PairingHTTP.contentType(from: headers)) else {
-                return Self.http(415, html: Self.errorPage("Content-Type invalide"))
-            }
-            let form = PairingHTTP.parseForm(body)
-            let submitted = (form["k"] ?? queryToken ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            guard session.matches(submitted) else {
-                handleInvalidToken()
-                return Self.http(403, html: Self.errorPage("Session de pairing invalide ou expirée"))
-            }
-            switch kind {
-            case .tmdb:
-                let token = form["token"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                guard !token.isEmpty else {
-                    return Self.http(400, html: Self.tmdbForm(sessionToken: submitted, error: "Jeton vide"))
-                }
-                session.consume(submitted)
-                Task { @MainActor in
-                    self.onToken?(token)
-                    self.stop()
-                }
-                return Self.http(200, html: Self.donePage)
-            case .iptv:
-                guard let payload = Self.iptvPayload(from: form) else {
-                    return Self.http(400, html: Self.iptvForm(sessionToken: submitted, error: "Champs incomplets ou URL invalide"))
-                }
-                session.consume(submitted)
-                Task { @MainActor in
-                    self.onToken?(payload)
-                    self.stop()
-                }
-                return Self.http(200, html: Self.donePage)
-            }
-        }
-
-        switch PairingHTTP.authorizeGET(queryToken: queryToken, sessionToken: session.tokenSnapshot()) {
-        case .allowForm(let token):
-            switch kind {
-            case .tmdb: return Self.http(200, html: Self.tmdbForm(sessionToken: token, error: nil))
-            case .iptv: return Self.http(200, html: Self.iptvForm(sessionToken: token, error: nil))
-            }
-        case .forbidden(let countAsInvalidToken):
-            if countAsInvalidToken {
-                handleInvalidToken()
-            }
-            return Self.http(403, html: Self.errorPage("Scannez le QR code affiché sur la TV"))
-        }
-    }
-
-    private nonisolated func handleInvalidToken() {
+    nonisolated func handleInvalidToken() {
         if session.recordInvalidToken() {
             Task { @MainActor in
                 self.lastError = L("Trop de tentatives, relancez le pairing")
@@ -304,39 +299,7 @@ final class LocalPairingServer {
         }
     }
 
-    private nonisolated static func iptvPayload(from form: [String: String]) -> String? {
-        let mode = (form["mode"] ?? "xtream").lowercased()
-        let encoder = JSONEncoder()
-        let epgRaw = form["epg"]?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let epg = (epgRaw?.isEmpty == false && URL(string: epgRaw!) != nil) ? epgRaw : nil
-        if mode == "m3u" {
-            let url = form["playlist"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            guard !url.isEmpty, URL(string: url) != nil else { return nil }
-            let creds = IPTVCredentials(kind: .m3u, playlistURL: url, epgURL: epg)
-            guard let data = try? encoder.encode(creds), let raw = String(data: data, encoding: .utf8) else { return nil }
-            return raw
-        }
-        let base = form["base"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let user = form["username"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let pass = form["password"] ?? ""
-        guard !base.isEmpty, !user.isEmpty, !pass.isEmpty, URL(string: base) != nil else { return nil }
-        let alternates = (form["alternate"] ?? "")
-            .split(whereSeparator: { $0 == "\n" || $0 == "," })
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty && URL(string: $0) != nil }
-        let creds = IPTVCredentials(
-            kind: .xtream,
-            baseURL: base,
-            username: user,
-            password: pass,
-            epgURL: epg,
-            alternateBaseURLs: alternates
-        )
-        guard let data = try? encoder.encode(creds), let raw = String(data: data, encoding: .utf8) else { return nil }
-        return raw
-    }
-
-    private nonisolated static func http(_ status: Int, html: String) -> Data {
+    nonisolated static func http(_ status: Int, html: String) -> Data {
         let reason = PairingHTTP.reasonPhrase(for: status)
         let body = Data(html.utf8)
         var head = "HTTP/1.1 \(status) \(reason)\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(body.count)\r\nConnection: close\r\n"
@@ -349,7 +312,7 @@ final class LocalPairingServer {
         return data
     }
 
-    private nonisolated static func errorPage(_ message: String) -> String {
+    nonisolated static func errorPage(_ message: String) -> String {
         """
         <!doctype html><html lang="fr"><meta name="viewport" content="width=device-width,initial-scale=1">
         <title>Erreur</title>
@@ -361,7 +324,7 @@ final class LocalPairingServer {
         """
     }
 
-    private nonisolated static func tmdbForm(sessionToken: String, error: String?) -> String {
+    nonisolated static func tmdbForm(sessionToken: String, error: String?) -> String {
         let k = htmlEscape(sessionToken)
         let err = error.map { "<p style=\"color:#c44\">\(htmlEscape($0))</p>" } ?? ""
         return """
@@ -381,7 +344,7 @@ final class LocalPairingServer {
         """
     }
 
-    private nonisolated static func iptvForm(sessionToken: String, error: String?) -> String {
+    nonisolated static func iptvForm(sessionToken: String, error: String?) -> String {
         let k = htmlEscape(sessionToken)
         let err = error.map { "<p style=\"color:#c44\">\(htmlEscape($0))</p>" } ?? ""
         return """
@@ -411,7 +374,7 @@ final class LocalPairingServer {
         """
     }
 
-    private nonisolated static func htmlEscape(_ value: String) -> String {
+    nonisolated static func htmlEscape(_ value: String) -> String {
         value
             .replacingOccurrences(of: "&", with: "&amp;")
             .replacingOccurrences(of: "\"", with: "&quot;")
@@ -419,108 +382,10 @@ final class LocalPairingServer {
             .replacingOccurrences(of: ">", with: "&gt;")
     }
 
-    private nonisolated static let donePage = """
+    nonisolated static let donePage = """
     <!doctype html><html lang="fr"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>OK</title>
     <body style="font-family:system-ui;background:#111;color:#eee;padding:24px">
     <h1>Enregistré</h1><p>Vous pouvez revenir à l’Apple TV.</p></body></html>
     """
-}
-
-/// Jeton + kind accessibles depuis la queue Network.
-private final class PairingSession: @unchecked Sendable {
-    private let lock = NSLock()
-    private var token = ""
-    private var kind: LocalPairingServer.Kind = .tmdb
-    private var attempts = PairingAttemptLimiter()
-
-    func reset(kind: LocalPairingServer.Kind, token: String) {
-        lock.withLock {
-            self.kind = kind
-            self.token = token
-            self.attempts.reset()
-        }
-    }
-
-    func clear() {
-        lock.withLock {
-            token = ""
-            attempts.reset()
-        }
-    }
-
-    func tokenSnapshot() -> String {
-        lock.withLock { token }
-    }
-
-    func kindSnapshot() -> LocalPairingServer.Kind {
-        lock.withLock { kind }
-    }
-
-    func matches(_ submitted: String) -> Bool {
-        lock.withLock {
-            !submitted.isEmpty && !token.isEmpty && ConstantTime.equal(submitted, token)
-        }
-    }
-
-    func consume(_ submitted: String) {
-        lock.withLock {
-            guard ConstantTime.equal(submitted, token) else { return }
-            token = ""
-        }
-    }
-
-    /// `true` si le plafond d’échecs est atteint.
-    func recordInvalidToken() -> Bool {
-        lock.withLock { attempts.recordInvalidToken() }
-    }
-}
-
-/// Plafond de connexions simultanées (anti-slowloris / flood).
-private final class PairingConnectionGate: @unchecked Sendable {
-    private let lock = NSLock()
-    private let max: Int
-    private var active = 0
-
-    init(max: Int) {
-        self.max = max
-    }
-
-    func tryEnter() -> Bool {
-        lock.withLock {
-            guard active < max else { return false }
-            active += 1
-            return true
-        }
-    }
-
-    func leave() {
-        lock.withLock {
-            active = Swift.max(0, active - 1)
-        }
-    }
-}
-
-/// Garantit un seul `leave` + cancel idle par connexion (timeout / erreur / réponse).
-private final class PairingConnectionFinisher: @unchecked Sendable {
-    private let lock = NSLock()
-    private let gate: PairingConnectionGate
-    private var done = false
-    var idle: Task<Void, Never>?
-
-    init(gate: PairingConnectionGate) {
-        self.gate = gate
-    }
-
-    func finish(_ connection: NWConnection) {
-        let shouldLeave: Bool = lock.withLock {
-            guard !done else { return false }
-            done = true
-            return true
-        }
-        guard shouldLeave else { return }
-        idle?.cancel()
-        gate.leave()
-        connection.cancel()
-    }
 }

@@ -133,6 +133,7 @@
 "Chat" = "الدردشة";
 "Choose a programme on now to watch its channel, or an earlier one marked ↺ to watch it from the start. Choosing one still to come reminds you as it starts." = "اختر برنامجًا يُعرض الآن لمشاهدة قناته، أو برنامجًا سابقًا عليه ↺ لمشاهدته من البداية. واختيار برنامج قادم يذكّرك به عند بدايته.";
 "Choose a version" = "اختر نسخة";
+"Choose the JSON backup to upload. Nothing changes until you confirm on Apple TV." = "اختر نسخة JSON الاحتياطية لرفعها. لن يتغير أي شيء حتى تؤكد على Apple TV.";
 "Clear" = "مسح";
 "Clear favorites" = "مسح المفضلة";
 "Clear history" = "مسح السجل";
@@ -149,6 +150,7 @@
 "Configuration HTTP error %ld." = "خطأ HTTP %ld في الإعدادات.";
 "Configuration error: %@" = "خطأ في الإعدادات: %@";
 "Configuration: version %ld (%@)" = "الإعدادات: الإصدار %ld (%@)";
+"Confirm the import on Apple TV." = "أكّد الاستيراد على Apple TV.";
 "Connect" = "اتصال";
 "Connect to your server" = "اتصل بخادمك";
 "Connecting…" = "جارٍ الاتصال…";
@@ -189,6 +191,8 @@
 "Discover" = "استكشاف";
 "Dismiss" = "تجاهل";
 "Don't skip" = "عدم التخطي";
+"Download backup" = "تنزيل النسخة الاحتياطية";
+"Download the JSON backup. Keep it private: it contains your local viewing data." = "نزّل نسخة JSON الاحتياطية. احتفظ بها سرية: فهي تحتوي على بيانات المشاهدة المحلية.";
 "Earlier" = "سابقًا";
 "Ended" = "منتهٍ";
 "Enter a valid YouTube URL or video ID." = "أدخل عنوان URL صالحًا لـ YouTube أو معرّف فيديو.";
@@ -197,6 +201,12 @@
 "Error: %@" = "خطأ: %@";
 "Evens out loud and quiet scenes, for listening at a low volume. Not for sound passed through." = "يوازن بين المشاهد الصاخبة والهادئة، للاستماع بصوت منخفض. لا ينطبق على الصوت الممرَّر كما هو.";
 "Explore" = "استكشاف";
+"Export YouTube data" = "تصدير بيانات YouTube";
+"Export YouTube data (QR)" = "تصدير بيانات YouTube (QR)";
+"Export complete." = "اكتمل التصدير.";
+"Export failed. The backup is limited to 1 MB." = "فشل التصدير. حجم النسخة الاحتياطية محدود إلى 1 ميغابايت.";
+"Export or import the complete YouTube and YouTube Music snapshot over the local network." = "صدّر أو استورد لقطة YouTube وYouTube Music الكاملة عبر الشبكة المحلية.";
+"Export unavailable" = "التصدير غير متاح";
 "Failure" = "إخفاق";
 "Faint" = "خافت";
 "Favourites" = "المفضلة";
@@ -242,12 +252,21 @@
 "How fast playback runs while you hold Select on the video." = "سرعة التشغيل أثناء الضغط مطولًا على زر التحديد فوق الفيديو.";
 "Huge" = "ضخم";
 "If the user has a PIN, add it after the password with a /, like password/1234." = "إذا كان لدى المستخدم رمز PIN، فأضفه بعد كلمة المرور مع /، مثل password/1234.";
+"Import YouTube data" = "استيراد بيانات YouTube";
+"Import YouTube data (QR)" = "استيراد بيانات YouTube (QR)";
+"Import and replace" = "استيراد واستبدال";
+"Import complete." = "اكتمل الاستيراد.";
+"Import failed. Your existing data was kept." = "فشل الاستيراد. تم الاحتفاظ ببياناتك الحالية.";
+"Import local data?" = "استيراد البيانات المحلية؟";
+"Importing…" = "جارٍ الاستيراد…";
 "In progress" = "قيد المشاهدة";
 "In sync" = "متزامن";
 "In the party" = "في الحفلة";
 "Information" = "معلومات";
 "Interface" = "الواجهة";
 "Intros" = "المقدمات";
+"Invalid backup file. Your existing data was kept." = "ملف النسخة الاحتياطية غير صالح. تم الاحتفاظ ببياناتك الحالية.";
+"Invalid method" = "طريقة غير صالحة";
 "Join" = "انضمام";
 "Join a party" = "الانضمام إلى جلسة مشاهدة";
 "Joining…" = "جارٍ الانضمام…";
@@ -428,6 +447,7 @@
 "Poster text" = "نص الملصق";
 "Preferred quality" = "الجودة المفضلة";
 "Prefetch next track" = "الجلب المسبق للمقطع التالي";
+"Preparing local transfer…" = "جارٍ تحضير النقل المحلي…";
 "Press Back again to leave" = "اضغط رجوع مرة أخرى للمغادرة";
 "Press Back to pick another version." = "اضغط رجوع لاختيار نسخة أخرى.";
 "Prevent accidental exit" = "منع الخروج غير المقصود";
@@ -496,6 +516,7 @@
 "Saved artists" = "الفنانون المحفوظون";
 "Saved playlists" = "قوائم التشغيل المحفوظة";
 "Saved to your account, so the web app and your other devices use them too." = "تُحفظ في حسابك، فيستخدمها تطبيق الويب وأجهزتك الأخرى أيضًا.";
+"Scan this QR with your phone on the same Wi-Fi. The session expires after 3 minutes." = "امسح رمز QR بهاتفك على شبكة Wi-Fi نفسها. تنتهي الجلسة بعد 3 دقائق.";
 "Scan this code with a local QR reader." = "امسح هذا الرمز باستخدام قارئ QR محلي.";
 "Search" = "بحث";
 "Search YouTube" = "بحث YouTube";
@@ -603,6 +624,7 @@
 "That relay doesn't let you in." = "خادم الجلسات ذاك لا يسمح لك بالدخول.";
 "That relay is too busy for another party." = "خادم الجلسات ذاك مشغول جدًا لاستضافة جلسة مشاهدة أخرى.";
 "That relay runs a different version of watch parties." = "يشغّل خادم الجلسات ذاك إصدارًا مختلفًا من جلسات المشاهدة.";
+"The JSON file contains local viewing data. Keep it private." = "ملف JSON يحتوي على بيانات المشاهدة المحلية. احتفظ به سرًا.";
 "The QR code contains only the beginning of the redacted report." = "يحتوي رمز QR على بداية التقرير المنقح فقط.";
 "The QR code could not be created." = "تعذر إنشاء رمز QR.";
 "The YouTube Music request was cancelled." = "تم إلغاء طلب YouTube Music.";
@@ -643,6 +665,7 @@
 "This radio didn't start." = "تعذر بدء الراديو.";
 "This removes only the local entry on this Apple TV." = "يؤدي هذا إلى إزالة الإدخال المحلي فقط على Apple TV هذا.";
 "This removes the current track and up next titles. History is kept." = "سيؤدي هذا إلى إزالة المقطع الحالي وعناوين «التالي». سيتم الاحتفاظ بالسجل.";
+"This replaces all current YouTube and YouTube Music local data. Cancel keeps the existing data." = "يستبدل هذا جميع بيانات YouTube وYouTube Music المحلية الحالية. يحتفظ «إلغاء» بالبيانات الحالية.";
 "This trailer didn't load." = "لم يُحمَّل هذا الإعلان التشويقي.";
 "This version didn't play" = "تعذّر تشغيل هذه النسخة";
 "This version has no address to play." = "لا تحتوي هذه النسخة على عنوان للتشغيل.";
@@ -675,11 +698,13 @@
 "Unhide" = "إلغاء الإخفاء";
 "Unhide channels in Settings > Content filters." = "أظهِر القنوات في الإعدادات > عوامل تصفية المحتوى.";
 "Unknown" = "غير معروف";
+"Unknown route" = "مسار غير معروف";
 "Unwatched" = "غير مشاهد";
 "Up next" = "التالي";
 "Up to %@, mixed together. Left empty, your first movie and show libraries are featured." = "حتى %@، مختلطة معًا. وعند تركه فارغًا، تُعرض أولى مكتباتك للأفلام والمسلسلات.";
 "Upcoming" = "القادمة";
 "Update" = "تحديث";
+"Upload backup" = "رفع النسخة الاحتياطية";
 "User" = "المستخدم";
 "Version" = "الإصدار";
 "Version %@ is out. Install it the way you installed this copy." = "صدر الإصدار %@. ثبّته بالطريقة التي ثبّت بها هذه النسخة.";
@@ -693,6 +718,7 @@
 "View lyrics" = "عرض الكلمات";
 "Violet" = "بنفسجي";
 "Wait for episodes to air" = "انتظار بث الحلقات";
+"Waiting for the phone…" = "في انتظار الهاتف…";
 "Watch" = "مشاهدة";
 "Watch later" = "المشاهدة لاحقاً";
 "Watch later is empty" = "قائمة المشاهدة لاحقًا فارغة";
@@ -731,6 +757,7 @@
 "YouTube diagnostic" = "تشخيص YouTube";
 "YouTube discovery is unavailable. Try again later." = "اكتشاف YouTube غير متاح. حاول مرة أخرى لاحقًا.";
 "YouTube live DVR" = "DVR للبث المباشر على YouTube";
+"YouTube local backup" = "نسخة YouTube الاحتياطية المحلية";
 "YouTube playability status: %@" = "حالة قابلية تشغيل YouTube: %@";
 "YouTube rejected this request. Try another section or try again later." = "رفض YouTube هذا الطلب. جرّب قسمًا آخر أو أعد المحاولة لاحقًا.";
 "YouTube requires a sign-in, which guest mode does not use." = "يتطلب YouTube تسجيل الدخول، وهو ما لا يستخدمه وضع الضيف.";

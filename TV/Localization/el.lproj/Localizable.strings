@@ -133,6 +133,7 @@
 "Chat" = "Συνομιλία";
 "Choose a programme on now to watch its channel, or an earlier one marked ↺ to watch it from the start. Choosing one still to come reminds you as it starts." = "Επίλεξε ένα πρόγραμμα που προβάλλεται τώρα για να δεις το κανάλι του, ή ένα προηγούμενο με ↺ για να το δεις από την αρχή. Αν επιλέξεις ένα που έρχεται, θα σου το θυμίσει όταν ξεκινήσει.";
 "Choose a version" = "Επίλεξε έκδοση";
+"Choose the JSON backup to upload. Nothing changes until you confirm on Apple TV." = "Επίλεξε το αντίγραφο JSON για μεταφόρτωση. Τίποτα δεν αλλάζει μέχρι να επιβεβαιώσεις στο Apple TV.";
 "Clear" = "Εκκαθάριση";
 "Clear favorites" = "Εκκαθάριση αγαπημένων";
 "Clear history" = "Διαγραφή ιστορικού";
@@ -149,6 +150,7 @@
 "Configuration HTTP error %ld." = "Σφάλμα HTTP διαμόρφωσης %ld.";
 "Configuration error: %@" = "Σφάλμα διαμόρφωσης: %@";
 "Configuration: version %ld (%@)" = "Διαμόρφωση: έκδοση %ld (%@)";
+"Confirm the import on Apple TV." = "Επιβεβαίωσε την εισαγωγή στο Apple TV.";
 "Connect" = "Σύνδεση";
 "Connect to your server" = "Σύνδεση με τον διακομιστή σου";
 "Connecting…" = "Σύνδεση…";
@@ -189,6 +191,8 @@
 "Discover" = "Ανακάλυψη";
 "Dismiss" = "Απόρριψη";
 "Don't skip" = "Χωρίς παράλειψη";
+"Download backup" = "Λήψη αντιγράφου";
+"Download the JSON backup. Keep it private: it contains your local viewing data." = "Λήψη του αντιγράφου JSON. Κράτησέ το ιδιωτικό: περιέχει τα τοπικά δεδομένα προβολής σου.";
 "Earlier" = "Νωρίτερα";
 "Ended" = "Ολοκληρώθηκε";
 "Enter a valid YouTube URL or video ID." = "Εισαγάγετε έγκυρο URL YouTube ή αναγνωριστικό βίντεο.";
@@ -197,6 +201,12 @@
 "Error: %@" = "Σφάλμα: %@";
 "Evens out loud and quiet scenes, for listening at a low volume. Not for sound passed through." = "Εξισορροπεί τις δυνατές και τις ήσυχες σκηνές, για ακρόαση σε χαμηλή ένταση. Δεν εφαρμόζεται στον ήχο που μεταβιβάζεται απευθείας.";
 "Explore" = "Εξερεύνηση";
+"Export YouTube data" = "Εξαγωγή δεδομένων YouTube";
+"Export YouTube data (QR)" = "Εξαγωγή δεδομένων YouTube (QR)";
+"Export complete." = "Η εξαγωγή ολοκληρώθηκε.";
+"Export failed. The backup is limited to 1 MB." = "Η εξαγωγή απέτυχε. Το αντίγραφο περιορίζεται σε 1 MB.";
+"Export or import the complete YouTube and YouTube Music snapshot over the local network." = "Εξαγωγή ή εισαγωγή πλήρους snapshot YouTube και YouTube Music μέσω του τοπικού δικτύου.";
+"Export unavailable" = "Η εξαγωγή δεν είναι διαθέσιμη";
 "Failure" = "Αποτυχία";
 "Faint" = "Αχνό";
 "Favourites" = "Αγαπημένα";
@@ -242,12 +252,21 @@
 "How fast playback runs while you hold Select on the video." = "Πόσο γρήγορα παίζει το βίντεο όσο κρατάς πατημένο το κουμπί επιλογής.";
 "Huge" = "Τεράστιο";
 "If the user has a PIN, add it after the password with a /, like password/1234." = "Αν ο χρήστης έχει PIN, πρόσθεσέ το μετά τον κωδικό με /, όπως password/1234.";
+"Import YouTube data" = "Εισαγωγή δεδομένων YouTube";
+"Import YouTube data (QR)" = "Εισαγωγή δεδομένων YouTube (QR)";
+"Import and replace" = "Εισαγωγή και αντικατάσταση";
+"Import complete." = "Η εισαγωγή ολοκληρώθηκε.";
+"Import failed. Your existing data was kept." = "Η εισαγωγή απέτυχε. Τα υπάρχοντα δεδομένα σου διατηρήθηκαν.";
+"Import local data?" = "Εισαγωγή τοπικών δεδομένων;";
+"Importing…" = "Γίνεται εισαγωγή…";
 "In progress" = "Σε εξέλιξη";
 "In sync" = "Σε συγχρονισμό";
 "In the party" = "Στο πάρτι";
 "Information" = "Πληροφορίες";
 "Interface" = "Περιβάλλον χρήστη";
 "Intros" = "Εισαγωγές";
+"Invalid backup file. Your existing data was kept." = "Μη έγκυρο αρχείο αντιγράφου. Τα υπάρχοντα δεδομένα σου διατηρήθηκαν.";
+"Invalid method" = "Μη έγκυρη μέθοδος";
 "Join" = "Συμμετοχή";
 "Join a party" = "Συμμετοχή σε ομαδική προβολή";
 "Joining…" = "Σύνδεση…";
@@ -428,6 +447,7 @@
 "Poster text" = "Κείμενο αφίσας";
 "Preferred quality" = "Προτιμώμενη ποιότητα";
 "Prefetch next track" = "Προφόρτωση επόμενου κομματιού";
+"Preparing local transfer…" = "Προετοιμασία τοπικής μεταφοράς…";
 "Press Back again to leave" = "Πάτησε ξανά «Πίσω» για έξοδο";
 "Press Back to pick another version." = "Πάτησε «Πίσω» για να επιλέξεις άλλη έκδοση.";
 "Prevent accidental exit" = "Αποτροπή κατά λάθος εξόδου";
@@ -496,6 +516,7 @@
 "Saved artists" = "Αποθηκευμένοι καλλιτέχνες";
 "Saved playlists" = "Αποθηκευμένες λίστες αναπαραγωγής";
 "Saved to your account, so the web app and your other devices use them too." = "Αποθηκεύονται στον λογαριασμό σου, ώστε να τις χρησιμοποιούν και η εφαρμογή web και οι άλλες συσκευές σου.";
+"Scan this QR with your phone on the same Wi-Fi. The session expires after 3 minutes." = "Σάρωσε αυτόν τον κωδικό QR με το τηλέφωνό σου στο ίδιο Wi-Fi. Η συνεδρία λήγει μετά από 3 λεπτά.";
 "Scan this code with a local QR reader." = "Σαρώστε αυτόν τον κωδικό με ένα τοπικό πρόγραμμα ανάγνωσης QR.";
 "Search" = "Αναζήτηση";
 "Search YouTube" = "Αναζήτηση YouTube";
@@ -603,6 +624,7 @@
 "That relay doesn't let you in." = "Αυτός ο διακομιστής αναμετάδοσης δεν σου επιτρέπει την πρόσβαση.";
 "That relay is too busy for another party." = "Αυτός ο διακομιστής αναμετάδοσης είναι πολύ απασχολημένος για άλλη ομαδική προβολή.";
 "That relay runs a different version of watch parties." = "Αυτός ο διακομιστής αναμετάδοσης χρησιμοποιεί διαφορετική έκδοση ομαδικών προβολών.";
+"The JSON file contains local viewing data. Keep it private." = "Το αρχείο JSON περιέχει τοπικά δεδομένα προβολής. Κράτησέ το ιδιωτικό.";
 "The QR code contains only the beginning of the redacted report." = "Ο κωδικός QR περιέχει μόνο την αρχή της ανωνυμοποιημένης αναφοράς.";
 "The QR code could not be created." = "Δεν ήταν δυνατή η δημιουργία του κωδικού QR.";
 "The YouTube Music request was cancelled." = "Το αίτημα YouTube Music ακυρώθηκε.";
@@ -643,6 +665,7 @@
 "This radio didn't start." = "Το ραδιόφωνο δεν ξεκίνησε.";
 "This removes only the local entry on this Apple TV." = "Αυτό αφαιρεί μόνο την τοπική καταχώριση σε αυτό το Apple TV.";
 "This removes the current track and up next titles. History is kept." = "Αυτή η ενέργεια αφαιρεί το τρέχον κομμάτι και τα κομμάτια «Αμέσως μετά». Το ιστορικό διατηρείται.";
+"This replaces all current YouTube and YouTube Music local data. Cancel keeps the existing data." = "Αυτό αντικαθιστά όλα τα τρέχοντα τοπικά δεδομένα YouTube και YouTube Music. Το «Ακύρωση» διατηρεί τα υπάρχοντα δεδομένα.";
 "This trailer didn't load." = "Αυτό το τρέιλερ δεν φορτώθηκε.";
 "This version didn't play" = "Αυτή η έκδοση δεν αναπαράχθηκε";
 "This version has no address to play." = "Αυτή η έκδοση δεν έχει διεύθυνση για αναπαραγωγή.";
@@ -675,11 +698,13 @@
 "Unhide" = "Εμφάνιση";
 "Unhide channels in Settings > Content filters." = "Εμφανίστε ξανά τα κανάλια στις Ρυθμίσεις > Φίλτρα περιεχομένου.";
 "Unknown" = "Άγνωστο";
+"Unknown route" = "Άγνωστη διαδρομή";
 "Unwatched" = "Δεν τα έχω δει";
 "Up next" = "Αμέσως μετά";
 "Up to %@, mixed together. Left empty, your first movie and show libraries are featured." = "Έως %@, ανακατεμένα. Αν μείνει κενό, προβάλλονται οι πρώτες βιβλιοθήκες ταινιών και σειρών σου.";
 "Upcoming" = "Προσεχώς";
 "Update" = "Ενημέρωση";
+"Upload backup" = "Μεταφόρτωση αντιγράφου";
 "User" = "Χρήστης";
 "Version" = "Έκδοση";
 "Version %@ is out. Install it the way you installed this copy." = "Κυκλοφόρησε η έκδοση %@. Εγκατέστησέ τη όπως εγκατέστησες αυτό το αντίγραφο.";
@@ -693,6 +718,7 @@
 "View lyrics" = "Προβολή στίχων";
 "Violet" = "Βιολετί";
 "Wait for episodes to air" = "Αναμονή για την προβολή επεισοδίων";
+"Waiting for the phone…" = "Αναμονή για το τηλέφωνο…";
 "Watch" = "Παρακολούθηση";
 "Watch later" = "Παρακολουθήστε αργότερα";
 "Watch later is empty" = "Η λίστα Παρακολουθήστε αργότερα είναι κενή";
@@ -731,6 +757,7 @@
 "YouTube diagnostic" = "Διάγνωση YouTube";
 "YouTube discovery is unavailable. Try again later." = "Η εξερεύνηση YouTube δεν είναι διαθέσιμη. Δοκιμάστε αργότερα.";
 "YouTube live DVR" = "DVR ζωντανής μετάδοσης YouTube";
+"YouTube local backup" = "Τοπικό αντίγραφο YouTube";
 "YouTube playability status: %@" = "Κατάσταση αναπαραγωγής YouTube: %@";
 "YouTube rejected this request. Try another section or try again later." = "Το YouTube απέρριψε το αίτημα. Δοκιμάστε άλλη ενότητα ή αργότερα.";
 "YouTube requires a sign-in, which guest mode does not use." = "Το YouTube απαιτεί σύνδεση, την οποία δεν χρησιμοποιεί η λειτουργία επισκέπτη.";

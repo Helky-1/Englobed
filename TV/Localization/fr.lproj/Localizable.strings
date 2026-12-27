@@ -127,6 +127,7 @@
 "Chat" = "Chat";
 "Choose a programme on now to watch its channel, or an earlier one marked ↺ to watch it from the start. Choosing one still to come reminds you as it starts." = "Choisissez un programme en cours pour regarder sa chaîne, ou un précédent marqué ↺ pour le regarder depuis le début. Choisir un programme à venir vous le rappelle à son début.";
 "Choose a version" = "Choisir une version";
+"Choose the JSON backup to upload. Nothing changes until you confirm on Apple TV." = "Choisissez la sauvegarde JSON à envoyer. Rien ne change avant votre confirmation sur Apple TV.";
 "Clear favorites" = "Effacer les favoris";
 "Clear history" = "Effacer l’historique";
 "Clear playback progress" = "Effacer la progression";
@@ -138,6 +139,7 @@
 "Combine movie and show results" = "Combiner les résultats de films et séries";
 "Coming in a later build." = "Disponible dans une prochaine version.";
 "Commentary" = "Commentaires";
+"Confirm the import on Apple TV." = "Confirmez l’importation sur Apple TV.";
 "Connect" = "Se connecter";
 "Connect to your server" = "Connectez-vous à votre serveur";
 "Connecting…" = "Connexion…";
@@ -176,12 +178,20 @@
 "Discover" = "Découvrir";
 "Dismiss" = "Ignorer";
 "Don't skip" = "Ne pas passer";
+"Download backup" = "Télécharger la sauvegarde";
+"Download the JSON backup. Keep it private: it contains your local viewing data." = "Téléchargez la sauvegarde JSON. Gardez-la privée : elle contient vos données locales de visualisation.";
 "Earlier" = "Plus tôt";
 "Ended" = "Terminée";
 "Enter the code the other device shows to sign it in to this account." = "Saisissez le code affiché par l'autre appareil pour le connecter à ce compte.";
 "Episodes" = "Épisodes";
 "Evens out loud and quiet scenes, for listening at a low volume. Not for sound passed through." = "Équilibre les scènes bruyantes et calmes, pour une écoute à faible volume. Ne s'applique pas au son transmis en passthrough.";
 "Explore" = "Explorer";
+"Export YouTube data" = "Exporter les données YouTube";
+"Export YouTube data (QR)" = "Exporter les données YouTube (QR)";
+"Export complete." = "Exportation terminée.";
+"Export failed. The backup is limited to 1 MB." = "Échec de l’exportation. La sauvegarde est limitée à 1 Mo.";
+"Export or import the complete YouTube and YouTube Music snapshot over the local network." = "Exportez ou importez l’instantané complet YouTube et YouTube Music sur le réseau local.";
+"Export unavailable" = "Exportation indisponible";
 "Faint" = "Léger";
 "Favourites" = "Favoris";
 "Featured on YouTube" = "À la une sur YouTube";
@@ -223,12 +233,21 @@
 "How fast playback runs while you hold Select on the video." = "La vitesse de lecture tant que vous maintenez la sélection sur la vidéo.";
 "Huge" = "Très grand";
 "If the user has a PIN, add it after the password with a /, like password/1234." = "Si l'utilisateur a un code PIN, ajoutez-le après le mot de passe avec un /, comme password/1234.";
+"Import YouTube data" = "Importer les données YouTube";
+"Import YouTube data (QR)" = "Importer les données YouTube (QR)";
+"Import and replace" = "Importer et remplacer";
+"Import complete." = "Importation terminée.";
+"Import failed. Your existing data was kept." = "Échec de l’importation. Vos données existantes ont été conservées.";
+"Import local data?" = "Importer les données locales ?";
+"Importing…" = "Importation…";
 "In progress" = "En cours";
 "In sync" = "Synchronisé";
 "In the party" = "Dans la soirée";
 "Information" = "Infos";
 "Interface" = "Interface";
 "Intros" = "Intros";
+"Invalid backup file. Your existing data was kept." = "Fichier de sauvegarde invalide. Vos données existantes ont été conservées.";
+"Invalid method" = "Méthode invalide";
 "Join" = "Rejoindre";
 "Join a party" = "Rejoindre une session";
 "Joining…" = "Connexion…";
@@ -401,6 +420,7 @@
 "Poster text" = "Texte des affiches";
 "Preferred quality" = "Qualité préférée";
 "Prefetch next track" = "Précharger le titre suivant";
+"Preparing local transfer…" = "Préparation du transfert local…";
 "Previous" = "Précédent";
 "Previous day" = "Jour précédent";
 "Previous month" = "Mois précédent";
@@ -464,6 +484,7 @@
 "Saved artists" = "Artistes enregistrés";
 "Saved playlists" = "Playlists enregistrées";
 "Saved to your account, so the web app and your other devices use them too." = "Enregistrés dans votre compte, pour que l'application web et vos autres appareils les utilisent aussi.";
+"Scan this QR with your phone on the same Wi-Fi. The session expires after 3 minutes." = "Scannez ce QR avec votre téléphone sur le même Wi-Fi. La session expire après 3 minutes.";
 "Search" = "Rechercher";
 "Search YouTube" = "Rechercher sur YouTube";
 "Search YouTube Music" = "Rechercher dans YouTube Music";
@@ -520,6 +541,7 @@
 "Suggestions" = "Suggestions";
 "Suggestions are unavailable. You can still submit your search." = "Les suggestions sont indisponibles. Vous pouvez toujours lancer votre recherche.";
 "Synchronized lyrics" = "Paroles synchronisées";
+"The JSON file contains local viewing data. Keep it private." = "Le fichier JSON contient des données locales de visualisation. Gardez-le privé.";
 "The YouTube Music request was cancelled." = "La requête YouTube Music a été annulée.";
 "The saved audio track is unavailable. Using the default audio track; your choice is kept for the next video." = "La piste audio enregistrée est indisponible. La piste par défaut est utilisée ; votre choix est conservé pour la vidéo suivante.";
 "The saved subtitle track is unavailable. Subtitles are off; your choice is kept for the next video." = "La piste de sous-titres enregistrée est indisponible. Les sous-titres sont désactivés ; votre choix est conservé pour la vidéo suivante.";
@@ -531,6 +553,7 @@
 "This radio didn't start." = "Impossible de lancer la radio.";
 "This removes only the local entry on this Apple TV." = "Cette action retire uniquement l’entrée locale sur cette Apple TV.";
 "This removes the current track and up next titles. History is kept." = "Cette action retire le titre actuel et les titres « À suivre ». L’historique est conservé.";
+"This replaces all current YouTube and YouTube Music local data. Cancel keeps the existing data." = "Cette action remplace toutes les données locales actuelles de YouTube et YouTube Music. « Annuler » conserve les données existantes.";
 "Track" = "Titre";
 "Translated" = "Traduit";
 "Unable to load the queue." = "Impossible de charger la file d’attente.";
@@ -538,6 +561,8 @@
 "Unfollow" = "Ne plus suivre";
 "Unhide" = "Réafficher";
 "Unhide channels in Settings > Content filters." = "Réaffichez les chaînes dans Réglages > Filtres de contenu.";
+"Unknown route" = "Route inconnue";
+"Upload backup" = "Envoyer la sauvegarde";
 "Use IntroDB" = "Utiliser IntroDB";
 "Intros, recaps and credits come from IntroDB when an IMDb id is known, and from the file's chapters when present." = "Les intros, récaps et génériques viennent d’IntroDB quand un id IMDb est connu, et des chapitres du fichier s’ils sont présents.";
 "Videos" = "Vidéos";
@@ -546,6 +571,7 @@
 "View history" = "Voir l’historique";
 "View information" = "Voir les informations";
 "View lyrics" = "Voir les paroles";
+"Waiting for the phone…" = "En attente du téléphone…";
 "Watch later" = "À regarder plus tard";
 "Watch later is empty" = "« À regarder plus tard » est vide";
 "Watch later is full; the oldest entry will be removed." = "« À regarder plus tard » est plein ; l’entrée la plus ancienne sera retirée.";
@@ -684,6 +710,7 @@
 "YouTube channel" = "Chaîne YouTube";
 "YouTube discovery is unavailable. Try again later." = "La découverte YouTube est indisponible. Réessayez plus tard.";
 "YouTube live DVR" = "DVR des directs YouTube";
+"YouTube local backup" = "Sauvegarde locale YouTube";
 "YouTube rejected this request. Try another section or try again later." = "YouTube a refusé la requête. Essayez une autre section ou réessayez plus tard.";
 "YouTube returned HTTP %ld. Try again later." = "YouTube a renvoyé une erreur HTTP %ld. Réessayez plus tard.";
 "YouTube returned an invalid response. Try again." = "YouTube a renvoyé une réponse invalide. Réessayez.";

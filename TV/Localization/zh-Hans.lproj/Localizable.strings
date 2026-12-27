@@ -133,6 +133,7 @@
 "Chat" = "聊天";
 "Choose a programme on now to watch its channel, or an earlier one marked ↺ to watch it from the start. Choosing one still to come reminds you as it starts." = "选择正在播出的节目以观看其频道，或选择标有 ↺ 的较早节目以从头观看。选择尚未开始的节目会在其开始时提醒你。";
 "Choose a version" = "选择版本";
+"Choose the JSON backup to upload. Nothing changes until you confirm on Apple TV." = "选择要上传的 JSON 备份。只有在 Apple TV 上确认后才会更改任何内容。";
 "Clear" = "清除";
 "Clear favorites" = "清除收藏";
 "Clear history" = "清除历史记录";
@@ -149,6 +150,7 @@
 "Configuration HTTP error %ld." = "配置 HTTP 错误 %ld。";
 "Configuration error: %@" = "配置错误：%@";
 "Configuration: version %ld (%@)" = "配置：版本 %ld（%@）";
+"Confirm the import on Apple TV." = "在 Apple TV 上确认导入。";
 "Connect" = "连接";
 "Connect to your server" = "连接到你的服务器";
 "Connecting…" = "正在连接…";
@@ -189,6 +191,8 @@
 "Discover" = "发现";
 "Dismiss" = "关闭";
 "Don't skip" = "不跳过";
+"Download backup" = "下载备份";
+"Download the JSON backup. Keep it private: it contains your local viewing data." = "下载 JSON 备份。请妥善保管：其中包含你的本地观看数据。";
 "Earlier" = "更早";
 "Ended" = "已完结";
 "Enter a valid YouTube URL or video ID." = "输入有效的 YouTube URL 或视频 ID。";
@@ -197,6 +201,12 @@
 "Error: %@" = "错误：%@";
 "Evens out loud and quiet scenes, for listening at a low volume. Not for sound passed through." = "平衡较大声和较小声的场景，方便低音量收听。不适用于直通音频。";
 "Explore" = "探索";
+"Export YouTube data" = "导出 YouTube 数据";
+"Export YouTube data (QR)" = "导出 YouTube 数据（二维码）";
+"Export complete." = "导出完成。";
+"Export failed. The backup is limited to 1 MB." = "导出失败。备份大小限制为 1 MB。";
+"Export or import the complete YouTube and YouTube Music snapshot over the local network." = "通过本地网络导出或导入完整的 YouTube 和 YouTube Music 快照。";
+"Export unavailable" = "导出不可用";
 "Failure" = "失败";
 "Faint" = "淡";
 "Favourites" = "收藏";
@@ -242,12 +252,21 @@
 "How fast playback runs while you hold Select on the video." = "在视频上按住选择键时的播放速度。";
 "Huge" = "特大";
 "If the user has a PIN, add it after the password with a /, like password/1234." = "如果用户设置了 PIN，请在密码后加上 / 和 PIN，例如 password/1234。";
+"Import YouTube data" = "导入 YouTube 数据";
+"Import YouTube data (QR)" = "导入 YouTube 数据（二维码）";
+"Import and replace" = "导入并替换";
+"Import complete." = "导入完成。";
+"Import failed. Your existing data was kept." = "导入失败。已保留你现有的数据。";
+"Import local data?" = "导入本地数据？";
+"Importing…" = "正在导入…";
 "In progress" = "观看中";
 "In sync" = "同步中";
 "In the party" = "派对成员";
 "Information" = "资讯";
 "Interface" = "界面";
 "Intros" = "片头";
+"Invalid backup file. Your existing data was kept." = "备份文件无效。已保留你现有的数据。";
+"Invalid method" = "无效方法";
 "Join" = "加入";
 "Join a party" = "加入一起观看";
 "Joining…" = "正在加入…";
@@ -428,6 +447,7 @@
 "Poster text" = "海报文字";
 "Preferred quality" = "首选质量";
 "Prefetch next track" = "预加载下一首曲目";
+"Preparing local transfer…" = "正在准备本地传输…";
 "Press Back again to leave" = "再次按返回键退出";
 "Press Back to pick another version." = "按返回键选择其他版本。";
 "Prevent accidental exit" = "防止误退出";
@@ -496,6 +516,7 @@
 "Saved artists" = "已保存的艺术家";
 "Saved playlists" = "已保存的播放列表";
 "Saved to your account, so the web app and your other devices use them too." = "保存在你的账户中，网页应用和你的其他设备也会使用。";
+"Scan this QR with your phone on the same Wi-Fi. The session expires after 3 minutes." = "用同一 Wi-Fi 下的手机扫描此二维码。会话将在 3 分钟后过期。";
 "Scan this code with a local QR reader." = "使用本地二维码读取器扫描此代码。";
 "Search" = "搜索";
 "Search YouTube" = "搜索 YouTube";
@@ -603,6 +624,7 @@
 "That relay doesn't let you in." = "该中继服务器不允许你加入。";
 "That relay is too busy for another party." = "该中继服务器过于繁忙，无法再创建房间。";
 "That relay runs a different version of watch parties." = "该中继服务器使用了不同版本的一起观看功能。";
+"The JSON file contains local viewing data. Keep it private." = "JSON 文件包含本地观看数据。请妥善保管。";
 "The QR code contains only the beginning of the redacted report." = "二维码仅包含已编辑报告的开头。";
 "The QR code could not be created." = "无法创建二维码。";
 "The YouTube Music request was cancelled." = "YouTube Music 请求已取消。";
@@ -643,6 +665,7 @@
 "This radio didn't start." = "无法启动电台。";
 "This removes only the local entry on this Apple TV." = "此操作仅移除此 Apple TV 上的本地条目.";
 "This removes the current track and up next titles. History is kept." = "此操作会移除当前曲目和“接下来播放”中的曲目，但会保留历史记录。";
+"This replaces all current YouTube and YouTube Music local data. Cancel keeps the existing data." = "此操作会替换当前所有 YouTube 和 YouTube Music 本地数据。「取消」会保留现有数据。";
 "This trailer didn't load." = "此预告片加载失败。";
 "This version didn't play" = "此版本无法播放";
 "This version has no address to play." = "此版本没有可播放的地址。";
@@ -675,11 +698,13 @@
 "Unhide" = "取消隐藏";
 "Unhide channels in Settings > Content filters." = "请在“设置 > 内容筛选器”中取消隐藏频道。";
 "Unknown" = "未知";
+"Unknown route" = "未知路由";
 "Unwatched" = "未观看";
 "Up next" = "接下来播放";
 "Up to %@, mixed together. Left empty, your first movie and show libraries are featured." = "最多 %@ 个，混合展示。留空时展示你的第一个电影和剧集媒体库。";
 "Upcoming" = "即将播出";
 "Update" = "更新";
+"Upload backup" = "上传备份";
 "User" = "用户";
 "Version" = "版本";
 "Version %@ is out. Install it the way you installed this copy." = "版本 %@ 已发布。请用安装此副本的方式安装它。";
@@ -693,6 +718,7 @@
 "View lyrics" = "查看歌词";
 "Violet" = "紫罗兰";
 "Wait for episodes to air" = "等待剧集播出";
+"Waiting for the phone…" = "正在等待手机…";
 "Watch" = "观看";
 "Watch later" = "稍后观看";
 "Watch later is empty" = "“稍后观看”列表为空";
@@ -731,6 +757,7 @@
 "YouTube diagnostic" = "YouTube 诊断";
 "YouTube discovery is unavailable. Try again later." = "YouTube 发现内容不可用。请稍后重试。";
 "YouTube live DVR" = "YouTube 直播 DVR";
+"YouTube local backup" = "YouTube 本地备份";
 "YouTube playability status: %@" = "YouTube 可播放状态：%@";
 "YouTube rejected this request. Try another section or try again later." = "YouTube 拒绝了此请求。请尝试其他版块或稍后重试。";
 "YouTube requires a sign-in, which guest mode does not use." = "YouTube 需要登录，而访客模式不使用登录。";

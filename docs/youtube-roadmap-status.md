@@ -2,13 +2,17 @@
 
 ## Cadre courant
 
-- Référentiel intégré : `main` au commit `d1deafbd26e5d7b5eb8734bc6187af46b28e24c8`, le **27 décembre 2026**. La PR [#66](https://github.com/Helky-1/Englobed/pull/66) du LOT 7 est **MERGED** avec ce commit.
-- Le LOT 8 est préparé sur `vibe/lot-08-playback-radio-eeba1b` depuis ce même `main` ; US-8.1 à US-8.3 sont locales, non compilées et non recettées. US-7.2 reste **BLOQUÉE R4**.
+- Référentiel intégré : `main` au commit `9176cf986afe40dc3f22d777b902fccd43a09a99`, le **27 décembre 2026**. La PR [#67](https://github.com/Helky-1/Englobed/pull/67) du LOT 8 est **MERGED** avec ce commit.
+- Le LOT 9 est préparé sur `vibe/lot-09-local-backup-eeba1b` depuis ce `main` ; US-9.1 est locale, non compilée et non recettée. US-7.2 reste **BLOQUÉE R4**.
 - Les preuves de compilation, de CI et de recette device sont centralisées dans [validation.md](validation.md). Aucun succès CI sur le SHA courant n’est revendiqué.
 
-## Travail en cours — 27 décembre 2026, LOT 8
+## Travail en cours — 27 décembre 2026, LOT 9
 
-La branche `vibe/lot-08-playback-radio-eeba1b` implémente **US-8.1** avec un transport groupé et un menu Options plein écran, tout en conservant l’ancien écran derrière **Legacy Now Playing** (`545632c`). **US-8.2** désactive le repli SwiftUI Play/Pause lorsque AetherEngine possède Now Playing (`9a01c88`). **US-8.3** transporte un état radio runtime, recharge à **5 titres restants**, déduplique les `videoID` et tokens pendant la session, rejette les réponses obsolètes et plafonne la file à **100 titres**. Une radio explicite avance même avec autoplay global off ; repeat et shuffle restent respectés. Quatre tests sont ajoutés, **non exécutés** car Swift et Xcode sont absents ; la parité réussit avec **318 clés / 15 catalogues**.
+La branche `vibe/lot-09-local-backup-eeba1b` implémente **US-9.1** avec deux sessions QR à jeton unique sur le LAN : téléchargement du snapshot **schéma 9** complet par `GET /youtube-local-data/export`, puis upload multipart strict par `POST /youtube-local-data/import`. Le JSON est borné à **1 Mio**, les clés de premier niveau et la normalisation sont vérifiées, et une confirmation **Cancel-first** précède le remplacement atomique. Un fichier invalide ne change aucune donnée. Sept tests sont ajoutés, **non exécutés** car Swift et Xcode sont absents ; la parité réussit avec **345 clés / 15 catalogues**.
+
+## Lot intégré — 27 décembre 2026, LOT 8
+
+La PR #67 est **MERGED** au commit `9176cf9`. **US-8.1** livre le transport groupé et le menu Options plein écran derrière **Legacy Now Playing** (`545632c`). **US-8.2** désactive le repli SwiftUI Play/Pause lorsque AetherEngine possède Now Playing (`9a01c88`). **US-8.3** recharge la radio à **5 titres restants**, déduplique les `videoID` et tokens pendant la session, rejette les réponses obsolètes et plafonne la file à **100 titres** (`9176cf9`). Quatre tests restent **non exécutés** et le focus, l’arrière-plan et la radio de plus de 50 titres restent à recetter.
 
 ## Lot intégré — 27 décembre 2026, LOT 7
 
@@ -48,16 +52,16 @@ Les anciennes fiches utilisent deux numérotations qui se chevauchent : le « lo
 | Navigateur YouTube invité et link player | **Mergé — LOT 5, partiel** | Navigation roadmap et mode legacy, accueil ordonné, cartes enrichies et filtres de contenu implémentés. Onglets/tri de chaîne US-5.2 bloqués R4 ; API InnerTube, compilation et parcours device à revalider. |
 | Lecture YouTube avancée | **Mergé** | Vitesse 0,25–2× hors direct, préférences stables de pistes, DVR optionnel basé sur la plage publiée et fiche enrichie ; comportement AetherEngine à recetter. |
 | File et autoplay YouTube | **Mergé — LOT 4, partiel** | Rail horizontal, file prioritaire, Play next/Add to queue et annulation du compte à rebours ; ancienne carte derrière un réglage. Chapitres US-4.1 bloqués R4, suites et recette device requises. |
-| Données locales YouTube / Music | **Mergé — LOT 7, schéma 9** | Migrations v1 à v9, collections enregistrées et sections existantes ; import téléphone/QR reporté. Tests Swift et recette requis. |
+| Données locales YouTube / Music | **Partiel — branche LOT 9, schéma 9** | Migrations v1 à v9 et collections sur `main` ; export/import QR local du snapshot complet en branche, limité à 1 Mio avec confirmation. Tests Swift et recette requis. |
 | Filtres de contenu YouTube | **Mergé — LOT 5** | Vidéos, chaînes et Shorts masqués sur accueil/recherche/collections/suggestions, liste réversible et persistance dans le snapshot courant après redémarrage. Liens directs/file explicite inchangés ; filtres exclus de la copie après purge. |
 | Copie de secours après purge | **Mergé — LOT 7, enveloppe v2** | Collections enregistrées, abonnements, playlists locales, favoris et Watch Later ; repli/migration v1, limite 200 Kio et priorité documentée. Filtres exclus et recette de purge requise. |
 | Albums et playlists Music | **Mergé — LOT 7, validation requise** | En-têtes, menus et enregistrement local des albums / playlists / artistes sont sur `main` via PR #65 et #66 ; compilation et recette device requises. |
 | Durées des collections et Humeurs/genres | **Bloqué — fixtures R4** | Une réponse réelle avec `fixedColumns` et durées, puis une avec `gridRenderer`, sont requises avant tout nouveau parseur. |
 | File et bibliothèque Music | **Mergé — LOT 7, validation requise** | File persistée, favoris, playlists locales, menus et rails Albums / Playlists / Artistes enregistrés sur `main` ; tests Swift et recette requis. |
-| Mini-lecteur et « En lecture » | **Partiel — branche LOT 8** | Transport groupé, menu Options et Legacy Now Playing ; propriété Play/Pause conditionnée à AetherEngine. Focus, arrière-plan et absence de double commande à recetter. |
+| Mini-lecteur et « En lecture » | **Mergé — LOT 8, validation requise** | Transport groupé, menu Options et Legacy Now Playing ; propriété Play/Pause conditionnée à AetherEngine. Focus, arrière-plan et absence de double commande à recetter. |
 | Accueil Music et menus | **Mergé — LOT 6, validation requise** | En-tête unique derrière un mode legacy et menus Play next / Add to queue / View artist sur `main` ; geste, focus et écritures à recetter. |
-| Contrôles Music | **Partiel — branche LOT 8** | Shuffle, repeat, vitesse et sleep timer déplacés dans Options ; ancien écran conservé derrière Legacy Now Playing. Focus et écritures à recetter. |
-| Radio et prefetch Music | **Partiel — branche LOT 8** | Radio explicite rechargée à 5 titres restants, déduplication de session et file de 100 ; prefetch opt-in inchangé. Plus de 50 titres et retry à recetter ; pas de gapless. |
+| Contrôles Music | **Mergé — LOT 8, validation requise** | Shuffle, repeat, vitesse et sleep timer déplacés dans Options ; ancien écran conservé derrière Legacy Now Playing. Focus et écritures à recetter. |
+| Radio et prefetch Music | **Mergé — LOT 8, validation requise** | Radio explicite rechargée à 5 titres restants, déduplication de session et file de 100 ; prefetch opt-in inchangé. Plus de 50 titres et retry à recetter ; pas de gapless. |
 | Paroles LrcLib | **Mergé / branche** | LRC/texte, recherche manuelle, cache borné et offset ±120 s dans `main` ; indicateur de chargement ajouté sur la branche. Mapping audio↔clip non activé. |
 | Mode invité | **Mergé** | Aucun compte Google ni provider OAuth livré ; le protocole d’autorisation injectable ne constitue pas une connexion OAuth. |
 | Socle 10A — renderers et SponsorBlock | **Partiel** | Politiques pures dans `main` ; sur la branche, client et saut limités à `sponsor`. Le filtrage des renderers reste non branché au parsing. |
@@ -65,7 +69,7 @@ Les anciennes fiches utilisent deux numérotations qui se chevauchent : le « lo
 | Caches génériques, recovery qualité et prefetch coalescé 10C | **Non implémenté** | Le prefetch Music spécifique existant ne livre pas ce périmètre général. |
 | Shorts vertical, onglets chaîne complets, commentaires, chapitres, chat et storyboards | **Bloqué / non livré** | US-4.1 attend une réponse réelle anonymisée avec `shortDescription` et au moins trois horodatages croissants dont le premier à `0:00`. US-5.2 attend des réponses réelles avec onglets Vidéos/Directs/Playlists et paramètres de tri. Les autres formes InnerTube et comportements device ne sont pas validés ; aucun faux contenu ne doit être simulé. |
 | 4K / HDR | **Bloqué / non livré** | Plafond manuel visible de 1080p ; toute évolution exige mesures et arbitrage produit. |
-| Radio rechargée, gapless et crossfade | **Radio partielle LOT 8 ; gapless/crossfade non implémentés** | La radio explicite recharge sa file sans persister les tokens. Gapless et crossfade requièrent une validation des routes audio-only et du moteur sur Apple TV. |
+| Radio rechargée, gapless et crossfade | **Radio mergée LOT 8, validation requise ; gapless/crossfade non implémentés** | La radio explicite recharge sa file sans persister les tokens. Gapless et crossfade requièrent une validation des routes audio-only et du moteur sur Apple TV. |
 | Égaliseur, normalisation et skip-silence | **Bloqué** | Les préférences ou API moteur existantes ne prouvent pas ces comportements. |
 | Téléchargements | **Exclu par décision produit** | Ne pas réintroduire dans les prochaines passes. |
 | WebDAV, Navidrome, Last.fm, Party Mode, Jellyfin et connecteurs associés | **Exclu** | Aucun connecteur de ce type n’est livré. |
@@ -86,4 +90,4 @@ Les anciennes fiches utilisent deux numérotations qui se chevauchent : le « lo
 
 ## Vérification documentaire
 
-Lors de la revue de la branche LOT 8, la parité YouTube réussit avec **318 clés dans 15 catalogues** et le JSON de traduction est valide. Les liens relatifs des documents modifiés sont contrôlés séparément ; ces résultats ne constituent pas une validation Swift ou device. Les commandes Swift/Xcode et les critères de livraison sont dans [validation.md](validation.md).
+Lors de la revue de la branche LOT 9, la parité YouTube réussit avec **345 clés dans 15 catalogues** et le JSON de traduction est valide. Les liens relatifs des documents modifiés sont contrôlés séparément ; ces résultats ne constituent pas une validation Swift ou device. Les commandes Swift/Xcode et les critères de livraison sont dans [validation.md](validation.md).

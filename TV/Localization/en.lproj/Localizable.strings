@@ -43,12 +43,14 @@
 "Cancel" = "Cancel";
 "Channel" = "Channel";
 "Channels" = "Channels";
+"Choose the JSON backup to upload. Nothing changes until you confirm on Apple TV." = "Choose the JSON backup to upload. Nothing changes until you confirm on Apple TV.";
 "Clear" = "Clear";
 "Clear favorites" = "Clear favorites";
 "Clear history" = "Clear history";
 "Clear playback progress" = "Clear playback progress";
 "Clear queue" = "Clear queue";
 "Clear recents" = "Clear recents";
+"Confirm the import on Apple TV." = "Confirm the import on Apple TV.";
 "Content filters" = "Content filters";
 "Continues audio playback when the app goes into the background or the screen turns off." = "Continues audio playback when the app goes into the background or the screen turns off.";
 "Could not connect to YouTube Music. Check your network and try again." = "Could not connect to YouTube Music. Check your network and try again.";
@@ -65,8 +67,16 @@
 "Delete playlist?" = "Delete playlist?";
 "Deletes the saved resume position for each YouTube video." = "Deletes the saved resume position for each YouTube video.";
 "Dictation: hold the Siri button while this field is active." = "Dictation: hold the Siri button while this field is active.";
+"Download backup" = "Download backup";
+"Download the JSON backup. Keep it private: it contains your local viewing data." = "Download the JSON backup. Keep it private: it contains your local viewing data.";
 "Enter a valid YouTube URL or video ID." = "Enter a valid YouTube URL or video ID.";
 "Explore" = "Explore";
+"Export YouTube data" = "Export YouTube data";
+"Export YouTube data (QR)" = "Export YouTube data (QR)";
+"Export complete." = "Export complete.";
+"Export failed. The backup is limited to 1 MB." = "Export failed. The backup is limited to 1 MB.";
+"Export or import the complete YouTube and YouTube Music snapshot over the local network." = "Export or import the complete YouTube and YouTube Music snapshot over the local network.";
+"Export unavailable" = "Export unavailable";
 "Favourites" = "Favourites";
 "Featured on YouTube" = "Featured on YouTube";
 "Find videos, channels and playlists. Use the search field above or pick a suggestion." = "Find videos, channels and playlists. Use the search field above or pick a suggestion.";
@@ -83,7 +93,16 @@
 "History" = "History";
 "History size" = "History size";
 "Home" = "Home";
+"Import YouTube data" = "Import YouTube data";
+"Import YouTube data (QR)" = "Import YouTube data (QR)";
+"Import and replace" = "Import and replace";
+"Import complete." = "Import complete.";
+"Import failed. Your existing data was kept." = "Import failed. Your existing data was kept.";
+"Import local data?" = "Import local data?";
+"Importing…" = "Importing…";
 "Information" = "Information";
+"Invalid backup file. Your existing data was kept." = "Invalid backup file. Your existing data was kept.";
+"Invalid method" = "Invalid method";
 "Kept on this Apple TV." = "Kept on this Apple TV.";
 "Legacy Music header" = "Legacy Music header";
 "Legacy Now Playing" = "Legacy Now Playing";
@@ -161,6 +180,7 @@
 "Popular" = "Popular";
 "Preferred quality" = "Preferred quality";
 "Prefetch next track" = "Prefetch next track";
+"Preparing local transfer…" = "Preparing local transfer…";
 "Previous" = "Previous";
 "Previous month" = "Previous month";
 "Next month" = "Next month";
@@ -198,6 +218,7 @@
 "Saved albums" = "Saved albums";
 "Saved artists" = "Saved artists";
 "Saved playlists" = "Saved playlists";
+"Scan this QR with your phone on the same Wi-Fi. The session expires after 3 minutes." = "Scan this QR with your phone on the same Wi-Fi. The session expires after 3 minutes.";
 "Search" = "Search";
 "Search YouTube" = "Search YouTube";
 "Search YouTube Music" = "Search YouTube Music";
@@ -221,6 +242,7 @@
 "Suggestions" = "Suggestions";
 "Suggestions are unavailable. You can still submit your search." = "Suggestions are unavailable. You can still submit your search.";
 "Synchronized lyrics" = "Synchronized lyrics";
+"The JSON file contains local viewing data. Keep it private." = "The JSON file contains local viewing data. Keep it private.";
 "The YouTube Music request was cancelled." = "The YouTube Music request was cancelled.";
 "The player couldn't start." = "The player couldn't start.";
 "The saved audio track is unavailable. Using the default audio track; your choice is kept for the next video." = "The saved audio track is unavailable. Using the default audio track; your choice is kept for the next video.";
@@ -234,6 +256,7 @@
 "This radio didn't start." = "This radio didn't start.";
 "This removes only the local entry on this Apple TV." = "This removes only the local entry on this Apple TV.";
 "This removes the current track and up next titles. History is kept." = "This removes the current track and up next titles. History is kept.";
+"This replaces all current YouTube and YouTube Music local data. Cancel keeps the existing data." = "This replaces all current YouTube and YouTube Music local data. Cancel keeps the existing data.";
 "This version has no address to play." = "This version has no address to play.";
 "Too many requests. Try again shortly." = "Too many requests. Try again shortly.";
 "Track" = "Track";
@@ -247,7 +270,9 @@
 "Unfollow" = "Unfollow";
 "Unhide" = "Unhide";
 "Unhide channels in Settings > Content filters." = "Unhide channels in Settings > Content filters.";
+"Unknown route" = "Unknown route";
 "Up next" = "Up next";
+"Upload backup" = "Upload backup";
 "Video" = "Video";
 "Videos" = "Videos";
 "Videos you watch on YouTube and YouTube Music will appear here." = "Videos you watch on YouTube and YouTube Music will appear here.";
@@ -255,6 +280,7 @@
 "View history" = "View history";
 "View information" = "View information";
 "View lyrics" = "View lyrics";
+"Waiting for the phone…" = "Waiting for the phone…";
 "Watch later" = "Watch later";
 "Watch later is empty" = "Watch later is empty";
 "Watch later is full; the oldest entry will be removed." = "Watch later is full; the oldest entry will be removed.";
@@ -312,6 +338,7 @@
 "The YouTube video ID is invalid." = "The YouTube video ID is invalid.";
 "YouTube discovery is unavailable. Try again later." = "YouTube discovery is unavailable. Try again later.";
 "YouTube live DVR" = "YouTube live DVR";
+"YouTube local backup" = "YouTube local backup";
 "YouTube rejected this request. Try another section or try again later." = "YouTube rejected this request. Try another section or try again later.";
 "YouTube returned HTTP %ld. Try again later." = "YouTube returned HTTP %ld. Try again later.";
 "YouTube returned an invalid response." = "YouTube returned an invalid response.";

@@ -4,11 +4,15 @@ import Foundation
 public enum PairingHTTP {
     public static let maxBodyBytes = 8_192
     public static let maxRequestBytes = 16_384
+    public static let maxTransferBodyBytes = 1_024 * 1_024
+    public static let maxTransferMultipartBodyBytes = maxTransferBodyBytes + maxRequestBytes
+    public static let maxTransferRequestBytes = maxTransferMultipartBodyBytes + maxRequestBytes
     public static let maxConcurrentConnections = 4
     public static let idleTimeoutSeconds: TimeInterval = 10
     public static let pairingWindowSeconds: TimeInterval = 180
 
     public static let formURLEncodedType = "application/x-www-form-urlencoded"
+    public static let multipartFormDataType = "multipart/form-data"
 
     public static let securityHeaders: [(String, String)] = [
         ("Cache-Control", "no-store"),
@@ -103,6 +107,107 @@ public enum PairingHTTP {
         return out
     }
 
+    public static func isMultipartFormData(contentType: String?) -> Bool {
+        guard let contentType else { return false }
+        let media = contentType.split(separator: ";", maxSplits: 1)
+            .first?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased() ?? ""
+        return media == multipartFormDataType
+    }
+
+    public static func multipartBoundary(from contentType: String?) -> String? {
+        guard isMultipartFormData(contentType: contentType), let contentType else { return nil }
+        for parameter in contentType.split(separator: ";").dropFirst() {
+            let parts = parameter.split(separator: "=", maxSplits: 1).map {
+                $0.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            guard parts.count == 2, parts[0].lowercased() == "boundary" else { continue }
+            var value = parts[1]
+            if value.count >= 2, value.first == "\"", value.last == "\"" {
+                value = String(value.dropFirst().dropLast())
+            }
+            guard !value.isEmpty,
+                  value.utf8.count <= 200,
+                  !value.contains("\r"),
+                  !value.contains("\n") else {
+                return nil
+            }
+            return value
+        }
+        return nil
+    }
+
+    public static func parseMultipart(body: Data, contentType: String?) -> [String: Data]? {
+        guard let boundary = multipartBoundary(from: contentType),
+              let text = String(data: body, encoding: .utf8) else {
+            return nil
+        }
+        let sections = text.components(separatedBy: "--\(boundary)")
+        guard sections.count >= 3, sections[0].isEmpty else { return nil }
+        var fields: [String: Data] = [:]
+        var closed = false
+
+        for section in sections.dropFirst() {
+            if section.hasPrefix("--") {
+                guard !closed else { return nil }
+                let remainder = section.dropFirst(2)
+                guard remainder.isEmpty || remainder == "\r\n" else { return nil }
+                closed = true
+                continue
+            }
+            guard !closed, section.hasPrefix("\r\n") else { return nil }
+            let part = section.dropFirst(2)
+            guard let headerEnd = part.range(of: "\r\n\r\n") else { return nil }
+            let headers = String(part[..<headerEnd.lowerBound])
+            let content = part[headerEnd.upperBound...]
+            guard content.hasSuffix("\r\n") else { return nil }
+            let value = content.dropLast(2)
+            guard let name = multipartFieldName(from: headers),
+                  !name.isEmpty,
+                  fields[name] == nil else {
+                return nil
+            }
+            fields[name] = Data(value.utf8)
+        }
+        guard closed,
+              fields.count == 2,
+              fields["k"] != nil,
+              fields["file"] != nil else {
+            return nil
+        }
+        return fields
+    }
+
+    private static func multipartFieldName(from headers: String) -> String? {
+        for line in headers.split(separator: "\r\n") {
+            let parts = line.split(separator: ":", maxSplits: 1).map {
+                $0.trimmingCharacters(in: .whitespaces)
+            }
+            guard parts.count == 2, parts[0].lowercased() == "content-disposition" else {
+                continue
+            }
+            let parameters = parts[1].split(separator: ";").map {
+                $0.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            guard parameters.first == "form-data" else { return nil }
+            for parameter in parameters.dropFirst() {
+                let keyValue = parameter.split(separator: "=", maxSplits: 1).map {
+                    $0.trimmingCharacters(in: .whitespacesAndNewlines)
+                }
+                guard keyValue.count == 2, keyValue[0].lowercased() == "name" else {
+                    continue
+                }
+                let value = keyValue[1]
+                if value.count >= 2, value.first == "\"", value.last == "\"" {
+                    return String(value.dropFirst().dropLast())
+                }
+                return value
+            }
+        }
+        return nil
+    }
+
     /// GET : sans `k` valide → interdit ; ne jamais retomber sur le jeton de session serveur.
     public static func authorizeGET(queryToken: String?, sessionToken: String) -> GETAuthResult {
         guard let queryToken, !queryToken.isEmpty else {
@@ -119,6 +224,8 @@ public enum PairingHTTP {
         case 200: return "OK"
         case 400: return "Bad Request"
         case 403: return "Forbidden"
+        case 404: return "Not Found"
+        case 405: return "Method Not Allowed"
         case 413: return "Payload Too Large"
         case 415: return "Unsupported Media Type"
         case 503: return "Service Unavailable"

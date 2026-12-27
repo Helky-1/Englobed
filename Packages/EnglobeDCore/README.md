@@ -6,7 +6,7 @@ Logique **pure / testable** partagée par l’app TV — sans UI SwiftUI ni dép
 
 - **Shell** : `ShellMenuBehavior`, `ShellStateRestore`, `InteractionGate`, `DeepLinkParse`
 - **Contenu** : `ContentPhase` / `ContentPhaseResolver` (SWR : offline / loading / error / ready)
-- **Pairing local** : `PairingHTTP`, `PairingAttemptLimiter`, `PrivateLANAddress`, `ConstantTime`
+- **Pairing local** : `PairingHTTP` (formulaires, multipart strict et limites distinctes de 8 Kio/1 Mio), `PairingAttemptLimiter`, `PrivateLANAddress`, `ConstantTime`
 - **IntroDB** : client HTTP `api.introdb.app`, cache, validation, skip logic (le pont player reste dans `TV/Sources/IntroDB.swift`)
 - **Playback** : helpers de démarrage (`PlaybackStartup`, `LiveStartupPlan`, `IPTVFormatFallback`) découplés du chrome TV
 - **Stockage tvOS** : `EnglobeDStorageLocation` sélectionne `Caches/EnglobeD`, conserve le chemin legacy en lecture de secours et ne bascule jamais vers `Application Support` pour écrire

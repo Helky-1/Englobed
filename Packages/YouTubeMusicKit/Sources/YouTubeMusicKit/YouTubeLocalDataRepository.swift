@@ -37,6 +37,20 @@ public actor YouTubeLocalDataRepository {
         return written
     }
 
+    public func replace(with snapshot: YouTubeLocalSnapshot) async throws -> YouTubeLocalSnapshot {
+        try ensureLoaded()
+        let normalized = try snapshot.validated()
+        guard normalized == snapshot,
+              normalized.schemaVersion == YouTubeLocalSnapshot.currentSchemaVersion else {
+            throw YouTubeLocalDataError.corruptTransfer
+        }
+        let written = try writeValidated(normalized)
+        try checkpointStorage?.removeProgressCheckpoint()
+        baseCurrent = written
+        current = written
+        return written
+    }
+
     public func updateProgressCheckpoint(
         _ entries: [String: YouTubeProgress]
     ) async throws -> YouTubeLocalSnapshot {

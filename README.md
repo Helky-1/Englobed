@@ -6,7 +6,7 @@ Fork AGPL-3.0 de la partie `TV/` de [aiostreams-ios](https://github.com/wizaardd
 
 **Documentation :** [index et guides](docs/README.md) · [état des validations](docs/validation.md) · [roadmap YouTube / Music](docs/youtube-roadmap-status.md) · captures [`docs/screenshots/`](docs/screenshots/).
 
-> **État de référence de cette revue :** `main` au commit `d1deafb` et branche LOT 8 `vibe/lot-08-playback-radio-eeba1b`, le 27 décembre 2026. Les fonctionnalités ci-dessous décrivent ces révisions, pas une recette Apple TV. Les preuves datées, les commandes et les gates de livraison sont dans [docs/validation.md](docs/validation.md).
+> **État de référence de cette revue :** `main` au commit `9176cf9` et branche LOT 9 `vibe/lot-09-local-backup-eeba1b`, le 27 décembre 2026. Les fonctionnalités ci-dessous décrivent ces révisions, pas une recette Apple TV. Les preuves datées, les commandes et les gates de livraison sont dans [docs/validation.md](docs/validation.md).
 
 ## Prérequis
 
@@ -91,7 +91,7 @@ Packages/AetherEngineHeights  → même module + TrueHD / DTS:X si HEIGHT_CHANNE
 - **YouTube** : `YouTubeLinkView` / `YouTubeBrowserView` → `YouTubeStore` → `YouTubeKit` → `YouTubeItemBridge` → `PlayFlow` → `PlayerScreen` / AetherEngine. Le mode invité ne monte aucune page Stremio. Le transport InnerTube accepte un provider d’autorisation injectable, sans provider OAuth livré.
 - **YouTube Music** : onglet Music → `MusicStore` → `YouTubeMusicKit` → `MusicItemBridge` (`youtube:video:`, type `MusicTrack`) → même `PlayFlow` / `SharedEngine`. `MusicPlaybackSession`, possédée par la racine, retient l’unique `PlayerModel` Music pour le mini-lecteur et `MusicNowPlayingView`.
 - **Identité Music** : `videoID` identifie la vidéo, `queueEntryID` identifie une occurrence dans une file ou playlist. Les doublons ne sont donc pas confondus dans les listes, égalités, hashages et mutations.
-- **Données locales YouTube / Music** : snapshot **schéma 9**, repository acteur, migrations v1→v9 avec conservation des snapshots précédents, stockage atomique relu dans `Caches` sur tvOS, lecture de secours des anciens snapshots `Application Support` et copie UserDefaults v2 bornée à 200 Kio pour les collections enregistrées, abonnements, playlists, favoris et Watch Later, avec repli de lecture de la v1. Les filtres « Not interested », chaînes et Shorts masqués sont réversibles dans Settings et persistés dans le snapshot, mais exclus de cette copie après purge. Aucun import téléphone/QR ni synchronisation cloud.
+- **Données locales YouTube / Music** : snapshot **schéma 9**, repository acteur, migrations v1→v9 avec conservation des snapshots précédents, stockage atomique relu dans `Caches` sur tvOS, lecture de secours des anciens snapshots `Application Support` et copie UserDefaults v2 bornée à 200 Kio pour les collections enregistrées, abonnements, playlists, favoris et Watch Later, avec repli de lecture de la v1. Les filtres « Not interested », chaînes et Shorts masqués sont réversibles dans Settings et persistés dans le snapshot, mais exclus de cette copie après purge. Le LOT 9 ajoute sur sa branche un export/import JSON complet par QR sur le LAN, borné à 1 Mio, avec validation stricte et confirmation avant remplacement ; aucune synchronisation cloud.
 - **Shell / SWR** : les onglets visités restent montés ; `ContentPhase` orchestre offline / loading / error / contenu déjà affiché.
 - **Settings** : `Settings.swift` + pages `SettingsView+*.swift` ; préférences locales dans `Preferences.swift`.
 - **IPTV** : providers fusionnés avec ids **`providerId:local`**, index O(1) + fingerprint, SWR disque TTL 6 h + pages SQLite, pont `IPTVNamespacedID`, fenêtre UI bornée, guide UIKit, EPG à la demande, zapping borné et parse M3U en flux hors MainActor.
@@ -104,9 +104,10 @@ Packages/AetherEngineHeights  → même module + TrueHD / DTS:X si HEIGHT_CHANNE
 1. Port TCP éphémère et jeton session `k` à usage unique dans le QR `http://host:port/?k=…`.
 2. GET du formulaire servi seulement avec un `k` valide.
 3. `POST /save` en `application/x-www-form-urlencoded` ; jeton consommé après succès.
-4. Fenêtre de **3 min**, corps borné (8 KiB / requête ≤ 16 KiB), max 4 connexions et idle 10 s.
+4. Fenêtre de **3 min**, max 4 connexions et idle 10 s. TMDB/IPTV conservent un corps de 8 KiB (requête ≤ 16 KiB) ; la route d’import YouTube dédiée accepte au maximum **1 Mio** de JSON, hors en-têtes multipart bornés.
 5. Après 5 jetons invalides cumulés : `stop` + erreur.
-6. Usages : **TMDB** et **IPTV**. Twitch utilise le **Device Flow** Helix, pas ce mini-serveur.
+6. Usages : **TMDB**, **IPTV** et, sur la branche LOT 9, **export/import YouTube local**. Twitch utilise le **Device Flow** Helix, pas ce mini-serveur.
+7. Le transfert YouTube utilise deux sessions à jeton unique : `GET /youtube-local-data/export` télécharge le snapshot schéma 9, puis `POST /youtube-local-data/import` reçoit un multipart strict. L’import est validé avant une confirmation sur l’Apple TV ; un fichier invalide n’écrit rien.
 
 ### Anti-ban IPTV
 
@@ -178,7 +179,7 @@ Le dernier succès CI et sa portée exacte sont consignés dans [docs/validation
 ## Limites connues
 
 - Pas de lecture **torrent** native sur Apple TV.
-- **YouTube** : mode invité, données locales sans compte Google ni synchronisation ; import téléphone/QR reporté. Explore utilise des recherches catégorielles et le fallback Popular, pas l’ancien `FEtrending`. Pas de commentaires, chapitres YouTube, player Shorts vertical, chat des directs, onglets chaîne complets ou 4K/HDR validée. SponsorBlock / DeArrow ne sont **pas intégrés** : seules des politiques pures 10A existent. API InnerTube non officielle et URLs temporaires à revalider sur device.
+- **YouTube** : mode invité, données locales sans compte Google ni synchronisation ; export/import QR local en branche LOT 9, limité au schéma 9 courant et à 1 Mio. Explore utilise des recherches catégorielles et le fallback Popular, pas l’ancien `FEtrending`. Pas de commentaires, chapitres YouTube, player Shorts vertical, chat des directs, onglets chaîne complets ou 4K/HDR validée. SponsorBlock / DeArrow ne sont **pas intégrés** : seules des politiques pures 10A existent. API InnerTube non officielle et URLs temporaires à revalider sur device.
 - **YouTube Music** : pas de likés / historique cloud, téléchargements, WebDAV / Navidrome, Party mode ou Last.fm. Radio explicite rechargée avec file de 100 titres et déduplication de session ; pas de gapless / crossfade. Égaliseur, normalisation et skip-silence non validés. Lecture `audioOnly`, y compris au premier plan.
 - **Données locales YouTube / Music** : tvOS peut purger `Caches` lorsque l’espace manque. Les collections enregistrées, abonnements, playlists, favoris et Watch Later sont recopiés dans UserDefaults (200 Kio maximum, éviction par priorité documentée) ; l’historique, la file et les autres données présentes uniquement dans ce cache peuvent alors être perdus, sans synchronisation cloud.
 - **Mini-lecteur Music** : intégré au shell et aux couvertures `PlayFlow` qui appliquent `musicMiniPlayerOverlay(openQueue:)` (choix de version, player et collection YouTube), avec visibilité conditionnée par `YouTubeMusicPlaybackSessionPolicy`. La file est aussi accessible depuis le mini-lecteur, avec retour du focus à la fermeture. Il n’est pas garanti sur toutes les autres feuilles / covers ; « En lecture » le masque pendant sa présentation.

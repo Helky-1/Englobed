@@ -2,7 +2,7 @@
 
 **État courant inspecté :** `YouTubeLocalSnapshot.currentSchemaVersion = 9`. Le fichier courant est `snapshot-v9.json`, avec le marqueur `youtube.localData.migrated.v9`. Les numéros de lots des anciennes fiches ne définissent pas la version du schéma.
 
-Tout reste sur l’Apple TV : aucun compte Google, OAuth, backend applicatif, cloud ou synchronisation automatique. **L’import téléphone/QR est reporté par décision produit** : aucun format d’import, serveur, tunnel, relais ou QR de transfert n’est livré. Une future solution devra faire l’objet d’une nouvelle décision produit et sécurité.
+Les données restent locales : aucun compte Google, OAuth, backend applicatif, cloud, tunnel ou synchronisation automatique. Sur la branche **LOT 9**, un export/import JSON par QR utilise uniquement le réseau local et le `LocalPairingServer` existant ; ce transfert fait l’objet d’une validation produit/sécurité et device distincte de la copie UserDefaults.
 
 La dictée utilise uniquement celle du `TextField` système tvOS. Aucun moteur ou bouton de dictée custom n’est ajouté ; le comportement selon l’appareil et la région reste à valider.
 
@@ -25,6 +25,14 @@ La dictée utilise uniquement celle du `TextField` système tvOS. Aucun moteur o
 | `searchHistory` | Requêtes normalisées | Plus récente d’abord, dédoublonnage insensible à la casse | **50** ; les plus anciennes sortent en premier |
 | Snapshot complet | JSON trié | Écriture acteur sérialisée | **2 Mio** |
 | Copie de secours | Collections enregistrées, abonnements, playlists locales, favoris et Watch Later dans `UserDefaults` | Enveloppe v2 indépendante du snapshot, migration/repli v1 ; snapshot courant prioritaire | **200 Kio** de JSON, avec éviction documentée ci-dessous |
+
+### Transfert QR local — branche LOT 9
+
+Le QR ne contient pas les données : il ouvre une page HTTP sur le LAN avec un jeton de session à usage unique et une fenêtre de **3 minutes**. L’export et l’import utilisent deux sessions distinctes. `GET /youtube-local-data/export` télécharge le snapshot complet encodé en JSON trié ; `POST /youtube-local-data/import` accepte uniquement un multipart contenant exactement le jeton et un fichier.
+
+Le format de transfert est le **schéma 9 courant**, pas la copie compactée v2. Il est borné à **1 Mio (1 048 576 octets)** ; un snapshot plus grand est refusé plutôt que tronqué. Le décodage exige les clés de premier niveau exactes, refuse les versions anciennes/futures et les valeurs que `validated()` devrait normaliser ou supprimer, puis compare récursivement le JSON à son réencodage canonique pour rejeter aussi les champs inconnus imbriqués. Ainsi, un export suivi d’un import conserve toutes les sections et occurrences à l’identique. Les anciens snapshots restent conservés et le schéma reste **9** : aucune migration de persistance n’est ajoutée.
+
+Le fichier est décodé et validé avant toute écriture. L’Apple TV affiche ensuite une confirmation avec **Cancel** en premier ; annuler ou fermer le panneau ne change rien. Le remplacement passe par le repository acteur, avec écriture/relecture atomique, copie de secours et restauration de l’ancien snapshot en cas d’échec. Un fichier invalide ou trop grand est refusé sans perte. Le jeton n’est ni journalisé ni persisté et le contenu du fichier n’est pas journalisé ; le fichier exporté contient des données personnelles et doit rester privé.
 
 ### Filtres de contenu — schéma 8
 
@@ -125,6 +133,8 @@ La continuation radio, les tokens et les IDs vus sont conservés uniquement dans
 
 Les tests hermétiques couvrent les round-trips et migrations, leur idempotence, les réglages allowlistés, les échecs d’écriture/relecture avec restauration, les écritures concurrentes, les abonnements, les conflits d’historique, Watch Later, les recherches, les occurrences dupliquées, les collections enregistrées et les URLs interdites. Les tests du LOT 5 couvrent le masquage/réaffichage des vidéos, chaînes et Shorts connus, les métadonnées `isShort` inconnues, les limites de 500 vidéos/chaînes, la conservation des pages/continuations, le round-trip schéma 8 et la migration d’un fichier v7 avec persistance après rechargement. Les tests des copies v1/v2 couvrent leur migration, la restauration après purge, la non-resurrection des suppressions, les occurrences dupliquées, les versions futures/corrompues, la limite de 200 Kio, l’ordre de priorité et le rollback snapshot/copie. Le LOT 6 ajoute aussi un round-trip de persistance schéma 8 pour une occurrence ajoutée à la file, sans migration ni changement de schéma à cette étape. Le LOT 7 ajoute neuf tests pour les collections, les migrations v8→v9 et secours v1→v2, les limites et la purge. **Leur présence ne prouve pas leur exécution sur la révision courante : les sept tests ajoutés au LOT 5, les quatre du LOT 6, les neuf du LOT 7 et les quatre du LOT 8 n’ont pas été exécutés, Swift étant absent.**
 
+Le LOT 9 ajoute **sept tests** : quatre pour le round-trip complet, les champs/versions/tailles invalides et le rollback du remplacement, et trois pour les limites et le parsing multipart. **Ils n’ont pas été exécutés**, Swift et Xcode étant absents.
+
 Exécuter les six suites, les contrôles de localisation, `xcodegen generate` et `bash scripts/make-ipa.sh` selon [validation.md](validation.md), puis recetter sur Apple TV :
 
 - migrations v1→v9 et second redémarrage sans nouvelle migration ;
@@ -134,4 +144,6 @@ Exécuter les six suites, les contrôles de localisation, `xcodegen generate` et
 - doublons de `videoID` avec `queueEntryID` distincts et résultat des écritures asynchrones ;
 - suivi hors ligne, reprise, historique YouTube/Music, limites et éviction ;
 - recherche/pagination/suggestions/dictée, focus/Retour/VoiceOver et 15 catalogues ;
-- smoke tests Stremio/IPTV/Twitch/AetherEngine et absence de secrets dans les snapshots et logs.
+- export QR puis import du même fichier : comparaison de toutes les sections, deux sessions à jeton unique, expiration de 3 minutes, refus d’un second usage, confirmation Cancel-first et retour du focus ;
+- fichier JSON invalide, champ inconnu, schéma ancien/futur et fichier de plus de 1 Mio refusés sans modification ; annulation et échec d’écriture sans perte, puis nouvel export/import après Retry ;
+- smoke tests TMDB/IPTV après le découpage de `LocalPairingServer`, puis Stremio/IPTV/Twitch/AetherEngine et absence de secrets dans les snapshots et logs.

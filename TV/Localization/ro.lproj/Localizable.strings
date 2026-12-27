@@ -133,6 +133,7 @@
 "Chat" = "Chat";
 "Choose a programme on now to watch its channel, or an earlier one marked ↺ to watch it from the start. Choosing one still to come reminds you as it starts." = "Alege un program difuzat acum pentru a-i viziona canalul sau unul anterior marcat cu ↺ pentru a-l viziona de la început. Dacă alegi unul care urmează, ți se amintește când începe.";
 "Choose a version" = "Alege o versiune";
+"Choose the JSON backup to upload. Nothing changes until you confirm on Apple TV." = "Alege copia JSON de încărcat. Nimic nu se schimbă până confirmi pe Apple TV.";
 "Clear" = "Șterge";
 "Clear favorites" = "Șterge favoritele";
 "Clear history" = "Șterge istoricul";
@@ -149,6 +150,7 @@
 "Configuration HTTP error %ld." = "Eroare HTTP de configurare %ld.";
 "Configuration error: %@" = "Eroare de configurare: %@";
 "Configuration: version %ld (%@)" = "Configurație: versiunea %ld (%@)";
+"Confirm the import on Apple TV." = "Confirmă importul pe Apple TV.";
 "Connect" = "Conectează";
 "Connect to your server" = "Conectează-te la serverul tău";
 "Connecting…" = "Se conectează…";
@@ -189,6 +191,8 @@
 "Discover" = "Descoperă";
 "Dismiss" = "Închide";
 "Don't skip" = "Nu sări";
+"Download backup" = "Descarcă copia";
+"Download the JSON backup. Keep it private: it contains your local viewing data." = "Descarcă copia JSON. Păstreaz-o privată: conține datele locale de vizionare.";
 "Earlier" = "Mai devreme";
 "Ended" = "Încheiat";
 "Enter a valid YouTube URL or video ID." = "Introduceți un URL YouTube sau un ID de videoclip valid.";
@@ -197,6 +201,12 @@
 "Error: %@" = "Eroare: %@";
 "Evens out loud and quiet scenes, for listening at a low volume. Not for sound passed through." = "Echilibrează scenele zgomotoase și cele liniștite, pentru ascultare la volum mic. Nu se aplică sunetului transmis mai departe.";
 "Explore" = "Explorați";
+"Export YouTube data" = "Exportă datele YouTube";
+"Export YouTube data (QR)" = "Exportă datele YouTube (QR)";
+"Export complete." = "Export finalizat.";
+"Export failed. The backup is limited to 1 MB." = "Exportul a eșuat. Copia este limitată la 1 MB.";
+"Export or import the complete YouTube and YouTube Music snapshot over the local network." = "Exportă sau importă instantaneul complet YouTube și YouTube Music prin rețeaua locală.";
+"Export unavailable" = "Export indisponibil";
 "Failure" = "Eșec";
 "Faint" = "Slab";
 "Favourites" = "Favorite";
@@ -242,12 +252,21 @@
 "How fast playback runs while you hold Select on the video." = "Cât de repede rulează redarea cât ții apăsat pe selectare pe videoclip.";
 "Huge" = "Uriaș";
 "If the user has a PIN, add it after the password with a /, like password/1234." = "Dacă utilizatorul are un PIN, adaugă-l după parolă cu /, de exemplu password/1234.";
+"Import YouTube data" = "Importă datele YouTube";
+"Import YouTube data (QR)" = "Importă datele YouTube (QR)";
+"Import and replace" = "Importă și înlocuiește";
+"Import complete." = "Import finalizat.";
+"Import failed. Your existing data was kept." = "Importul a eșuat. Datele existente au fost păstrate.";
+"Import local data?" = "Importi datele locale?";
+"Importing…" = "Se importă…";
 "In progress" = "În curs";
 "In sync" = "Sincronizat";
 "In the party" = "În petrecere";
 "Information" = "Informații";
 "Interface" = "Interfață";
 "Intros" = "Intro-uri";
+"Invalid backup file. Your existing data was kept." = "Fișier de copie invalid. Datele existente au fost păstrate.";
+"Invalid method" = "Metodă invalidă";
 "Join" = "Alătură-te";
 "Join a party" = "Alătură-te unei sesiuni Watch party";
 "Joining…" = "Se alătură…";
@@ -428,6 +447,7 @@
 "Poster text" = "Textul posterului";
 "Preferred quality" = "Calitate preferată";
 "Prefetch next track" = "Preîncarcă piesa următoare";
+"Preparing local transfer…" = "Se pregătește transferul local…";
 "Press Back again to leave" = "Apasă din nou Înapoi pentru a ieși";
 "Press Back to pick another version." = "Apasă Înapoi pentru a alege altă versiune.";
 "Prevent accidental exit" = "Previne ieșirea accidentală";
@@ -496,6 +516,7 @@
 "Saved artists" = "Artiști salvați";
 "Saved playlists" = "Playlisturi salvate";
 "Saved to your account, so the web app and your other devices use them too." = "Salvate în contul tău, astfel încât aplicația web și celelalte dispozitive ale tale le folosesc și ele.";
+"Scan this QR with your phone on the same Wi-Fi. The session expires after 3 minutes." = "Scanează acest cod QR cu telefonul în aceeași rețea Wi-Fi. Sesiunea expiră după 3 minute.";
 "Scan this code with a local QR reader." = "Scanați acest cod cu un cititor QR local.";
 "Search" = "Caută";
 "Search YouTube" = "Caută pe YouTube";
@@ -603,6 +624,7 @@
 "That relay doesn't let you in." = "Serverul de retransmisie nu te lasă să intri.";
 "That relay is too busy for another party." = "Serverul de retransmisie este prea ocupat pentru o altă sesiune.";
 "That relay runs a different version of watch parties." = "Serverul de retransmisie rulează o altă versiune de Watch party.";
+"The JSON file contains local viewing data. Keep it private." = "Fișierul JSON conține date locale de vizionare. Păstrează-l privat.";
 "The QR code contains only the beginning of the redacted report." = "Codul QR conține doar începutul raportului redactat.";
 "The QR code could not be created." = "Codul QR nu a putut fi creat.";
 "The YouTube Music request was cancelled." = "Solicitarea YouTube Music a fost anulată.";
@@ -643,6 +665,7 @@
 "This radio didn't start." = "Radioul nu a putut porni.";
 "This removes only the local entry on this Apple TV." = "Aceasta elimină doar intrarea locală de pe acest Apple TV.";
 "This removes the current track and up next titles. History is kept." = "Aceasta elimină piesa curentă și piesele din «Urmează». Istoricul este păstrat.";
+"This replaces all current YouTube and YouTube Music local data. Cancel keeps the existing data." = "Această acțiune înlocuiește toate datele locale actuale YouTube și YouTube Music. «Anulează» păstrează datele existente.";
 "This trailer didn't load." = "Acest trailer nu s-a încărcat.";
 "This version didn't play" = "Această versiune nu a putut fi redată";
 "This version has no address to play." = "Această versiune nu are o adresă de redat.";
@@ -675,11 +698,13 @@
 "Unhide" = "Afișează";
 "Unhide channels in Settings > Content filters." = "Afișează din nou canalele în Setări > Filtre de conținut.";
 "Unknown" = "Necunoscut";
+"Unknown route" = "Rută necunoscută";
 "Unwatched" = "Nevăzut";
 "Up next" = "Urmează";
 "Up to %@, mixed together. Left empty, your first movie and show libraries are featured." = "Până la %@, amestecate. Lăsat gol, primele tale biblioteci de filme și seriale sunt recomandate.";
 "Upcoming" = "În curând";
 "Update" = "Actualizare";
+"Upload backup" = "Încarcă copia";
 "User" = "Utilizator";
 "Version" = "Versiune";
 "Version %@ is out. Install it the way you installed this copy." = "A apărut versiunea %@. Instaleaz-o la fel cum ai instalat această copie.";
@@ -693,6 +718,7 @@
 "View lyrics" = "Vezi versurile";
 "Violet" = "Violet";
 "Wait for episodes to air" = "Așteaptă difuzarea episoadelor";
+"Waiting for the phone…" = "Se așteaptă telefonul…";
 "Watch" = "Vizionează";
 "Watch later" = "Vizionează mai târziu";
 "Watch later is empty" = "Lista Vizionează mai târziu este goală";
@@ -731,6 +757,7 @@
 "YouTube diagnostic" = "Diagnostic YouTube";
 "YouTube discovery is unavailable. Try again later." = "Descoperirea YouTube nu este disponibilă. Încercați din nou mai târziu.";
 "YouTube live DVR" = "DVR pentru transmisiuni live YouTube";
+"YouTube local backup" = "Copie locală YouTube";
 "YouTube playability status: %@" = "Starea de redare YouTube: %@";
 "YouTube rejected this request. Try another section or try again later." = "YouTube a respins solicitarea. Încercați altă secțiune sau reveniți mai târziu.";
 "YouTube requires a sign-in, which guest mode does not use." = "YouTube necesită autentificare, pe care modul invitat nu o utilizează.";

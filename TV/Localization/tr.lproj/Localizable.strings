@@ -133,6 +133,7 @@
 "Chat" = "Sohbet";
 "Choose a programme on now to watch its channel, or an earlier one marked ↺ to watch it from the start. Choosing one still to come reminds you as it starts." = "Kanalını izlemek için şu an yayında olan bir programı, baştan izlemek için ↺ işaretli daha önceki bir programı seç. Henüz başlamamış birini seçmek, başladığında sana hatırlatır.";
 "Choose a version" = "Sürüm seç";
+"Choose the JSON backup to upload. Nothing changes until you confirm on Apple TV." = "Yüklenecek JSON yedeğini seç. Apple TV'de onaylayana kadar hiçbir şey değişmez.";
 "Clear" = "Temizle";
 "Clear favorites" = "Favorileri temizle";
 "Clear history" = "Geçmişi temizle";
@@ -149,6 +150,7 @@
 "Configuration HTTP error %ld." = "Yapılandırma HTTP hatası %ld.";
 "Configuration error: %@" = "Yapılandırma hatası: %@";
 "Configuration: version %ld (%@)" = "Yapılandırma: sürüm %ld (%@)";
+"Confirm the import on Apple TV." = "İçe aktarmayı Apple TV'de onayla.";
 "Connect" = "Bağlan";
 "Connect to your server" = "Sunucuna bağlan";
 "Connecting…" = "Bağlanıyor…";
@@ -189,6 +191,8 @@
 "Discover" = "Keşfet";
 "Dismiss" = "Kapat";
 "Don't skip" = "Atlama";
+"Download backup" = "Yedeği indir";
+"Download the JSON backup. Keep it private: it contains your local viewing data." = "JSON yedeğini indir. Onu gizli tut: yerel izleme verilerini içerir.";
 "Earlier" = "Daha önce";
 "Ended" = "Bitti";
 "Enter a valid YouTube URL or video ID." = "Geçerli bir YouTube URL'si veya video kimliği girin.";
@@ -197,6 +201,12 @@
 "Error: %@" = "Hata: %@";
 "Evens out loud and quiet scenes, for listening at a low volume. Not for sound passed through." = "Düşük sesle dinlerken yüksek ve alçak sesli sahneleri dengeler. Doğrudan aktarılan sese uygulanmaz.";
 "Explore" = "Keşfet";
+"Export YouTube data" = "YouTube verilerini dışa aktar";
+"Export YouTube data (QR)" = "YouTube verilerini dışa aktar (QR)";
+"Export complete." = "Dışa aktarma tamamlandı.";
+"Export failed. The backup is limited to 1 MB." = "Dışa aktarma başarısız. Yedek 1 MB ile sınırlıdır.";
+"Export or import the complete YouTube and YouTube Music snapshot over the local network." = "YouTube ve YouTube Music’in tam anlık görüntüsünü yerel ağ üzerinden dışa aktar veya içe aktar.";
+"Export unavailable" = "Dışa aktarma kullanılamıyor";
 "Failure" = "Başarısız";
 "Faint" = "Hafif";
 "Favourites" = "Favoriler";
@@ -242,12 +252,21 @@
 "How fast playback runs while you hold Select on the video." = "Videoda seçme tuşunu basılı tutarken oynatmanın hızı.";
 "Huge" = "Kocaman";
 "If the user has a PIN, add it after the password with a /, like password/1234." = "Kullanıcının PIN'i varsa şifreden sonra / ile ekle, örneğin password/1234.";
+"Import YouTube data" = "YouTube verilerini içe aktar";
+"Import YouTube data (QR)" = "YouTube verilerini içe aktar (QR)";
+"Import and replace" = "İçe aktar ve değiştir";
+"Import complete." = "İçe aktarma tamamlandı.";
+"Import failed. Your existing data was kept." = "İçe aktarma başarısız. Mevcut verilerin korundu.";
+"Import local data?" = "Yerel veriler içe aktarılsın mı?";
+"Importing…" = "İçe aktarılıyor…";
 "In progress" = "Devam eden";
 "In sync" = "Eşitlenmiş";
 "In the party" = "Partide";
 "Information" = "Bilgi";
 "Interface" = "Arayüz";
 "Intros" = "Girişler";
+"Invalid backup file. Your existing data was kept." = "Geçersiz yedek dosyası. Mevcut verilerin korundu.";
+"Invalid method" = "Geçersiz yöntem";
 "Join" = "Katıl";
 "Join a party" = "Birlikte izlemeye katıl";
 "Joining…" = "Katılınıyor…";
@@ -428,6 +447,7 @@
 "Poster text" = "Afiş metni";
 "Preferred quality" = "Tercih edilen kalite";
 "Prefetch next track" = "Sonraki parçayı önceden yükle";
+"Preparing local transfer…" = "Yerel aktarım hazırlanıyor…";
 "Press Back again to leave" = "Çıkmak için Geri tuşuna tekrar bas";
 "Press Back to pick another version." = "Başka bir sürüm seçmek için Geri'ye bas.";
 "Prevent accidental exit" = "Yanlışlıkla çıkmayı önle";
@@ -496,6 +516,7 @@
 "Saved artists" = "Kayıtlı sanatçılar";
 "Saved playlists" = "Kayıtlı oynatma listeleri";
 "Saved to your account, so the web app and your other devices use them too." = "Hesabına kaydedilir, böylece web uygulaması ve diğer cihazların da bunları kullanır.";
+"Scan this QR with your phone on the same Wi-Fi. The session expires after 3 minutes." = "Bu QR'ı aynı Wi-Fi ağındaki telefonunla tara. Oturum 3 dakika sonra sona erer.";
 "Scan this code with a local QR reader." = "Bu kodu yerel bir QR okuyucuyla tarayın.";
 "Search" = "Ara";
 "Search YouTube" = "YouTube'da ara";
@@ -603,6 +624,7 @@
 "That relay doesn't let you in." = "Bu aracı sunucu erişimine izin vermiyor.";
 "That relay is too busy for another party." = "Bu aracı sunucu yeni bir birlikte izleme oturumu için fazla yoğun.";
 "That relay runs a different version of watch parties." = "Bu aracı sunucu farklı bir birlikte izleme sürümü kullanıyor.";
+"The JSON file contains local viewing data. Keep it private." = "JSON dosyası yerel izleme verilerini içerir. Onu gizli tut.";
 "The QR code contains only the beginning of the redacted report." = "QR kodu yalnızca düzeltilmiş raporun başlangıcını içerir.";
 "The QR code could not be created." = "QR kodu oluşturulamadı.";
 "The YouTube Music request was cancelled." = "YouTube Music isteği iptal edildi.";
@@ -643,6 +665,7 @@
 "This radio didn't start." = "Radyo başlatılamadı.";
 "This removes only the local entry on this Apple TV." = "Bu işlem yalnızca bu Apple TV’deki yerel girişi kaldırır.";
 "This removes the current track and up next titles. History is kept." = "Bu işlem geçerli parçayı ve «Sıradaki» parçaları kaldırır. Geçmiş korunur.";
+"This replaces all current YouTube and YouTube Music local data. Cancel keeps the existing data." = "Bu işlem mevcut tüm yerel YouTube ve YouTube Music verilerini değiştirir. «İptal» mevcut verileri korur.";
 "This trailer didn't load." = "Bu fragman yüklenemedi.";
 "This version didn't play" = "Bu sürüm oynatılamadı";
 "This version has no address to play." = "Bu sürümün oynatılacak bir adresi yok.";
@@ -675,11 +698,13 @@
 "Unhide" = "Göster";
 "Unhide channels in Settings > Content filters." = "Kanalları Ayarlar > İçerik filtreleri bölümünde yeniden göster.";
 "Unknown" = "Bilinmiyor";
+"Unknown route" = "Bilinmeyen rota";
 "Unwatched" = "İzlenmedi";
 "Up next" = "Sıradaki";
 "Up to %@, mixed together. Left empty, your first movie and show libraries are featured." = "En fazla %@, karışık. Boş bırakılırsa ilk film ve dizi kütüphanelerin öne çıkarılır.";
 "Upcoming" = "Yakında";
 "Update" = "Güncelleme";
+"Upload backup" = "Yedeği yükle";
 "User" = "Kullanıcı";
 "Version" = "Sürüm";
 "Version %@ is out. Install it the way you installed this copy." = "%@ sürümü çıktı. Bu kopyayı nasıl kurduysan öyle kur.";
@@ -693,6 +718,7 @@
 "View lyrics" = "Şarkı sözlerini göster";
 "Violet" = "Mor";
 "Wait for episodes to air" = "Bölümlerin yayınlanmasını bekle";
+"Waiting for the phone…" = "Telefon bekleniyor…";
 "Watch" = "İzle";
 "Watch later" = "Daha Sonra İzle";
 "Watch later is empty" = "Daha Sonra İzle listesi boş";
@@ -731,6 +757,7 @@
 "YouTube diagnostic" = "YouTube tanılama";
 "YouTube discovery is unavailable. Try again later." = "YouTube keşfeti kullanılamıyor. Daha sonra tekrar deneyin.";
 "YouTube live DVR" = "YouTube canlı yayın DVR";
+"YouTube local backup" = "Yerel YouTube yedeği";
 "YouTube playability status: %@" = "YouTube oynatılabilirlik durumu: %@";
 "YouTube rejected this request. Try another section or try again later." = "YouTube bu isteği reddetti. Başka bir bölüme geçin veya daha sonra tekrar deneyin.";
 "YouTube requires a sign-in, which guest mode does not use." = "YouTube oturum açmayı gerektirir; misafir modu bunu kullanmaz.";

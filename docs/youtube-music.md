@@ -86,9 +86,11 @@ Dans les deux cas, `YouTubeMusicPlaybackSessionPolicy.shouldShowMiniPlayer` cond
 
 **Limite :** toutes les autres feuilles et `fullScreenCover` ne sont pas équipées du modifier. Sur ces présentations sans nouvelle lecture, l’audio peut continuer sans mini-lecteur visible. Il ne faut donc pas documenter une visibilité universelle. Le focus, les transitions et la conservation audio restent à recetter sur Apple TV.
 
-### Travail en cours — 27 décembre 2026, LOT 8
+### LOT 8 intégré et LOT 9 en cours — 27 décembre 2026
 
-Le LOT 7 est **fusionné sur `main` par la PR #66** au commit `d1deafb`. La branche `vibe/lot-08-playback-radio-eeba1b` implémente US-8.1 : transport groupé, réglages rares dans un menu plein écran et ancien écran derrière **Legacy Now Playing** (`545632c`). US-8.2 conditionne le repli SwiftUI Play/Pause lorsque AetherEngine ne possède pas Now Playing, évitant une double commande (`9a01c88`). US-8.3 transporte la continuation radio dans la requête, recharge à 5 titres, déduplique et plafonne la file à 100. Quatre tests sont ajoutés mais **non exécutés**, Swift et Xcode étant absents ; la parité réussit avec **318 clés / 15 catalogues**.
+Le LOT 8 est **fusionné sur `main` par la PR #67** au commit `9176cf9` : transport groupé, options plein écran et Legacy Now Playing, propriété Play/Pause conditionnée à AetherEngine, puis radio rechargée à 5 titres avec déduplication et file de 100. Quatre tests restent **non exécutés** et la recette device reste requise.
+
+La branche `vibe/lot-09-local-backup-eeba1b` ajoute US-9.1 : export/import du snapshot schéma 9 complet par QR sur le LAN, deux sessions à jeton unique, limite de 1 Mio, validation stricte et confirmation avant remplacement. Sept tests sont ajoutés mais **non exécutés** ; la parité réussit avec **345 clés / 15 catalogues**.
 
 **US-7.2 reste BLOQUÉE (R4)** : aucune réponse InnerTube réelle anonymisée de page artiste contenant titres phares, albums, singles et artistes similaires n’est fournie. Aucun parseur ni fixture inventée n’a été ajouté.
 
@@ -118,7 +120,7 @@ Une copie de secours UserDefaults **v2**, avec repli et migration depuis **v1**,
 
 Les lectures Music explicites enregistrent leur origine, leurs dates et leur progression valide sans doublon d’historique par `videoID`. La file est enregistrée lors d’actions explicites ; sa restauration ne lance aucune lecture ni résolution réseau. Les URLs de flux, tokens, en-têtes, `PlayerModel`, `PlayRequest`, `MediaSource` et sessions techniques ne sont pas persistés. La continuation radio et les IDs vus restent runtime ; seule la file de 100 titres est sauvegardée et redevient finie après relance.
 
-Inventaire et migrations : [youtube-local-data.md](youtube-local-data.md). **L’import téléphone/QR est reporté par décision produit**, sans serveur ni synchronisation.
+Inventaire et migrations : [youtube-local-data.md](youtube-local-data.md). Sur la branche LOT 9, l’export/import QR local utilise le snapshot complet schéma 9, une limite de 1 Mio et une confirmation avant remplacement, sans tunnel ni synchronisation cloud.
 
 ## Validation
 
@@ -139,6 +141,7 @@ La recette sur macOS / Apple TV doit couvrir :
 11. Focus Siri Remote, VoiceOver, Reduce Motion, Reduce Transparency, Mode Allégé, préchargement borné et 15 catalogues.
 12. **LOT 7** : enregistrer puis retirer un album, une playlist et un artiste ; vérifier les trois rails et leurs états vides, l’ouverture d’une collection, la limite de 50 par type, la conservation après redémarrage et après purge du snapshot, sans résurrection d’un retrait. La page artiste enrichie US-7.2 n’est pas recette tant que sa fixture réelle R4 manque.
 13. **LOT 8** : un appui sur Play/Pause, Next ou Previous ne doit agir qu’une fois, à l’écran comme en arrière-plan ; ouvrir Options, modifier chaque réglage, fermer avec Menu et vérifier le focus. Laisser une radio explicite dépasser 50 titres avec autoplay global off, puis simuler une erreur de continuation et utiliser Retry sans boucle.
+14. **LOT 9** : exporter par QR, importer le même JSON dans une seconde session et comparer toutes les sections ; vérifier Cancel, Menu, focus, expiration, second usage refusé, fichier invalide/trop grand sans perte et rollback après échec d’écriture. Recetter aussi les anciens pairings TMDB/IPTV.
 
 Commandes et statut daté : [validation.md](validation.md).
 

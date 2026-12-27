@@ -3,6 +3,7 @@ import SwiftUI
 
 extension SettingsView {
     @ViewBuilder var dataSettings: some View {
+        youtubeLocalBackupSettings
         section(L("Cache application"), note: L("Images, catalogues, métadonnées TMDB, IntroDB et EPG. Ne touche pas au compte ni à la bibliothèque.")) {
             row(
                 L("Vider le cache"),
