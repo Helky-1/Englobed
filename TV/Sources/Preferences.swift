@@ -271,6 +271,10 @@ final class Preferences {
         get { flag("youtubeSponsorBlock", false) }
         set { set("youtubeSponsorBlock", newValue ? "1" : nil, fallback: "0") }
     }
+    var youtubeLegacyNavigation: Bool {
+        get { flag("youtubeLegacyNavigation", false) }
+        set { set("youtubeLegacyNavigation", newValue ? "1" : nil, fallback: "0") }
+    }
 
     // MARK: YouTube
 

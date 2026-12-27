@@ -7661,6 +7661,22 @@
       "ro": "Continuă ascultarea",
       "tr": "Dinlemeye devam et",
       "zh-Hans": "继续收听"
+    },
+    "Legacy YouTube navigation": {
+      "ar": "التنقل القديم في YouTube",
+      "de": "Klassische YouTube-Navigation",
+      "el": "Κλασική πλοήγηση YouTube",
+      "es": "Navegación clásica de YouTube",
+      "fr": "Navigation YouTube classique",
+      "id": "Navigasi YouTube lama",
+      "it": "Navigazione classica di YouTube",
+      "ms": "Navigasi YouTube lama",
+      "pl": "Klasyczna nawigacja YouTube",
+      "pt-BR": "Navegação clássica do YouTube",
+      "pt": "Navegação clássica do YouTube",
+      "ro": "Navigare YouTube clasică",
+      "tr": "Klasik YouTube gezintisi",
+      "zh-Hans": "旧版 YouTube 导航"
     }
   },
   "plurals": {

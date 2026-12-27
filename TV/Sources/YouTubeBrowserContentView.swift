@@ -36,6 +36,11 @@ struct YouTubeBrowserContentView: View {
                 .task(id: "\(store.homePage?.items.map(\.id) ?? [])|\(isActive)") {
                     await prefetchHomeImages()
                 }
+            } else if store.section == .subscriptions {
+                YouTubeSubscriptionsPageView(
+                    onOpen: onOpenItem,
+                    onOpenCollection: onOpen
+                )
             } else if store.section == .library {
                 YouTubeLocalHomeView(
                     onOpen: onOpenItem,
@@ -74,6 +79,7 @@ struct YouTubeBrowserContentView: View {
     private var focusScopeID: String {
         switch store.section {
         case .home: return "home"
+        case .subscriptions: return "subscriptions"
         case .explore: return "explore-\(store.exploreCategory.rawValue)"
         case .search: return "search-\(store.searchFilter.rawValue)"
         case .library: return "library"

@@ -5,6 +5,12 @@ extension SettingsView {
     @ViewBuilder var youtubeSettings: some View {
         VStack(alignment: .leading, spacing: Theme.px(28)) {
             section(L("Playback"), note: L("Kept on this Apple TV.")) {
+                row(
+                    L("Legacy YouTube navigation"),
+                    value: prefs.youtubeLegacyNavigation ? L("On") : L("Off")
+                ) {
+                    prefs.youtubeLegacyNavigation.toggle()
+                }
                 row(L("Automatic up next"), value: prefs.autoplayYouTubeNext ? L("On") : L("Off")) {
                     prefs.autoplayYouTubeNext.toggle()
                 }

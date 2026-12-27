@@ -43,7 +43,7 @@ final class YouTubeStore {
         case .home: return homePage
         case .explore: return explorePage
         case .search: return searchPage
-        case .library: return nil
+        case .subscriptions, .library: return nil
         }
     }
 
@@ -52,7 +52,7 @@ final class YouTubeStore {
         case .home: return homePhase
         case .explore: return explorePhase
         case .search: return searchPhase
-        case .library: return .idle
+        case .subscriptions, .library: return .idle
         }
     }
 
@@ -85,7 +85,7 @@ final class YouTubeStore {
         switch section {
         case .home: await loadHome()
         case .explore: await loadExplore()
-        case .search, .library: break
+        case .search, .subscriptions, .library: break
         }
     }
 
@@ -200,7 +200,7 @@ final class YouTubeStore {
         case .home: await loadHome(refresh: true)
         case .explore: await loadExplore(refresh: true)
         case .search: search(searchQuery, recordHistory: false)
-        case .library: break
+        case .subscriptions, .library: break
         }
     }
 
@@ -216,7 +216,7 @@ final class YouTubeStore {
         case .home: continuation = homePage?.nextContinuation
         case .explore: continuation = explorePage?.nextContinuation
         case .search: continuation = searchPage?.nextContinuation
-        case .library: continuation = nil
+        case .subscriptions, .library: continuation = nil
         }
         guard let continuation else { return }
         isLoadingMore = true
@@ -235,7 +235,7 @@ final class YouTubeStore {
                     continuation: continuation,
                     filter: targetFilter
                 )
-            case .library:
+            case .subscriptions, .library:
                 return
             }
             guard !Task.isCancelled, section == targetSection else { return }
@@ -250,7 +250,7 @@ final class YouTubeStore {
                       searchQuery == targetQuery,
                       searchFilter == targetFilter else { return }
                 searchPage = searchPage?.appending(newPage)
-            case .library:
+            case .subscriptions, .library:
                 break
             }
         } catch is CancellationError {

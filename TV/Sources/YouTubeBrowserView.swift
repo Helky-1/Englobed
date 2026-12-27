@@ -13,7 +13,7 @@ struct YouTubeBrowserView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: YouTubeLayout.railSpacing) {
-            YouTubeSectionPicker(selection: currentTab, onSelect: selectTab)
+            YouTubeHomeNavigationView(selection: store.section, onSelect: selectSection)
             if store.section == .search {
                 YouTubeSearchBar(
                     text: $searchText,
@@ -26,10 +26,10 @@ struct YouTubeBrowserView: View {
                     selection: store.searchFilter,
                     onSelect: store.selectSearchFilter
                 )
-            } else if currentTab == .trends {
+            } else if store.section == .explore {
                 YouTubeExplorePicker(
                     selection: store.exploreCategory,
-                    categories: [.popular, .live, .sports, .shorts],
+                    categories: YouTubeExploreCategory.allCases,
                     onSelect: selectCategory
                 )
             }
@@ -56,8 +56,10 @@ struct YouTubeBrowserView: View {
         }
         .pagePadding()
         .padding(.top, Theme.pageTopInset)
+        .navigationTitle(L("YouTube"))
         .focusScope(scope)
-        .task {
+        .task(id: isActive) {
+            guard isActive else { return }
             await localData.load()
         }
         .task(id: "\(store.section.rawValue)-\(isActive)") {
@@ -88,34 +90,8 @@ struct YouTubeBrowserView: View {
         .playFlow($choice)
     }
 
-    private var currentTab: YouTubeTab {
-        switch store.section {
-        case .home: return .home
-        case .search: return .search
-        case .library: return .library
-        case .explore:
-            switch store.exploreCategory {
-            case .popular: return .trends
-            case .music: return .music
-            case .gaming: return .gaming
-            case .news: return .info
-            case .live, .sports, .shorts: return .trends
-            }
-        }
-    }
-
-    private func selectTab(_ tab: YouTubeTab) {
-        if let category = tab.exploreCategory {
-            store.select(.explore)
-            store.select(category)
-            return
-        }
-        switch tab {
-        case .home: store.select(.home)
-        case .search: store.select(.search)
-        case .library: store.select(.library)
-        case .trends, .music, .gaming, .info: break
-        }
+    private func selectSection(_ section: YouTubeBrowserSection) {
+        store.select(section)
     }
 
     private func selectCategory(_ category: YouTubeExploreCategory) {
