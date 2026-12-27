@@ -1,3 +1,4 @@
+import EnglobeDCore
 import Foundation
 import YouTubeKit
 
@@ -25,12 +26,10 @@ final class YouTubeDiagnosticsStore: YouTubePlaybackReporting, @unchecked Sendab
         if let journalURL {
             self.journalURL = journalURL
         } else {
-            let directory = FileManager.default.urls(
-                for: .applicationSupportDirectory,
-                in: .userDomainMask
-            ).first ?? URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
-            self.journalURL = directory
+            let fallback = FileManager.default.temporaryDirectory
                 .appendingPathComponent("EnglobeD", isDirectory: true)
+            let directory = EnglobeDStorageLocation()?.directory ?? fallback
+            self.journalURL = directory
                 .appendingPathComponent("YouTubeDiagnostics", isDirectory: true)
                 .appendingPathComponent("journal.json")
         }
@@ -194,10 +193,6 @@ final class YouTubeDiagnosticsStore: YouTubePlaybackReporting, @unchecked Sendab
         do {
             let directory = journalURL.deletingLastPathComponent()
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            var values = URLResourceValues()
-            values.isExcludedFromBackup = true
-            var mutableDirectory = directory
-            try mutableDirectory.setResourceValues(values)
             let data = try JSONEncoder().encode(entries)
             try data.write(to: journalURL, options: .atomic)
         } catch {

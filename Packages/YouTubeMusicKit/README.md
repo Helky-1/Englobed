@@ -60,7 +60,7 @@ Le package contient les modèles et politiques pures du snapshot **schéma 7**, 
 - préférences de vitesse, pistes stables et DVR YouTube ;
 - prefetch Music `youtubeMusicPrefetchNext`, **false par défaut** en migration 6→7.
 
-Le stockage fichier et la lecture des clés legacy sont injectés depuis `TV/Sources` ; ce package ne fait ni UI, ni player, ni export/import. Voir [docs/youtube-local-data.md](../../docs/youtube-local-data.md) pour l’inventaire, les migrations, l’atomicité, les limites et la confidentialité.
+Le stockage fichier et la lecture des clés legacy sont injectés depuis `TV/Sources` ; ce package ne fait ni UI, ni player, ni export/import. Le repository distingue un stockage purgeable, dont le snapshot peut être recréé après purge tvOS, d’un stockage non purgeable où un marqueur sans fichier reste une erreur. Voir [docs/youtube-local-data.md](../../docs/youtube-local-data.md) pour l’inventaire, les migrations, l’atomicité, les limites et la confidentialité.
 
 ## Tests
 

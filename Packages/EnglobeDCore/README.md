@@ -9,6 +9,7 @@ Logique **pure / testable** partagée par l’app TV — sans UI SwiftUI ni dép
 - **Pairing local** : `PairingHTTP`, `PairingAttemptLimiter`, `PrivateLANAddress`, `ConstantTime`
 - **IntroDB** : client HTTP `api.introdb.app`, cache, validation, skip logic (le pont player reste dans `TV/Sources/IntroDB.swift`)
 - **Playback** : helpers de démarrage (`PlaybackStartup`, `LiveStartupPlan`, `IPTVFormatFallback`) découplés du chrome TV
+- **Stockage tvOS** : `EnglobeDStorageLocation` sélectionne `Caches/EnglobeD`, conserve le chemin legacy en lecture de secours et ne bascule jamais vers `Application Support` pour écrire
 - **Live IPTV** :
   - `LiveReconnectPolicy` — reprise mid-stream (4 essais 1/2/4/8 s, reset après 30 s stables, ban → abandon)
   - `LiveStabilityProfile` / `LiveEngineValues` — profils `fast` / `balanced` / `stable` → options moteur

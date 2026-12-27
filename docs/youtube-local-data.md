@@ -57,11 +57,11 @@ Sont exclus des modèles persistés : URLs de flux ou manifestes, HLS, sous-titr
 
 Le repository lit la v7 puis, si absente, migre la v6, v5, v4, v3, v2 ou v1. Un fichier courant corrompu n’est jamais remplacé silencieusement par une version plus ancienne ou les clés legacy. La plus haute version de fichier est inspectée : un `snapshot-v8.json` futur est refusé avec `unsupportedSchemaVersion`, sans écriture.
 
-Si aucun fichier n’existe, les clés legacy allowlistées peuvent être migrées directement vers la v7. Si un marqueur v1 à v7 existe sans aucun fichier, `snapshotMissing` est signalé au lieu de remigrer des données potentiellement obsolètes.
+Si aucun fichier n’existe, les clés legacy allowlistées peuvent être migrées directement vers la v7. Sur un stockage non purgeable, un marqueur v1 à v7 sans aucun fichier provoque `snapshotMissing` au lieu de remigrer des données potentiellement obsolètes. Sur tvOS, le stockage fichier est purgeable : si tvOS a supprimé les snapshots du cache alors que le marqueur subsiste, une nouvelle v7 est recréée depuis les clés legacy allowlistées pour ne pas bloquer la lecture. Les données présentes uniquement dans le cache purgé sont alors perdues.
 
 ## Fichiers, atomicité et retour arrière
 
-Emplacement : `Application Support/EnglobeD/YouTubeLocalData/`, jamais `Caches`.
+Emplacement courant : `Caches/EnglobeD/YouTubeLocalData/`. Sur Apple TV physique, `Application Support` n’est pas un emplacement d’écriture fiable et tvOS impose que les fichiers hors `UserDefaults` soient purgeables. Les anciens snapshots d’`Application Support/EnglobeD/YouTubeLocalData/` sont relus en secours quand le fichier correspondant est absent du cache ; les nouvelles écritures vont toujours dans `Caches`. Lorsque l’espace manque et que l’app n’est pas au premier plan, tvOS peut supprimer ce cache.
 
 - Les `snapshot-v1.json` à `snapshot-v6.json` et leurs marqueurs correspondants sont conservés pour la migration et le retour arrière.
 - `snapshot-v7.json` et `youtube.localData.migrated.v7` représentent l’état courant.

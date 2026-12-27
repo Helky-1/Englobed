@@ -160,6 +160,21 @@ import YouTubeKit
     #expect(storage.writeCount() == 0)
 }
 
+@Test func purgeableStorageRecreatesSnapshotAfterCachePurge() async throws {
+    let storage = MockLocalDataStorage(
+        legacy: YouTubeLegacyLocalData(recentVideoIDs: [makeLocalID(0).rawValue]),
+        migrationCompleted: true,
+        isPurgeable: true
+    )
+    let repository = YouTubeLocalDataRepository(storage: storage)
+
+    let snapshot = try await repository.snapshot()
+
+    #expect(snapshot.recents == [makeLocalID(0)])
+    #expect(storage.writeCount() == 1)
+    #expect(storage.migrationCompleted())
+}
+
 @Test func reducingSettingsTrimsRecentsProgressAndQueueHistoryAtomically() async throws {
     var legacySnapshot = makeLocalSnapshot()
     legacySnapshot.recents = (0..<10).map { makeLocalID($0) }

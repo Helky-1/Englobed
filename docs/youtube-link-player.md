@@ -97,7 +97,7 @@ englobed://youtube?url=https%3A%2F%2Fyoutu.be%2FdQw4w9WgXcQ
 
 ## Diagnostic de lecture
 
-`YouTubeDiagnosticsStore` conserve sur disque au maximum **200 événements**, du plus récent au plus ancien, dans `Application Support/EnglobeD/YouTubeDiagnostics/journal.json`, avec bouton **Effacer**. Le journal reste consultable sans tentative de lecture et après redémarrage. Les étapes clic, données locales, clients, réponses `/player`, manifeste, format, moteur et erreurs sont horodatées ; les URLs, jetons, cookies et `visitorData` sont redactés avant persistance. Le panneau et le QR code ne prouvent pas l’absence de défaut de l’API InnerTube : le lot 1 attend un journal réel.
+`YouTubeDiagnosticsStore` conserve sur disque au maximum **200 événements**, du plus récent au plus ancien, dans `Caches/EnglobeD/YouTubeDiagnostics/journal.json`, avec bouton **Effacer**. Le journal reste consultable sans tentative de lecture et après redémarrage, sauf si tvOS purge le cache lorsque l’espace manque. Les étapes clic, données locales, clients, réponses `/player`, manifeste, format, moteur et erreurs sont horodatées ; les URLs, jetons, cookies et `visitorData` sont redactés avant persistance. Le panneau et le QR code ne prouvent pas l’absence de défaut de l’API InnerTube : le lot 1 attend un journal réel.
 
 ## Données locales
 

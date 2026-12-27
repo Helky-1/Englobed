@@ -95,9 +95,10 @@ public actor YouTubeLocalDataRepository {
             return
         }
 
-        if (1...YouTubeLocalSnapshot.currentSchemaVersion).contains(where: {
-            storage.migrationCompleted(version: $0)
-        }) {
+        if !storage.isPurgeable,
+           (1...YouTubeLocalSnapshot.currentSchemaVersion).contains(where: {
+               storage.migrationCompleted(version: $0)
+           }) {
             throw YouTubeLocalDataError.snapshotMissing
         }
 

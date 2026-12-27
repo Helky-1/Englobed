@@ -1,3 +1,4 @@
+import EnglobeDCore
 import Foundation
 import YouTubeMusicKit
 
@@ -6,44 +7,43 @@ struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage, YouTubeLocalProgres
     static let progressKey = "youtube.progress.v1"
     static let favoritesKey = "youtubeMusic.favorites.v1"
 
-    private let directory: URL?
+    var isPurgeable: Bool { true }
 
-    init(directory: URL? = nil) {
+    private let directory: URL?
+    private let legacyDirectory: URL?
+
+    init(directory: URL? = nil, legacyDirectory: URL? = nil) {
         if let directory {
             self.directory = directory
+            self.legacyDirectory = legacyDirectory
         } else {
-            self.directory = FileManager.default.urls(
-                for: .applicationSupportDirectory,
-                in: .userDomainMask
-            ).first?
-                .appendingPathComponent("EnglobeD", isDirectory: true)
+            let location = EnglobeDStorageLocation()
+            self.directory = location?.directory
+                .appendingPathComponent("YouTubeLocalData", isDirectory: true)
+            self.legacyDirectory = location?.legacyDirectory?
                 .appendingPathComponent("YouTubeLocalData", isDirectory: true)
         }
     }
 
     func latestSnapshotVersion() -> Int? {
-        guard let directory,
-              let files = try? FileManager.default.contentsOfDirectory(
-                at: directory,
-                includingPropertiesForKeys: nil
-              ) else {
-            return nil
-        }
-        return files.compactMap { url in
-            let name = url.lastPathComponent
-            guard name.hasPrefix("snapshot-v"), name.hasSuffix(".json") else { return nil }
-            let raw = name.dropFirst("snapshot-v".count).dropLast(".json".count)
-            return Int(raw)
-        }.max()
+        [directory, legacyDirectory]
+            .compactMap { $0 }
+            .flatMap { snapshotVersions(in: $0) }
+            .max()
     }
 
     func readSnapshot(version: Int) throws -> Data? {
         guard (1...YouTubeLocalSnapshot.currentSchemaVersion).contains(version) else {
             throw YouTubeLocalDataError.unsupportedSchemaVersion(version)
         }
-        guard let snapshotURL = snapshotURL(version: version) else {
+        guard let primaryURL = snapshotURL(version: version) else {
             throw YouTubeLocalDataError.storageUnavailable
         }
+        let legacyURL = legacyDirectory?.appendingPathComponent(primaryURL.lastPathComponent)
+        let snapshotURL = EnglobeDStorageLocation.readableFile(
+            primary: primaryURL,
+            legacy: legacyURL
+        )
         let manager = FileManager.default
         guard manager.fileExists(atPath: snapshotURL.path) else { return nil }
         let attributes = try manager.attributesOfItem(atPath: snapshotURL.path)
@@ -65,12 +65,10 @@ struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage, YouTubeLocalProgres
         }
         let manager = FileManager.default
         try manager.createDirectory(at: directory, withIntermediateDirectories: true)
-        try excludeFromBackup(directory)
 
         let temporary = directory.appendingPathComponent("snapshot-v\(version)-\(UUID().uuidString).tmp")
         do {
             try data.write(to: temporary, options: .atomic)
-            try excludeFromBackup(temporary)
             if manager.fileExists(atPath: snapshotURL.path) {
                 _ = try manager.replaceItemAt(
                     snapshotURL,
@@ -100,9 +98,13 @@ struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage, YouTubeLocalProgres
     }
 
     func readProgressCheckpoint() throws -> Data? {
-        guard let checkpointURL else {
+        guard let primaryURL = checkpointURL else {
             throw YouTubeLocalDataError.storageUnavailable
         }
+        let checkpointURL = EnglobeDStorageLocation.readableFile(
+            primary: primaryURL,
+            legacy: legacyCheckpointURL
+        )
         let manager = FileManager.default
         guard manager.fileExists(atPath: checkpointURL.path) else { return nil }
         let attributes = try manager.attributesOfItem(atPath: checkpointURL.path)
@@ -124,12 +126,10 @@ struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage, YouTubeLocalProgres
         }
         let manager = FileManager.default
         try manager.createDirectory(at: directory, withIntermediateDirectories: true)
-        try excludeFromBackup(directory)
 
         let temporary = directory.appendingPathComponent("progress-checkpoint-\(UUID().uuidString).tmp")
         do {
             try data.write(to: temporary, options: .atomic)
-            try excludeFromBackup(temporary)
             if manager.fileExists(atPath: checkpointURL.path) {
                 _ = try manager.replaceItemAt(
                     checkpointURL,
@@ -151,8 +151,10 @@ struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage, YouTubeLocalProgres
             throw YouTubeLocalDataError.storageUnavailable
         }
         let manager = FileManager.default
-        guard manager.fileExists(atPath: checkpointURL.path) else { return }
-        try manager.removeItem(at: checkpointURL)
+        for url in [checkpointURL, legacyCheckpointURL].compactMap({ $0 }) {
+            guard manager.fileExists(atPath: url.path) else { continue }
+            try manager.removeItem(at: url)
+        }
     }
 
     func readLegacy() throws -> YouTubeLegacyLocalData {
@@ -180,9 +182,28 @@ struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage, YouTubeLocalProgres
         directory?.appendingPathComponent("progress-checkpoint.json")
     }
 
+    private var legacyCheckpointURL: URL? {
+        legacyDirectory?.appendingPathComponent("progress-checkpoint.json")
+    }
+
     private func snapshotURL(version: Int) -> URL? {
         guard (1...YouTubeLocalSnapshot.currentSchemaVersion).contains(version) else { return nil }
         return directory?.appendingPathComponent("snapshot-v\(version).json")
+    }
+
+    private func snapshotVersions(in directory: URL) -> [Int] {
+        guard let files = try? FileManager.default.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: nil
+        ) else {
+            return []
+        }
+        return files.compactMap { url in
+            let name = url.lastPathComponent
+            guard name.hasPrefix("snapshot-v"), name.hasSuffix(".json") else { return nil }
+            let raw = name.dropFirst("snapshot-v".count).dropLast(".json".count)
+            return Int(raw)
+        }
     }
 
     private func markerKey(version: Int) -> PrefKey? {
@@ -213,12 +234,5 @@ struct YouTubeLocalDataLiveStorage: YouTubeLocalDataStorage, YouTubeLocalProgres
             throw YouTubeLocalDataError.corruptLegacyFavorites
         }
         return data
-    }
-
-    private func excludeFromBackup(_ url: URL) throws {
-        var url = url
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try url.setResourceValues(values)
     }
 }

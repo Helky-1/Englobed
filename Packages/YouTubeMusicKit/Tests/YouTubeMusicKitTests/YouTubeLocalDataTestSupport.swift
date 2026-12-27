@@ -73,6 +73,7 @@ func makeLocalSnapshot() -> YouTubeLocalSnapshot {
 }
 
 final class MockLocalDataStorage: @unchecked Sendable, YouTubeLocalDataStorage, YouTubeLocalProgressCheckpointStorage {
+    let isPurgeable: Bool
     private let lock = NSLock()
     private var data: [Int: Data]
     private var legacy: Result<YouTubeLegacyLocalData, any Error>
@@ -90,8 +91,10 @@ final class MockLocalDataStorage: @unchecked Sendable, YouTubeLocalDataStorage, 
         legacy: YouTubeLegacyLocalData = YouTubeLegacyLocalData(),
         migrationCompleted: Bool = false,
         version: Int = YouTubeLocalSnapshot.currentSchemaVersion,
-        progressCheckpoint: Data? = nil
+        progressCheckpoint: Data? = nil,
+        isPurgeable: Bool = false
     ) {
+        self.isPurgeable = isPurgeable
         data = snapshot.map { [version: $0] } ?? [:]
         self.legacy = .success(legacy)
         markers = [version: migrationCompleted]

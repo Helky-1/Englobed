@@ -17,6 +17,16 @@ Cette fiche est la **source de vérité datée** pour les preuves de validation.
 | **Recetté Apple TV** | La checklist device correspondante est exécutée et ses résultats sont consignés. Des fixtures ou une revue statique ne suffisent pas. |
 | **Partiel / bloqué** | Une partie du périmètre est absente ou dépend d’une mesure, d’une décision produit ou d’une validation moteur encore ouverte. |
 
+## Correctif du 27 décembre 2026 — stockage YouTube / Music tvOS
+
+- Branche : `vibe/fix-youtube-tvos-storage-cf3ad8`, basée sur `main` `e47dc67`.
+- Statut : **correctif local non validé sur Apple TV**. La capture fournie montre `NSCocoaErrorDomain Code=513` et `NSPOSIXErrorDomain Code=1` lors de la création de `Application Support/EnglobeD/YouTubeLocalData`, avant la résolution du flux.
+- Périmètre : écriture des snapshots, checkpoints et du journal dans `Caches/EnglobeD` ; lecture de secours des anciens snapshots ; recréation après purge d’un stockage purgeable ; conservation de `snapshotMissing` pour les stockages non purgeables.
+- Contrôles locaux réussis : `git -c core.whitespace=cr-at-eol diff --check`, JSON des traductions valide et parité YouTube **281 clés / 15 catalogues**.
+- Tests ajoutés : sélection du répertoire cache, absence de repli en écriture vers `Application Support`, priorité du fichier courant sur le legacy et recréation après purge. **Non exécutés localement**, `swift` étant absent.
+- Génération Xcode, suites Swift et build IPA : **non exécutés**, `swift`, `xcodegen` et `xcodebuild` étant absents.
+- Recette device requise : installer le build, lancer un contenu YouTube puis Music, vérifier `localData.success` dans le diagnostic, redémarrer l’app et contrôler la conservation des données ; tester aussi la recréation après purge et la lecture d’un ancien snapshot sur simulateur.
+
 ## Revue de travail du 24 décembre 2026 — Design System et focus
 
 - Référence intégrée : `main` `913baca` (`Add tvOS design tokens and focus fixes`), dérivant de `8941a20106cfe877b47761a0b333c24d2604eae4`.
