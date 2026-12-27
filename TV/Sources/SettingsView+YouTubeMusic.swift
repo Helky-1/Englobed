@@ -3,6 +3,12 @@ import YouTubeMusicKit
 
 extension SettingsView {
     @ViewBuilder var youtubeMusicSettings: some View {
+        section(L("Navigation"), note: nil) {
+            row(L("Legacy Music header"), value: prefs.youtubeMusicLegacyHeader ? L("On") : L("Off")) {
+                prefs.youtubeMusicLegacyHeader.toggle()
+            }
+            note(L("Restores the previous Music header with separate title, section and action rows."))
+        }
         section(L("Playback"), note: L("Kept on this Apple TV.")) {
             row(L("Automatic queue playback"), value: prefs.youtubeMusicAutoplayNext ? L("On") : L("Off")) {
                 prefs.youtubeMusicAutoplayNext.toggle()

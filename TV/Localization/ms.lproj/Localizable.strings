@@ -262,6 +262,7 @@
 "Large" = "Besar";
 "Later shows subtitles, or plays the sound, after the picture; earlier, before it. Kept for this title." = "Lewat memaparkan sari kata, atau memainkan bunyi, selepas gambar; awal, sebelumnya. Disimpan untuk tajuk ini.";
 "Leave the party" = "Tinggalkan sesi";
+"Legacy Music header" = "Pengepala Music lama";
 "Legacy YouTube navigation" = "Navigasi YouTube lama";
 "Legacy YouTube player" = "Pemain YouTube lama";
 "Library" = "Pustaka";
@@ -471,6 +472,7 @@
 "Required" = "Diperlukan";
 "Reset" = "Tetap semula";
 "Resolves one next track in memory. Signed URLs are never saved." = "Menyelesaikan satu trek seterusnya dalam memori. URL bertandatangan tidak pernah disimpan.";
+"Restores the previous Music header with separate title, section and action rows." = "Memulihkan pengepala Music sebelumnya dengan baris berasingan untuk tajuk, bahagian dan tindakan.";
 "Resume" = "Sambung semula";
 "Resume %@" = "Sambung %@";
 "Resume from %@" = "Sambung dari %@";

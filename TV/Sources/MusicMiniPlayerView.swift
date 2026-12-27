@@ -3,6 +3,7 @@ import SwiftUI
 struct MusicMiniPlayerView: View {
     let playback: MusicPlaybackSession
     let focus: FocusState<Bool>.Binding
+    let openQueue: () -> Void
 
     @Environment(Session.self) private var session
     @Environment(Preferences.self) private var prefs
@@ -99,6 +100,11 @@ struct MusicMiniPlayerView: View {
                             .accessibilityLabel(Text(L("Next")))
                             .focused($controlFocus, equals: .next)
                     }
+                    Button(L("Queue"), systemImage: "list.bullets", action: openQueueFromMiniPlayer)
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(MediaButtonStyle(kind: .secondary))
+                        .accessibilityLabel(Text(L("Queue")))
+                        .focused($controlFocus, equals: .queue)
                 }
                 .padding(MediaTheme.contentSpacing)
                 .background(
@@ -118,6 +124,14 @@ struct MusicMiniPlayerView: View {
             }
             .onChange(of: playback.nextItem?.musicSong?.queueEntryID) { _, id in
                 restoreOpenFocusIfNeeded(id, control: .next)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: MusicQueueNavigation.didClose)) { notification in
+                let origin = MusicQueueNavigation.origin(from: notification)
+                if origin == .miniPlayer {
+                    controlFocus = .queue
+                } else if origin == .nowPlaying {
+                    focus.wrappedValue = true
+                }
             }
         }
     }
@@ -146,6 +160,11 @@ struct MusicMiniPlayerView: View {
         guard id == nil, controlFocus == control else { return }
         controlFocus = nil
         focus.wrappedValue = true
+    }
+
+    private func openQueueFromMiniPlayer() {
+        MusicQueueNavigation.postDidOpen(from: .miniPlayer)
+        openQueue()
     }
 
     private func previous() {

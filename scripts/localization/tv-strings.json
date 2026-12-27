@@ -8013,6 +8013,38 @@
       "ro": "Nu s-a putut actualiza coada. Încearcă din nou.",
       "tr": "Sıra güncellenemedi. Tekrar dene.",
       "zh-Hans": "无法更新播放队列。请重试。"
+    },
+    "Legacy Music header": {
+      "ar": "ترويسة الموسيقى القديمة",
+      "de": "Alte Music-Kopfzeile",
+      "el": "Παλιά κεφαλίδα Music",
+      "es": "Encabezado Music clásico",
+      "fr": "Ancien en-tête Music",
+      "id": "Header Music lama",
+      "it": "Intestazione Music precedente",
+      "ms": "Pengepala Music lama",
+      "pl": "Stary nagłówek Music",
+      "pt-BR": "Cabeçalho antigo do Music",
+      "pt": "Cabeçalho antigo do Music",
+      "ro": "Antet Music vechi",
+      "tr": "Eski Music üst bilgisi",
+      "zh-Hans": "旧版 Music 顶栏"
+    },
+    "Restores the previous Music header with separate title, section and action rows.": {
+      "ar": "يستعيد ترويسة Music السابقة مع صفوف منفصلة للعنوان والأقسام والإجراءات.",
+      "de": "Stellt die vorherige Music-Kopfzeile mit separaten Zeilen für Titel, Bereiche und Aktionen wieder her.",
+      "el": "Επαναφέρει την προηγούμενη κεφαλίδα Music με ξεχωριστές γραμμές για τίτλο, ενότητες και ενέργειες.",
+      "es": "Restaura el encabezado Music anterior con filas separadas para título, secciones y acciones.",
+      "fr": "Restaure l’ancien en-tête Music avec des lignes séparées pour le titre, les sections et les actions.",
+      "id": "Memulihkan header Music sebelumnya dengan baris terpisah untuk judul, bagian, dan tindakan.",
+      "it": "Ripristina l’intestazione Music precedente con righe separate per titolo, sezioni e azioni.",
+      "ms": "Memulihkan pengepala Music sebelumnya dengan baris berasingan untuk tajuk, bahagian dan tindakan.",
+      "pl": "Przywraca poprzedni nagłówek Music z oddzielnymi wierszami tytułu, sekcji i działań.",
+      "pt-BR": "Restaura o cabeçalho anterior do Music com linhas separadas para título, seções e ações.",
+      "pt": "Restaura o cabeçalho anterior do Music com linhas separadas para título, secções e ações.",
+      "ro": "Restaurează antetul Music anterior cu rânduri separate pentru titlu, secțiuni și acțiuni.",
+      "tr": "Başlık, bölümler ve işlemler için ayrı satırlar içeren önceki Music üst bilgisini geri yükler.",
+      "zh-Hans": "恢复之前的 Music 顶栏，标题、栏目和操作分别显示在不同行中。"
     }
   },
   "plurals": {

@@ -262,6 +262,7 @@
 "Large" = "Μεγάλο";
 "Later shows subtitles, or plays the sound, after the picture; earlier, before it. Kept for this title." = "Το «αργότερα» δείχνει τους υπότιτλους, ή παίζει τον ήχο, μετά την εικόνα· το «νωρίτερα», πριν από αυτήν. Αποθηκεύεται για αυτόν τον τίτλο.";
 "Leave the party" = "Αποχώρηση από την ομαδική προβολή";
+"Legacy Music header" = "Παλιά κεφαλίδα Music";
 "Legacy YouTube navigation" = "Κλασική πλοήγηση YouTube";
 "Legacy YouTube player" = "Κλασικό πρόγραμμα αναπαραγωγής YouTube";
 "Library" = "Βιβλιοθήκη";
@@ -471,6 +472,7 @@
 "Required" = "Απαιτείται";
 "Reset" = "Επαναφορά";
 "Resolves one next track in memory. Signed URLs are never saved." = "Επιλύει ένα επόμενο κομμάτι στη μνήμη. Οι υπογεγραμμένες διευθύνσεις URL δεν αποθηκεύονται ποτέ.";
+"Restores the previous Music header with separate title, section and action rows." = "Επαναφέρει την προηγούμενη κεφαλίδα Music με ξεχωριστές γραμμές για τίτλο, ενότητες και ενέργειες.";
 "Resume" = "Συνέχιση";
 "Resume %@" = "Συνέχιση %@";
 "Resume from %@" = "Συνέχιση από %@";

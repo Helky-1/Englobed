@@ -32,14 +32,14 @@ Guide fonctionnel : [docs/youtube-music.md](../../docs/youtube-music.md). État 
 | `LrcLibClient.lyrics(...)` | `GET lrclib.net/api/get` | `MusicLyrics?` |
 | `LrcLibClient.search(...)` | `GET lrclib.net/api/search` | `[LrcLibSearchResult]` |
 
-Les pages `twoColumnBrowseResultsRenderer` lisent les titres dans `secondaryContents`, y compris `musicPlaylistShelfRenderer`. Les pages de continuation fusionnent dans le rayon de lecture principal ; les continuations de rayons associés ne sont pas suivies.
+Les pages `twoColumnBrowseResultsRenderer` lisent les titres dans `secondaryContents`, y compris `musicPlaylistShelfRenderer`. Les pages de continuation fusionnent dans le rayon de lecture principal ; les continuations de rayons associés ne sont pas suivies. `MusicCollectionPage` expose aussi les champs réels `straplineTextOne` (auteur et browse ID) et `secondSubtitle` (nombre de titres / durée) lorsqu’ils sont présents. `totalDurationSeconds` ne calcule un repli que si le rayon de lecture est non vide et si chaque occurrence a une durée ; les doublons sont comptés séparément.
 
 ## Identité des occurrences
 
 - `videoID` identifie la vidéo YouTube ; **`queueEntryID` identifie une occurrence** dans une file ou une playlist.
 - `MusicSong` inclut `queueEntryID` dans son égalité et son hashage. Les doublons de `videoID` restent donc distincts dans les politiques, les tests et les listes de l’app.
 - `YouTubeMusicQueuePolicy` conserve `originalQueueIDs` par occurrence pour restaurer l’ordre après shuffle.
-- `YouTubeMusicQueueEditor` et `YouTubeMusicPlaylistPolicy` ciblent les mutations par `queueEntryID`, pas par index ou seul `videoID`.
+- `YouTubeMusicQueueEditor` et `YouTubeMusicPlaylistPolicy` ciblent les mutations par `queueEntryID`, pas par index ou seul `videoID`. Les ajouts Play next / Add to queue régénèrent l’identifiant de la nouvelle occurrence, conservent les occurrences existantes et réconcilient `originalQueueIDs` sans dédupliquer les `videoID`.
 - Les stores `TV/Sources` attendent la complétion des écritures asynchrones avant de retourner le résultat d’une mutation de playlist.
 
 ## Radio et prefetch
@@ -73,4 +73,4 @@ swift test --package-path Packages/YouTubeMusicKit
 
 Les fixtures de `Tests/YouTubeMusicKitTests/Fixtures` sont des extraits assainis de réponses publiques réelles : playlist, album, mix et playlist de 171 titres sur deux pages. Leur provenance et les données retirées sont documentées dans [le dossier de fixtures](Tests/YouTubeMusicKitTests/Fixtures/README.md).
 
-Les tests couvrent notamment les collections, radios, prefetch, files, playlists, occurrences dupliquées, migrations jusqu’à v8, filtres de contenu et leurs limites, repository, copie de secours après purge et rollback, cache LrcLib et composition de l’accueil Music. Leur présence ne prouve pas leur exécution sur la révision courante : les sept tests ajoutés au LOT 5 n’ont pas été exécutés, Swift étant absent. Commandes, résultats datés et gate Apple TV sont dans [docs/validation.md](../../docs/validation.md).
+Les tests couvrent notamment les collections, radios, prefetch, files, playlists, occurrences dupliquées, migrations jusqu’à v8, filtres de contenu et leurs limites, repository, copie de secours après purge et rollback, cache LrcLib et composition de l’accueil Music. Leur présence ne prouve pas leur exécution sur la révision courante : les sept tests ajoutés au LOT 5 et les quatre tests ajoutés au LOT 6 n’ont pas été exécutés, Swift étant absent. Le LOT 6 étend aussi les deux tests de fixtures réelles album / playlist avec les nouveaux champs d’en-tête, sans changer le schéma 8. Commandes, résultats datés et gate Apple TV sont dans [docs/validation.md](../../docs/validation.md).

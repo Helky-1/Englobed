@@ -262,6 +262,7 @@
 "Large" = "Mare";
 "Later shows subtitles, or plays the sound, after the picture; earlier, before it. Kept for this title." = "Mai târziu afișează subtitrările sau redă sunetul după imagine; mai devreme, înaintea ei. Se păstrează pentru acest titlu.";
 "Leave the party" = "Părăsește sesiunea Watch party";
+"Legacy Music header" = "Antet Music vechi";
 "Legacy YouTube navigation" = "Navigare YouTube clasică";
 "Legacy YouTube player" = "Player YouTube clasic";
 "Library" = "Bibliotecă";
@@ -471,6 +472,7 @@
 "Required" = "Necessar";
 "Reset" = "Resetează";
 "Resolves one next track in memory. Signed URLs are never saved." = "Rezolvă o piesă următoare în memorie. URL-urile semnate nu sunt salvate niciodată.";
+"Restores the previous Music header with separate title, section and action rows." = "Restaurează antetul Music anterior cu rânduri separate pentru titlu, secțiuni și acțiuni.";
 "Resume" = "Reia";
 "Resume %@" = "Reia %@";
 "Resume from %@" = "Reia de la %@";

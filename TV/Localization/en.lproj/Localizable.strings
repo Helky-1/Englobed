@@ -85,6 +85,7 @@
 "Home" = "Home";
 "Information" = "Information";
 "Kept on this Apple TV." = "Kept on this Apple TV.";
+"Legacy Music header" = "Legacy Music header";
 "Legacy YouTube navigation" = "Legacy YouTube navigation";
 "Legacy YouTube player" = "Legacy YouTube player";
 "Library" = "Library";
@@ -108,6 +109,7 @@
 "Move %@ down" = "Move %@ down";
 "Move %@ up" = "Move %@ up";
 "Music" = "Music";
+"Navigation" = "Navigation";
 "New from your channels" = "New from your channels";
 "New playlist" = "New playlist";
 "News" = "News";
@@ -179,6 +181,7 @@
 "Removes all titles added to YouTube Music favorites." = "Removes all titles added to YouTube Music favorites.";
 "Repeat" = "Repeat";
 "Resolves one next track in memory. Signed URLs are never saved." = "Resolves one next track in memory. Signed URLs are never saved.";
+"Restores the previous Music header with separate title, section and action rows." = "Restores the previous Music header with separate title, section and action rows.";
 "Resume" = "Resume";
 "Resume listening" = "Resume listening";
 "Retry" = "Retry";

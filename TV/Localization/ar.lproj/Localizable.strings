@@ -262,6 +262,7 @@
 "Large" = "كبير";
 "Later shows subtitles, or plays the sound, after the picture; earlier, before it. Kept for this title." = "«لاحقًا» يعرض الترجمة أو يشغّل الصوت بعد الصورة؛ و«مبكرًا» قبلها. يُحفظ لهذا العنوان.";
 "Leave the party" = "مغادرة جلسة المشاهدة";
+"Legacy Music header" = "ترويسة الموسيقى القديمة";
 "Legacy YouTube navigation" = "التنقل القديم في YouTube";
 "Legacy YouTube player" = "مشغل YouTube القديم";
 "Library" = "المكتبة";
@@ -471,6 +472,7 @@
 "Required" = "مطلوب";
 "Reset" = "إعادة ضبط";
 "Resolves one next track in memory. Signed URLs are never saved." = "يحلّ مقطعًا واحدًا تاليًا في الذاكرة. ولا تُحفظ عناوين URL الموقّعة أبدًا.";
+"Restores the previous Music header with separate title, section and action rows." = "يستعيد ترويسة Music السابقة مع صفوف منفصلة للعنوان والأقسام والإجراءات.";
 "Resume" = "استئناف";
 "Resume %@" = "استئناف %@";
 "Resume from %@" = "الاستئناف من %@";

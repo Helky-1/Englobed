@@ -42,11 +42,11 @@ File « up next » via LiveStartupPlan.loadExtras
 | --- | --- |
 | Onglet Music | Accueil, Explorer (humeurs & genres, nouveautés, charts), Recherche et Bibliothèque locale |
 | Accueil | Reprise locale bornée à 8 titres, jusqu’à 24 titres rapides dédupliqués sur une grille horizontale de 4 lignes, puis carrousels de collections ; rayons vides masqués |
-| Carte collection | Page collection : grande pochette, Tout lire / Aléatoire, liste des titres et rayons associés |
-| Ligne de titre | Lecture ; file = titres suivants du rayon ; appui long : radio, paroles, album et actions de bibliothèque, avec action VoiceOver équivalente |
+| Carte collection | Page collection : type, auteur lorsqu’il est fourni, nombre de titres et durée totale, pochette avec repli `music.note`, Tout lire / Aléatoire, pistes numérotées et rayons associés |
+| Ligne de titre | Lecture depuis le titre N avec les occurrences suivantes, doublons compris ; appui long : Play next, Add to queue, View artist lorsque son browse ID est connu, radio, paroles, album et actions de bibliothèque, avec action VoiceOver équivalente |
 | Bibliothèque | Favoris et jusqu’à 50 playlists locales ; ajout / retrait par occurrence |
 | File d’attente | `current`, `upNext` et `history` ; réordonner, retirer, vider, effacer l’historique et rejouer explicitement |
-| Mini-lecteur | Lecture/pause, ouverture de « En lecture » et précédent/suivant lorsqu’une cible réelle existe |
+| Mini-lecteur | Lecture/pause, ouverture de « En lecture », précédent/suivant lorsqu’une cible réelle existe et accès à la file avec restauration du focus |
 | « En lecture » | Métadonnées, progression, paroles, file, shuffle, repeat Off/All/One et sleep timer |
 | Radio | `next` avec `RDAMVM<videoId>` en audio only ; continuations bornées, pas de radio infinie |
 
@@ -57,6 +57,7 @@ File « up next » via LiveStartupPlan.loadExtras
 - Deux occurrences du même titre peuvent donc être affichées, déplacées ou supprimées indépendamment. Une suppression ciblée ne doit pas retirer l’autre occurrence.
 - `musicQueue.originalQueueIDs` conserve l’ordre d’origine par `queueEntryID` pour restaurer l’ordre après shuffle.
 - Les stores de playlists attendent la complétion de l’écriture asynchrone avant de retourner leur résultat. L’UI ne doit pas annoncer un succès à partir d’un état antérieur à la fin de l’écriture.
+- Play next insère la nouvelle occurrence au début de `upNext` ; Add to queue l’ajoute à la fin. Les deux régénèrent son `queueEntryID`, attendent l’écriture schéma 8 et n’annoncent le succès qu’après celle-ci. Une lecture active conserve son identité d’occurrence ; sans lecture active, la file est seulement persistée.
 - La restauration d’une file ne lance aucune lecture et ne résout aucune URL. Les actions de lecture et de rejeu restent explicites.
 
 ## Invariants player
@@ -79,15 +80,15 @@ File « up next » via LiveStartupPlan.loadExtras
 Le mini-lecteur est intégré :
 
 - dans le **shell principal**, via `safeAreaInset` ;
-- dans les couvertures `PlayFlow` qui appliquent `musicMiniPlayerOverlay()` : choix de version, player et collection YouTube.
+- dans les couvertures `PlayFlow` qui appliquent `musicMiniPlayerOverlay(openQueue:)` : choix de version, player et collection YouTube.
 
-Dans les deux cas, `YouTubeMusicPlaybackSessionPolicy.shouldShowMiniPlayer` conditionne sa visibilité. « En lecture » réutilise le même modèle sans reload et masque le mini-lecteur pendant sa présentation. Les previews inline `CardPreview` sont annulées et désactivées tant qu’une session Music est active ; elles ne reprennent pas automatiquement à la fin.
+Dans les deux cas, `YouTubeMusicPlaybackSessionPolicy.shouldShowMiniPlayer` conditionne sa visibilité. La file s’ouvre depuis l’en-tête Music, le mini-lecteur ou « En lecture » ; les covers `PlayFlow` et leurs reprises en attente sont fermées avant l’ouverture, et l’origine est conservée pour restaurer le focus au bouton ou à la carte au retour. « En lecture » réutilise le même modèle sans reload et masque le mini-lecteur pendant sa présentation. Les previews inline `CardPreview` sont annulées et désactivées tant qu’une session Music est active ; elles ne reprennent pas automatiquement à la fin.
 
 **Limite :** toutes les autres feuilles et `fullScreenCover` ne sont pas équipées du modifier. Sur ces présentations sans nouvelle lecture, l’audio peut continuer sans mini-lecteur visible. Il ne faut donc pas documenter une visibilité universelle. Le focus, les transitions et la conservation audio restent à recetter sur Apple TV.
 
-### Travail en cours — 24 décembre 2026
+### Travail en cours — 27 décembre 2026, LOT 6
 
-La branche `vibe/youtube-tv-lots-2860cc` conserve les corrections de focus de `main` `913baca` et ajoute l’accueil Music composé par `YouTubeMusicHomePolicy`, la grille de titres rapides, le menu par appui long via un seul `PressHold` par écran, les indicateurs radio/paroles et un préchargement borné des vignettes. Les tests de la politique d’accueil sont ajoutés mais **non exécutés** ; le geste Siri Remote, VoiceOver, le focus et la lecture restent à recetter sur Apple TV.
+La branche `vibe/lot-06-music-collection-eeba1b`, basée sur `main` `87e3104`, enrichit les en-têtes de collection et les pistes, ajoute les actions de file et View artist au menu, unifie l’en-tête d’accueil et expose la file depuis le mini-lecteur. L’ancienne présentation reste disponible derrière « Legacy Music header », désactivé par défaut. Quatre tests sont ajoutés et deux tests de fixtures réelles sont étendus, mais **non exécutés** car Swift est absent. `Shell.swift` et `PlayFlow.swift` sont découpés pour respecter la limite de 500 lignes : navigation, deep links, focus, Picture-in-Picture, mini-lecteur et lectures Stremio / IPTV / Twitch / AetherEngine restent à recetter. Aucun changement de schéma n’est introduit.
 
 ## Lecture en arrière-plan
 
@@ -124,15 +125,15 @@ Les tests du package sont hermétiques. Les collections utilisent des extraits a
 La recette sur macOS / Apple TV doit couvrir :
 
 1. Les suites YouTubeMusicKit et YouTubeKit, la génération Xcode et le build IPA sur le SHA exact.
-2. L’ouverture réelle d’une playlist, d’un album et d’un mix ; « Tout lire » et « Aléatoire ».
+2. L’ouverture réelle d’une playlist, d’un album et d’un mix ; type, auteur disponible, nombre de titres, durée totale, pochette de repli et numéros de piste ; « Tout lire », « Aléatoire » et lecture depuis le titre N avec la file attendue, doublons compris.
 3. Une playlist de plus de 100 titres jusqu’au dernier, sans doublon de focus ni page ignorée.
 4. La création d’une playlist, l’ajout de deux occurrences du même titre, le retrait de la bonne occurrence et la conservation après deux redémarrages.
 5. Le résultat des mutations asynchrones après la fin réelle de l’écriture, y compris en cas d’échec.
 6. Accueil / Explorer / Recherche réels contre l’API et lecture audio HLS / progressive via AetherEngine ; reprise locale, titres rapides sur quatre lignes, carrousels et absence de rayon factice.
 7. File, radio RDAMVM bornée, prefetch off/on, annulation et absence de gapless simulé ; indicateur pendant le chargement de la radio.
 8. Paroles LrcLib LRC et texte, recherche manuelle, cache, offset, indicateurs de chargement et absence de fuite des requêtes dans les logs.
-9. Clic sur un titre, appui long sur la même ligne sans lecture parasite, action VoiceOver équivalente et retour du focus après fermeture du menu.
-10. Mini-lecteur dans son périmètre réel, « En lecture », arrière-plan, écran éteint, Now Playing, interruptions et next/previous.
+9. Clic sur un titre, appui long sur la même ligne sans lecture parasite, Play next / Add to queue / View artist, confirmation seulement après l’écriture, action VoiceOver équivalente et retour du focus après fermeture du menu.
+10. En-tête Music unique et mode legacy, file depuis l’en-tête / mini-lecteur / « En lecture » avec focus restauré, mini-lecteur dans son périmètre réel, arrière-plan, écran éteint, Now Playing, interruptions et next/previous ; smoke tests de navigation, deep links, Picture-in-Picture, Stremio, IPTV, Twitch et AetherEngine après le découpage Shell / PlayFlow.
 11. Focus Siri Remote, VoiceOver, Reduce Motion, Reduce Transparency, Mode Allégé, préchargement borné et 15 catalogues.
 
 Commandes et statut daté : [validation.md](validation.md).

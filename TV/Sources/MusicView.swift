@@ -13,10 +13,12 @@ struct MusicView: View {
     @State private var searchText = ""
     @Environment(\.playMusic) private var playMusic
     @Environment(\.openRoute) private var openRoute
+    @Environment(Preferences.self) private var prefs
     @Environment(\.isShellPlaceActive) private var isActive
     @Environment(\.displayScale) private var displayScale
 
     @State private var showingPlaylistPicker = false
+    @State private var refreshGeneration = 0
     @FocusState private var searchFocused: Bool
     @FocusState private var queueButtonFocused: Bool
     @Namespace private var scope
@@ -28,28 +30,13 @@ struct MusicView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: MediaTheme.sectionSpacing) {
-                Text(L("YouTube Music"))
-                    .font(MediaTheme.font(.pageTitle, .semibold))
-                    .foregroundStyle(MediaTheme.textPrimary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .pagePadding()
-                    .padding(.top, 60)
-
-                sectionPicker
-                    .pagePadding()
-
-                HStack {
-                    Spacer()
-                    Button(L("Refresh"), systemImage: "arrow.clockwise") {
-                        Task { await store.refresh() }
-                    }
-                    .buttonStyle(MediaButtonStyle(kind: .secondary))
-                    Button(L("Queue"), systemImage: "list.bullets", action: openQueue)
-                        .buttonStyle(MediaButtonStyle(kind: .secondary))
-                        .focused($queueButtonFocused)
-                }
-                .pagePadding()
-                .focusSection()
+                MusicHomeHeaderView(
+                    store: store,
+                    legacy: prefs.youtubeMusicLegacyHeader,
+                    queueFocus: $queueButtonFocused,
+                    onRefresh: { refreshGeneration &+= 1 },
+                    onOpenQueue: openQueue
+                )
 
                 switch store.section {
                 case .home:
@@ -76,9 +63,15 @@ struct MusicView: View {
         .mediaEdgeToEdge()
         .focusScope(scope)
         .musicSongMenu(store: store)
-        .onReceive(NotificationCenter.default.publisher(for: MusicQueueNavigation.didClose)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: MusicQueueNavigation.didClose)) { notification in
             guard isActive else { return }
+            let origin = MusicQueueNavigation.origin(from: notification)
+            guard origin == nil || origin == .header else { return }
             queueButtonFocused = true
+        }
+        .task(id: refreshGeneration) {
+            guard refreshGeneration > 0, isActive, !store.isPreview else { return }
+            await store.refresh()
         }
         .task(id: "\(store.section.rawValue)|\(isActive)") {
             guard isActive, !store.isPreview else { return }
@@ -101,32 +94,6 @@ struct MusicView: View {
         }
         .sheet(isPresented: $showingPlaylistPicker) {
             MusicPlaylistPickerView(song: nil)
-        }
-    }
-
-    // MARK: - Sélecteur de section
-
-    private var sectionPicker: some View {
-        HStack(spacing: MediaTheme.contentSpacing) {
-            ForEach(MusicStore.Section.allCases, id: \.rawValue) { section in
-                Button {
-                    store.select(section)
-                } label: {
-                    Text(sectionTitle(section))
-                }
-                .buttonStyle(MediaButtonStyle(kind: .selection(isCurrent: store.section == section)))
-            }
-        }
-        .padding(.vertical, MediaTheme.focusReserve)
-        .focusSection()
-    }
-
-    private func sectionTitle(_ section: MusicStore.Section) -> String {
-        switch section {
-        case .home: return L("Home")
-        case .explore: return L("Explore")
-        case .search: return L("Search")
-        case .favorites: return L("Library")
         }
     }
 
@@ -360,6 +327,7 @@ struct MusicView: View {
     // MARK: - Actions
 
     private func openQueue() {
+        MusicQueueNavigation.postDidOpen(from: .header)
         openRoute(.musicQueue)
     }
 

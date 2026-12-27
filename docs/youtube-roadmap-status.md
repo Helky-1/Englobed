@@ -2,14 +2,17 @@
 
 ## Cadre courant
 
-- Référentiel de l’audit : `main` au commit `cd5cfa1`, le **23 décembre 2026**.
-- La PR d’intégration [#49](https://github.com/Helky-1/Englobed/pull/49) est **mergée** ; elle n’est plus une draft et sa branche n’est plus une branche d’intégration active.
-- Les derniers correctifs inspectés incluent l’identité des occurrences Music et l’attente des écritures asynchrones (`59a5ece`), ainsi que le typage `Hashable` des catégories SponsorBlock (`cd5cfa1`).
-- Les preuves de compilation, de CI et de recette device sont centralisées dans [validation.md](validation.md). Le dernier succès CI consulté porte sur un SHA antérieur à cette roadmap.
+- Référentiel intégré : `main` au commit `87e3104a0f342ed6af62c03065650c76fa8e8b11`, le **27 décembre 2026**. La PR [#64](https://github.com/Helky-1/Englobed/pull/64) du LOT 5 est **MERGED** avec ce merge commit.
+- Le LOT 6 est préparé sur `vibe/lot-06-music-collection-eeba1b` depuis ce même `main` ; il n’est ni mergé, ni CI validé, ni recetté sur Apple TV.
+- Les preuves de compilation, de CI et de recette device sont centralisées dans [validation.md](validation.md). Aucun succès CI sur le SHA courant n’est revendiqué.
 
-## Travail en cours — 27 décembre 2026, LOT 5
+## Travail en cours — 27 décembre 2026, LOT 6
 
-La branche `vibe/lot-05-filters-eeba1b`, basée sur `main` `8bdc5af`, implémente US-5.1 et fait passer le snapshot au **schéma 8** : « Not interested », masquage d’une chaîne ou des Shorts, listes réversibles dans Settings → Content filters, filtrage de l’accueil/recherche/collections/rails/Up next et conservation des pages brutes pour réafficher sans refetch. Les masquages persistent après redémarrage, mais restent exclus de la copie de secours v1 après purge. Les liens directs et les occurrences explicitement mises en file restent lisibles. Sept tests sont ajoutés, **non exécutés** car Swift est absent ; la parité de localisation réussit avec **300 clés / 15 catalogues**. US-5.2 est **bloquée R4** : aucune réponse InnerTube réelle anonymisée avec onglets Vidéos/Directs/Playlists et paramètres de tri n’est disponible, donc aucun parseur n’est inventé. Les suites Swift, l’IPA et la recette Apple TV restent à exécuter.
+La branche `vibe/lot-06-music-collection-eeba1b` implémente US-6.1 à US-6.3 : en-têtes de collection avec type, auteur réel, nombre de titres, durée totale, pochette de repli et pistes numérotées ; menu titre Play next / Add to queue / View artist avec écritures attendues et occurrences dupliquées préservées ; en-tête Music unique avec ancien écran derrière « Legacy Music header » ; file accessible depuis l’en-tête, le mini-lecteur et « En lecture » avec restauration du focus. `Shell.swift` et `PlayFlow.swift` sont découpés en fichiers sous 500 lignes avec comparaison mécanique du code déplacé ; l’ouverture de la file ferme également les covers concernées, ce qui élargit les smoke tests requis à toute la navigation et à Stremio / IPTV / Twitch / AetherEngine. Quatre tests sont ajoutés et deux tests de fixtures réelles sont étendus, **non exécutés** car Swift est absent ; la parité de localisation réussit avec **307 clés / 15 catalogues**. Le snapshot reste au **schéma 8**. Les suites Swift, l’IPA et la recette Apple TV restent à exécuter.
+
+## Lot intégré — 27 décembre 2026, LOT 5
+
+La branche `vibe/lot-05-filters-eeba1b`, basée sur `main` `8bdc5af`, a été poussée sur `main` jusqu’à `87e3104` et la PR #64 est **MERGED**. US-5.1 fait passer le snapshot au **schéma 8** : « Not interested », masquage d’une chaîne ou des Shorts, listes réversibles dans Settings → Content filters, filtrage de l’accueil/recherche/collections/rails/Up next et conservation des pages brutes pour réafficher sans refetch. Les masquages persistent après redémarrage, mais restent exclus de la copie de secours v1 après purge. Les liens directs et les occurrences explicitement mises en file restent lisibles. Sept tests ont été ajoutés, **non exécutés** car Swift était absent ; la parité de localisation réussissait alors avec **300 clés / 15 catalogues**. US-5.2 reste **bloquée R4** : aucune réponse InnerTube réelle anonymisée avec onglets Vidéos/Directs/Playlists et paramètres de tri n’est disponible, donc aucun parseur n’est inventé. Cette intégration ne constitue pas une validation Swift ou device de la révision courante.
 
 ## Lot intégré — 27 décembre 2026, LOT 4
 
@@ -38,17 +41,17 @@ Les anciennes fiches utilisent deux numérotations qui se chevauchent : le « lo
 
 | Capacité | État | Périmètre et limite |
 | --- | --- | --- |
-| Navigateur YouTube invité et link player | **Partiel — branche LOT 5** | Navigation roadmap et mode legacy, accueil ordonné, cartes enrichies et filtres de contenu implémentés. Onglets/tri de chaîne US-5.2 bloqués R4 ; API InnerTube, compilation et parcours device à revalider. |
+| Navigateur YouTube invité et link player | **Mergé — LOT 5, partiel** | Navigation roadmap et mode legacy, accueil ordonné, cartes enrichies et filtres de contenu implémentés. Onglets/tri de chaîne US-5.2 bloqués R4 ; API InnerTube, compilation et parcours device à revalider. |
 | Lecture YouTube avancée | **Mergé** | Vitesse 0,25–2× hors direct, préférences stables de pistes, DVR optionnel basé sur la plage publiée et fiche enrichie ; comportement AetherEngine à recetter. |
 | File et autoplay YouTube | **Mergé — LOT 4, partiel** | Rail horizontal, file prioritaire, Play next/Add to queue et annulation du compte à rebours ; ancienne carte derrière un réglage. Chapitres US-4.1 bloqués R4, suites et recette device requises. |
-| Données locales YouTube / Music | **Partiel — branche LOT 5, schéma 8** | Migrations v1 à v8, historique unifié, abonnements, Watch Later, recherches, file, favoris, playlists, réglages allowlistés et filtres de contenu ; import téléphone/QR reporté. Tests et recette requis. |
-| Filtres de contenu YouTube | **Partiel — branche LOT 5** | Vidéos, chaînes et Shorts masqués sur accueil/recherche/collections/suggestions, liste réversible et persistance schéma 8 après redémarrage. Liens directs/file explicite inchangés ; filtres exclus de la copie après purge. |
+| Données locales YouTube / Music | **Mergé — LOT 5, schéma 8** | Migrations v1 à v8, historique unifié, abonnements, Watch Later, recherches, file, favoris, playlists, réglages allowlistés et filtres de contenu ; import téléphone/QR reporté. Tests et recette requis. |
+| Filtres de contenu YouTube | **Mergé — LOT 5** | Vidéos, chaînes et Shorts masqués sur accueil/recherche/collections/suggestions, liste réversible et persistance schéma 8 après redémarrage. Liens directs/file explicite inchangés ; filtres exclus de la copie après purge. |
 | Copie de secours après purge | **Mergé — enveloppe v1** | Enveloppe UserDefaults v1 pour abonnements, playlists, favoris et Watch Later, bornée à 200 Kio avec priorité documentée ; filtres exclus et recette de purge requise. |
-| Albums et playlists Music | **Mergé** | `fa50ea1` lit `secondaryContents` et `musicPlaylistShelfRenderer`, pagine les titres et couvre 81/171 titres par fixtures réelles ; recette device toujours requise. |
+| Albums et playlists Music | **Partiel — branche LOT 6** | `fa50ea1` lit `secondaryContents` et `musicPlaylistShelfRenderer`, pagine les titres et couvre 81/171 titres par fixtures réelles. LOT 6 ajoute les en-têtes réels, la durée complète et les pistes numérotées ; compilation et recette device requises. |
 | Durées des collections et Humeurs/genres | **Bloqué — fixtures R4** | Une réponse réelle avec `fixedColumns` et durées, puis une avec `gridRenderer`, sont requises avant tout nouveau parseur. |
-| File et bibliothèque Music | **Mergé** | File persistée, gestionnaire, favoris et playlists locales bornées ; identité des occurrences par `queueEntryID`, y compris pour les doublons de `videoID`. |
-| Mini-lecteur et « En lecture » | **Mergé** | Session et moteur uniques, shell et couvertures `PlayFlow` équipées du modifier dédié ; toutes les feuilles ne sont pas couvertes. |
-| Accueil Music et menus | **Partiel — branche** | Reprise locale bornée, titres rapides dédupliqués sur quatre lignes, carrousels et menu par appui long avec action VoiceOver ; geste et focus à recetter. |
+| File et bibliothèque Music | **Partiel — branche LOT 6** | File persistée, gestionnaire, favoris et playlists locales bornées ; identité des occurrences par `queueEntryID`. LOT 6 ajoute Play next / Add to queue au menu avec nouvelle occurrence et écriture attendue ; tests Swift et recette requis. |
+| Mini-lecteur et « En lecture » | **Partiel — branche LOT 6** | Session et moteur uniques, shell et couvertures `PlayFlow` équipées du modifier dédié ; toutes les feuilles ne sont pas couvertes. LOT 6 ajoute l’accès à la file et la restauration du focus, à recetter avec Picture-in-Picture et les autres sources. |
+| Accueil Music et menus | **Partiel — branche LOT 6** | Reprise locale bornée, titres rapides dédupliqués sur quatre lignes, carrousels et menu par appui long avec action VoiceOver. LOT 6 unifie l’en-tête derrière un mode legacy et ajoute Play next / Add to queue / View artist ; geste, focus et écritures à recetter. |
 | Contrôles Music | **Mergé** | Shuffle, repeat Off/All/One, sleep timer, vitesse et qualité indépendantes ; écriture asynchrone attendue avant le résultat des mutations de playlists. |
 | Radio et prefetch Music | **Mergé — borné** | Radio finie avec continuations et titres plafonnés ; prefetch du titre suivant opt-in, off par défaut. Ni radio infinie ni gapless. |
 | Paroles LrcLib | **Mergé / branche** | LRC/texte, recherche manuelle, cache borné et offset ±120 s dans `main` ; indicateur de chargement ajouté sur la branche. Mapping audio↔clip non activé. |
@@ -79,4 +82,4 @@ Les anciennes fiches utilisent deux numérotations qui se chevauchent : le « lo
 
 ## Vérification documentaire
 
-Lors de la revue de la branche LOT 5, la parité YouTube a réussi avec **300 clés dans 15 catalogues** et le JSON de traduction est valide. Les liens relatifs des documents modifiés sont contrôlés séparément ; ces résultats ne constituent pas une validation Swift ou device. Les commandes Swift/Xcode et les critères de livraison sont dans [validation.md](validation.md).
+Lors de la revue de la branche LOT 6, la parité YouTube réussit avec **307 clés dans 15 catalogues** et le JSON de traduction est valide. Les liens relatifs des documents modifiés sont contrôlés séparément ; ces résultats ne constituent pas une validation Swift ou device. Les commandes Swift/Xcode et les critères de livraison sont dans [validation.md](validation.md).

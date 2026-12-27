@@ -262,6 +262,7 @@
 "Large" = "Grande";
 "Later shows subtitles, or plays the sound, after the picture; earlier, before it. Kept for this title." = "Depois mostra as legendas, ou toca o som, após a imagem; antes, adiantado. Salvo para este título.";
 "Leave the party" = "Sair da sessão";
+"Legacy Music header" = "Cabeçalho antigo do Music";
 "Legacy YouTube navigation" = "Navegação clássica do YouTube";
 "Legacy YouTube player" = "Player clássico do YouTube";
 "Library" = "Biblioteca";
@@ -471,6 +472,7 @@
 "Required" = "Necessário";
 "Reset" = "Redefinir";
 "Resolves one next track in memory. Signed URLs are never saved." = "Resolve uma próxima faixa na memória. URLs assinadas nunca são salvas.";
+"Restores the previous Music header with separate title, section and action rows." = "Restaura o cabeçalho anterior do Music com linhas separadas para título, seções e ações.";
 "Resume" = "Retomar";
 "Resume %@" = "Retomar %@";
 "Resume from %@" = "Retomar de %@";

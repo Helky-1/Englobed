@@ -315,6 +315,11 @@ final class Preferences {
 
     // MARK: YouTube Music
 
+    var youtubeMusicLegacyHeader: Bool {
+        get { flag("youtubeMusicLegacyHeader", false) }
+        set { set("youtubeMusicLegacyHeader", newValue ? "1" : nil, fallback: "0") }
+    }
+
     /// Lecture automatique du titre suivant dans la file.
     var youtubeMusicAutoplayNext: Bool {
         get { localData.settings.youtubeMusicAutoplayNext }

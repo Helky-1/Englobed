@@ -113,7 +113,10 @@ struct PlayFlow: ViewModifier {
 
     private var musicQueueAction: (() -> Void)? {
         guard openMusicQueue != nil else { return nil }
-        return openQueueFromMusic
+        return {
+            MusicQueueNavigation.postDidOpen(from: .nowPlaying)
+            openQueueFromMusic()
+        }
     }
 
     func body(content: Content) -> some View {
@@ -199,7 +202,7 @@ struct PlayFlow: ViewModifier {
                 .environment(musicPlayback)
                 // The page stays in sight, dimmed, behind the panel.
                 .presentationBackground(.clear)
-                .musicMiniPlayerOverlay()
+                .musicMiniPlayerOverlay(openQueue: openQueueFromMusic)
             }
             .fullScreenCover(item: $playing, onDismiss: {
                 restored = nil
@@ -248,12 +251,12 @@ struct PlayFlow: ViewModifier {
                 .environment(session)
                 .environment(prefs)
                 .environment(musicPlayback)
-                .musicMiniPlayerOverlay()
+                .musicMiniPlayerOverlay(openQueue: openQueueFromMusic)
             }
             .fullScreenCover(item: $youtubeCollection) { collection in
                 YouTubeCollectionView(item: collection)
                     .environment(musicPlayback)
-                    .musicMiniPlayerOverlay()
+                    .musicMiniPlayerOverlay(openQueue: openQueueFromMusic)
             }
             .onChange(of: playing?.id) { _, id in
                 // Pas d’animation de fond sous le player plein écran.
@@ -282,7 +285,12 @@ struct PlayFlow: ViewModifier {
     private func openQueueFromMusic() {
         guard let openMusicQueue else { return }
         restoreMiniFocusOnDismiss = false
+        pendingPlay = nil
+        listAfterPlayer = nil
+        youtubeCollectionAfterPlayer = nil
+        choice = nil
         playing = nil
+        youtubeCollection = nil
         finished()
         openMusicQueue()
     }
@@ -465,49 +473,3 @@ extension EnvironmentValues {
 }
 
 /// What the player is asked to play: an item, from a position, in a chosen version.
-struct PlayRequest: Identifiable {
-    let id = UUID()
-    let item: Item
-    var source: MediaSource
-    let playSessionId: String?
-    var startMs: Double?
-    /// Trailer : ne met pas à jour la progression Stremio du titre.
-    var isTrailer = false
-    /// YouTube reste identifiable même quand un trailer garde l’item Stremio pour ses métadonnées.
-    var youtubeVideoID: YouTubeVideoID? = nil
-    /// Lecture YouTube Music : la file d’attente musicale alimente le « up next »
-    /// (LiveStartupPlan garde loadExtras, sans IntroDB ni bibliothèque Stremio).
-    var isMusicPlayback = false
-    /// File d’attente optionnelle (épisodes suivants).
-    var queue: [Item] = []
-    var youTubeQueueHistory: [Item] = []
-    var musicOriginalQueueIDs: [String]? = nil
-    /// Audio languages in place of the account's, as a trailer's own language stands in for Original.
-    var audioLanguages: [String]?
-    /// Master HLS Twitch (pour Auto) et ladder de qualités.
-    var twitchMasterURL: URL? = nil
-    var twitchQualities: [TwitchStreamQuality] = []
-    var twitchQualityID: String? = nil
-    /// Usher / CDN officiel : pubs stitchées possibles → moniteur anti-pub.
-    var twitchMayContainAds = false
-    /// Media playlist sondé pour les marqueurs pub (variante concrète, pas le master Auto).
-    var twitchAdMonitorURL: URL? = nil
-    /// Mode VOD-delay : rester ~N secondes derrière le live edge (anti-pub).
-    var twitchVodDelaySeconds: Double? = nil
-    var rememberYouTubeRecent = false
-    var recordYouTubeHistory = false
-    var youtubeCaptionTracks: [YouTubeCaptionTrack] = []
-    var youtubeChannelID: String?
-    var youtubeChannelName: String?
-    var youtubeQualityOptions: [YouTubeQualityOption] = []
-    var youtubeSelectedQualityID: String? = nil
-    var youtubeMaximumHeight: Int? = nil
-    var youtubeClientName: String = ""
-    var youtubeResolutionID: UUID? = nil
-    var youtubeStreamKind: YouTubeStreamKind? = nil
-    var youtubeUsesLocalManifest = false
-
-    var resolvedYouTubeVideoID: YouTubeVideoID? { youtubeVideoID ?? item.youtubeVideoID }
-    var isYouTubePlayback: Bool { resolvedYouTubeVideoID != nil }
-    var usesYouTubeLocalActivity: Bool { rememberYouTubeRecent || recordYouTubeHistory }
-}

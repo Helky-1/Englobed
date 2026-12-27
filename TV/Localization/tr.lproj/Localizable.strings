@@ -262,6 +262,7 @@
 "Large" = "Büyük";
 "Later shows subtitles, or plays the sound, after the picture; earlier, before it. Kept for this title." = "Daha geç, altyazıları gösterir ya da sesi görüntüden sonra çalar; daha erken, ondan önce. Bu içerik için saklanır.";
 "Leave the party" = "Birlikte izlemeden ayrıl";
+"Legacy Music header" = "Eski Music üst bilgisi";
 "Legacy YouTube navigation" = "Klasik YouTube gezintisi";
 "Legacy YouTube player" = "Klasik YouTube oynatıcısı";
 "Library" = "Kütüphane";
@@ -471,6 +472,7 @@
 "Required" = "Gerekli";
 "Reset" = "Sıfırla";
 "Resolves one next track in memory. Signed URLs are never saved." = "Bellekte bir sonraki parçayı çözer. İmzalı URL'ler asla kaydedilmez.";
+"Restores the previous Music header with separate title, section and action rows." = "Başlık, bölümler ve işlemler için ayrı satırlar içeren önceki Music üst bilgisini geri yükler.";
 "Resume" = "Devam et";
 "Resume %@" = "%@ devam et";
 "Resume from %@" = "%@ konumundan devam et";

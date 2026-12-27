@@ -262,6 +262,7 @@
 "Large" = "大";
 "Later shows subtitles, or plays the sound, after the picture; earlier, before it. Kept for this title." = "延后会在画面之后显示字幕或播放声音；提前则在画面之前。仅对此影片保存。";
 "Leave the party" = "离开一起观看";
+"Legacy Music header" = "旧版 Music 顶栏";
 "Legacy YouTube navigation" = "旧版 YouTube 导航";
 "Legacy YouTube player" = "旧版 YouTube 播放器";
 "Library" = "媒体库";
@@ -471,6 +472,7 @@
 "Required" = "必需";
 "Reset" = "重置";
 "Resolves one next track in memory. Signed URLs are never saved." = "在内存中解析下一首曲目。从不保存签名 URL。";
+"Restores the previous Music header with separate title, section and action rows." = "恢复之前的 Music 顶栏，标题、栏目和操作分别显示在不同行中。";
 "Resume" = "继续播放";
 "Resume %@" = "继续播放 %@";
 "Resume from %@" = "从 %@ 继续播放";
