@@ -21,6 +21,7 @@ struct YouTubeCard: View {
     let presentation: YouTubePresentationMode
 
     @Environment(\.youTubeItemMenuPresented) private var menuPresented
+    @State private var localData = YouTubeLocalDataCenter.shared
 
     static let size = MediaTheme.videoCardSize
 
@@ -31,7 +32,7 @@ struct YouTubeCard: View {
                     ZStack(alignment: .topLeading) {
                         RemoteImage(url: thumbnailURL.flatMap(URL.init(string:)), targetSize: Self.size)
                             .frame(width: Self.size.width, height: Self.size.height)
-                        if let kindLabel, !kindLabel.isEmpty {
+                        if presentation == .legacy, let kindLabel, !kindLabel.isEmpty {
                             Text(kindLabel)
                                 .font(MediaTheme.font(.metadata, .medium))
                                 .foregroundStyle(MediaTheme.textPrimary)
@@ -61,15 +62,19 @@ struct YouTubeCard: View {
                     Text(subtitle ?? "")
                         .font(MediaTheme.font(.metadata))
                         .foregroundStyle(MediaTheme.textTertiary)
-                        .lineLimit(1)
-                        .frame(width: Self.size.width, height: 30, alignment: .leading)
+                        .lineLimit(presentation == .roadmap ? 2 : 1)
+                        .frame(
+                            width: Self.size.width,
+                            height: presentation == .roadmap ? 44 : 30,
+                            alignment: .leading
+                        )
                     PlaybackProgressBar(
-                        progress: (progress ?? 0) * 100,
+                        progress: (displayProgress ?? 0) * 100,
                         height: 4,
                         capsule: true
                     )
-                    .opacity(progress == nil ? 0 : 1)
-                    .accessibilityHidden(progress == nil)
+                    .opacity(displayProgress == nil ? 0 : 1)
+                    .accessibilityHidden(displayProgress == nil)
                     .frame(width: Self.size.width, height: 4)
                 }
             }
@@ -83,6 +88,27 @@ struct YouTubeCard: View {
                     .buttonStyle(MediaButtonStyle(kind: .secondary))
             }
         }
+    }
+
+    private var displayProgress: Double? {
+        if let progress { return progress }
+        guard presentation == .roadmap, let videoID = focusItem?.youtubeVideoID else {
+            return nil
+        }
+        if let saved = localData.progress[videoID.rawValue] {
+            return Self.ratio(for: saved)
+        }
+        let historical = localData.history.first { $0.videoID == videoID }?.progress
+        return Self.ratio(for: historical)
+    }
+
+    private static func ratio(for progress: YouTubeProgress?) -> Double? {
+        guard let progress,
+              let resume = YouTubeProgressPolicy.resumeMs(for: progress),
+              progress.durationMs > 0 else {
+            return nil
+        }
+        return min(max(resume / progress.durationMs, 0), 1)
     }
 
     private func open() {
@@ -116,18 +142,34 @@ extension YouTubeCard {
         case .channel: kind = L("Channel")
         case .playlist: kind = L("Playlist")
         }
+        let subtitle: String?
+        if presentation == .roadmap, let video = item.video {
+            subtitle = Self.joinedMetadata([
+                video.channelName,
+                video.viewCountText,
+                video.publishedTimeText,
+            ])
+        } else {
+            subtitle = item.subtitle
+        }
+        let accessibility: String
+        if presentation == .roadmap, item.video != nil {
+            accessibility = L("Open YouTube video %@", item.title)
+        } else {
+            accessibility = L("%@: %@", kind, item.title)
+        }
 
         self.init(
             thumbnailURL: item.thumbnailURL,
             title: item.title,
-            subtitle: item.subtitle,
+            subtitle: subtitle,
             badgeText: badge,
             badgeAlignment: .bottomTrailing,
             progress: nil,
             focusItem: item.video.map { YouTubeItemBridge.item(for: $0) },
             focus: focus,
             onOpen: onOpen,
-            accessibilityLabel: L("%@: %@", kind, item.title),
+            accessibilityLabel: accessibility,
             kindLabel: kind,
             presentation: presentation
         )
@@ -142,21 +184,25 @@ extension YouTubeCard {
         onOpen: @escaping () -> Void,
         onRemove: (() -> Void)? = nil
     ) {
-        let progressValue: Double?
-        if let progress,
-           let resume = YouTubeProgressPolicy.resumeMs(for: progress),
-           progress.durationMs > 0 {
-            progressValue = min(max(resume / progress.durationMs, 0), 1)
+        let progressValue = Self.ratio(for: progress)
+        let badge: String?
+        if presentation == .roadmap {
+            if let duration = metadata.durationSeconds, duration > 0 {
+                badge = PlayButtonInfoBuilder.clock(Double(duration) * 1_000)
+            } else {
+                badge = nil
+            }
         } else {
-            progressValue = nil
+            badge = metadata.origin == .music ? L("YouTube Music") : L("YouTube")
         }
+        let badgeAlignment: Alignment = presentation == .roadmap ? .bottomTrailing : .bottomLeading
 
         self.init(
             thumbnailURL: metadata.thumbnailURL,
             title: metadata.title ?? metadata.videoID.rawValue,
             subtitle: metadata.channelName,
-            badgeText: metadata.origin == .music ? L("YouTube Music") : L("YouTube"),
-            badgeAlignment: .bottomLeading,
+            badgeText: badge,
+            badgeAlignment: badgeAlignment,
             progress: progressValue,
             focusItem: YouTubeLocalItemBridge.item(for: metadata),
             focus: focus,
@@ -166,5 +212,14 @@ extension YouTubeCard {
             kindLabel: nil,
             presentation: presentation
         )
+    }
+
+    private static func joinedMetadata(_ parts: [String?]) -> String? {
+        let values = parts.compactMap { part -> String? in
+            guard let part else { return nil }
+            let trimmed = part.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : trimmed
+        }
+        return values.isEmpty ? nil : values.joined(separator: " · ")
     }
 }
