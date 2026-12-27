@@ -7,6 +7,7 @@ struct YouTubeBrowserContentView: View {
     @Environment(\.isShellPlaceActive) private var isActive
     let onOpen: (YouTubeDiscoveryItem) -> Void
     let onOpenItem: (Item) -> Void
+    var presentation: YouTubePresentationMode = .legacy
 
     var body: some View {
         Group {
@@ -17,7 +18,11 @@ struct YouTubeBrowserContentView: View {
                             onOpen(first)
                         }
                     }
-                    YouTubeLocalHomeView(onOpen: onOpenItem, onOpenCollection: onOpen) {
+                    YouTubeLocalHomeView(
+                        onOpen: onOpenItem,
+                        onOpenCollection: onOpen,
+                        presentation: presentation
+                    ) {
                         YouTubePageContentView(
                             page: store.homePage,
                             phase: store.homePhase,
@@ -29,7 +34,8 @@ struct YouTubeBrowserContentView: View {
                             onLoadMore: loadMore,
                             onOpen: onOpen,
                             focusScopeID: focusScopeID,
-                            sectionTitle: L("For you")
+                            sectionTitle: L("For you"),
+                            presentation: presentation
                         )
                     }
                 }
@@ -39,13 +45,15 @@ struct YouTubeBrowserContentView: View {
             } else if store.section == .subscriptions {
                 YouTubeSubscriptionsPageView(
                     onOpen: onOpenItem,
-                    onOpenCollection: onOpen
+                    onOpenCollection: onOpen,
+                    presentation: presentation
                 )
             } else if store.section == .library {
                 YouTubeLocalHomeView(
                     onOpen: onOpenItem,
                     onOpenCollection: onOpen,
-                    hidesEmptySections: false
+                    hidesEmptySections: false,
+                    presentation: presentation
                 ) {
                     EmptyView()
                 }
@@ -69,7 +77,8 @@ struct YouTubeBrowserContentView: View {
                     focusScopeID: focusScopeID,
                     emptyMessage: store.section == .search
                         ? L("No result for this search.")
-                        : L("No YouTube recommendations yet.")
+                        : L("No YouTube recommendations yet."),
+                    presentation: presentation
                 )
             }
         }

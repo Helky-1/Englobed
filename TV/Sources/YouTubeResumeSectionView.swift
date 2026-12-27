@@ -7,6 +7,8 @@ struct YouTubeResumeSectionView: View {
     let onOpen: (Item) -> Void
     let onShowHistory: () -> Void
     let focusScopeID: String
+    let presentation: YouTubePresentationMode
+    let focusNamespace: Namespace.ID?
 
     @FocusState private var focusedItemID: String?
     @State private var restoredItemID: String?
@@ -16,17 +18,25 @@ struct YouTubeResumeSectionView: View {
         hasHistory: Bool,
         onOpen: @escaping (Item) -> Void,
         onShowHistory: @escaping () -> Void,
-        focusScopeID: String = "resume"
+        focusScopeID: String = "resume",
+        presentation: YouTubePresentationMode = .legacy,
+        focusNamespace: Namespace.ID? = nil
     ) {
         self.entries = entries
         self.hasHistory = hasHistory
         self.onOpen = onOpen
         self.onShowHistory = onShowHistory
         self.focusScopeID = focusScopeID
+        self.presentation = presentation
+        self.focusNamespace = focusNamespace
         _restoredItemID = State(initialValue: YouTubeFocusCache.id(for: focusScopeID))
     }
 
     var body: some View {
+        content
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
             HStack(alignment: .center) {
                 Text(L("Resume"))
@@ -52,7 +62,12 @@ struct YouTubeResumeSectionView: View {
                                 metadata: entry.metadata,
                                 progress: entry.progress,
                                 focus: YouTubeCardFocus(id: entry.id, binding: $focusedItemID),
+                                presentation: presentation,
                                 onOpen: { onOpen(YouTubeLocalItemBridge.item(for: entry.metadata)) }
+                            )
+                            .youTubeDefaultFocus(
+                                presentation == .roadmap && entry.id == (restoredItemID ?? entries.first?.id),
+                                namespace: focusNamespace
                             )
                         }
                     }

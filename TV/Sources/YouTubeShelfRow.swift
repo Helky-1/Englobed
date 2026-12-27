@@ -6,6 +6,7 @@ struct YouTubeShelfRow: View {
     let onOpen: (YouTubeDiscoveryItem) -> Void
     var onLoadMore: (() -> Void)? = nil
     let focusScopeID: String
+    let presentation: YouTubePresentationMode
 
     @FocusState private var focusedItemID: String?
     @State private var restoredItemID: String?
@@ -14,13 +15,15 @@ struct YouTubeShelfRow: View {
         shelf: YouTubeDiscoveryShelf,
         onOpen: @escaping (YouTubeDiscoveryItem) -> Void,
         onLoadMore: (() -> Void)? = nil,
-        focusScopeID: String? = nil
+        focusScopeID: String? = nil,
+        presentation: YouTubePresentationMode = .legacy
     ) {
         self.shelf = shelf
         self.onOpen = onOpen
         self.onLoadMore = onLoadMore
         let scope = focusScopeID ?? shelf.id
         self.focusScopeID = scope
+        self.presentation = presentation
         _restoredItemID = State(initialValue: YouTubeFocusCache.id(for: scope))
     }
 
@@ -34,7 +37,8 @@ struct YouTubeShelfRow: View {
                     ForEach(shelf.items) { item in
                         YouTubeCard(
                             item: item,
-                            focus: YouTubeCardFocus(id: item.id, binding: $focusedItemID)
+                            focus: YouTubeCardFocus(id: item.id, binding: $focusedItemID),
+                            presentation: presentation
                         ) {
                             onOpen(item)
                         }

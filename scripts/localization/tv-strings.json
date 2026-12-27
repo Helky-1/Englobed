@@ -7677,6 +7677,22 @@
       "ro": "Navigare YouTube clasică",
       "tr": "Klasik YouTube gezintisi",
       "zh-Hans": "旧版 YouTube 导航"
+    },
+    "Related to your history": {
+      "ar": "ذات صلة بسجلك",
+      "de": "Passend zu deinem Verlauf",
+      "el": "Σχετικά με το ιστορικό σας",
+      "es": "Relacionado con tu historial",
+      "fr": "En lien avec votre historique",
+      "id": "Terkait riwayat Anda",
+      "it": "Correlati alla tua cronologia",
+      "ms": "Berkaitan dengan sejarah anda",
+      "pl": "Powiązane z Twoją historią",
+      "pt-BR": "Relacionado ao seu histórico",
+      "pt": "Relacionado com o seu histórico",
+      "ro": "În legătură cu istoricul tău",
+      "tr": "Geçmişinle ilgili",
+      "zh-Hans": "与你的历史记录相关"
     }
   },
   "plurals": {

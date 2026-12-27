@@ -44,11 +44,23 @@ struct YouTubeBrowserView: View {
                             onClearHistory: clearSearchHistory
                         )
                     }
-                    YouTubeBrowserContentView(
-                        store: store,
-                        onOpen: open,
-                        onOpenItem: openItem
-                    )
+                    if store.section == .home {
+                        YouTubeRoadmapHomeView(
+                            store: store,
+                            onOpen: open,
+                            onOpenItem: openItem,
+                            onExplore: { selectSection(.explore) },
+                            onSearch: { selectSection(.search) },
+                            focusNamespace: scope
+                        )
+                    } else {
+                        YouTubeBrowserContentView(
+                            store: store,
+                            onOpen: open,
+                            onOpenItem: openItem,
+                            presentation: .roadmap
+                        )
+                    }
                 }
             }
             .scrollIndicators(.hidden)

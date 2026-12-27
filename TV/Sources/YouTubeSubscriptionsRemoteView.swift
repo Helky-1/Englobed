@@ -4,6 +4,7 @@ import YouTubeKit
 struct YouTubeSubscriptionsRemoteView: View {
     @Bindable var store: YouTubeSubscriptionsFeedStore
     let onOpen: (Item) -> Void
+    var presentation: YouTubePresentationMode = .legacy
 
     var body: some View {
         VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
@@ -20,7 +21,11 @@ struct YouTubeSubscriptionsRemoteView: View {
                         title: L("No new videos from your channels yet.")
                     )
                 } else {
-                    YouTubeShelfRow(shelf: remoteShelf, onOpen: open)
+                    YouTubeShelfRow(
+                        shelf: remoteShelf,
+                        onOpen: open,
+                        presentation: presentation
+                    )
                 }
             }
             if let partialError = store.partialError, !store.videos.isEmpty {

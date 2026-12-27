@@ -5,6 +5,7 @@ import YouTubeMusicKit
 struct YouTubeSubscriptionsPageView: View {
     let onOpen: (Item) -> Void
     let onOpenCollection: (YouTubeDiscoveryItem) -> Void
+    var presentation: YouTubePresentationMode = .legacy
 
     @State private var localData = YouTubeLocalDataCenter.shared
     @State private var subscriptionsStore = YouTubeSubscriptionsFeedStore()
@@ -26,7 +27,8 @@ struct YouTubeSubscriptionsPageView: View {
                     store: subscriptionsStore,
                     subscriptions: localData.subscriptions,
                     onOpen: onOpen,
-                    onOpenCollection: onOpenCollection
+                    onOpenCollection: onOpenCollection,
+                    presentation: presentation
                 )
             }
         }

@@ -7,10 +7,16 @@ struct YouTubeSubscriptionsSectionView: View {
     let subscriptions: [YouTubeLocalSubscription]
     let onOpen: (Item) -> Void
     let onOpenCollection: (YouTubeDiscoveryItem) -> Void
+    var presentation: YouTubePresentationMode = .legacy
+    var showsChannelCards = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
-            Text(L("Subscriptions"))
+            Text(
+                presentation == .roadmap && !showsChannelCards
+                    ? L("New from your channels")
+                    : L("Subscriptions")
+            )
                 .font(MediaTheme.font(.sectionTitle, .semibold))
                 .foregroundStyle(MediaTheme.textPrimary)
             if subscriptions.isEmpty {
@@ -20,19 +26,25 @@ struct YouTubeSubscriptionsSectionView: View {
                     message: L("Follow a channel to keep it here without a Google account.")
                 )
             } else {
-                ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: MediaTheme.cardSpacing) {
-                        ForEach(subscriptions) { subscription in
-                            YouTubeLocalSubscriptionCardView(subscription: subscription) {
-                                onOpenCollection(collection(for: subscription))
+                if showsChannelCards {
+                    ScrollView(.horizontal) {
+                        LazyHStack(alignment: .top, spacing: MediaTheme.cardSpacing) {
+                            ForEach(subscriptions) { subscription in
+                                YouTubeLocalSubscriptionCardView(subscription: subscription) {
+                                    onOpenCollection(collection(for: subscription))
+                                }
                             }
                         }
+                        .padding(.vertical, MediaTheme.focusReserve)
                     }
-                    .padding(.vertical, MediaTheme.focusReserve)
+                    .scrollIndicators(.hidden)
+                    .scrollClipDisabled()
                 }
-                .scrollIndicators(.hidden)
-                .scrollClipDisabled()
-                YouTubeSubscriptionsRemoteView(store: store, onOpen: onOpen)
+                YouTubeSubscriptionsRemoteView(
+                    store: store,
+                    onOpen: onOpen,
+                    presentation: presentation
+                )
             }
         }
         .focusSection()

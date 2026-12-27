@@ -6,6 +6,7 @@ struct YouTubeWatchLaterSectionView: View {
     let entries: [YouTubeLocalWatchLaterEntry]
     let onOpen: (Item) -> Void
     let onRemove: (YouTubeVideoID) -> Void
+    var presentation: YouTubePresentationMode = .legacy
 
     @Environment(\.resetFocus) private var resetFocus
     @Environment(\.isShellPlaceActive) private var isActive
@@ -33,6 +34,7 @@ struct YouTubeWatchLaterSectionView: View {
                             YouTubeCard(
                                 metadata: entry.metadata,
                                 progress: nil,
+                                presentation: presentation,
                                 onOpen: { onOpen(YouTubeLocalItemBridge.item(for: entry.metadata)) },
                                 onRemove: { requestRemoval(entry.videoID) }
                             )

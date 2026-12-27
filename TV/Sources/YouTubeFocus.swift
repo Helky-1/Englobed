@@ -37,4 +37,16 @@ extension View {
             self
         }
     }
+
+    @ViewBuilder
+    func youTubeDefaultFocus(
+        _ active: Bool,
+        namespace: Namespace.ID?
+    ) -> some View {
+        if active, let namespace {
+            prefersDefaultFocus(true, in: namespace)
+        } else {
+            self
+        }
+    }
 }

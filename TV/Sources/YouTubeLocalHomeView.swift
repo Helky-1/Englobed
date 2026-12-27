@@ -6,6 +6,7 @@ struct YouTubeLocalHomeView<Content: View>: View {
     let onOpen: (Item) -> Void
     let onOpenCollection: (YouTubeDiscoveryItem) -> Void
     let hidesEmptySections: Bool
+    let presentation: YouTubePresentationMode
     @ViewBuilder let additionalContent: Content
 
     @State private var localData = YouTubeLocalDataCenter.shared
@@ -16,11 +17,13 @@ struct YouTubeLocalHomeView<Content: View>: View {
         onOpen: @escaping (Item) -> Void,
         onOpenCollection: @escaping (YouTubeDiscoveryItem) -> Void,
         hidesEmptySections: Bool = true,
+        presentation: YouTubePresentationMode = .legacy,
         @ViewBuilder additionalContent: () -> Content
     ) {
         self.onOpen = onOpen
         self.onOpenCollection = onOpenCollection
         self.hidesEmptySections = hidesEmptySections
+        self.presentation = presentation
         self.additionalContent = additionalContent()
     }
 
@@ -40,7 +43,8 @@ struct YouTubeLocalHomeView<Content: View>: View {
                     entries: resumableEntries,
                     hasHistory: true,
                     onOpen: onOpen,
-                    onShowHistory: { showHistory = true }
+                    onShowHistory: { showHistory = true },
+                    presentation: presentation
                 )
             }
             additionalContent
@@ -50,14 +54,16 @@ struct YouTubeLocalHomeView<Content: View>: View {
                         store: subscriptionsStore,
                         subscriptions: localData.subscriptions,
                         onOpen: onOpen,
-                        onOpenCollection: onOpenCollection
+                        onOpenCollection: onOpenCollection,
+                        presentation: presentation
                     )
                 }
                 if !localData.watchLater.isEmpty || !hidesEmptySections {
                     YouTubeWatchLaterSectionView(
                         entries: localData.watchLater,
                         onOpen: onOpen,
-                        onRemove: removeWatchLater
+                        onRemove: removeWatchLater,
+                        presentation: presentation
                     )
                 }
             }

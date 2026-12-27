@@ -6,6 +6,7 @@ struct YouTubeDiscoveryGrid: View {
     let onOpen: (YouTubeDiscoveryItem) -> Void
     var onLoadMore: (() -> Void)? = nil
     let focusScopeID: String
+    let presentation: YouTubePresentationMode
 
     @FocusState private var focusedItemID: String?
     @State private var restoredItemID: String?
@@ -16,12 +17,14 @@ struct YouTubeDiscoveryGrid: View {
         items: [YouTubeDiscoveryItem],
         onOpen: @escaping (YouTubeDiscoveryItem) -> Void,
         onLoadMore: (() -> Void)? = nil,
-        focusScopeID: String = "grid"
+        focusScopeID: String = "grid",
+        presentation: YouTubePresentationMode = .legacy
     ) {
         self.items = items
         self.onOpen = onOpen
         self.onLoadMore = onLoadMore
         self.focusScopeID = focusScopeID
+        self.presentation = presentation
         _restoredItemID = State(initialValue: YouTubeFocusCache.id(for: focusScopeID))
     }
 
@@ -30,7 +33,8 @@ struct YouTubeDiscoveryGrid: View {
             ForEach(items) { item in
                 YouTubeCard(
                     item: item,
-                    focus: YouTubeCardFocus(id: item.id, binding: $focusedItemID)
+                    focus: YouTubeCardFocus(id: item.id, binding: $focusedItemID),
+                    presentation: presentation
                 ) {
                     onOpen(item)
                 }

@@ -15,6 +15,7 @@ struct YouTubePageContentView: View {
     var focusScopeID = "youtube"
     var sectionTitle: String? = nil
     var emptyMessage = L("No YouTube recommendations yet.")
+    var presentation: YouTubePresentationMode = .legacy
 
     @Bindable private var reachability = NetworkReachability.shared
 
@@ -39,7 +40,8 @@ struct YouTubePageContentView: View {
                         items: page.items,
                         onOpen: onOpen,
                         onLoadMore: onLoadMore,
-                        focusScopeID: "\(focusScopeID):grid"
+                        focusScopeID: "\(focusScopeID):grid",
+                        presentation: presentation
                     )
                 } else {
                     ForEach(visibleShelves) { shelf in
@@ -47,7 +49,8 @@ struct YouTubePageContentView: View {
                             shelf: shelf,
                             onOpen: onOpen,
                             onLoadMore: shelf.id == visibleShelves.last?.id ? onLoadMore : nil,
-                            focusScopeID: "\(focusScopeID):shelf:\(shelf.id)"
+                            focusScopeID: "\(focusScopeID):shelf:\(shelf.id)",
+                            presentation: presentation
                         )
                     }
                 }

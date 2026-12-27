@@ -18,6 +18,7 @@ struct YouTubeCard: View {
     var onRemove: (() -> Void)? = nil
     let accessibilityLabel: String
     let kindLabel: String?
+    let presentation: YouTubePresentationMode
 
     @Environment(\.youTubeItemMenuPresented) private var menuPresented
 
@@ -97,6 +98,7 @@ extension YouTubeCard {
     init(
         item: YouTubeDiscoveryItem,
         focus: YouTubeCardFocus? = nil,
+        presentation: YouTubePresentationMode = .legacy,
         onOpen: @escaping () -> Void
     ) {
         let badge: String?
@@ -126,7 +128,8 @@ extension YouTubeCard {
             focus: focus,
             onOpen: onOpen,
             accessibilityLabel: L("%@: %@", kind, item.title),
-            kindLabel: kind
+            kindLabel: kind,
+            presentation: presentation
         )
     }
 
@@ -135,6 +138,7 @@ extension YouTubeCard {
         metadata: YouTubeLocalVideoMetadata,
         progress: YouTubeProgress?,
         focus: YouTubeCardFocus? = nil,
+        presentation: YouTubePresentationMode = .legacy,
         onOpen: @escaping () -> Void,
         onRemove: (() -> Void)? = nil
     ) {
@@ -159,7 +163,8 @@ extension YouTubeCard {
             onOpen: onOpen,
             onRemove: onRemove,
             accessibilityLabel: L("Open YouTube video %@", metadata.title ?? metadata.videoID.rawValue),
-            kindLabel: nil
+            kindLabel: nil,
+            presentation: presentation
         )
     }
 }
