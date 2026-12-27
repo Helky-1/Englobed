@@ -151,18 +151,18 @@ public enum PairingHTTP {
         for section in sections.dropFirst() {
             if section.hasPrefix("--") {
                 guard !closed else { return nil }
-                let remainder = section.dropFirst(2)
+                let remainder = String(section.dropFirst(2))
                 guard remainder.isEmpty || remainder == "\r\n" else { return nil }
                 closed = true
                 continue
             }
             guard !closed, section.hasPrefix("\r\n") else { return nil }
-            let part = section.dropFirst(2)
+            let part = String(section.dropFirst(2))
             guard let headerEnd = part.range(of: "\r\n\r\n") else { return nil }
             let headers = String(part[..<headerEnd.lowerBound])
-            let content = part[headerEnd.upperBound...]
+            let content = String(part[headerEnd.upperBound...])
             guard content.hasSuffix("\r\n") else { return nil }
-            let value = content.dropLast(2)
+            let value = String(content.dropLast(2))
             guard let name = multipartFieldName(from: headers),
                   !name.isEmpty,
                   fields[name] == nil else {
@@ -180,29 +180,24 @@ public enum PairingHTTP {
     }
 
     private static func multipartFieldName(from headers: String) -> String? {
-        for line in headers.split(separator: "\r\n") {
-            let parts = line.split(separator: ":", maxSplits: 1).map {
-                $0.trimmingCharacters(in: .whitespaces)
-            }
-            guard parts.count == 2, parts[0].lowercased() == "content-disposition" else {
-                continue
-            }
-            let parameters = parts[1].split(separator: ";").map {
+        for line in headers.components(separatedBy: "\r\n") {
+            guard let colonRange = line.range(of: ":") else { continue }
+            let key = String(line[..<colonRange.lowerBound]).trimmingCharacters(in: .whitespaces)
+            let value = String(line[colonRange.upperBound...]).trimmingCharacters(in: .whitespaces)
+            guard key.lowercased() == "content-disposition" else { continue }
+            let parameters = value.components(separatedBy: ";").map {
                 $0.trimmingCharacters(in: .whitespacesAndNewlines)
             }
             guard parameters.first == "form-data" else { return nil }
             for parameter in parameters.dropFirst() {
-                let keyValue = parameter.split(separator: "=", maxSplits: 1).map {
-                    $0.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard let eqRange = parameter.range(of: "=") else { continue }
+                let pk = String(parameter[..<eqRange.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+                let pv = String(parameter[eqRange.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+                guard pk.lowercased() == "name" else { continue }
+                if pv.count >= 2, pv.first == "\"", pv.last == "\"" {
+                    return String(pv.dropFirst().dropLast())
                 }
-                guard keyValue.count == 2, keyValue[0].lowercased() == "name" else {
-                    continue
-                }
-                let value = keyValue[1]
-                if value.count >= 2, value.first == "\"", value.last == "\"" {
-                    return String(value.dropFirst().dropLast())
-                }
-                return value
+                return pv
             }
         }
         return nil
