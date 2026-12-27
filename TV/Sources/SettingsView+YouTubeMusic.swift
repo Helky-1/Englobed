@@ -10,6 +10,10 @@ extension SettingsView {
             note(L("Restores the previous Music header with separate title, section and action rows."))
         }
         section(L("Playback"), note: L("Kept on this Apple TV.")) {
+            row(L("Legacy Now Playing"), value: prefs.youtubeMusicLegacyNowPlaying ? L("On") : L("Off")) {
+                prefs.youtubeMusicLegacyNowPlaying.toggle()
+            }
+            note(L("Restores the previous Now Playing controls with separate setting buttons."))
             row(L("Automatic queue playback"), value: prefs.youtubeMusicAutoplayNext ? L("On") : L("Off")) {
                 prefs.youtubeMusicAutoplayNext.toggle()
             }

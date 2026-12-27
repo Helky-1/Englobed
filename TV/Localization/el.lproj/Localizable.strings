@@ -263,6 +263,7 @@
 "Later shows subtitles, or plays the sound, after the picture; earlier, before it. Kept for this title." = "Το «αργότερα» δείχνει τους υπότιτλους, ή παίζει τον ήχο, μετά την εικόνα· το «νωρίτερα», πριν από αυτήν. Αποθηκεύεται για αυτόν τον τίτλο.";
 "Leave the party" = "Αποχώρηση από την ομαδική προβολή";
 "Legacy Music header" = "Παλιά κεφαλίδα Music";
+"Legacy Now Playing" = "Παλιό Now Playing";
 "Legacy YouTube navigation" = "Κλασική πλοήγηση YouTube";
 "Legacy YouTube player" = "Κλασικό πρόγραμμα αναπαραγωγής YouTube";
 "Library" = "Βιβλιοθήκη";
@@ -411,6 +412,7 @@
 "Playback" = "Αναπαραγωγή";
 "Playback didn't start in time. Check the stream and try again." = "Η αναπαραγωγή δεν ξεκίνησε έγκαιρα. Ελέγξτε τη ροή και δοκιμάστε ξανά.";
 "Playback finished." = "Η αναπαραγωγή ολοκληρώθηκε.";
+"Playback options" = "Επιλογές αναπαραγωγής";
 "Playback speed" = "Ταχύτητα αναπαραγωγής";
 "Playback, history and recommendations" = "Αναπαραγωγή, ιστορικό και προτάσεις";
 "Player" = "Πρόγραμμα αναπαραγωγής";
@@ -475,6 +477,7 @@
 "Reset" = "Επαναφορά";
 "Resolves one next track in memory. Signed URLs are never saved." = "Επιλύει ένα επόμενο κομμάτι στη μνήμη. Οι υπογεγραμμένες διευθύνσεις URL δεν αποθηκεύονται ποτέ.";
 "Restores the previous Music header with separate title, section and action rows." = "Επαναφέρει την προηγούμενη κεφαλίδα Music με ξεχωριστές γραμμές για τίτλο, ενότητες και ενέργειες.";
+"Restores the previous Now Playing controls with separate setting buttons." = "Επαναφέρει τα προηγούμενα στοιχεία ελέγχου Now Playing με ξεχωριστά κουμπιά ρυθμίσεων.";
 "Resume" = "Συνέχιση";
 "Resume %@" = "Συνέχιση %@";
 "Resume from %@" = "Συνέχιση από %@";

@@ -263,6 +263,7 @@
 "Later shows subtitles, or plays the sound, after the picture; earlier, before it. Kept for this title." = "Daha geç, altyazıları gösterir ya da sesi görüntüden sonra çalar; daha erken, ondan önce. Bu içerik için saklanır.";
 "Leave the party" = "Birlikte izlemeden ayrıl";
 "Legacy Music header" = "Eski Music üst bilgisi";
+"Legacy Now Playing" = "Eski Now Playing";
 "Legacy YouTube navigation" = "Klasik YouTube gezintisi";
 "Legacy YouTube player" = "Klasik YouTube oynatıcısı";
 "Library" = "Kütüphane";
@@ -411,6 +412,7 @@
 "Playback" = "Oynatma";
 "Playback didn't start in time. Check the stream and try again." = "Oynatma zamanında başlamadı. Akışı kontrol edip tekrar deneyin.";
 "Playback finished." = "Oynatma tamamlandı.";
+"Playback options" = "Oynatma seçenekleri";
 "Playback speed" = "Oynatma hızı";
 "Playback, history and recommendations" = "Oynatma, geçmiş ve öneriler";
 "Player" = "Oynatıcı";
@@ -475,6 +477,7 @@
 "Reset" = "Sıfırla";
 "Resolves one next track in memory. Signed URLs are never saved." = "Bellekte bir sonraki parçayı çözer. İmzalı URL'ler asla kaydedilmez.";
 "Restores the previous Music header with separate title, section and action rows." = "Başlık, bölümler ve işlemler için ayrı satırlar içeren önceki Music üst bilgisini geri yükler.";
+"Restores the previous Now Playing controls with separate setting buttons." = "Ayrı ayar düğmeleriyle önceki Now Playing kontrollerini geri getirir.";
 "Resume" = "Devam et";
 "Resume %@" = "%@ devam et";
 "Resume from %@" = "%@ konumundan devam et";

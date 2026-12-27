@@ -10,6 +10,7 @@ struct MusicNowPlayingContentView: View {
     let openSleepTimerChooser: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(Preferences.self) private var prefs
 
     var body: some View {
         VStack(spacing: MediaTheme.contentSpacing) {
@@ -61,14 +62,23 @@ struct MusicNowPlayingContentView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            MusicNowPlayingControlsView(
-                model: model,
-                playback: playback,
-                focus: focus,
-                openQueue: openQueue,
-                openSpeedChooser: openSpeedChooser,
-                openSleepTimerChooser: openSleepTimerChooser
-            )
+            if prefs.youtubeMusicLegacyNowPlaying {
+                MusicNowPlayingControlsView(
+                    model: model,
+                    playback: playback,
+                    focus: focus,
+                    openQueue: openQueue,
+                    openSpeedChooser: openSpeedChooser,
+                    openSleepTimerChooser: openSleepTimerChooser
+                )
+            } else {
+                MusicNowPlayingTransportView(
+                    model: model,
+                    playback: playback,
+                    focus: focus,
+                    openQueue: openQueue
+                )
+            }
         }
         .padding(.horizontal, MediaTheme.pageMargin)
         .padding(.bottom, MediaTheme.railSpacing)

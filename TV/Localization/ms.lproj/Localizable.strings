@@ -263,6 +263,7 @@
 "Later shows subtitles, or plays the sound, after the picture; earlier, before it. Kept for this title." = "Lewat memaparkan sari kata, atau memainkan bunyi, selepas gambar; awal, sebelumnya. Disimpan untuk tajuk ini.";
 "Leave the party" = "Tinggalkan sesi";
 "Legacy Music header" = "Pengepala Music lama";
+"Legacy Now Playing" = "Now Playing lama";
 "Legacy YouTube navigation" = "Navigasi YouTube lama";
 "Legacy YouTube player" = "Pemain YouTube lama";
 "Library" = "Pustaka";
@@ -411,6 +412,7 @@
 "Playback" = "Main Balik";
 "Playback didn't start in time. Check the stream and try again." = "Main balik tidak bermula tepat pada masanya. Semak strim dan cuba lagi.";
 "Playback finished." = "Main balik selesai.";
+"Playback options" = "Pilihan main balik";
 "Playback speed" = "Kelajuan main balik";
 "Playback, history and recommendations" = "Main balik, sejarah dan syor";
 "Player" = "Pemain";
@@ -475,6 +477,7 @@
 "Reset" = "Tetap semula";
 "Resolves one next track in memory. Signed URLs are never saved." = "Menyelesaikan satu trek seterusnya dalam memori. URL bertandatangan tidak pernah disimpan.";
 "Restores the previous Music header with separate title, section and action rows." = "Memulihkan pengepala Music sebelumnya dengan baris berasingan untuk tajuk, bahagian dan tindakan.";
+"Restores the previous Now Playing controls with separate setting buttons." = "Memulihkan kawalan Now Playing sebelumnya dengan butang tetapan berasingan.";
 "Resume" = "Sambung semula";
 "Resume %@" = "Sambung %@";
 "Resume from %@" = "Sambung dari %@";

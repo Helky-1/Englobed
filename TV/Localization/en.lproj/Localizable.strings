@@ -86,6 +86,7 @@
 "Information" = "Information";
 "Kept on this Apple TV." = "Kept on this Apple TV.";
 "Legacy Music header" = "Legacy Music header";
+"Legacy Now Playing" = "Legacy Now Playing";
 "Legacy YouTube navigation" = "Legacy YouTube navigation";
 "Legacy YouTube player" = "Legacy YouTube player";
 "Library" = "Library";
@@ -150,6 +151,7 @@
 "Play next" = "Play next";
 "Playback" = "Playback";
 "Playback finished." = "Playback finished.";
+"Playback options" = "Playback options";
 "Playback speed" = "Playback speed";
 "Playback, history and recommendations" = "Playback, history and recommendations";
 "Playing in %@s" = "Playing in %@s";
@@ -184,6 +186,7 @@
 "Repeat" = "Repeat";
 "Resolves one next track in memory. Signed URLs are never saved." = "Resolves one next track in memory. Signed URLs are never saved.";
 "Restores the previous Music header with separate title, section and action rows." = "Restores the previous Music header with separate title, section and action rows.";
+"Restores the previous Now Playing controls with separate setting buttons." = "Restores the previous Now Playing controls with separate setting buttons.";
 "Resume" = "Resume";
 "Resume listening" = "Resume listening";
 "Retry" = "Retry";

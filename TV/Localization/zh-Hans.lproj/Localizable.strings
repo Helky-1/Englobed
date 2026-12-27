@@ -263,6 +263,7 @@
 "Later shows subtitles, or plays the sound, after the picture; earlier, before it. Kept for this title." = "延后会在画面之后显示字幕或播放声音；提前则在画面之前。仅对此影片保存。";
 "Leave the party" = "离开一起观看";
 "Legacy Music header" = "旧版 Music 顶栏";
+"Legacy Now Playing" = "旧版“正在播放”";
 "Legacy YouTube navigation" = "旧版 YouTube 导航";
 "Legacy YouTube player" = "旧版 YouTube 播放器";
 "Library" = "媒体库";
@@ -411,6 +412,7 @@
 "Playback" = "播放";
 "Playback didn't start in time. Check the stream and try again." = "播放未及时开始。请检查流并重试。";
 "Playback finished." = "播放已完成.";
+"Playback options" = "播放选项";
 "Playback speed" = "播放速度";
 "Playback, history and recommendations" = "播放、历史记录和推荐";
 "Player" = "播放器";
@@ -475,6 +477,7 @@
 "Reset" = "重置";
 "Resolves one next track in memory. Signed URLs are never saved." = "在内存中解析下一首曲目。从不保存签名 URL。";
 "Restores the previous Music header with separate title, section and action rows." = "恢复之前的 Music 顶栏，标题、栏目和操作分别显示在不同行中。";
+"Restores the previous Now Playing controls with separate setting buttons." = "恢复旧版“正在播放”控件，各设置使用独立按钮。";
 "Resume" = "继续播放";
 "Resume %@" = "继续播放 %@";
 "Resume from %@" = "从 %@ 继续播放";

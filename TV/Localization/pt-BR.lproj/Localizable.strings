@@ -263,6 +263,7 @@
 "Later shows subtitles, or plays the sound, after the picture; earlier, before it. Kept for this title." = "Depois mostra as legendas, ou toca o som, após a imagem; antes, adiantado. Salvo para este título.";
 "Leave the party" = "Sair da sessão";
 "Legacy Music header" = "Cabeçalho antigo do Music";
+"Legacy Now Playing" = "Now Playing antigo";
 "Legacy YouTube navigation" = "Navegação clássica do YouTube";
 "Legacy YouTube player" = "Player clássico do YouTube";
 "Library" = "Biblioteca";
@@ -411,6 +412,7 @@
 "Playback" = "Reprodução";
 "Playback didn't start in time. Check the stream and try again." = "A reprodução não começou a tempo. Verifique a transmissão e tente novamente.";
 "Playback finished." = "Reprodução concluída.";
+"Playback options" = "Opções de reprodução";
 "Playback speed" = "Velocidade de reprodução";
 "Playback, history and recommendations" = "Reprodução, histórico e recomendações";
 "Player" = "Reprodutor";
@@ -475,6 +477,7 @@
 "Reset" = "Redefinir";
 "Resolves one next track in memory. Signed URLs are never saved." = "Resolve uma próxima faixa na memória. URLs assinadas nunca são salvas.";
 "Restores the previous Music header with separate title, section and action rows." = "Restaura o cabeçalho anterior do Music com linhas separadas para título, seções e ações.";
+"Restores the previous Now Playing controls with separate setting buttons." = "Restaura os controles anteriores do Now Playing com botões de configuração separados.";
 "Resume" = "Retomar";
 "Resume %@" = "Retomar %@";
 "Resume from %@" = "Retomar de %@";

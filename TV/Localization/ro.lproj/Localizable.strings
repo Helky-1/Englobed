@@ -263,6 +263,7 @@
 "Later shows subtitles, or plays the sound, after the picture; earlier, before it. Kept for this title." = "Mai târziu afișează subtitrările sau redă sunetul după imagine; mai devreme, înaintea ei. Se păstrează pentru acest titlu.";
 "Leave the party" = "Părăsește sesiunea Watch party";
 "Legacy Music header" = "Antet Music vechi";
+"Legacy Now Playing" = "Now Playing vechi";
 "Legacy YouTube navigation" = "Navigare YouTube clasică";
 "Legacy YouTube player" = "Player YouTube clasic";
 "Library" = "Bibliotecă";
@@ -411,6 +412,7 @@
 "Playback" = "Redare";
 "Playback didn't start in time. Check the stream and try again." = "Redarea nu a început la timp. Verificați fluxul și încercați din nou.";
 "Playback finished." = "Redare încheiată.";
+"Playback options" = "Opțiuni de redare";
 "Playback speed" = "Viteza de redare";
 "Playback, history and recommendations" = "Redare, istoric și recomandări";
 "Player" = "Player";
@@ -475,6 +477,7 @@
 "Reset" = "Resetează";
 "Resolves one next track in memory. Signed URLs are never saved." = "Rezolvă o piesă următoare în memorie. URL-urile semnate nu sunt salvate niciodată.";
 "Restores the previous Music header with separate title, section and action rows." = "Restaurează antetul Music anterior cu rânduri separate pentru titlu, secțiuni și acțiuni.";
+"Restores the previous Now Playing controls with separate setting buttons." = "Restabilește comenzile anterioare Now Playing cu butoane de setări separate.";
 "Resume" = "Reia";
 "Resume %@" = "Reia %@";
 "Resume from %@" = "Reia de la %@";

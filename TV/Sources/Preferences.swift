@@ -320,6 +320,11 @@ final class Preferences {
         set { set("youtubeMusicLegacyHeader", newValue ? "1" : nil, fallback: "0") }
     }
 
+    var youtubeMusicLegacyNowPlaying: Bool {
+        get { flag("youtubeMusicLegacyNowPlaying", false) }
+        set { set("youtubeMusicLegacyNowPlaying", newValue ? "1" : nil, fallback: "0") }
+    }
+
     /// Lecture automatique du titre suivant dans la file.
     var youtubeMusicAutoplayNext: Bool {
         get { localData.settings.youtubeMusicAutoplayNext }
