@@ -106,12 +106,6 @@ struct MainView: View {
     }
 }
 
-struct RailButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.opacity(configuration.isPressed ? 0.8 : 1)
-    }
-}
-
 /// One rail button: 48 px high and fully rounded, the current place filled, the focused one ringed.
 struct RailEntry: View {
     @Environment(\.isFocused) private var focused

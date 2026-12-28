@@ -26,33 +26,6 @@ struct LiveTVCategoryRail: View {
     }
 }
 
-/// Rangée rail — fond blanc au focus, teinte si catégorie active hors focus.
-struct LiveTVCategoryRowStyle: ButtonStyle {
-    var selected: Bool = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        Inner(label: configuration.label, selected: selected)
-    }
-
-    private struct Inner<Label: View>: View {
-        @Environment(\.isFocused) private var focused
-        @Environment(\.accessibilityReduceMotion) private var reduceMotion
-        let label: Label
-        let selected: Bool
-
-        var body: some View {
-            label
-                .foregroundStyle(focused ? Color.black : Color.white)
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous)
-                        .fill(focused ? Color.white : (selected ? Color.white.opacity(0.12) : Color.clear))
-                )
-                .scaleEffect(focused ? Motion.buttonFocusScale : 1)
-                .animation(Motion.focus(reduceMotion: reduceMotion), value: focused)
-        }
-    }
-}
-
 /// Barre Guide / EPG / Refresh — catégories déplacées dans `LiveTVCategoryRail`.
 struct LiveTVControlsBar: View {
     @Binding var guide: Bool

@@ -6974,22 +6974,6 @@
       "tr": "Şarkı sözü mevcut değil.",
       "zh-Hans": "暂无歌词。"
     },
-    "Now Playing": {
-      "ar": "قيد التشغيل",
-      "de": "Wiedergabe",
-      "el": "Τώρα σε αναπαραγωγή",
-      "es": "En reproducción",
-      "fr": "En lecture",
-      "id": "Sedang diputar",
-      "it": "In riproduzione",
-      "ms": "Sedang dimainkan",
-      "pl": "Teraz odtwarzane",
-      "pt-BR": "Em reprodução",
-      "pt": "Em reprodução",
-      "ro": "În redare",
-      "tr": "Şimdi çalınıyor",
-      "zh-Hans": "正在播放"
-    },
     "Open Now Playing": {
       "ar": "فتح «قيد التشغيل»",
       "de": "„Wiedergabe“ öffnen",
@@ -7694,22 +7678,6 @@
       "tr": "Dinlemeye devam et",
       "zh-Hans": "继续收听"
     },
-    "Legacy YouTube navigation": {
-      "ar": "التنقل القديم في YouTube",
-      "de": "Klassische YouTube-Navigation",
-      "el": "Κλασική πλοήγηση YouTube",
-      "es": "Navegación clásica de YouTube",
-      "fr": "Navigation YouTube classique",
-      "id": "Navigasi YouTube lama",
-      "it": "Navigazione classica di YouTube",
-      "ms": "Navigasi YouTube lama",
-      "pl": "Klasyczna nawigacja YouTube",
-      "pt-BR": "Navegação clássica do YouTube",
-      "pt": "Navegação clássica do YouTube",
-      "ro": "Navigare YouTube clasică",
-      "tr": "Klasik YouTube gezintisi",
-      "zh-Hans": "旧版 YouTube 导航"
-    },
     "Related to your history": {
       "ar": "ذات صلة بسجلك",
       "de": "Passend zu deinem Verlauf",
@@ -7757,22 +7725,6 @@
       "ro": "Adăugat în coadă",
       "tr": "Sıraya eklendi",
       "zh-Hans": "已添加到队列"
-    },
-    "Legacy YouTube player": {
-      "ar": "مشغل YouTube القديم",
-      "de": "Klassischer YouTube-Player",
-      "el": "Κλασικό πρόγραμμα αναπαραγωγής YouTube",
-      "es": "Reproductor clásico de YouTube",
-      "fr": "Lecteur YouTube classique",
-      "id": "Pemutar YouTube lama",
-      "it": "Player YouTube classico",
-      "ms": "Pemain YouTube lama",
-      "pl": "Klasyczny odtwarzacz YouTube",
-      "pt-BR": "Player clássico do YouTube",
-      "pt": "Leitor clássico do YouTube",
-      "ro": "Player YouTube clasic",
-      "tr": "Klasik YouTube oynatıcısı",
-      "zh-Hans": "旧版 YouTube 播放器"
     },
     "Queue actions for %@": {
       "ar": "إجراءات قائمة الانتظار لـ %@",
@@ -8046,38 +7998,6 @@
       "tr": "Sıra güncellenemedi. Tekrar dene.",
       "zh-Hans": "无法更新播放队列。请重试。"
     },
-    "Legacy Music header": {
-      "ar": "ترويسة الموسيقى القديمة",
-      "de": "Alte Music-Kopfzeile",
-      "el": "Παλιά κεφαλίδα Music",
-      "es": "Encabezado Music clásico",
-      "fr": "Ancien en-tête Music",
-      "id": "Header Music lama",
-      "it": "Intestazione Music precedente",
-      "ms": "Pengepala Music lama",
-      "pl": "Stary nagłówek Music",
-      "pt-BR": "Cabeçalho antigo do Music",
-      "pt": "Cabeçalho antigo do Music",
-      "ro": "Antet Music vechi",
-      "tr": "Eski Music üst bilgisi",
-      "zh-Hans": "旧版 Music 顶栏"
-    },
-    "Restores the previous Music header with separate title, section and action rows.": {
-      "ar": "يستعيد ترويسة Music السابقة مع صفوف منفصلة للعنوان والأقسام والإجراءات.",
-      "de": "Stellt die vorherige Music-Kopfzeile mit separaten Zeilen für Titel, Bereiche und Aktionen wieder her.",
-      "el": "Επαναφέρει την προηγούμενη κεφαλίδα Music με ξεχωριστές γραμμές για τίτλο, ενότητες και ενέργειες.",
-      "es": "Restaura el encabezado Music anterior con filas separadas para título, secciones y acciones.",
-      "fr": "Restaure l’ancien en-tête Music avec des lignes séparées pour le titre, les sections et les actions.",
-      "id": "Memulihkan header Music sebelumnya dengan baris terpisah untuk judul, bagian, dan tindakan.",
-      "it": "Ripristina l’intestazione Music precedente con righe separate per titolo, sezioni e azioni.",
-      "ms": "Memulihkan pengepala Music sebelumnya dengan baris berasingan untuk tajuk, bahagian dan tindakan.",
-      "pl": "Przywraca poprzedni nagłówek Music z oddzielnymi wierszami tytułu, sekcji i działań.",
-      "pt-BR": "Restaura o cabeçalho anterior do Music com linhas separadas para título, seções e ações.",
-      "pt": "Restaura o cabeçalho anterior do Music com linhas separadas para título, secções e ações.",
-      "ro": "Restaurează antetul Music anterior cu rânduri separate pentru titlu, secțiuni și acțiuni.",
-      "tr": "Başlık, bölümler ve işlemler için ayrı satırlar içeren önceki Music üst bilgisini geri yükler.",
-      "zh-Hans": "恢复之前的 Music 顶栏，标题、栏目和操作分别显示在不同行中。"
-    },
     "Save to library": {
       "ar": "حفظ في المكتبة",
       "de": "In Mediathek speichern",
@@ -8205,38 +8125,6 @@
       "ro": "Opțiuni de redare",
       "tr": "Oynatma seçenekleri",
       "zh-Hans": "播放选项"
-    },
-    "Legacy Now Playing": {
-      "ar": "Now Playing القديم",
-      "de": "Legacy „Now Playing“",
-      "el": "Παλιό Now Playing",
-      "es": "Now Playing antiguo",
-      "fr": "Ancien « Now Playing »",
-      "id": "Now Playing lama",
-      "it": "Now Playing precedente",
-      "ms": "Now Playing lama",
-      "pl": "Stary ekran Now Playing",
-      "pt-BR": "Now Playing antigo",
-      "pt": "Now Playing antigo",
-      "ro": "Now Playing vechi",
-      "tr": "Eski Now Playing",
-      "zh-Hans": "旧版“正在播放”"
-    },
-    "Restores the previous Now Playing controls with separate setting buttons.": {
-      "ar": "يعيد عناصر التحكم السابقة في Now Playing مع أزرار إعدادات منفصلة.",
-      "de": "Stellt die vorherigen Now-Playing-Steuerelemente mit separaten Einstellungsschaltflächen wieder her.",
-      "el": "Επαναφέρει τα προηγούμενα στοιχεία ελέγχου Now Playing με ξεχωριστά κουμπιά ρυθμίσεων.",
-      "es": "Restaura los controles anteriores de Now Playing con botones de ajuste separados.",
-      "fr": "Rétablit les anciens contrôles « Now Playing » avec des boutons de réglage séparés.",
-      "id": "Memulihkan kontrol Now Playing sebelumnya dengan tombol pengaturan terpisah.",
-      "it": "Ripristina i precedenti controlli Now Playing con pulsanti delle impostazioni separati.",
-      "ms": "Memulihkan kawalan Now Playing sebelumnya dengan butang tetapan berasingan.",
-      "pl": "Przywraca poprzednie sterowanie Now Playing z osobnymi przyciskami ustawień.",
-      "pt-BR": "Restaura os controles anteriores do Now Playing com botões de configuração separados.",
-      "pt": "Repõe os controlos anteriores do Now Playing com botões de configuração separados.",
-      "ro": "Restabilește comenzile anterioare Now Playing cu butoane de setări separate.",
-      "tr": "Ayrı ayar düğmeleriyle önceki Now Playing kontrollerini geri getirir.",
-      "zh-Hans": "恢复旧版“正在播放”控件，各设置使用独立按钮。"
     },
     "Radio update failed. Try again.": {
       "ar": "فشل تحديث الراديو. حاول مرة أخرى.",

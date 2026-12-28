@@ -1,39 +1,6 @@
 ﻿import EnglobeDCore
 import SwiftUI
 
-/// The white pill a hero's or title's main action is: `Play`, `Resume from …`.
-struct PrimaryPillStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        Focused { _ in
-            configuration.label
-                .font(Theme.font(Theme.sm, .medium))
-                .foregroundStyle(.black)
-                .padding(.horizontal, Theme.px(20))
-                .frame(height: Theme.px(48))
-                .background(.white, in: Capsule())
-                .focusLift(.button)
-                .opacity(configuration.isPressed ? 0.8 : 1)
-        }
-    }
-}
-
-/// An outlined pill beside the main one: `More info`, `Trailer`.
-struct SecondaryPillStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        Focused { focused in
-            configuration.label
-                .font(Theme.font(Theme.sm, .medium))
-                .foregroundStyle(.white)
-                .padding(.horizontal, Theme.px(18))
-                .frame(height: Theme.px(48))
-                .background(focused ? Color.white.opacity(0.12) : Color.black.opacity(0.25), in: Capsule())
-                .overlay { Capsule().stroke(Theme.gray700, lineWidth: Theme.px(1)) }
-                .focusLift(.button)
-                .opacity(configuration.isPressed ? 0.8 : 1)
-        }
-    }
-}
-
 /// A gray pill for secondary actions (disconnect, clear, cancel) — et filtres sélectionnables.
 struct SoftPillStyle: ButtonStyle {
     var selected = false
@@ -72,121 +39,6 @@ private struct SoftPillLabel: View {
     }
 }
 
-/// Unified pill for section pickers, filter chips, and category selectors.
-/// Combines the best of SoftPillStyle (Discover/YouTube) and SectionPillStyle (Music):
-/// filled when current, ring at focus, smooth selection animation.
-struct UnifiedPillStyle: ButtonStyle {
-    var current = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        UnifiedPillLabel(
-            label: configuration.label,
-            isPressed: configuration.isPressed,
-            current: current
-        )
-    }
-}
-
-private struct UnifiedPillLabel: View {
-    let label: ButtonStyleConfiguration.Label
-    let isPressed: Bool
-    let current: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.isFocused) private var focused
-
-    var body: some View {
-        label
-            .font(Theme.font(Theme.sm, .medium))
-            .foregroundStyle(current || focused ? Color.white : Theme.gray400)
-            .padding(.horizontal, Theme.px(20))
-            .frame(height: Theme.px(44))
-            .background(
-                Color.white.opacity(current ? 0.14 : (focused ? 0.08 : 0.04)),
-                in: Capsule()
-            )
-            .overlay {
-                if focused {
-                    Capsule()
-                        .strokeBorder(Theme.ring, lineWidth: Theme.ringWidth)
-                        .padding(-(Theme.ringWidth + Theme.ringOffset))
-                }
-            }
-            .focusLift(.button, showsRing: false)
-            .opacity(isPressed ? 0.8 : 1)
-            .animation(Motion.selection(reduceMotion: reduceMotion), value: current)
-    }
-}
-
-/// A round outlined icon button, as a title's actions are.
-struct CircleIconStyle: ButtonStyle {
-    var active = false
-    /// Libellé 24 pt sous l’icône au focus (accessibilité TV).
-    var caption: String? = nil
-
-    func makeBody(configuration: Configuration) -> some View {
-        CircleIconLabel(
-            label: configuration.label,
-            isPressed: configuration.isPressed,
-            active: active,
-            caption: caption
-        )
-    }
-}
-
-private struct CircleIconLabel: View {
-    let label: ButtonStyleConfiguration.Label
-    let isPressed: Bool
-    let active: Bool
-    let caption: String?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.isFocused) private var focused
-
-    var body: some View {
-        VStack(spacing: Theme.px(6)) {
-            label
-                .font(Theme.symbol(18, weight: .medium))
-                .foregroundStyle(.white)
-                .frame(width: Theme.px(40), height: Theme.px(40))
-                .background {
-                    Circle().fill(
-                        active
-                            ? Color.white.opacity(0.18)
-                            : (focused ? Color.white.opacity(0.12) : Color.white.opacity(0.06))
-                    )
-                }
-                .overlay {
-                    Circle().stroke(Theme.gray700, lineWidth: Theme.px(1))
-                }
-                .focusLift(.button)
-            if let caption {
-                Text(caption)
-                    .font(Theme.font(Theme.sm, .medium))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .opacity(focused ? 1 : 0)
-                    .accessibilityHidden(true)
-            }
-        }
-        .opacity(isPressed ? 0.8 : 1)
-        .animation(Motion.selection(reduceMotion: reduceMotion), value: active)
-        .animation(Motion.focus(reduceMotion: reduceMotion), value: focused)
-        .modifier(OptionalAccessibilityLabel(caption))
-    }
-}
-
-private struct OptionalAccessibilityLabel: ViewModifier {
-    let caption: String?
-    init(_ caption: String?) { self.caption = caption }
-
-    func body(content: Content) -> some View {
-        if let caption {
-            content.accessibilityLabel(Text(caption))
-        } else {
-            content
-        }
-    }
-}
-
 /// A picture that takes focus: the ring goes round it, outside, so none of it is hidden.
 struct CardStyle: ButtonStyle {
     var radius: CGFloat = Theme.px(8)
@@ -198,31 +50,6 @@ struct CardStyle: ButtonStyle {
                 .opacity(configuration.isPressed ? 0.85 : 1)
                 // Au-dessus des voisines pendant le focusLift (grilles LazyVGrid serrées).
                 .zIndex(focused ? 1 : 0)
-        }
-    }
-}
-
-/// A row in a list or sheet: a soft fill when focused, ringed.
-struct RowStyle: ButtonStyle {
-    var radius: CGFloat = Theme.px(12)
-    /// Focus de la rangée (aide réglages). `nil` = comportement inchangé.
-    var onFocus: ((Bool) -> Void)? = nil
-
-    func makeBody(configuration: Configuration) -> some View {
-        Focused { focused in
-            configuration.label
-                .background(
-                    focused ? Color.white.opacity(0.08) : Color.white.opacity(0.03),
-                    in: .rect(cornerRadius: radius)
-                )
-                .overlay {
-                    RoundedRectangle(cornerRadius: radius)
-                        .stroke(Color.white.opacity(0.08), lineWidth: Theme.px(1))
-                }
-                .focusLift(.row, radius: radius)
-                .opacity(configuration.isPressed ? 0.85 : 1)
-                .onAppear { if focused { onFocus?(true) } }
-                .onChange(of: focused) { _, on in onFocus?(on) }
         }
     }
 }

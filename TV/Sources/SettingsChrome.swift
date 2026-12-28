@@ -40,56 +40,6 @@ extension ContainerValues {
     @Entry var settingsNote: Bool = false
 }
 
-/// The web app's settings card: nearly black, with a faint edge.
-struct SettingsCardShape: View {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: Theme.px(14), style: .continuous)
-            .fill(
-                Color(red: 3 / 255, green: 7 / 255, blue: 18 / 255)
-                    .opacity(reduceTransparency ? 1 : 0.7)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: Theme.px(14))
-                    .stroke(Color.white.opacity(0.1), lineWidth: Theme.px(1))
-            }
-    }
-}
-
-/// A tab down the side: the open one filled, the focused one lighter, as the web app's on a TV.
-struct SettingsTabStyle: ButtonStyle {
-    let selected: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        SettingsTabLabel(
-            label: configuration.label,
-            isPressed: configuration.isPressed,
-            selected: selected
-        )
-    }
-}
-
-private struct SettingsTabLabel: View {
-    let label: ButtonStyleConfiguration.Label
-    let isPressed: Bool
-    let selected: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.isFocused) private var focused
-
-    var body: some View {
-        label
-            .foregroundStyle(selected || focused ? Color.white : Theme.gray300)
-            .background(
-                Color.white.opacity(focused ? 0.2 : selected ? 0.1 : 0),
-                in: .rect(cornerRadius: Theme.px(8))
-            )
-            .focusLift(.row, radius: Theme.px(8))
-            .opacity(isPressed ? 0.8 : 1)
-            .animation(Motion.selection(reduceMotion: reduceMotion), value: selected)
-    }
-}
-
 /// Aide déjà passée par `L()` (clé = texte français).
 struct LocalizedHelp: Equatable {
     var key: String
