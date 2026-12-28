@@ -297,7 +297,6 @@ extension DetailView {
         guard DetailArrival.focusNextEpisode else { return }
         DetailArrival.focusNextEpisode = false
         guard shown.isSeries, let id = nextUp?.id, episodes.contains(where: { $0.id == id }) else {
-            playFocused = true
             return
         }
         // Defer so the episode row is in the hierarchy before focus moves.
@@ -307,7 +306,6 @@ extension DetailView {
     func clearEpisodeFocusRequest() {
         guard DetailArrival.focusNextEpisode else { return }
         DetailArrival.focusNextEpisode = false
-        playFocused = true
     }
 
     func loadEpisodesStremio(

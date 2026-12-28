@@ -14,18 +14,15 @@ struct FavouritesView: View {
 
     var body: some View {
         ScrollView {
-            PageTitle(text: L("Favourites"))
+            RefontePageTitle(text: L("Favourites"))
             SortFilterBar(filter: .constant(nil), sorts: [.added, .name, .released, .rating], sort: $sort, descending: $descending)
             if loaded && items.isEmpty {
-                ContentUnavailableView {
-                    Label(L("Favourites"), systemImage: "heart")
-                } description: {
-                    Text(L("Titles you favourite show here."))
-                }
-                .frame(maxWidth: .infinity)
-                .pagePadding()
-                .padding(.vertical, pageMargin)
-                .focusable()
+                EnglobedMessageStateView(
+                    kind: .empty,
+                    message: L("Titles you favourite show here."),
+                    actionTitle: L("Try again"),
+                    onAction: { Task { await load() } }
+                )
             } else {
                 PosterGrid(items: items)
             }

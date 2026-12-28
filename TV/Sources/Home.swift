@@ -84,33 +84,41 @@ struct HomeView: View {
         )
     }
 
+    private var presentationPhase: ContentPhase {
+        if !reachability.isOnline && home.hasContent { return .offline }
+        return phase
+    }
+
     var body: some View {
-        ContentStateView(
-            phase: phase,
-            errorMessage: home.error,
+        EnglobedContentStateView(
+            phase: presentationPhase,
+            hasCachedContent: home.hasContent,
             emptyMessage: L("Nothing here yet. Add catalogs to your configuration."),
+            emptyActionTitle: L("Try again"),
+            emptyAction: { Task { await load(.full) } },
+            errorMessage: home.error ?? L("Something went wrong."),
+            offlineMessage: L("You're offline. Check the network and try again."),
+            retryTitle: L("Try again"),
             onRetry: { Task { await load(.full) } },
-            skeletonCount: 8,
-            skeletonStyle: .wide,
-            loadingSkeleton: { HomeCatalogSkeletonList(placeholders: home.catalogPlaceholders) }
-        ) {
-            ScrollView {
-                HomeRowsStack(
-                    merging: prefs.flag("mergeNextUp", true),
-                    resume: home.resume,
-                    nextUp: home.nextUp,
-                    upcoming: home.upcoming,
-                    libraries: home.libraries,
-                    placeholders: home.catalogPlaceholders,
-                    play: play,
-                    openShow: openShow
-                )
-            }
+            skeleton: { HomeCatalogSkeletonList(placeholders: home.catalogPlaceholders) },
+            content: {
+                ScrollView {
+                    HomeRowsStack(
+                        merging: prefs.flag("mergeNextUp", true),
+                        resume: home.resume,
+                        nextUp: home.nextUp,
+                        upcoming: home.upcoming,
+                        libraries: home.libraries,
+                        placeholders: home.catalogPlaceholders,
+                        play: play,
+                        openShow: openShow
+                    )
+                }
                 .edgeToEdge()
                 .focusScope(homeScope)
                 .prefersDefaultFocus(true, in: homeScope)
-        }
-        // Shell garde Home monté (opacity) : `isActive` / scenePhase, pas seulement onAppear.
+            }
+        )
         .task(id: isActive) {
             guard isActive else { return }
             await refreshVisibleHome()

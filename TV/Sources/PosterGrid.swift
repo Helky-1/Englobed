@@ -2,24 +2,16 @@ import EnglobeDCore
 import StremioKit
 import SwiftUI
 
-/// Posters in rows of six, which a page of items shows.
 struct PosterGrid: View {
     @Environment(\.cardChrome) private var chrome
     @Environment(\.isShellPlaceActive) private var placeActive
     let items: [Item]
-    /// As many columns as fit, rather than six, for a page that may be narrower than the screen.
     var fitting = false
-    /// Catalogues `tv` : grille de cartes paysage (même rail que la Home).
     var wide = false
-    /// En dernier pour le trailing closure (`PosterGrid(items:…, wide:…) { … }`).
     var onLast: (() -> Void)? = nil
 
-    private var columns: [GridItem] {
-        let size = wide ? WideCard.size.width : PosterLink.width(chrome.posterSize)
-        if fitting { return [GridItem(.adaptive(minimum: size, maximum: size), spacing: Theme.px(16))] }
-        // Six across at the usual size; as many as the page held at it otherwise.
-        let count = Int((Theme.px(168) * 6 + Theme.px(16) * 5 + Theme.px(16)) / (size + Theme.px(16)))
-        return Array(repeating: GridItem(.fixed(size), spacing: Theme.px(16)), count: max(count, 1))
+    private var width: CGFloat {
+        wide ? EnglobedTheme.Design.gridWidth4 : PosterLink.width(chrome.posterSize)
     }
 
     private var itemIndexById: [String: Int] {
@@ -34,9 +26,9 @@ struct PosterGrid: View {
         let indexById = itemIndexById
         let lastId = items.last?.id
         return LazyVGrid(
-            columns: columns,
+            columns: RefonteGridLayout.columns(width: width, fitting: fitting),
             alignment: .leading,
-            spacing: Theme.px(28)
+            spacing: EnglobedTheme.Design.rowSpacing
         ) {
             ForEach(items) { item in
                 PosterLink(item: item, wide: wide, previews: !wide)
@@ -46,8 +38,7 @@ struct PosterGrid: View {
                     }
             }
         }
-        .pagePadding()
-        .padding(.vertical, Theme.px(16))
+        .padding(.vertical, EnglobedTheme.Design.space24)
         .onChange(of: placeActive) { _, active in
             if !active { PosterPrefetch.cancel() }
         }
@@ -55,7 +46,6 @@ struct PosterGrid: View {
     }
 }
 
-/// Prefetch posters voisins (viewport) — même idée que logos IPTV.
 enum PosterPrefetch {
     private static var task: Task<Void, Never>?
 

@@ -2,40 +2,41 @@ import EnglobeDCore
 import StremioKit
 import SwiftUI
 
-/// A title's poster, 168 × 252, with its name and year under it, as the web app's TV rows show;
-/// with `wide`, a still instead.
 struct PosterLink: View {
     @Environment(\.cardFocusedAction) private var cardFocused
     @Environment(\.cardChrome) private var chrome
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.performanceProfile) private var performance
-    @FocusState private var focused: Bool
+    @Environment(\.openRoute) private var openRoute
     let item: Item
     var wide: Bool = false
-    /// Opens into a card preview when focus rests on it (Settings > Interface > Card previews).
     var previews = false
     @State private var opened = false
+    @State private var focused = false
 
-    /// A poster's width at the web app's Poster size: small, medium or large.
     static func width(_ size: String) -> CGFloat {
-        Theme.px(size == "small" ? 136 : size == "large" ? 200 : 168)
+        switch size {
+        case "large": return EnglobedTheme.Design.gridWidth4
+        case "medium": return EnglobedTheme.Design.gridWidth5
+        default: return EnglobedTheme.Design.gridWidth6
+        }
     }
 
     private var stillWide: Bool { wide || item.isEpisode }
     private var posterSize: CGSize {
-        let width = Self.width(chrome.posterSize)
-        return stillWide ? WideCard.size : CGSize(width: width, height: width * 1.5)
+        let width = stillWide ? EnglobedTheme.Design.gridWidth4 : Self.width(chrome.posterSize)
+        return stillWide
+            ? CGSize(width: width, height: width * 9 / 16)
+            : CGSize(width: width, height: width * 3 / 2)
     }
-    /// Preview 16:9 — même hauteur que le poster, largeur élargie pour pousser le rail.
+
     private var previewSize: CGSize {
         CGSize(width: posterSize.height * 16 / 9, height: posterSize.height)
     }
-    private var layoutSize: CGSize {
-        opened ? previewSize : posterSize
-    }
 
-    /// Movies, shows and episodes preview; a collection's card already shows all it has.
-    /// Désactivé en thermal `.serious` / `.critical` (pas de trailer auto).
+    private var layoutSize: CGSize { opened ? previewSize : posterSize }
+    private var shape: MediaCard.Shape { opened || stillWide ? .video169 : .poster23 }
+
     private var previewable: Bool {
         previews
             && chrome.cardPreviews
@@ -49,7 +50,6 @@ struct PosterLink: View {
             : ArtURL.poster(item, height: Int(posterSize.height * 2))
     }
 
-    /// Série commencée mais pas entièrement vue (vs checkmark = terminée).
     private var seriesInProgress: Bool {
         guard item.isSeries, item.userData?.played != true else { return false }
         if let left = item.userData?.unplayedItemCount, left > 0 { return true }
@@ -58,88 +58,80 @@ struct PosterLink: View {
     }
 
     private var previewAnimation: Animation {
-        Motion.cardPreview(reduceMotion: reduceMotion)
+        reduceMotion
+            ? .linear(duration: 0)
+            : .easeOut(duration: EnglobedTheme.Design.fadeBase)
     }
 
-    /// Insertion douce (scale léger) ; fermeture en fondu seul — pas de bounce.
     private var previewTransition: AnyTransition {
         reduceMotion
             ? .opacity
             : .asymmetric(
                 insertion: .opacity.combined(with: .scale(scale: 0.97, anchor: .leading)),
                 removal: .opacity
-              )
+            )
+    }
+
+    private var progress: Double? {
+        guard let value = item.userData?.playedPercentage, value > 0, item.userData?.played != true else {
+            return nil
+        }
+        return value / 100
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(8)) {
-            NavigationLink(value: Route.item(item)) {
-                ZStack(alignment: .topLeading) {
-                    ZStack(alignment: .topTrailing) {
-                        RemoteImage(url: imageURL, targetSize: posterSize)
-                            .frame(width: posterSize.width, height: posterSize.height)
-                        PosterCardBadges(item: item, seriesInProgress: seriesInProgress)
-                            .allowsHitTesting(false)
-                    }
-                    .overlay(alignment: .bottom) {
-                        if let progress = item.userData?.playedPercentage, progress > 0, item.userData?.played != true {
-                            PlaybackProgressBar(progress: progress)
-                        }
-                    }
-                    .frame(width: posterSize.width, height: posterSize.height)
-                    .opacity(opened ? 0 : 1)
-
-                    if opened {
-                        CardPreview(item: item, size: previewSize)
-                            .frame(width: previewSize.width, height: previewSize.height)
-                            .transition(previewTransition)
-                    }
-                }
-                .frame(width: layoutSize.width, height: layoutSize.height, alignment: .leading)
-                .clipShape(.rect(cornerRadius: Theme.px(8)))
-            }
-            .buttonStyle(CardStyle())
-            .focused($focused)
-            .onChange(of: focused) { _, on in
-                if on { cardFocused(item) }
-                if !on {
+        let second = item.isEpisode ? item.displayTitle : item.productionYear.map(String.init)
+        let progressValue = progress
+        MediaCard(
+            title: item.isEpisode ? (item.seriesName ?? item.displayTitle) : (item.name ?? ""),
+            subtitle: second ?? "",
+            systemImage: stillWide ? "play.rectangle" : "photo",
+            artworkURL: imageURL,
+            shape: shape,
+            width: layoutSize.width,
+            progress: opened ? nil : progressValue,
+            progressAccessibilityLabel: progressValue.map { "\(Int(($0 * 100).rounded())) %" },
+            topTrailingBadgeText: opened ? nil : unplayedCount,
+            cornerSystemImage: opened ? nil : cornerImage,
+            showsWatchedBadge: !opened && item.userData?.played == true,
+            showsTitle: posterLines.contains("title"),
+            showsSubtitle: posterLines.contains("year") && second != nil,
+            textOpacity: opened ? 0.55 : 1,
+            artworkOverlay: opened
+                ? AnyView(CardPreview(item: item, size: previewSize).transition(previewTransition))
+                : nil,
+            accessibilityLabelText: posterAccessibilityLabel,
+            onFocusChange: { isFocused in
+                focused = isFocused
+                if isFocused {
+                    cardFocused(item)
+                } else {
                     withAnimation(previewAnimation) { opened = false }
                 }
-            }
-            // Focus resting on it opens it out, as the web app's TV layout does.
-            .task(id: focused) {
-                guard focused, previewable else { return }
-                try? await Task.sleep(for: CardPreviewTiming.rest)
-                guard !Task.isCancelled, focused, PerformanceRuntime.profile.cardPreviews else { return }
-                withAnimation(previewAnimation) { opened = true }
-            }
-            .itemMenu(item)
-            // What the web app's Poster text asks for: the title, the year, both or neither.
-            VStack(alignment: .leading, spacing: Theme.px(2)) {
-                if posterLines.contains("title") {
-                    Text(item.isEpisode ? (item.seriesName ?? item.displayTitle) : (item.name ?? ""))
-                        .font(Theme.font(Theme.sm, .medium))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                }
-                let second = item.isEpisode ? item.displayTitle : item.productionYear.map(String.init)
-                if posterLines.contains("year"), let second {
-                    Text(second)
-                        .font(Theme.font(Theme.xs))
-                        .foregroundStyle(Theme.gray400)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                }
-            }
-            .padding(.horizontal, Theme.px(2))
-            .frame(width: layoutSize.width, alignment: .leading)
-            .opacity(opened ? 0.55 : 1)
-            .animation(previewAnimation, value: opened)
-        }
-        // Au-dessus des voisines pendant l’élargissement + focusLift.
+            },
+            action: { openRoute(.item(item)) }
+        )
+        .itemMenu(item)
         .zIndex(opened ? 1 : 0)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(posterAccessibilityLabel))
+        .animation(previewAnimation, value: opened)
+        .task(id: focused) {
+            guard focused, previewable else { return }
+            try? await Task.sleep(for: CardPreviewTiming.rest)
+            guard !Task.isCancelled, focused, PerformanceRuntime.profile.cardPreviews else { return }
+            withAnimation(previewAnimation) { opened = true }
+        }
+    }
+
+    private var unplayedCount: String? {
+        guard !opened, item.isSeries, seriesInProgress,
+              let left = item.userData?.unplayedItemCount, left > 0 else { return nil }
+        return String(left)
+    }
+
+    private var cornerImage: String? {
+        guard !opened, item.isSeries, seriesInProgress, unplayedCount == nil,
+              item.userData?.played != true else { return nil }
+        return "play.circle.fill"
     }
 
     private var posterLines: Set<String> {
@@ -158,39 +150,10 @@ struct PosterLink: View {
                 parts.append(String(year))
             }
         }
-        if let progress = item.userData?.playedPercentage, progress > 0, item.userData?.played != true {
-            parts.append("\(Int(progress.rounded())) %")
+        if let progress {
+            parts.append("\(Int((progress * 100).rounded())) %")
         }
-        return parts.filter { !$0.isEmpty }.joined(separator: ", ")
+        let label = parts.filter { !$0.isEmpty }.joined(separator: ", ")
+        return label.isEmpty ? (item.name ?? item.displayTitle) : label
     }
 }
-
-/// Badges vu / en cours sur une carte poster.
-private struct PosterCardBadges: View {
-    let item: Item
-    let seriesInProgress: Bool
-
-    var body: some View {
-        if item.userData?.played == true {
-            Image(systemName: "checkmark.circle.fill")
-                .font(Theme.symbol(18))
-                .foregroundStyle(.white, Theme.brand500)
-                .padding(Theme.px(8))
-        } else if item.isSeries, seriesInProgress {
-            if let left = item.userData?.unplayedItemCount, left > 0 {
-                Text(left, format: .number.precision(.fractionLength(0)))
-                    .font(Theme.font(Theme.xs, .semibold))
-                    .padding(.horizontal, Theme.px(8))
-                    .padding(.vertical, Theme.px(2))
-                    .background(Theme.brand500, in: Capsule())
-                    .padding(Theme.px(8))
-            } else {
-                Image(systemName: "play.circle.fill")
-                    .font(Theme.symbol(18))
-                    .foregroundStyle(.white, Theme.brand500)
-                    .padding(Theme.px(8))
-            }
-        }
-    }
-}
-

@@ -83,6 +83,7 @@
 "Are you still watching?" = "هل ما زلت تشاهد؟";
 "Artist" = "الفنان";
 "Artists" = "فنانون";
+"Ascending" = "تصاعدي";
 "Ask if you are still watching" = "اسأل إن كنت ما زلت تشاهد";
 "Ask when the app opens" = "اسأل عند فتح التطبيق";
 "At the credits" = "عند شارة النهاية";
@@ -197,6 +198,7 @@
 "Delete playlist?" = "هل تريد حذف قائمة التشغيل؟";
 "Delete this playlist?" = "حذف قائمة التشغيل هذه؟";
 "Deletes the saved resume position for each YouTube video." = "يحذف موضع الاستئناف المحفوظ لكل فيديو YouTube.";
+"Descending" = "تنازلي";
 "Design system demo" = "عرض توضيحي لنظام التصميم";
 "Diagnostic" = "تشخيص";
 "Diagnostic journal QR code" = "رمز QR لسجل التشخيص";
@@ -637,6 +639,7 @@
 "Start a party" = "بدء جلسة مشاهدة";
 "Start page" = "صفحة البدء";
 "Start radio" = "بدء الراديو";
+"Start typing to search movies, shows and channels." = "ابدأ الكتابة للبحث عن الأفلام والعروض والقنوات.";
 "Start watching a video and it will appear here for quick resume." = "ابدأ مشاهدة مقطع فيديو وسيظهر هنا لمتابعة سريعة.";
 "Stereo" = "ستيريو";
 "Stop" = "إيقاف";

@@ -13,7 +13,6 @@ enum SortKey: String, CaseIterable {
         }
     }
 
-    /// Names read A to Z first; the rest newest, highest or longest first.
     var startsDescending: Bool { self != .name }
 }
 
@@ -30,7 +29,6 @@ enum ItemFilter: String, CaseIterable {
     }
 }
 
-/// Pills for a page's filters and sorts: choosing the sort it's on turns its direction round.
 struct SortFilterBar: View {
     var filters: [ItemFilter] = []
     @Binding var filter: ItemFilter?
@@ -39,42 +37,57 @@ struct SortFilterBar: View {
     @Binding var descending: Bool
 
     var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: Theme.px(8)) {
-                if !filters.isEmpty {
-                    Button(L("All")) { filter = nil }
-                        .buttonStyle(SoftPillStyle(selected: filter == nil))
-                    ForEach(filters, id: \.self) { option in
-                        Button(option.title) { filter = option }
-                            .buttonStyle(SoftPillStyle(selected: filter == option))
-                    }
-                }
-                if !filters.isEmpty && !sorts.isEmpty {
-                    Rectangle().fill(.white.opacity(0.15)).frame(width: Theme.px(1), height: Theme.px(24))
-                        .padding(.horizontal, Theme.px(8))
-                }
-                ForEach(sorts, id: \.self) { option in
-                    Button {
-                        if sort == option { descending.toggle() } else {
-                            sort = option
-                            descending = option.startsDescending
-                        }
-                    } label: {
-                        HStack(spacing: Theme.px(4)) {
-                            Text(option.title)
-                            if sort == option {
-                                Image(systemName: descending ? "arrow.down" : "arrow.up")
-                                    .font(Theme.symbol(11, weight: .semibold))
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+            if !filters.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    SectionPills(
+                        items: [SectionPills.Item(id: "all", title: L("All"))] + filters.map {
+                            SectionPills.Item(id: $0.rawValue, title: $0.title)
+                        },
+                        selectedID: filter?.rawValue ?? "all",
+                        onSelect: { id in
+                            if id == "all" {
+                                filter = nil
+                            } else {
+                                filter = ItemFilter(rawValue: id)
                             }
                         }
-                    }
-                    .buttonStyle(SoftPillStyle(selected: sort == option))
+                    )
+                    .padding(.vertical, EnglobedTheme.Design.space8)
                 }
+                .scrollClipDisabled()
+                .focusSection()
             }
-            .pagePadding()
-            .padding(.vertical, Theme.px(8))
+            if !sorts.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    SectionPills(
+                        items: sorts.map { option in
+                            let selected = sort == option
+                            let direction = descending ? L("Descending") : L("Ascending")
+                            return SectionPills.Item(
+                                id: option.rawValue,
+                                title: option.title,
+                                accessorySystemImage: selected ? (descending ? "arrow.down" : "arrow.up") : nil,
+                                accessibilityLabel: selected ? "\(option.title), \(direction)" : option.title
+                            )
+                        },
+                        selectedID: sort.rawValue,
+                        onSelect: { id in
+                            guard let option = SortKey(rawValue: id) else { return }
+                            if sort == option {
+                                descending.toggle()
+                            } else {
+                                sort = option
+                                descending = option.startsDescending
+                            }
+                        }
+                    )
+                    .padding(.vertical, EnglobedTheme.Design.space8)
+                }
+                .scrollClipDisabled()
+                .focusSection()
+            }
         }
-        .scrollClipDisabled()
-        .focusSection()
+        .padding(.bottom, EnglobedTheme.Design.space24)
     }
 }

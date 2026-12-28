@@ -4,50 +4,30 @@ import SwiftUI
 import YouTubeKit
 
 extension DetailView {
-    // MARK: Seasons and episodes
-
-    static let seasonPosterSize = CGSize(width: Theme.px(112), height: Theme.px(168))
-
     @ViewBuilder var seasonsSection: some View {
-        VStack(alignment: .leading, spacing: Theme.px(16)) {
-            if seasons.count > 1 {
-                ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: Theme.px(12)) {
-                        // Identité stable = `Item.id` saison (jamais l’URL poster : mutable / partageable).
-                        ForEach(seasons) { candidate in
-                            SeasonPosterPicker(
-                                candidate: candidate,
-                                selected: candidate.id == season?.id,
-                                size: Self.seasonPosterSize,
-                                progress: seasonProgressById[candidate.id],
-                                onMarkSeason: { watched in
-                                    Task { await setSeasonWatched(candidate, watched: watched) }
-                                }
-                            ) {
-                                season = candidate
-                                Task { await loadEpisodes() }
-                            }
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+            if !seasons.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    SectionPills(
+                        items: seasons.map { candidate in
+                            SectionPills.Item(
+                                id: candidate.id,
+                                title: candidate.name ?? L("Season"),
+                                accessibilityLabel: seasonAccessibilityLabel(candidate),
+                                menuActions: seasonActions(candidate)
+                            )
+                        },
+                        selectedID: season?.id,
+                        onSelect: { id in
+                            guard let candidate = seasons.first(where: { $0.id == id }) else { return }
+                            season = candidate
+                            Task { await loadEpisodes() }
                         }
-                    }
-                    .pagePadding()
-                    .padding(.vertical, Theme.px(6))
+                    )
+                    .padding(.vertical, EnglobedTheme.Design.space8)
                 }
-                .edgeToEdge()
+                .scrollClipDisabled()
                 .focusSection()
-            } else if let only = seasons.first {
-                SeasonPosterPicker(
-                    candidate: only,
-                    selected: true,
-                    size: Self.seasonPosterSize,
-                    progress: seasonProgressById[only.id],
-                    onMarkSeason: { watched in
-                        Task { await setSeasonWatched(only, watched: watched) }
-                    }
-                ) {
-                    season = only
-                    Task { await loadEpisodes() }
-                }
-                .pagePadding()
             }
             EpisodeRail(episodes: episodes, pendingFocus: $pendingEpisodeFocus) { episode in
                 choice = VersionChoice(item: episode, startMs: episode.resumeMs)
@@ -55,26 +35,58 @@ extension DetailView {
             .id(season?.id ?? "episodes")
             .transition(.opacity)
         }
-        .animation(Motion.placeCrossfade(reduceMotion: reduceMotion), value: season?.id)
+        .animation(
+            EnglobedTheme.Design.animation(reduceMotion: reduceMotion, duration: EnglobedTheme.Design.fadeBase),
+            value: season?.id
+        )
     }
 
-    // MARK: Cast
+    private func seasonAccessibilityLabel(_ candidate: Item) -> String {
+        let seasonLabel = candidate.name ?? L("Season")
+        guard let progress = seasonProgressById[candidate.id], progress.total > 0, progress.watched > 0 else {
+            return seasonLabel
+        }
+        return L(
+            "Season %ld, %ld episodes watched of %ld",
+            candidate.indexNumber ?? 0,
+            progress.watched,
+            progress.total
+        )
+    }
+
+    private func seasonActions(_ candidate: Item) -> [ActionMenu.Item] {
+        guard let progress = seasonProgressById[candidate.id] else { return [] }
+        var actions: [ActionMenu.Item] = []
+        if !progress.isComplete {
+            actions.append(
+                ActionMenu.Item(
+                    id: "watched",
+                    title: L("Mark season watched"),
+                    systemImage: "checkmark",
+                    action: { Task { await setSeasonWatched(candidate, watched: true) } }
+                )
+            )
+        }
+        if progress.watched > 0 {
+            actions.append(
+                ActionMenu.Item(
+                    id: "unwatched",
+                    title: L("Mark season unwatched"),
+                    systemImage: "eye.slash",
+                    action: { Task { await setSeasonWatched(candidate, watched: false) } }
+                )
+            )
+        }
+        return actions
+    }
 
     @ViewBuilder var castSection: some View {
         let cast = Array((shown.people ?? []).filter { $0.type == "Actor" || $0.type == nil }.prefix(30))
         if !cast.isEmpty {
-            VStack(alignment: .leading, spacing: Theme.px(16)) {
-                Text(L("Cast")).font(Theme.font(Theme.xl, .semibold))
-                ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: Theme.px(16)) {
-                        ForEach(cast) { person in
-                            PersonCard(person: person, url: personImage(person))
-                        }
-                    }
-                    .pagePadding()
-                    .padding(.vertical, Theme.px(8))
+            Shelf(title: L("Cast"), isEmpty: false, emptyMessage: L("Nothing here yet.")) {
+                ForEach(cast) { person in
+                    PersonCard(person: person, url: personImage(person))
                 }
-                .edgeToEdge()
             }
             .focusSection()
         }

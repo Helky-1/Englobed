@@ -1,9 +1,8 @@
 import EnglobeDCore
 import SwiftUI
 
-/// Grille résultats : partition live / Twitch / catalogue une seule fois (frontière d’invalidation).
 struct SearchResultsGrid: View {
-    let edges: Edge.Set
+    @Environment(\.cardChrome) private var chrome
     let results: [Item]
     let combineSearch: Bool
     let searching: Bool
@@ -13,6 +12,8 @@ struct SearchResultsGrid: View {
     let onPlayLive: (Item) -> Void
     let onRetry: () -> Void
 
+    private var gridWidth: CGFloat { PosterLink.width(chrome.posterSize) }
+
     var body: some View {
         let iptv = results.filter(\.isChannel)
         let live = results.filter(\.isStremioLive)
@@ -20,36 +21,45 @@ struct SearchResultsGrid: View {
         let catalog = results.filter { !$0.isStremioLive && !$0.isTwitchStream && !$0.isChannel }
 
         ScrollView {
-            if !iptv.isEmpty {
-                SearchIPTVRail(items: iptv, onPlay: onPlayLive)
+            if isOffline && !results.isEmpty {
+                EnglobedOfflineBanner(
+                    message: L("You're offline. Check the network and try again."),
+                    actionTitle: L("Try again"),
+                    onAction: onRetry
+                )
+                .padding(.bottom, EnglobedTheme.Design.space24)
             }
-            if !live.isEmpty {
-                SearchLiveRail(items: live, onPlay: onPlayLive)
-            }
-            if !twitch.isEmpty {
-                SearchTwitchRail(items: twitch, onPlay: onPlayLive)
-            }
-            SearchCatalogSection(items: catalog, combineSearch: combineSearch)
-            if searching && results.isEmpty {
-                ContentSkeletonGrid(count: 12, style: .poster)
-            } else if !searching && term.count >= 2 && results.isEmpty {
-                ContentStateView(
-                    phase: ScreenContentState.phase(
-                        isOffline: isOffline,
-                        hasContent: false,
-                        isLoading: false,
-                        error: searchError
-                    ),
-                    errorMessage: searchError,
-                    emptyMessage: L("No results for “%@”.", "\(term)"),
-                    onRetry: onRetry
-                ) { EmptyView() }
+            if term.count < 2 && results.isEmpty && !searching {
+                EnglobedMessageStateView(
+                    kind: .empty,
+                    message: L("Start typing to search movies, shows and channels.")
+                )
+            } else {
+                if !iptv.isEmpty {
+                    SearchIPTVRail(items: iptv, onPlay: onPlayLive)
+                }
+                if !live.isEmpty {
+                    SearchLiveRail(items: live, onPlay: onPlayLive)
+                }
+                if !twitch.isEmpty {
+                    SearchTwitchRail(items: twitch, onPlay: onPlayLive)
+                }
+                SearchCatalogSection(items: catalog, combineSearch: combineSearch)
+                if searching && results.isEmpty {
+                    RefonteSkeletonGrid(width: gridWidth)
+                } else if !searching && term.count >= 2 && results.isEmpty {
+                    EnglobedMessageStateView(
+                        kind: isOffline ? .offline : (searchError == nil ? .empty : .error),
+                        message: searchError ?? (isOffline
+                            ? L("You're offline. Check the network and try again.")
+                            : L("No results for “%@”.", "\(term)")),
+                        actionTitle: L("Try again"),
+                        onAction: onRetry
+                    )
+                }
             }
         }
-        // Edge to edge across, but under the full keyboard, which takes the top of the screen:
-        // ignoring that inset or drawing past the scroll view put results behind it. The grid
-        // keyboard takes the left instead, so then only the right is ignored.
-        .ignoresSafeArea(edges: edges)
+        .edgeToEdge()
         .focusSection()
     }
 }
@@ -59,18 +69,10 @@ struct SearchIPTVRail: View {
     let onPlay: (Item) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(8)) {
-            Text(L("Live TV")).font(Theme.font(Theme.xl, .semibold)).pagePadding()
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: Theme.px(16)) {
-                    ForEach(items) { channel in
-                        ChannelCard(channel: channel, airing: nil) { onPlay(channel) }
-                    }
-                }
-                .pagePadding()
-                .padding(.vertical, Theme.px(8))
+        Shelf(title: L("Live TV"), isEmpty: items.isEmpty, emptyMessage: L("Nothing here yet.")) {
+            ForEach(items) { channel in
+                ChannelCard(channel: channel, airing: nil) { onPlay(channel) }
             }
-            .scrollClipDisabled()
         }
         .focusSection()
     }
@@ -81,18 +83,10 @@ struct SearchLiveRail: View {
     let onPlay: (Item) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(8)) {
-            Text(L("Channels")).font(Theme.font(Theme.xl, .semibold)).pagePadding()
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: Theme.px(16)) {
-                    ForEach(items) { channel in
-                        ChannelCard(channel: channel, airing: nil) { onPlay(channel) }
-                    }
-                }
-                .pagePadding()
-                .padding(.vertical, Theme.px(8))
+        Shelf(title: L("Channels"), isEmpty: items.isEmpty, emptyMessage: L("Nothing here yet.")) {
+            ForEach(items) { channel in
+                ChannelCard(channel: channel, airing: nil) { onPlay(channel) }
             }
-            .scrollClipDisabled()
         }
         .focusSection()
     }
@@ -103,20 +97,39 @@ struct SearchTwitchRail: View {
     let onPlay: (Item) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(8)) {
-            Text(L("Twitch")).font(Theme.font(Theme.xl, .semibold)).pagePadding()
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: Theme.px(16)) {
-                    ForEach(items) { item in
-                        TwitchCard(item: item) { onPlay(item) }
-                    }
-                }
-                .pagePadding()
-                .padding(.vertical, Theme.px(8))
+        Shelf(title: L("Twitch"), isEmpty: items.isEmpty, emptyMessage: L("Nothing here yet.")) {
+            ForEach(items) { item in
+                SearchTwitchCard(item: item) { onPlay(item) }
             }
-            .scrollClipDisabled()
         }
         .focusSection()
+    }
+}
+
+struct SearchTwitchCard: View {
+    let item: Item
+    let action: () -> Void
+
+    private var subtitle: String {
+        [item.seriesName, item.overview].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    var body: some View {
+        MediaCard(
+            title: item.name ?? "",
+            subtitle: subtitle,
+            systemImage: "play.rectangle",
+            artworkURL: ArtURL.still(item, height: 462),
+            shape: .video169,
+            width: EnglobedTheme.Design.gridWidth4,
+            badgeText: L("Direct"),
+            isLive: true,
+            accessibilityLabelText: [item.seriesName, item.name, item.overview, L("Direct")]
+                .compactMap { $0 }
+                .filter { !$0.isEmpty }
+                .joined(separator: ", "),
+            action: action
+        )
     }
 }
 
@@ -131,13 +144,13 @@ struct SearchCatalogSection: View {
             let movies = items.filter { $0.type == "Movie" }
             let shows = items.filter(\.isSeries)
             let other = items.filter { $0.type != "Movie" && !$0.isSeries }
-            VStack(alignment: .leading, spacing: Theme.px(8)) {
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
                 if !movies.isEmpty {
-                    Text(L("Movies")).font(Theme.font(Theme.xl, .semibold)).pagePadding()
+                    sectionTitle(L("Movies"))
                     PosterGrid(items: movies, fitting: true)
                 }
                 if !shows.isEmpty {
-                    Text(L("Shows")).font(Theme.font(Theme.xl, .semibold)).pagePadding()
+                    sectionTitle(L("Shows"))
                     PosterGrid(items: shows, fitting: true)
                 }
                 if !other.isEmpty {
@@ -145,5 +158,12 @@ struct SearchCatalogSection: View {
                 }
             }
         }
+    }
+
+    private func sectionTitle(_ text: String) -> some View {
+        Text(text)
+            .font(EnglobedTheme.Design.font(.headline, .bold))
+            .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

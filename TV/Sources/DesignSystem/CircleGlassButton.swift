@@ -14,14 +14,20 @@ struct CircleGlassButton: View {
     var isSelected = false
     var selectionColor: Color = EnglobedTheme.Design.accent
     var isEnabled = true
+    var isLoading = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             ZStack(alignment: .topTrailing) {
-                Image(systemName: systemImage)
-                    .font(EnglobedTheme.Design.icon(32, .semibold))
-                    .frame(width: size, height: size)
+                if isLoading {
+                    ProgressView()
+                        .frame(width: size, height: size)
+                } else {
+                    Image(systemName: systemImage)
+                        .font(EnglobedTheme.Design.icon(32, .semibold))
+                        .frame(width: size, height: size)
+                }
                 if isSelected {
                     Image(systemName: "checkmark")
                         .font(EnglobedTheme.Design.icon(30, .bold))
@@ -67,6 +73,12 @@ struct CircleGlassButton: View {
 
 #Preview("Prioritaire") {
     CircleGlassButton(label: RefonteDemoData.play, systemImage: "play.fill", appearance: .prominent, action: {})
+        .padding()
+        .background(EnglobedTheme.Design.background)
+}
+
+#Preview("Chargement") {
+    CircleGlassButton(label: RefonteDemoData.information, systemImage: "info.circle", isLoading: true, action: {})
         .padding()
         .background(EnglobedTheme.Design.background)
 }

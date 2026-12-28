@@ -276,49 +276,49 @@ extension View {
 /// Rangée squelette : même titre, espacement et hauteur de carte que `ItemRow` / `WideRow`.
 /// `title == nil` : barre grise (manifestes encore inconnus). Les cartes ne prennent pas le focus.
 struct SkeletonRow: View {
+    @Environment(\.cardChrome) private var chrome
     var title: String?
     var wide: Bool
 
-    private var cardSize: CGSize {
-        wide ? WideCard.size : CGSize(width: Theme.px(168), height: Theme.px(252))
+    private var width: CGFloat {
+        wide ? EnglobedTheme.Design.gridWidth4 : PosterLink.width(chrome.posterSize)
     }
 
-    private var cardCount: Int { wide ? 4 : 6 }
+    private var cardCount: Int {
+        wide ? 4 : RefonteGridLayout.columnCount(width: width)
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(12)) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
             Group {
                 if let title {
                     Text(title)
-                        .font(Theme.font(Theme.xl, .semibold))
-                        .lineLimit(1)
+                        .font(EnglobedTheme.Design.font(.headline, .bold))
+                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 } else {
-                    RoundedRectangle(cornerRadius: Theme.px(6), style: .continuous)
-                        .fill(Theme.gray800)
-                        .frame(width: Theme.px(240), height: Theme.px(Theme.xl))
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(EnglobedTheme.Design.opaqueSurface)
+                        .frame(width: 240, height: 38)
                 }
             }
-            .pagePadding()
-            HStack(alignment: .top, spacing: Theme.px(16)) {
+            HStack(alignment: .top, spacing: EnglobedTheme.Design.columnSpacing) {
                 ForEach(0..<cardCount, id: \.self) { _ in
-                    RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous)
-                        .fill(Theme.gray800)
-                        .frame(width: cardSize.width, height: cardSize.height)
-                        .shimmer()
+                    EnglobedSkeletonView(style: wide ? .videoCard : .poster, width: width)
                 }
             }
-            .pagePadding()
-            .padding(.vertical, Theme.px(8))
         }
+        .padding(.vertical, EnglobedTheme.Design.space24)
+        .accessibilityHidden(true)
     }
 }
 
-/// Squelettes Accueil pendant le chargement : une rangée par catalogue, ou 3 génériques.
 struct HomeCatalogSkeletonList: View {
     var placeholders: [HomeCatalogPlaceholder]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(40)) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
             if placeholders.isEmpty {
                 ForEach(0..<3, id: \.self) { _ in
                     SkeletonRow(title: nil, wide: false)
@@ -329,8 +329,7 @@ struct HomeCatalogSkeletonList: View {
                 }
             }
         }
-        .padding(.top, Theme.px(40))
-        .padding(.bottom, Theme.px(64))
+        .padding(.bottom, EnglobedTheme.Design.space24)
     }
 }
 

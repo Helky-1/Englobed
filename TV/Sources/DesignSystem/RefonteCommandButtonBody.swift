@@ -6,6 +6,7 @@ struct RefonteCommandButtonBody: View {
 
     @Environment(\.isFocused) private var focused
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.isEnabled) private var isEnabled
 
@@ -71,7 +72,11 @@ struct RefonteCommandButtonBody: View {
                 }
 
                 if style.isSelected && !focused {
-                    shape.fill(style.selectionColor.opacity(0.28))
+                    shape.fill(
+                        reduceTransparency
+                            ? EnglobedTheme.Design.opaqueSurface
+                            : style.selectionColor.opacity(0.28)
+                    )
                 }
 
                 if style.showsBorder && !focused && style.appearance != .glass {

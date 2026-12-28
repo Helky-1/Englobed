@@ -83,6 +83,7 @@
 "Are you still watching?" = "Nadal oglądasz?";
 "Artist" = "Artysta";
 "Artists" = "Wykonawcy";
+"Ascending" = "Rosnąco";
 "Ask if you are still watching" = "Pytaj czy nadal oglądasz";
 "Ask when the app opens" = "Pytaj podczas otwierania aplikacji";
 "At the credits" = "Przy napisach końcowych";
@@ -197,6 +198,7 @@
 "Delete playlist?" = "Usunąć listę odtwarzania?";
 "Delete this playlist?" = "Usunąć tę playlistę?";
 "Deletes the saved resume position for each YouTube video." = "Usuwa zapisaną pozycję wznowienia dla każdego filmu YouTube.";
+"Descending" = "Malejąco";
 "Design system demo" = "Prezentacja systemu designu";
 "Diagnostic" = "Diagnostyka";
 "Diagnostic journal QR code" = "Kod QR dziennika diagnostyki";
@@ -637,6 +639,7 @@
 "Start a party" = "Rozpocznij wspólne oglądanie";
 "Start page" = "Strona startowa";
 "Start radio" = "Uruchom radio";
+"Start typing to search movies, shows and channels." = "Zacznij pisać, aby wyszukać filmy, seriale i kanały.";
 "Start watching a video and it will appear here for quick resume." = "Rozpocznij oglądanie filmu, a pojawi się tutaj, aby szybko wznowić.";
 "Stereo" = "Stereo";
 "Stop" = "Zatrzymaj";

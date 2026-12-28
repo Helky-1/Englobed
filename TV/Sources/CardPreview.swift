@@ -56,14 +56,17 @@ struct CardPreview: View {
             )
                 .frame(width: size.width, height: size.height)
             LinearGradient(colors: [.black.opacity(0.85), .clear], startPoint: .bottom, endPoint: .center)
-            VStack(alignment: .leading, spacing: Theme.px(4)) {
-                TitleLogo(item: item, maxHeight: Theme.px(44), maxWidth: size.width * 0.6, titleSize: 22)
-                HeroMeta(item: item)
-                    .font(Theme.font(Theme.xs))
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                titleContent
+                Text(metadata)
+                    .font(EnglobedTheme.Design.font(.caption1))
+                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(Theme.px(12))
+            .padding(EnglobedTheme.Design.space16)
             .opacity(metaShown ? 1 : 0)
-            .offset(y: metaShown || reduceMotion ? 0 : Theme.px(6))
+            .offset(y: metaShown || reduceMotion ? 0 : EnglobedTheme.Design.space8)
             if let player {
                 TrailerLayer(player: player)
                     .frame(width: size.width, height: size.height)
@@ -91,6 +94,52 @@ struct CardPreview: View {
             stopTrailer()
             metaShown = false
         }
+    }
+
+    private var titleContent: some View {
+        Group {
+            if let logo = ArtURL.logo(item, width: Int(size.width * 1.2)) {
+                CachedImage(url: logo, targetSize: size) { phase in
+                    switch phase {
+                    case .success(let image):
+                        image
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .frame(maxWidth: size.width * 0.6, maxHeight: 66, alignment: .leading)
+                            .accessibilityLabel(Text(item.name ?? item.displayTitle))
+                    case .empty, .failure:
+                        titleText
+                    }
+                }
+            } else {
+                titleText
+            }
+        }
+    }
+
+    private var titleText: some View {
+        Text(item.isEpisode ? (item.seriesName ?? item.displayTitle) : (item.name ?? ""))
+            .font(EnglobedTheme.Design.font(.title3, .bold))
+            .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: size.width * 0.75, alignment: .leading)
+    }
+
+    private var metadata: String {
+        var parts: [String] = []
+        if item.isEpisode {
+            parts.append(item.displayTitle)
+        } else if let year = item.productionYear {
+            parts.append(String(year))
+        }
+        if let score = item.communityRating, score > 0 {
+            parts.append(String(format: "★ %.1f", score))
+        }
+        if let genres = item.genres, !genres.isEmpty {
+            parts.append(genres.prefix(3).joined(separator: ", "))
+        }
+        return parts.joined(separator: " · ")
     }
 
     /// The title's first trailer, after a moment, muted unless Trailer sound is on.

@@ -83,6 +83,7 @@
 "Are you still watching?" = "你还在观看吗？";
 "Artist" = "艺术家";
 "Artists" = "艺人";
+"Ascending" = "升序";
 "Ask if you are still watching" = "询问是否仍在观看";
 "Ask when the app opens" = "应用打开时询问";
 "At the credits" = "片尾时";
@@ -197,6 +198,7 @@
 "Delete playlist?" = "要删除播放列表吗？";
 "Delete this playlist?" = "删除此播放列表？";
 "Deletes the saved resume position for each YouTube video." = "删除每个 YouTube 视频保存的续播位置。";
+"Descending" = "降序";
 "Design system demo" = "设计系统演示";
 "Diagnostic" = "诊断";
 "Diagnostic journal QR code" = "诊断日志二维码";
@@ -637,6 +639,7 @@
 "Start a party" = "开始一起观看";
 "Start page" = "启动页面";
 "Start radio" = "启动电台";
+"Start typing to search movies, shows and channels." = "开始输入以搜索电影、剧集和频道.";
 "Start watching a video and it will appear here for quick resume." = "开始观看视频后，它会显示在这里以便快速继续。";
 "Stereo" = "立体声";
 "Stop" = "停止";

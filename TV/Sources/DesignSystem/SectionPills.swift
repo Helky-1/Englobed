@@ -1,51 +1,99 @@
 import SwiftUI
 
 struct SectionPills: View {
-    struct Item: Identifiable, Hashable {
+    struct Item: Identifiable {
         let id: String
         let title: String
         var isEnabled = true
+        var accessorySystemImage: String? = nil
+        var accessibilityLabel: String? = nil
+        var menuActions: [ActionMenu.Item] = []
     }
 
     let items: [Item]
     let selectedID: String?
     var selectionColor: Color = EnglobedTheme.Design.accent
+    var prefersSelectedFocus = false
     let onSelect: (String) -> Void
+
+    @Namespace private var scope
 
     var body: some View {
         ZStack {
             Color.clear.englobedGlass(shape: Capsule())
             HStack(spacing: EnglobedTheme.Design.space8) {
                 ForEach(items) { item in
-                    Button(action: { onSelect(item.id) }) {
-                        HStack(spacing: EnglobedTheme.Design.space8) {
-                            if item.id == selectedID {
-                                Image(systemName: "checkmark")
-                                    .font(EnglobedTheme.Design.icon(30, .semibold))
-                            }
-                            Text(item.title)
-                                .font(EnglobedTheme.Design.font(.caption1, .semibold))
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .padding(.horizontal, 30)
-                        .padding(.vertical, 13)
-                    }
-                    .buttonStyle(
-                        RefonteCommandButtonStyle(
-                            shape: .capsule,
-                            appearance: .plain,
-                            isSelected: item.id == selectedID,
-                            selectionColor: selectionColor,
-                            showsBorder: false
-                        )
-                    )
-                    .disabled(!item.isEnabled)
-                    .accessibilityAddTraits(item.id == selectedID ? [.isSelected] : [])
+                    pill(item)
                 }
             }
             .padding(6)
         }
+        .focusScope(scope)
         .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder
+    private func pill(_ item: Item) -> some View {
+        let button = Button(action: { onSelect(item.id) }) {
+            HStack(spacing: EnglobedTheme.Design.space8) {
+                if item.id == selectedID {
+                    Image(systemName: "checkmark")
+                        .font(EnglobedTheme.Design.icon(30, .semibold))
+                }
+                Text(item.title)
+                    .font(EnglobedTheme.Design.font(.caption1, .semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                if let accessorySystemImage = item.accessorySystemImage {
+                    Image(systemName: accessorySystemImage)
+                        .font(EnglobedTheme.Design.icon(30, .semibold))
+                }
+            }
+            .padding(.horizontal, 30)
+            .padding(.vertical, 13)
+        }
+        .buttonStyle(
+            RefonteCommandButtonStyle(
+                shape: .capsule,
+                appearance: .plain,
+                isSelected: item.id == selectedID,
+                selectionColor: selectionColor,
+                showsBorder: false
+            )
+        )
+        .disabled(!item.isEnabled)
+        .prefersDefaultFocus(prefersSelectedFocus && item.id == selectedID, in: scope)
+        .accessibilityLabel(Text(item.accessibilityLabel ?? item.title))
+        .accessibilityAddTraits(item.id == selectedID ? [.isSelected] : [])
+
+        if item.menuActions.isEmpty {
+            button
+        } else {
+            let menuButton = button.contextMenu {
+                ForEach(item.menuActions) { action in
+                    Button(action: action.action) {
+                        if let systemImage = action.systemImage {
+                            Label(action.title, systemImage: systemImage)
+                        } else {
+                            Text(action.title)
+                        }
+                    }
+                    .disabled(!action.isEnabled)
+                }
+            }
+            applyingAccessibilityActions(to: menuButton, actions: item.menuActions)
+        }
+    }
+
+    private func applyingAccessibilityActions(to content: some View, actions: [ActionMenu.Item]) -> AnyView {
+        var result = AnyView(content)
+        for action in actions {
+            result = AnyView(
+                result.accessibilityAction(named: Text(action.title)) {
+                    action.action()
+                }
+            )
+        }
+        return result
     }
 }
 
@@ -64,7 +112,7 @@ private let refontePreviewPills = [
 }
 
 #Preview("Sélection") {
-    SectionPills(items: refontePreviewPills, selectedID: "home", onSelect: { _ in })
+    SectionPills(items: refontePreviewPills, selectedID: "home", prefersSelectedFocus: true, onSelect: { _ in })
         .padding()
         .background(EnglobedTheme.Design.background)
 }

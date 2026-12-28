@@ -83,6 +83,7 @@
 "Are you still watching?" = "Συνεχίζεις να παρακολουθείς;";
 "Artist" = "Καλλιτέχνης";
 "Artists" = "Καλλιτέχνες";
+"Ascending" = "Αύξουσα";
 "Ask if you are still watching" = "Ερώτηση αν συνεχίζεις να παρακολουθείς";
 "Ask when the app opens" = "Ερώτηση κατά το άνοιγμα της εφαρμογής";
 "At the credits" = "Στους τίτλους τέλους";
@@ -197,6 +198,7 @@
 "Delete playlist?" = "Διαγραφή λίστας αναπαραγωγής;";
 "Delete this playlist?" = "Διαγραφή αυτής της λίστας;";
 "Deletes the saved resume position for each YouTube video." = "Διαγράφει την αποθηκευμένη θέση συνέχισης για κάθε βίντεο YouTube.";
+"Descending" = "Φθίνουσα";
 "Design system demo" = "Επίδειξη συστήματος σχεδιασμού";
 "Diagnostic" = "Διάγνωση";
 "Diagnostic journal QR code" = "Κωδικός QR ημερολογίου διάγνωσης";
@@ -637,6 +639,7 @@
 "Start a party" = "Έναρξη ομαδικής προβολής";
 "Start page" = "Αρχική σελίδα";
 "Start radio" = "Έναρξη ραδιοφώνου";
+"Start typing to search movies, shows and channels." = "Άρχισε να πληκτρολογείς για να αναζητήσεις ταινίες, σειρές και κανάλια.";
 "Start watching a video and it will appear here for quick resume." = "Ξεκινήστε να παρακολουθείτε ένα βίντεο και θα εμφανιστεί εδώ για γρήγορη συνέχεια.";
 "Stereo" = "Στερεοφωνικός ήχος";
 "Stop" = "Διακοπή";

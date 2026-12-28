@@ -83,6 +83,7 @@
 "Are you still watching?" = "Hâlâ izliyor musun?";
 "Artist" = "Sanatçı";
 "Artists" = "Sanatçılar";
+"Ascending" = "Artan";
 "Ask if you are still watching" = "Hâlâ izlenip izlenmediğini sor";
 "Ask when the app opens" = "Uygulama açıldığı zaman sor";
 "At the credits" = "Jenerikte";
@@ -197,6 +198,7 @@
 "Delete playlist?" = "Oynatma listesi silinsin mi?";
 "Delete this playlist?" = "Bu oynatma listesi silinsin mi?";
 "Deletes the saved resume position for each YouTube video." = "Her YouTube videosu için kaydedilen devam etme konumunu siler.";
+"Descending" = "Azalan";
 "Design system demo" = "Tasarım sistemi demosu";
 "Diagnostic" = "Tanılama";
 "Diagnostic journal QR code" = "Tanılama günlüğü QR kodu";
@@ -637,6 +639,7 @@
 "Start a party" = "Birlikte izlemeyi başlat";
 "Start page" = "Başlangıç sayfası";
 "Start radio" = "Radyoyu başlat";
+"Start typing to search movies, shows and channels." = "Film, dizi ve kanalları aramak için yazmaya başlayın.";
 "Start watching a video and it will appear here for quick resume." = "Bir video izlemeye başlayın; hızlıca devam etmek için burada görünsün.";
 "Stereo" = "Stereo";
 "Stop" = "Dur";

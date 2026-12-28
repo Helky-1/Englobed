@@ -26,6 +26,7 @@ struct OptionsPanel<Content: View>: View {
                     .foregroundStyle(EnglobedTheme.Design.primaryText)
                     .fixedSize(horizontal: false, vertical: true)
                 content()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
             .padding(EnglobedTheme.Design.space40)
         }

@@ -35,7 +35,7 @@ struct HomeRowsStack: View {
     }
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: Theme.px(40)) {
+        LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
             let continuing = merging ? mergeRows(resume, nextUp) : resume
             // Pas de bouton « Activity » ici — le rail / Continuer à regarder suffit.
             if !continuing.isEmpty {
@@ -54,10 +54,7 @@ struct HomeRowsStack: View {
                 catalogSlot(entry)
             }
         }
-        // Même marge haute que `PageTitle` (Découvrir). Le shell décale déjà la page
-        // sous la barre (`topBarInset`) et à droite du rail (`railInset`).
-        .padding(.top, Theme.px(40))
-        .padding(.bottom, Theme.px(64))
+        .padding(.bottom, EnglobedTheme.Design.space24)
         .focusSection()
     }
 
@@ -73,7 +70,10 @@ struct HomeRowsStack: View {
             }
         }
         .transition(.opacity)
-        .animation(reduceMotion ? nil : Motion.ease(Motion.fast), value: loaded)
+        .animation(
+            EnglobedTheme.Design.animation(reduceMotion: reduceMotion, duration: EnglobedTheme.Design.fadeBase),
+            value: loaded
+        )
     }
 }
 

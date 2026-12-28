@@ -13,6 +13,7 @@ struct CardChromeSettings: Equatable {
     var cardTrailers: Bool
     var trailerSound: Bool
     var blurSpoilers: Bool
+    var lightMode: Bool
 
     static let defaults = CardChromeSettings(
         posterSize: "small",
@@ -20,7 +21,8 @@ struct CardChromeSettings: Equatable {
         cardPreviews: true,
         cardTrailers: true,
         trailerSound: true,
-        blurSpoilers: false
+        blurSpoilers: false,
+        lightMode: false
     )
 
     init(
@@ -29,7 +31,8 @@ struct CardChromeSettings: Equatable {
         cardPreviews: Bool,
         cardTrailers: Bool,
         trailerSound: Bool,
-        blurSpoilers: Bool
+        blurSpoilers: Bool,
+        lightMode: Bool
     ) {
         self.posterSize = posterSize
         self.posterLines = posterLines
@@ -37,6 +40,7 @@ struct CardChromeSettings: Equatable {
         self.cardTrailers = cardTrailers
         self.trailerSound = trailerSound
         self.blurSpoilers = blurSpoilers
+        self.lightMode = lightMode
     }
 
     @MainActor
@@ -47,6 +51,7 @@ struct CardChromeSettings: Equatable {
         cardTrailers = prefs.cardTrailers
         trailerSound = prefs.trailerSound
         blurSpoilers = prefs.blurSpoilers
+        lightMode = prefs.flag("interface.lightMode", false)
     }
 }
 

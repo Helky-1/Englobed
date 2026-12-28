@@ -81,6 +81,7 @@
 "Are you still watching?" = "Êtes-vous toujours là ?";
 "Artist" = "Artiste";
 "Artists" = "Artistes";
+"Ascending" = "Croissant";
 "Ask if you are still watching" = "Demander si vous êtes toujours là";
 "Ask when the app opens" = "Demander à l'ouverture de l'application";
 "At the credits" = "Au générique";
@@ -186,6 +187,7 @@
 "Delete playlist?" = "Supprimer la playlist ?";
 "Delete this playlist?" = "Supprimer cette playlist ?";
 "Deletes the saved resume position for each YouTube video." = "Supprime la position de reprise enregistrée pour chaque vidéo YouTube.";
+"Descending" = "Décroissant";
 "Design system demo" = "Démonstration du design system";
 "Dialogue boost" = "Amplification des dialogues";
 "Dictation: hold the Siri button while this field is active." = "Dictée : maintenez le bouton Siri pendant que ce champ est actif.";
@@ -578,6 +580,7 @@
 "SponsorBlock" = "SponsorBlock";
 "Sports" = "Sports";
 "Start radio" = "Lancer la radio";
+"Start typing to search movies, shows and channels." = "Commencez à saisir du texte pour rechercher des films, des séries et des chaînes.";
 "Start watching a video and it will appear here for quick resume." = "Commencez à regarder une vidéo et elle apparaîtra ici pour une reprise rapide.";
 "Stored locally on this Apple TV." = "Données stockées localement sur cette Apple TV.";
 "Subscriptions" = "Abonnements";

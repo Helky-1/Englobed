@@ -41,6 +41,7 @@ Les sondes et chiffres de `youtube-playback-clients.md` décrivent leurs dates e
 | R1 — tailles et métriques de layout codées en dur | [Refonte R1 — layout](refonte-audit-r1-layout.md) |
 | R2 — fondations, composants, verre et recette device | [Refonte R2 — fondations](refonte-r2.md) |
 | R3 — sidebar système, paths, focus et safe areas | [Refonte R3 — navigation](refonte-r3.md) |
+| R4 — Stremio, recherche, fiche et choix de version | [Refonte R4 — écrans Stremio](refonte-r4.md) |
 | Preuves CI et recette datées de chaque lot de refonte | [Validation et critères de livraison](validation.md) |
 
 ## Packages

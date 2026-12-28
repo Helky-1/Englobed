@@ -83,6 +83,7 @@
 "Are you still watching?" = "Mai urmărești?";
 "Artist" = "Artist";
 "Artists" = "Artiști";
+"Ascending" = "Crescător";
 "Ask if you are still watching" = "Întreabă dacă mai urmărești";
 "Ask when the app opens" = "Întreabă la deschiderea aplicației";
 "At the credits" = "La generic";
@@ -197,6 +198,7 @@
 "Delete playlist?" = "Ștergi playlistul?";
 "Delete this playlist?" = "Ștergi acest playlist?";
 "Deletes the saved resume position for each YouTube video." = "Șterge poziția de reluare salvată pentru fiecare videoclip YouTube.";
+"Descending" = "Descrescător";
 "Design system demo" = "Demonstrație sistem de design";
 "Diagnostic" = "Diagnostic";
 "Diagnostic journal QR code" = "Cod QR pentru jurnalul de diagnostic";
@@ -637,6 +639,7 @@
 "Start a party" = "Pornește o sesiune Watch party";
 "Start page" = "Pagina de start";
 "Start radio" = "Pornește radio";
+"Start typing to search movies, shows and channels." = "Începe să tastezi pentru a căuta filme, seriale și canale.";
 "Start watching a video and it will appear here for quick resume." = "Începe să vizionezi un videoclip și acesta va apărea aici pentru reluare rapidă.";
 "Stereo" = "Stereo";
 "Stop" = "Oprește";

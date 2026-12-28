@@ -33,6 +33,7 @@
 "All subscriptions are hidden" = "All subscriptions are hidden";
 "Artist" = "Artist";
 "Artists" = "Artists";
+"Ascending" = "Ascending";
 "Audio playback, lyrics and favorites" = "Audio playback, lyrics and favorites";
 "Audio track selection is unavailable for this playback route." = "Audio track selection is unavailable for this playback route.";
 "Auto" = "Auto";
@@ -79,6 +80,7 @@
 "Default video quality for YouTube playback. Auto lets the resolver choose." = "Default video quality for YouTube playback. Auto lets the resolver choose.";
 "Delete playlist?" = "Delete playlist?";
 "Deletes the saved resume position for each YouTube video." = "Deletes the saved resume position for each YouTube video.";
+"Descending" = "Descending";
 "Design system demo" = "Design system demo";
 "Dictation: hold the Siri button while this field is active." = "Dictation: hold the Siri button while this field is active.";
 "Direct" = "Direct";
@@ -280,6 +282,7 @@
 "SponsorBlock" = "SponsorBlock";
 "Sports" = "Sports";
 "Start radio" = "Start radio";
+"Start typing to search movies, shows and channels." = "Start typing to search movies, shows and channels.";
 "Start watching a video and it will appear here for quick resume." = "Start watching a video and it will appear here for quick resume.";
 "Stored locally on this Apple TV." = "Stored locally on this Apple TV.";
 "Subscriptions" = "Subscriptions";

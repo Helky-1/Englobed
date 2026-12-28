@@ -6,6 +6,7 @@ struct Shelf<Content: View>: View {
     let emptyMessage: String
     let emptyActionTitle: String?
     let emptyAction: (() -> Void)?
+    let accessory: AnyView?
     @ViewBuilder let content: () -> Content
 
     init(
@@ -14,6 +15,7 @@ struct Shelf<Content: View>: View {
         emptyMessage: String,
         emptyActionTitle: String? = nil,
         emptyAction: (() -> Void)? = nil,
+        accessory: AnyView? = nil,
         @ViewBuilder content: @escaping () -> Content
     ) {
         self.title = title
@@ -21,15 +23,23 @@ struct Shelf<Content: View>: View {
         self.emptyMessage = emptyMessage
         self.emptyActionTitle = emptyActionTitle
         self.emptyAction = emptyAction
+        self.accessory = accessory
         self.content = content
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
-            Text(title)
-                .font(EnglobedTheme.Design.font(.headline, .bold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .firstTextBaseline) {
+                Text(title)
+                    .font(EnglobedTheme.Design.font(.headline, .bold))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: EnglobedTheme.Design.space24)
+                if let accessory {
+                    accessory
+                }
+            }
             if isEmpty {
                 EnglobedMessageStateView(
                     kind: .empty,
@@ -39,12 +49,12 @@ struct Shelf<Content: View>: View {
                 )
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: EnglobedTheme.Design.columnSpacing) {
+                    LazyHStack(alignment: .top, spacing: EnglobedTheme.Design.columnSpacing) {
                         content()
                     }
-                    .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
-                    .padding(.vertical, EnglobedTheme.Design.focusReserve)
+                    .padding(.vertical, EnglobedTheme.Design.space24)
                 }
+                .scrollClipDisabled()
             }
         }
     }
@@ -56,6 +66,17 @@ struct Shelf<Content: View>: View {
         MediaCard(title: RefonteDemoData.sampleTitle, subtitle: RefonteDemoData.sampleSubtitle, action: {})
         MediaCard(title: RefonteDemoData.secondTitle, subtitle: RefonteDemoData.sampleSubtitle, shape: .poster23, action: {})
         MediaCard(title: RefonteDemoData.thirdTitle, subtitle: RefonteDemoData.sampleSubtitle, shape: .square11, action: {})
+    }
+    .background(EnglobedTheme.Design.background)
+}
+
+#Preview("Accessoire") {
+    Shelf(
+        title: RefonteDemoData.cards,
+        emptyMessage: RefonteDemoData.empty,
+        accessory: AnyView(Text(RefonteDemoData.more))
+    ) {
+        MediaCard(title: RefonteDemoData.sampleTitle, subtitle: RefonteDemoData.sampleSubtitle, action: {})
     }
     .background(EnglobedTheme.Design.background)
 }

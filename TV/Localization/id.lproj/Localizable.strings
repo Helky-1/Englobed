@@ -83,6 +83,7 @@
 "Are you still watching?" = "Apakah Anda masih menonton?";
 "Artist" = "Artis";
 "Artists" = "Artis";
+"Ascending" = "Menaik";
 "Ask if you are still watching" = "Tanyakan apakah Anda masih menonton";
 "Ask when the app opens" = "Tanyakan saat aplikasi dibuka";
 "At the credits" = "Saat kredit";
@@ -197,6 +198,7 @@
 "Delete playlist?" = "Hapus playlist?";
 "Delete this playlist?" = "Hapus daftar putar ini?";
 "Deletes the saved resume position for each YouTube video." = "Menghapus posisi lanjutkan yang disimpan untuk setiap video YouTube.";
+"Descending" = "Menurun";
 "Design system demo" = "Demo sistem desain";
 "Diagnostic" = "Diagnostik";
 "Diagnostic journal QR code" = "Kode QR jurnal diagnostik";
@@ -637,6 +639,7 @@
 "Start a party" = "Mulai sesi nonton bersama";
 "Start page" = "Halaman awal";
 "Start radio" = "Mulai radio";
+"Start typing to search movies, shows and channels." = "Mulai mengetik untuk mencari film, acara, dan saluran.";
 "Start watching a video and it will appear here for quick resume." = "Mulai tonton video dan video akan muncul di sini untuk dilanjutkan dengan cepat.";
 "Stereo" = "Stereo";
 "Stop" = "Hentikan";

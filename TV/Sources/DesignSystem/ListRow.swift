@@ -7,6 +7,10 @@ struct ListRow: View {
     var systemImage: String? = nil
     var isSelected = false
     var isEnabled = true
+    var isLoading = false
+    var progressAccessibilityLabel: String? = nil
+    var titleLineLimit = 2
+    var subtitleLineLimit = 3
     let action: () -> Void
 
     @Environment(\.isFocused) private var focused
@@ -14,7 +18,10 @@ struct ListRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: EnglobedTheme.Design.space16) {
-                if let systemImage {
+                if isLoading {
+                    ProgressView()
+                        .frame(width: 32, height: 32)
+                } else if let systemImage {
                     Image(systemName: systemImage)
                         .font(EnglobedTheme.Design.icon(32, .regular))
                         .frame(width: 32)
@@ -22,11 +29,13 @@ struct ListRow: View {
                 VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
                     Text(title)
                         .font(EnglobedTheme.Design.font(.body, .semibold))
+                        .lineLimit(titleLineLimit)
                         .fixedSize(horizontal: false, vertical: true)
                     if let subtitle {
                         Text(subtitle)
                             .font(EnglobedTheme.Design.font(.caption1))
                             .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.secondaryText)
+                            .lineLimit(subtitleLineLimit)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -57,6 +66,7 @@ struct ListRow: View {
         .disabled(!isEnabled)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        .accessibilityValue(progressAccessibilityLabel ?? "")
     }
 }
 
@@ -77,6 +87,18 @@ struct ListRow: View {
     ListRow(title: RefonteDemoData.longTitle, subtitle: RefonteDemoData.sampleSummary, metadata: RefonteDemoData.duration, action: {})
         .padding()
         .background(EnglobedTheme.Design.background)
+}
+
+#Preview("Chargement") {
+    ListRow(
+        title: RefonteDemoData.sampleTitle,
+        subtitle: RefonteDemoData.sampleSubtitle,
+        isLoading: true,
+        progressAccessibilityLabel: L("Finding versions"),
+        action: {}
+    )
+    .padding()
+    .background(EnglobedTheme.Design.background)
 }
 
 #Preview("Indisponible") {

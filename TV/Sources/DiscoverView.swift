@@ -23,6 +23,7 @@ private struct DiscoverCatalogChoice: Identifiable, Hashable {
 struct DiscoverView: View {
     @Environment(Session.self) private var session
     @Environment(\.isShellPlaceActive) private var isActive
+    @Environment(\.cardChrome) private var chrome
 
     @State private var types: [String] = []
     @State private var catalogs: [DiscoverCatalogChoice] = []
@@ -72,38 +73,45 @@ struct DiscoverView: View {
         catalogsForSelection.first { $0.id == selectedCatalogID } ?? catalogsForSelection.first
     }
 
+    private var gridWidth: CGFloat { PosterLink.width(chrome.posterSize) }
+
     var body: some View {
         ScrollView {
-            PageTitle(text: L("Discover"))
+            RefontePageTitle(text: L("Discover"))
+            if !reachability.isOnline && (!items.isEmpty || !catalogs.isEmpty) {
+                EnglobedOfflineBanner(
+                    message: L("You're offline. Check the network and try again."),
+                    actionTitle: L("Try again"),
+                    onAction: { Task { await reload() } }
+                )
+                .padding(.bottom, EnglobedTheme.Design.space24)
+            }
             if loadError != nil && catalogs.isEmpty {
-                ContentStateView(
-                    phase: phase,
-                    errorMessage: loadError,
-                    emptyMessage: L("Nothing in this library."),
-                    onRetry: { Task { started = false; await bootstrap() } }
-                ) { EmptyView() }
+                EnglobedMessageStateView(
+                    kind: stateKind(phase),
+                    message: stateMessage(phase),
+                    actionTitle: L("Try again"),
+                    onAction: { Task { started = false; await bootstrap() } }
+                )
             } else {
                 typeBar
                 catalogBar
                 addonBar
                 filterBars
                 if items.isEmpty && (loading || !started) {
-                    ContentSkeletonGrid(count: 12, style: .poster)
+                    RefonteSkeletonGrid(width: gridWidth)
                 } else if items.isEmpty && started && !loading {
-                    ContentStateView(
-                        phase: ScreenContentState.phase(
-                            isOffline: !reachability.isOnline,
-                            hasContent: false,
-                            isLoading: false,
-                            error: loadError
-                        ),
-                        errorMessage: loadError,
-                        emptyMessage: L("Nothing in this library."),
-                        onRetry: { Task { await reload() } }
-                    ) { EmptyView() }
+                    EnglobedMessageStateView(
+                        kind: stateKind(phase),
+                        message: stateMessage(phase),
+                        actionTitle: L("Try again"),
+                        onAction: { Task { await reload() } }
+                    )
                 } else {
                     PosterGrid(items: items) { Task { await more() } }
-                    if loading { ProgressView().padding() }
+                    if loading {
+                        RefonteSkeletonGrid(count: 4, width: gridWidth)
+                    }
                 }
             }
         }
@@ -131,77 +139,80 @@ struct DiscoverView: View {
         }
     }
 
-    /// Catalogue + extras actifs — un seul rechargement quand l’un des deux change.
-    private var querySignature: String {
-        let extras = selectedExtras
-            .sorted { $0.key < $1.key }
-            .map { "\($0.key)=\($0.value)" }
-            .joined(separator: "|")
-        return "\(selectedCatalogID ?? "")|\(extras)"
+    private func stateKind(_ phase: ContentPhase) -> EnglobedMessageStateView.Kind {
+        switch phase {
+        case .offline: return .offline
+        case .error: return .error
+        default: return .empty
+        }
+    }
+
+    private func stateMessage(_ phase: ContentPhase) -> String {
+        loadError ?? (phase == .offline
+            ? L("You're offline. Check the network and try again.")
+            : L("Nothing in this library."))
+    }
+
+    private func pills(
+        _ label: String? = nil,
+        items: [SectionPills.Item],
+        selectedID: String?,
+        prefersSelectedFocus: Bool = false,
+        onSelect: @escaping (String) -> Void
+    ) -> some View {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+            if let label {
+                Text(label)
+                    .font(EnglobedTheme.Design.font(.caption1, .semibold))
+                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                SectionPills(
+                    items: items,
+                    selectedID: selectedID,
+                    prefersSelectedFocus: prefersSelectedFocus,
+                    onSelect: onSelect
+                )
+                .padding(.vertical, EnglobedTheme.Design.space8)
+            }
+            .scrollClipDisabled()
+            .focusSection()
+        }
+        .padding(.bottom, EnglobedTheme.Design.space8)
     }
 
     private var typeBar: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: Theme.px(8)) {
-                ForEach(types, id: \.self) { type in
-                    Button(discoverTypeTitle(type)) {
-                        selectedType = type
-                    }
-                    .buttonStyle(UnifiedPillStyle(current: selectedType?.caseInsensitiveCompare(type) == .orderedSame))
-                    .prefersDefaultFocus(type == selectedType || (selectedType == nil && type == types.first), in: discoverScope)
-                }
-            }
-            .pagePadding()
-            .padding(.vertical, Theme.px(8))
-        }
-        .scrollClipDisabled()
-        .focusSection()
+        pills(
+            items: types.map { SectionPills.Item(id: $0, title: discoverTypeTitle($0)) },
+            selectedID: selectedType,
+            prefersSelectedFocus: true,
+            onSelect: { selectedType = $0 }
+        )
     }
 
     private var catalogBar: some View {
         let showAddonInTitle = selectedAddonID == nil
-        return ScrollView(.horizontal) {
-            HStack(spacing: Theme.px(8)) {
-                ForEach(catalogsForSelection) { catalog in
-                    Button(catalog.title(showingAddon: showAddonInTitle)) {
-                        selectedCatalogID = catalog.id
-                    }
-                    .buttonStyle(UnifiedPillStyle(current: selectedCatalogID == catalog.id))
-                }
-            }
-            .pagePadding()
-            .padding(.vertical, Theme.px(8))
-        }
-        .scrollClipDisabled()
-        .focusSection()
+        return pills(
+            items: catalogsForSelection.map {
+                SectionPills.Item(id: $0.id, title: $0.title(showingAddon: showAddonInTitle))
+            },
+            selectedID: selectedCatalog?.id,
+            onSelect: { selectedCatalogID = $0 }
+        )
     }
 
     @ViewBuilder
     private var addonBar: some View {
         let addons = addonsForType
         if addons.count > 1 {
-            ScrollView(.horizontal) {
-                HStack(spacing: Theme.px(8)) {
-                    Text(L("Addon"))
-                        .font(Theme.font(Theme.sm, .semibold))
-                        .foregroundStyle(Theme.gray400)
-                        .padding(.trailing, Theme.px(4))
-                    Button(L("All")) {
-                        selectedAddonID = nil
-                    }
-                    .buttonStyle(UnifiedPillStyle(current: selectedAddonID == nil))
-                    ForEach(addons, id: \.id) { addon in
-                        Button(addon.name) {
-                            selectedAddonID = addon.id
-                        }
-                        .buttonStyle(UnifiedPillStyle(current: selectedAddonID == addon.id))
-                    }
-                }
-                .pagePadding()
-                .padding(.vertical, Theme.px(8))
-            }
-            .scrollClipDisabled()
-            .focusSection()
+            pills(
+                L("Addon"),
+                items: [SectionPills.Item(id: "", title: L("All"))] + addons.map {
+                    SectionPills.Item(id: $0.id, title: $0.name)
+                },
+                selectedID: selectedAddonID ?? "",
+                onSelect: { selectedAddonID = $0.isEmpty ? nil : $0 }
+            )
         }
     }
 
@@ -218,30 +229,31 @@ struct DiscoverView: View {
         let options = filter.options ?? []
         let required = filter.isRequired == true
         let current = selectedExtras[filter.name]
-        return ScrollView(.horizontal) {
-            HStack(spacing: Theme.px(8)) {
-                Text(discoverFilterTitle(filter.name))
-                    .font(Theme.font(Theme.sm, .semibold))
-                    .foregroundStyle(Theme.gray400)
-                    .padding(.trailing, Theme.px(4))
-                if !required {
-                    Button(L("All")) {
-                        selectedExtras.removeValue(forKey: filter.name)
-                    }
-                    .buttonStyle(UnifiedPillStyle(current: current == nil))
-                }
-                ForEach(options, id: \.self) { option in
-                    Button(option) {
-                        selectedExtras[filter.name] = option
-                    }
-                    .buttonStyle(UnifiedPillStyle(current: current == option))
+        let all = SectionPills.Item(id: "", title: L("All"))
+        let items = (required ? [] : [all]) + options.map {
+            SectionPills.Item(id: $0, title: $0)
+        }
+        return pills(
+            discoverFilterTitle(filter.name),
+            items: items,
+            selectedID: current ?? "",
+            onSelect: { id in
+                if id.isEmpty {
+                    selectedExtras.removeValue(forKey: filter.name)
+                } else {
+                    selectedExtras[filter.name] = id
                 }
             }
-            .pagePadding()
-            .padding(.vertical, Theme.px(8))
-        }
-        .scrollClipDisabled()
-        .focusSection()
+        )
+    }
+
+    /// Catalogue + extras actifs — un seul rechargement quand l’un des deux change.
+    private var querySignature: String {
+        let extras = selectedExtras
+            .sorted { $0.key < $1.key }
+            .map { "\($0.key)=\($0.value)" }
+            .joined(separator: "|")
+        return "\(selectedCatalogID ?? "")|\(extras)"
     }
 
     private func bootstrap() async {

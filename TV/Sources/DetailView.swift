@@ -33,7 +33,6 @@ struct DetailView: View {
     /// Épisodes TMDB par numéro de saison (vidés quand `item.id` change).
     @State var seasonTMDBByNumber: [Int: [TMDBEpisodeDisplay]] = [:]
     @Bindable var reachability = NetworkReachability.shared
-    @FocusState var playFocused: Bool
     /// Episode card to focus after returning from playback — le `@FocusState` vit dans `EpisodeRail`.
     @State var pendingEpisodeFocus: String?
     @Namespace var detailScope
@@ -116,28 +115,34 @@ struct DetailView: View {
         )
     }
 
+    private var presentationPhase: ContentPhase {
+        if !reachability.isOnline && (full != nil || hasHeaderSeed) { return .offline }
+        return detailPhase
+    }
+
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            // Backdrop immédiat depuis `item` (continuité ArtWash carte → fiche).
-            ItemBackdrop(item: shown, overArtwork: prefs.flag("artBackground", false))
-            switch detailPhase {
-            case .loading:
-                ContentSkeletonGrid(count: 4, style: .wide)
-                    .padding(.top, Theme.px(187))
-                    .transition(.opacity)
-            case .error, .offline:
-                ContentStateView(
-                    phase: detailPhase,
-                    errorMessage: loadError ?? L("This title couldn't be found."),
-                    onRetry: { Task { await load(forcePull: true) } }
-                ) { EmptyView() }
-                    .transition(.opacity)
-            case .content, .empty:
-                detailScroll
-                    .transition(.opacity)
-            }
-        }
-        .animation(Motion.placeCrossfade(reduceMotion: reduceMotion), value: detailPhase)
+        EnglobedContentStateView(
+            phase: presentationPhase,
+            hasCachedContent: full != nil || hasHeaderSeed,
+            emptyMessage: L("This title couldn't be found."),
+            emptyActionTitle: L("Try again"),
+            emptyAction: { Task { await load(forcePull: true) } },
+            errorMessage: loadError ?? L("This title couldn't be found."),
+            offlineMessage: L("You're offline. Check the network and try again."),
+            retryTitle: L("Try again"),
+            onRetry: { Task { await load(forcePull: true) } },
+            skeleton: {
+                VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
+                    EnglobedSkeletonView(style: .hero)
+                    RefonteSkeletonGrid(
+                        count: 4,
+                        shape: .video169,
+                        width: EnglobedTheme.Design.gridWidth4
+                    )
+                }
+            },
+            content: { detailScroll }
+        )
         .focusScope(detailScope)
         // Soft pull : cache library local d’abord ; pas de force cloud à chaque push Navigation.
         .task(id: item.id) {
@@ -172,13 +177,6 @@ struct DetailView: View {
         .alert(L("This trailer didn't load."), isPresented: $trailerFailed) {
             Button(L("OK"), role: .cancel) {}
         }
-        .onAppear {
-            // Focus Lecture seulement quand le vrai bouton est là (pas la pilule squelette).
-            if full != nil, !DetailArrival.focusNextEpisode { playFocused = true }
-        }
-        .onChange(of: full?.id) { _, _ in
-            if full != nil, !DetailArrival.focusNextEpisode { playFocused = true }
-        }
         .onChange(of: reachability.isOnline) { wasOnline, online in
             guard online, !wasOnline else { return }
             reconnectTask?.cancel()
@@ -197,35 +195,26 @@ struct DetailView: View {
     var detailScroll: some View {
         ScrollViewReader { page in
             ScrollView {
-                VStack(alignment: .leading, spacing: Theme.px(48)) {
+                VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
                     header
                     if shown.isSeries {
                         if seasons.isEmpty && full == nil {
-                            detailBlockSkeleton(height: Theme.px(200))
-                                .pagePadding()
-                                .heroReveal(delay: reduceMotion ? 0 : 0.08)
+                            detailBlockSkeleton(height: 420)
                         } else {
                             seasonsSection
                                 .id("seasons")
-                                .heroReveal(delay: reduceMotion ? 0 : 0.08)
                         }
                     }
                     if (shown.people ?? []).isEmpty, full == nil {
-                        detailBlockSkeleton(height: Theme.px(140))
-                            .pagePadding()
-                            .heroReveal(delay: reduceMotion ? 0 : 0.12)
+                        detailBlockSkeleton(height: 360)
                     } else {
                         castSection
-                            .heroReveal(delay: reduceMotion ? 0 : 0.12)
                     }
                     if !similar.isEmpty {
                         ItemRow(row: HomeRow(id: "similar", title: L("More like this"), items: similar))
-                            .heroReveal(delay: reduceMotion ? 0 : 0.16)
                     }
                 }
-                // 26% down a 720-line screen.
-                .padding(.top, Theme.px(187))
-                .padding(.bottom, Theme.px(64))
+                .padding(.bottom, EnglobedTheme.Design.space24)
             }
             .edgeToEdge()
             .onChange(of: pendingEpisodeFocus) { _, id in
@@ -236,8 +225,8 @@ struct DetailView: View {
     }
 
     func detailBlockSkeleton(height: CGFloat) -> some View {
-        RoundedRectangle(cornerRadius: Theme.px(12), style: .continuous)
-            .fill(Color.white.opacity(0.08))
+        RoundedRectangle(cornerRadius: EnglobedTheme.Design.thumbnailRadius, style: .continuous)
+            .fill(EnglobedTheme.Design.opaqueSurface)
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .accessibilityHidden(true)

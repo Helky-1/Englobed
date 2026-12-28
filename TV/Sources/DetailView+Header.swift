@@ -2,90 +2,39 @@ import EnglobeDCore
 import SwiftUI
 
 extension DetailView {
-    // MARK: Header
-
     var header: some View {
-        HStack(alignment: .bottom, spacing: Theme.px(32)) {
-            RemoteImage(url: ArtURL.poster(shown, height: 672))
-                .frame(width: Theme.px(224), height: Theme.px(336))
-                .clipShape(.rect(cornerRadius: Theme.px(12)))
-                .overlay {
-                    RoundedRectangle(cornerRadius: Theme.px(12))
-                        .stroke(.white.opacity(0.1), lineWidth: Theme.px(1))
-                }
-                .shadow(color: .black.opacity(0.6), radius: Theme.px(24), y: Theme.px(12))
-                .heroReveal(delay: 0)
-            VStack(alignment: .leading, spacing: Theme.px(shown.isSeries ? 12 : 16)) {
-                TitleLogo(
-                    item: shown,
-                    maxHeight: Theme.px(shown.isSeries ? 96 : 128),
-                    maxWidth: Theme.px(416),
-                    titleSize: shown.isSeries ? 36 : 48
-                )
-                if let tagline = shown.taglines?.first, !tagline.isEmpty {
-                    Text(tagline)
-                        .font(Theme.font(shown.isSeries ? Theme.sm : Theme.base))
-                        .italic()
-                        .foregroundStyle(Theme.gray300)
-                }
-                facts
-                if let genres = shown.genres, !genres.isEmpty {
-                    HStack(spacing: Theme.px(6)) {
-                        ForEach(genres.prefix(6), id: \.self) { genre in
-                            Text(DisplayGenre.label(genre))
-                                .font(Theme.font(Theme.xs, .semibold))
-                                .padding(.horizontal, Theme.px(10))
-                                .padding(.vertical, Theme.px(3))
-                                .background(.white.opacity(0.1), in: Capsule())
-                                .overlay { Capsule().stroke(.white.opacity(0.15), lineWidth: Theme.px(1)) }
-                        }
-                    }
-                }
-                if let overview = shown.overview, !overview.isEmpty {
-                    Text(overview)
-                        .font(Theme.font(shown.isSeries ? Theme.sm : Theme.base))
-                        .lineSpacing(Theme.px(shown.isSeries ? 3 : 5))
-                        .foregroundStyle(Theme.gray300)
-                        .lineLimit(4)
-                } else if full == nil {
-                    VStack(alignment: .leading, spacing: Theme.px(8)) {
-                        RoundedRectangle(cornerRadius: Theme.px(4), style: .continuous)
-                            .fill(Color.white.opacity(0.1))
-                            .frame(height: Theme.px(14))
-                        RoundedRectangle(cornerRadius: Theme.px(4), style: .continuous)
-                            .fill(Color.white.opacity(0.08))
-                            .frame(width: Theme.px(420), height: Theme.px(14))
-                        RoundedRectangle(cornerRadius: Theme.px(4), style: .continuous)
-                            .fill(Color.white.opacity(0.06))
-                            .frame(width: Theme.px(320), height: Theme.px(14))
-                    }
-                    .accessibilityHidden(true)
-                }
-                actions
-            }
-            .frame(maxWidth: Theme.px(768), alignment: .leading)
-            .heroReveal(delay: reduceMotion ? 0 : 0.05)
-        }
-        .pagePadding()
+        HeroHeader(
+            eyebrow: shown.taglines?.first,
+            title: shown.isEpisode ? (shown.seriesName ?? shown.displayTitle) : (shown.name ?? ""),
+            metadata: metadata,
+            summary: shown.overview ?? "",
+            artworkURL: ArtURL.backdrop(shown, height: 1080) ?? ArtURL.poster(shown, height: 672),
+            placeholderSystemImage: "photo",
+            logoURL: ArtURL.logo(shown, width: 800),
+            summaryLineLimit: 3,
+            summaryIsLoading: full == nil && (shown.overview?.isEmpty ?? true),
+            actions: { actions }
+        )
     }
 
-    /// `2024 • PG-13 • 2h 47m • ★ 8.4`, the rating boxed.
-    var facts: some View {
-        var chips: [MetaChip] = []
-        if let year = shown.productionYear { chips.append(.text(String(year))) }
-        if let rating = shown.officialRating, !rating.isEmpty {
-            chips.append(.ratingBadge(rating))
-        }
-        if !shown.isSeries, let runtime = shown.runtimeText { chips.append(.text(runtime)) }
+    private var metadata: String {
+        var parts: [String] = []
+        if let year = shown.productionYear { parts.append(String(year)) }
+        if let rating = shown.officialRating, !rating.isEmpty { parts.append(rating) }
+        if !shown.isSeries, let runtime = shown.runtimeText { parts.append(runtime) }
         if shown.isSeries, let status = shown.status, status == "Continuing" || status == "Ended" {
-            chips.append(.text(status == "Ended" ? L("Ended") : L("Continuing")))
+            parts.append(status == "Ended" ? L("Ended") : L("Continuing"))
         }
         if let score = shown.communityRating, score > 0 {
-            chips.append(.star(score))
+            parts.append(String(format: "★ %.1f", score))
         }
-        return MetaLine(chips: chips)
-            .font(Theme.font(shown.isSeries ? Theme.xs : Theme.sm))
-            .foregroundStyle(Theme.gray200)
+        if let genres = shown.genres, !genres.isEmpty {
+            parts.append(genres.prefix(3).joined(separator: ", "))
+        }
+        if primaryRemainingTime == nil, let secondary = playSecondaryLabel(playInfo) {
+            parts.append(secondary)
+        }
+        return parts.joined(separator: " · ")
     }
 
     func playPrimaryLabel(_ info: PlayButtonInfo) -> String {
@@ -133,101 +82,76 @@ extension DetailView {
         )
     }
 
+    private var primaryRemainingTime: String? {
+        guard let secondary = playInfo.secondary else { return nil }
+        switch secondary {
+        case .runtime(let minutes), .timeLeft(let minutes):
+            return formatRuntimeMinutes(minutes)
+        default:
+            return nil
+        }
+    }
+
     var actions: some View {
         let info = playInfo
         let primary = playPrimaryLabel(info)
         let secondary = playSecondaryLabel(info)
-        return HStack(alignment: .top, spacing: Theme.px(8)) {
-            VStack(alignment: .leading, spacing: Theme.px(6)) {
-                HStack(spacing: Theme.px(8)) {
-                    if full == nil {
-                        Capsule()
-                            .fill(Color.white.opacity(0.18))
-                            .frame(width: Theme.px(168), height: Theme.px(48))
-                            .accessibilityHidden(true)
-                    } else if info.showsPlayButton, let target {
-                        Button {
-                            let now = Date().timeIntervalSince1970
-                            let gate = InteractionGate.accepting(lastAcceptedAt: lastPlayAt, now: now)
-                            guard gate.accepted else { return }
-                            lastPlayAt = gate.nextStamp
-                            let start: Double? = info.kind == .rewatch ? 0 : target.resumeMs
-                            choice = VersionChoice(item: target, startMs: start)
-                        } label: {
-                            Label(primary, systemImage: "play.fill")
-                        }
-                        .buttonStyle(PrimaryPillStyle())
-                        .focused($playFocused)
-                        .prefersDefaultFocus(true, in: detailScope)
-                        .accessibilityLabel(
-                            [primary, secondary].compactMap { $0 }.joined(separator: ", ")
-                        )
-                        .accessibilityValue(
-                            info.progress.map { Text("\(Int(($0 * 100).rounded())) %") } ?? Text("")
-                        )
-                        if target.resumeMs != nil, info.kind == .resume {
-                            Button {
-                                choice = VersionChoice(item: target, startMs: 0)
-                            } label: {
-                                Image(systemName: "arrow.counterclockwise")
-                            }
-                            .buttonStyle(CircleIconStyle(caption: L("Restart")))
-                            .accessibilityLabel(L("Restart"))
-                        }
+        return HStack(alignment: .center, spacing: 20) {
+            if full == nil {
+                Capsule()
+                    .fill(EnglobedTheme.Design.opaqueSurface)
+                    .frame(width: 280, height: 84)
+                    .accessibilityHidden(true)
+            } else if info.showsPlayButton, let target {
+                PrimaryPlayButton(
+                    accessibilityLabel: [primary, secondary].compactMap { $0 }.joined(separator: ", "),
+                    progress: info.progress,
+                    remainingTime: primaryRemainingTime,
+                    action: {
+                        let now = Date().timeIntervalSince1970
+                        let gate = InteractionGate.accepting(lastAcceptedAt: lastPlayAt, now: now)
+                        guard gate.accepted else { return }
+                        lastPlayAt = gate.nextStamp
+                        let start: Double? = info.kind == .rewatch ? 0 : target.resumeMs
+                        choice = VersionChoice(item: target, startMs: start)
                     }
-                }
+                )
+                .prefersDefaultFocus(
+                    pendingEpisodeFocus == nil && !DetailArrival.focusNextEpisode,
+                    in: detailScope
+                )
+                .accessibilityValue(
+                    info.progress.map { Text("\(Int(($0 * 100).rounded())) %") } ?? Text("")
+                )
 
-                // Hauteur réservée : évite le saut de focus quand secondary / barre apparaissent.
-                VStack(alignment: .leading, spacing: Theme.px(4)) {
-                    if let secondary {
-                        Text(secondary)
-                            .font(Theme.font(Theme.sm))
-                            .foregroundStyle(Theme.gray300)
-                            .lineLimit(1)
-                    }
-                    if let progress = info.progress {
-                        PlaybackProgressBar(progress: progress * 100)
+                if target.resumeMs != nil, info.kind == .resume {
+                    CircleGlassButton(label: L("Restart"), systemImage: "arrow.counterclockwise") {
+                        choice = VersionChoice(item: target, startMs: 0)
                     }
                 }
-                .frame(width: Theme.px(200), height: Theme.px(36), alignment: .topLeading)
-                .opacity(secondary != nil || info.progress != nil ? 1 : 0)
-                .accessibilityHidden(secondary == nil && info.progress == nil)
-                .animation(Motion.placeCrossfade(reduceMotion: reduceMotion), value: secondary)
-                .animation(Motion.placeCrossfade(reduceMotion: reduceMotion), value: info.progress)
             }
 
             if shown.remoteTrailers?.contains(where: { $0.url != nil }) == true {
-                Button {
-                    trailerTask = Task { await playTrailer() }
-                } label: {
-                    if findingTrailer { ProgressView() } else { Image(systemName: "film") }
-                }
-                .buttonStyle(CircleIconStyle(caption: L("Trailer")))
-                .accessibilityLabel(L("Trailer"))
-                .disabled(findingTrailer)
+                CircleGlassButton(
+                    label: L("Trailer"),
+                    systemImage: "film",
+                    isEnabled: !findingTrailer,
+                    isLoading: findingTrailer,
+                    action: { trailerTask = Task { await playTrailer() } }
+                )
             }
-            Button {
-                Task { await setPlayed(!(shown.userData?.played ?? false)) }
-            } label: {
-                Image(systemName: "checkmark")
-            }
-            .buttonStyle(CircleIconStyle(
-                active: shown.userData?.played == true,
-                caption: L("Watched")
-            ))
-            .accessibilityLabel(L("Watched"))
-            .iconBounce(trigger: shown.userData?.played == true)
-            Button {
-                Task { await setFavourite(!(shown.userData?.isFavorite ?? false)) }
-            } label: {
-                Image(systemName: shown.userData?.isFavorite == true ? "heart.fill" : "heart")
-            }
-            .buttonStyle(CircleIconStyle(
-                active: shown.userData?.isFavorite == true,
-                caption: L("Favorite")
-            ))
-            .accessibilityLabel(L("Favorite"))
-            .iconBounce(trigger: shown.userData?.isFavorite == true)
+            CircleGlassButton(
+                label: L("Watched"),
+                systemImage: "checkmark",
+                isSelected: shown.userData?.played == true,
+                action: { Task { await setPlayed(!(shown.userData?.played ?? false)) } }
+            )
+            CircleGlassButton(
+                label: L("Favorite"),
+                systemImage: shown.userData?.isFavorite == true ? "heart.fill" : "heart",
+                isSelected: shown.userData?.isFavorite == true,
+                action: { Task { await setFavourite(!(shown.userData?.isFavorite ?? false)) } }
+            )
         }
         .focusSection()
     }

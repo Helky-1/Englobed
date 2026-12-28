@@ -4,7 +4,7 @@ Base : `main` `daecd39`, 28/12/2026 à 10:02 UTC. Branche : `refonte/R3-navigati
 
 ## Cadre et statut
 
-- R3 fait suite à l’instruction explicite « Push sur main et continue les lots ». R0 reste ouvert pour la CI verte et les captures « avant » ; R2 reste ouvert pour la compilation, tvOS 18, Réduire la transparence et T22 sur appareil.
+- R3 fait suite à l’instruction explicite « Push sur main et continue les lots ». Elle est poussée sur `main` à `0414f08` et la PR **#76 est MERGED** le 28/12/2026 à 10:09:49 UTC. R0 reste ouvert pour la CI verte et les captures « avant » ; R2 reste ouvert pour la compilation, tvOS 18, Réduire la transparence et T22 sur appareil ; la fusion ne clôt pas les gates R3.
 - **Écrit et contrôlé statiquement, non compilé, non testé et non recetté sur Apple TV.** `swift`, `swiftc`, `xcodebuild` et `xcodegen` sont absents du sandbox Linux.
 - Seule la coquille de navigation est migrée. Les contenus gardent leurs composants et leur focus legacy jusqu’à R4–R10 : R3 ne prétend pas migrer visuellement chaque écran en entier, et W8 reste à appliquer lors de chacun de ces lots.
 - Aucune dépendance, requête, donnée, logique métier ou de lecture n’est modifiée. Aucun fichier de package, de réseau ou de lecteur n’est touché.

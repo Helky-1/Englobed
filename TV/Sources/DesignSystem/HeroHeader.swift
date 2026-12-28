@@ -8,6 +8,9 @@ struct HeroHeader<Actions: View>: View {
     let artworkURL: URL?
     let placeholderSystemImage: String
     let logoSystemImage: String?
+    let logoURL: URL?
+    let summaryLineLimit: Int
+    let summaryIsLoading: Bool
     @ViewBuilder let actions: () -> Actions
 
     init(
@@ -18,6 +21,9 @@ struct HeroHeader<Actions: View>: View {
         artworkURL: URL? = nil,
         placeholderSystemImage: String = "play.rectangle",
         logoSystemImage: String? = nil,
+        logoURL: URL? = nil,
+        summaryLineLimit: Int = 2,
+        summaryIsLoading: Bool = false,
         @ViewBuilder actions: @escaping () -> Actions
     ) {
         self.eyebrow = eyebrow
@@ -27,6 +33,9 @@ struct HeroHeader<Actions: View>: View {
         self.artworkURL = artworkURL
         self.placeholderSystemImage = placeholderSystemImage
         self.logoSystemImage = logoSystemImage
+        self.logoURL = logoURL
+        self.summaryLineLimit = summaryLineLimit
+        self.summaryIsLoading = summaryIsLoading
         self.actions = actions
     }
 
@@ -66,46 +75,90 @@ struct HeroHeader<Actions: View>: View {
             .ignoresSafeArea()
 
             VStack(alignment: .leading, spacing: 22) {
-                if let eyebrow {
+                if let eyebrow, !eyebrow.isEmpty {
                     Text(eyebrow)
                         .font(EnglobedTheme.Design.font(.caption1, .semibold))
                         .foregroundStyle(EnglobedTheme.Design.overlaySecondaryText)
-                }
-                if let logoSystemImage {
-                    Image(systemName: logoSystemImage)
-                        .font(EnglobedTheme.Design.font(.title1, .bold))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
-                        .frame(maxWidth: 800, alignment: .leading)
-                        .accessibilityLabel(title)
-                } else {
-                    Text(title)
-                        .font(EnglobedTheme.Design.font(.title1, .bold))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
                         .lineLimit(2)
-                        .lineSpacing(6)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: 800, alignment: .leading)
                 }
+                titleContent
                 Text(metadata)
                     .font(EnglobedTheme.Design.font(.body))
                     .foregroundStyle(EnglobedTheme.Design.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(summary)
-                    .font(EnglobedTheme.Design.font(.body))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 800, alignment: .leading)
-                HStack(spacing: EnglobedTheme.Design.space24) {
+                summaryContent
+                HStack(spacing: 20) {
                     actions()
                 }
             }
-            .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
-            .padding(.top, 180)
-            .padding(.bottom, EnglobedTheme.Design.pageVerticalMargin)
+            .padding(.top, 120)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .frame(maxWidth: .infinity, minHeight: 820)
+    }
+
+    @ViewBuilder
+    private var titleContent: some View {
+        if let logoURL {
+            CachedImage(url: logoURL, targetSize: CGSize(width: 800, height: 180)) { phase in
+                switch phase {
+                case .success(let image):
+                    image
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(maxWidth: 800, maxHeight: 180, alignment: .leading)
+                        .accessibilityLabel(Text(title))
+                case .empty, .failure:
+                    titleText
+                }
+            }
+        } else if let logoSystemImage {
+            Image(systemName: logoSystemImage)
+                .font(EnglobedTheme.Design.font(.title1, .bold))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .frame(maxWidth: 800, alignment: .leading)
+                .accessibilityLabel(Text(title))
+        } else {
+            titleText
+        }
+    }
+
+    private var titleText: some View {
+        Text(title)
+            .font(EnglobedTheme.Design.font(.title1, .bold))
+            .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .lineLimit(2)
+            .lineSpacing(6)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 800, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var summaryContent: some View {
+        if summaryIsLoading {
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                skeletonLine(width: 800)
+                skeletonLine(width: 650)
+                skeletonLine(width: 500)
+            }
+            .accessibilityHidden(true)
+        } else {
+            Text(summary)
+                .font(EnglobedTheme.Design.font(.body))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .lineLimit(summaryLineLimit)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 800, alignment: .leading)
+        }
+    }
+
+    private func skeletonLine(width: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(EnglobedTheme.Design.opaqueSurface)
+            .frame(width: width, height: 25)
     }
 }
 
@@ -133,7 +186,8 @@ struct HeroHeader<Actions: View>: View {
     HeroHeader(
         title: RefonteDemoData.longTitle,
         metadata: RefonteDemoData.sampleMetadata,
-        summary: RefonteDemoData.sampleSummary
+        summary: RefonteDemoData.sampleSummary,
+        summaryLineLimit: 3
     ) {
         PrimaryPlayButton(accessibilityLabel: RefonteDemoData.play, action: {})
     }
@@ -146,6 +200,18 @@ struct HeroHeader<Actions: View>: View {
         metadata: RefonteDemoData.sampleMetadata,
         summary: RefonteDemoData.sampleSummary,
         logoSystemImage: "play.rectangle.fill"
+    ) {
+        PrimaryPlayButton(accessibilityLabel: RefonteDemoData.play, action: {})
+    }
+    .background(EnglobedTheme.Design.background)
+}
+
+#Preview("Résumé en chargement") {
+    HeroHeader(
+        title: RefonteDemoData.sampleTitle,
+        metadata: RefonteDemoData.sampleMetadata,
+        summary: "",
+        summaryIsLoading: true
     ) {
         PrimaryPlayButton(accessibilityLabel: RefonteDemoData.play, action: {})
     }

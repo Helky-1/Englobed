@@ -14,37 +14,24 @@ struct SearchView: View {
     @State private var results: [Item] = []
     @State private var searching = false
     @State private var searchError: String?
-    /// How far in from the left the search keeps its content, which the grid keyboard makes wide.
-    @State private var leadingInset: CGFloat = 0
     @Namespace private var searchScope
     @Environment(\.displayScale) private var displayScale
     @Environment(\.isShellPlaceActive) private var placeActive
     @State private var logoPrefetchTask: Task<Void, Never>?
 
-    /// The grid keyboard, down the left side, rather than the full one across the top.
-    private var sideKeyboard: Bool { leadingInset > Theme.px(200) }
-
     var body: some View {
-        ZStack {
-            // Measures the room the keyboard leaves, from a view that keeps to it.
-            Color.clear
-                .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.leading } action: { newValue in
-                    if leadingInset != newValue { leadingInset = newValue }
-                }
-            SearchResultsGrid(
-                edges: sideKeyboard ? .trailing : .horizontal,
-                results: results,
-                combineSearch: prefs.combineSearch,
-                searching: searching,
-                term: term,
-                isOffline: !reachability.isOnline,
-                searchError: searchError,
-                onPlayLive: { item in
-                    choice = VersionChoice(item: item, startMs: nil, mode: .straight)
-                },
-                onRetry: { Task { await search() } }
-            )
-        }
+        SearchResultsGrid(
+            results: results,
+            combineSearch: prefs.combineSearch,
+            searching: searching,
+            term: term,
+            isOffline: !reachability.isOnline,
+            searchError: searchError,
+            onPlayLive: { item in
+                choice = VersionChoice(item: item, startMs: nil, mode: .straight)
+            },
+            onRetry: { Task { await search() } }
+        )
         .searchable(text: $term, prompt: L("Movies, shows and channels"))
         .focusScope(searchScope)
         .prefersDefaultFocus(true, in: searchScope)
@@ -105,7 +92,10 @@ struct SearchView: View {
         }
         guard !Task.isCancelled, placeActive, !iptvItems.isEmpty else { return }
         let pixels = ImageMemoryCache.maxPixelSize(
-            for: CGSize(width: Theme.px(160), height: Theme.px(90)),
+            for: CGSize(
+                width: EnglobedTheme.Design.gridWidth4,
+                height: EnglobedTheme.Design.gridWidth4 * 9 / 16
+            ),
             scale: displayScale
         )
         let urls = IPTVStore.shared.logoURLs(for: iptvItems.map(\.id))
