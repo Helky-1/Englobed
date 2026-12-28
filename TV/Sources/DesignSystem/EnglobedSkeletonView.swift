@@ -11,24 +11,40 @@ struct EnglobedSkeletonView: View {
 
     let style: Style
     let width: CGFloat?
+    let columnCount: Int?
+    let columnSpacing: CGFloat
 
-    init(style: Style, width: CGFloat? = nil) {
+    init(
+        style: Style,
+        width: CGFloat? = nil,
+        columnCount: Int? = nil,
+        columnSpacing: CGFloat = EnglobedTheme.Design.columnSpacing
+    ) {
         self.style = style
         self.width = width
+        self.columnCount = columnCount
+        self.columnSpacing = columnSpacing
     }
 
     var body: some View {
-        Group {
+        sizedContent
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var sizedContent: some View {
+        let content = Group {
             switch style {
             case .hero:
                 block(EnglobedTheme.Design.panelRadius)
-                    .frame(maxWidth: .infinity, minHeight: 820)
+                    .frame(maxWidth: .infinity)
+                    .containerRelativeFrame(.vertical) { height, _ in height * 0.57 }
             case .videoCard:
-                cardContent(height: resolvedWidth * 9 / 16)
+                cardContent(aspectRatio: 16 / 9)
             case .poster:
-                cardContent(height: resolvedWidth * 3 / 2)
+                cardContent(aspectRatio: 2 / 3)
             case .square:
-                cardContent(height: resolvedWidth)
+                cardContent(aspectRatio: 1)
             case .row:
                 HStack(spacing: EnglobedTheme.Design.space16) {
                     block(EnglobedTheme.Design.thumbnailRadius)
@@ -43,22 +59,46 @@ struct EnglobedSkeletonView: View {
                 }
                 .padding(.horizontal, EnglobedTheme.Design.space24)
                 .padding(.vertical, EnglobedTheme.Design.space16)
-                .frame(maxWidth: .infinity, minHeight: 94)
+                .frame(maxWidth: .infinity)
             }
         }
-        .accessibilityHidden(true)
-    }
 
-    private var resolvedWidth: CGFloat {
-        width ?? (style == .videoCard ? EnglobedTheme.Design.gridWidth4 : EnglobedTheme.Design.gridWidth6)
-    }
-
-    private func cardContent(height: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 22) {
-            block(EnglobedTheme.Design.thumbnailRadius)
-                .frame(width: resolvedWidth, height: height)
-            textLines(width: resolvedWidth)
+        if isCard {
+            if let width {
+                content.frame(width: width, alignment: .leading)
+            } else {
+                content.containerRelativeFrame(
+                    .horizontal,
+                    count: columnCount ?? defaultColumnCount,
+                    spacing: columnSpacing
+                ) { width, _ in
+                    width
+                }
+            }
+        } else {
+            content
         }
+    }
+
+    private var isCard: Bool {
+        switch style {
+        case .videoCard, .poster, .square: return true
+        case .hero, .row: return false
+        }
+    }
+
+    private var defaultColumnCount: Int {
+        style == .videoCard ? 4 : 6
+    }
+
+    private func cardContent(aspectRatio: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+            block(EnglobedTheme.Design.thumbnailRadius)
+                .frame(maxWidth: .infinity)
+                .aspectRatio(aspectRatio, contentMode: .fit)
+            textLines
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func block(_ radius: CGFloat) -> some View {
@@ -66,13 +106,14 @@ struct EnglobedSkeletonView: View {
             .fill(EnglobedTheme.Design.opaqueSurface)
     }
 
-    private func textLines(width: CGFloat) -> some View {
+    private var textLines: some View {
         VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
             block(8).frame(maxWidth: .infinity).frame(height: 29)
-            block(8).frame(width: width * 0.65, height: 25)
+            block(8)
+                .containerRelativeFrame(.horizontal) { width, _ in width * 0.65 }
+                .frame(height: 25)
         }
-        .frame(width: width)
-        .frame(minHeight: 74, alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

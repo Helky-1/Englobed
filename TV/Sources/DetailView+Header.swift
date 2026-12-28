@@ -142,7 +142,7 @@ extension DetailView {
             }
             CircleGlassButton(
                 label: L("Watched"),
-                systemImage: "checkmark",
+                systemImage: shown.userData?.played == true ? "checkmark.circle.fill" : "checkmark.circle",
                 isSelected: shown.userData?.played == true,
                 action: { Task { await setPlayed(!(shown.userData?.played ?? false)) } }
             )

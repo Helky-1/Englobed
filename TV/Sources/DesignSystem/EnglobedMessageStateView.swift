@@ -62,8 +62,15 @@ struct EnglobedMessageStateView: View {
                 .fixedSize(horizontal: false, vertical: true)
             if let actionTitle, let onAction {
                 Button(actionTitle, action: onAction)
-                    .buttonStyle(.borderedProminent)
-                    .tint(EnglobedTheme.Design.focus)
+                    .padding(.horizontal, EnglobedTheme.Design.space24)
+                    .padding(.vertical, EnglobedTheme.Design.space8)
+                    .buttonStyle(
+                        RefonteCommandButtonStyle(
+                            shape: .capsule,
+                            appearance: .glass,
+                            showsBorder: false
+                        )
+                    )
                     .disabled(!isActionEnabled)
                     .focused($actionFocused)
                     .prefersDefaultFocus(true, in: scope)

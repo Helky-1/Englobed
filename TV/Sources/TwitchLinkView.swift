@@ -25,45 +25,45 @@ struct TwitchLinkView: View {
     }
 
     var body: some View {
-        ZStack {
+        VStack(spacing: EnglobedTheme.Design.space24) {
+            Text(L("Twitch"))
+                .font(EnglobedTheme.Design.font(.title3, .bold))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
+            Text(L("Scan this QR code with your phone to link Twitch, or open the link and enter the code."))
+                .font(EnglobedTheme.Design.font(.body))
+                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 800)
+                .fixedSize(horizontal: false, vertical: true)
+
+            content
+
+            HStack(spacing: EnglobedTheme.Design.space16) {
+                Button(L("Cancel"), role: .cancel) { cancel() }
+                    .font(EnglobedTheme.Design.font(.body, .semibold))
+                    .padding(.horizontal, EnglobedTheme.Design.space24)
+                    .padding(.vertical, EnglobedTheme.Design.space8)
+                    .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .plain))
+                    .focused($focusedButton, equals: .cancel)
+                if case .error = phase {
+                    Button(L("Try again")) { start() }
+                        .font(EnglobedTheme.Design.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedTheme.Design.space24)
+                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .prominent))
+                        .focused($focusedButton, equals: .retry)
+                }
+            }
+            .focusSection()
+        }
+        .padding(EnglobedTheme.Design.space64)
+        .background {
             Color.clear.englobedGlass(
                 shape: RoundedRectangle(
                     cornerRadius: EnglobedTheme.Design.panelRadius,
                     style: .continuous
                 )
             )
-            VStack(spacing: EnglobedTheme.Design.space24) {
-                Text(L("Twitch"))
-                    .font(EnglobedTheme.Design.font(.title3, .bold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
-                Text(L("Scan this QR code with your phone to link Twitch, or open the link and enter the code."))
-                    .font(EnglobedTheme.Design.font(.body))
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 800)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                content
-
-                HStack(spacing: EnglobedTheme.Design.space16) {
-                    Button(L("Cancel"), role: .cancel) { cancel() }
-                        .font(EnglobedTheme.Design.font(.body, .semibold))
-                        .padding(.horizontal, EnglobedTheme.Design.space24)
-                        .padding(.vertical, EnglobedTheme.Design.space8)
-                        .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .plain))
-                        .focused($focusedButton, equals: .cancel)
-                    if case .error = phase {
-                        Button(L("Try again")) { start() }
-                            .font(EnglobedTheme.Design.font(.body, .semibold))
-                            .padding(.horizontal, EnglobedTheme.Design.space24)
-                            .padding(.vertical, EnglobedTheme.Design.space8)
-                            .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .prominent))
-                            .focused($focusedButton, equals: .retry)
-                    }
-                }
-                .focusSection()
-            }
-            .padding(EnglobedTheme.Design.space64)
         }
         .frame(maxWidth: 1100)
         .foregroundStyle(EnglobedTheme.Design.primaryText)
@@ -82,12 +82,10 @@ struct TwitchLinkView: View {
             ProgressView(L("Requesting a code…"))
                 .font(EnglobedTheme.Design.font(.body))
                 .foregroundStyle(EnglobedTheme.Design.secondaryText)
-                .frame(minHeight: 360)
         case .finishing:
             ProgressView(L("Finishing Twitch sign-in…"))
                 .font(EnglobedTheme.Design.font(.body))
                 .foregroundStyle(EnglobedTheme.Design.secondaryText)
-                .frame(minHeight: 360)
         case let .awaiting(code, url, _):
             HStack(alignment: .center, spacing: EnglobedTheme.Design.space40) {
                 HStack(alignment: .center, spacing: EnglobedTheme.Design.space16) {
@@ -142,7 +140,7 @@ struct TwitchLinkView: View {
                 .font(EnglobedTheme.Design.font(.body))
                 .foregroundStyle(EnglobedTheme.Design.error)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: 800, minHeight: 360)
+                .frame(maxWidth: 800)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

@@ -11,8 +11,20 @@ struct PosterLink: View {
     let item: Item
     var wide: Bool = false
     var previews = false
+    var cardWidth: CGFloat? = nil
+    var wideCardWidth: CGFloat? = nil
+    var titleLineLimit = 2
+    var subtitleLineLimit = 2
     @State private var opened = false
     @State private var focused = false
+
+    static func columnCount(_ size: String) -> Int {
+        switch size {
+        case "large": return 4
+        case "medium": return 5
+        default: return 6
+        }
+    }
 
     static func width(_ size: String) -> CGFloat {
         switch size {
@@ -24,18 +36,26 @@ struct PosterLink: View {
 
     private var stillWide: Bool { wide || item.isEpisode }
     private var posterSize: CGSize {
-        let width = stillWide ? EnglobedTheme.Design.gridWidth4 : Self.width(chrome.posterSize)
+        let width = stillWide
+            ? (wideCardWidth ?? cardWidth ?? EnglobedTheme.Design.gridWidth4)
+            : (cardWidth ?? Self.width(chrome.posterSize))
         return stillWide
             ? CGSize(width: width, height: width * 9 / 16)
             : CGSize(width: width, height: width * 3 / 2)
     }
 
-    private var previewSize: CGSize {
-        CGSize(width: posterSize.height * 16 / 9, height: posterSize.height)
+    private var fixedLayoutWidth: CGFloat? {
+        let customWidth = stillWide ? (wideCardWidth ?? cardWidth) : cardWidth
+        guard customWidth != nil else { return nil }
+        return opened && !stillWide ? posterSize.height * 16 / 9 : posterSize.width
     }
 
-    private var layoutSize: CGSize { opened ? previewSize : posterSize }
     private var shape: MediaCard.Shape { opened || stillWide ? .video169 : .poster23 }
+
+    private var relativeColumnCount: Int {
+        if opened { return stillWide ? 4 : 3 }
+        return stillWide ? 4 : Self.columnCount(chrome.posterSize)
+    }
 
     private var previewable: Bool {
         previews
@@ -88,7 +108,8 @@ struct PosterLink: View {
             systemImage: stillWide ? "play.rectangle" : "photo",
             artworkURL: imageURL,
             shape: shape,
-            width: layoutSize.width,
+            width: fixedLayoutWidth,
+            columnCount: relativeColumnCount,
             progress: opened ? nil : progressValue,
             progressAccessibilityLabel: progressValue.map { "\(Int(($0 * 100).rounded())) %" },
             topTrailingBadgeText: opened ? nil : unplayedCount,
@@ -96,9 +117,11 @@ struct PosterLink: View {
             showsWatchedBadge: !opened && item.userData?.played == true,
             showsTitle: posterLines.contains("title"),
             showsSubtitle: posterLines.contains("year") && second != nil,
+            titleLineLimit: titleLineLimit,
+            subtitleLineLimit: subtitleLineLimit,
             textOpacity: opened ? 0.55 : 1,
             artworkOverlay: opened
-                ? AnyView(CardPreview(item: item, size: previewSize).transition(previewTransition))
+                ? AnyView(CardPreview(item: item).transition(previewTransition))
                 : nil,
             accessibilityLabelText: posterAccessibilityLabel,
             onFocusChange: { isFocused in

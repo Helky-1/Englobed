@@ -59,19 +59,16 @@ extension VersionsView {
     private var addonBar: some View {
         let tabs = addons
         if tabs.count > 1 {
-            ScrollView(.horizontal) {
-                SectionPills(
-                    items: [SectionPills.Item(id: "", title: L("All"))] + tabs.map {
-                        SectionPills.Item(id: $0.id, title: $0.name)
-                    },
-                    selectedID: selectedAddonID ?? "",
-                    onSelect: { id in
-                        selectedAddonID = id.isEmpty ? nil : id
-                    }
-                )
-                .padding(.vertical, EnglobedTheme.Design.space8)
-            }
-            .scrollClipDisabled()
+            SectionPills(
+                items: [SectionPills.Item(id: "", title: L("All"))] + tabs.map {
+                    SectionPills.Item(id: $0.id, title: $0.name)
+                },
+                selectedID: selectedAddonID ?? "",
+                onSelect: { id in
+                    selectedAddonID = id.isEmpty ? nil : id
+                }
+            )
+            .padding(.vertical, EnglobedTheme.Design.space8)
             .focusSection()
         }
     }

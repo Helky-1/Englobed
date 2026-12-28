@@ -32,10 +32,9 @@ struct YouTubePlayerUpNextRail: View {
                 }
                 .scrollTargetLayout()
                 .padding(.horizontal, EnglobedTheme.Design.space24)
-                .padding(.vertical, 48)
+                .padding(.vertical, EnglobedTheme.Design.space40)
             }
             .scrollTargetBehavior(.viewAligned)
-            .frame(height: 400)
             .youTubePlayerQueueMenu(playNext: playNext, addToQueue: addToQueue)
             if counting {
                 PlayerCapsuleButton(label: L("Cancel"), action: cancel)
@@ -86,7 +85,7 @@ private struct YouTubePlayerUpNextCard: View {
             systemImage: "play.rectangle",
             artworkURL: ArtURL.still(item, height: 512),
             shape: .video169,
-            width: 320,
+            columnCount: 5,
             badgeText: durationText,
             accessibilityLabelText: L("Play %@", item.displayTitle),
             action: open

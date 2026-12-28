@@ -9,8 +9,6 @@ struct MusicCollectionHeaderView: View {
     let onPlayAll: () -> Void
     let onShuffle: () -> Void
 
-    private let artworkSize = CGFloat(480)
-
     private var thumbnail: URL? {
         (page?.thumbnailURL ?? ref.thumbnailURL).flatMap(URL.init(string:))
     }
@@ -68,7 +66,9 @@ struct MusicCollectionHeaderView: View {
                 .focusSection()
             }
         }
-        .frame(width: artworkSize, alignment: .leading)
+        .containerRelativeFrame(.horizontal, count: 3, spacing: EnglobedTheme.Design.space24) { width, _ in
+            width
+        }
     }
 
     @ViewBuilder
@@ -76,9 +76,10 @@ struct MusicCollectionHeaderView: View {
         let image = RefonteArtworkView(
             url: thumbnail,
             systemImage: "music.note",
-            targetSize: CGSize(width: artworkSize, height: artworkSize)
+            targetSize: nil
         )
-        .frame(width: artworkSize, height: artworkSize)
+        .frame(maxWidth: .infinity)
+        .aspectRatio(1, contentMode: .fit)
 
         if ref.kind == .artist {
             image

@@ -27,15 +27,7 @@ struct LiveTVChannelGrid: View, Equatable {
     }
 
     private var columns: [GridItem] {
-        [
-            GridItem(
-                .adaptive(
-                    minimum: EnglobedTheme.Design.gridWidth4,
-                    maximum: EnglobedTheme.Design.gridWidth4
-                ),
-                spacing: EnglobedTheme.Design.columnSpacing
-            )
-        ]
+        RefonteGridLayout.columns(count: 4)
     }
 
     var body: some View {
@@ -111,15 +103,15 @@ struct LiveTVChannelGrid: View, Equatable {
 struct ChannelGridSkeletonCell: View {
     var body: some View {
         VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
-            EnglobedSkeletonView(
-                style: .videoCard,
-                width: EnglobedTheme.Design.gridWidth4
-            )
+            EnglobedSkeletonView(style: .videoCard, columnCount: 4)
             RoundedRectangle(cornerRadius: EnglobedTheme.Design.badgeRadius)
                 .fill(EnglobedTheme.Design.opaqueSurface)
-                .frame(width: EnglobedTheme.Design.gridWidth4, height: 29)
+                .frame(maxWidth: .infinity)
+                .frame(height: 29)
         }
-        .frame(width: EnglobedTheme.Design.gridWidth4, alignment: .leading)
+        .containerRelativeFrame(.horizontal, count: 4, spacing: EnglobedTheme.Design.columnSpacing) { width, _ in
+            width
+        }
         .accessibilityHidden(true)
     }
 }
@@ -144,7 +136,7 @@ struct ChannelNowTile: View {
                 systemImage: "tv",
                 artworkURL: ChannelArtwork.url(for: snapshot.item),
                 shape: .video169,
-                width: EnglobedTheme.Design.gridWidth4,
+                columnCount: 4,
                 progressColor: EnglobedTheme.Design.accent,
                 progressAccessibilityLabel: remaining.map { L("reste %ld minutes", $0) },
                 badgeText: L("LIVE"),
@@ -170,7 +162,9 @@ struct ChannelNowTile: View {
                 onRetryGuide: onRetryGuide
             )
         }
-        .frame(width: EnglobedTheme.Design.gridWidth4, alignment: .leading)
+        .containerRelativeFrame(.horizontal, count: 4, spacing: EnglobedTheme.Design.columnSpacing) { width, _ in
+            width
+        }
     }
 }
 

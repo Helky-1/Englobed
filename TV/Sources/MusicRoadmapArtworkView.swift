@@ -2,25 +2,29 @@ import SwiftUI
 
 struct MusicRoadmapArtworkView: View {
     let item: Item
-    var compact = false
+    var centersMetadata = false
 
-    private var artworkSize: CGFloat {
-        compact ? 320 : 560
-    }
+    private let artworkSize = CGSize(width: 480, height: 480)
 
     private var metadataText: String {
         var parts: [String] = []
         if let artist = item.seriesName, !artist.isEmpty { parts.append(artist) }
-        if let album = item.overview, !album.isEmpty { parts.append(album) }
+        let title = item.displayTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let album = item.overview, !album.isEmpty {
+            let normalizedAlbum = album.trimmingCharacters(in: .whitespacesAndNewlines)
+            if normalizedAlbum.caseInsensitiveCompare(title) != .orderedSame {
+                parts.append(album)
+            }
+        }
         return parts.joined(separator: " · ")
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            CachedImage(
-                url: ArtURL.still(item, height: compact ? 512 : 1024),
-                targetSize: CGSize(width: artworkSize, height: artworkSize)
-            ) { phase in
+        VStack(
+            alignment: centersMetadata ? .center : .leading,
+            spacing: EnglobedTheme.Design.space24
+        ) {
+            CachedImage(url: ArtURL.still(item, height: 1024), targetSize: artworkSize) { phase in
                 if case .success(let image) = phase {
                     image
                         .resizable()
@@ -29,32 +33,36 @@ struct MusicRoadmapArtworkView: View {
                     ZStack {
                         EnglobedTheme.Design.opaqueSurface
                         Image(systemName: "music.note")
-                            .font(EnglobedTheme.Design.icon(compact ? 48 : 64))
+                            .font(EnglobedTheme.Design.icon(64))
                             .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                     }
                 }
             }
-            .frame(width: artworkSize, height: artworkSize)
+            .frame(width: artworkSize.width, height: artworkSize.height)
             .clipShape(RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius, style: .continuous))
             .shadow(color: .black.opacity(0.55), radius: 90, y: 40)
             .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+            VStack(
+                alignment: centersMetadata ? .center : .leading,
+                spacing: EnglobedTheme.Design.space8
+            ) {
                 Text(item.displayTitle)
-                    .font(EnglobedTheme.Design.font(compact ? .headline : .title3, .bold))
+                    .font(EnglobedTheme.Design.font(.title3, .bold))
                     .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .multilineTextAlignment(centersMetadata ? .center : .leading)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 if !metadataText.isEmpty {
                     Text(metadataText)
-                        .font(EnglobedTheme.Design.font(compact ? .caption1 : .body))
+                        .font(EnglobedTheme.Design.font(.body))
                         .foregroundStyle(EnglobedTheme.Design.secondaryText)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(centersMetadata ? .center : .leading)
+                        .lineLimit(1)
                 }
             }
-            .frame(width: artworkSize, alignment: .leading)
+            .frame(width: artworkSize.width)
         }
-        .frame(width: artworkSize)
+        .frame(width: artworkSize.width)
     }
 }

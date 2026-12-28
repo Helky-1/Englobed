@@ -9,22 +9,19 @@ struct YouTubeHomeNavigationView: View {
     ]
 
     var body: some View {
-        HStack(spacing: 0) {
-            Spacer(minLength: 0)
-            SectionPills(
-                items: Self.sections.map {
-                    SectionPills.Item(id: $0.rawValue, title: $0.title)
-                },
-                selectedID: selection.rawValue,
-                selectionColor: .white,
-                prefersSelectedFocus: true,
-                onSelect: { id in
-                    guard let section = YouTubeBrowserSection(rawValue: id) else { return }
-                    select(section)
-                }
-            )
-            Spacer(minLength: 0)
-        }
+        SectionPills(
+            items: Self.sections.map {
+                SectionPills.Item(id: $0.rawValue, title: $0.title)
+            },
+            selectedID: selection.rawValue,
+            selectionColor: .white,
+            prefersSelectedFocus: true,
+            onSelect: { id in
+                guard let section = YouTubeBrowserSection(rawValue: id) else { return }
+                select(section)
+            }
+        )
+        .frame(maxWidth: .infinity, alignment: .leading)
         .focusSection()
     }
 

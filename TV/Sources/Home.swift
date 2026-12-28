@@ -71,6 +71,7 @@ struct HomeView: View {
     @Environment(\.openRoute) var openRoute
     @Environment(\.isShellPlaceActive) var isActive
     @Environment(\.scenePhase) var scenePhase
+    @Environment(\.cardChrome) private var chrome
     @Bindable var reachability = NetworkReachability.shared
     @State var choice: VersionChoice?
     @Namespace private var homeScope
@@ -100,7 +101,17 @@ struct HomeView: View {
             offlineMessage: L("You're offline. Check the network and try again."),
             retryTitle: L("Try again"),
             onRetry: { Task { await load(.full) } },
-            skeleton: { HomeCatalogSkeletonList(placeholders: home.catalogPlaceholders) },
+            skeleton: {
+                HomeCatalogSkeletonList(
+                    placeholders: home.catalogPlaceholders,
+                    wideCardWidth: HomeCompactLayout.wideCardWidth,
+                    posterWidth: HomeCompactLayout.posterWidth(for: chrome.posterSize),
+                    rowSpacing: HomeCompactLayout.rowSpacing,
+                    titleSpacing: HomeCompactLayout.titleSpacing,
+                    verticalPadding: HomeCompactLayout.verticalPadding,
+                    usesShelfPadding: true
+                )
+            },
             content: {
                 ScrollView {
                     HomeRowsStack(

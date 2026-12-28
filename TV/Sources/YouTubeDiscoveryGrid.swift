@@ -12,10 +12,13 @@ struct YouTubeDiscoveryGrid: View {
     @State private var restoredItemID: String?
 
     private var columns: [GridItem] {
-        if presentation == .roadmap {
-            return RefonteGridLayout.columns(width: YouTubeCard.roadmapSize.width, fitting: true)
-        }
-        return [GridItem(.adaptive(minimum: YouTubeCard.size.width), spacing: YouTubeLayout.cardSpacing)]
+        let count = presentation == .roadmap
+            ? 4
+            : RefonteGridLayout.columnCount(width: YouTubeCard.size.width)
+        return RefonteGridLayout.columns(
+            count: count,
+            spacing: YouTubeLayout.cardSpacing(for: presentation)
+        )
     }
 
     init(

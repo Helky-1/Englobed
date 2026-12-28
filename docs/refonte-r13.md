@@ -6,7 +6,7 @@ Base : `main` `354fac4` (R12). Branche : `refonte/R13-design-system-media`.
 
 - **Tranche 1 mergée sur `main` à `cc90a57`** par push fast-forward autorisé par le décideur ; la PR **#86 est MERGED**. Le run [52320088697](https://github.com/Helky-1/Englobed/actions/runs/52320088697) est **vert sur ce SHA exact** : six suites de tests, parité de localisation, build IPA et upload de l’artefact.
 - **Recette Apple TV toujours ouverte** : la CI prouve la compilation et les tests du SHA `cc90a57`, pas le rendu. Les choix visuels de la tranche 1 restent à recetter sur device.
-- **Tranche 2A séparée** : les jetons de layout et icônes sont traités dans [la fiche dédiée](refonte-r13-tranche2a.md), sur `vibe/r13-media-tranche2-e8ecc3`, sans nouveau push sur `main` à ce stade.
+- **Tranche 2A séparée** : les jetons de layout et icônes sont traités dans [la fiche dédiée](refonte-r13-tranche2a.md), sur `vibe/r13-media-tranche2-e8ecc3`, puis intégré sur `main` en préservant les correctifs récents ; la CI du merge et la recette device restent ouvertes.
 - **Nature du changement** : contrairement à R11/R12 (suppression de code mort), cette tranche **modifie du code vivant** et **change le rendu** (couleurs, typographie Inter→système, rayons). Le résultat visuel est **non validé** et doit être recetté sur Apple TV.
 
 ## Ce qui est migré (tranche 1, type-safe)

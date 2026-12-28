@@ -7,16 +7,13 @@ struct YouTubeRoadmapActionPill: View {
     let action: () -> Void
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            SectionPills(
-                items: [SectionPills.Item(id: id, title: title)],
-                selectedID: nil,
-                defaultFocusID: defaultFocusID,
-                onSelect: { _ in action() }
-            )
-            .padding(.vertical, EnglobedTheme.Design.space8)
-        }
-        .scrollClipDisabled()
+        SectionPills(
+            items: [SectionPills.Item(id: id, title: title)],
+            selectedID: nil,
+            defaultFocusID: defaultFocusID,
+            onSelect: { _ in action() }
+        )
+        .padding(.vertical, EnglobedTheme.Design.space8)
         .focusSection()
     }
 }

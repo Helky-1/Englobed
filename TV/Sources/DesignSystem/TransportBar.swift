@@ -25,57 +25,55 @@ struct TransportBar: View {
     @FocusState private var focusedControl: Control?
 
     var body: some View {
-        ZStack {
-            Color.clear.englobedGlass(shape: Capsule())
-            HStack(spacing: 26) {
-                CircleGlassButton(
-                    label: shuffleLabel,
-                    systemImage: "shuffle",
-                    appearance: .plain,
-                    size: 68,
-                    isSelected: isShuffling,
-                    action: onShuffle
-                )
-                CircleGlassButton(
-                    label: previousLabel,
-                    systemImage: "backward.fill",
-                    appearance: .plain,
-                    size: 68,
-                    action: onPrevious
-                )
-                CircleGlassButton(
-                    label: isPlaying ? pauseLabel : playLabel,
-                    systemImage: isPlaying ? "pause.fill" : "play.fill",
-                    appearance: .prominent,
-                    size: 80,
-                    action: onPlayPause
-                )
-                .focused($focusedControl, equals: .play)
-                CircleGlassButton(
-                    label: nextLabel,
-                    systemImage: "forward.fill",
-                    appearance: .plain,
-                    size: 68,
-                    action: onNext
-                )
-                CircleGlassButton(
-                    label: queueLabel,
-                    systemImage: "list.bullet",
-                    appearance: .plain,
-                    size: 68,
-                    action: onQueue
-                )
-                CircleGlassButton(
-                    label: moreLabel,
-                    systemImage: "ellipsis",
-                    appearance: .plain,
-                    size: 68,
-                    action: onMore
-                )
-            }
-            .padding(.horizontal, 30)
-            .padding(.vertical, 10)
+        HStack(spacing: 26) {
+            CircleGlassButton(
+                label: shuffleLabel,
+                systemImage: "shuffle",
+                appearance: .plain,
+                size: 68,
+                isSelected: isShuffling,
+                action: onShuffle
+            )
+            CircleGlassButton(
+                label: previousLabel,
+                systemImage: "backward.fill",
+                appearance: .plain,
+                size: 68,
+                action: onPrevious
+            )
+            CircleGlassButton(
+                label: isPlaying ? pauseLabel : playLabel,
+                systemImage: isPlaying ? "pause.fill" : "play.fill",
+                appearance: .prominent,
+                size: 80,
+                action: onPlayPause
+            )
+            .focused($focusedControl, equals: .play)
+            CircleGlassButton(
+                label: nextLabel,
+                systemImage: "forward.fill",
+                appearance: .plain,
+                size: 68,
+                action: onNext
+            )
+            CircleGlassButton(
+                label: queueLabel,
+                systemImage: "list.bullet",
+                appearance: .plain,
+                size: 68,
+                action: onQueue
+            )
+            CircleGlassButton(
+                label: moreLabel,
+                systemImage: "ellipsis",
+                appearance: .plain,
+                size: 68,
+                action: onMore
+            )
         }
+        .padding(.horizontal, 30)
+        .padding(.vertical, 10)
+        .background { Color.clear.englobedGlass(shape: Capsule()) }
         .disabled(!isEnabled)
         .defaultFocus($focusedControl, .play)
         .focusSection()

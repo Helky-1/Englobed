@@ -115,7 +115,7 @@ struct MusicCollectionCard: View {
             systemImage: systemImage,
             artworkURL: collection.thumbnailURL.flatMap(URL.init(string:)),
             shape: collection.kind == .artist ? .artistCircle : .square11,
-            width: EnglobedTheme.Design.gridWidth6,
+            columnCount: 6,
             accessibilityLabelText: accessibilityLabel,
             action: onOpen
         )
@@ -237,20 +237,17 @@ struct MoodGrid: View {
     let onOpen: (MusicMoodGenre) -> Void
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            SectionPills(
-                items: moods.map {
-                    SectionPills.Item(id: $0.browseID, title: $0.title)
-                },
-                selectedID: nil,
-                onSelect: { id in
-                    guard let mood = moods.first(where: { $0.browseID == id }) else { return }
-                    onOpen(mood)
-                }
-            )
-            .padding(.vertical, EnglobedTheme.Design.space8)
-        }
-        .scrollClipDisabled()
+        SectionPills(
+            items: moods.map {
+                SectionPills.Item(id: $0.browseID, title: $0.title)
+            },
+            selectedID: nil,
+            onSelect: { id in
+                guard let mood = moods.first(where: { $0.browseID == id }) else { return }
+                onOpen(mood)
+            }
+        )
+        .padding(.vertical, EnglobedTheme.Design.space8)
         .pagePadding()
         .focusSection()
     }

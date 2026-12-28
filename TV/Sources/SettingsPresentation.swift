@@ -93,8 +93,6 @@ extension SettingsView {
                     },
                     onCancel: { self.presentation = nil }
                 )
-                .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
-                .padding(.vertical, EnglobedTheme.Design.pageVerticalMargin)
             }
             .onExitCommand { self.presentation = nil }
         case .libraryLogs:

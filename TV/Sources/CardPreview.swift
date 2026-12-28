@@ -38,7 +38,6 @@ struct CardPreview: View {
     @Environment(MusicPlaybackSession.self) private var musicPlayback
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let item: Item
-    let size: CGSize
 
     @State private var player: AVPlayer?
     @State private var playing = false
@@ -47,56 +46,60 @@ struct CardPreview: View {
     @State private var metaShown = false
 
     var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            // Backdrop à hauteur réelle (pas 2×) — moins de decode / mémoire au focus.
-            RemoteImage(
-                url: ArtURL.backdrop(item, height: Int(size.height))
-                    ?? ArtURL.still(item, height: Int(size.height)),
-                targetSize: size
-            )
+        GeometryReader { geometry in
+            let size = geometry.size
+            ZStack(alignment: .bottomLeading) {
+                // Backdrop à hauteur réelle (pas 2×) — moins de decode / mémoire au focus.
+                RemoteImage(
+                    url: ArtURL.backdrop(item, height: Int(size.height))
+                        ?? ArtURL.still(item, height: Int(size.height)),
+                    targetSize: size
+                )
                 .frame(width: size.width, height: size.height)
-            LinearGradient(colors: [.black.opacity(0.85), .clear], startPoint: .bottom, endPoint: .center)
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
-                titleContent
-                Text(metadata)
-                    .font(EnglobedTheme.Design.font(.caption1))
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
+                LinearGradient(colors: [.black.opacity(0.85), .clear], startPoint: .bottom, endPoint: .center)
+                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                    titleContent(size: size)
+                    Text(metadata)
+                        .font(EnglobedTheme.Design.font(.caption1))
+                        .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(EnglobedTheme.Design.space16)
+                .opacity(metaShown ? 1 : 0)
+                .offset(y: metaShown || reduceMotion ? 0 : EnglobedTheme.Design.space8)
+                if let player {
+                    TrailerLayer(player: player)
+                        .frame(width: size.width, height: size.height)
+                        .opacity(playing ? 1 : 0)
+                        .animation(Motion.ease(reduceMotion ? Motion.fast : Motion.slow), value: playing)
+                }
             }
-            .padding(EnglobedTheme.Design.space16)
-            .opacity(metaShown ? 1 : 0)
-            .offset(y: metaShown || reduceMotion ? 0 : EnglobedTheme.Design.space8)
-            if let player {
-                TrailerLayer(player: player)
-                    .frame(width: size.width, height: size.height)
-                    .opacity(playing ? 1 : 0)
-                    .animation(Motion.ease(reduceMotion ? Motion.fast : Motion.slow), value: playing)
+            .frame(width: size.width, height: size.height)
+            .onAppear {
+                guard !reduceMotion else {
+                    metaShown = true
+                    return
+                }
+                withAnimation(Motion.content(reduceMotion: false).delay(0.05)) {
+                    metaShown = true
+                }
             }
-        }
-        .frame(width: size.width, height: size.height)
-        .onAppear {
-            guard !reduceMotion else {
-                metaShown = true
-                return
+            .task(id: item.id) { await startTrailer() }
+            .onChange(of: musicPlayback.model?.request.id) { _, requestID in
+                if requestID != nil {
+                    stopTrailer()
+                }
             }
-            withAnimation(Motion.content(reduceMotion: false).delay(0.05)) {
-                metaShown = true
-            }
-        }
-        .task(id: item.id) { await startTrailer() }
-        .onChange(of: musicPlayback.model?.request.id) { _, requestID in
-            if requestID != nil {
+            .onDisappear {
                 stopTrailer()
+                metaShown = false
             }
         }
-        .onDisappear {
-            stopTrailer()
-            metaShown = false
-        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var titleContent: some View {
+    private func titleContent(size: CGSize) -> some View {
         Group {
             if let logo = ArtURL.logo(item, width: Int(size.width * 1.2)) {
                 CachedImage(url: logo, targetSize: size) { phase in
@@ -108,16 +111,16 @@ struct CardPreview: View {
                             .frame(maxWidth: size.width * 0.6, maxHeight: 66, alignment: .leading)
                             .accessibilityLabel(Text(item.name ?? item.displayTitle))
                     case .empty, .failure:
-                        titleText
+                        titleText(size: size)
                     }
                 }
             } else {
-                titleText
+                titleText(size: size)
             }
         }
     }
 
-    private var titleText: some View {
+    private func titleText(size: CGSize) -> some View {
         Text(item.isEpisode ? (item.seriesName ?? item.displayTitle) : (item.name ?? ""))
             .font(EnglobedTheme.Design.font(.title3, .bold))
             .foregroundStyle(EnglobedTheme.Design.primaryText)

@@ -109,7 +109,7 @@ struct MusicView: View {
             }
             switch store.homePhase {
             case .idle, .loading:
-                EnglobedSkeletonView(style: .square, width: EnglobedTheme.Design.gridWidth6)
+                EnglobedSkeletonView(style: .square, columnCount: 6)
                     .pagePadding()
             case .failed(let message):
                 MusicErrorRow(message: message) { Task { await store.loadHome() } }
@@ -188,7 +188,7 @@ struct MusicView: View {
     private var exploreContent: some View {
         switch store.explorePhase {
         case .idle, .loading:
-            EnglobedSkeletonView(style: .square, width: EnglobedTheme.Design.gridWidth6)
+            EnglobedSkeletonView(style: .square, columnCount: 6)
                 .pagePadding()
         case .failed(let message):
             MusicErrorRow(message: message) { Task { await store.retryExplore() } }
@@ -245,21 +245,18 @@ struct MusicView: View {
                 .prefersDefaultFocus(true, in: scope)
                 .accessibilityLabel(Text(L("Search YouTube Music")))
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                SectionPills(
-                    items: MusicSearchFilter.allCases.map {
-                        SectionPills.Item(id: $0.rawValue, title: filterTitle($0))
-                    },
-                    selectedID: store.searchFilter.rawValue,
-                    prefersSelectedFocus: true,
-                    onSelect: { id in
-                        guard let filter = MusicSearchFilter(rawValue: id) else { return }
-                        store.setFilter(filter)
-                    }
-                )
-                .padding(.vertical, EnglobedTheme.Design.space8)
-            }
-            .scrollClipDisabled()
+            SectionPills(
+                items: MusicSearchFilter.allCases.map {
+                    SectionPills.Item(id: $0.rawValue, title: filterTitle($0))
+                },
+                selectedID: store.searchFilter.rawValue,
+                prefersSelectedFocus: true,
+                onSelect: { id in
+                    guard let filter = MusicSearchFilter(rawValue: id) else { return }
+                    store.setFilter(filter)
+                }
+            )
+            .padding(.vertical, EnglobedTheme.Design.space8)
         }
         .pagePadding()
         .focusSection()

@@ -59,21 +59,6 @@ struct MusicNowPlayingView: View {
                     message: playback.failureMessage
                 )
             }
-            VStack {
-                HStack {
-                    Spacer()
-                    CircleGlassButton(
-                        label: L("Back"),
-                        systemImage: "chevron.backward",
-                        size: 68,
-                        action: dismiss
-                    )
-                    .focused($focus, equals: .back)
-                }
-                Spacer()
-            }
-            .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
-            .padding(.vertical, EnglobedTheme.Design.pageVerticalMargin)
         }
         .foregroundStyle(EnglobedTheme.Design.primaryText)
         .fullScreenCover(item: $chooser, onDismiss: { focus = focusAfterChooser }) { current in
@@ -127,7 +112,7 @@ struct MusicNowPlayingView: View {
         } else if playback.model != nil {
             focus = .play
         } else {
-            focus = .back
+            focus = .retry
         }
     }
 

@@ -12,75 +12,71 @@ struct MusicNowPlayingTransportView: View {
     @State private var showsOptions = false
 
     var body: some View {
-        ZStack {
-            Color.clear.englobedGlass(shape: Capsule())
-            HStack(spacing: 26) {
-                CircleGlassButton(
-                    label: L("Shuffle"),
-                    systemImage: "shuffle",
-                    appearance: .plain,
-                    size: 68,
-                    isSelected: playback.shuffleEnabled,
-                    action: { Task { await playback.toggleShuffle() } }
-                )
-                .focused(focus, equals: .shuffle)
-                .accessibilityValue(Text(playback.shuffleEnabled ? L("On") : L("Off")))
+        HStack(spacing: 26) {
+            CircleGlassButton(
+                label: L("Shuffle"),
+                systemImage: "shuffle",
+                appearance: .plain,
+                size: 68,
+                isSelected: playback.shuffleEnabled,
+                action: { Task { await playback.toggleShuffle() } }
+            )
+            .focused(focus, equals: .shuffle)
+            .accessibilityValue(Text(playback.shuffleEnabled ? L("On") : L("Off")))
 
-                if playback.previousItem != nil {
-                    CircleGlassButton(
-                        label: L("Previous"),
-                        systemImage: "backward.end.fill",
-                        appearance: .plain,
-                        size: 68,
-                        action: previous
-                    )
-                    .focused(focus, equals: .previous)
-                }
+            CircleGlassButton(
+                label: L("Previous"),
+                systemImage: "backward.end.fill",
+                appearance: .plain,
+                size: 68,
+                isEnabled: playback.previousItem != nil,
+                action: previous
+            )
+            .focused(focus, equals: .previous)
 
-                CircleGlassButton(
-                    label: playLabel,
-                    systemImage: playIcon,
-                    appearance: .prominent,
-                    size: 80,
-                    action: togglePlayback
-                )
-                .focused(focus, equals: .play)
+            CircleGlassButton(
+                label: playLabel,
+                systemImage: playIcon,
+                appearance: .prominent,
+                size: 80,
+                action: togglePlayback
+            )
+            .focused(focus, equals: .play)
 
-                if playback.nextItem != nil {
-                    CircleGlassButton(
-                        label: L("Next"),
-                        systemImage: "forward.end.fill",
-                        appearance: .plain,
-                        size: 68,
-                        action: next
-                    )
-                    .focused(focus, equals: .next)
-                }
+            CircleGlassButton(
+                label: L("Next"),
+                systemImage: "forward.end.fill",
+                appearance: .plain,
+                size: 68,
+                isEnabled: playback.nextItem != nil,
+                action: next
+            )
+            .focused(focus, equals: .next)
 
-                if let openQueue {
-                    CircleGlassButton(
-                        label: L("Queue"),
-                        systemImage: "list.bullets",
-                        appearance: .plain,
-                        size: 68,
-                        action: openQueue
-                    )
-                    .focused(focus, equals: .queue)
-                }
+            CircleGlassButton(
+                label: L("Queue"),
+                systemImage: "list.bullet",
+                appearance: .plain,
+                size: 68,
+                isEnabled: openQueue != nil,
+                action: { openQueue?() }
+            )
+            .focused(focus, equals: .queue)
 
-                CircleGlassButton(
-                    label: L("Playback options"),
-                    systemImage: "ellipsis.circle",
-                    appearance: .plain,
-                    size: 68,
-                    action: { showsOptions = true }
-                )
-                .focused(focus, equals: .options)
-            }
-            .padding(.horizontal, 30)
-            .padding(.vertical, 10)
+            CircleGlassButton(
+                label: L("Playback options"),
+                systemImage: "ellipsis.circle",
+                appearance: .plain,
+                size: 68,
+                action: { showsOptions = true }
+            )
+            .focused(focus, equals: .options)
         }
-        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 30)
+        .padding(.vertical, 10)
+        .frame(height: 100)
+        .background(.regularMaterial, in: Capsule())
+        .overlay { Capsule().stroke(Color.white.opacity(0.18), lineWidth: 1) }
         .focusSection()
         .fullScreenCover(isPresented: $showsOptions) {
             MusicNowPlayingOptionsView(model: model, playback: playback)

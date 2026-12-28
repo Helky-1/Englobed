@@ -58,6 +58,5 @@ struct MusicRoadmapBackground: View {
         .blur(radius: 105)
         .opacity(0.24)
         .offset(offset)
-        .drawingGroup(opaque: true)
     }
 }

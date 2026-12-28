@@ -6,12 +6,11 @@ struct PosterGrid: View {
     @Environment(\.cardChrome) private var chrome
     @Environment(\.isShellPlaceActive) private var placeActive
     let items: [Item]
-    var fitting = false
     var wide = false
     var onLast: (() -> Void)? = nil
 
-    private var width: CGFloat {
-        wide ? EnglobedTheme.Design.gridWidth4 : PosterLink.width(chrome.posterSize)
+    private var columnCount: Int {
+        wide ? 4 : PosterLink.columnCount(chrome.posterSize)
     }
 
     private var itemIndexById: [String: Int] {
@@ -26,7 +25,7 @@ struct PosterGrid: View {
         let indexById = itemIndexById
         let lastId = items.last?.id
         return LazyVGrid(
-            columns: RefonteGridLayout.columns(width: width, fitting: fitting),
+            columns: RefonteGridLayout.columns(count: columnCount),
             alignment: .leading,
             spacing: EnglobedTheme.Design.rowSpacing
         ) {

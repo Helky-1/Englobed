@@ -26,7 +26,6 @@ struct RefonteDemoView: View {
                 Text(RefonteDemoData.title)
                     .font(EnglobedTheme.Design.font(.title2, .bold))
                     .foregroundStyle(EnglobedTheme.Design.primaryText)
-                    .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
 
                 HeroHeader(
                     eyebrow: RefonteDemoData.resume,
@@ -46,7 +45,6 @@ struct RefonteDemoView: View {
 
                 section(RefonteDemoData.commands)
                 SectionPills(items: pills, selectedID: selectedPill, onSelect: { selectedPill = $0 })
-                    .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
                 HStack(spacing: EnglobedTheme.Design.space24) {
                     PrimaryPlayButton(accessibilityLabel: RefonteDemoData.play, action: {})
                     CircleGlassButton(label: RefonteDemoData.watchLater, systemImage: "bookmark", action: {})
@@ -55,7 +53,6 @@ struct RefonteDemoView: View {
                         .buttonStyle(.bordered)
                         .tint(EnglobedTheme.Design.focus)
                 }
-                .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
                 TransportBar(
                     playLabel: RefonteDemoData.play,
                     pauseLabel: RefonteDemoData.pause,
@@ -73,7 +70,6 @@ struct RefonteDemoView: View {
                     onQueue: {},
                     onMore: { showsOptions = true }
                 )
-                .frame(maxWidth: .infinity)
 
                 Shelf(title: RefonteDemoData.cards, emptyMessage: RefonteDemoData.empty) {
                     MediaCard(
@@ -95,11 +91,9 @@ struct RefonteDemoView: View {
                     ListRow(title: RefonteDemoData.secondTitle, subtitle: RefonteDemoData.sampleSubtitle, metadata: RefonteDemoData.duration, action: {})
                     ListRow(title: RefonteDemoData.disabled, isEnabled: false, action: {})
                 }
-                .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
 
                 section(RefonteDemoData.states)
                 EnglobedSkeletonView(style: .row)
-                    .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
                 HStack(spacing: EnglobedTheme.Design.space40) {
                     EnglobedMessageStateView(kind: .empty, message: RefonteDemoData.empty)
                     EnglobedMessageStateView(
@@ -123,9 +117,7 @@ struct RefonteDemoView: View {
                         MediaCard(title: RefonteDemoData.cached, subtitle: RefonteDemoData.sampleSubtitle, action: {})
                     }
                 )
-                .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
             }
-            .padding(.vertical, EnglobedTheme.Design.pageVerticalMargin)
         }
         .background(EnglobedTheme.Design.background.ignoresSafeArea())
         .fullScreenCover(isPresented: $showsOptions) {
@@ -142,7 +134,6 @@ struct RefonteDemoView: View {
         Text(title)
             .font(EnglobedTheme.Design.font(.headline, .bold))
             .foregroundStyle(EnglobedTheme.Design.primaryText)
-            .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
     }
 }
 

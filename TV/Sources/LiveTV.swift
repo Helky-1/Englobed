@@ -94,9 +94,6 @@ struct LiveTVView: View {
                 RefontePageTitle(text: L("Live TV"))
                 iptvContent
             }
-            .padding(.top, EnglobedTheme.Design.pageVerticalMargin)
-            .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
-            .padding(.bottom, EnglobedTheme.Design.pageVerticalMargin)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .background(EnglobedTheme.Design.background)

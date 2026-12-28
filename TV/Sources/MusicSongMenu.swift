@@ -60,7 +60,7 @@ struct MusicSongMenu: View {
                         }
 
                         ListRow(title: L("Play next"), systemImage: "play.fill", action: onPlayNext)
-                        ListRow(title: L("Add to queue"), systemImage: "list.bullets", action: onAddToQueue)
+                        ListRow(title: L("Add to queue"), systemImage: "list.bullet", action: onAddToQueue)
                         ListRow(
                             title: isFavorite ? L("Remove from favorites") : L("Add to favorites"),
                             systemImage: isFavorite ? "heart.fill" : "heart",

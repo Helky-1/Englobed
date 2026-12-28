@@ -6,17 +6,16 @@ struct PersonCard: View {
     @Environment(\.isFocused) private var focused
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let width = EnglobedTheme.Design.gridWidth6
-
     var body: some View {
-        VStack(alignment: .center, spacing: 22) {
+        VStack(alignment: .center, spacing: EnglobedTheme.Design.space24) {
             RefonteArtworkView(
                 url: url,
                 systemImage: "person.crop.circle",
-                targetSize: CGSize(width: width, height: width),
+                targetSize: nil,
                 placeholderText: initials
             )
-            .frame(width: width, height: width)
+            .frame(maxWidth: .infinity)
+            .aspectRatio(1, contentMode: .fit)
             .clipShape(Circle())
 
             VStack(alignment: .center, spacing: EnglobedTheme.Design.space8) {
@@ -35,10 +34,11 @@ struct PersonCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .frame(width: width, alignment: .top)
-            .frame(minHeight: 74, alignment: .top)
+            .frame(maxWidth: .infinity, alignment: .top)
         }
-        .frame(width: width)
+        .containerRelativeFrame(.horizontal, count: 6, spacing: EnglobedTheme.Design.columnSpacing) { width, _ in
+            width
+        }
         .focusable()
         .scaleEffect(focused && !reduceMotion ? EnglobedTheme.Design.cardFocusScale : 1)
         .shadow(

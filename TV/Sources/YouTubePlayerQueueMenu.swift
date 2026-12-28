@@ -27,7 +27,7 @@ struct YouTubePlayerQueueMenuView: View {
                     .prefersDefaultFocus(true, in: menuScope)
                     ListRow(
                         title: L("Add to queue"),
-                        systemImage: "list.bullets",
+                        systemImage: "list.bullet",
                         action: addToQueue
                     )
                     ListRow(

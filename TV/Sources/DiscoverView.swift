@@ -166,16 +166,13 @@ struct DiscoverView: View {
                     .font(EnglobedTheme.Design.font(.caption1, .semibold))
                     .foregroundStyle(EnglobedTheme.Design.tertiaryText)
             }
-            ScrollView(.horizontal, showsIndicators: false) {
-                SectionPills(
-                    items: items,
-                    selectedID: selectedID,
-                    prefersSelectedFocus: prefersSelectedFocus,
-                    onSelect: onSelect
-                )
-                .padding(.vertical, EnglobedTheme.Design.space8)
-            }
-            .scrollClipDisabled()
+            SectionPills(
+                items: items,
+                selectedID: selectedID,
+                prefersSelectedFocus: prefersSelectedFocus,
+                onSelect: onSelect
+            )
+            .padding(.vertical, EnglobedTheme.Design.space8)
             .focusSection()
         }
         .padding(.bottom, EnglobedTheme.Design.space8)

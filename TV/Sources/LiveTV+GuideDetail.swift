@@ -109,8 +109,6 @@ struct GuideProgramDetailView: View {
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
-                .padding(.vertical, EnglobedTheme.Design.pageVerticalMargin)
                 .frame(maxWidth: 1200, alignment: .leading)
                 .focusScope(scope)
             }

@@ -4,9 +4,9 @@ struct TwitchLoadingView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space40) {
-                shelf(title: L("Following"), style: .videoCard, width: EnglobedTheme.Design.gridWidth4)
-                shelf(title: L("Trending"), style: .videoCard, width: EnglobedTheme.Design.gridWidth4)
-                shelf(title: L("Categories"), style: .poster, width: EnglobedTheme.Design.gridWidth6)
+                shelf(title: L("Following"), style: .videoCard, columnCount: 4)
+                shelf(title: L("Trending"), style: .videoCard, columnCount: 4)
+                shelf(title: L("Categories"), style: .poster, columnCount: 6)
             }
             .padding(.bottom, EnglobedTheme.Design.space40)
         }
@@ -17,7 +17,7 @@ struct TwitchLoadingView: View {
     private func shelf(
         title: String,
         style: EnglobedSkeletonView.Style,
-        width: CGFloat
+        columnCount: Int
     ) -> some View {
         VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
             Text(title)
@@ -26,8 +26,8 @@ struct TwitchLoadingView: View {
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: EnglobedTheme.Design.columnSpacing) {
-                ForEach(0..<4, id: \.self) { _ in
-                    EnglobedSkeletonView(style: style, width: width)
+                ForEach(0..<columnCount, id: \.self) { _ in
+                    EnglobedSkeletonView(style: style, columnCount: columnCount)
                 }
             }
             .padding(.vertical, EnglobedTheme.Design.space24)

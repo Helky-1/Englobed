@@ -28,21 +28,18 @@ struct MusicHomeHeaderView: View {
     }
 
     private var sectionPicker: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            SectionPills(
-                items: MusicStore.Section.allCases.map {
-                    SectionPills.Item(id: $0.rawValue, title: sectionTitle($0))
-                },
-                selectedID: store.section.rawValue,
-                prefersSelectedFocus: true,
-                onSelect: { id in
-                    guard let section = MusicStore.Section(rawValue: id) else { return }
-                    store.select(section)
-                }
-            )
-            .padding(.vertical, EnglobedTheme.Design.space8)
-        }
-        .scrollClipDisabled()
+        SectionPills(
+            items: MusicStore.Section.allCases.map {
+                SectionPills.Item(id: $0.rawValue, title: sectionTitle($0))
+            },
+            selectedID: store.section.rawValue,
+            prefersSelectedFocus: true,
+            onSelect: { id in
+                guard let section = MusicStore.Section(rawValue: id) else { return }
+                store.select(section)
+            }
+        )
+        .padding(.vertical, EnglobedTheme.Design.space8)
     }
 
     private var refreshButton: some View {
@@ -57,7 +54,7 @@ struct MusicHomeHeaderView: View {
     private var queueButton: some View {
         CircleGlassButton(
             label: L("Queue"),
-            systemImage: "list.bullets",
+            systemImage: "list.bullet",
             size: 68,
             action: onOpenQueue
         )

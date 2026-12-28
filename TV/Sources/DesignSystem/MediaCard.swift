@@ -14,12 +14,16 @@ struct MediaCard: View {
             }
         }
 
-        func height(for width: CGFloat) -> CGFloat {
+        var aspectRatio: CGFloat {
             switch self {
-            case .video169: return width * 9 / 16
-            case .poster23: return width * 3 / 2
-            case .square11, .artistCircle: return width
+            case .video169: return 16 / 9
+            case .poster23: return 2 / 3
+            case .square11, .artistCircle: return 1
             }
+        }
+
+        var defaultColumnCount: Int {
+            self == .video169 ? 4 : 6
         }
     }
 
@@ -30,6 +34,8 @@ struct MediaCard: View {
     let artworkURL: URL?
     let shape: Shape
     let width: CGFloat?
+    let columnCount: Int?
+    let columnSpacing: CGFloat
     let progress: Double?
     let progressColor: Color
     let progressAccessibilityLabel: String?
@@ -66,6 +72,8 @@ struct MediaCard: View {
         artworkURL: URL? = nil,
         shape: Shape = .video169,
         width: CGFloat? = nil,
+        columnCount: Int? = nil,
+        columnSpacing: CGFloat = EnglobedTheme.Design.columnSpacing,
         progress: Double? = nil,
         progressColor: Color = EnglobedTheme.Design.accent,
         progressAccessibilityLabel: String? = nil,
@@ -98,6 +106,8 @@ struct MediaCard: View {
         self.artworkURL = artworkURL
         self.shape = shape
         self.width = width
+        self.columnCount = columnCount
+        self.columnSpacing = columnSpacing
         self.progress = progress
         self.progressColor = progressColor
         self.progressAccessibilityLabel = progressAccessibilityLabel
@@ -134,13 +144,14 @@ struct MediaCard: View {
         }
     }
 
+    @ViewBuilder
     private var card: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 22) {
+        let button = Button(action: action) {
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
                 clippedArtwork
                 textContent
             }
-            .frame(width: resolvedWidth, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(
             RefonteCommandButtonStyle(
@@ -156,6 +167,22 @@ struct MediaCard: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         .accessibilityValue(progressAccessibilityLabel ?? badgeText ?? "")
+
+        if let width {
+            button.frame(width: width, alignment: .leading)
+        } else if let columnCount {
+            button.containerRelativeFrame(.horizontal, count: columnCount, spacing: columnSpacing) { width, _ in
+                width
+            }
+        } else {
+            button.containerRelativeFrame(
+                .horizontal,
+                count: shape.defaultColumnCount,
+                spacing: columnSpacing
+            ) { width, _ in
+                width
+            }
+        }
     }
 
     @ViewBuilder
@@ -184,18 +211,9 @@ struct MediaCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .frame(width: resolvedWidth, alignment: .leading)
-            .frame(minHeight: 74, alignment: .topLeading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .opacity(textOpacity)
         }
-    }
-
-    private var resolvedWidth: CGFloat {
-        width ?? shape.defaultWidth
-    }
-
-    private var resolvedHeight: CGFloat {
-        shape.height(for: resolvedWidth)
     }
 
     private var artwork: some View {
@@ -203,7 +221,7 @@ struct MediaCard: View {
             RefonteArtworkView(
                 url: artworkURL,
                 systemImage: systemImage,
-                targetSize: CGSize(width: resolvedWidth, height: resolvedHeight),
+                targetSize: nil,
                 contentMode: artworkContentMode,
                 placeholderColor: artworkPlaceholderColor,
                 placeholderText: artworkPlaceholderText,
@@ -272,7 +290,8 @@ struct MediaCard: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
         }
-        .frame(width: resolvedWidth, height: resolvedHeight)
+        .frame(maxWidth: .infinity)
+        .aspectRatio(shape.aspectRatio, contentMode: .fit)
     }
 
     @ViewBuilder

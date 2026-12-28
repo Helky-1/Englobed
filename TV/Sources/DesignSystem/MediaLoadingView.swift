@@ -17,17 +17,22 @@ struct MediaLoadingView: View {
             RoundedRectangle(cornerRadius: EnglobedTheme.Design.thumbnailRadius, style: .continuous)
                 .fill(EnglobedTheme.Design.opaqueSurface)
                 .frame(maxWidth: .infinity)
-                .frame(height: 360)
+                .containerRelativeFrame(.vertical) { height, _ in height * 0.57 }
         case .videoCard:
             VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
-                skeleton(EnglobedTheme.Design.videoCardSize, radius: EnglobedTheme.Design.thumbnailRadius)
-                skeleton(CGSize(width: 320, height: 28), radius: 8)
-                skeleton(CGSize(width: 240, height: 24), radius: 8)
+                flexibleArtwork(aspectRatio: 16 / 9, radius: EnglobedTheme.Design.thumbnailRadius)
+                flexibleSkeleton(height: 28)
+                flexibleSkeleton(height: 24)
             }
-            .frame(width: EnglobedTheme.Design.videoCardSize.width, alignment: .leading)
+            .containerRelativeFrame(.horizontal, count: 4, spacing: EnglobedTheme.Design.space24) { width, _ in
+                width
+            }
         case .videoRow:
             HStack(spacing: EnglobedTheme.Design.space16) {
-                skeleton(CGSize(width: 240, height: 135), radius: EnglobedTheme.Design.badgeRadius)
+                flexibleArtwork(aspectRatio: 16 / 9, radius: EnglobedTheme.Design.badgeRadius)
+                    .containerRelativeFrame(.horizontal, count: 6, spacing: EnglobedTheme.Design.space16) { width, _ in
+                        width
+                    }
                 VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
                     flexibleSkeleton(height: 28)
                     flexibleSkeleton(height: 24)
@@ -37,17 +42,15 @@ struct MediaLoadingView: View {
             }
             .padding(.horizontal, EnglobedTheme.Design.space16)
             .frame(maxWidth: .infinity)
-            .frame(height: 159)
         case .collectionCard:
             VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
-                skeleton(
-                    CGSize(width: EnglobedTheme.Design.collectionArtworkSize, height: EnglobedTheme.Design.collectionArtworkSize),
-                    radius: EnglobedTheme.Design.thumbnailRadius
-                )
-                skeleton(CGSize(width: 220, height: 28), radius: 8)
-                skeleton(CGSize(width: 168, height: 24), radius: 8)
+                flexibleArtwork(aspectRatio: 1, radius: EnglobedTheme.Design.thumbnailRadius)
+                flexibleSkeleton(height: 28)
+                flexibleSkeleton(height: 24)
             }
-            .frame(width: EnglobedTheme.Design.collectionArtworkSize, alignment: .leading)
+            .containerRelativeFrame(.horizontal, count: 6, spacing: EnglobedTheme.Design.columnSpacing) { width, _ in
+                width
+            }
         case .songRow:
             HStack(spacing: EnglobedTheme.Design.space16) {
                 skeleton(
@@ -55,15 +58,14 @@ struct MediaLoadingView: View {
                     radius: EnglobedTheme.Design.badgeRadius
                 )
                 VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
-                    skeleton(CGSize(width: 320, height: 28), radius: 8)
-                    skeleton(CGSize(width: 240, height: 24), radius: 8)
+                    flexibleSkeleton(height: 28)
+                    flexibleSkeleton(height: 24)
                 }
                 Spacer(minLength: EnglobedTheme.Design.space16)
                 skeleton(CGSize(width: 64, height: 24), radius: 8)
             }
             .padding(.horizontal, EnglobedTheme.Design.space16)
             .frame(maxWidth: .infinity)
-            .frame(height: EnglobedTheme.Design.songRowHeight)
         }
     }
 
@@ -71,6 +73,13 @@ struct MediaLoadingView: View {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
             .fill(EnglobedTheme.Design.opaqueSurface)
             .frame(width: size.width, height: size.height)
+    }
+
+    private func flexibleArtwork(aspectRatio: CGFloat, radius: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: radius, style: .continuous)
+            .fill(EnglobedTheme.Design.opaqueSurface)
+            .frame(maxWidth: .infinity)
+            .aspectRatio(aspectRatio, contentMode: .fit)
     }
 
     private func flexibleSkeleton(height: CGFloat) -> some View {

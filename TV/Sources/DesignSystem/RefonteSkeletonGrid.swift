@@ -1,13 +1,13 @@
 import SwiftUI
 
 enum RefonteGridLayout {
-    static func columns(width: CGFloat, fitting: Bool) -> [GridItem] {
-        if fitting {
-            return [GridItem(.adaptive(minimum: width, maximum: width), spacing: EnglobedTheme.Design.columnSpacing)]
-        }
-        return Array(
-            repeating: GridItem(.fixed(width), spacing: EnglobedTheme.Design.columnSpacing),
-            count: columnCount(width: width)
+    static func columns(
+        count: Int,
+        spacing: CGFloat = EnglobedTheme.Design.columnSpacing
+    ) -> [GridItem] {
+        Array(
+            repeating: GridItem(.flexible(), spacing: spacing),
+            count: max(1, count)
         )
     }
 
@@ -25,20 +25,27 @@ enum RefonteGridLayout {
 struct RefonteSkeletonGrid: View {
     var count = 12
     var shape: MediaCard.Shape = .poster23
-    var width: CGFloat = EnglobedTheme.Design.gridWidth6
-    var fitting = false
+    var width: CGFloat? = nil
 
     var body: some View {
         LazyVGrid(
-            columns: RefonteGridLayout.columns(width: width, fitting: fitting),
+            columns: RefonteGridLayout.columns(count: columnCount),
             alignment: .leading,
             spacing: EnglobedTheme.Design.rowSpacing
         ) {
             ForEach(0..<count, id: \.self) { _ in
-                EnglobedSkeletonView(style: skeletonStyle, width: width)
+                EnglobedSkeletonView(style: skeletonStyle, columnCount: columnCount)
             }
         }
         .padding(.vertical, EnglobedTheme.Design.space24)
+    }
+
+    private var resolvedWidth: CGFloat {
+        width ?? shape.defaultWidth
+    }
+
+    private var columnCount: Int {
+        RefonteGridLayout.columnCount(width: resolvedWidth)
     }
 
     private var skeletonStyle: EnglobedSkeletonView.Style {

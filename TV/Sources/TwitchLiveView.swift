@@ -39,9 +39,6 @@ struct TwitchLiveView: View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .padding(.top, EnglobedTheme.Design.pageVerticalMargin)
-        .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
-        .padding(.bottom, EnglobedTheme.Design.pageVerticalMargin)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(EnglobedTheme.Design.background)
         .edgeToEdge()
@@ -70,8 +67,6 @@ struct TwitchLiveView: View {
                     },
                     onCancel: { showLink = false }
                 )
-                .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
-                .padding(.vertical, EnglobedTheme.Design.pageVerticalMargin)
             }
             .presentationBackground(.clear)
         }

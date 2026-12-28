@@ -87,8 +87,6 @@ struct StremioSignInView: View {
                     )
                 )
             }
-            .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
-            .padding(.vertical, EnglobedTheme.Design.pageVerticalMargin)
             .foregroundStyle(EnglobedTheme.Design.primaryText)
             .focusScope(scope)
         }

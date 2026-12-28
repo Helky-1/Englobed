@@ -67,9 +67,6 @@ struct SettingsView: View {
                 }
             }
         }
-        .padding(.top, EnglobedTheme.Design.pageVerticalMargin)
-        .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
-        .padding(.bottom, EnglobedTheme.Design.pageVerticalMargin)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(EnglobedTheme.Design.background)
         .focusScope(settingsScope)

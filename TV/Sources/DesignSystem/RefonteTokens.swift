@@ -41,7 +41,7 @@ extension EnglobedTheme {
         static let songArtworkSize: CGFloat = 84
         static let songRowHeight: CGFloat = 108
         static let columnSpacing: CGFloat = 40
-        static let rowSpacing: CGFloat = 100
+        static let rowSpacing: CGFloat = 64
         static let gridWidth3: CGFloat = 560
         static let gridWidth4: CGFloat = 410
         static let gridWidth5: CGFloat = 320

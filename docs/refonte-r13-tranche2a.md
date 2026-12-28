@@ -7,11 +7,12 @@ Branche : `vibe/r13-media-tranche2-e8ecc3`.
 
 - **Tranche 2A partielle, contrôlée statiquement, non compilée et non recettée sur Apple TV** à la création de cette fiche.
 - Le run [52320088697](https://github.com/Helky-1/Englobed/actions/runs/52320088697) est **vert sur `cc90a57`** : six suites de tests, parité de localisation, build IPA et upload de l’artefact. Cette preuve concerne `main`, pas le nouveau diff de la tranche 2A.
-- Aucun nouveau push sur `main` n’est fait pour cette tranche. La PR draft doit être buildée sur son SHA exact avant toute fusion.
+- Le run [52324792064](https://github.com/Helky-1/Englobed/actions/runs/52324792064) est **vert sur le SHA initial `5e411b0`** de la PR, avant l’intégration des correctifs récents.
+- **Statut actuel : tranche intégrée sur `main` par merge, avec les correctifs récents préservés. La CI du merge et la recette Apple TV restent à faire.**
 
 ## Périmètre appliqué
 
-44 appels `MediaTheme` sont remplacés dans 19 fichiers Swift, sans changement de logique métier, de navigation, de lecture ou de données.
+La version initiale de la PR remplaçait 44 appels `MediaTheme` dans 19 fichiers Swift, sans changement de logique métier, de navigation, de lecture ou de données. Après intégration de `main`, les refactorisations flexibles ont absorbé certains de ces appels ; seuls les remplacements encore pertinents sont conservés.
 
 | Ancien appel | Nouvelle cible | Nombre | Valeur conservée |
 | --- | --- | ---: | --- |
@@ -53,9 +54,9 @@ Les jetons ajoutés dans `DesignSystem/RefonteTokens.swift` reprennent les valeu
 
 ## Validation encore requise
 
-1. Lancer **Build IPA** sur `vibe/r13-media-tranche2-e8ecc3` au SHA de la PR et conserver le run.
+1. Lancer **Build IPA** sur le merge intégré à `main` et conserver le run.
 2. Vérifier sur Apple TV les cartes YouTube, collections, recherche, menus, états Music et skeletons, y compris focus, Dynamic Type, Réduire les animations/transparence et Mode Allégé.
 3. Arbitrer les valeurs de layout avec les cibles T1–T8 avant de supprimer les anciens jetons.
 4. Traiter ensuite le focus, les doubles chemins de présentation, puis la sphère `Theme` dans des lots séparés.
 
-**Non compilé, non testé et non recetté sur Apple TV pour ce diff** : `swift`, `swiftc`, `xcodebuild` et `xcodegen` sont absents du sandbox Linux. Les contrôles statiques ci-dessus ne constituent pas une compilation.
+**Compilation et tests CI validés uniquement sur le SHA initial `5e411b0` ; le merge actuel n’a pas encore de run CI et n’est pas recetté sur Apple TV.** `swift`, `swiftc`, `xcodebuild` et `xcodegen` sont absents du sandbox Linux. Les contrôles statiques ci-dessus ne constituent pas une compilation.

@@ -22,15 +22,16 @@ struct SectionPills: View {
     @FocusState private var focusedID: String?
 
     var body: some View {
-        ZStack {
-            Color.clear.englobedGlass(shape: Capsule())
+        ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: EnglobedTheme.Design.space8) {
                 ForEach(items) { item in
                     pill(item)
                 }
             }
             .padding(6)
+            .background { Color.clear.englobedGlass(shape: Capsule()) }
         }
+        .scrollClipDisabled()
         .focusScope(scope)
         .onChange(of: focusedID) { oldValue, newValue in
             if let oldValue { onFocusChange?(oldValue, false) }
@@ -49,7 +50,8 @@ struct SectionPills: View {
                 }
                 Text(item.title)
                     .font(EnglobedTheme.Design.font(.caption1, .semibold))
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
+                    .fixedSize()
                 if let accessorySystemImage = item.accessorySystemImage {
                     Image(systemName: accessorySystemImage)
                         .font(EnglobedTheme.Design.icon(30, .semibold))
