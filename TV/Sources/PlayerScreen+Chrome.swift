@@ -393,7 +393,7 @@ struct PlayerChrome: View {
                 if !showing && focus == .sponsorBlockSkip { focus = shown ? .play : .surface }
             }
             .onChange(of: youTubeUpNextRailIDs) { _, ids in
-                guard let focus, case let .nextItem(id) = focus, !ids.contains(id) else { return }
+                guard let currentFocus = focus, case let .nextItem(id) = currentFocus, !ids.contains(id) else { return }
                 focus = ids.first.map { PlayerFocus.nextItem($0) } ?? (shown ? .play : .surface)
             }
     }
