@@ -171,17 +171,13 @@ struct MediaCard: View {
         if let width {
             button.frame(width: width, alignment: .leading)
         } else if let columnCount {
-            button.containerRelativeFrame(.horizontal, count: columnCount, spacing: columnSpacing) { width, _ in
-                width
-            }
+            button.containerRelativeFrame(.horizontal, count: columnCount, spacing: columnSpacing)
         } else {
             button.containerRelativeFrame(
                 .horizontal,
                 count: shape.defaultColumnCount,
                 spacing: columnSpacing
-            ) { width, _ in
-                width
-            }
+            )
         }
     }
 

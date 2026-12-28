@@ -109,9 +109,7 @@ struct ChannelGridSkeletonCell: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 29)
         }
-        .containerRelativeFrame(.horizontal, count: 4, spacing: EnglobedTheme.Design.columnSpacing) { width, _ in
-            width
-        }
+        .containerRelativeFrame(.horizontal, count: 4, spacing: EnglobedTheme.Design.columnSpacing)
         .accessibilityHidden(true)
     }
 }
@@ -162,9 +160,7 @@ struct ChannelNowTile: View {
                 onRetryGuide: onRetryGuide
             )
         }
-        .containerRelativeFrame(.horizontal, count: 4, spacing: EnglobedTheme.Design.columnSpacing) { width, _ in
-            width
-        }
+        .containerRelativeFrame(.horizontal, count: 4, spacing: EnglobedTheme.Design.columnSpacing)
     }
 }
 

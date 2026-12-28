@@ -66,9 +66,7 @@ struct MusicCollectionHeaderView: View {
                 .focusSection()
             }
         }
-        .containerRelativeFrame(.horizontal, count: 3, spacing: EnglobedTheme.Design.space24) { width, _ in
-            width
-        }
+        .containerRelativeFrame(.horizontal, count: 3, spacing: EnglobedTheme.Design.space24)
     }
 
     @ViewBuilder

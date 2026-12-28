@@ -36,9 +36,7 @@ struct PersonCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .top)
         }
-        .containerRelativeFrame(.horizontal, count: 6, spacing: EnglobedTheme.Design.columnSpacing) { width, _ in
-            width
-        }
+        .containerRelativeFrame(.horizontal, count: 6, spacing: EnglobedTheme.Design.columnSpacing)
         .focusable()
         .scaleEffect(focused && !reduceMotion ? EnglobedTheme.Design.cardFocusScale : 1)
         .shadow(

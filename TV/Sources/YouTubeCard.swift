@@ -125,9 +125,7 @@ struct YouTubeCard: View {
             .horizontal,
             count: 4,
             spacing: YouTubeLayout.cardSpacing(for: presentation)
-        ) { width, _ in
-            width
-        }
+        )
     }
 
     private var displayProgress: Double? {

@@ -254,9 +254,7 @@ extension PlayerChrome {
                     systemImage: "play.rectangle",
                     targetSize: nil
                 )
-                .containerRelativeFrame(.horizontal, count: 5, spacing: EnglobedTheme.Design.space24) { width, _ in
-                    width
-                }
+                .containerRelativeFrame(.horizontal, count: 5, spacing: EnglobedTheme.Design.space24)
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .clipShape(.rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
                 .accessibilityHidden(true)

@@ -17,22 +17,18 @@ struct MediaLoadingView: View {
             RoundedRectangle(cornerRadius: EnglobedTheme.Design.thumbnailRadius, style: .continuous)
                 .fill(EnglobedTheme.Design.opaqueSurface)
                 .frame(maxWidth: .infinity)
-                .containerRelativeFrame(.vertical) { height, _ in height * 0.57 }
+                .containerRelativeFrame(.vertical, count: 100, span: 57)
         case .videoCard:
             VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
                 flexibleArtwork(aspectRatio: 16 / 9, radius: EnglobedTheme.Design.thumbnailRadius)
                 flexibleSkeleton(height: 28)
                 flexibleSkeleton(height: 24)
             }
-            .containerRelativeFrame(.horizontal, count: 4, spacing: EnglobedTheme.Design.space24) { width, _ in
-                width
-            }
+            .containerRelativeFrame(.horizontal, count: 4, spacing: EnglobedTheme.Design.space24)
         case .videoRow:
             HStack(spacing: EnglobedTheme.Design.space16) {
                 flexibleArtwork(aspectRatio: 16 / 9, radius: EnglobedTheme.Design.badgeRadius)
-                    .containerRelativeFrame(.horizontal, count: 6, spacing: EnglobedTheme.Design.space16) { width, _ in
-                        width
-                    }
+                    .containerRelativeFrame(.horizontal, count: 6, spacing: EnglobedTheme.Design.space16)
                 VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
                     flexibleSkeleton(height: 28)
                     flexibleSkeleton(height: 24)
@@ -48,9 +44,7 @@ struct MediaLoadingView: View {
                 flexibleSkeleton(height: 28)
                 flexibleSkeleton(height: 24)
             }
-            .containerRelativeFrame(.horizontal, count: 6, spacing: EnglobedTheme.Design.columnSpacing) { width, _ in
-                width
-            }
+            .containerRelativeFrame(.horizontal, count: 6, spacing: EnglobedTheme.Design.columnSpacing)
         case .songRow:
             HStack(spacing: EnglobedTheme.Design.space16) {
                 skeleton(
