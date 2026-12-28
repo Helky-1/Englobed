@@ -356,35 +356,14 @@ struct PlayerChrome: View {
             .onChange(of: shown) { _, shown in model.liftSubtitles(shown ? liftShare : 0) }
     }
 
-    private var chromePlaybackModifiers: some View {
+    private var chromeFinishedModifiers: some View {
         chromeCommandModifiers
             // Fin d’épisode : retour fiche série (pas d’auto-next — spécif. EnglobeD).
-            .onChange(of: model.finished) { _, done in
-                guard done else { return }
-                if model.usesYouTubeUpNext, !model.isLive, !model.request.isTrailer {
-                    switch YouTubePlaybackPolicy.finishAction(
-                        autoplayEnabled: autoplayNext,
-                        hasNext: hasAutomaticNextItem,
-                        countdownRunning: counting,
-                        cancelled: upNextDismissed
-                    ) {
-                    case .playNext:
-                        playOn(auto: true)
-                    case .waitForCountdown, .stay:
-                        break
-                    case .close:
-                        returnToSeriesDetail()
-                        close()
-                    }
-                    return
-                }
-                if autoplayNext, model.nextEpisode != nil {
-                    playOn(auto: true)
-                    return
-                }
-                returnToSeriesDetail()
-                close()
-            }
+            .onChange(of: model.finished) { _, done in handlePlaybackFinished(done) }
+    }
+
+    private var chromeSkipModifiers: some View {
+        chromeFinishedModifiers
             // Milestone skip (pas le tick horloge) : entrée / sortie de segment uniquement.
             .onChange(of: model.activeSkipSegment?.id) { _, _ in enter(model.activeSkipSegment) }
             .onChange(of: model.sponsorBlockSkipNoticeID) { _, identifier in
@@ -397,6 +376,10 @@ struct PlayerChrome: View {
                 offerFresh = false
                 freshTask?.cancel()
             }
+    }
+
+    private var chromePlaybackModifiers: some View {
+        chromeSkipModifiers
             .onChange(of: skipShown) { _, showing in
                 if showing && !shown { focus = .skip }
                 if !showing && focus == .skip { focus = shown ? .play : .surface }

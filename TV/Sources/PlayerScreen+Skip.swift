@@ -219,6 +219,33 @@ extension PlayerChrome {
         playNext(next)
     }
 
+    func handlePlaybackFinished(_ done: Bool) {
+        guard done else { return }
+        if model.usesYouTubeUpNext, !model.isLive, !model.request.isTrailer {
+            switch YouTubePlaybackPolicy.finishAction(
+                autoplayEnabled: autoplayNext,
+                hasNext: hasAutomaticNextItem,
+                countdownRunning: counting,
+                cancelled: upNextDismissed
+            ) {
+            case .playNext:
+                playOn(auto: true)
+            case .waitForCountdown, .stay:
+                break
+            case .close:
+                returnToSeriesDetail()
+                close()
+            }
+            return
+        }
+        if autoplayNext, model.nextEpisode != nil {
+            playOn(auto: true)
+            return
+        }
+        returnToSeriesDetail()
+        close()
+    }
+
     func upNextCard(_ next: Item) -> some View {
         HStack(spacing: EnglobedTheme.Design.space24) {
             if let url = ArtURL.still(next, height: 512) {
