@@ -17,7 +17,7 @@ struct MediaLoadingView: View {
             RoundedRectangle(cornerRadius: EnglobedTheme.Design.thumbnailRadius, style: .continuous)
                 .fill(EnglobedTheme.Design.opaqueSurface)
                 .frame(maxWidth: .infinity)
-                .containerRelativeFrame(.vertical, count: 100, span: 57)
+                .containerRelativeFrame(.vertical, count: 100, span: 57, spacing: 0)
         case .videoCard:
             VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
                 flexibleArtwork(aspectRatio: 16 / 9, radius: EnglobedTheme.Design.thumbnailRadius)

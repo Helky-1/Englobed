@@ -38,7 +38,7 @@ struct EnglobedSkeletonView: View {
             case .hero:
                 block(EnglobedTheme.Design.panelRadius)
                     .frame(maxWidth: .infinity)
-                    .containerRelativeFrame(.vertical, count: 100, span: 57)
+                    .containerRelativeFrame(.vertical, count: 100, span: 57, spacing: 0)
             case .videoCard:
                 cardContent(aspectRatio: 16 / 9)
             case .poster:
@@ -108,7 +108,7 @@ struct EnglobedSkeletonView: View {
         VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
             block(8).frame(maxWidth: .infinity).frame(height: 29)
             block(8)
-                .containerRelativeFrame(.horizontal, count: 20, span: 13)
+                .containerRelativeFrame(.horizontal, count: 20, span: 13, spacing: 0)
                 .frame(height: 25)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

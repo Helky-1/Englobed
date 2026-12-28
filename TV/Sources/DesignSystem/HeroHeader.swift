@@ -84,7 +84,7 @@ struct HeroHeader<Actions: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .frame(maxWidth: .infinity)
-        .containerRelativeFrame(.vertical, count: 100, span: 57)
+        .containerRelativeFrame(.vertical, count: 100, span: 57, spacing: 0)
         .background(alignment: .top) {
             RefonteArtworkView(
                 url: artworkURL,
