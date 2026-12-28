@@ -41,14 +41,6 @@ struct HeroHeader<Actions: View>: View {
 
     var body: some View {
         ZStack(alignment: .leading) {
-            RefonteArtworkView(
-                url: artworkURL,
-                systemImage: placeholderSystemImage,
-                targetSize: nil
-            )
-            .frame(maxWidth: .infinity, minHeight: 820)
-            .ignoresSafeArea()
-
             LinearGradient(
                 stops: [
                     .init(color: Color.black.opacity(0.88), location: 0),
@@ -69,12 +61,10 @@ struct HeroHeader<Actions: View>: View {
                 startPoint: .top,
                 endPoint: .bottom
             )
-            .frame(maxWidth: .infinity)
-            .frame(height: 620)
-            .frame(maxHeight: .infinity, alignment: .bottom)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .ignoresSafeArea()
 
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
                 if let eyebrow, !eyebrow.isEmpty {
                     Text(eyebrow)
                         .font(EnglobedTheme.Design.font(.caption1, .semibold))
@@ -86,14 +76,24 @@ struct HeroHeader<Actions: View>: View {
                 titleContent
                 metadataContent
                 summaryContent
-                HStack(spacing: 20) {
+                HStack(spacing: EnglobedTheme.Design.space24) {
                     actions()
                 }
             }
-            .padding(.top, 120)
+            .padding(.top, EnglobedTheme.Design.space64)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .frame(maxWidth: .infinity, minHeight: 820)
+        .frame(maxWidth: .infinity)
+        .containerRelativeFrame(.vertical) { height, _ in height * 0.57 }
+        .background(alignment: .top) {
+            RefonteArtworkView(
+                url: artworkURL,
+                systemImage: placeholderSystemImage,
+                targetSize: nil
+            )
+            .frame(maxWidth: .infinity, minHeight: 820)
+            .ignoresSafeArea()
+        }
     }
 
     @ViewBuilder

@@ -14,6 +14,14 @@ struct PosterLink: View {
     @State private var opened = false
     @State private var focused = false
 
+    static func columnCount(_ size: String) -> Int {
+        switch size {
+        case "large": return 4
+        case "medium": return 5
+        default: return 6
+        }
+    }
+
     static func width(_ size: String) -> CGFloat {
         switch size {
         case "large": return EnglobedTheme.Design.gridWidth4
@@ -30,12 +38,12 @@ struct PosterLink: View {
             : CGSize(width: width, height: width * 3 / 2)
     }
 
-    private var previewSize: CGSize {
-        CGSize(width: posterSize.height * 16 / 9, height: posterSize.height)
-    }
-
-    private var layoutSize: CGSize { opened ? previewSize : posterSize }
     private var shape: MediaCard.Shape { opened || stillWide ? .video169 : .poster23 }
+
+    private var relativeColumnCount: Int {
+        if opened { return stillWide ? 4 : 3 }
+        return stillWide ? 4 : Self.columnCount(chrome.posterSize)
+    }
 
     private var previewable: Bool {
         previews
@@ -88,7 +96,7 @@ struct PosterLink: View {
             systemImage: stillWide ? "play.rectangle" : "photo",
             artworkURL: imageURL,
             shape: shape,
-            width: layoutSize.width,
+            columnCount: relativeColumnCount,
             progress: opened ? nil : progressValue,
             progressAccessibilityLabel: progressValue.map { "\(Int(($0 * 100).rounded())) %" },
             topTrailingBadgeText: opened ? nil : unplayedCount,
@@ -98,7 +106,7 @@ struct PosterLink: View {
             showsSubtitle: posterLines.contains("year") && second != nil,
             textOpacity: opened ? 0.55 : 1,
             artworkOverlay: opened
-                ? AnyView(CardPreview(item: item, size: previewSize).transition(previewTransition))
+                ? AnyView(CardPreview(item: item).transition(previewTransition))
                 : nil,
             accessibilityLabelText: posterAccessibilityLabel,
             onFocusChange: { isFocused in

@@ -7,26 +7,23 @@ extension DetailView {
     @ViewBuilder var seasonsSection: some View {
         VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
             if !seasons.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    SectionPills(
-                        items: seasons.map { candidate in
-                            SectionPills.Item(
-                                id: candidate.id,
-                                title: candidate.name ?? L("Season"),
-                                accessibilityLabel: seasonAccessibilityLabel(candidate),
-                                menuActions: seasonActions(candidate)
-                            )
-                        },
-                        selectedID: season?.id,
-                        onSelect: { id in
-                            guard let candidate = seasons.first(where: { $0.id == id }) else { return }
-                            season = candidate
-                            Task { await loadEpisodes() }
-                        }
-                    )
-                    .padding(.vertical, EnglobedTheme.Design.space8)
-                }
-                .scrollClipDisabled()
+                SectionPills(
+                    items: seasons.map { candidate in
+                        SectionPills.Item(
+                            id: candidate.id,
+                            title: candidate.name ?? L("Season"),
+                            accessibilityLabel: seasonAccessibilityLabel(candidate),
+                            menuActions: seasonActions(candidate)
+                        )
+                    },
+                    selectedID: season?.id,
+                    onSelect: { id in
+                        guard let candidate = seasons.first(where: { $0.id == id }) else { return }
+                        season = candidate
+                        Task { await loadEpisodes() }
+                    }
+                )
+                .padding(.vertical, EnglobedTheme.Design.space8)
                 .focusSection()
             }
             EpisodeRail(episodes: episodes, pendingFocus: $pendingEpisodeFocus) { episode in

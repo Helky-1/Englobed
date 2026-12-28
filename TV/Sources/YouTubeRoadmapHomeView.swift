@@ -19,7 +19,7 @@ struct YouTubeRoadmapHomeView: View {
     @Environment(\.isShellPlaceActive) private var isActive
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
+        LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space40) {
             localState
             if localData.isLoaded, !localData.loadFailed {
                 if let heroEntry {

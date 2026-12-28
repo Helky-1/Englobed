@@ -50,7 +50,7 @@ struct EpisodeCard: View {
             systemImage: "play.rectangle",
             artworkURL: ArtURL.still(episode, height: Int(WideCard.size.height * 2)),
             shape: .video169,
-            width: WideCard.size.width,
+            columnCount: 4,
             progress: progressValue,
             progressAccessibilityLabel: progressValue.map { "\(Int(($0 * 100).rounded())) %" },
             topLeadingBadgeText: upcomingAirDate.map {

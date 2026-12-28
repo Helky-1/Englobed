@@ -44,8 +44,6 @@ struct SettingsPanel<Content: View>: View {
             .frame(maxWidth: maxWidth, maxHeight: 900)
             .background { panelBackground }
         }
-        .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
-        .padding(.vertical, EnglobedTheme.Design.pageVerticalMargin)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .foregroundStyle(EnglobedTheme.Design.primaryText)
         .focusScope(scope)

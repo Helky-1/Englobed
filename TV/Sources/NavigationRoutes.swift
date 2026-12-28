@@ -103,6 +103,7 @@ let pageMargin = Theme.px(40)
 let pageInset = Theme.px(8)
 
 extension View {
+    /// Les marges 80/60 pt sont fournies par la safe area tvOS ; ce modifier n’ajoute aucun padding.
     func pagePadding() -> some View { self }
 
     func edgeToEdge() -> some View {

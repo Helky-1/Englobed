@@ -72,8 +72,6 @@ struct MusicNowPlayingView: View {
                 }
                 Spacer()
             }
-            .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
-            .padding(.vertical, EnglobedTheme.Design.pageVerticalMargin)
         }
         .foregroundStyle(EnglobedTheme.Design.primaryText)
         .fullScreenCover(item: $chooser, onDismiss: { focus = focusAfterChooser }) { current in

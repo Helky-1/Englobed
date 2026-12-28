@@ -22,20 +22,13 @@ struct CircleGlassButton: View {
 
     var body: some View {
         Button(action: action) {
-            ZStack(alignment: .topTrailing) {
-                if isLoading {
-                    ProgressView()
-                        .frame(width: size, height: size)
-                } else {
-                    Image(systemName: systemImage)
-                        .font(EnglobedTheme.Design.icon(32, .semibold))
-                        .frame(width: size, height: size)
-                }
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(EnglobedTheme.Design.icon(30, .bold))
-                        .offset(x: 8, y: -8)
-                }
+            if isLoading {
+                ProgressView()
+                    .frame(width: size, height: size)
+            } else {
+                Image(systemName: systemImage)
+                    .font(EnglobedTheme.Design.icon(32, .semibold))
+                    .frame(width: size, height: size)
             }
         }
         .buttonStyle(

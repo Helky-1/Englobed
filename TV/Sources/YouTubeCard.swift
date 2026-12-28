@@ -43,7 +43,8 @@ struct YouTubeCard: View {
             systemImage: "play.rectangle",
             artworkURL: thumbnailURL.flatMap(URL.init(string:)),
             shape: .video169,
-            width: Self.roadmapSize.width,
+            columnCount: 4,
+            columnSpacing: YouTubeLayout.cardSpacing(for: presentation),
             progress: displayProgress,
             progressColor: EnglobedTheme.Design.primaryText,
             progressAccessibilityLabel: displayProgress.map {
@@ -63,8 +64,7 @@ struct YouTubeCard: View {
             Button(action: open) {
                 VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
                     ZStack(alignment: .topLeading) {
-                        RemoteImage(url: thumbnailURL.flatMap(URL.init(string:)), targetSize: Self.size)
-                            .frame(width: Self.size.width, height: Self.size.height)
+                        RemoteImage(url: thumbnailURL.flatMap(URL.init(string:)), targetSize: nil)
                         if presentation == .legacy, let kindLabel, !kindLabel.isEmpty {
                             Text(kindLabel)
                                 .font(EnglobedTheme.Design.font(.caption1, .medium))
@@ -85,22 +85,21 @@ struct YouTubeCard: View {
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: badgeAlignment)
                         }
                     }
-                    .frame(width: Self.size.width, height: Self.size.height)
+                    .frame(maxWidth: .infinity)
+                    .aspectRatio(16 / 9, contentMode: .fit)
                     .clipShape(.rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
                     Text(title)
                         .font(EnglobedTheme.Design.font(.body, .medium))
                         .foregroundStyle(EnglobedTheme.Design.primaryText)
                         .lineLimit(2)
-                        .frame(width: Self.size.width, height: 72, alignment: .topLeading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
                     Text(subtitle ?? "")
                         .font(EnglobedTheme.Design.font(.caption1))
                         .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                         .lineLimit(presentation == .roadmap ? 2 : 1)
-                        .frame(
-                            width: Self.size.width,
-                            height: presentation == .roadmap ? 44 : 30,
-                            alignment: .leading
-                        )
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     PlaybackProgressBar(
                         progress: (displayProgress ?? 0) * 100,
                         height: 4,
@@ -108,11 +107,12 @@ struct YouTubeCard: View {
                     )
                     .opacity(displayProgress == nil ? 0 : 1)
                     .accessibilityHidden(displayProgress == nil)
-                    .frame(width: Self.size.width, height: 4)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 4)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(MediaCardStyle())
-            .frame(width: Self.size.width)
             .accessibilityLabel(Text(accessibilityLabel))
             .focusedValue(\.youTubeItem, focusItem)
             .youTubeFocus(focus)
@@ -120,6 +120,13 @@ struct YouTubeCard: View {
                 Button(L("Remove from Watch later"), action: onRemove)
                     .buttonStyle(MediaButtonStyle(kind: .secondary))
             }
+        }
+        .containerRelativeFrame(
+            .horizontal,
+            count: 4,
+            spacing: YouTubeLayout.cardSpacing(for: presentation)
+        ) { width, _ in
+            width
         }
     }
 

@@ -15,7 +15,7 @@ struct MusicSongCard: View {
             systemImage: "music.note",
             artworkURL: song.thumbnailURL.flatMap(URL.init(string:)),
             shape: .square11,
-            width: EnglobedTheme.Design.gridWidth6,
+            columnCount: 6,
             badgeText: song.durationText,
             accessibilityLabelText: L("Play %@", song.title),
             action: open

@@ -195,7 +195,7 @@ struct DetailView: View {
     var detailScroll: some View {
         ScrollViewReader { page in
             ScrollView {
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
+                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
                     header
                     if shown.isSeries {
                         if seasons.isEmpty && full == nil {

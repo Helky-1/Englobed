@@ -137,7 +137,6 @@ struct PlayFlow: ViewModifier {
                         .padding(.vertical, EnglobedTheme.Design.space16)
                         .background(EnglobedTheme.Design.opaqueSurface, in: Capsule())
                     }
-                    .padding(.bottom, EnglobedTheme.Design.pageVerticalMargin)
                     .transition(.opacity)
                 } else if let playError {
                     HStack(spacing: EnglobedTheme.Design.space24) {
@@ -161,7 +160,6 @@ struct PlayFlow: ViewModifier {
                         RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius)
                             .stroke(EnglobedTheme.Design.border, lineWidth: 1)
                     }
-                    .padding(.bottom, EnglobedTheme.Design.pageVerticalMargin)
                     .transition(.opacity)
                     .task(id: playError.id) {
                         try? await Task.sleep(for: .seconds(playError.displayDuration))

@@ -26,8 +26,6 @@ struct GuestMainView: View {
                     .padding(.vertical, EnglobedTheme.Design.space8)
                     .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .glass))
                 }
-                .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
-                .padding(.top, EnglobedTheme.Design.pageVerticalMargin)
                 .padding(.bottom, EnglobedTheme.Design.space24)
 
                 YouTubeLinkView()

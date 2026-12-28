@@ -20,8 +20,6 @@ struct MusicNowPlayingContentView: View {
             roadmapLayout(compact: false)
             roadmapLayout(compact: true)
         }
-        .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
-        .padding(.vertical, EnglobedTheme.Design.pageVerticalMargin)
     }
 
     @ViewBuilder

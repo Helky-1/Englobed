@@ -8,19 +8,15 @@ struct LiveTVCategoryRail: View {
     @Binding var group: String
 
     var body: some View {
-        ScrollView(.horizontal) {
-            SectionPills(
-                items: categories.map { category in
-                    SectionPills.Item(id: category.id, title: category.name)
-                },
-                selectedID: group,
-                prefersSelectedFocus: true,
-                onSelect: { group = $0 }
-            )
-            .padding(.vertical, EnglobedTheme.Design.space16)
-        }
-        .scrollIndicators(.hidden)
-        .scrollClipDisabled()
+        SectionPills(
+            items: categories.map { category in
+                SectionPills.Item(id: category.id, title: category.name)
+            },
+            selectedID: group,
+            prefersSelectedFocus: true,
+            onSelect: { group = $0 }
+        )
+        .padding(.vertical, EnglobedTheme.Design.space16)
         .frame(maxWidth: .infinity)
         .focusSection()
     }

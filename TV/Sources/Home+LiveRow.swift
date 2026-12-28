@@ -47,7 +47,7 @@ struct ChannelCard: View {
             systemImage: "play.tv",
             artworkURL: artworkURL,
             shape: .video169,
-            width: WideCard.size.width,
+            columnCount: 4,
             progress: progressValue,
             progressAccessibilityLabel: remainingLabel,
             badgeText: L("Direct"),

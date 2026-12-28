@@ -16,20 +16,20 @@ struct OptionsPanel<Content: View>: View {
     }
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+            Text(title)
+                .font(EnglobedTheme.Design.font(.title3, .bold))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+            content()
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        .padding(EnglobedTheme.Design.space40)
+        .background {
             Color.clear.englobedGlass(
                 shape: RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius, style: .continuous)
             )
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
-                Text(title)
-                    .font(EnglobedTheme.Design.font(.title3, .bold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                content()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            }
-            .padding(EnglobedTheme.Design.space40)
         }
         .frame(width: 800)
         .frame(maxHeight: .infinity, alignment: .topLeading)

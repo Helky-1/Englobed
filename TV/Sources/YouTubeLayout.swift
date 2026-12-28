@@ -8,11 +8,11 @@ enum YouTubeLayout {
     static let gridSpacing = EnglobedTheme.Design.space24
 
     static func sectionSpacing(for presentation: YouTubePresentationMode) -> CGFloat {
-        presentation == .roadmap ? EnglobedTheme.Design.rowSpacing : sectionSpacing
+        presentation == .roadmap ? EnglobedTheme.Design.space40 : sectionSpacing
     }
 
     static func railSpacing(for presentation: YouTubePresentationMode) -> CGFloat {
-        presentation == .roadmap ? EnglobedTheme.Design.rowSpacing : railSpacing
+        presentation == .roadmap ? EnglobedTheme.Design.space40 : railSpacing
     }
 
     static func cardSpacing(for presentation: YouTubePresentationMode) -> CGFloat {

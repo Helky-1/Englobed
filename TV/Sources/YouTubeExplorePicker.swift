@@ -21,21 +21,18 @@ struct YouTubeExplorePicker: View {
 
     var body: some View {
         if presentation == .roadmap {
-            ScrollView(.horizontal, showsIndicators: false) {
-                SectionPills(
-                    items: categories.map {
-                        SectionPills.Item(id: $0.rawValue, title: $0.title)
-                    },
-                    selectedID: selection.rawValue,
-                    prefersSelectedFocus: true,
-                    onSelect: { id in
-                        guard let category = YouTubeExploreCategory(rawValue: id) else { return }
-                        onSelect(category)
-                    }
-                )
-                .padding(.vertical, EnglobedTheme.Design.space8)
-            }
-            .scrollClipDisabled()
+            SectionPills(
+                items: categories.map {
+                    SectionPills.Item(id: $0.rawValue, title: $0.title)
+                },
+                selectedID: selection.rawValue,
+                prefersSelectedFocus: true,
+                onSelect: { id in
+                    guard let category = YouTubeExploreCategory(rawValue: id) else { return }
+                    onSelect(category)
+                }
+            )
+            .padding(.vertical, EnglobedTheme.Design.space8)
             .focusSection()
         } else {
             legacyContent

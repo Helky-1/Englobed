@@ -39,52 +39,46 @@ struct SortFilterBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
             if !filters.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    SectionPills(
-                        items: [SectionPills.Item(id: "all", title: L("All"))] + filters.map {
-                            SectionPills.Item(id: $0.rawValue, title: $0.title)
-                        },
-                        selectedID: filter?.rawValue ?? "all",
-                        onSelect: { id in
-                            if id == "all" {
-                                filter = nil
-                            } else {
-                                filter = ItemFilter(rawValue: id)
-                            }
+                SectionPills(
+                    items: [SectionPills.Item(id: "all", title: L("All"))] + filters.map {
+                        SectionPills.Item(id: $0.rawValue, title: $0.title)
+                    },
+                    selectedID: filter?.rawValue ?? "all",
+                    onSelect: { id in
+                        if id == "all" {
+                            filter = nil
+                        } else {
+                            filter = ItemFilter(rawValue: id)
                         }
-                    )
-                    .padding(.vertical, EnglobedTheme.Design.space8)
-                }
-                .scrollClipDisabled()
+                    }
+                )
+                .padding(.vertical, EnglobedTheme.Design.space8)
                 .focusSection()
             }
             if !sorts.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    SectionPills(
-                        items: sorts.map { option in
-                            let selected = sort == option
-                            let direction = descending ? L("Descending") : L("Ascending")
-                            return SectionPills.Item(
-                                id: option.rawValue,
-                                title: option.title,
-                                accessorySystemImage: selected ? (descending ? "arrow.down" : "arrow.up") : nil,
-                                accessibilityLabel: selected ? "\(option.title), \(direction)" : option.title
-                            )
-                        },
-                        selectedID: sort.rawValue,
-                        onSelect: { id in
-                            guard let option = SortKey(rawValue: id) else { return }
-                            if sort == option {
-                                descending.toggle()
-                            } else {
-                                sort = option
-                                descending = option.startsDescending
-                            }
+                SectionPills(
+                    items: sorts.map { option in
+                        let selected = sort == option
+                        let direction = descending ? L("Descending") : L("Ascending")
+                        return SectionPills.Item(
+                            id: option.rawValue,
+                            title: option.title,
+                            accessorySystemImage: selected ? (descending ? "arrow.down" : "arrow.up") : nil,
+                            accessibilityLabel: selected ? "\(option.title), \(direction)" : option.title
+                        )
+                    },
+                    selectedID: sort.rawValue,
+                    onSelect: { id in
+                        guard let option = SortKey(rawValue: id) else { return }
+                        if sort == option {
+                            descending.toggle()
+                        } else {
+                            sort = option
+                            descending = option.startsDescending
                         }
-                    )
-                    .padding(.vertical, EnglobedTheme.Design.space8)
-                }
-                .scrollClipDisabled()
+                    }
+                )
+                .padding(.vertical, EnglobedTheme.Design.space8)
                 .focusSection()
             }
         }

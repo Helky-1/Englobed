@@ -41,7 +41,7 @@ struct TwitchCard: View {
             systemImage: item.isTwitchGame ? "gamecontroller" : "play.rectangle",
             artworkURL: item.isTwitchGame ? ArtURL.poster(item, height: 512) : ArtURL.still(item, height: 512),
             shape: item.isTwitchGame ? .poster23 : .video169,
-            width: item.isTwitchGame ? EnglobedTheme.Design.gridWidth6 : EnglobedTheme.Design.gridWidth4,
+            columnCount: item.isTwitchGame ? 6 : 4,
             badgeText: item.isTwitchGame ? nil : L("Direct"),
             topTrailingBadgeText: viewersLabel,
             cornerSystemImage: viewersLabel == nil ? nil : "person.2.fill",

@@ -112,7 +112,7 @@ struct SearchCatalogSection: View {
 
     var body: some View {
         if combineSearch {
-            PosterGrid(items: items, fitting: true)
+            PosterGrid(items: items)
         } else {
             let movies = items.filter { $0.type == "Movie" }
             let shows = items.filter(\.isSeries)
@@ -120,14 +120,14 @@ struct SearchCatalogSection: View {
             VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
                 if !movies.isEmpty {
                     sectionTitle(L("Movies"))
-                    PosterGrid(items: movies, fitting: true)
+                    PosterGrid(items: movies)
                 }
                 if !shows.isEmpty {
                     sectionTitle(L("Shows"))
-                    PosterGrid(items: shows, fitting: true)
+                    PosterGrid(items: shows)
                 }
                 if !other.isEmpty {
-                    PosterGrid(items: other, fitting: true)
+                    PosterGrid(items: other)
                 }
             }
         }

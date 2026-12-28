@@ -4,10 +4,6 @@ struct MusicRoadmapArtworkView: View {
     let item: Item
     var compact = false
 
-    private var artworkSize: CGFloat {
-        compact ? 320 : 560
-    }
-
     private var metadataText: String {
         var parts: [String] = []
         if let artist = item.seriesName, !artist.isEmpty { parts.append(artist) }
@@ -16,25 +12,30 @@ struct MusicRoadmapArtworkView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            CachedImage(
-                url: ArtURL.still(item, height: compact ? 512 : 1024),
-                targetSize: CGSize(width: artworkSize, height: artworkSize)
-            ) { phase in
-                if case .success(let image) = phase {
-                    image
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                } else {
-                    ZStack {
-                        EnglobedTheme.Design.opaqueSurface
-                        Image(systemName: "music.note")
-                            .font(EnglobedTheme.Design.icon(compact ? 48 : 64))
-                            .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+            GeometryReader { geometry in
+                let size = geometry.size
+                CachedImage(
+                    url: ArtURL.still(item, height: compact ? 512 : 1024),
+                    targetSize: size
+                ) { phase in
+                    if case .success(let image) = phase {
+                        image
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                    } else {
+                        ZStack {
+                            EnglobedTheme.Design.opaqueSurface
+                            Image(systemName: "music.note")
+                                .font(EnglobedTheme.Design.icon(compact ? 48 : 64))
+                                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        }
                     }
                 }
+                .frame(width: size.width, height: size.height)
             }
-            .frame(width: artworkSize, height: artworkSize)
+            .frame(maxWidth: .infinity)
+            .aspectRatio(1, contentMode: .fit)
             .clipShape(RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius, style: .continuous))
             .shadow(color: .black.opacity(0.55), radius: 90, y: 40)
             .accessibilityHidden(true)
@@ -53,8 +54,10 @@ struct MusicRoadmapArtworkView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .frame(width: artworkSize, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(width: artworkSize)
+        .containerRelativeFrame(.horizontal, count: compact ? 5 : 3, spacing: EnglobedTheme.Design.space64) { width, _ in
+            width
+        }
     }
 }

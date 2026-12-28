@@ -280,12 +280,8 @@ struct SkeletonRow: View {
     var title: String?
     var wide: Bool
 
-    private var width: CGFloat {
-        wide ? EnglobedTheme.Design.gridWidth4 : PosterLink.width(chrome.posterSize)
-    }
-
     private var cardCount: Int {
-        wide ? 4 : RefonteGridLayout.columnCount(width: width)
+        wide ? 4 : PosterLink.columnCount(chrome.posterSize)
     }
 
     var body: some View {
@@ -305,7 +301,10 @@ struct SkeletonRow: View {
             }
             HStack(alignment: .top, spacing: EnglobedTheme.Design.columnSpacing) {
                 ForEach(0..<cardCount, id: \.self) { _ in
-                    EnglobedSkeletonView(style: wide ? .videoCard : .poster, width: width)
+                    EnglobedSkeletonView(
+                        style: wide ? .videoCard : .poster,
+                        columnCount: cardCount
+                    )
                 }
             }
         }

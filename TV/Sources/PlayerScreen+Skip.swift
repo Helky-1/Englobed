@@ -252,9 +252,12 @@ extension PlayerChrome {
                 RefonteArtworkView(
                     url: url,
                     systemImage: "play.rectangle",
-                    targetSize: CGSize(width: 320, height: 180)
+                    targetSize: nil
                 )
-                .frame(width: 320, height: 180)
+                .containerRelativeFrame(.horizontal, count: 5, spacing: EnglobedTheme.Design.space24) { width, _ in
+                    width
+                }
+                .aspectRatio(16 / 9, contentMode: .fit)
                 .clipShape(.rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
                 .accessibilityHidden(true)
             }

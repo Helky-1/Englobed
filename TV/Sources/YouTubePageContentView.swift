@@ -29,7 +29,7 @@ struct YouTubePageContentView: View {
     }
 
     private var roadmapContent: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
             if !reachability.isOnline, page?.isEmpty == false {
                 EnglobedOfflineBanner(
                     message: L("You're offline. Check the network and try again."),

@@ -30,7 +30,7 @@ extension EnglobedTheme {
         static let panelRadius: CGFloat = 32
         static let badgeRadius: CGFloat = 8
         static let columnSpacing: CGFloat = 40
-        static let rowSpacing: CGFloat = 100
+        static let rowSpacing: CGFloat = 64
         static let gridWidth3: CGFloat = 560
         static let gridWidth4: CGFloat = 410
         static let gridWidth5: CGFloat = 320
