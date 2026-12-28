@@ -7,10 +7,24 @@ struct PosterGrid: View {
     @Environment(\.isShellPlaceActive) private var placeActive
     let items: [Item]
     var wide = false
+    /// Largeur fixe de carte (gabarit des rangées de l'Accueil) : colonnes adaptatives.
+    var cardWidth: CGFloat? = nil
+    var titleLineLimit = 2
+    var subtitleLineLimit = 2
     var onLast: (() -> Void)? = nil
 
     private var columnCount: Int {
         wide ? 4 : PosterLink.columnCount(chrome.posterSize)
+    }
+
+    private var gridColumns: [GridItem] {
+        if let cardWidth, !wide {
+            return [GridItem(
+                .adaptive(minimum: cardWidth, maximum: cardWidth),
+                spacing: EnglobedTheme.Design.columnSpacing
+            )]
+        }
+        return RefonteGridLayout.columns(count: columnCount)
     }
 
     private var itemIndexById: [String: Int] {
@@ -25,12 +39,19 @@ struct PosterGrid: View {
         let indexById = itemIndexById
         let lastId = items.last?.id
         return LazyVGrid(
-            columns: RefonteGridLayout.columns(count: columnCount),
+            columns: gridColumns,
             alignment: .leading,
             spacing: EnglobedTheme.Design.rowSpacing
         ) {
             ForEach(items) { item in
-                PosterLink(item: item, wide: wide, previews: !wide)
+                PosterLink(
+                    item: item,
+                    wide: wide,
+                    previews: !wide,
+                    cardWidth: wide ? nil : cardWidth,
+                    titleLineLimit: titleLineLimit,
+                    subtitleLineLimit: subtitleLineLimit
+                )
                     .onAppear {
                         PosterPrefetch.near(items: items, around: indexById[item.id] ?? 0, wide: wide)
                         if item.id == lastId { onLast?() }

@@ -26,18 +26,34 @@ struct RefonteSkeletonGrid: View {
     var count = 12
     var shape: MediaCard.Shape = .poster23
     var width: CGFloat? = nil
+    /// Largeur fixe de carte (même gabarit que `PosterGrid.cardWidth`) : colonnes adaptatives.
+    var cardWidth: CGFloat? = nil
 
     var body: some View {
         LazyVGrid(
-            columns: RefonteGridLayout.columns(count: columnCount),
+            columns: gridColumns,
             alignment: .leading,
             spacing: EnglobedTheme.Design.rowSpacing
         ) {
             ForEach(0..<count, id: \.self) { _ in
-                EnglobedSkeletonView(style: skeletonStyle, columnCount: columnCount)
+                EnglobedSkeletonView(
+                    style: skeletonStyle,
+                    width: cardWidth,
+                    columnCount: cardWidth == nil ? columnCount : nil
+                )
             }
         }
         .padding(.vertical, EnglobedTheme.Design.space24)
+    }
+
+    private var gridColumns: [GridItem] {
+        if let cardWidth {
+            return [GridItem(
+                .adaptive(minimum: cardWidth, maximum: cardWidth),
+                spacing: EnglobedTheme.Design.columnSpacing
+            )]
+        }
+        return RefonteGridLayout.columns(count: columnCount)
     }
 
     private var resolvedWidth: CGFloat {

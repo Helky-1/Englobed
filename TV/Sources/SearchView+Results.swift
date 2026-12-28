@@ -12,7 +12,7 @@ struct SearchResultsGrid: View {
     let onPlayLive: (Item) -> Void
     let onRetry: () -> Void
 
-    private var gridWidth: CGFloat { PosterLink.width(chrome.posterSize) }
+    private var gridWidth: CGFloat { HomeCompactLayout.posterWidth(for: chrome.posterSize) }
 
     var body: some View {
         let iptv = results.filter(\.isChannel)
@@ -46,7 +46,7 @@ struct SearchResultsGrid: View {
                 }
                 SearchCatalogSection(items: catalog, combineSearch: combineSearch)
                 if searching && results.isEmpty {
-                    RefonteSkeletonGrid(width: gridWidth)
+                    RefonteSkeletonGrid(cardWidth: gridWidth)
                 } else if !searching && term.count >= 2 && results.isEmpty {
                     EnglobedMessageStateView(
                         kind: isOffline ? .offline : (searchError == nil ? .empty : .error),
@@ -107,12 +107,16 @@ struct SearchTwitchRail: View {
 }
 
 struct SearchCatalogSection: View {
+    @Environment(\.cardChrome) private var chrome
     let items: [Item]
     let combineSearch: Bool
 
+    /// Même gabarit que les rangées de l'Accueil : largeur fixe, titres sur 1 ligne.
+    private var cardWidth: CGFloat { HomeCompactLayout.posterWidth(for: chrome.posterSize) }
+
     var body: some View {
         if combineSearch {
-            PosterGrid(items: items)
+            grid(items)
         } else {
             let movies = items.filter { $0.type == "Movie" }
             let shows = items.filter(\.isSeries)
@@ -120,17 +124,26 @@ struct SearchCatalogSection: View {
             VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
                 if !movies.isEmpty {
                     sectionTitle(L("Movies"))
-                    PosterGrid(items: movies)
+                    grid(movies)
                 }
                 if !shows.isEmpty {
                     sectionTitle(L("Shows"))
-                    PosterGrid(items: shows)
+                    grid(shows)
                 }
                 if !other.isEmpty {
-                    PosterGrid(items: other)
+                    grid(other)
                 }
             }
         }
+    }
+
+    private func grid(_ items: [Item]) -> some View {
+        PosterGrid(
+            items: items,
+            cardWidth: cardWidth,
+            titleLineLimit: HomeCompactLayout.titleLineLimit,
+            subtitleLineLimit: HomeCompactLayout.subtitleLineLimit
+        )
     }
 
     private func sectionTitle(_ text: String) -> some View {
