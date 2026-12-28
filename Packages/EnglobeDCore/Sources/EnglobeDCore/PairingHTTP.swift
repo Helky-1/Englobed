@@ -157,12 +157,12 @@ public enum PairingHTTP {
                 continue
             }
             guard !closed, section.hasPrefix("\r\n") else { return nil }
-            let part = String(section.dropFirst(2))
+            let part = String(section.dropFirst(1))
             guard let headerEnd = part.range(of: "\r\n\r\n") else { return nil }
             let headers = String(part[..<headerEnd.lowerBound])
             let content = String(part[headerEnd.upperBound...])
             guard content.hasSuffix("\r\n") else { return nil }
-            let value = String(content.dropLast(2))
+            let value = String(content.dropLast(1))
             guard let name = multipartFieldName(from: headers),
                   !name.isEmpty,
                   fields[name] == nil else {
