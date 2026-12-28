@@ -5,10 +5,11 @@ Base : `main` `c4b98712efb60fcd8c93407726034f0b6812b663`, 28/12/2026 à 10:55 UT
 ## Cadre et statut
 
 - R4 a été poussée sur `main` à `c4b98712efb60fcd8c93407726034f0b6812b663`. La PR **#77 est MERGED** le 28/12/2026 à 10:37:02 UTC. Cette fusion ne clôt ni sa CI ni sa recette Apple TV.
-- R0 reste ouvert pour la CI verte et les captures « avant » ; R2 pour compilation, tvOS 18, Réduire la transparence et T22 ; R3 pour compilation et recette de la sidebar, des paths, du focus et du mini-lecteur ; R4 pour compilation et recette device.
-- **R5 est écrite et contrôlée statiquement, non compilée, non testée et non recettée sur Apple TV.** `swift`, `swiftc`, `xcodebuild` et `xcodegen` sont absents du sandbox Linux.
+- R5 a ensuite été poussée sur `main` à `f30a4e137c55ef45630b62a7dacb94e3637e5df4` ; `origin/main` a été revérifié à ce SHA. La PR draft **#78 reste ouverte** : le push direct ne l’a ni fusionnée ni fermée.
+- R0 reste ouvert pour la CI verte et les captures « avant » ; R2 pour compilation, tvOS 18, Réduire la transparence et T22 ; R3 pour compilation et recette de la sidebar, des paths, du focus et du mini-lecteur ; R4 et R5 pour compilation et recette device.
+- **R5 est présente dans `main`, écrite et contrôlée statiquement, non compilée, non testée et non recettée sur Apple TV.** `swift`, `swiftc`, `xcodebuild` et `xcodegen` sont absents du sandbox Linux.
 - Périmètre : accueil, Abonnements, Explorer, Bibliothèque, recherche, chaîne/collection et fiche YouTube, ainsi que les composants R2 nécessaires. Le lecteur et ses composants YouTube restent à R7, le diagnostic/transfert à R10, les interfaces legacy à R11 et Music à R6.
-- Aucune dépendance, fonction produit, requête, donnée, logique métier ou lecture n’est ajoutée. Aucun push de R5 sur `main` n’est effectué : livraison par une PR draft sur `refonte/R5-youtube`.
+- Aucune dépendance, fonction produit, requête, donnée, logique métier ou lecture n’est ajoutée. Livraison initiale par PR draft #78 sur `refonte/R5-youtube`, puis push sur `main` autorisé par l’utilisateur à `f30a4e1`. R6 est livrée séparément sur `refonte/R6-music`.
 
 ## Présentation roadmap et préservation du legacy
 
@@ -72,7 +73,7 @@ Les propriétés calculées de filtrage, métadonnées, pagination et visibilit�
 | Menu long, filtres et Watch later Cancel-first | Logique identique ; contenance du focus à recetter |
 | Réduire transparence/animations, contraste, VoiceOver | Replis écrits ; device requis |
 | tvOS 18 et tvOS 26 | Non compilé ni recetté |
-| CI verte et `main` compilable | **Non établi** ; workflow manuel requis sur le SHA R5 |
+| CI verte et `main` compilable | **Non établi sur `f30a4e1`** ; workflow manuel requis sur ce SHA |
 
 1. Installer le build du SHA R5 sur tvOS 26 puis tvOS 18. Vérifier Accueil, Abonnements, Explorer, Bibliothèque et Recherche, dans cet ordre, avec les mêmes filtres et rayons qu’avant.
 2. Sur l’accueil, vérifier le hero Reprendre, Lecture/reprise, Watch later, Informations et View history. Avec et sans reprise locale, confirmer l’absence de double hero et l’ordre Abonnements → Related → Pour vous → Watch later.
@@ -83,11 +84,11 @@ Les propriétés calculées de filtrage, métadonnées, pagination et visibilit�
 7. Couper le réseau avec du contenu déjà chargé : le bandeau hors ligne doit apparaître sans masquer ce contenu. Réessayer au retour réseau sans requête ou pagination supplémentaire involontaire.
 8. Tester titres très longs, artwork absent, grands corps Dynamic Type et VoiceOver. Mesurer les safe areas 60/80 pt, les cartes 410 × 231, les espacements 40/100 et l’absence de clipping du focus.
 9. Répéter avec Réduire la transparence, Réduire les animations, Augmenter le contraste et Mode Allégé. Vérifier les surfaces opaques, les images 256/512 px et l’absence d’animation décorative.
-10. Lancer manuellement **Actions → Build IPA → Run workflow** sur `refonte/R5-youtube`, exécuter les six suites et consigner SHA, journaux et captures. La session ne réessaie pas le dispatch précédemment refusé HTTP 403.
+10. Lancer manuellement **Actions → Build IPA → Run workflow** sur `refonte/R5-youtube` ou `main` au SHA `f30a4e137c55ef45630b62a7dacb94e3637e5df4`, exécuter les six suites et consigner SHA, journaux et captures. La session ne réessaie pas le dispatch précédemment refusé HTTP 403.
 
 ## Risques restants
 
 - La compilation Swift et les initialiseurs memberwise ne sont pas prouvés sans Xcode. Les previews et les six suites n’ont pas été exécutées.
 - Le champ `.searchable`, les `prefersDefaultFocus` sur `Shelf`/`HeroHeader`, le retour de couvertures et la contenance du focus dans `OptionsPanel` demandent une recette device particulière.
 - La géométrie exacte de la maquette (hero, pilules et premier rayon), les titres longs, les grands corps Dynamic Type et les safe areas avec sidebar/mini-lecteur ne sont pas mesurés.
-- R0, R2, R3 et R4 ne sont pas clos malgré leurs fusions. La fin tronquée du prompt R11 reste à fournir avant R11.
+- R0, R2, R3, R4 et R5 ne sont pas clos malgré leur présence dans `main`. La fin tronquée du prompt R11 reste à fournir avant R11.

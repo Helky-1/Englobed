@@ -1,8 +1,6 @@
 import SwiftUI
 import YouTubeMusicKit
 
-/// Page d'une collection YouTube Music (album, playlist, artiste, mix) :
-/// en-tête, lecture totale / aléatoire, liste des titres et rayons associés.
 struct MusicCollectionView: View {
     let ref: MusicCollectionRef
 
@@ -20,35 +18,44 @@ struct MusicCollectionView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: MediaTheme.sectionSpacing) {
-                header
-
-                switch store.collectionPhase {
-                case .idle, .loading:
-                    MediaLoadingView(kind: .songRow)
-                        .pagePadding()
-                case .failed:
-                    MusicErrorRow(message: L("Unable to load this collection.")) {
-                        Task { await store.openCollection(ref) }
-                    }
-                case .loaded:
-                    if let page = store.collectionPage {
-                        if shouldShowEmptyState(page) {
-                            MediaEmptyStateView(
-                                systemImage: "music.note",
-                                title: L("No tracks to show.")
-                            )
-                            .pagePadding()
+            LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
+                HStack(alignment: .top, spacing: EnglobedTheme.Design.space40) {
+                    MusicCollectionHeaderView(
+                        ref: ref,
+                        page: store.collectionPage,
+                        isPreview: store.isPreview,
+                        focusNamespace: collectionScope,
+                        onPlayAll: playAll,
+                        onShuffle: shuffle
+                    )
+                    VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+                        switch store.collectionPhase {
+                        case .idle, .loading:
+                            EnglobedSkeletonView(style: .row)
+                        case .failed:
+                            MusicErrorRow(message: L("Unable to load this collection.")) {
+                                Task { await store.openCollection(ref) }
+                            }
+                        case .loaded:
+                            if let page = store.collectionPage {
+                                if shouldShowEmptyState(page) {
+                                    EnglobedMessageStateView(kind: .empty, message: L("No tracks to show."))
+                                }
+                                trackList(page: page)
+                            }
                         }
-                        actionButtons(page: page)
-                        trackList(page: page)
-                        relatedShelves(page: page)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
+                if case .loaded = store.collectionPhase, let page = store.collectionPage {
+                    relatedShelves(page: page)
                 }
             }
-            .padding(.bottom, 60)
+            .padding(.bottom, EnglobedTheme.Design.space64)
         }
         .mediaEdgeToEdge()
+        .background(EnglobedTheme.Design.background)
         .focusScope(collectionScope)
         .musicSongMenu(store: store)
         .navigationTitle(ref.title.isEmpty ? L("YouTube Music") : ref.title)
@@ -60,123 +67,28 @@ struct MusicCollectionView: View {
         }
     }
 
-    // MARK: - En-tête
-
-    @ViewBuilder
-    private var header: some View {
-        let page = store.collectionPage
-        let thumbnail = (page?.thumbnailURL ?? ref.thumbnailURL).flatMap(URL.init(string:))
-        HStack(alignment: .bottom, spacing: MediaTheme.railSpacing) {
-            ZStack {
-                if let thumbnail {
-                    RemoteImage(url: thumbnail, targetSize: CGSize(width: 300, height: 300))
-                } else {
-                    Image(systemName: "music.note")
-                        .font(MediaTheme.mediaSymbol(64))
-                        .foregroundStyle(MediaTheme.textTertiary)
-                }
-            }
-            .frame(width: 300, height: 300)
-            .background(MediaTheme.surfaceElevated)
-            .clipShape(.rect(cornerRadius: MediaTheme.cardCornerRadius))
-            .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
-                if let kindLabel {
-                    Text(kindLabel)
-                        .font(MediaTheme.font(.metadata, .semibold))
-                        .foregroundStyle(MediaTheme.textTertiary)
-                }
-                Text(page.flatMap { $0.title.isEmpty ? nil : $0.title } ?? ref.title)
-                    .font(MediaTheme.font(.pageTitle, .semibold))
-                    .foregroundStyle(MediaTheme.textPrimary)
-                    .lineLimit(2)
-                if let author = page?.author, !author.isEmpty {
-                    Text(author)
-                        .font(MediaTheme.font(.body, .medium))
-                        .foregroundStyle(MediaTheme.textSecondary)
-                        .lineLimit(2)
-                }
-                if let subtitle = page?.subtitle ?? ref.subtitle, !subtitle.isEmpty {
-                    Text(subtitle)
-                        .font(MediaTheme.font(.body))
-                        .foregroundStyle(MediaTheme.textTertiary)
-                        .lineLimit(2)
-                }
-                if let details = detailsText(for: page) {
-                    Text(details)
-                        .font(MediaTheme.font(.metadata, .medium))
-                        .foregroundStyle(MediaTheme.textTertiary)
-                        .lineLimit(2)
-                }
-                MusicSaveCollectionButtonView(ref: ref, page: page, isPreview: store.isPreview)
-            }
-        }
-        .pagePadding()
-        .padding(.top, 60)
+    private func playAll() {
+        guard let tracks = store.collectionPage?.playbackTracks, !tracks.isEmpty else { return }
+        playMusic(
+            MusicItemBridge.item(for: tracks[0]),
+            MusicItemBridge.items(for: Array(tracks.dropFirst()))
+        )
     }
 
-    private var kindLabel: String? {
-        switch ref.kind {
-        case .album: return L("Album")
-        case .playlist: return L("Playlist")
-        case .artist: return L("Artist")
-        case .station: return L("Mix")
-        case .unknown: return nil
-        }
-    }
-
-    private func detailsText(for page: MusicCollectionPage?) -> String? {
-        guard let page else { return nil }
-        if let details = page.detailsText, !details.isEmpty { return details }
-        let tracks = page.playbackTracks
-        guard !tracks.isEmpty else { return nil }
-        var parts = [L("%ld titles", tracks.count)]
-        if let total = page.totalDurationSeconds {
-            parts.append(musicCollectionDurationLabel(total))
-        }
-        return parts.joined(separator: " • ")
-    }
-
-    // MARK: - Lecture
-
-    @ViewBuilder
-    private func actionButtons(page: MusicCollectionPage) -> some View {
-        let tracks = page.playbackTracks
-        if !tracks.isEmpty {
-            HStack(spacing: MediaTheme.contentSpacing) {
-                Button {
-                    playMusic(
-                        MusicItemBridge.item(for: tracks[0]),
-                        MusicItemBridge.items(for: Array(tracks.dropFirst()))
-                    )
-                } label: {
-                    Label(L("Play all"), systemImage: "play.fill")
-                }
-                .buttonStyle(MediaButtonStyle(kind: .primary))
-                .prefersDefaultFocus(true, in: collectionScope)
-
-                Button {
-                    let shuffled = tracks.shuffled()
-                    playMusic(
-                        MusicItemBridge.item(for: shuffled[0]),
-                        MusicItemBridge.items(for: Array(shuffled.dropFirst()))
-                    )
-                } label: {
-                    Label(L("Shuffle"), systemImage: "shuffle")
-                }
-                .buttonStyle(MediaButtonStyle(kind: .secondary))
-            }
-            .pagePadding()
-            .focusSection()
-        }
+    private func shuffle() {
+        guard let tracks = store.collectionPage?.playbackTracks, !tracks.isEmpty else { return }
+        let shuffled = tracks.shuffled()
+        playMusic(
+            MusicItemBridge.item(for: shuffled[0]),
+            MusicItemBridge.items(for: Array(shuffled.dropFirst()))
+        )
     }
 
     @ViewBuilder
     private func trackList(page: MusicCollectionPage) -> some View {
         let songs = page.playbackTracks
         if !songs.isEmpty {
-            LazyVStack(spacing: MediaTheme.contentSpacing) {
+            LazyVStack(spacing: EnglobedTheme.Design.space16) {
                 ForEach(Array(songs.enumerated()), id: \.element.queueEntryID) { index, song in
                     MusicSongRow(
                         song: song,
@@ -188,7 +100,6 @@ struct MusicCollectionView: View {
                             )
                         }
                     )
-                    .pagePadding()
                 }
             }
         }
@@ -196,7 +107,6 @@ struct MusicCollectionView: View {
 
     @ViewBuilder
     private func relatedShelves(page: MusicCollectionPage) -> some View {
-        // Préfiltré hors du ForEach : lignes unaires et identité stable.
         let playbackShelfID = page.playbackShelf?.id
         let related = page.shelves.filter { $0.id != playbackShelfID }
         ForEach(related) { shelf in
@@ -215,5 +125,4 @@ struct MusicCollectionView: View {
         if page.shelves.isEmpty { return true }
         return ref.kind == .playlist || ref.kind == .album || ref.kind == .station
     }
-
 }

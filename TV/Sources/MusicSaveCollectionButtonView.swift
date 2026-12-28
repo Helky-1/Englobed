@@ -39,25 +39,31 @@ struct MusicSaveCollectionButtonView: View {
 
     var body: some View {
         if canSave {
-            VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
-                Button(action: { writeGeneration &+= 1 }) {
-                    Label(
-                        isSaved ? L("Remove from library") : L("Save to library"),
-                        systemImage: isSaved ? "checkmark" : "plus"
-                    )
-                }
-                .buttonStyle(MediaButtonStyle(kind: .selection(isCurrent: isSaved)))
-                .disabled(isWriting || isAtLimit)
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+                SectionPills(
+                    items: [
+                        SectionPills.Item(
+                            id: "save-collection",
+                            title: isSaved ? L("Remove from library") : L("Save to library"),
+                            isEnabled: !isWriting && !isAtLimit,
+                            accessorySystemImage: isSaved ? "checkmark" : "plus"
+                        )
+                    ],
+                    selectedID: isSaved ? "save-collection" : nil,
+                    onSelect: { _ in writeGeneration &+= 1 }
+                )
 
                 if isAtLimit {
                     Text(L("You can save up to 50 collections of each type on this Apple TV."))
-                        .font(MediaTheme.font(.metadata))
-                        .foregroundStyle(MediaTheme.textTertiary)
+                        .font(EnglobedTheme.Design.font(.caption1))
+                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if showsFailure {
                     Text(L("This local change couldn't be saved. Try again."))
-                        .font(MediaTheme.font(.metadata))
-                        .foregroundStyle(MediaTheme.error)
+                        .font(EnglobedTheme.Design.font(.caption1))
+                        .foregroundStyle(EnglobedTheme.Design.error)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .focusSection()

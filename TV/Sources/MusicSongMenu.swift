@@ -2,7 +2,6 @@ import SwiftUI
 import YouTubeKit
 import YouTubeMusicKit
 
-/// Feuille d'actions d'un titre musical : radio, paroles, album.
 struct MusicSongMenu: View {
     let song: MusicSong
     let lyricsEnabled: Bool
@@ -10,7 +9,6 @@ struct MusicSongMenu: View {
     let onAddToQueue: () -> Void
     let onRadio: () -> Void
     let onLyrics: () -> Void
-    /// Browse ID de l'album, si connu.
     let onAlbum: (String) -> Void
     let onArtist: (String, String) -> Void
 
@@ -47,129 +45,100 @@ struct MusicSongMenu: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: MediaTheme.cardSpacing) {
-                VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
-                    Text(song.title)
-                        .font(MediaTheme.font(.sectionTitle, .semibold))
-                        .foregroundStyle(MediaTheme.textPrimary)
-                        .lineLimit(2)
-                    if !song.artistsText.isEmpty {
-                        Text(song.artistsText)
-                            .font(MediaTheme.font(.body))
-                            .foregroundStyle(MediaTheme.textTertiary)
-                            .lineLimit(1)
+        ZStack {
+            EnglobedTheme.Design.background
+                .ignoresSafeArea()
+            OptionsPanel(title: song.title, onDismiss: { dismiss() }) {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                        if !song.artistsText.isEmpty {
+                            Text(song.artistsText)
+                                .font(EnglobedTheme.Design.font(.body))
+                                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                                .lineLimit(2)
+                                .padding(.bottom, EnglobedTheme.Design.space16)
+                        }
+
+                        ListRow(title: L("Play next"), systemImage: "play.fill", action: onPlayNext)
+                        ListRow(title: L("Add to queue"), systemImage: "list.bullets", action: onAddToQueue)
+                        ListRow(
+                            title: isFavorite ? L("Remove from favorites") : L("Add to favorites"),
+                            systemImage: isFavorite ? "heart.fill" : "heart",
+                            isSelected: isFavorite,
+                            action: {
+                                favoritesStore.toggle(song)
+                                dismiss()
+                            }
+                        )
+                        ListRow(
+                            title: isInWatchLater ? L("Remove from Watch later") : L("Watch later"),
+                            systemImage: isInWatchLater ? "checkmark.circle" : "clock",
+                            isSelected: isInWatchLater,
+                            action: toggleWatchLater
+                        )
+                        if !isInWatchLater, localData.watchLater.count >= YouTubeLocalWatchLaterPolicy.limit {
+                            Text(L("Watch later is full; the oldest entry will be removed."))
+                                .font(EnglobedTheme.Design.font(.caption1))
+                                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+
+                        ListRow(
+                            title: L("Add to playlist"),
+                            systemImage: "text.badge.plus",
+                            action: { showingPlaylistPicker = true }
+                        )
+                        ListRow(
+                            title: L("Start radio"),
+                            systemImage: "dot.radiowaves.left.and.right",
+                            action: onRadio
+                        )
+
+                        if lyricsEnabled {
+                            ListRow(
+                                title: L("View lyrics"),
+                                systemImage: "text.quote",
+                                action: onLyrics
+                            )
+                        } else {
+                            Text(L("Lyrics are turned off in YouTube Music settings."))
+                                .font(EnglobedTheme.Design.font(.caption1))
+                                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+
+                        if let artist {
+                            ListRow(
+                                title: L("View artist"),
+                                systemImage: "person.fill",
+                                action: { onArtist(artist.browseID, artist.name) }
+                            )
+                        }
+                        if let albumID = song.albumBrowseID, !albumID.isEmpty {
+                            ListRow(
+                                title: L("Go to album"),
+                                systemImage: "square.stack",
+                                action: { onAlbum(albumID) }
+                            )
+                        }
+                        ListRow(title: L("Cancel"), systemImage: "xmark", action: { dismiss() })
                     }
                 }
-
-                Button(action: onPlayNext) {
-                    Label(L("Play next"), systemImage: "play.fill")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .buttonStyle(MusicSongMenuRowStyle())
-
-                Button(action: onAddToQueue) {
-                    Label(L("Add to queue"), systemImage: "list.bullets")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .buttonStyle(MusicSongMenuRowStyle())
-
-                Button {
-                    favoritesStore.toggle(song)
-                    dismiss()
-                } label: {
-                    Label(
-                        isFavorite ? L("Remove from favorites") : L("Add to favorites"),
-                        systemImage: isFavorite ? "heart.fill" : "heart"
-                    )
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .buttonStyle(MediaMenuRowStyle(isSelected: isFavorite))
-
-                Button(action: toggleWatchLater) {
-                    Label(
-                        isInWatchLater ? L("Remove from Watch later") : L("Watch later"),
-                        systemImage: isInWatchLater ? "checkmark.circle" : "clock"
-                    )
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .buttonStyle(MediaMenuRowStyle(isSelected: isInWatchLater))
-                if !isInWatchLater, localData.watchLater.count >= YouTubeLocalWatchLaterPolicy.limit {
-                    Text(L("Watch later is full; the oldest entry will be removed."))
-                        .font(MediaTheme.font(.metadata))
-                        .foregroundStyle(MediaTheme.textTertiary)
-                }
-
-                Button {
-                    showingPlaylistPicker = true
-                } label: {
-                    Label(L("Add to playlist"), systemImage: "text.badge.plus")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .buttonStyle(MusicSongMenuRowStyle())
-
-                Button {
-                    onRadio()
-                } label: {
-                    Label(L("Start radio"), systemImage: "dot.radiowaves.left.and.right")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .buttonStyle(MusicSongMenuRowStyle())
-
-                if lyricsEnabled {
-                    Button {
-                        onLyrics()
-                    } label: {
-                        Label(L("View lyrics"), systemImage: "text.quote")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .buttonStyle(MusicSongMenuRowStyle())
-                } else {
-                    Text(L("Lyrics are turned off in YouTube Music settings."))
-                        .font(MediaTheme.font(.metadata))
-                        .foregroundStyle(MediaTheme.textTertiary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-
-                if let artist {
-                    Button {
-                        onArtist(artist.browseID, artist.name)
-                    } label: {
-                        Label(L("View artist"), systemImage: "person.fill")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .buttonStyle(MusicSongMenuRowStyle())
-                }
-
-                if let albumID = song.albumBrowseID, !albumID.isEmpty {
-                    Button {
-                        onAlbum(albumID)
-                    } label: {
-                        Label(L("Go to album"), systemImage: "square.stack")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .buttonStyle(MusicSongMenuRowStyle())
-                }
-
-                Button(L("Cancel")) { dismiss() }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .buttonStyle(MediaButtonStyle(kind: .secondary))
+                .scrollClipDisabled()
             }
         }
-        .padding(MediaTheme.railSpacing)
-        .frame(width: 720)
-        .frame(maxHeight: 900)
+        .foregroundStyle(EnglobedTheme.Design.primaryText)
         .task(id: song.queueEntryID) {
             await localData.load()
         }
-        .onExitCommand { dismiss() }
         .alert(L("Remove from Watch later?"), isPresented: $showWatchLaterConfirmation) {
             Button(L("Cancel"), role: .cancel) {}
             Button(L("Remove"), role: .destructive, action: confirmWatchLaterRemoval)
         } message: {
             Text(L("This removes only the local entry on this Apple TV."))
         }
-        .sheet(isPresented: $showingPlaylistPicker) {
+        .fullScreenCover(isPresented: $showingPlaylistPicker) {
             MusicPlaylistPickerView(song: song, onFinished: { dismiss() })
         }
     }

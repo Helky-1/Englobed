@@ -9,16 +9,14 @@ struct MusicStatisticsView: View {
     let onPlaySong: (MusicSong, [MusicSong]) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MediaTheme.sectionSpacing) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
             if statistics.isEmpty {
-                MediaEmptyStateView(
-                    systemImage: "music.note",
-                    title: L("No local statistics yet.")
-                )
-                .pagePadding()
+                EnglobedMessageStateView(kind: .empty, message: L("No local statistics yet."))
+                    .pagePadding()
                 Text(L("Play Music titles or add favorites to create local statistics and mixes."))
-                    .font(MediaTheme.font(.metadata))
-                    .foregroundStyle(MediaTheme.textTertiary)
+                    .font(EnglobedTheme.Design.font(.caption1))
+                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                    .fixedSize(horizontal: false, vertical: true)
                     .pagePadding()
             } else {
                 if !statistics.topSongs.isEmpty {
@@ -32,7 +30,7 @@ struct MusicStatisticsView: View {
                 if !statistics.topArtists.isEmpty {
                     sectionTitle(L("Top artists"))
                     ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(spacing: MediaTheme.cardSpacing) {
+                        LazyHStack(spacing: EnglobedTheme.Design.columnSpacing) {
                             ForEach(Array(statistics.topArtists.prefix(Self.visibleTopArtistCount)), id: \.id) { artist in
                                 let mix = mix(for: artist)
                                 MusicCollectionCard(
@@ -48,8 +46,7 @@ struct MusicStatisticsView: View {
                                 }
                             }
                         }
-                        .padding(.horizontal, pageMargin)
-                        .padding(.vertical, MediaTheme.focusReserve)
+                        .padding(.vertical, EnglobedTheme.Design.space24)
                     }
                     .scrollClipDisabled()
                     .focusSection()
@@ -58,7 +55,7 @@ struct MusicStatisticsView: View {
                 if !statistics.mixes.isEmpty {
                     sectionTitle(L("Your mixes"))
                     ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(spacing: MediaTheme.cardSpacing) {
+                        LazyHStack(spacing: EnglobedTheme.Design.columnSpacing) {
                             ForEach(statistics.mixes, id: \.id) { mix in
                                 MusicCollectionCard(
                                     collection: MusicCollection(
@@ -73,8 +70,7 @@ struct MusicStatisticsView: View {
                                 }
                             }
                         }
-                        .padding(.horizontal, pageMargin)
-                        .padding(.vertical, MediaTheme.focusReserve)
+                        .padding(.vertical, EnglobedTheme.Design.space24)
                     }
                     .scrollClipDisabled()
                     .focusSection()
@@ -85,8 +81,9 @@ struct MusicStatisticsView: View {
 
     private func sectionTitle(_ text: String) -> some View {
         Text(text)
-            .font(MediaTheme.font(.sectionTitle, .semibold))
-            .foregroundStyle(MediaTheme.textPrimary)
+            .font(EnglobedTheme.Design.font(.headline, .bold))
+            .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .fixedSize(horizontal: false, vertical: true)
             .pagePadding()
     }
 

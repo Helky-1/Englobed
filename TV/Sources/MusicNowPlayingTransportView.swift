@@ -12,55 +12,76 @@ struct MusicNowPlayingTransportView: View {
     @State private var showsOptions = false
 
     var body: some View {
-        VStack(spacing: MediaTheme.contentSpacing) {
-            ProgressTrack(
-                clock: model.clock,
-                scrub: model.scrubState,
-                chapters: model.chapters,
-                focused: false
-            )
-            .accessibilityLabel(Text(L("Playback")))
-            PlaybackTimeLabel(
-                clock: model.clock,
-                scrub: model.scrubState,
-                showTimeLeft: prefs.showTimeLeft
-            )
-            HStack(spacing: MediaTheme.cardSpacing) {
+        ZStack {
+            Color.clear.englobedGlass(shape: Capsule())
+            HStack(spacing: 26) {
+                CircleGlassButton(
+                    label: L("Shuffle"),
+                    systemImage: "shuffle",
+                    appearance: .plain,
+                    size: 68,
+                    isSelected: playback.shuffleEnabled,
+                    action: { Task { await playback.toggleShuffle() } }
+                )
+                .focused(focus, equals: .shuffle)
+                .accessibilityValue(Text(playback.shuffleEnabled ? L("On") : L("Off")))
+
                 if playback.previousItem != nil {
-                    Button(L("Previous"), systemImage: "backward.end.fill", action: previous)
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(MediaButtonStyle(kind: .secondary))
-                        .accessibilityLabel(Text(L("Previous")))
-                        .focused(focus, equals: .previous)
+                    CircleGlassButton(
+                        label: L("Previous"),
+                        systemImage: "backward.end.fill",
+                        appearance: .plain,
+                        size: 68,
+                        action: previous
+                    )
+                    .focused(focus, equals: .previous)
                 }
-                Button(playLabel, systemImage: playIcon, action: togglePlayback)
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(MediaButtonStyle(kind: .primary))
-                    .accessibilityLabel(Text(playLabel))
-                    .focused(focus, equals: .play)
+
+                CircleGlassButton(
+                    label: playLabel,
+                    systemImage: playIcon,
+                    appearance: .prominent,
+                    size: 80,
+                    action: togglePlayback
+                )
+                .focused(focus, equals: .play)
+
                 if playback.nextItem != nil {
-                    Button(L("Next"), systemImage: "forward.end.fill", action: next)
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(MediaButtonStyle(kind: .secondary))
-                        .accessibilityLabel(Text(L("Next")))
-                        .focused(focus, equals: .next)
+                    CircleGlassButton(
+                        label: L("Next"),
+                        systemImage: "forward.end.fill",
+                        appearance: .plain,
+                        size: 68,
+                        action: next
+                    )
+                    .focused(focus, equals: .next)
                 }
+
                 if let openQueue {
-                    Button(L("Queue"), systemImage: "list.bullets", action: openQueue)
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(MediaButtonStyle(kind: .secondary))
-                        .accessibilityLabel(Text(L("Queue")))
-                        .focused(focus, equals: .queue)
+                    CircleGlassButton(
+                        label: L("Queue"),
+                        systemImage: "list.bullets",
+                        appearance: .plain,
+                        size: 68,
+                        action: openQueue
+                    )
+                    .focused(focus, equals: .queue)
                 }
-                Button(L("Playback options"), systemImage: "ellipsis.circle", action: { showsOptions = true })
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(MediaButtonStyle(kind: .secondary))
-                    .accessibilityLabel(Text(L("Playback options")))
-                    .focused(focus, equals: .options)
+
+                CircleGlassButton(
+                    label: L("Playback options"),
+                    systemImage: "ellipsis.circle",
+                    appearance: .plain,
+                    size: 68,
+                    action: { showsOptions = true }
+                )
+                .focused(focus, equals: .options)
             }
-            .frame(minHeight: 96)
-            .focusSection()
+            .padding(.horizontal, 30)
+            .padding(.vertical, 10)
         }
+        .frame(maxWidth: .infinity)
+        .focusSection()
         .fullScreenCover(isPresented: $showsOptions) {
             MusicNowPlayingOptionsView(model: model, playback: playback)
         }

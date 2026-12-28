@@ -17,15 +17,14 @@ struct MusicHomeHeaderView: View {
     }
 
     private var compactHeader: some View {
-        HStack(alignment: .center, spacing: MediaTheme.contentSpacing) {
+        HStack(alignment: .center, spacing: EnglobedTheme.Design.space24) {
             title
             sectionPicker
-            Spacer(minLength: MediaTheme.contentSpacing)
+            Spacer(minLength: EnglobedTheme.Design.space24)
             refreshButton
             queueButton
         }
         .pagePadding()
-        .padding(.top, 60)
         .focusSection()
     }
 
@@ -48,25 +47,53 @@ struct MusicHomeHeaderView: View {
         }
     }
 
+    @ViewBuilder
     private var title: some View {
-        Text(L("YouTube Music"))
-            .font(MediaTheme.font(.pageTitle, .semibold))
-            .foregroundStyle(MediaTheme.textPrimary)
-            .lineLimit(1)
+        if legacy {
+            Text(L("YouTube Music"))
+                .font(MediaTheme.font(.pageTitle, .semibold))
+                .foregroundStyle(MediaTheme.textPrimary)
+                .lineLimit(1)
+        } else {
+            Text(L("YouTube Music"))
+                .font(EnglobedTheme.Design.font(.title2, .bold))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
+    @ViewBuilder
     private var sectionPicker: some View {
-        HStack(spacing: MediaTheme.contentSpacing) {
-            ForEach(MusicStore.Section.allCases, id: \.rawValue) { section in
-                Button {
-                    store.select(section)
-                } label: {
-                    Text(sectionTitle(section))
+        if legacy {
+            HStack(spacing: MediaTheme.contentSpacing) {
+                ForEach(MusicStore.Section.allCases, id: \.rawValue) { section in
+                    Button {
+                        store.select(section)
+                    } label: {
+                        Text(sectionTitle(section))
+                    }
+                    .buttonStyle(MediaButtonStyle(kind: .selection(isCurrent: store.section == section)))
                 }
-                .buttonStyle(MediaButtonStyle(kind: .selection(isCurrent: store.section == section)))
             }
+            .padding(.vertical, MediaTheme.focusReserve)
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                SectionPills(
+                    items: MusicStore.Section.allCases.map {
+                        SectionPills.Item(id: $0.rawValue, title: sectionTitle($0))
+                    },
+                    selectedID: store.section.rawValue,
+                    prefersSelectedFocus: true,
+                    onSelect: { id in
+                        guard let section = MusicStore.Section(rawValue: id) else { return }
+                        store.select(section)
+                    }
+                )
+                .padding(.vertical, EnglobedTheme.Design.space8)
+            }
+            .scrollClipDisabled()
         }
-        .padding(.vertical, MediaTheme.focusReserve)
     }
 
     @ViewBuilder
@@ -75,10 +102,12 @@ struct MusicHomeHeaderView: View {
             Button(L("Refresh"), systemImage: "arrow.clockwise", action: onRefresh)
                 .buttonStyle(MediaButtonStyle(kind: .secondary))
         } else {
-            Button(L("Refresh"), systemImage: "arrow.clockwise", action: onRefresh)
-                .labelStyle(.iconOnly)
-                .buttonStyle(MediaButtonStyle(kind: .secondary))
-                .accessibilityLabel(Text(L("Refresh")))
+            CircleGlassButton(
+                label: L("Refresh"),
+                systemImage: "arrow.clockwise",
+                size: 68,
+                action: onRefresh
+            )
         }
     }
 
@@ -89,11 +118,13 @@ struct MusicHomeHeaderView: View {
                 .buttonStyle(MediaButtonStyle(kind: .secondary))
                 .focused(queueFocus)
         } else {
-            Button(L("Queue"), systemImage: "list.bullets", action: onOpenQueue)
-                .labelStyle(.iconOnly)
-                .buttonStyle(MediaButtonStyle(kind: .secondary))
-                .accessibilityLabel(Text(L("Queue")))
-                .focused(queueFocus)
+            CircleGlassButton(
+                label: L("Queue"),
+                systemImage: "list.bullets",
+                size: 68,
+                action: onOpenQueue
+            )
+            .focused(queueFocus)
         }
     }
 

@@ -11,71 +11,67 @@ struct MusicQueueView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: MediaTheme.railSpacing) {
-                    HStack {
-                        Button(L("Back"), systemImage: "chevron.backward", action: { close() })
-                            .buttonStyle(MediaButtonStyle(kind: .secondary))
+        ZStack {
+            EnglobedTheme.Design.background
+                .ignoresSafeArea()
+            OptionsPanel(title: L("Queue"), onDismiss: close) {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+                            ListRow(
+                                title: L("Back"),
+                                systemImage: "chevron.backward",
+                                action: close
+                            )
                             .focused($focus, equals: .back)
-                        Spacer()
-                    }
-                    .pagePadding()
 
-                    Text(L("Queue"))
-                        .font(MediaTheme.font(.pageTitle, .semibold))
-                        .foregroundStyle(MediaTheme.textPrimary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .pagePadding()
-
-                    switch store.phase {
-                    case .loading:
-                        MediaNoticeView(title: L("Loading Music…"), showsProgress: true)
-                            .pagePadding()
-                    case .failed:
-                        MusicQueueErrorView(
-                            message: L("Unable to load the queue."),
-                            focus: $focus,
-                            retry: {
-                                Task { await store.load() }
+                            switch store.phase {
+                            case .loading:
+                                MusicLoadingNotice(title: L("Loading Music…"), showsProgress: true)
+                            case .failed:
+                                MusicQueueErrorView(
+                                    message: L("Unable to load the queue."),
+                                    focus: $focus,
+                                    retry: {
+                                        Task { await store.load() }
+                                    }
+                                )
+                            case .empty:
+                                EnglobedMessageStateView(
+                                    kind: .empty,
+                                    message: L("No tracks to show.")
+                                )
+                            case .loaded(let queue):
+                                MusicQueueContentView(
+                                    queue: queue,
+                                    store: store,
+                                    focus: $focus,
+                                    focusApplied: requestScroll
+                                )
                             }
-                        )
-                    case .empty:
-                        MediaEmptyStateView(
-                            systemImage: "list.bullets",
-                            title: L("No tracks to show.")
-                        )
-                        .pagePadding()
-                    case .loaded(let queue):
-                        MusicQueueContentView(
-                            queue: queue,
-                            store: store,
-                            focus: $focus,
-                            focusApplied: requestScroll
-                        )
+                        }
+                        .padding(.vertical, EnglobedTheme.Design.space8)
+                    }
+                    .scrollClipDisabled()
+                    .task(id: isActive) {
+                        guard isActive else { return }
+                        await store.load()
+                        guard !Task.isCancelled, isActive else { return }
+                        restoreFocus()
+                    }
+                    .task(id: scrollRequest) {
+                        guard let scrollRequest, let rowID = scrollRequest.focus.rowID else { return }
+                        scrollTo(rowID, proxy: proxy)
+                    }
+                    .onChange(of: store.phase) { _, _ in
+                        restoreFocus()
                     }
                 }
-                .padding(.top, MediaTheme.railSpacing)
-                .padding(.bottom, MediaTheme.sectionSpacing)
             }
-            .mediaEdgeToEdge()
-            .navigationTitle(L("Queue"))
-            .task(id: isActive) {
-                guard isActive else { return }
-                await store.load()
-                guard !Task.isCancelled, isActive else { return }
-                restoreFocus()
-            }
-            .task(id: scrollRequest) {
-                guard let scrollRequest, let rowID = scrollRequest.focus.rowID else { return }
-                scrollTo(rowID, proxy: proxy)
-            }
-            .onChange(of: store.phase) { _, _ in
-                restoreFocus()
-            }
-            .onDisappear { store.cancelMutations() }
-            .onExitCommand { close() }
         }
+        .foregroundStyle(EnglobedTheme.Design.primaryText)
+        .navigationTitle(L("Queue"))
+        .onDisappear { store.cancelMutations() }
     }
 
     private func close() {

@@ -8,10 +8,13 @@ struct MusicQueueIconButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(title, systemImage: systemName, action: action)
-            .labelStyle(.iconOnly)
-            .buttonStyle(MediaButtonStyle(kind: .secondary))
-            .focused(focus, equals: focusValue)
-            .accessibilityLabel(Text(title))
+        CircleGlassButton(
+            label: title,
+            systemImage: systemName,
+            appearance: .plain,
+            size: 68,
+            action: action
+        )
+        .focused(focus, equals: focusValue)
     }
 }

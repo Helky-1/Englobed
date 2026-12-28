@@ -12,78 +12,83 @@ struct MusicPlaylistPickerView: View {
     @FocusState private var titleFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
-            Text(song == nil ? L("New playlist") : L("Add to playlist"))
-                .font(MediaTheme.font(.sectionTitle, .semibold))
-                .foregroundStyle(MediaTheme.textPrimary)
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
-                    if let song {
-                        ForEach(store.playlists, id: \.id) { playlist in
-                            Button {
-                                Task {
-                                    let succeeded = await store.add(song, to: playlist.id)
-                                    if succeeded {
-                                        dismiss()
-                                        onFinished()
-                                    } else {
-                                        failureMessage = L("Couldn't save the playlist.")
+        ZStack {
+            EnglobedTheme.Design.background
+                .ignoresSafeArea()
+            OptionsPanel(
+                title: song == nil ? L("New playlist") : L("Add to playlist"),
+                onDismiss: { dismiss() }
+            ) {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+                        if let song {
+                            ForEach(store.playlists, id: \.id) { playlist in
+                                ListRow(
+                                    title: playlist.title,
+                                    metadata: L("%ld titles", playlist.songs.count),
+                                    showsChevron: true,
+                                    action: {
+                                        Task {
+                                            let succeeded = await store.add(song, to: playlist.id)
+                                            if succeeded {
+                                                dismiss()
+                                                onFinished()
+                                            } else {
+                                                failureMessage = L("Couldn't save the playlist.")
+                                            }
+                                        }
                                     }
-                                }
-                            } label: {
-                                HStack {
-                                    Text(playlist.title)
-                                        .lineLimit(1)
-                                    Spacer()
-                                    Text(L("%ld titles", playlist.songs.count))
-                                        .foregroundStyle(MediaTheme.textTertiary)
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .buttonStyle(MusicSongMenuRowStyle())
-                        }
-                    }
-
-                    TextField(L("Playlist name"), text: $title)
-                        .focused($titleFocused)
-                        .mediaTextField(isFocused: titleFocused)
-
-                    Button(song == nil ? L("Create playlist") : L("Add to playlist")) {
-                        Task {
-                            let succeeded: Bool
-                            if let song {
-                                succeeded = await store.create(title: title, songs: [song])
-                            } else {
-                                succeeded = await store.create(title: title)
-                            }
-                            if succeeded {
-                                dismiss()
-                                onFinished()
-                            } else {
-                                failureMessage = L("Couldn't save the playlist.")
+                                )
                             }
                         }
-                    }
-                    .buttonStyle(MediaButtonStyle(kind: .primary))
-                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
-                    if let failureMessage {
-                        Text(failureMessage)
-                            .font(MediaTheme.font(.body))
-                            .foregroundStyle(MediaTheme.error)
+                        TextField(L("Playlist name"), text: $title)
+                            .font(EnglobedTheme.Design.font(.body))
+                            .foregroundStyle(titleFocused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.primaryText)
+                            .padding(EnglobedTheme.Design.space16)
+                            .background(
+                                titleFocused ? EnglobedTheme.Design.focus : EnglobedTheme.Design.opaqueSurface,
+                                in: .rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius)
+                            )
+                            .focused($titleFocused)
+                            .textFieldStyle(.automatic)
+
+                        Button(song == nil ? L("Create playlist") : L("Add to playlist")) {
+                            Task {
+                                let succeeded: Bool
+                                if let song {
+                                    succeeded = await store.create(title: title, songs: [song])
+                                } else {
+                                    succeeded = await store.create(title: title)
+                                }
+                                if succeeded {
+                                    dismiss()
+                                    onFinished()
+                                } else {
+                                    failureMessage = L("Couldn't save the playlist.")
+                                }
+                            }
+                        }
+                        .font(EnglobedTheme.Design.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedTheme.Design.space24)
+                        .padding(.vertical, EnglobedTheme.Design.space16)
+                        .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .prominent))
+                        .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+                        if let failureMessage {
+                            Text(failureMessage)
+                                .font(EnglobedTheme.Design.font(.body))
+                                .foregroundStyle(EnglobedTheme.Design.error)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        ListRow(title: L("Cancel"), systemImage: "xmark", action: { dismiss() })
                     }
                 }
+                .scrollClipDisabled()
             }
-
-            Button(L("Cancel")) { dismiss() }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .buttonStyle(MediaButtonStyle(kind: .secondary))
         }
-        .padding(MediaTheme.railSpacing)
-        .frame(width: 780)
-        .frame(maxHeight: 900)
-        .task {
+        .foregroundStyle(EnglobedTheme.Design.primaryText)
+        .task(id: song?.queueEntryID) {
             await store.load()
             titleFocused = song == nil || store.playlists.isEmpty
         }

@@ -1,9 +1,6 @@
 import SwiftUI
 import YouTubeMusicKit
 
-/// Feuille de paroles d'un titre (LrcLib) : lignes synchronisées horodatées
-/// ou texte simple. Affichage statique — la synchronisation pendant la lecture
-/// resterait à brancher sur le player.
 struct MusicLyricsView: View {
     let store: MusicStore
 
@@ -14,113 +11,122 @@ struct MusicLyricsView: View {
     @FocusState private var artistFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
-            HStack {
-                VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
-                    Text(L("Lyrics"))
-                        .font(MediaTheme.font(.sectionTitle, .semibold))
-                        .foregroundStyle(MediaTheme.textPrimary)
+        ZStack {
+            EnglobedTheme.Design.background
+                .ignoresSafeArea()
+            OptionsPanel(title: L("Lyrics"), onDismiss: { dismiss() }) {
+                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
                     if let title = store.lyricsSongTitle {
                         Text(title)
-                            .font(MediaTheme.font(.body))
-                            .foregroundStyle(MediaTheme.textTertiary)
-                            .lineLimit(1)
+                            .font(EnglobedTheme.Design.font(.body))
+                            .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                            .lineLimit(2)
                     }
-                }
-                Spacer()
-                Button(L("Close")) { dismiss() }
-                    .buttonStyle(MediaButtonStyle(kind: .secondary))
-            }
+                    ListRow(title: L("Close"), systemImage: "xmark", action: { dismiss() })
 
-            VStack(spacing: MediaTheme.contentSpacing) {
-                TextField(L("Track"), text: $track)
-                    .focused($trackFocused)
-                    .mediaTextField(isFocused: trackFocused)
-                TextField(L("Artist"), text: $artist)
-                    .focused($artistFocused)
-                    .mediaTextField(isFocused: artistFocused)
-                Button(L("Search")) {
-                    Task { await store.searchLyrics(track: track, artist: artist) }
-                }
-                .buttonStyle(MediaButtonStyle(kind: .primary))
-                .disabled(track.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-
-            if store.lyrics != nil {
-                HStack(spacing: MediaTheme.contentSpacing) {
-                    Button {
-                        store.adjustLyricsOffset(by: -1)
-                    } label: {
-                        Image(systemName: "minus")
-                    }
-                    .buttonStyle(MediaButtonStyle(kind: .secondary))
-                    .accessibilityLabel(Text(L("Previous")))
-                    Text(L("Offset: %@", String(format: "%+.0f s", store.lyricsOffset)))
-                        .font(MediaTheme.font(.metadata))
-                        .monospacedDigit()
-                    Button {
-                        store.adjustLyricsOffset(by: 1)
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                    .buttonStyle(MediaButtonStyle(kind: .secondary))
-                    .accessibilityLabel(Text(L("Next")))
-                }
-            }
-
-            ScrollView {
-                switch store.lyricsPhase {
-                case .idle, .loading:
-                    MediaLoadingView(kind: .songRow)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.top, 60)
-                case .failed(let message):
-                    Text(message)
-                        .font(MediaTheme.font(.body))
-                        .foregroundStyle(MediaTheme.error)
-                case .loaded:
-                    if !store.lyricsCandidates.isEmpty {
-                        LazyVStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
-                            ForEach(store.lyricsCandidates) { candidate in
-                                Button {
-                                    store.selectLyrics(candidate)
-                                } label: {
-                                    VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
-                                        Text(candidate.trackName)
-                                            .font(MediaTheme.font(.body, .medium))
-                                            .foregroundStyle(MediaTheme.textPrimary)
-                                        Text(candidate.artistName)
-                                            .font(MediaTheme.font(.metadata))
-                                            .foregroundStyle(MediaTheme.textTertiary)
-                                    }
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                }
-                                .buttonStyle(MediaRowStyle())
-                            }
+                    VStack(spacing: EnglobedTheme.Design.space16) {
+                        TextField(L("Track"), text: $track)
+                            .font(EnglobedTheme.Design.font(.body))
+                            .foregroundStyle(trackFocused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.primaryText)
+                            .padding(EnglobedTheme.Design.space16)
+                            .background(
+                                trackFocused ? EnglobedTheme.Design.focus : EnglobedTheme.Design.opaqueSurface,
+                                in: .rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius)
+                            )
+                            .focused($trackFocused)
+                            .textFieldStyle(.automatic)
+                        TextField(L("Artist"), text: $artist)
+                            .font(EnglobedTheme.Design.font(.body))
+                            .foregroundStyle(artistFocused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.primaryText)
+                            .padding(EnglobedTheme.Design.space16)
+                            .background(
+                                artistFocused ? EnglobedTheme.Design.focus : EnglobedTheme.Design.opaqueSurface,
+                                in: .rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius)
+                            )
+                            .focused($artistFocused)
+                            .textFieldStyle(.automatic)
+                        Button(L("Search")) {
+                            Task { await store.searchLyrics(track: track, artist: artist) }
                         }
-                    } else if let lyrics = store.lyrics {
-                        LazyVStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
-                            ForEach(lyrics.lines) { line in
-                                HStack(alignment: .top, spacing: MediaTheme.contentSpacing) {
-                                    if let start = line.startSeconds {
-                                        Text(Self.timeText(start))
-                                            .font(MediaTheme.font(.metadata))
-                                            .foregroundStyle(MediaTheme.textTertiary)
-                                            .frame(width: 80, alignment: .trailing)
-                                    }
-                                    Text(line.text)
-                                        .font(MediaTheme.font(.body))
-                                        .foregroundStyle(MediaTheme.textPrimary)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                }
-                            }
+                        .font(EnglobedTheme.Design.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedTheme.Design.space24)
+                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .prominent))
+                        .disabled(track.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+
+                    if store.lyrics != nil {
+                        HStack(spacing: EnglobedTheme.Design.space16) {
+                            CircleGlassButton(
+                                label: L("Previous"),
+                                systemImage: "minus",
+                                appearance: .plain,
+                                size: 68,
+                                action: { store.adjustLyricsOffset(by: -1) }
+                            )
+                            Text(L("Offset: %@", String(format: "%+.0f s", store.lyricsOffset)))
+                                .font(EnglobedTheme.Design.font(.caption1))
+                                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                                .monospacedDigit()
+                            CircleGlassButton(
+                                label: L("Next"),
+                                systemImage: "plus",
+                                appearance: .plain,
+                                size: 68,
+                                action: { store.adjustLyricsOffset(by: 1) }
+                            )
                         }
                     }
+
+                    ScrollView {
+                        switch store.lyricsPhase {
+                        case .idle, .loading:
+                            MusicLoadingNotice(title: L("Loading lyrics…"), showsProgress: true)
+                                .frame(maxWidth: .infinity, alignment: .center)
+                                .padding(.top, EnglobedTheme.Design.space64)
+                        case .failed(let message):
+                            Text(message)
+                                .font(EnglobedTheme.Design.font(.body))
+                                .foregroundStyle(EnglobedTheme.Design.error)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                        case .loaded:
+                            if !store.lyricsCandidates.isEmpty {
+                                LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                                    ForEach(store.lyricsCandidates) { candidate in
+                                        ListRow(
+                                            title: candidate.trackName,
+                                            subtitle: candidate.artistName,
+                                            action: { store.selectLyrics(candidate) }
+                                        )
+                                    }
+                                }
+                            } else if let lyrics = store.lyrics {
+                                LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+                                    ForEach(lyrics.lines) { line in
+                                        HStack(alignment: .top, spacing: EnglobedTheme.Design.space16) {
+                                            if let start = line.startSeconds {
+                                                Text(Self.timeText(start))
+                                                    .font(EnglobedTheme.Design.mono(.caption1))
+                                                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                                                    .frame(width: 80, alignment: .trailing)
+                                            }
+                                            Text(line.text)
+                                                .font(EnglobedTheme.Design.font(.body))
+                                                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                                                .frame(maxWidth: .infinity, alignment: .leading)
+                                                .fixedSize(horizontal: false, vertical: true)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .scrollClipDisabled()
                 }
             }
         }
-        .padding(MediaTheme.railSpacing)
-        .frame(width: 1080, height: 840)
+        .foregroundStyle(EnglobedTheme.Design.primaryText)
     }
 
     private static func timeText(_ seconds: Double) -> String {

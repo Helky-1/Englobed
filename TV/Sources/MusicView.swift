@@ -2,14 +2,9 @@ import SwiftUI
 import YouTubeKit
 import YouTubeMusicKit
 
-/// Page « Music » : navigateur YouTube Music en mode invité (accueil, explorer,
-/// recherche). La lecture passe par l'environnement `playMusic` (PlayFlow existant) ;
-/// les collections s'ouvrent par `openRoute(.musicCollection)`.
 struct MusicView: View {
     @State private var store: MusicStore
     @State private var localData = YouTubeLocalDataCenter.shared
-    /// Texte du champ de recherche — possédé par la vue (binding direct),
-    /// propagé au store par `onChange` (pas de binding par closure).
     @State private var searchText = ""
     @Environment(\.playMusic) private var playMusic
     @Environment(\.openRoute) private var openRoute
@@ -29,7 +24,7 @@ struct MusicView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: MediaTheme.sectionSpacing) {
+            LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
                 MusicHomeHeaderView(
                     store: store,
                     legacy: prefs.youtubeMusicLegacyHeader,
@@ -57,10 +52,11 @@ struct MusicView: View {
                     .prefersDefaultFocus(true, in: scope)
                 }
             }
-            .padding(.bottom, 60)
+            .padding(.bottom, EnglobedTheme.Design.space64)
             .focusSection()
         }
         .mediaEdgeToEdge()
+        .background(EnglobedTheme.Design.background)
         .focusScope(scope)
         .musicSongMenu(store: store)
         .onReceive(NotificationCenter.default.publisher(for: MusicQueueNavigation.didClose)) { notification in
@@ -92,16 +88,14 @@ struct MusicView: View {
             guard !active else { return }
             showingPlaylistPicker = false
         }
-        .sheet(isPresented: $showingPlaylistPicker) {
+        .fullScreenCover(isPresented: $showingPlaylistPicker) {
             MusicPlaylistPickerView(song: nil)
         }
     }
 
-    // MARK: - Accueil
-
     @ViewBuilder
     private var homeContent: some View {
-        VStack(alignment: .leading, spacing: MediaTheme.sectionSpacing) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
             if !resumeSongs.isEmpty {
                 MusicShelfRow(
                     shelf: MusicShelf(
@@ -115,18 +109,14 @@ struct MusicView: View {
             }
             switch store.homePhase {
             case .idle, .loading:
-                MediaLoadingView(kind: .collectionCard)
+                EnglobedSkeletonView(style: .square, width: EnglobedTheme.Design.gridWidth6)
                     .pagePadding()
-                    .padding(.top, 60)
             case .failed(let message):
                 MusicErrorRow(message: message) { Task { await store.loadHome() } }
             case .loaded:
                 if resumeSongs.isEmpty, quickPickSongs.isEmpty, homeCollectionShelves.isEmpty {
-                    MediaEmptyStateView(
-                        systemImage: "music.note",
-                        title: L("Nothing to show yet.")
-                    )
-                    .pagePadding()
+                    EnglobedMessageStateView(kind: .empty, message: L("Nothing to show yet."))
+                        .pagePadding()
                 }
                 if !quickPickSongs.isEmpty {
                     MusicShelfRow(
@@ -177,37 +167,29 @@ struct MusicView: View {
     }
 
     private func prefetchHomeImages() async {
-        let songSize = CGSize(
-            width: MediaTheme.songArtworkSize,
-            height: MediaTheme.songArtworkSize
+        let artworkSize = CGSize(
+            width: EnglobedTheme.Design.gridWidth6,
+            height: EnglobedTheme.Design.gridWidth6
         )
-        let songPixels = ImageMemoryCache.maxPixelSize(for: songSize, scale: displayScale)
+        let pixels = ImageMemoryCache.maxPixelSize(for: artworkSize, scale: displayScale)
         let songURLs = quickPickSongs.prefix(8).compactMap {
             $0.thumbnailURL.flatMap(URL.init(string:))
         }
-        await ImageMemoryCache.prefetch(songURLs, maxConcurrent: 4, maxPixelSize: songPixels)
+        await ImageMemoryCache.prefetch(songURLs, maxConcurrent: 4, maxPixelSize: pixels)
         guard !Task.isCancelled else { return }
 
-        let collectionSize = CGSize(
-            width: MediaTheme.collectionArtworkSize,
-            height: MediaTheme.collectionArtworkSize
-        )
-        let collectionPixels = ImageMemoryCache.maxPixelSize(for: collectionSize, scale: displayScale)
         let collectionURLs = homeCollectionShelves.flatMap(\.collections).prefix(8).compactMap {
             $0.thumbnailURL.flatMap(URL.init(string:))
         }
-        await ImageMemoryCache.prefetch(collectionURLs, maxConcurrent: 4, maxPixelSize: collectionPixels)
+        await ImageMemoryCache.prefetch(collectionURLs, maxConcurrent: 4, maxPixelSize: pixels)
     }
-
-    // MARK: - Explorer
 
     @ViewBuilder
     private var exploreContent: some View {
         switch store.explorePhase {
         case .idle, .loading:
-            MediaLoadingView(kind: .collectionCard)
+            EnglobedSkeletonView(style: .square, width: EnglobedTheme.Design.gridWidth6)
                 .pagePadding()
-                .padding(.top, 60)
         case .failed(let message):
             MusicErrorRow(message: message) { Task { await store.retryExplore() } }
         case .loaded:
@@ -215,16 +197,13 @@ struct MusicView: View {
                 MusicErrorRow(message: MusicErrorMessage.text(for: error)) { Task { await store.retryExplore() } }
             }
             if store.exploreIsEmpty, store.exploreErrors.isEmpty {
-                MediaEmptyStateView(
-                    systemImage: "music.note",
-                    title: L("Nothing to show yet.")
-                )
-                .pagePadding()
+                EnglobedMessageStateView(kind: .empty, message: L("Nothing to show yet."))
+                    .pagePadding()
             }
             if !store.moods.isEmpty {
                 Text(L("Moods & genres"))
-                    .font(MediaTheme.font(.sectionTitle, .semibold))
-                    .foregroundStyle(MediaTheme.textPrimary)
+                    .font(EnglobedTheme.Design.font(.headline, .bold))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
                     .pagePadding()
                 MoodGrid(moods: store.moods) { mood in
                     openRoute(.musicCollection(MusicCollectionRef(browseID: mood.browseID, title: mood.title, params: mood.params)))
@@ -254,29 +233,31 @@ struct MusicView: View {
         }
     }
 
-    // MARK: - Recherche
-
     @ViewBuilder
     private var searchContent: some View {
-        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
             TextField(L("Search YouTube Music"), text: $searchText)
                 .onChange(of: searchText) { _, new in store.search(new) }
                 .focused($searchFocused)
-                .mediaTextField(isFocused: searchFocused)
+                .textFieldStyle(.automatic)
+                .font(EnglobedTheme.Design.font(.body))
+                .frame(maxWidth: 960)
                 .prefersDefaultFocus(true, in: scope)
+                .accessibilityLabel(Text(L("Search YouTube Music")))
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: MediaTheme.contentSpacing) {
-                    ForEach(MusicSearchFilter.allCases, id: \.rawValue) { filter in
-                        Button {
-                            store.setFilter(filter)
-                        } label: {
-                            Text(filterTitle(filter))
-                        }
-                        .buttonStyle(MediaButtonStyle(kind: .selection(isCurrent: store.searchFilter == filter)))
+                SectionPills(
+                    items: MusicSearchFilter.allCases.map {
+                        SectionPills.Item(id: $0.rawValue, title: filterTitle($0))
+                    },
+                    selectedID: store.searchFilter.rawValue,
+                    prefersSelectedFocus: true,
+                    onSelect: { id in
+                        guard let filter = MusicSearchFilter(rawValue: id) else { return }
+                        store.setFilter(filter)
                     }
-                }
-                .padding(.vertical, MediaTheme.focusReserve)
+                )
+                .padding(.vertical, EnglobedTheme.Design.space8)
             }
             .scrollClipDisabled()
         }
@@ -285,9 +266,13 @@ struct MusicView: View {
 
         switch store.searchPhase {
         case .idle:
-            EmptyView()
+            EnglobedMessageStateView(
+                kind: .empty,
+                message: L("Start typing to search YouTube Music.")
+            )
+            .pagePadding()
         case .loading:
-            MediaLoadingView(kind: .songRow)
+            EnglobedSkeletonView(style: .row)
                 .pagePadding()
         case .failed(let message):
             MusicErrorRow(message: message) {
@@ -295,11 +280,8 @@ struct MusicView: View {
             }
         case .loaded:
             if let page = store.searchPage, page.isEmpty {
-                MediaEmptyStateView(
-                    systemImage: "magnifyingglass",
-                    title: L("No result for this search.")
-                )
-                .pagePadding()
+                EnglobedMessageStateView(kind: .empty, message: L("No result for this search."))
+                    .pagePadding()
             }
             if let page = store.searchPage {
                 ForEach(page.shelves) { shelf in
@@ -324,23 +306,23 @@ struct MusicView: View {
         }
     }
 
-    // MARK: - Actions
-
     private func openQueue() {
         MusicQueueNavigation.postDidOpen(from: .header)
         openRoute(.musicQueue)
     }
-
 }
-
-// MARK: - Styles partagés
 
 struct MusicErrorRow: View {
     let message: String
     let retry: () -> Void
 
     var body: some View {
-        MediaErrorView(message: message, retryTitle: L("Retry"), onRetry: retry)
-            .pagePadding()
+        ListRow(
+            title: L("Retry"),
+            subtitle: message,
+            systemImage: "exclamationmark.triangle",
+            action: retry
+        )
+        .pagePadding()
     }
 }

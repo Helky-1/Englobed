@@ -15,6 +15,36 @@ struct MusicNowPlayingView: View {
     @State private var needsInitialFocus = true
 
     var body: some View {
+        Group {
+            if prefs.youtubeMusicLegacyNowPlaying {
+                legacyContent
+            } else {
+                roadmapContent
+            }
+        }
+        .task(id: initialRequest.id) {
+            await start()
+        }
+        .onDisappear {
+            playback.setFullScreenPresented(false)
+        }
+        .onChange(of: playback.model?.request.id) { _, _ in
+            restoreFocusIfNeeded()
+        }
+        .onChange(of: playback.failureMessage) { _, _ in
+            restoreFocusIfNeeded()
+        }
+        .onChange(of: playback.model?.failure) { _, _ in
+            restoreFocusIfNeeded()
+        }
+        .onChange(of: playback.phase) { _, _ in
+            restoreFocusIfNeeded()
+        }
+        .onExitCommand(perform: dismiss)
+        .onPlayPauseCommand(perform: playPauseAction)
+    }
+
+    private var legacyContent: some View {
         ZStack {
             MusicNowPlayingBackground(item: backgroundItem)
             VStack(spacing: MediaTheme.contentSpacing) {
@@ -54,26 +84,49 @@ struct MusicNowPlayingView: View {
             }
         }
         .foregroundStyle(MediaTheme.textPrimary)
-        .task(id: initialRequest.id) {
-            await start()
+    }
+
+    private var roadmapContent: some View {
+        ZStack {
+            MusicRoadmapBackground(item: backgroundItem)
+            if let model = playback.model {
+                MusicNowPlayingContentView(
+                    model: model,
+                    playback: playback,
+                    focus: $focus,
+                    openQueue: openQueue,
+                    retry: retry,
+                    openSpeedChooser: openSpeedChooser,
+                    openSleepTimerChooser: openSleepTimerChooser
+                )
+            } else {
+                MusicRoadmapStateView(
+                    state: state,
+                    focus: $focus,
+                    retry: retry,
+                    message: playback.failureMessage
+                )
+            }
+            VStack {
+                HStack {
+                    Spacer()
+                    CircleGlassButton(
+                        label: L("Back"),
+                        systemImage: "chevron.backward",
+                        size: 68,
+                        action: dismiss
+                    )
+                    .focused($focus, equals: .back)
+                }
+                Spacer()
+            }
+            .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
+            .padding(.vertical, EnglobedTheme.Design.pageVerticalMargin)
         }
-        .onDisappear {
-            playback.setFullScreenPresented(false)
+        .foregroundStyle(EnglobedTheme.Design.primaryText)
+        .fullScreenCover(item: $chooser, onDismiss: { focus = focusAfterChooser }) { current in
+            MusicChooserPanel(chooser: current, done: closeChooser)
         }
-        .onChange(of: playback.model?.request.id) { _, _ in
-            restoreFocusIfNeeded()
-        }
-        .onChange(of: playback.failureMessage) { _, _ in
-            restoreFocusIfNeeded()
-        }
-        .onChange(of: playback.model?.failure) { _, _ in
-            restoreFocusIfNeeded()
-        }
-        .onChange(of: playback.phase) { _, _ in
-            restoreFocusIfNeeded()
-        }
-        .onExitCommand(perform: dismiss)
-        .onPlayPauseCommand(perform: playPauseAction)
     }
 
     private var backgroundItem: Item {

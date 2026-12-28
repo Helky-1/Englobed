@@ -39,7 +39,7 @@ struct MusicSongMenuModifier: ViewModifier {
                 .frame(width: 0, height: 0)
                 .accessibilityHidden(true)
             }
-            .sheet(item: $controller.menuSong) { occurrence in
+            .fullScreenCover(item: $controller.menuSong) { occurrence in
                 let song = occurrence.song
                 MusicSongMenu(
                     song: song,
@@ -70,7 +70,7 @@ struct MusicSongMenuModifier: ViewModifier {
                     }
                 )
             }
-            .sheet(isPresented: $controller.showingLyrics) {
+            .fullScreenCover(isPresented: $controller.showingLyrics) {
                 MusicLyricsView(store: store)
             }
             .overlay(alignment: .bottom) {
@@ -80,7 +80,7 @@ struct MusicSongMenuModifier: ViewModifier {
                     )
                     .padding(.bottom, 60)
                 } else if let notice = controller.notice {
-                    MediaNoticeView(title: notice)
+                    MusicLoadingNotice(title: notice, showsProgress: false)
                         .padding(.bottom, 60)
                         .transition(.opacity)
                         .task(id: notice) {

@@ -17,6 +17,7 @@ struct ListRow: View {
     var eyebrow: String? = nil
     var progress: Double? = nil
     var showsChevron = false
+    var leadingText: String? = nil
     let action: () -> Void
 
     @Environment(\.isFocused) private var focused
@@ -25,6 +26,13 @@ struct ListRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: EnglobedTheme.Design.space16) {
+                if let leadingText {
+                    Text(leadingText)
+                        .font(EnglobedTheme.Design.mono(.caption1, .medium))
+                        .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
+                        .frame(minWidth: 36, alignment: .trailing)
+                        .accessibilityHidden(true)
+                }
                 leadingContent
                 VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
                     if let eyebrow, !eyebrow.isEmpty {
@@ -170,6 +178,7 @@ struct ListRow: View {
         eyebrow: L("Video"),
         progress: 0.35,
         showsChevron: true,
+        leadingText: "3.",
         action: {}
     )
     .padding()

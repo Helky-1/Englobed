@@ -22,16 +22,17 @@ struct MusicLibraryView: View {
     @State private var focusRestorePending = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MediaTheme.railSpacing) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
             if localData.loadFailed {
                 YouTubeInlineErrorView(
                     message: L("Local data couldn't be loaded."),
                     onRetry: retryLocalData,
-                    showsOfflineState: false
+                    showsOfflineState: false,
+                    presentation: .roadmap
                 )
                 .pagePadding()
             } else if !localData.isLoaded {
-                MediaLoadingView(kind: .songRow)
+                EnglobedSkeletonView(style: .row)
                     .pagePadding()
             } else if let playlist = selectedPlaylist {
                 playlistDetail(playlist)
@@ -40,10 +41,14 @@ struct MusicLibraryView: View {
             }
             if let failureMessage {
                 Text(failureMessage)
-                    .font(MediaTheme.font(.body))
-                    .foregroundStyle(MediaTheme.error)
-                    .padding(MediaTheme.contentSpacing)
-                    .background(MediaTheme.surface, in: .rect(cornerRadius: MediaTheme.rowCornerRadius))
+                    .font(EnglobedTheme.Design.font(.body))
+                    .foregroundStyle(EnglobedTheme.Design.error)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(EnglobedTheme.Design.space24)
+                    .background(
+                        EnglobedTheme.Design.opaqueSurface,
+                        in: .rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius)
+                    )
                     .pagePadding()
             }
         }
@@ -53,7 +58,8 @@ struct MusicLibraryView: View {
             showDeleteConfirmation = false
             failureMessage = nil
         }
-        .task {
+        .task(id: isActive) {
+            guard isActive else { return }
             await playlistsStore.load()
         }
         .alert(L("Delete playlist?"), isPresented: $showDeleteConfirmation) {
@@ -124,16 +130,19 @@ struct MusicLibraryView: View {
     }
 
     private var libraryOverview: some View {
-        VStack(alignment: .leading, spacing: MediaTheme.cardSpacing) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
             MusicStatisticsView(statistics: statistics, onPlaySong: onPlaySong)
 
             HStack {
                 Text(L("Favourites"))
-                    .font(MediaTheme.font(.sectionTitle, .semibold))
-                    .foregroundStyle(MediaTheme.textPrimary)
+                    .font(EnglobedTheme.Design.font(.headline, .bold))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
                 Spacer()
                 Button(L("New playlist"), systemImage: "plus", action: onCreatePlaylist)
-                    .buttonStyle(MediaButtonStyle(kind: .secondary))
+                    .font(EnglobedTheme.Design.font(.caption1, .semibold))
+                    .padding(.horizontal, EnglobedTheme.Design.space24)
+                    .padding(.vertical, EnglobedTheme.Design.space8)
+                    .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .glass, showsBorder: false))
                     .prefersDefaultFocus(
                         focusRestorePending && restoredPlaylistID == nil,
                         in: libraryScope
@@ -143,11 +152,8 @@ struct MusicLibraryView: View {
 
             let songs = favoritesStore.songs
             if songs.isEmpty {
-                MediaEmptyStateView(
-                    systemImage: "music.note",
-                    title: L("Nothing to show yet.")
-                )
-                .pagePadding()
+                EnglobedMessageStateView(kind: .empty, message: L("Nothing to show yet."))
+                    .pagePadding()
             } else {
                 ForEach(songs, id: \.videoID) { song in
                     MusicSongRow(
@@ -163,33 +169,25 @@ struct MusicLibraryView: View {
             }
 
             Text(L("Local playlists"))
-                .font(MediaTheme.font(.sectionTitle, .semibold))
-                .foregroundStyle(MediaTheme.textPrimary)
+                .font(EnglobedTheme.Design.font(.headline, .bold))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
                 .pagePadding()
             if playlistsStore.playlists.isEmpty {
-                MediaEmptyStateView(
-                    systemImage: "music.note",
-                    title: L("Nothing to show yet.")
-                )
-                .pagePadding()
+                EnglobedMessageStateView(kind: .empty, message: L("Nothing to show yet."))
+                    .pagePadding()
             } else {
                 ForEach(playlistsStore.playlists, id: \.id) { playlist in
-                    Button {
-                        selectedPlaylistID = playlist.id
-                        failureMessage = nil
-                        focusRestorePending = false
-                    } label: {
-                        HStack {
-                            Text(playlist.title)
-                                .lineLimit(1)
-                            Spacer()
-                            Text(L("%ld titles", playlist.songs.count))
-                                .foregroundStyle(MediaTheme.textTertiary)
+                    ListRow(
+                        title: playlist.title,
+                        metadata: L("%ld titles", playlist.songs.count),
+                        systemImage: "list.bullet",
+                        showsChevron: true,
+                        action: {
+                            selectedPlaylistID = playlist.id
+                            failureMessage = nil
+                            focusRestorePending = false
                         }
-                        .padding(.horizontal, MediaTheme.controlHorizontalPadding)
-                        .frame(minHeight: 84)
-                    }
-                    .buttonStyle(MediaRowStyle())
+                    )
                     .prefersDefaultFocus(
                         focusRestorePending && playlist.id == restoredPlaylistID,
                         in: libraryScope
@@ -217,46 +215,50 @@ struct MusicLibraryView: View {
     }
 
     private func playlistDetail(_ playlist: YouTubeMusicPlaylist) -> some View {
-        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
-            HStack(spacing: MediaTheme.contentSpacing) {
-                Button(L("Back"), systemImage: "chevron.backward") {
-                    selectedPlaylistID = nil
-                    failureMessage = nil
-                    focusRestorePending = false
-                    restoredPlaylistID = nil
-                    restoredSongID = nil
-                }
-                .buttonStyle(MediaButtonStyle(kind: .secondary))
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+            HStack(spacing: EnglobedTheme.Design.space24) {
+                CircleGlassButton(
+                    label: L("Back"),
+                    systemImage: "chevron.backward",
+                    action: {
+                        selectedPlaylistID = nil
+                        failureMessage = nil
+                        focusRestorePending = false
+                        restoredPlaylistID = nil
+                        restoredSongID = nil
+                    }
+                )
                 .prefersDefaultFocus(
                     focusRestorePending && restoredSongID == nil,
                     in: libraryScope
                 )
                 Text(playlist.title)
-                    .font(MediaTheme.font(.sectionTitle, .semibold))
-                    .foregroundStyle(MediaTheme.textPrimary)
-                    .lineLimit(1)
+                    .font(EnglobedTheme.Design.font(.title2, .bold))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer()
-                Button(L("Play all"), systemImage: "play.fill") {
-                    guard let first = playlist.songs.first else { return }
-                    onPlaySong(first, Array(playlist.songs.dropFirst()))
-                }
-                .buttonStyle(MediaButtonStyle(kind: .primary))
-                .disabled(playlist.songs.isEmpty)
+                PrimaryPlayButton(
+                    accessibilityLabel: L("Play all"),
+                    isEnabled: !playlist.songs.isEmpty,
+                    action: {
+                        guard let first = playlist.songs.first else { return }
+                        onPlaySong(first, Array(playlist.songs.dropFirst()))
+                    }
+                )
                 .prefersDefaultFocus(!playlist.songs.isEmpty, in: libraryScope)
-                Button(L("Remove"), systemImage: "trash") {
-                    showDeleteConfirmation = true
-                }
-                .buttonStyle(MediaButtonStyle(kind: .secondary))
+                CircleGlassButton(
+                    label: L("Remove"),
+                    systemImage: "trash",
+                    action: { showDeleteConfirmation = true }
+                )
             }
             .pagePadding()
             .focusSection()
 
             if playlist.songs.isEmpty {
-                MediaEmptyStateView(
-                    systemImage: "music.note",
-                    title: L("Nothing to show yet.")
-                )
-                .pagePadding()
+                EnglobedMessageStateView(kind: .empty, message: L("Nothing to show yet."))
+                    .pagePadding()
             } else {
                 ForEach(playlist.songs, id: \.queueEntryID) { song in
                     MusicSongRow(

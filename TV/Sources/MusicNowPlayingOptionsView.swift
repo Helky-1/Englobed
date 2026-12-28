@@ -18,64 +18,80 @@ struct MusicNowPlayingOptionsView: View {
     @State private var focusAfterChooser: MusicNowPlayingOptionsFocus = .speed
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: MediaTheme.cardSpacing) {
-                Text(L("Playback options"))
-                    .font(MediaTheme.font(.pageTitle, .semibold))
-                    .foregroundStyle(MediaTheme.textPrimary)
-
-                Button(L("Shuffle"), systemImage: "shuffle") {
-                    Task { await playback.toggleShuffle() }
-                }
-                .buttonStyle(MediaButtonStyle(kind: .selection(isCurrent: playback.shuffleEnabled)))
-                .accessibilityValue(Text(playback.shuffleEnabled ? L("On") : L("Off")))
-                .focused($focus, equals: .shuffle)
-
-                Button(musicRepeatModeLabel(playback.repeatMode), systemImage: repeatIcon) {
-                    Task { await playback.cycleRepeat() }
-                }
-                .buttonStyle(MediaButtonStyle(kind: .selection(isCurrent: playback.repeatMode != .off)))
-                .accessibilityLabel(Text(L("Repeat")))
-                .accessibilityValue(Text(musicRepeatModeLabel(playback.repeatMode)))
-                .focused($focus, equals: .repeatMode)
-
-                Button(action: openSpeedChooser) {
-                    Label(
-                        musicPlaybackRateLabel(model.speed),
-                        systemImage: "gauge.with.dots.needle.bottom.50percent"
-                    )
-                }
-                .buttonStyle(MediaButtonStyle(kind: .secondary))
-                .accessibilityLabel(Text(L("Playback speed")))
-                .accessibilityValue(Text(musicPlaybackRateLabel(model.speed)))
-                .focused($focus, equals: .speed)
-
-                Button(action: openSleepTimerChooser) {
-                    HStack(spacing: MediaTheme.compactSpacing) {
-                        Image(systemName: "moon.zzz.fill")
-                        MusicSleepTimerLabel(
-                            minutes: playback.sleepTimerMinutes,
-                            remainingSeconds: { playback.sleepTimerRemainingSeconds }
+        ZStack {
+            EnglobedTheme.Design.background
+                .ignoresSafeArea()
+            OptionsPanel(title: L("Playback options"), onDismiss: { dismiss() }) {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                        ListRow(
+                            title: L("Shuffle"),
+                            subtitle: playback.shuffleEnabled ? L("On") : L("Off"),
+                            systemImage: "shuffle",
+                            isSelected: playback.shuffleEnabled,
+                            action: { Task { await playback.toggleShuffle() } }
                         )
+                        .focused($focus, equals: .shuffle)
+
+                        ListRow(
+                            title: L("Repeat"),
+                            subtitle: musicRepeatModeLabel(playback.repeatMode),
+                            systemImage: repeatIcon,
+                            isSelected: playback.repeatMode != .off,
+                            action: { Task { await playback.cycleRepeat() } }
+                        )
+                        .focused($focus, equals: .repeatMode)
+                        .accessibilityValue(Text(musicRepeatModeLabel(playback.repeatMode)))
+
+                        ListRow(
+                            title: L("Playback speed"),
+                            metadata: musicPlaybackRateLabel(model.speed),
+                            systemImage: "gauge.with.dots.needle.bottom.50percent",
+                            showsChevron: true,
+                            action: openSpeedChooser
+                        )
+                        .focused($focus, equals: .speed)
+                        .accessibilityValue(Text(musicPlaybackRateLabel(model.speed)))
+
+                        sleepTimerRow
+                            .focused($focus, equals: .sleepTimer)
                     }
                 }
-                .buttonStyle(MediaButtonStyle(kind: .secondary))
-                .accessibilityLabel(Text(L("Sleep timer")))
-                .focused($focus, equals: .sleepTimer)
+                .scrollClipDisabled()
             }
-            .frame(maxWidth: 720, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, MediaTheme.pageMargin)
-            .padding(.vertical, MediaTheme.railSpacing)
-            .focusSection()
         }
-        .background(MediaTheme.background.ignoresSafeArea())
-        .foregroundStyle(MediaTheme.textPrimary)
+        .foregroundStyle(EnglobedTheme.Design.primaryText)
         .navigationTitle(L("Playback options"))
         .defaultFocus($focus, .shuffle)
-        .onExitCommand { dismiss() }
         .fullScreenCover(item: $chooser, onDismiss: { focus = focusAfterChooser }) { current in
-            ChooserPanel(chooser: current, done: closeChooser)
+            MusicChooserPanel(chooser: current, done: closeChooser)
+        }
+    }
+
+    @ViewBuilder
+    private var sleepTimerRow: some View {
+        if playback.sleepTimerMinutes == nil {
+            ListRow(
+                title: L("Sleep timer"),
+                subtitle: L("Off"),
+                systemImage: "moon.zzz.fill",
+                showsChevron: true,
+                action: openSleepTimerChooser
+            )
+        } else {
+            TimelineView(.periodic(from: .now, by: 1)) { _ in
+                ListRow(
+                    title: L("Sleep timer"),
+                    subtitle: musicSleepTimerValue(
+                        minutes: playback.sleepTimerMinutes,
+                        remainingSeconds: playback.sleepTimerRemainingSeconds
+                    ) ?? L("Sleep timer"),
+                    systemImage: "moon.zzz.fill",
+                    showsChevron: true,
+                    action: openSleepTimerChooser
+                )
+                .monospacedDigit()
+            }
         }
     }
 

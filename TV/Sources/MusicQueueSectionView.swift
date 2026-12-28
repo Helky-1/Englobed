@@ -43,15 +43,18 @@ struct MusicQueueSectionView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
-            HStack(spacing: MediaTheme.contentSpacing) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+            HStack(spacing: EnglobedTheme.Design.space16) {
                 Text(title)
-                    .font(MediaTheme.font(.sectionTitle, .semibold))
-                    .foregroundStyle(MediaTheme.textPrimary)
+                    .font(EnglobedTheme.Design.font(.headline, .bold))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
                 Spacer()
                 if let clearTitle, let clearMessage, let clearFocus, let onClear {
                     Button(clearTitle, action: { showingClearConfirmation = true })
-                        .buttonStyle(MediaButtonStyle(kind: .secondary))
+                        .font(EnglobedTheme.Design.font(.caption1, .semibold))
+                        .padding(.horizontal, EnglobedTheme.Design.space24)
+                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .glass))
                         .focused(focus, equals: clearFocus)
                         .confirmationDialog(
                             clearTitle,
@@ -66,7 +69,7 @@ struct MusicQueueSectionView: View {
                 }
             }
 
-            LazyVStack(spacing: MediaTheme.contentSpacing) {
+            LazyVStack(spacing: EnglobedTheme.Design.space8) {
                 ForEach(Array(songs.enumerated()), id: \.element.queueEntryID) { index, song in
                     MusicQueueRowView(
                         section: section,
@@ -83,6 +86,5 @@ struct MusicQueueSectionView: View {
                 }
             }
         }
-        .pagePadding()
     }
 }

@@ -18,44 +18,61 @@ struct MusicStatisticsClearPanel: View {
     var body: some View {
         ZStack {
             Color.black.opacity(0.72).ignoresSafeArea()
-            VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
                 Text(L("Clear statistics data?"))
-                    .font(MediaTheme.font(.sectionTitle, .semibold))
-                    .foregroundStyle(MediaTheme.textPrimary)
+                    .font(EnglobedTheme.Design.font(.headline, .bold))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
                 Text(L("Removes Music listening history and favorites used by statistics and mixes. YouTube history, queues and playlists are kept."))
-                    .font(MediaTheme.font(.body))
-                    .foregroundStyle(MediaTheme.textSecondary)
+                    .font(EnglobedTheme.Design.font(.body))
+                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
                     .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                 if failed {
                     Text(L("Couldn't clear statistics data. Try again."))
-                        .font(MediaTheme.font(.metadata))
-                        .foregroundStyle(MediaTheme.error)
+                        .font(EnglobedTheme.Design.font(.caption1))
+                        .foregroundStyle(EnglobedTheme.Design.error)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                HStack(spacing: MediaTheme.contentSpacing) {
+                HStack(spacing: EnglobedTheme.Design.space16) {
                     Button(L("Cancel"), role: .cancel) {
                         guard !isClearing else { return }
                         onClose()
                     }
-                    .buttonStyle(MediaButtonStyle(kind: .secondary))
+                    .font(EnglobedTheme.Design.font(.body, .semibold))
+                    .padding(.horizontal, EnglobedTheme.Design.space24)
+                    .padding(.vertical, EnglobedTheme.Design.space8)
+                    .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .glass))
                     .focused($focusedButton, equals: .cancel)
                     Button(L("Clear"), role: .destructive) {
                         clear()
                     }
-                    .buttonStyle(MediaButtonStyle(kind: .primary))
+                    .font(EnglobedTheme.Design.font(.body, .semibold))
+                    .padding(.horizontal, EnglobedTheme.Design.space24)
+                    .padding(.vertical, EnglobedTheme.Design.space8)
+                    .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .prominent))
                     .focused($focusedButton, equals: .clear)
                     .disabled(isClearing)
                 }
                 .focusSection()
                 if isClearing {
                     ProgressView()
+                        .tint(EnglobedTheme.Design.accent)
                         .progressViewStyle(.circular)
                         .accessibilityLabel(Text(L("Clear")))
                 }
             }
-            .padding(MediaTheme.contentSpacing * 2)
-            .frame(maxWidth: 620)
-            .background(MediaTheme.surface, in: .rect(cornerRadius: MediaTheme.rowCornerRadius))
+            .padding(EnglobedTheme.Design.space40)
+            .frame(maxWidth: 760)
+            .background(
+                EnglobedTheme.Design.opaqueSurface,
+                in: .rect(cornerRadius: EnglobedTheme.Design.panelRadius)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius, style: .continuous)
+                    .stroke(EnglobedTheme.Design.border, lineWidth: 1)
+            }
         }
+        .foregroundStyle(EnglobedTheme.Design.primaryText)
         .defaultFocus($focusedButton, .cancel)
         .onExitCommand {
             guard !isClearing else { return }
