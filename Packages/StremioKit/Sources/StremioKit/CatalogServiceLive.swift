@@ -387,17 +387,35 @@ public struct LiveCatalogService: CatalogService, Sendable {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
 
+        struct Job: Sendable {
+            let order: Int
+            let addon: InstalledAddon
+            let catalog: AddonCatalog
+        }
+        var jobs: [Job] = []
+        var order = 0
+        for addon in addons {
+            for catalog in addon.manifest.catalogs ?? [] where catalog.isSearchEligible {
+                jobs.append(Job(order: order, addon: addon, catalog: catalog))
+                order += 1
+            }
+        }
+
+        // Comme l'Accueil : le cache répond sans gate, seul le réseau prend un permis
+        // (global + par hôte) avec une reprise après échec. Sans ça, les catalogues
+        // d'un hôte saturé expirent silencieusement dans la file URLSession.
+        let gate = HomeCatalogNetworkGate(policy: homePolicy)
         var results: [(order: Int, metas: [StremioMeta])] = []
         await withTaskGroup(of: (Int, [StremioMeta]).self) { group in
-            var order = 0
-            for addon in addons {
-                for catalog in addon.manifest.catalogs ?? [] where catalog.supportsSearch {
-                    let captured = order
-                    order += 1
-                    group.addTask {
-                        let metas = await self.fetchCatalog(addon: addon, catalog: catalog, search: trimmed, skip: nil)
-                        return (captured, metas)
-                    }
+            for job in jobs {
+                group.addTask {
+                    let metas = await self.fetchSearchCatalog(
+                        addon: job.addon,
+                        catalog: job.catalog,
+                        search: trimmed,
+                        gate: gate
+                    )
+                    return (job.order, metas)
                 }
             }
             for await item in group {
@@ -415,15 +433,53 @@ public struct LiveCatalogService: CatalogService, Sendable {
         return merged
     }
 
-    private func fetchCatalog(addon: InstalledAddon, catalog: AddonCatalog, search: String?, skip: Int?) async -> [StremioMeta] {
+    /// Page de recherche d'un catalogue : cache d'abord, réseau sous gate sinon.
+    private func fetchSearchCatalog(
+        addon: InstalledAddon,
+        catalog: AddonCatalog,
+        search: String,
+        gate: HomeCatalogNetworkGate
+    ) async -> [StremioMeta] {
         guard let url = AddonURLBuilder.catalog(
             base: addon.baseURL,
             type: catalog.type,
             catalogID: catalog.id,
             search: search,
-            skip: skip
+            skip: nil
         ) else { return [] }
-        return await fetch(url: url)
+        let host = addon.baseURL
+        switch cache.get(url) {
+        case .fresh(let metas):
+            return metas
+        case .stale(let metas):
+            // Recherche : attendre le réseau (comme `fetch`), repli sur le périmé si échec.
+            return await refreshGated(url: url, host: host, gate: gate) ?? metas
+        case nil:
+            return await refreshGated(url: url, host: host, gate: gate) ?? []
+        }
+    }
+
+    /// Réseau sous permis (global + par hôte), avec une reprise après échec comme l'Accueil.
+    /// `nil` = échec (ou annulation en file d'attente).
+    private func refreshGated(url: URL, host: String, gate: HomeCatalogNetworkGate) async -> [StremioMeta]? {
+        let first = await gate.withPermit(host: host) {
+            await self.refreshNetworkDetailed(url: url, timeout: self.timeout)
+        }
+        guard let first else { return nil }
+        switch first {
+        case .ok(let metas):
+            return metas
+        case .failed:
+            guard homePolicy.retryFailedOnce else { return nil }
+            let retry = await gate.withPermit(host: host) {
+                await self.refreshNetworkDetailed(url: url, timeout: self.timeout)
+            }
+            guard let retry else { return nil }
+            switch retry {
+            case .ok(let metas): return metas
+            case .failed: return nil
+            }
+        }
     }
 
     private func fetch(url: URL) async -> [StremioMeta] {

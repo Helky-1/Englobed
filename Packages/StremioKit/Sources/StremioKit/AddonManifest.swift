@@ -57,6 +57,13 @@ public struct AddonCatalog: Codable, Hashable, Sendable {
     /// Accueil : ignorer les catalogues qui exigent un extra obligatoire.
     public var isHomeEligible: Bool { requiredExtraNames.isEmpty }
 
+    /// Recherche : appelable avec `search` seul — aucun extra requis hors `search`.
+    /// Inclut les catalogues qui filtrent sans déclarer `search` (ex. Cinemeta « Featured ») ;
+    /// exclut ceux qui exigent `genre` / `skip` / etc., inutilisables sans ces extras.
+    public var isSearchEligible: Bool {
+        requiredExtraNames.subtracting(["search"]).isEmpty
+    }
+
     /// Découvrir : pas de `search` obligatoire (réservé à la recherche).
     public var isDiscoverEligible: Bool {
         !requiredExtraNames.contains("search")
