@@ -17,8 +17,10 @@ struct MusicView: View {
     @FocusState private var queueButtonFocused: Bool
     @Namespace private var scope
 
-    @MainActor init(store: MusicStore = MusicStore()) {
-        _store = State(initialValue: store)
+    @MainActor init(store: MusicStore? = nil) {
+        let resolved: MusicStore
+        if let store { resolved = store } else { resolved = MusicStore() }
+        _store = State(initialValue: resolved)
     }
 
     var body: some View {

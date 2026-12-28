@@ -11,9 +11,11 @@ struct MusicCollectionView: View {
 
     @Namespace private var collectionScope
 
-    @MainActor init(ref: MusicCollectionRef, store: MusicStore = MusicStore()) {
+    @MainActor init(ref: MusicCollectionRef, store: MusicStore? = nil) {
         self.ref = ref
-        _store = State(initialValue: store)
+        let resolved: MusicStore
+        if let store { resolved = store } else { resolved = MusicStore() }
+        _store = State(initialValue: resolved)
     }
 
     var body: some View {
