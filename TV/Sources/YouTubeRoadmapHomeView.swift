@@ -6,6 +6,7 @@ struct YouTubeRoadmapHomeView: View {
     @Bindable var store: YouTubeStore
     let onOpen: (YouTubeDiscoveryItem) -> Void
     let onOpenItem: (Item) -> Void
+    let onInfo: (Item) -> Void
     let onExplore: () -> Void
     let onSearch: () -> Void
     let focusNamespace: Namespace.ID
@@ -18,19 +19,25 @@ struct YouTubeRoadmapHomeView: View {
     @Environment(\.isShellPlaceActive) private var isActive
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: YouTubeLayout.railSpacing) {
+        LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
             localState
             if localData.isLoaded, !localData.loadFailed {
-                if !resumableEntries.isEmpty {
-                    YouTubeResumeSectionView(
-                        entries: resumableEntries,
-                        hasHistory: !visibleHistory.isEmpty,
-                        onOpen: onOpenItem,
-                        onShowHistory: { showHistory = true },
-                        focusScopeID: "home-resume",
-                        presentation: .roadmap,
-                        focusNamespace: focusNamespace
-                    )
+                if let heroEntry {
+                    VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+                        YouTubeResumeHeroView(
+                            entry: heroEntry,
+                            onOpen: onOpenItem,
+                            onInfo: onInfo,
+                            focusNamespace: focusNamespace
+                        )
+                        if !visibleHistory.isEmpty {
+                            YouTubeRoadmapActionPill(
+                                title: L("View history"),
+                                id: "home-history",
+                                action: { showHistory = true }
+                            )
+                        }
+                    }
                 }
                 if shouldShowSubscriptionsRail {
                     YouTubeSubscriptionsSectionView(
@@ -87,10 +94,11 @@ struct YouTubeRoadmapHomeView: View {
             YouTubeInlineErrorView(
                 message: L("Local data couldn't be loaded."),
                 onRetry: retryLocalData,
-                showsOfflineState: false
+                showsOfflineState: false,
+                presentation: .roadmap
             )
         } else if !localData.isLoaded {
-            MediaLoadingView(kind: .videoRow)
+            EnglobedSkeletonView(style: .hero)
                 .accessibilityLabel(Text(L("Loading local data…")))
         } else {
             EmptyView()
@@ -110,8 +118,12 @@ struct YouTubeRoadmapHomeView: View {
             case .loaded:
                 EmptyView()
             case .failed(let message):
-                VStack(alignment: .leading, spacing: YouTubeLayout.railSpacing) {
-                    YouTubeInlineErrorView(message: message, onRetry: retry)
+                VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
+                    YouTubeInlineErrorView(
+                        message: message,
+                        onRetry: retry,
+                        presentation: .roadmap
+                    )
                     if shouldShowHomeActionsWithError {
                         emptyActions
                     }
@@ -126,14 +138,15 @@ struct YouTubeRoadmapHomeView: View {
             phase: store.homePhase,
             isLoadingMore: store.isLoadingMore,
             paginationError: store.paginationError,
-            showsHero: true,
+            showsHero: resumableEntries.isEmpty,
             usesGrid: false,
             onRetry: retry,
             onLoadMore: loadMore,
             onOpen: onOpen,
             focusScopeID: "home-for-you",
             sectionTitle: L("For you"),
-            presentation: .roadmap
+            presentation: .roadmap,
+            focusNamespace: focusNamespace
         )
     }
 
@@ -149,15 +162,15 @@ struct YouTubeRoadmapHomeView: View {
             onLoadMore: loadMore,
             onOpen: onOpen,
             focusScopeID: "home-for-you",
-            presentation: .roadmap
+            presentation: .roadmap,
+            focusNamespace: focusNamespace
         )
     }
 
     private var emptyActions: some View {
         YouTubeRoadmapHomeEmptyView(
             onExplore: onExplore,
-            onSearch: onSearch,
-            focusNamespace: focusNamespace
+            onSearch: onSearch
         )
     }
 
@@ -187,6 +200,11 @@ struct YouTubeRoadmapHomeView: View {
             guard let progress = $0.progress else { return false }
             return YouTubeProgressPolicy.resumeMs(for: progress) != nil
         }.prefix(12))
+    }
+
+    private var heroEntry: YouTubeLocalHistoryEntry? {
+        let restoredID = YouTubeFocusCache.id(for: "home-resume")
+        return resumableEntries.first { $0.id == restoredID } ?? resumableEntries.first
     }
 
     private var historyIDs: [YouTubeVideoID] {
@@ -254,7 +272,7 @@ struct YouTubeRoadmapHomeView: View {
         let urls = page.items.prefix(8).compactMap {
             $0.thumbnailURL.flatMap(URL.init(string:))
         }
-        let pixelSize = ImageMemoryCache.maxPixelSize(for: YouTubeCard.size, scale: displayScale)
+        let pixelSize = ImageMemoryCache.maxPixelSize(for: YouTubeCard.roadmapSize, scale: displayScale)
         await ImageMemoryCache.prefetch(urls, maxConcurrent: 4, maxPixelSize: pixelSize)
     }
 }
@@ -262,21 +280,29 @@ struct YouTubeRoadmapHomeView: View {
 struct YouTubeRoadmapHomeEmptyView: View {
     let onExplore: () -> Void
     let onSearch: () -> Void
-    let focusNamespace: Namespace.ID
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
             YouTubeEmptyState(
                 systemImage: "play.rectangle",
-                title: L("No YouTube recommendations yet.")
+                title: L("No YouTube recommendations yet."),
+                presentation: .roadmap
             )
-            HStack(spacing: MediaTheme.contentSpacing) {
-                Button(L("Explore"), action: onExplore)
-                    .buttonStyle(MediaButtonStyle(kind: .primary))
-                    .youTubeDefaultFocus(true, namespace: focusNamespace)
-                Button(L("Search"), action: onSearch)
-                    .buttonStyle(MediaButtonStyle(kind: .secondary))
-            }
+            SectionPills(
+                items: [
+                    SectionPills.Item(id: "explore", title: L("Explore")),
+                    SectionPills.Item(id: "search", title: L("Search"))
+                ],
+                selectedID: nil,
+                defaultFocusID: "explore",
+                onSelect: { id in
+                    if id == "explore" {
+                        onExplore()
+                    } else {
+                        onSearch()
+                    }
+                }
+            )
         }
         .focusSection()
     }

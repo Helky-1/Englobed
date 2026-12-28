@@ -15,7 +15,10 @@ struct CircleGlassButton: View {
     var selectionColor: Color = EnglobedTheme.Design.accent
     var isEnabled = true
     var isLoading = false
+    var onFocusChange: ((Bool) -> Void)? = nil
     let action: () -> Void
+
+    @Environment(\.isFocused) private var focused
 
     var body: some View {
         Button(action: action) {
@@ -45,6 +48,7 @@ struct CircleGlassButton: View {
             )
         )
         .disabled(!isEnabled)
+        .onChange(of: focused) { _, newValue in onFocusChange?(newValue) }
         .accessibilityLabel(label)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }

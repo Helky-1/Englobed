@@ -3,6 +3,7 @@ import YouTubeMusicKit
 
 struct YouTubeLocalSubscriptionCardView: View {
     let subscription: YouTubeLocalSubscription
+    var presentation: YouTubePresentationMode = .legacy
     let onOpen: () -> Void
 
     private static let size = CGSize(
@@ -11,6 +12,23 @@ struct YouTubeLocalSubscriptionCardView: View {
     )
 
     var body: some View {
+        if presentation == .roadmap {
+            MediaCard(
+                title: subscription.title,
+                subtitle: L("Channel"),
+                systemImage: "person.crop.circle",
+                artworkURL: subscription.thumbnailURL.flatMap(URL.init(string:)),
+                shape: .artistCircle,
+                width: EnglobedTheme.Design.gridWidth6,
+                accessibilityLabelText: L("Open channel %@", subscription.title),
+                action: onOpen
+            )
+        } else {
+            legacyContent
+        }
+    }
+
+    private var legacyContent: some View {
         Button(action: onOpen) {
             VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
                 RemoteImage(

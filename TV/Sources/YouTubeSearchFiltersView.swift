@@ -4,8 +4,32 @@ import YouTubeKit
 struct YouTubeSearchFiltersView: View {
     let selection: YouTubeSearchFilter
     let onSelect: (YouTubeSearchFilter) -> Void
+    var presentation: YouTubePresentationMode = .legacy
 
     var body: some View {
+        if presentation == .roadmap {
+            ScrollView(.horizontal, showsIndicators: false) {
+                SectionPills(
+                    items: YouTubeSearchFilter.allCases.map {
+                        SectionPills.Item(id: $0.rawValue, title: $0.title)
+                    },
+                    selectedID: selection.rawValue,
+                    prefersSelectedFocus: true,
+                    onSelect: { id in
+                        guard let filter = YouTubeSearchFilter(rawValue: id) else { return }
+                        onSelect(filter)
+                    }
+                )
+                .padding(.vertical, EnglobedTheme.Design.space8)
+            }
+            .scrollClipDisabled()
+            .focusSection()
+        } else {
+            legacyContent
+        }
+    }
+
+    private var legacyContent: some View {
         VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
             ScrollView(.horizontal) {
                 HStack(spacing: MediaTheme.contentSpacing) {

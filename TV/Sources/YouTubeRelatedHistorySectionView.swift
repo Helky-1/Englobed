@@ -26,21 +26,12 @@ struct YouTubeRelatedHistorySectionView: View {
     @ViewBuilder
     var body: some View {
         if showsSection {
-            VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
-                Text(L("Related to your history"))
-                    .font(MediaTheme.font(.sectionTitle, .semibold))
-                    .foregroundStyle(MediaTheme.textPrimary)
-                content
-            }
-            .focusSection()
-        }
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        if !store.videos.isEmpty {
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: YouTubeLayout.cardSpacing) {
+            if !store.videos.isEmpty {
+                Shelf(
+                    title: L("Related to your history"),
+                    isEmpty: false,
+                    emptyMessage: L("No YouTube recommendations yet.")
+                ) {
                     ForEach(store.videos, id: \.videoID) { video in
                         let item = YouTubeDiscoveryItem.video(video)
                         YouTubeCard(
@@ -51,30 +42,40 @@ struct YouTubeRelatedHistorySectionView: View {
                         )
                     }
                 }
-                .padding(.vertical, MediaTheme.focusReserve)
-                .defaultFocus($focusedItemID, restoredItemID ?? store.videos.first.map { "video:\($0.videoID.rawValue)" })
+                .defaultFocus(
+                    $focusedItemID,
+                    restoredItemID ?? store.videos.first.map { "video:\($0.videoID.rawValue)" }
+                )
                 .onChange(of: focusedItemID) { _, newValue in
                     YouTubeFocusCache.remember(newValue, for: focusScopeID)
                 }
                 .onChange(of: store.videos.map { "video:\($0.videoID.rawValue)" }) { _, ids in
-                    let next = YouTubeFocusCache.reconciled(
-                        focusedID: focusedItemID,
-                        restoredID: restoredItemID,
-                        visibleIDs: ids
-                    )
-                    if next.focused != focusedItemID { focusedItemID = next.focused }
-                    if next.restored != restoredItemID { restoredItemID = next.restored }
-                    YouTubeFocusCache.remember(next.restored, for: focusScopeID)
+                    reconcile(ids)
                 }
+                .focusSection()
+            } else if isLoading {
+                SkeletonRow(title: L("Related to your history"), wide: true)
+                    .accessibilityLabel(Text(L("Loading new videos…")))
+            } else {
+                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+                    sectionTitle
+                    if case .failed(let message) = store.phase {
+                        YouTubeInlineErrorView(
+                            message: message,
+                            onRetry: retry,
+                            presentation: .roadmap
+                        )
+                    }
+                }
+                .focusSection()
             }
-            .scrollIndicators(.hidden)
-            .scrollClipDisabled()
-        } else if isLoading {
-            MediaLoadingView(kind: .videoCard)
-                .accessibilityLabel(Text(L("Loading new videos…")))
-        } else if case .failed(let message) = store.phase {
-            YouTubeInlineErrorView(message: message, onRetry: retry)
         }
+    }
+
+    private var sectionTitle: some View {
+        Text(L("Related to your history"))
+            .font(EnglobedTheme.Design.font(.headline, .bold))
+            .foregroundStyle(EnglobedTheme.Design.primaryText)
     }
 
     private var showsSection: Bool {
@@ -88,6 +89,17 @@ struct YouTubeRelatedHistorySectionView: View {
         if case .idle = store.phase { return true }
         if case .loading = store.phase { return true }
         return false
+    }
+
+    private func reconcile(_ ids: [String]) {
+        let next = YouTubeFocusCache.reconciled(
+            focusedID: focusedItemID,
+            restoredID: restoredItemID,
+            visibleIDs: ids
+        )
+        if next.focused != focusedItemID { focusedItemID = next.focused }
+        if next.restored != restoredItemID { restoredItemID = next.restored }
+        YouTubeFocusCache.remember(next.restored, for: focusScopeID)
     }
 
     private func retry() {

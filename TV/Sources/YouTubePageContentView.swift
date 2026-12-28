@@ -16,17 +16,103 @@ struct YouTubePageContentView: View {
     var sectionTitle: String? = nil
     var emptyMessage = L("No YouTube recommendations yet.")
     var presentation: YouTubePresentationMode = .legacy
+    var focusNamespace: Namespace.ID? = nil
 
     @Bindable private var reachability = NetworkReachability.shared
 
     var body: some View {
+        if presentation == .roadmap {
+            roadmapContent
+        } else {
+            legacyContent
+        }
+    }
+
+    private var roadmapContent: some View {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
+            if !reachability.isOnline, page?.isEmpty == false {
+                EnglobedOfflineBanner(
+                    message: L("You're offline. Check the network and try again."),
+                    actionTitle: L("Try again"),
+                    onAction: onRetry
+                )
+            }
+            if let page, !page.isEmpty {
+                if let errorMessage {
+                    YouTubeInlineErrorView(
+                        message: errorMessage,
+                        onRetry: onRetry,
+                        presentation: .roadmap
+                    )
+                }
+                if showsHero, let first = page.items.first {
+                    YouTubeHeroView(item: first, presentation: .roadmap, focusNamespace: focusNamespace) {
+                        onOpen(first)
+                    }
+                }
+                if let sectionTitle {
+                    Text(sectionTitle)
+                        .font(EnglobedTheme.Design.font(.headline, .bold))
+                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if usesGrid {
+                    YouTubeDiscoveryGrid(
+                        items: page.items,
+                        onOpen: onOpen,
+                        onLoadMore: onLoadMore,
+                        focusScopeID: "\(focusScopeID):grid",
+                        presentation: presentation
+                    )
+                } else {
+                    ForEach(visibleShelves) { shelf in
+                        YouTubeShelfRow(
+                            shelf: shelf,
+                            onOpen: onOpen,
+                            onLoadMore: shelf.id == visibleShelves.last?.id ? onLoadMore : nil,
+                            focusScopeID: "\(focusScopeID):shelf:\(shelf.id)",
+                            presentation: presentation
+                        )
+                    }
+                }
+            } else {
+                EnglobedContentStateView(
+                    phase: contentPhase,
+                    emptyMessage: emptyMessage,
+                    errorMessage: errorMessage ?? L("Something went wrong."),
+                    offlineMessage: L("You're offline. Check the network and try again."),
+                    retryTitle: L("Try again"),
+                    onRetry: onRetry,
+                    skeleton: { roadmapSkeleton },
+                    content: { EmptyView() }
+                )
+            }
+            if page?.nextContinuation != nil, !isLoadingMore {
+                YouTubeRoadmapActionPill(title: L("Load more"), id: "load-more", action: onLoadMore)
+            }
+            if isLoadingMore {
+                roadmapLoadingMore
+            }
+            if let paginationError {
+                YouTubeInlineErrorView(
+                    message: paginationError,
+                    onRetry: onLoadMore,
+                    presentation: .roadmap
+                )
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .focusSection()
+    }
+
+    private var legacyContent: some View {
         VStack(alignment: .leading, spacing: YouTubeLayout.sectionSpacing) {
             if let page, !page.isEmpty {
                 if let errorMessage {
                     YouTubeInlineErrorView(message: errorMessage, onRetry: onRetry)
                 }
                 if showsHero, let first = page.items.first {
-                    YouTubeHeroView(item: first) {
+                    YouTubeHeroView(item: first, presentation: presentation, focusNamespace: focusNamespace) {
                         onOpen(first)
                     }
                 }
@@ -82,6 +168,33 @@ struct YouTubePageContentView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .focusSection()
+    }
+
+    @ViewBuilder
+    private var roadmapSkeleton: some View {
+        if usesGrid {
+            RefonteSkeletonGrid(shape: .video169, width: YouTubeCard.roadmapSize.width)
+        } else if showsHero {
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
+                EnglobedSkeletonView(style: .hero)
+                SkeletonRow(title: sectionTitle, wide: true)
+            }
+        } else {
+            SkeletonRow(title: sectionTitle, wide: true)
+        }
+    }
+
+    @ViewBuilder
+    private var roadmapLoadingMore: some View {
+        if usesGrid {
+            RefonteSkeletonGrid(
+                count: 4,
+                shape: .video169,
+                width: YouTubeCard.roadmapSize.width
+            )
+        } else {
+            SkeletonRow(title: nil, wide: true)
+        }
     }
 
     private var visibleShelves: [YouTubeDiscoveryShelf] {

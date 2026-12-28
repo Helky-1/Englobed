@@ -55,12 +55,12 @@ struct YouTubeRoadmapItemMenuModifier: ViewModifier {
                         menuItem = nil
                     },
                     cancel: { menuItem = nil },
+                    presentation: .roadmap,
                     removeWatchLater: { videoID in
                         menuItem = nil
                         self.removeWatchLater(videoID)
                     }
                 )
-                .onExitCommand { menuItem = nil }
             }
     }
 
@@ -75,6 +75,33 @@ struct YouTubeRoadmapItemMenuModifier: ViewModifier {
     }
 }
 
+struct YouTubeAdaptiveItemMenuModifier: ViewModifier {
+    @Environment(\.youTubePresentationMode) private var presentation
+
+    let play: (Item, Double?) -> Void
+    let openChannel: (YouTubeDiscoveryItem) -> Void
+    let showInfo: (Item) -> Void
+    let removeWatchLater: (YouTubeVideoID) -> Void
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if presentation == .roadmap {
+            content.modifier(YouTubeRoadmapItemMenuModifier(
+                play: play,
+                openChannel: openChannel,
+                showInfo: showInfo,
+                removeWatchLater: removeWatchLater
+            ))
+        } else {
+            content.modifier(YouTubeItemMenuModifier(
+                play: play,
+                openChannel: openChannel,
+                showInfo: showInfo
+            ))
+        }
+    }
+}
+
 extension View {
     func youTubeRoadmapItemMenu(
         play: @escaping (Item, Double?) -> Void,
@@ -83,6 +110,20 @@ extension View {
         removeWatchLater: @escaping (YouTubeVideoID) -> Void
     ) -> some View {
         modifier(YouTubeRoadmapItemMenuModifier(
+            play: play,
+            openChannel: openChannel,
+            showInfo: showInfo,
+            removeWatchLater: removeWatchLater
+        ))
+    }
+
+    func youTubeAdaptiveItemMenu(
+        play: @escaping (Item, Double?) -> Void,
+        openChannel: @escaping (YouTubeDiscoveryItem) -> Void,
+        showInfo: @escaping (Item) -> Void,
+        removeWatchLater: @escaping (YouTubeVideoID) -> Void
+    ) -> some View {
+        modifier(YouTubeAdaptiveItemMenuModifier(
             play: play,
             openChannel: openChannel,
             showInfo: showInfo,

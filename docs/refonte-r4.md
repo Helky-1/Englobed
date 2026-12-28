@@ -5,11 +5,12 @@ Base : `main` `0414f085c8acf287a5f353b1ccfc9f3ec125c40b`, 28/12/2026 à 10:33 UT
 ## Cadre et statut
 
 - R3 est poussée sur `main` à `0414f08`. La PR **#76 est désormais MERGED** (28/12/2026 à 10:09:49 UTC), après son ouverture initiale en draft. Cette fusion ne clôt ni la CI ni la recette device de R3.
-- R0 reste ouvert pour la CI verte et les captures « avant » ; R2 reste ouvert pour compilation, tvOS 18, Réduire la transparence et T22 ; R3 reste ouvert pour compilation et recette de la sidebar, des paths, du focus et du mini-lecteur. La poursuite suit l’instruction utilisateur, sans changer ces statuts.
+- R4 est ensuite poussée sur `main` à `c4b98712efb60fcd8c93407726034f0b6812b663`. La PR **#77 est MERGED** le 28/12/2026 à 10:37:02 UTC. Cette fusion ne clôt ni la CI ni la recette device de R4.
+- R0 reste ouvert pour la CI verte et les captures « avant » ; R2 reste ouvert pour compilation, tvOS 18, Réduire la transparence et T22 ; R3 reste ouvert pour compilation et recette de la sidebar, des paths, du focus et du mini-lecteur ; R4 reste ouvert pour compilation et recette device. La poursuite suit l’instruction utilisateur, sans changer ces statuts.
 - **R4 est écrite et contrôlée statiquement, non compilée, non testée et non recettée sur Apple TV.** `swift`, `swiftc`, `xcodebuild` et `xcodegen` sont absents du sandbox Linux.
 - Périmètre : `Home*`, `Discover`, `Catalog`, `Search*`, `Detail*`, `Versions`, `Favourites` et les composants R2 nécessaires. Aucune dépendance, fonction produit, requête, donnée, logique métier ou lecture n’est ajoutée.
 - W8 : les écrans R4 et leurs états sont migrés ensemble. Les écrans principaux IPTV et Twitch restent inchangés jusqu’à R8/R9. Seul l’écran Search, qui appartient à R4, migre ses résultats IPTV/Stremio Live/Twitch avec `ChannelCard` et `SearchTwitchCard`.
-- Aucun push de R4 sur `main` n’est prévu dans ce lot : livraison par la branche `refonte/R4-stremio` et une PR draft.
+- Livraison effectuée par la branche `refonte/R4-stremio` et la PR draft #77, puis push sur `main` autorisé par l’utilisateur à `c4b9871`. R5 est livrée séparément sur `refonte/R5-youtube`, sans push sur `main`.
 
 ## Fondations adaptées
 

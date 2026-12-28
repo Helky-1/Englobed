@@ -8,6 +8,7 @@ struct YouTubeItemMenuView: View {
     let openChannel: (YouTubeDiscoveryItem) -> Void
     let showInfo: (Item) -> Void
     let cancel: () -> Void
+    var presentation: YouTubePresentationMode = .legacy
     var removeWatchLater: ((YouTubeVideoID) -> Void)? = nil
 
     @State private var localData = YouTubeLocalDataCenter.shared
@@ -48,6 +49,96 @@ struct YouTubeItemMenuView: View {
     }
 
     var body: some View {
+        Group {
+            if presentation == .roadmap {
+                roadmapContent
+            } else {
+                legacyContent
+            }
+        }
+        .task(id: item.id) {
+            await localData.load()
+            await loadDetails()
+        }
+        .alert(L("Remove from Watch later?"), isPresented: $showWatchLaterConfirmation) {
+            Button(L("Cancel"), role: .cancel) {}
+            Button(L("Remove"), role: .destructive, action: confirmWatchLaterRemoval)
+        } message: {
+            Text(L("This removes only the local entry on this Apple TV."))
+        }
+    }
+
+    private var roadmapContent: some View {
+        OptionsPanel(title: item.displayTitle, onDismiss: cancel) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+                    ListRow(
+                        title: isInWatchLater ? L("Remove from Watch later") : L("Watch later"),
+                        systemImage: isInWatchLater ? "checkmark.circle" : "clock",
+                        isSelected: isInWatchLater,
+                        action: toggleWatchLater
+                    )
+                    .prefersDefaultFocus(true, in: menuScope)
+                    ListRow(
+                        title: L("Not interested"),
+                        systemImage: "hand.raised",
+                        isEnabled: videoMetadata != nil && !isUpdatingFilters,
+                        action: hideVideo
+                    )
+                    if let channelCollection {
+                        ListRow(
+                            title: L("Hide channel %@", channelCollection.title),
+                            systemImage: "eye.slash",
+                            isEnabled: !isUpdatingFilters,
+                            action: hideChannel
+                        )
+                    }
+                    ListRow(
+                        title: localData.contentFilters.hidesShorts ? L("Show Shorts") : L("Hide Shorts"),
+                        systemImage: "rectangle.portrait",
+                        isEnabled: !isUpdatingFilters,
+                        action: toggleShorts
+                    )
+                    if filterError {
+                        Text(L("Couldn't update content filters. Try again."))
+                            .font(EnglobedTheme.Design.font(.caption1))
+                            .foregroundStyle(EnglobedTheme.Design.error)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let channelCollection {
+                        ListRow(
+                            title: L("Open channel %@", channelCollection.title),
+                            systemImage: "person.crop.circle",
+                            showsChevron: true,
+                            action: { openChannel(.channel(channelCollection)) }
+                        )
+                    }
+                    ListRow(
+                        title: L("From the start"),
+                        systemImage: "gobackward",
+                        isEnabled: videoID != nil,
+                        action: restart
+                    )
+                    ListRow(
+                        title: L("View information"),
+                        systemImage: "info.circle",
+                        showsChevron: true,
+                        action: { showInfo(item) }
+                    )
+                    ListRow(
+                        title: L("Cancel"),
+                        systemImage: "xmark",
+                        action: cancel
+                    )
+                }
+            }
+        }
+        .background(Color.black.opacity(0.55))
+        .ignoresSafeArea()
+        .focusScope(menuScope)
+    }
+
+    private var legacyContent: some View {
         VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
             Text(item.displayTitle)
                 .font(MediaTheme.font(.sectionTitle, .semibold))
@@ -102,16 +193,6 @@ struct YouTubeItemMenuView: View {
         .padding(MediaTheme.railSpacing)
         .focusScope(menuScope)
         .focusSection()
-        .task(id: item.id) {
-            await localData.load()
-            await loadDetails()
-        }
-        .alert(L("Remove from Watch later?"), isPresented: $showWatchLaterConfirmation) {
-            Button(L("Cancel"), role: .cancel) {}
-            Button(L("Remove"), role: .destructive, action: confirmWatchLaterRemoval)
-        } message: {
-            Text(L("This removes only the local entry on this Apple TV."))
-        }
     }
 
     private func hideVideo() {

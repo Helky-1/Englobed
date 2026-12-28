@@ -28,16 +28,16 @@ struct YouTubeLocalHomeView<Content: View>: View {
     }
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: YouTubeLayout.railSpacing) {
+        LazyVStack(alignment: .leading, spacing: YouTubeLayout.railSpacing(for: presentation)) {
             if localData.loadFailed {
                 YouTubeInlineErrorView(
                     message: L("Local data couldn't be loaded."),
                     onRetry: retryLocalData,
-                    showsOfflineState: false
+                    showsOfflineState: false,
+                    presentation: presentation
                 )
             } else if !localData.isLoaded {
-                MediaLoadingView(kind: .videoRow)
-                    .accessibilityLabel(Text(L("Loading local data…")))
+                loadingView
             } else if !resumableEntries.isEmpty || (!hidesEmptySections && !visibleHistory.isEmpty) {
                 YouTubeResumeSectionView(
                     entries: resumableEntries,
@@ -69,7 +69,7 @@ struct YouTubeLocalHomeView<Content: View>: View {
                 }
             }
         }
-        .task {
+        .task(id: presentation) {
             await localData.load()
         }
         .task(id: visibleSubscriptions.map(\.id)) {
@@ -77,6 +77,17 @@ struct YouTubeLocalHomeView<Content: View>: View {
         }
         .fullScreenCover(isPresented: $showHistory) {
             YouTubeHistoryView(entries: visibleHistory)
+        }
+    }
+
+    @ViewBuilder
+    private var loadingView: some View {
+        if presentation == .roadmap {
+            EnglobedSkeletonView(style: .row)
+                .accessibilityLabel(Text(L("Loading local data…")))
+        } else {
+            MediaLoadingView(kind: .videoRow)
+                .accessibilityLabel(Text(L("Loading local data…")))
         }
     }
 

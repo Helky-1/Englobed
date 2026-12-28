@@ -7,6 +7,7 @@ extension FocusedValues {
 
 extension EnvironmentValues {
     @Entry var youTubeItemMenuPresented = false
+    @Entry var youTubePresentationMode: YouTubePresentationMode = .legacy
 }
 
 private enum YouTubeItemMenuAction {

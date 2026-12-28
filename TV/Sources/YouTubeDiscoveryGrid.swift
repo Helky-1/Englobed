@@ -11,7 +11,12 @@ struct YouTubeDiscoveryGrid: View {
     @FocusState private var focusedItemID: String?
     @State private var restoredItemID: String?
 
-    private let columns = [GridItem(.adaptive(minimum: YouTubeCard.size.width), spacing: YouTubeLayout.cardSpacing)]
+    private var columns: [GridItem] {
+        if presentation == .roadmap {
+            return RefonteGridLayout.columns(width: YouTubeCard.roadmapSize.width, fitting: true)
+        }
+        return [GridItem(.adaptive(minimum: YouTubeCard.size.width), spacing: YouTubeLayout.cardSpacing)]
+    }
 
     init(
         items: [YouTubeDiscoveryItem],
@@ -29,7 +34,7 @@ struct YouTubeDiscoveryGrid: View {
     }
 
     var body: some View {
-        LazyVGrid(columns: columns, spacing: YouTubeLayout.gridSpacing) {
+        LazyVGrid(columns: columns, spacing: YouTubeLayout.gridSpacing(for: presentation)) {
             ForEach(items) { item in
                 YouTubeCard(
                     item: item,
@@ -45,7 +50,12 @@ struct YouTubeDiscoveryGrid: View {
                 }
             }
         }
-        .padding(MediaTheme.focusReserve)
+        .padding(
+            presentation == .roadmap
+                ? Edge.Set.vertical
+                : Edge.Set.all,
+            presentation == .roadmap ? EnglobedTheme.Design.space24 : MediaTheme.focusReserve
+        )
         .frame(maxWidth: .infinity, alignment: .leading)
         .defaultFocus($focusedItemID, restoredItemID ?? items.first?.id)
         .onChange(of: focusedItemID) { _, newValue in

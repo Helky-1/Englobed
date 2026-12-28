@@ -3,8 +3,6 @@ import SwiftUI
 import YouTubeKit
 import YouTubeMusicKit
 
-/// Unified YouTube video card used across discovery, local history, resume, and watch later.
-/// Supports optional badge overlay, progress bar, and remove action.
 struct YouTubeCard: View {
     let thumbnailURL: String?
     let title: String
@@ -19,13 +17,48 @@ struct YouTubeCard: View {
     let accessibilityLabel: String
     let kindLabel: String?
     let presentation: YouTubePresentationMode
+    var isLive: Bool = false
 
     @Environment(\.youTubeItemMenuPresented) private var menuPresented
     @State private var localData = YouTubeLocalDataCenter.shared
 
     static let size = MediaTheme.videoCardSize
+    static let roadmapSize = CGSize(
+        width: EnglobedTheme.Design.gridWidth4,
+        height: EnglobedTheme.Design.gridWidth4 * 9 / 16
+    )
 
     var body: some View {
+        if presentation == .roadmap {
+            roadmapContent
+        } else {
+            legacyContent
+        }
+    }
+
+    private var roadmapContent: some View {
+        MediaCard(
+            title: title,
+            subtitle: subtitle ?? "",
+            systemImage: "play.rectangle",
+            artworkURL: thumbnailURL.flatMap(URL.init(string:)),
+            shape: .video169,
+            width: Self.roadmapSize.width,
+            progress: displayProgress,
+            progressColor: EnglobedTheme.Design.primaryText,
+            progressAccessibilityLabel: displayProgress.map {
+                String(format: "%.0f %%", $0 * 100)
+            },
+            badgeText: badgeText,
+            isLive: isLive,
+            accessibilityLabelText: accessibilityLabel,
+            action: open
+        )
+        .focusedValue(\.youTubeItem, focusItem)
+        .youTubeFocus(focus)
+    }
+
+    private var legacyContent: some View {
         VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
             Button(action: open) {
                 VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
@@ -117,10 +150,7 @@ struct YouTubeCard: View {
     }
 }
 
-// MARK: - Adapters
-
 extension YouTubeCard {
-    /// Creates a card from a discovery item (search results, explore, shelves).
     init(
         item: YouTubeDiscoveryItem,
         focus: YouTubeCardFocus? = nil,
@@ -171,11 +201,11 @@ extension YouTubeCard {
             onOpen: onOpen,
             accessibilityLabel: accessibility,
             kindLabel: kind,
-            presentation: presentation
+            presentation: presentation,
+            isLive: item.video?.isLive == true
         )
     }
 
-    /// Creates a card from local video metadata (history, resume, watch later).
     init(
         metadata: YouTubeLocalVideoMetadata,
         progress: YouTubeProgress?,

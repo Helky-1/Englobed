@@ -11,22 +11,28 @@ struct ListRow: View {
     var progressAccessibilityLabel: String? = nil
     var titleLineLimit = 2
     var subtitleLineLimit = 3
+    var artworkURL: URL? = nil
+    var artworkSize: CGSize? = nil
+    var artworkFallbackSystemImage = "play.rectangle"
+    var eyebrow: String? = nil
+    var progress: Double? = nil
+    var showsChevron = false
     let action: () -> Void
 
     @Environment(\.isFocused) private var focused
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: EnglobedTheme.Design.space16) {
-                if isLoading {
-                    ProgressView()
-                        .frame(width: 32, height: 32)
-                } else if let systemImage {
-                    Image(systemName: systemImage)
-                        .font(EnglobedTheme.Design.icon(32, .regular))
-                        .frame(width: 32)
-                }
+                leadingContent
                 VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                    if let eyebrow, !eyebrow.isEmpty {
+                        Text(eyebrow)
+                            .font(EnglobedTheme.Design.font(.caption2, .semibold))
+                            .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
+                            .lineLimit(1)
+                    }
                     Text(title)
                         .font(EnglobedTheme.Design.font(.body, .semibold))
                         .lineLimit(titleLineLimit)
@@ -37,6 +43,18 @@ struct ListRow: View {
                             .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.secondaryText)
                             .lineLimit(subtitleLineLimit)
                             .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let progress {
+                        RefonteProgressBar(
+                            progress: progress,
+                            trackColor: focused
+                                ? EnglobedTheme.Design.ink.opacity(0.25)
+                                : (reduceTransparency
+                                    ? EnglobedTheme.Design.opaqueSurface
+                                    : EnglobedTheme.Design.progressTrack),
+                            fillColor: focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.accent
+                        )
+                        .frame(maxWidth: 480)
                     }
                 }
                 Spacer(minLength: EnglobedTheme.Design.space16)
@@ -50,6 +68,11 @@ struct ListRow: View {
                 if isSelected {
                     Image(systemName: "checkmark")
                         .font(EnglobedTheme.Design.icon(32, .bold))
+                }
+                if showsChevron {
+                    Image(systemName: "chevron.right")
+                        .font(EnglobedTheme.Design.icon(30, .semibold))
+                        .accessibilityHidden(true)
                 }
             }
             .padding(.horizontal, EnglobedTheme.Design.space24)
@@ -66,7 +89,38 @@ struct ListRow: View {
         .disabled(!isEnabled)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-        .accessibilityValue(progressAccessibilityLabel ?? "")
+        .accessibilityValue(accessibilityProgressText)
+    }
+
+    @ViewBuilder
+    private var leadingContent: some View {
+        if let artworkSize {
+            RefonteArtworkView(
+                url: artworkURL,
+                systemImage: artworkFallbackSystemImage,
+                targetSize: artworkSize
+            )
+            .frame(width: artworkSize.width, height: artworkSize.height)
+            .clipShape(
+                RoundedRectangle(
+                    cornerRadius: EnglobedTheme.Design.thumbnailRadius,
+                    style: .continuous
+                )
+            )
+        } else if isLoading {
+            ProgressView()
+                .frame(width: 32, height: 32)
+        } else if let systemImage {
+            Image(systemName: systemImage)
+                .font(EnglobedTheme.Design.icon(32, .regular))
+                .frame(width: 32)
+        }
+    }
+
+    private var accessibilityProgressText: String {
+        if let progressAccessibilityLabel { return progressAccessibilityLabel }
+        guard let progress else { return "" }
+        return String(format: "%.0f %%", min(1, max(0, progress)) * 100)
     }
 }
 
@@ -105,5 +159,20 @@ struct ListRow: View {
     ListRow(title: RefonteDemoData.sampleTitle, isEnabled: false, action: {})
         .padding()
         .background(EnglobedTheme.Design.background)
+}
+
+#Preview("Artwork et progression") {
+    ListRow(
+        title: RefonteDemoData.sampleTitle,
+        subtitle: RefonteDemoData.sampleSubtitle,
+        metadata: RefonteDemoData.duration,
+        artworkSize: CGSize(width: 240, height: 135),
+        eyebrow: L("Video"),
+        progress: 0.35,
+        showsChevron: true,
+        action: {}
+    )
+    .padding()
+    .background(EnglobedTheme.Design.background)
 }
 #endif

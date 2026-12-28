@@ -21,47 +21,11 @@ struct YouTubeWatchLaterSectionView: View {
     @FocusState private var focusedEntryID: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
-            Text(L("Watch later"))
-                .font(MediaTheme.font(.sectionTitle, .semibold))
-                .foregroundStyle(MediaTheme.textPrimary)
-            if entries.isEmpty {
-                YouTubeEmptyState(
-                    systemImage: "clock",
-                    title: L("Watch later is empty"),
-                    message: L("Save videos to watch them later from any video page.")
-                )
+        Group {
+            if presentation == .roadmap {
+                roadmapContent
             } else {
-                ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: MediaTheme.cardSpacing) {
-                        ForEach(entries) { entry in
-                            YouTubeCard(
-                                metadata: entry.metadata,
-                                progress: nil,
-                                focus: presentation == .roadmap
-                                    ? YouTubeCardFocus(id: entry.id, binding: $focusedEntryID)
-                                    : nil,
-                                presentation: presentation,
-                                onOpen: { onOpen(YouTubeLocalItemBridge.item(for: entry.metadata)) },
-                                onRemove: { requestRemoval(entry.videoID) }
-                            )
-                            .prefersDefaultFocus(
-                                focusRestorePending && entry.videoID == restoredEntryID,
-                                in: scope
-                            )
-                        }
-                    }
-                    .padding(.vertical, MediaTheme.focusReserve)
-                    .youTubeRoadmapRailFocus(
-                        presentation == .roadmap,
-                        binding: $focusedEntryID,
-                        currentID: focusedEntryID,
-                        restoredID: YouTubeFocusCache.id(for: Self.roadmapFocusCacheKey) ?? entries.first?.id,
-                        cacheKey: Self.roadmapFocusCacheKey
-                    )
-                }
-                .scrollIndicators(.hidden)
-                .scrollClipDisabled()
+                legacyContent
             }
         }
         .focusScope(scope)
@@ -89,6 +53,74 @@ struct YouTubeWatchLaterSectionView: View {
             Button(L("Remove"), role: .destructive, action: confirmRemoval)
         } message: {
             Text(L("This removes only the local entry on this Apple TV."))
+        }
+    }
+
+    private var roadmapContent: some View {
+        Shelf(
+            title: L("Watch later"),
+            isEmpty: entries.isEmpty,
+            emptyMessage: L("Watch later is empty") + "\n" + L("Save videos to watch them later from any video page.")
+        ) {
+            cards
+        }
+        .youTubeRoadmapRailFocus(
+            true,
+            binding: $focusedEntryID,
+            currentID: focusedEntryID,
+            restoredID: YouTubeFocusCache.id(for: Self.roadmapFocusCacheKey) ?? entries.first?.id,
+            cacheKey: Self.roadmapFocusCacheKey
+        )
+    }
+
+    private var legacyContent: some View {
+        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
+            Text(L("Watch later"))
+                .font(MediaTheme.font(.sectionTitle, .semibold))
+                .foregroundStyle(MediaTheme.textPrimary)
+            if entries.isEmpty {
+                YouTubeEmptyState(
+                    systemImage: "clock",
+                    title: L("Watch later is empty"),
+                    message: L("Save videos to watch them later from any video page.")
+                )
+            } else {
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: MediaTheme.cardSpacing) {
+                        cards
+                    }
+                    .padding(.vertical, MediaTheme.focusReserve)
+                    .youTubeRoadmapRailFocus(
+                        presentation == .roadmap,
+                        binding: $focusedEntryID,
+                        currentID: focusedEntryID,
+                        restoredID: YouTubeFocusCache.id(for: Self.roadmapFocusCacheKey) ?? entries.first?.id,
+                        cacheKey: Self.roadmapFocusCacheKey
+                    )
+                }
+                .scrollIndicators(.hidden)
+                .scrollClipDisabled()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var cards: some View {
+        ForEach(entries) { entry in
+            YouTubeCard(
+                metadata: entry.metadata,
+                progress: nil,
+                focus: presentation == .roadmap
+                    ? YouTubeCardFocus(id: entry.id, binding: $focusedEntryID)
+                    : nil,
+                presentation: presentation,
+                onOpen: { onOpen(YouTubeLocalItemBridge.item(for: entry.metadata)) },
+                onRemove: { requestRemoval(entry.videoID) }
+            )
+            .prefersDefaultFocus(
+                focusRestorePending && entry.videoID == restoredEntryID,
+                in: scope
+            )
         }
     }
 

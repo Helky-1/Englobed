@@ -14,6 +14,7 @@ struct SectionPills: View {
     let selectedID: String?
     var selectionColor: Color = EnglobedTheme.Design.accent
     var prefersSelectedFocus = false
+    var defaultFocusID: String? = nil
     let onSelect: (String) -> Void
 
     @Namespace private var scope
@@ -61,7 +62,10 @@ struct SectionPills: View {
             )
         )
         .disabled(!item.isEnabled)
-        .prefersDefaultFocus(prefersSelectedFocus && item.id == selectedID, in: scope)
+        .prefersDefaultFocus(
+            item.id == (defaultFocusID ?? (prefersSelectedFocus ? selectedID : nil)),
+            in: scope
+        )
         .accessibilityLabel(Text(item.accessibilityLabel ?? item.title))
         .accessibilityAddTraits(item.id == selectedID ? [.isSelected] : [])
 

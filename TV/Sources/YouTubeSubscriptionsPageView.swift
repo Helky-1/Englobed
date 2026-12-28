@@ -12,16 +12,16 @@ struct YouTubeSubscriptionsPageView: View {
     @Environment(\.isShellPlaceActive) private var isActive
 
     var body: some View {
-        VStack(alignment: .leading, spacing: YouTubeLayout.railSpacing) {
+        VStack(alignment: .leading, spacing: YouTubeLayout.railSpacing(for: presentation)) {
             if localData.loadFailed {
                 YouTubeInlineErrorView(
                     message: L("Local data couldn't be loaded."),
                     onRetry: retryLocalData,
-                    showsOfflineState: false
+                    showsOfflineState: false,
+                    presentation: presentation
                 )
             } else if !localData.isLoaded {
-                MediaLoadingView(kind: .videoRow)
-                    .accessibilityLabel(Text(L("Loading local data…")))
+                loadingView
             } else {
                 YouTubeSubscriptionsSectionView(
                     store: subscriptionsStore,
@@ -40,6 +40,17 @@ struct YouTubeSubscriptionsPageView: View {
         .task(id: "\(visibleSubscriptions.map(\.id))|\(isActive)") {
             guard isActive else { return }
             await subscriptionsStore.load()
+        }
+    }
+
+    @ViewBuilder
+    private var loadingView: some View {
+        if presentation == .roadmap {
+            EnglobedSkeletonView(style: .row)
+                .accessibilityLabel(Text(L("Loading local data…")))
+        } else {
+            MediaLoadingView(kind: .videoRow)
+                .accessibilityLabel(Text(L("Loading local data…")))
         }
     }
 

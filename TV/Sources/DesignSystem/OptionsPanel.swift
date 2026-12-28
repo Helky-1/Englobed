@@ -24,6 +24,7 @@ struct OptionsPanel<Content: View>: View {
                 Text(title)
                     .font(EnglobedTheme.Design.font(.title3, .bold))
                     .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 content()
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

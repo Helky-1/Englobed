@@ -33,10 +33,33 @@ struct YouTubeResumeSectionView: View {
     }
 
     var body: some View {
-        content
+        if presentation == .roadmap {
+            roadmapContent
+        } else {
+            legacyContent
+        }
     }
 
-    private var content: some View {
+    private var roadmapContent: some View {
+        Shelf(
+            title: L("Resume"),
+            isEmpty: entries.isEmpty,
+            emptyMessage: L("Nothing to resume") + "\n" + L("Start watching a video and it will appear here for quick resume."),
+            accessory: hasHistory ? AnyView(historyPill) : nil
+        ) {
+            ForEach(entries) { entry in
+                card(for: entry)
+            }
+        }
+        .defaultFocus($focusedItemID, restoredItemID ?? entries.first?.id)
+        .onChange(of: focusedItemID) { _, newValue in
+            YouTubeFocusCache.remember(newValue, for: focusScopeID)
+        }
+        .onChange(of: entries.map(\.id)) { _, ids in reconcile(ids) }
+        .focusSection()
+    }
+
+    private var legacyContent: some View {
         VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
             HStack(alignment: .center) {
                 Text(L("Resume"))
@@ -58,17 +81,7 @@ struct YouTubeResumeSectionView: View {
                 ScrollView(.horizontal) {
                     LazyHStack(alignment: .top, spacing: YouTubeLayout.cardSpacing) {
                         ForEach(entries) { entry in
-                            YouTubeCard(
-                                metadata: entry.metadata,
-                                progress: entry.progress,
-                                focus: YouTubeCardFocus(id: entry.id, binding: $focusedItemID),
-                                presentation: presentation,
-                                onOpen: { onOpen(YouTubeLocalItemBridge.item(for: entry.metadata)) }
-                            )
-                            .youTubeDefaultFocus(
-                                presentation == .roadmap && entry.id == (restoredItemID ?? entries.first?.id),
-                                namespace: focusNamespace
-                            )
+                            card(for: entry)
                         }
                     }
                     .padding(.vertical, MediaTheme.focusReserve)
@@ -76,21 +89,45 @@ struct YouTubeResumeSectionView: View {
                     .onChange(of: focusedItemID) { _, newValue in
                         YouTubeFocusCache.remember(newValue, for: focusScopeID)
                     }
-                    .onChange(of: entries.map(\.id)) { _, ids in
-                        let next = YouTubeFocusCache.reconciled(
-                            focusedID: focusedItemID,
-                            restoredID: restoredItemID,
-                            visibleIDs: ids
-                        )
-                        if next.focused != focusedItemID { focusedItemID = next.focused }
-                        if next.restored != restoredItemID { restoredItemID = next.restored }
-                        YouTubeFocusCache.remember(next.restored, for: focusScopeID)
-                    }
+                    .onChange(of: entries.map(\.id)) { _, ids in reconcile(ids) }
                 }
                 .scrollIndicators(.hidden)
                 .scrollClipDisabled()
             }
         }
         .focusSection()
+    }
+
+    private func card(for entry: YouTubeLocalHistoryEntry) -> some View {
+        YouTubeCard(
+            metadata: entry.metadata,
+            progress: entry.progress,
+            focus: YouTubeCardFocus(id: entry.id, binding: $focusedItemID),
+            presentation: presentation,
+            onOpen: { onOpen(YouTubeLocalItemBridge.item(for: entry.metadata)) }
+        )
+        .youTubeDefaultFocus(
+            presentation == .roadmap && entry.id == (restoredItemID ?? entries.first?.id),
+            namespace: focusNamespace
+        )
+    }
+
+    private var historyPill: some View {
+        SectionPills(
+            items: [SectionPills.Item(id: "history", title: L("View history"))],
+            selectedID: nil,
+            onSelect: { _ in onShowHistory() }
+        )
+    }
+
+    private func reconcile(_ ids: [String]) {
+        let next = YouTubeFocusCache.reconciled(
+            focusedID: focusedItemID,
+            restoredID: restoredItemID,
+            visibleIDs: ids
+        )
+        if next.focused != focusedItemID { focusedItemID = next.focused }
+        if next.restored != restoredItemID { restoredItemID = next.restored }
+        YouTubeFocusCache.remember(next.restored, for: focusScopeID)
     }
 }

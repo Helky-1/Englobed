@@ -84,11 +84,7 @@ struct HeroHeader<Actions: View>: View {
                         .frame(maxWidth: 800, alignment: .leading)
                 }
                 titleContent
-                Text(metadata)
-                    .font(EnglobedTheme.Design.font(.body))
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 800, alignment: .leading)
+                metadataContent
                 summaryContent
                 HStack(spacing: 20) {
                     actions()
@@ -137,6 +133,19 @@ struct HeroHeader<Actions: View>: View {
     }
 
     @ViewBuilder
+    private var metadataContent: some View {
+        if metadata.isEmpty {
+            EmptyView()
+        } else {
+            Text(metadata)
+                .font(EnglobedTheme.Design.font(.body))
+                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 800, alignment: .leading)
+        }
+    }
+
+    @ViewBuilder
     private var summaryContent: some View {
         if summaryIsLoading {
             VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
@@ -145,6 +154,8 @@ struct HeroHeader<Actions: View>: View {
                 skeletonLine(width: 500)
             }
             .accessibilityHidden(true)
+        } else if summary.isEmpty {
+            EmptyView()
         } else {
             Text(summary)
                 .font(EnglobedTheme.Design.font(.body))

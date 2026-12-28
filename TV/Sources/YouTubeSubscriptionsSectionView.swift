@@ -12,6 +12,56 @@ struct YouTubeSubscriptionsSectionView: View {
     var hasHiddenSubscriptions = false
 
     var body: some View {
+        if presentation == .roadmap {
+            roadmapContent
+        } else {
+            legacyContent
+        }
+    }
+
+    private var roadmapContent: some View {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+            if subscriptions.isEmpty {
+                sectionTitle(L("Subscriptions"))
+                YouTubeEmptyState(
+                    systemImage: hasHiddenSubscriptions ? "eye.slash" : "person.crop.circle.badge.plus",
+                    title: hasHiddenSubscriptions ? L("All subscriptions are hidden") : L("No subscriptions yet"),
+                    message: hasHiddenSubscriptions
+                        ? L("Unhide channels in Settings > Content filters.")
+                        : L("Follow a channel to keep it here without a Google account."),
+                    presentation: .roadmap
+                )
+            } else {
+                if showsChannelCards {
+                    sectionTitle(L("Subscriptions"))
+                    ScrollView(.horizontal) {
+                        LazyHStack(alignment: .top, spacing: EnglobedTheme.Design.columnSpacing) {
+                            ForEach(subscriptions) { subscription in
+                                YouTubeLocalSubscriptionCardView(
+                                    subscription: subscription,
+                                    presentation: .roadmap
+                                ) {
+                                    onOpenCollection(collection(for: subscription))
+                                }
+                            }
+                        }
+                        .padding(.vertical, EnglobedTheme.Design.space24)
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollClipDisabled()
+                    .focusSection()
+                }
+                YouTubeSubscriptionsRemoteView(
+                    store: store,
+                    onOpen: onOpen,
+                    presentation: presentation
+                )
+            }
+        }
+        .focusSection()
+    }
+
+    private var legacyContent: some View {
         VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
             Text(
                 presentation == .roadmap && !showsChannelCards
@@ -33,7 +83,10 @@ struct YouTubeSubscriptionsSectionView: View {
                     ScrollView(.horizontal) {
                         LazyHStack(alignment: .top, spacing: MediaTheme.cardSpacing) {
                             ForEach(subscriptions) { subscription in
-                                YouTubeLocalSubscriptionCardView(subscription: subscription) {
+                                YouTubeLocalSubscriptionCardView(
+                                    subscription: subscription,
+                                    presentation: presentation
+                                ) {
                                     onOpenCollection(collection(for: subscription))
                                 }
                             }
@@ -51,6 +104,13 @@ struct YouTubeSubscriptionsSectionView: View {
             }
         }
         .focusSection()
+    }
+
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title)
+            .font(EnglobedTheme.Design.font(.headline, .bold))
+            .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func collection(for subscription: YouTubeLocalSubscription) -> YouTubeDiscoveryItem {

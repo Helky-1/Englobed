@@ -7,6 +7,7 @@ struct YouTubeDetailView: View {
     let item: Item
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.youTubePresentationMode) private var presentation
     @State private var choice: VersionChoice?
     @State private var resumeMs: Double?
     @State private var upNext: [Item] = []
@@ -68,7 +69,86 @@ struct YouTubeDetailView: View {
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
+    private var roadmapMetadataText: String {
+        var parts: [String] = []
+        if let channel = displayItem.overview, !channel.isEmpty { parts.append(channel) }
+        if let details = displayDetails, let viewCount = details.viewCount {
+            let formatted = viewCount.formatted(.number.grouping(.automatic).locale(AppLanguage.locale))
+            parts.append(L("%@ views", formatted))
+        }
+        if let publishedAt = displayDetails?.publishedAt {
+            parts.append(publishedAt.formatted(
+                .dateTime.year().month(.wide).day().locale(AppLanguage.locale)
+            ))
+        }
+        if let duration = durationText(for: displayItem) { parts.append(duration) }
+        return parts.joined(separator: " · ")
+    }
+
     var body: some View {
+        Group {
+            if presentation == .roadmap {
+                roadmapContent
+            } else {
+                legacyContent
+            }
+        }
+        .focusScope(detailScope)
+        .task(id: item.id) {
+            await localData.load()
+            reloadProgress()
+        }
+        .task(id: "\(item.id)-details-\(detailsReloadToken)") {
+            await loadDetails()
+        }
+        .task(id: item.id) {
+            upNext = []
+            guard let videoID else { return }
+            let recommendations = await YouTubeUpNext.fetch(videoID: videoID)
+            guard !Task.isCancelled else { return }
+            upNext = recommendations
+        }
+        .fullScreenCover(item: $selectedCollection) { collection in
+            YouTubeCollectionView(item: collection)
+        }
+        .playFlow($choice) {
+            reloadProgress()
+        }
+        .onExitCommand {
+            dismiss()
+        }
+        .alert(L("Remove from Watch later?"), isPresented: $showWatchLaterConfirmation) {
+            Button(L("Cancel"), role: .cancel) {}
+            Button(L("Remove"), role: .destructive, action: confirmWatchLaterRemoval)
+        } message: {
+            Text(L("This removes only the local entry on this Apple TV."))
+        }
+    }
+
+    private var roadmapContent: some View {
+        YouTubeRoadmapDetailContent(
+            item: displayItem,
+            videoID: videoID,
+            detailsPhase: detailsPhase,
+            metadata: roadmapMetadataText,
+            description: displayDetails?.description,
+            recommendations: visibleUpNext,
+            resumeMs: resumeMs,
+            channelCollection: channelCollection,
+            showsWatchLater: watchLaterMetadata != nil,
+            isInWatchLater: isInWatchLater,
+            showsWatchLaterLimit: localData.watchLater.count >= YouTubeLocalWatchLaterPolicy.limit,
+            focusNamespace: detailScope,
+            onPlay: { open(startMs: resumeMs) },
+            onRestart: restart,
+            onOpenChannel: { selectedCollection = .channel($0) },
+            onToggleWatchLater: toggleWatchLater,
+            onRetry: retryDetails,
+            onOpenRecommendation: { open($0, startMs: nil, rememberRecent: false) }
+        )
+    }
+
+    private var legacyContent: some View {
         ZStack(alignment: .topLeading) {
             ItemBackdrop(item: displayItem)
             ScrollView {
@@ -140,36 +220,6 @@ struct YouTubeDetailView: View {
                 .youTubePagePadding()
             }
             .mediaEdgeToEdge()
-        }
-        .focusScope(detailScope)
-        .task(id: item.id) {
-            await localData.load()
-            reloadProgress()
-        }
-        .task(id: "\(item.id)-details-\(detailsReloadToken)") {
-            await loadDetails()
-        }
-        .task(id: item.id) {
-            upNext = []
-            guard let videoID else { return }
-            let recommendations = await YouTubeUpNext.fetch(videoID: videoID)
-            guard !Task.isCancelled else { return }
-            upNext = recommendations
-        }
-        .fullScreenCover(item: $selectedCollection) { collection in
-            YouTubeCollectionView(item: collection)
-        }
-        .playFlow($choice) {
-            reloadProgress()
-        }
-        .onExitCommand {
-            dismiss()
-        }
-        .alert(L("Remove from Watch later?"), isPresented: $showWatchLaterConfirmation) {
-            Button(L("Cancel"), role: .cancel) {}
-            Button(L("Remove"), role: .destructive, action: confirmWatchLaterRemoval)
-        } message: {
-            Text(L("This removes only the local entry on this Apple TV."))
         }
         .washed(by: displayItem)
     }

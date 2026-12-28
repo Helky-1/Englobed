@@ -5,7 +5,10 @@ struct PrimaryPlayButton: View {
     var progress: Double? = nil
     var remainingTime: String? = nil
     var isEnabled = true
+    var onFocusChange: ((Bool) -> Void)? = nil
     let action: () -> Void
+
+    @Environment(\.isFocused) private var focused
 
     var body: some View {
         Button(action: action) {
@@ -33,6 +36,7 @@ struct PrimaryPlayButton: View {
         }
         .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .prominent, showsBorder: false))
         .disabled(!isEnabled)
+        .onChange(of: focused) { _, newValue in onFocusChange?(newValue) }
         .accessibilityLabel(accessibilityLabel)
         .accessibilityValue(remainingTime ?? "")
     }

@@ -8,13 +8,18 @@ struct YouTubeBrowserContentView: View {
     let onOpen: (YouTubeDiscoveryItem) -> Void
     let onOpenItem: (Item) -> Void
     var presentation: YouTubePresentationMode = .legacy
+    var focusNamespace: Namespace.ID? = nil
 
     var body: some View {
         Group {
             if store.section == .home {
-                LazyVStack(alignment: .leading, spacing: YouTubeLayout.railSpacing) {
+                LazyVStack(alignment: .leading, spacing: YouTubeLayout.railSpacing(for: presentation)) {
                     if let first = store.homePage?.items.first {
-                        YouTubeHeroView(item: first) {
+                        YouTubeHeroView(
+                            item: first,
+                            presentation: presentation,
+                            focusNamespace: focusNamespace
+                        ) {
                             onOpen(first)
                         }
                     }
@@ -35,7 +40,8 @@ struct YouTubeBrowserContentView: View {
                             onOpen: onOpen,
                             focusScopeID: focusScopeID,
                             sectionTitle: L("For you"),
-                            presentation: presentation
+                            presentation: presentation,
+                            focusNamespace: focusNamespace
                         )
                     }
                 }
@@ -61,7 +67,8 @@ struct YouTubeBrowserContentView: View {
                 YouTubeEmptyState(
                     systemImage: "magnifyingglass",
                     title: L("Search YouTube"),
-                    message: L("Find videos, channels and playlists. Use the search field above or pick a suggestion.")
+                    message: L("Find videos, channels and playlists. Use the search field above or pick a suggestion."),
+                    presentation: presentation
                 )
             } else {
                 YouTubePageContentView(
@@ -78,7 +85,8 @@ struct YouTubeBrowserContentView: View {
                     emptyMessage: store.section == .search
                         ? L("No result for this search.")
                         : L("No YouTube recommendations yet."),
-                    presentation: presentation
+                    presentation: presentation,
+                    focusNamespace: focusNamespace
                 )
             }
         }
@@ -100,7 +108,10 @@ struct YouTubeBrowserContentView: View {
         let urls = page.items.prefix(8).compactMap {
             $0.thumbnailURL.flatMap(URL.init(string:))
         }
-        let pixelSize = ImageMemoryCache.maxPixelSize(for: YouTubeCard.size, scale: displayScale)
+        let pixelSize = ImageMemoryCache.maxPixelSize(
+            for: presentation == .roadmap ? YouTubeCard.roadmapSize : YouTubeCard.size,
+            scale: displayScale
+        )
         await ImageMemoryCache.prefetch(urls, maxConcurrent: 4, maxPixelSize: pixelSize)
     }
 

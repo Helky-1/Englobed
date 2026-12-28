@@ -6,11 +6,34 @@ enum YouTubeLayout {
     static let railSpacing = MediaTheme.railSpacing
     static let cardSpacing = MediaTheme.cardSpacing
     static let gridSpacing = MediaTheme.cardSpacing
+
+    static func sectionSpacing(for presentation: YouTubePresentationMode) -> CGFloat {
+        presentation == .roadmap ? EnglobedTheme.Design.rowSpacing : sectionSpacing
+    }
+
+    static func railSpacing(for presentation: YouTubePresentationMode) -> CGFloat {
+        presentation == .roadmap ? EnglobedTheme.Design.rowSpacing : railSpacing
+    }
+
+    static func cardSpacing(for presentation: YouTubePresentationMode) -> CGFloat {
+        presentation == .roadmap ? EnglobedTheme.Design.columnSpacing : cardSpacing
+    }
+
+    static func gridSpacing(for presentation: YouTubePresentationMode) -> CGFloat {
+        presentation == .roadmap ? EnglobedTheme.Design.rowSpacing : gridSpacing
+    }
 }
 
 extension View {
     func youTubePagePadding() -> some View {
+        youTubePagePadding(for: .legacy)
+    }
+
+    func youTubePagePadding(for presentation: YouTubePresentationMode) -> some View {
         pagePadding()
-            .padding(.bottom, YouTubeLayout.pageBottom)
+            .padding(
+                .bottom,
+                presentation == .roadmap ? EnglobedTheme.Design.space24 : YouTubeLayout.pageBottom
+            )
     }
 }

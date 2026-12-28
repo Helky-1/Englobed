@@ -3,8 +3,6 @@ import SwiftUI
 import YouTubeKit
 import YouTubeMusicKit
 
-/// Unified YouTube row used across discovery lists, history, and collection pages.
-/// Supports optional kind/origin label, duration, progress bar, and chevron.
 struct YouTubeRow: View {
     let thumbnailURL: String?
     let kindLabel: String?
@@ -20,10 +18,37 @@ struct YouTubeRow: View {
     let accessibilityLabel: String
 
     @Environment(\.youTubeItemMenuPresented) private var menuPresented
+    @Environment(\.youTubePresentationMode) private var presentation
 
-    private static let thumbnailSize = CGSize(width: 240, height: 135)
+    static let thumbnailSize = CGSize(width: 240, height: 135)
 
     var body: some View {
+        if presentation == .roadmap {
+            roadmapContent
+        } else {
+            legacyContent
+        }
+    }
+
+    private var roadmapContent: some View {
+        ListRow(
+            title: title,
+            subtitle: subtitle,
+            metadata: trailingText,
+            artworkURL: thumbnailURL.flatMap(URL.init(string:)),
+            artworkSize: Self.thumbnailSize,
+            artworkFallbackSystemImage: fallbackSystemImage,
+            eyebrow: kindLabel,
+            progress: progress,
+            showsChevron: showsChevron,
+            action: open
+        )
+        .accessibilityLabel(Text(accessibilityLabel))
+        .focusedValue(\.youTubeItem, focusItem)
+        .youTubeFocus(focus)
+    }
+
+    private var legacyContent: some View {
         Button(action: open) {
             HStack(spacing: MediaTheme.contentSpacing) {
                 if let url = thumbnailURL.flatMap(URL.init(string:)) {
@@ -94,10 +119,7 @@ struct YouTubeRow: View {
     }
 }
 
-// MARK: - Adapters
-
 extension YouTubeRow {
-    /// Creates a row from a discovery item (collection pages, search results).
     init(
         item: YouTubeDiscoveryItem,
         focus: YouTubeCardFocus? = nil,
@@ -140,7 +162,6 @@ extension YouTubeRow {
         )
     }
 
-    /// Creates a row from a local history entry.
     init(
         entry: YouTubeLocalHistoryEntry,
         focus: YouTubeCardFocus? = nil,
@@ -170,6 +191,33 @@ extension YouTubeRow {
             focus: focus,
             onOpen: onOpen,
             accessibilityLabel: L("Open YouTube video %@", displayTitle)
+        )
+    }
+
+    init(
+        item: Item,
+        focus: YouTubeCardFocus? = nil,
+        onOpen: @escaping () -> Void
+    ) {
+        let duration: String?
+        if let ticks = item.runTimeTicks, ticks > 0 {
+            duration = PlayButtonInfoBuilder.clock(Double(ticks) / 10_000)
+        } else {
+            duration = nil
+        }
+        self.init(
+            thumbnailURL: ArtURL.poster(item)?.absoluteString,
+            kindLabel: L("Video"),
+            title: item.displayTitle,
+            subtitle: item.overview,
+            trailingText: duration,
+            progress: nil,
+            showsChevron: false,
+            fallbackSystemImage: "play.rectangle",
+            focusItem: item,
+            focus: focus,
+            onOpen: onOpen,
+            accessibilityLabel: L("Open YouTube video %@", item.displayTitle)
         )
     }
 }

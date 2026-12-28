@@ -4,6 +4,8 @@ import YouTubeKit
 
 struct YouTubeHeroView: View {
     let item: YouTubeDiscoveryItem
+    var presentation: YouTubePresentationMode = .legacy
+    var focusNamespace: Namespace.ID? = nil
     let onOpen: () -> Void
 
     @Environment(\.youTubeItemMenuPresented) private var menuPresented
@@ -13,6 +15,39 @@ struct YouTubeHeroView: View {
     private static let minHeight: CGFloat = 270
 
     var body: some View {
+        if presentation == .roadmap {
+            roadmapContent
+        } else {
+            legacyContent
+        }
+    }
+
+    private var roadmapContent: some View {
+        HeroHeader(
+            eyebrow: L("Featured on YouTube"),
+            title: item.title,
+            metadata: [item.subtitle, metadata].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "),
+            summary: "",
+            artworkURL: item.thumbnailURL.flatMap(URL.init(string:)),
+            summaryLineLimit: 2,
+            actions: {
+                if item.video != nil {
+                    PrimaryPlayButton(accessibilityLabel: actionTitle, action: open)
+                        .youTubeDefaultFocus(true, namespace: focusNamespace)
+                } else {
+                    CircleGlassButton(
+                        label: actionTitle,
+                        systemImage: actionSystemImage,
+                        action: open
+                    )
+                    .youTubeDefaultFocus(true, namespace: focusNamespace)
+                }
+            }
+        )
+        .focusedValue(\.youTubeItem, focusItem)
+    }
+
+    private var legacyContent: some View {
         GeometryReader { geo in
             let width = geo.size.width
             let height = min(max(width / Self.aspectRatio, Self.minHeight), Self.maxHeight)
