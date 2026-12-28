@@ -149,28 +149,25 @@ struct LibraryReimportLogPanel: View {
     let done: () -> Void
 
     var body: some View {
-        ZStack {
-            Color.black.opacity(0.7).ignoresSafeArea()
-            VStack(alignment: .leading, spacing: Theme.px(16)) {
+        SettingsPanel(done: done, usesGlass: false, maxWidth: 1200) {
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
                 HStack {
                     Text(L("Logs bibliothèque"))
-                        .font(Theme.font(Theme.xl, .semibold))
+                        .font(EnglobedTheme.Design.font(.headline, .bold))
+                        .foregroundStyle(EnglobedTheme.Design.primaryText)
                     Spacer(minLength: 0)
                     Button(L("Fermer"), action: done)
-                        .buttonStyle(SoftPillStyle())
+                        .font(EnglobedTheme.Design.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedTheme.Design.space24)
+                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .plain))
                 }
                 DiagnosticLogScroll(
                     text: text.isEmpty ? L("Aucun log Library pour le moment.") : text
                 )
             }
-            .padding(Theme.px(28))
-            .frame(maxWidth: Theme.px(900), maxHeight: Theme.px(520))
-            .background(
-                RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
-                    .fill(Color(white: 17 / 255))
-            )
+            .frame(maxWidth: 1120, maxHeight: 760)
         }
-        .onExitCommand(perform: done)
     }
 }
 
@@ -180,15 +177,18 @@ struct HomeRowsReportPanel: View {
     let done: () -> Void
 
     var body: some View {
-        ZStack {
-            Color.black.opacity(0.7).ignoresSafeArea()
-            VStack(alignment: .leading, spacing: Theme.px(16)) {
+        SettingsPanel(done: done, usesGlass: false, maxWidth: 1200) {
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
                 HStack {
                     Text(L("Rangées de la home"))
-                        .font(Theme.font(Theme.xl, .semibold))
+                        .font(EnglobedTheme.Design.font(.headline, .bold))
+                        .foregroundStyle(EnglobedTheme.Design.primaryText)
                     Spacer(minLength: 0)
                     Button(L("Fermer"), action: done)
-                        .buttonStyle(SoftPillStyle())
+                        .font(EnglobedTheme.Design.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedTheme.Design.space24)
+                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .plain))
                 }
                 DiagnosticLogScroll(
                     text: text.isEmpty
@@ -196,13 +196,7 @@ struct HomeRowsReportPanel: View {
                         : text
                 )
             }
-            .padding(Theme.px(28))
-            .frame(maxWidth: Theme.px(900), maxHeight: Theme.px(520))
-            .background(
-                RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
-                    .fill(Color(white: 17 / 255))
-            )
+            .frame(maxWidth: 1120, maxHeight: 760)
         }
-        .onExitCommand(perform: done)
     }
 }

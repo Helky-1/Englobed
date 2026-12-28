@@ -7,48 +7,56 @@ import YouTubeKit
 struct GuestMainView: View {
     @Environment(Session.self) private var session
     @State private var choice: VersionChoice?
-    @State private var notice: String?
+    @State private var notice: GuestNotice?
     @State private var lastPlayOpenAt: TimeInterval?
+    @Namespace private var noticeScope
 
     var body: some View {
         ZStack {
             WelcomeBackground()
             VStack(spacing: 0) {
-                HStack(spacing: Theme.px(16)) {
-                    BrandLogo(height: Theme.px(32))
+                HStack(spacing: EnglobedTheme.Design.space16) {
+                    BrandLogo(height: 48)
                     Spacer()
                     Button(L("Connect Stremio")) {
                         session.leaveGuestMode()
                     }
-                    .buttonStyle(SoftPillStyle())
+                    .font(EnglobedTheme.Design.font(.body, .semibold))
+                    .padding(.horizontal, EnglobedTheme.Design.space24)
+                    .padding(.vertical, EnglobedTheme.Design.space8)
+                    .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .glass))
                 }
-                .padding(.horizontal, Theme.px(40))
-                .padding(.top, Theme.px(24))
+                .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
+                .padding(.top, EnglobedTheme.Design.pageVerticalMargin)
+                .padding(.bottom, EnglobedTheme.Design.space24)
 
                 YouTubeLinkView()
             }
         }
         .playFlow($choice)
-        .task { followLink() }
+        .task(id: "deep-link-bootstrap") { followLink() }
         .onReceive(NotificationCenter.default.publisher(for: DeepLink.opened)) { _ in
             followLink()
         }
-        .overlay {
-            if let notice {
-                VStack(spacing: Theme.px(16)) {
-                    Text(notice)
-                        .font(Theme.font(Theme.base))
+        .fullScreenCover(item: $notice) { notice in
+            SettingsPanel(done: { self.notice = nil }, usesGlass: false, maxWidth: 800) {
+                VStack(spacing: EnglobedTheme.Design.space24) {
+                    Text(notice.message)
+                        .font(EnglobedTheme.Design.font(.body))
+                        .foregroundStyle(EnglobedTheme.Design.primaryText)
                         .multilineTextAlignment(.center)
-                        .frame(maxWidth: Theme.px(480))
+                        .frame(maxWidth: 640)
+                        .fixedSize(horizontal: false, vertical: true)
                     Button(L("OK")) { self.notice = nil }
-                        .buttonStyle(SoftPillStyle())
+                        .font(EnglobedTheme.Design.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedTheme.Design.space24)
+                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .prominent))
+                        .prefersDefaultFocus(true, in: noticeScope)
                 }
-                .padding(Theme.px(32))
-                .background(Color(white: 17 / 255).opacity(0.96), in: .rect(cornerRadius: Theme.px(16)))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color.black.opacity(0.55).ignoresSafeArea())
-                .onExitCommand { self.notice = nil }
             }
+            .focusScope(noticeScope)
+            .presentationBackground(.clear)
         }
     }
 
@@ -76,17 +84,17 @@ struct GuestMainView: View {
         guard let pending = DeepLink.takePending() else { return }
         switch DeepLinkParse.parse(pending) {
         case .invalid:
-            notice = L("This link isn't valid.")
+            notice = GuestNotice(message: L("This link isn't valid."))
         case .missingContent:
-            notice = L("This YouTube link doesn't contain a video ID.")
+            notice = GuestNotice(message: L("This YouTube link doesn't contain a video ID."))
         case .ok(.youtube(let value)):
             guard let id = YouTubeURLParser.videoID(from: value) else {
-                notice = L("This link isn't a valid YouTube video link.")
+                notice = GuestNotice(message: L("This link isn't a valid YouTube video link."))
                 return
             }
             open(id)
         case .ok:
-            notice = L("Connect Stremio to open this link.")
+            notice = GuestNotice(message: L("Connect Stremio to open this link."))
         }
     }
 }

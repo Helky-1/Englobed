@@ -8,31 +8,42 @@ struct YouTubeDiagnosticQRContent: View {
     @Namespace private var scope
 
     var body: some View {
-        VStack(spacing: Theme.px(16)) {
+        VStack(spacing: EnglobedTheme.Design.space24) {
             if let image {
-                Image(uiImage: image)
-                    .interpolation(.none)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: Theme.px(320), height: Theme.px(320))
-                    .focusable()
-                    .prefersDefaultFocus(true, in: scope)
-                    .accessibilityLabel(Text(L("Diagnostic journal QR code")))
+                SettingsQRCodeView(
+                    image: image,
+                    url: nil,
+                    code: nil,
+                    showsLoading: false,
+                    accessibilityLabelText: L("Diagnostic journal QR code")
+                )
                 Text(L("Scan this code with a local QR reader."))
-                    .font(Theme.font(Theme.base))
+                    .font(EnglobedTheme.Design.font(.body))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                 if isTruncated {
                     Text(L("The QR code contains only the beginning of the redacted report."))
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray400)
+                        .font(EnglobedTheme.Design.font(.caption1))
+                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
                 Text(L("The QR code could not be created."))
-                    .font(Theme.font(Theme.base, .semibold))
+                    .font(EnglobedTheme.Design.font(.body, .semibold))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .multilineTextAlignment(.center)
                 Text(L("The redacted report is still available in the journal."))
-                    .font(Theme.font(Theme.sm))
-                    .foregroundStyle(Theme.gray400)
+                    .font(EnglobedTheme.Design.font(.caption1))
+                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                 Button(L("Retry"), action: retry)
-                    .buttonStyle(SoftPillStyle())
+                    .font(EnglobedTheme.Design.font(.body, .semibold))
+                    .padding(.horizontal, EnglobedTheme.Design.space24)
+                    .padding(.vertical, EnglobedTheme.Design.space8)
+                    .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .prominent))
                     .prefersDefaultFocus(true, in: scope)
             }
         }

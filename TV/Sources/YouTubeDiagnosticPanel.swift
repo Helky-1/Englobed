@@ -22,25 +22,39 @@ struct YouTubeDiagnosticPanel: View {
     }
 
     var body: some View {
-        ZStack {
-            Theme.colors.scrim.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: Theme.px(16)) {
-                HStack(spacing: Theme.px(12)) {
+        SettingsPanel(done: exit, usesGlass: false, maxWidth: 1200) {
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+                HStack(spacing: EnglobedTheme.Design.space16) {
                     Text(L("YouTube diagnostic"))
-                        .font(Theme.font(Theme.xl, .semibold))
+                        .font(EnglobedTheme.Design.font(.headline, .bold))
+                        .foregroundStyle(EnglobedTheme.Design.primaryText)
                     Spacer(minLength: 0)
                     if refreshing || configuration == nil { ProgressView() }
+                    Button(L("Close"), action: done)
+                        .font(EnglobedTheme.Design.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedTheme.Design.space24)
+                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .plain))
+                }
+                HStack(spacing: EnglobedTheme.Design.space16) {
                     Button(L("Refresh configuration"), action: refresh)
-                        .buttonStyle(SoftPillStyle())
+                        .font(EnglobedTheme.Design.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedTheme.Design.space24)
+                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .prominent))
                         .disabled(refreshing || configuration == nil)
                     Button(L("QR code"), action: showQR)
-                        .buttonStyle(SoftPillStyle())
+                        .font(EnglobedTheme.Design.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedTheme.Design.space24)
+                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .plain))
                         .disabled(configuration == nil)
                     Button(L("Clear"), action: clearJournal)
-                        .buttonStyle(SoftPillStyle())
+                        .font(EnglobedTheme.Design.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedTheme.Design.space24)
+                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .plain))
                         .disabled(journal.isEmpty && diagnostic == nil)
-                    Button(L("Close"), action: done)
-                        .buttonStyle(SoftPillStyle())
                 }
                 if showsQR {
                     YouTubeDiagnosticQRContent(
@@ -53,16 +67,10 @@ struct YouTubeDiagnosticPanel: View {
                         .prefersDefaultFocus(true, in: panelScope)
                 }
             }
-            .padding(Theme.px(28))
-            .frame(maxWidth: Theme.px(1000), maxHeight: Theme.px(600))
-            .englobedGlassSurface(
-                cornerRadius: Theme.metrics.panelCornerRadius,
-                elevated: true
-            )
+            .frame(maxWidth: 1120, maxHeight: 760)
         }
         .focusScope(panelScope)
-        .task { await reload() }
-        .onExitCommand(perform: exit)
+        .task(id: "youtube-diagnostic") { await reload() }
     }
 
     private func reload() async {

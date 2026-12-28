@@ -6,7 +6,7 @@ Base : `main` `90a7a7fb64b6658b94f307176127fe1e77c318b8`, 28/12/2026 à 12:00 UT
 
 - R7 a été poussée sur `main` à `90a7a7fb64b6658b94f307176127fe1e77c318b8` ; `origin/main` a été revérifié à ce SHA avant de créer R8. Sa PR **#80 est MERGED** le 28/12/2026 à 11:35:02 UTC.
 - **R8 est présente dans `main` à `28663e3d87f4364f994abb54662c759df93e6f4f`, écrite et contrôlée statiquement, non compilée, non testée et non recettée sur Apple TV.** Sa PR **#81 est MERGED** le 28/12/2026 à 12:10:41 UTC. `swift`, `swiftc`, `xcodebuild` et `xcodegen` sont absents du sandbox Linux.
-- R9 est livrée séparément sur `refonte/R9-twitch`, sans push sur `main` dans ce lot.
+- R9 est ensuite présente dans `main` à `f33a3e6881529402649e393ba11e2c29f36d03dc`, avec la PR **#82 MERGED** le 28/12/2026 à 12:23:17 UTC. R10 est livrée séparément sur `refonte/R10-settings-annexes`.
 - Périmètre : `LiveTV*`, `Guide*`, `ZapBanner*`, `PlayerChannelBrowser*`, ainsi que les composants partagés directement nécessaires : `ChannelLogo`, `ChannelArtwork`, `ListRow` et le style de commande commun.
 - Aucune dépendance, fonction produit, requête, donnée, champ ou logique de lecture n’est ajouté. Aucun fichier `PlayerView*`, store, package, cache SQLite ou contrôleur EPG n’est modifié.
 
@@ -114,5 +114,5 @@ La nouvelle `livePresentationPhase`, les corps de vues, le chrome de focus UIKit
 - Le binding `.focused` sur `MediaCard`/`ListRow`, le `defaultFocus` de la grille, le `zPosition` UIKit et la non-contenance des cellules doivent être exercés à la télécommande. Ils ne sont pas déclarés validés statiquement.
 - La densité d’une timeline 24 h aux très grands corps Dynamic Type et la troncature des titres de programme UIKit nécessitent une recette particulière. Aucun plein respect T5 n’est revendiqué sans captures.
 - Le coût CPU des deux timelines EPG isolées par carte et le rendu d’un très grand nombre de `SectionPills` doivent être mesurés. L’absence de nouvel appel EPG ne prouve pas à elle seule l’acceptation de fluidité.
-- W8 n’est pas déclaré validé pour toute l’expérience IPTV/lecteur : le scrim et les écrans de pairing restent à R10, les overlays Twitch à R9 et les anciens styles inutilisés à R11. Leur coexistence doit être recettée.
+- W8 n’est pas déclaré validé pour toute l’expérience IPTV/lecteur : les overlays Twitch sont migrés par R9, le scrim et les écrans de pairing sont dans la branche R10 séparée et les anciens styles inutilisés restent à R11. Leur coexistence doit être recettée.
 - R0 à R7 conservent leurs gates CI/device ouverts. La fin tronquée du prompt R11 reste à fournir avant R11.

@@ -27,7 +27,7 @@ struct EnglobeDTVApp: App {
                 case .signedIn:
                     MainView()
                         .environment(session.services)
-                        .task { await session.refreshAddons() }
+                        .task(id: "refresh-addons") { await session.refreshAddons() }
                 }
             }
             .id(prefs.themeKey)
@@ -43,7 +43,7 @@ struct EnglobeDTVApp: App {
             .environment(homeStore)
             .environment(musicPlayback)
             .preferredColorScheme(.dark)
-            .task {
+            .task(id: "bootstrap") {
                 prefs.loadLocal()
                 await YouTubeLocalDataCenter.shared.load()
             }
@@ -68,7 +68,7 @@ struct EnglobeDTVApp: App {
                     session.services.metas.clearCache()
                 }
             }
-            .tint(Theme.ring)
+            .tint(EnglobedTheme.Design.focus)
         }
 #if DEBUG
         WindowGroup(L("Design system demo")) {
@@ -89,26 +89,20 @@ struct ErrorText: View {
     var body: some View {
         if let text {
             Text(text)
-                .font(Theme.font(Theme.sm))
-                .foregroundStyle(Color(red: 1, green: 0.45, blue: 0.45))
+                .font(EnglobedTheme.Design.font(.caption1))
+                .foregroundStyle(EnglobedTheme.Design.error)
                 .multilineTextAlignment(.center)
+                .frame(maxWidth: 800)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
 
-/// The sign-in screens' backdrop: the page's black with a faint glow from the top.
+/// The sign-in screens' backdrop.
 struct WelcomeBackground: View {
     var body: some View {
-        ZStack {
-            Theme.background
-            RadialGradient(
-                colors: [Color(red: 30 / 255, green: 32 / 255, blue: 70 / 255).opacity(0.8), .clear],
-                center: .top,
-                startRadius: 0,
-                endRadius: Theme.px(620)
-            )
-        }
-        .ignoresSafeArea()
+        EnglobedTheme.Design.background
+            .ignoresSafeArea()
     }
 }
 

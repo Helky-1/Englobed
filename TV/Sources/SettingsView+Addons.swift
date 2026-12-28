@@ -42,54 +42,61 @@ private struct AddonManageRow: View {
     private var enabled: Bool { AddonLocalPrefs.isEnabled(addon.id) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(4)) {
-            HStack(spacing: Theme.px(12)) {
-                VStack(alignment: .leading, spacing: Theme.px(2)) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+            HStack(spacing: EnglobedTheme.Design.space16) {
+                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
                     Text(addon.manifest.name)
-                        .font(Theme.font(Theme.base, .medium))
-                        .lineLimit(1)
+                        .font(EnglobedTheme.Design.font(.body, .medium))
+                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(addon.manifest.id)
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray400)
-                        .lineLimit(1)
+                        .font(EnglobedTheme.Design.font(.caption1))
+                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: Theme.px(8))
+                Spacer(minLength: EnglobedTheme.Design.space8)
                 Button(enabled ? L("On") : L("Off"), action: toggleEnabled)
-                    .font(Theme.font(Theme.sm, .semibold))
-                    .foregroundStyle(enabled ? Theme.ring : Theme.gray400)
-                    .padding(.horizontal, Theme.px(12))
-                    .padding(.vertical, Theme.px(8))
-                    .background(
-                        Capsule().fill(enabled ? Theme.brand500.opacity(0.2) : Color(white: 40 / 255))
+                    .font(EnglobedTheme.Design.font(.caption1, .semibold))
+                    .padding(.horizontal, EnglobedTheme.Design.space24)
+                    .padding(.vertical, EnglobedTheme.Design.space8)
+                    .buttonStyle(
+                        RefonteCommandButtonStyle(
+                            shape: .capsule,
+                            appearance: .surface,
+                            isSelected: enabled
+                        )
                     )
-                    .buttonStyle(.plain)
                     .accessibilityHint(Text(addon.manifest.name))
-                Button(L("Monter"), systemImage: "chevron.up", action: moveUp)
-                    .labelStyle(.iconOnly)
-                    .font(Theme.symbol(14, weight: .semibold))
-                    .frame(width: Theme.px(36), height: Theme.px(36))
-                    .buttonStyle(.plain)
-                    .disabled(index == 0)
-                    .opacity(index == 0 ? 0.35 : 1)
-                Button(L("Descendre"), systemImage: "chevron.down", action: moveDown)
-                    .labelStyle(.iconOnly)
-                    .font(Theme.symbol(14, weight: .semibold))
-                    .frame(width: Theme.px(36), height: Theme.px(36))
-                    .buttonStyle(.plain)
-                    .disabled(index >= total - 1)
-                    .opacity(index >= total - 1 ? 0.35 : 1)
-                Button(L("Supprimer"), systemImage: "trash", action: requestDelete)
-                    .labelStyle(.iconOnly)
-                    .font(Theme.symbol(14, weight: .semibold))
-                    .foregroundStyle(Color(red: 248 / 255, green: 113 / 255, blue: 113 / 255))
-                    .frame(width: Theme.px(36), height: Theme.px(36))
-                    .buttonStyle(.plain)
-                    .disabled(addon.isProtected || busy)
-                    .opacity(addon.isProtected || busy ? 0.35 : 1)
-                    .accessibilityHint(Text(addon.manifest.name))
+                CircleGlassButton(
+                    label: L("Monter"),
+                    systemImage: "chevron.up",
+                    appearance: .plain,
+                    size: 68,
+                    isEnabled: index != 0,
+                    action: moveUp
+                )
+                CircleGlassButton(
+                    label: L("Descendre"),
+                    systemImage: "chevron.down",
+                    appearance: .plain,
+                    size: 68,
+                    isEnabled: index < total - 1,
+                    action: moveDown
+                )
+                CircleGlassButton(
+                    label: L("Supprimer"),
+                    systemImage: "trash",
+                    appearance: .plain,
+                    size: 68,
+                    isEnabled: !addon.isProtected && !busy,
+                    action: requestDelete
+                )
+                .accessibilityHint(Text(addon.manifest.name))
             }
-            .padding(.horizontal, Theme.px(12))
-            .frame(minHeight: Theme.px(56))
+            .padding(.horizontal, EnglobedTheme.Design.space24)
+            .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
         }
         .alert(L("Supprimer cet addon ?"), isPresented: $confirmDelete) {
             Button(L("Annuler"), role: .cancel) {}

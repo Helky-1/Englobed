@@ -161,36 +161,28 @@ struct IPTVPairingPanel: View {
     @State private var qr: UIImage?
 
     var body: some View {
-        VStack(spacing: Theme.px(20)) {
+        VStack(spacing: EnglobedTheme.Design.space24) {
             Text(editingProviderId == nil ? L("Ajouter un fournisseur IPTV") : L("Modifier le fournisseur IPTV"))
-                .font(Theme.font(Theme.xl, .semibold))
-            Text(L("Scannez ce QR (même Wi‑Fi), choisissez Xtream ou M3U, saisissez les identifiants. Ils restent dans le trousseau de l’Apple TV."))
-                .font(Theme.font(Theme.sm))
-                .foregroundStyle(Theme.gray400)
+                .font(EnglobedTheme.Design.font(.title3, .bold))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: Theme.px(560))
-            if let qr {
-                Image(uiImage: qr)
-                    .interpolation(.none)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: Theme.px(240), height: Theme.px(240))
-                    .padding(Theme.px(12))
-                    .background(.white, in: .rect(cornerRadius: Theme.px(12)))
-            } else {
-                ProgressView()
-            }
-            if let url = server.pairURL {
-                Text(url.absoluteString)
-                    .font(Theme.font(Theme.sm))
-                    .foregroundStyle(Theme.gray300)
-            }
+                .fixedSize(horizontal: false, vertical: true)
+            Text(L("Scannez ce QR (même Wi‑Fi), choisissez Xtream ou M3U, saisissez les identifiants. Ils restent dans le trousseau de l’Apple TV."))
+                .font(EnglobedTheme.Design.font(.body))
+                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 800)
+                .fixedSize(horizontal: false, vertical: true)
+            SettingsQRCodeView(
+                image: qr,
+                url: server.pairURL?.absoluteString,
+                code: nil
+            )
             if let err = server.lastError {
                 ErrorText(text: err)
             }
         }
-        .padding(Theme.px(24))
-        .onAppear {
+        .task(id: "iptv-pairing") {
             server.start(kind: .iptv) { payload in
                 if let data = payload.data(using: .utf8),
                    let creds = try? JSONDecoder().decode(IPTVCredentials.self, from: data),

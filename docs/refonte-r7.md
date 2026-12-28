@@ -7,7 +7,7 @@ Base : `main` `c4dc03c328ee771208a0b459bd1c562fc7e1bb42`, 28/12/2026 à 11:29 UT
 - R6 a été poussée sur `main` à `c4dc03c328ee771208a0b459bd1c562fc7e1bb42` ; `origin/main` a été revérifié à ce SHA avant de créer R7. Sa PR **#79 est MERGED** le 28/12/2026 à 11:14:03 UTC.
 - R7 a ensuite été poussée sur `main` à `90a7a7fb64b6658b94f307176127fe1e77c318b8` ; `origin/main` a été revérifié à ce SHA. Sa PR **#80 est MERGED** le 28/12/2026 à 11:35:02 UTC.
 - **R7 est présente dans `main`, écrite et contrôlée statiquement, non compilée, non testée et non recettée sur Apple TV.** `swift`, `swiftc`, `xcodebuild` et `xcodegen` sont absents du sandbox Linux.
-- Périmètre : `PlayerScreen*`, habillage VOD, direct IPTV, DVR YouTube, commandes YouTube/Twitch, attente, erreurs, skip et Up next. R8 est ensuite présente dans `main` à `28663e3d87f4364f994abb54662c759df93e6f4f` ; R9 est livrée séparément sur `refonte/R9-twitch`.
+- Périmètre : `PlayerScreen*`, habillage VOD, direct IPTV, DVR YouTube, commandes YouTube/Twitch, attente, erreurs, skip et Up next. R8 et R9 sont ensuite présentes dans `main`, respectivement à `28663e3d87f4364f994abb54662c759df93e6f4f` et `f33a3e6881529402649e393ba11e2c29f36d03dc` ; R10 est livrée séparément sur `refonte/R10-settings-annexes`.
 - Aucune dépendance, fonction produit, requête, donnée ou logique métier n’est ajoutée. Les gestes personnalisés `PressHold`, `SwipeScrub` et `onMoveCommand` sont conservés sans arbitrage T13 silencieux.
 - `VideoSurface` utilise déjà `scaleAspectFit` dans `TV/Sources/PlayerView.swift`. Aucun fichier `PlayerView*` ni `PlayerView+Lifecycle.swift` n’est modifié ; le ratio, le moteur et le cycle de vie de lecture restent hors du diff.
 
@@ -64,7 +64,7 @@ Les corps de **28 propriétés calculées** sont également **identiques** : `ca
 4. Mesurer l’attente à moins de 2 s puis au-delà : aucun indicateur prématuré, puis fond noir et indicateur centré. Vérifier freeze-frame, erreur de démarrage, erreur de flux, Réessayer, Retour et zapping depuis l’erreur live.
 5. Sur IPTV, tester Haut/Bas, navigateur de chaînes, chaîne précédente, bandeau et reprise. Confirmer qu’aucun chargement EPG supplémentaire n’apparaît et que le catalogue massif reste aussi fluide ; la coexistence avec les overlays R8 doit être recettée.
 6. Sur YouTube et son DVR, tester range, sauts, Return to live, qualité, vitesse, Informations, sous-titres/audio, Up next, appui long, Play next, Add to queue et Cancel. Vérifier le focus sur la même carte après retour.
-7. Sur Twitch, tester qualité, chat, publicité et Retour sans changement de flux ou de blocage. Le chat et son overlay restent à R9 ; leur lisibilité et leur coexistence avec le nouveau chrome ne sont pas validées ici.
+7. Sur Twitch, tester qualité, chat, publicité et Retour sans changement de flux ou de blocage. Le chat et son overlay sont migrés par R9 ; leur lisibilité et leur coexistence avec le nouveau chrome restent à recetter sur `main`.
 8. Tester Skip intro, SponsorBlock, Up next générique/YouTube et Still watching, y compris annulation, compte à rebours, autoplay unique et priorités du Retour.
 9. Répéter avec Réduire la transparence, Réduire les animations, Augmenter le contraste, VoiceOver et Mode Allégé. Vérifier surfaces opaques, verre réservé aux commandes, images 256/512 px et absence de texte sous 23 pt ou coupé.
 10. Consigner SHA, journaux CI et captures. Tant que ces étapes ne sont pas faites, R7 reste **partielle**, même après commit ou push de sa branche.
@@ -73,6 +73,6 @@ Les corps de **28 propriétés calculées** sont également **identiques** : `ca
 
 - La compilation Swift, les types opaques de `ViewBuilder`, les initialiseurs et les previews ne sont pas prouvés sans Xcode. La géométrie verticale exacte de la maquette et le focus dans `OptionsPanel` demandent des captures device.
 - W8 n’est pas déclaré validé pour tout le lecteur : la carte Up next legacy, les paroles `usesMediaStyle`, le padding du chat Twitch et les anciens styles conservés pour R11 subsistent derrière leurs gates ou dans des fichiers legacy.
-- Sur `main` R7, `ZapBanner` et `PlayerChannelBrowser` restent à migrer par R8 ; leur version sur `refonte/R8-iptv` doit être recettée avec le nouveau chrome. `TwitchChatOverlay` reste à R9. Ces coexistences sont des risques de recette explicites, pas des non-régressions démontrées.
+- Sur `main` courant, `ZapBanner` et `PlayerChannelBrowser` sont migrés par R8 et `TwitchChatOverlay` par R9. Les scrims et écrans de pairing sont dans la branche R10 séparée. Ces coexistences sont des risques de recette explicites, pas des non-régressions démontrées.
 - Les gestures personnalisés T13 sont préservés, non arbitrés. Les handlers Retour parent/enfant existants et la restauration du focus doivent être exercés sur la télécommande réelle.
 - R0 à R6 conservent leurs gates CI/device ouverts. La fin tronquée du prompt R11 reste à fournir avant R11.

@@ -50,9 +50,9 @@ extension SettingsView {
                    options: [(L("Lowest"), "-3"), (L("Normal"), "0"), (L("Raised a little"), "5"), (L("Raised"), "10"), (L("High"), "20")])
             toggle(L("Override styled subtitles"), key: "subtitleOverrideStyled", fallback: false)
             SubtitlePreview(look: prefs.subtitleLook)
-                .frame(width: Theme.px(480), height: Theme.px(270))
-                .clipShape(.rect(cornerRadius: Theme.px(12)))
-                .padding(Theme.px(12))
+                .frame(width: 720, height: 405)
+                .clipShape(.rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
+                .padding(EnglobedTheme.Design.space16)
         }
     }
 
@@ -78,7 +78,7 @@ struct SubtitlePreview: UIViewRepresentable {
 
     func makeUIView(context: Context) -> SubtitleOverlayView {
         let view = SubtitleOverlayView()
-        view.backgroundColor = UIColor(white: 0.12, alpha: 1)
+        view.backgroundColor = UIColor(EnglobedTheme.Design.opaqueSurface)
         view.setCues([SubtitleCuePreview.cue])
         view.setTime(1)
         return view

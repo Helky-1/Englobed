@@ -5,8 +5,8 @@ Base : `main` `28663e3d87f4364f994abb54662c759df93e6f4f`, 28/12/2026 à 12:16 UT
 ## Cadre et statut
 
 - R8 est présente dans `main` à `28663e3d87f4364f994abb54662c759df93e6f4f` ; sa PR **#81 est MERGED**. `origin/main` a été revérifié à ce SHA avant de créer R9.
-- **R9 est écrite et contrôlée statiquement, non compilée, non testée et non recettée sur Apple TV.** `swift`, `swiftc`, `xcodebuild`, `xcodegen` et `sourcekit-lsp` sont absents du sandbox Linux.
-- Livraison par PR draft sur `refonte/R9-twitch`, **sans push sur `main`** dans ce lot. R10 n’est pas démarré.
+- **R9 est présente dans `main` à `f33a3e6881529402649e393ba11e2c29f36d03dc`, écrite et contrôlée statiquement, non compilée, non testée et non recettée sur Apple TV.** Sa PR **#82 est MERGED** le 28/12/2026 à 12:23:17 UTC. `swift`, `swiftc`, `xcodebuild`, `xcodegen` et `sourcekit-lsp` sont absents du sandbox Linux.
+- R10 est livrée séparément sur `refonte/R10-settings-annexes`, sans push sur `main` dans ce lot.
 - Périmètre : `TwitchLiveView`, carte Twitch partagée avec la recherche, chargement, liaison du compte, chat et habillage publicitaire du lecteur, ainsi que les marges du chat dans `PlayerScreen+Chrome.swift` et le titre optionnel des états communs.
 - Aucune dépendance, fonction produit, requête Helix, donnée, champ, logique IRC, sélection de qualité, blocage de publicité ou comportement VOD-delay n’est ajouté.
 
@@ -82,4 +82,4 @@ Le diff des appels réseau/lecture ne montre que le passage de `.task` à `.task
 - Les très grands corps Dynamic Type peuvent dépasser la hauteur du panneau de liaison et des rails denses. Aucun `ScrollView` n’a été ajouté avec Cancel en bas, car il pourrait masquer le QR/code ; ce cas extrême reste une recette explicite.
 - Le scroll automatique du chat et sa traversal VoiceOver doivent être mesurés avec un flux IRC réel. L’éclaircissement des couleurs utilisateur améliore le contraste mais ne prouve pas un ratio pour chaque couleur.
 - Le rendu du verre tvOS 26, le repli tvOS 18 et le comportement avec Réduire la transparence restent à recetter sur appareil.
-- R0 à R8 conservent leurs gates CI/device ouverts. La fin tronquée du prompt R11 reste à fournir avant R11.
+- R0 à R9 conservent leurs gates CI/device ouverts. La fin tronquée du prompt R11 reste à fournir avant R11.

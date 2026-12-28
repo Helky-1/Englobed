@@ -60,42 +60,30 @@ extension SettingsView {
     @ViewBuilder func presentationContent(for presentation: SettingsPresentation) -> some View {
         switch presentation {
         case .chooser(let chooser):
-            ChooserPanel(chooser: chooser) { self.presentation = nil }
+            SettingsChooserPanel(chooser: chooser) { self.presentation = nil }
         case .pairingTMDB:
-            ZStack {
-                Color.black.opacity(0.7).ignoresSafeArea()
+            SettingsPanel(done: { self.presentation = nil }, showsClose: true) {
                 TMDBPairingPanel {
                     services.tmdb.clearCache()
                     tmdbConfigured = true
                     self.presentation = nil
                 }
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
-                        .fill(Color(white: 17 / 255))
-                )
             }
-            .onExitCommand { self.presentation = nil }
         case .pairingIPTV:
-            ZStack {
-                Color.black.opacity(0.7).ignoresSafeArea()
+            SettingsPanel(done: {
+                editingIPTVProviderId = nil
+                self.presentation = nil
+            }, showsClose: true) {
                 IPTVPairingPanel(editingProviderId: editingIPTVProviderId) {
                     iptvProviders = IPTVProviderStore.providers
                     IPTVStore.shared.providersChanged()
                     editingIPTVProviderId = nil
                     self.presentation = nil
                 }
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
-                        .fill(Color(white: 17 / 255))
-                )
-            }
-            .onExitCommand {
-                editingIPTVProviderId = nil
-                self.presentation = nil
             }
         case .pairingTwitch:
             ZStack {
-                Color.black.opacity(0.7).ignoresSafeArea()
+                SettingsScrim()
                 TwitchLinkView(
                     onLinked: {
                         twitchLinked = true
@@ -105,10 +93,8 @@ extension SettingsView {
                     },
                     onCancel: { self.presentation = nil }
                 )
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
-                        .fill(Color(white: 17 / 255))
-                )
+                .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
+                .padding(.vertical, EnglobedTheme.Design.pageVerticalMargin)
             }
             .onExitCommand { self.presentation = nil }
         case .libraryLogs:

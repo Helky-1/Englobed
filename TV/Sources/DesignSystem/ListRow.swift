@@ -21,6 +21,7 @@ struct ListRow: View {
     var showsChevron = false
     var leadingText: String? = nil
     var subtitleContent: AnyView? = nil
+    var onFocusChange: ((Bool) -> Void)? = nil
     let action: () -> Void
 
     @Environment(\.isFocused) private var focused
@@ -99,6 +100,7 @@ struct ListRow: View {
                 isSelected: isSelected
             )
         )
+        .onChange(of: focused) { _, newValue in onFocusChange?(newValue) }
         .disabled(!isEnabled)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])

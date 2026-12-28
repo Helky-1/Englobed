@@ -60,40 +60,31 @@ struct TMDBPairingPanel: View {
     var onSaved: () -> Void = {}
 
     var body: some View {
-        VStack(spacing: Theme.px(20)) {
+        VStack(spacing: EnglobedTheme.Design.space24) {
             Text(L("Jeton TMDB"))
-                .font(Theme.font(Theme.xl, .semibold))
+                .font(EnglobedTheme.Design.font(.title3, .bold))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
             Text(L("Scannez ce QR avec votre téléphone (même Wi‑Fi), collez le jeton Bearer TMDB, puis validez. Rien n’est tapé à la télécommande."))
-                .font(Theme.font(Theme.sm))
-                .foregroundStyle(Theme.gray400)
+                .font(EnglobedTheme.Design.font(.body))
+                .foregroundStyle(EnglobedTheme.Design.secondaryText)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: Theme.px(560))
-            if let qr {
-                Image(uiImage: qr)
-                    .interpolation(.none)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: Theme.px(240), height: Theme.px(240))
-                    .padding(Theme.px(12))
-                    .background(.white, in: .rect(cornerRadius: Theme.px(12)))
-            } else {
-                ProgressView()
-            }
-            if let url = server.pairURL {
-                Text(url.absoluteString)
-                    .font(Theme.font(Theme.sm))
-                    .foregroundStyle(Theme.gray300)
-            }
+                .frame(maxWidth: 800)
+                .fixedSize(horizontal: false, vertical: true)
+            SettingsQRCodeView(
+                image: qr,
+                url: server.pairURL?.absoluteString,
+                code: nil
+            )
             if let err = server.lastError {
                 ErrorText(text: err)
             }
             Text(L("This product uses the TMDB API but is not endorsed or certified by TMDB."))
-                .font(Theme.font(Theme.xs))
-                .foregroundStyle(Theme.gray400)
+                .font(EnglobedTheme.Design.font(.caption1))
+                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(Theme.px(24))
-        .onAppear {
+        .task(id: "tmdb-pairing") {
             server.start(kind: .tmdb) { token in
                 TMDBKeychain.token = token
                 onSaved()

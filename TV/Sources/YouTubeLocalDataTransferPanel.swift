@@ -20,33 +20,31 @@ struct YouTubeLocalDataTransferPanel: View {
     @State private var canRetry = false
 
     var body: some View {
-        ZStack {
-            Theme.colors.scrim.ignoresSafeArea()
-            VStack(spacing: Theme.px(20)) {
+        SettingsPanel(done: dismiss, showsClose: true) {
+            VStack(spacing: EnglobedTheme.Design.space24) {
                 Text(title)
-                    .font(Theme.font(Theme.xl, .semibold))
-                Text(L("Scan this QR with your phone on the same Wi-Fi. The session expires after 3 minutes."))
-                    .font(Theme.font(Theme.sm))
-                    .foregroundStyle(Theme.gray400)
+                    .font(EnglobedTheme.Design.font(.title3, .bold))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: Theme.px(560))
-                if let qr {
-                    Image(uiImage: qr)
-                        .interpolation(.none)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: Theme.px(240), height: Theme.px(240))
-                        .padding(Theme.px(12))
-                        .background(.white, in: .rect(cornerRadius: Theme.px(12)))
-                        .accessibilityLabel(Text(L("QR code")))
-                } else if isWorking {
-                    ProgressView()
-                }
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(L("Scan this QR with your phone on the same Wi-Fi. The session expires after 3 minutes."))
+                    .font(EnglobedTheme.Design.font(.body))
+                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 800)
+                    .fixedSize(horizontal: false, vertical: true)
+                SettingsQRCodeView(
+                    image: qr,
+                    url: nil,
+                    code: nil,
+                    showsLoading: isWorking
+                )
                 if !status.isEmpty {
                     Text(status)
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray300)
+                        .font(EnglobedTheme.Design.font(.caption1))
+                        .foregroundStyle(EnglobedTheme.Design.secondaryText)
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityLabel(Text(status))
                 }
                 if let error = server.lastError {
@@ -56,17 +54,13 @@ struct YouTubeLocalDataTransferPanel: View {
                     Button(L("Retry")) {
                         Task { @MainActor in await prepare() }
                     }
-                    .buttonStyle(.bordered)
+                    .font(EnglobedTheme.Design.font(.body, .semibold))
+                    .padding(.horizontal, EnglobedTheme.Design.space24)
+                    .padding(.vertical, EnglobedTheme.Design.space8)
+                    .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .prominent))
                 }
             }
-            .padding(Theme.px(24))
-            .frame(maxWidth: Theme.px(640))
-            .background(
-                RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
-                    .fill(Color(white: 17 / 255))
-            )
         }
-        .onExitCommand(perform: dismiss)
         .task(id: mode) {
             await prepare()
         }

@@ -203,47 +203,50 @@ struct SettingsHelpPanel: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(16)) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
             if let entry {
                 Text(entry.title)
-                    .font(Theme.font(Theme.xl, .semibold))
-                    .foregroundStyle(.white)
+                    .font(EnglobedTheme.Design.font(.headline, .bold))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
                     .fixedSize(horizontal: false, vertical: true)
                 if !entry.value.isEmpty {
                     Text(entry.value)
-                        .font(Theme.font(Theme.base, .medium))
-                        .foregroundStyle(Theme.gray400)
+                        .font(EnglobedTheme.Design.font(.body, .medium))
+                        .foregroundStyle(EnglobedTheme.Design.secondaryText)
                         .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Text(entry.explanation)
-                    .font(Theme.font(Theme.sm))
-                    .foregroundStyle(Theme.gray300)
+                    .font(EnglobedTheme.Design.font(.caption1))
+                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
                 if let example = entry.example, !example.isEmpty {
                     Text(example)
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray400)
+                        .font(EnglobedTheme.Design.font(.caption1))
+                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
                 Text(L("Sélectionnez un réglage pour lire l’aide."))
-                    .font(Theme.font(Theme.sm))
-                    .foregroundStyle(Theme.gray400)
+                    .font(EnglobedTheme.Design.font(.caption1))
+                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 0)
         }
-        .padding(Theme.px(20))
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(EnglobedTheme.Design.space24)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .background(
-            Color(red: 3 / 255, green: 7 / 255, blue: 18 / 255).opacity(0.7),
-            in: .rect(cornerRadius: Theme.px(14))
+            EnglobedTheme.Design.opaqueSurface,
+            in: .rect(cornerRadius: EnglobedTheme.Design.panelRadius)
         )
         .overlay {
-            RoundedRectangle(cornerRadius: Theme.px(14))
-                .stroke(Color.white.opacity(0.1), lineWidth: Theme.px(1))
+            RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius)
+                .stroke(EnglobedTheme.Design.border, lineWidth: 1)
         }
-        .animation(reduceMotion ? nil : Motion.ease(Motion.fast), value: entry?.key)
+        .animation(
+            EnglobedTheme.Design.animation(reduceMotion: reduceMotion),
+            value: entry?.key
+        )
         .accessibilityElement(children: .combine)
     }
 }
@@ -271,21 +274,23 @@ struct DiagnosticLogScroll: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: Theme.px(8)) {
+            LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
                 ForEach(Array(chunks.enumerated()), id: \.offset) { index, chunk in
                     Text(chunk)
-                        .font(Theme.mono(16, weight: .regular))
-                        .foregroundStyle(Theme.gray300)
+                        .font(EnglobedTheme.Design.mono(.caption1))
+                        .foregroundStyle(EnglobedTheme.Design.secondaryText)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, EnglobedTheme.Design.space24)
+                        .padding(.vertical, EnglobedTheme.Design.space8)
                         .focusable()
-                        .focusEffectDisabled()
                         .focused($focusedChunk, equals: index)
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .scrollClipDisabled()
         .focusSection()
-        .onAppear { focusedChunk = 0 }
+        .task(id: "diagnostic-log") { focusedChunk = 0 }
     }
 }
 
@@ -300,6 +305,6 @@ struct DiagnosticLogScroll: View {
     ))
     .frame(width: 520, height: 420)
     .padding()
-    .background(Theme.background)
+    .background(EnglobedTheme.Design.background)
 }
 #endif

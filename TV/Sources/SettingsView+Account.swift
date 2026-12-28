@@ -25,12 +25,11 @@ extension SettingsView {
             fact(L("TMDB"), tmdbConfigured ? L("Configuré") : L("Non configuré"))
             row(L("Configurer TMDB (QR)"), value: "") { presentation = .pairingTMDB }
             if TMDBAuth.hasKeychainToken {
-                Button(L("Effacer le jeton TMDB")) {
+                ListRow(title: L("Effacer le jeton TMDB")) {
                     TMDBKeychain.token = nil
                     services.tmdb.clearCache()
                     tmdbConfigured = TMDBAuth.isConfigured
                 }
-                .buttonStyle(SoftPillStyle())
             }
             if let tmdbError = services.tmdb.lastError, !tmdbError.isEmpty {
                 note(tmdbError)
@@ -39,17 +38,14 @@ extension SettingsView {
             fact(L("Twitch"), twitchLinked ? (twitchName ?? L("Linked")) : L("Not linked"))
             row(L("Connect Twitch (QR)"), value: "") { presentation = .pairingTwitch }
             if twitchLinked {
-                Button(L("Disconnect Twitch")) {
+                ListRow(title: L("Disconnect Twitch")) {
                     try? TwitchTokenManager.shared.clear()
                     twitchLinked = false
                     twitchName = nil
                 }
-                .buttonStyle(SoftPillStyle())
             }
             note(L("Device code login for Following, Trending, Categories, and live playback from the Twitch page."))
-            Button(L("Se déconnecter")) { session.signOut() }
-                .buttonStyle(SoftPillStyle())
-                .padding(.top, Theme.px(4))
+            ListRow(title: L("Se déconnecter")) { session.signOut() }
         }
     }
 }

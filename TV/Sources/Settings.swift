@@ -37,42 +37,49 @@ struct SettingsView: View {
     @Namespace private var settingsScope
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(24)) {
-            PageTitle(text: L("Settings"))
-            HStack(alignment: .top, spacing: Theme.px(32)) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+            RefontePageTitle(text: L("Settings"))
+            HStack(alignment: .top, spacing: EnglobedTheme.Design.columnSpacing) {
                 tabs
-                    .frame(width: Theme.px(260))
-                // The page chosen at the side: its heading, then its cards, as the web app's settings.
-                ScrollView {
-                    VStack(alignment: .leading, spacing: Theme.px(28)) {
-                        header(page)
-                        pageContent(page)
+                    .frame(width: 400)
+                List {
+                    header(page)
+                    pageContent(page)
+                    if page.showsHelp {
+                        SettingsHelpPanel(entry: helpModel.current)
+                            .frame(minHeight: 240)
                     }
-                    .padding(.trailing, page.showsHelp ? Theme.px(16) : pageMargin)
-                    .padding(.bottom, Theme.px(64))
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .contentMargins(.top, Theme.px(8), for: .scrollContent)
+                .listStyle(.grouped)
+                .scrollContentBackground(.hidden)
+                .scrollClipDisabled()
+                .background(EnglobedTheme.Design.background)
+                .contentMargins(.top, EnglobedTheme.Design.space8, for: .scrollContent)
                 .id(page)
                 .focusSection()
-                if page.showsHelp {
-                    SettingsHelpPanel(entry: helpModel.current)
-                        .frame(width: 520)
-                        .padding(.trailing, pageMargin)
-                        .transition(.opacity)
+                .task(id: "\(page.rawValue)-\(prefs.youtubeMaxRecents)") {
+                    guard page == .youtube else { return }
+                    await youtubeLocalData.load()
+                    refreshYouTubeRecentsCount()
+                }
+                .onReceive(NotificationCenter.default.publisher(for: YouTubeRecentsStore.didChange)) { _ in
+                    guard page == .youtube else { return }
+                    refreshYouTubeRecentsCount()
                 }
             }
-            .padding(.leading, pageInset)
         }
+        .padding(.top, EnglobedTheme.Design.pageVerticalMargin)
+        .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
+        .padding(.bottom, EnglobedTheme.Design.pageVerticalMargin)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(EnglobedTheme.Design.background)
         .focusScope(settingsScope)
-        .ignoresSafeArea()
         .onAppear {
             tab = page
             tmdbConfigured = TMDBAuth.isConfigured
         }
         .onChange(of: page) { _, _ in helpModel.clear() }
-        .task {
+        .task(id: "bootstrap") {
             await youtubeLocalData.load()
             newer = await UpdateCheck.newer()
         }
@@ -118,131 +125,63 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: Tabs and cards, as the web app's settings (app/settings)
-
-    /// The pages down the side, in the web app's two cards, Watching and App. Moving onto one opens it.
     private var tabs: some View {
-        VStack(alignment: .leading, spacing: Theme.px(12)) {
+        List {
             tabGroup(L("Watching"), SettingsPage.allCases.filter(\.watching))
             tabGroup(L("App"), SettingsPage.allCases.filter { !$0.watching })
         }
+        .listStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .scrollClipDisabled()
+        .background(EnglobedTheme.Design.background)
         .focusSection()
-        .onChange(of: tab) { _, focused in if let focused { page = focused } }
     }
 
     private func tabGroup(_ title: String, _ pages: [SettingsPage]) -> some View {
-        VStack(alignment: .leading, spacing: Theme.px(2)) {
-            Text(title.uppercased(with: AppLanguage.locale))
-                .font(Theme.font(Theme.xs, .semibold))
-                .tracking(Theme.px(1))
-                .foregroundStyle(Theme.gray400)
-                .padding(.horizontal, Theme.px(12))
-                .padding(.vertical, Theme.px(4))
+        Section {
             ForEach(pages) { item in
-                Button { page = item } label: {
-                    HStack(spacing: Theme.px(12)) {
-                        Image(systemName: item.icon)
-                            .font(Theme.symbol(18))
-                            .frame(width: Theme.px(24))
-                            .accessibilityHidden(true)
-                        Text(item.name).font(Theme.font(Theme.base, .medium)).lineLimit(1)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.horizontal, Theme.px(12))
-                    .frame(height: Theme.px(48))
-                }
-                .buttonStyle(SettingsTabStyle(selected: item == page))
+                ListRow(
+                    title: item.name,
+                    systemImage: item.icon,
+                    isSelected: item == page,
+                    action: { page = item }
+                )
                 .focused($tab, equals: item)
                 .prefersDefaultFocus(item == page, in: settingsScope)
                 .accessibilityLabel(Text(item.name))
             }
+        } header: {
+            Text(title.uppercased(with: AppLanguage.locale))
+                .font(EnglobedTheme.Design.font(.caption1, .semibold))
+                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                .padding(.horizontal, EnglobedTheme.Design.space24)
+                .padding(.vertical, EnglobedTheme.Design.space8)
         }
-        .padding(Theme.px(8))
-        .background(SettingsCardShape())
     }
 
     /// The page's icon, name and what it holds, above its cards.
     private func header(_ page: SettingsPage) -> some View {
-        HStack(spacing: Theme.px(12)) {
+        HStack(spacing: EnglobedTheme.Design.space16) {
             Image(systemName: page.icon)
-                .font(Theme.symbol(24))
-                .foregroundStyle(Theme.ring)
-                .frame(width: Theme.px(28), height: Theme.px(28))
-                .padding(Theme.px(10))
-                .background {
-                    RoundedRectangle(cornerRadius: Theme.px(10))
-                        .fill(LinearGradient(colors: [Theme.brand500.opacity(0.1), Color.purple.opacity(0.1)],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: Theme.px(10))
-                                .stroke(Theme.brand500.opacity(0.15), lineWidth: Theme.px(1))
-                        }
-                }
-            VStack(alignment: .leading, spacing: Theme.px(2)) {
-                Text(page.name).font(Theme.font(Theme.xl, .semibold))
-                Text(page.detail).font(Theme.font(Theme.base)).foregroundStyle(Theme.gray400)
+                .font(EnglobedTheme.Design.icon(32, .regular))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .frame(width: 32, height: 32)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                Text(page.name)
+                    .font(EnglobedTheme.Design.font(.title3, .bold))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(page.detail)
+                    .font(EnglobedTheme.Design.font(.body))
+                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-
-    /// A card: its title and note above, its rows inside with a line between each, a note kept
-    /// with the row before it.
-    func section<Content: View>(_ title: String?, note: String?, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: Theme.px(12)) {
-            if title != nil || note != nil {
-                VStack(alignment: .leading, spacing: Theme.px(2)) {
-                    if let title { Text(title).font(Theme.font(Theme.base, .semibold)) }
-                    if let note { Text(note).font(Theme.font(Theme.sm)).foregroundStyle(Theme.gray400) }
-                }
-            }
-            VStack(alignment: .leading, spacing: 0) {
-                Group(subviews: content()) { subviews in
-                    // Index hors `enumerated()` — id = identité Subview.
-                    ForEach(Array(subviews.indices), id: \.self) { index in
-                        let subview = subviews[index]
-                        SettingsSectionRow(
-                            showSeparator: index > 0 && !subview.containerValues.settingsNote,
-                            subview: subview
-                        )
-                    }
-                }
-            }
-            .padding(Theme.px(4))
-            .background(SettingsCardShape())
-        }
-        .focusSection()
-    }
-
-    func row(_ title: String, value: String, help: LocalizedHelp? = nil, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: Theme.px(16)) {
-                Text(title).font(Theme.font(Theme.base, .medium))
-                Spacer(minLength: Theme.px(16))
-                Text(value).font(Theme.font(Theme.base)).foregroundStyle(Theme.gray400)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                Image(systemName: "chevron.right")
-                    .font(Theme.symbol(12, weight: .semibold))
-                    .foregroundStyle(Theme.gray400)
-            }
-            .padding(.horizontal, Theme.px(12))
-            .frame(minHeight: Theme.px(52))
-        }
-        .buttonStyle(RowStyle(radius: Theme.px(10), onFocus: help.map { item in
-            { focused in
-                helpModel.report(focused: focused, help: item, value: value)
-            }
-        }))
-    }
-
-    func fact(_ label: String, _ value: String) -> some View {
-        HStack(spacing: Theme.px(16)) {
-            Text(label).font(Theme.font(Theme.base, .semibold))
-            Spacer(minLength: Theme.px(16))
-            Text(value).font(Theme.font(Theme.base)).foregroundStyle(Theme.gray300).lineLimit(1)
-        }
-        .padding(.horizontal, Theme.px(12))
-        .frame(minHeight: Theme.px(52))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, EnglobedTheme.Design.space24)
+        .padding(.vertical, EnglobedTheme.Design.space24)
+        .accessibilityElement(children: .combine)
     }
 
     func synced(_ title: String, key: String, fallback: String, options: [(String, String)]) -> some View {
@@ -281,17 +220,6 @@ struct SettingsView: View {
         }
     }
 
-    /// Help under the row before it, in the same card, with no line between.
-    func note(_ text: String) -> some View {
-        Text(text)
-            .font(Theme.font(Theme.sm))
-            .foregroundStyle(Theme.gray400)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Theme.px(12))
-            .padding(.bottom, Theme.px(12))
-            .containerValue(\.settingsNote, true)
-    }
-
     /// A boolean switch in the local configuration.
     func configToggle(_ title: String, key: String, on: Bool) -> some View {
         row(title, value: on ? L("On") : L("Off")) { prefs.configure([key: !on]) }
@@ -306,21 +234,3 @@ struct SettingsView: View {
         ) { first in save([first] + items.map(\.value).filter { $0 != first }) }
     }
 }
-
-/// Une rangée Settings : séparateur optionnel + subview — racine unique pour le `ForEach` (unary).
-private struct SettingsSectionRow: View {
-    let showSeparator: Bool
-    let subview: Subview
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if showSeparator {
-                Rectangle()
-                    .fill(Color(white: 55 / 255).opacity(0.4))
-                    .frame(height: Theme.px(2))
-            }
-            subview
-        }
-    }
-}
-

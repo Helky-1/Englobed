@@ -45,16 +45,15 @@ extension SettingsView {
                 editingIPTVProviderId = nil
                 presentation = .pairingIPTV
             }
-            ForEach(Array(iptvProviders.indices), id: \.self) { index in
-                iptvProviderRow(iptvProviders[index], index: index, total: iptvProviders.count)
+            ForEach(Array(iptvProviders.enumerated()), id: \.element.id) { index, provider in
+                iptvProviderRow(provider, index: index, total: iptvProviders.count)
             }
             if !iptvProviders.isEmpty {
-                Button(L("Tout effacer (IPTV)")) {
+                ListRow(title: L("Tout effacer (IPTV)")) {
                     IPTVProviderStore.providers = []
                     iptvProviders = []
                     IPTVStore.shared.providersChanged()
                 }
-                .buttonStyle(SoftPillStyle())
             }
             row(L("Journal de diagnostic"), value: "") { presentation = .iptvJournal }
         }
@@ -106,9 +105,10 @@ private struct IPTVProviderSettingsRow: View {
     let onEdit: () -> Void
 
     @State private var confirmDelete = false
+    @Environment(\.isFocused) private var focused
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(8)) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
             Menu {
                 Button(provider.isEnabled ? L("Désactiver") : L("Activer")) {
                     IPTVProviderStore.setEnabled(id: provider.id, enabled: !provider.isEnabled)
@@ -127,36 +127,48 @@ private struct IPTVProviderSettingsRow: View {
                 Button(L("Modifier")) { onEdit() }
                 Button(L("Supprimer"), role: .destructive) { confirmDelete = true }
             } label: {
-                HStack(spacing: Theme.px(16)) {
-                    VStack(alignment: .leading, spacing: Theme.px(4)) {
+                HStack(spacing: EnglobedTheme.Design.space16) {
+                    VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
                         Text(provider.name)
-                            .font(Theme.font(Theme.base, .medium))
-                            .lineLimit(1)
+                            .font(EnglobedTheme.Design.font(.body, .medium))
+                            .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.primaryText)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(provider.credentials.kind == .xtream ? "Xtream" : "M3U")
-                            .font(Theme.font(Theme.sm))
-                            .foregroundStyle(Theme.gray400)
+                            .font(EnglobedTheme.Design.font(.caption1))
+                            .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
                             .lineLimit(1)
                         Text(provider.isEnabled ? L("On") : L("Off"))
-                            .font(Theme.font(Theme.xs, .semibold))
-                            .foregroundStyle(provider.isEnabled ? Theme.ring : Theme.gray400)
+                            .font(EnglobedTheme.Design.font(.caption1, .semibold))
+                            .foregroundStyle(
+                                focused
+                                    ? EnglobedTheme.Design.ink
+                                    : (provider.isEnabled ? EnglobedTheme.Design.accent : EnglobedTheme.Design.tertiaryText)
+                            )
                     }
-                    Spacer(minLength: Theme.px(8))
+                    Spacer(minLength: EnglobedTheme.Design.space8)
                     Image(systemName: "ellipsis.circle")
-                        .font(Theme.symbol(22, weight: .medium))
-                        .foregroundStyle(Theme.gray300)
+                        .font(EnglobedTheme.Design.icon(32, .medium))
+                        .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.secondaryText)
+                        .accessibilityHidden(true)
                 }
-                .padding(.horizontal, Theme.px(12))
-                .frame(maxWidth: .infinity, minHeight: Theme.px(66), alignment: .leading)
+                .padding(.horizontal, EnglobedTheme.Design.space24)
+                .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(RowStyle(radius: Theme.px(12)))
+            .buttonStyle(
+                RefonteCommandButtonStyle(
+                    shape: .rounded(EnglobedTheme.Design.thumbnailRadius),
+                    appearance: .plain
+                )
+            )
             .accessibilityLabel(
                 Text("\(provider.name), \(provider.isEnabled ? L("On") : L("Off"))")
             )
 
             IPTVProviderAccountFacts(provider: provider)
-                .padding(.horizontal, Theme.px(12))
-                .padding(.bottom, Theme.px(8))
+                .padding(.horizontal, EnglobedTheme.Design.space24)
+                .padding(.bottom, EnglobedTheme.Design.space8)
         }
         .alert(L("Supprimer ce fournisseur ?"), isPresented: $confirmDelete) {
             Button(L("Annuler"), role: .cancel) {}
@@ -170,32 +182,39 @@ private struct IPTVProviderSettingsRow: View {
     }
 }
 
-/// Picker simple. Les libellés passent par `L()` sans toucher au catalogue de localisation.
 private struct IPTVStreamFormatSetting: View {
     var helpModel: SettingsHelpModel
-    @FocusState private var focused: Bool
+    @State private var focused = false
     @State private var format = IPTVStreamFormatPreference.current
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(8)) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
             Text(L("Format du flux"))
-                .font(Theme.font(Theme.base, .medium))
-            Picker(L("Format du flux"), selection: $format) {
-                Text(L("Auto")).tag(IPTVStreamFormat.auto)
-                Text(L("MPEG-TS")).tag(IPTVStreamFormat.ts)
-                Text(L("HLS")).tag(IPTVStreamFormat.hls)
-            }
-            .pickerStyle(.segmented)
-            .focused($focused)
+                .font(EnglobedTheme.Design.font(.body, .medium))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
+            SectionPills(
+                items: [
+                    SectionPills.Item(id: IPTVStreamFormat.auto.rawValue, title: L("Auto")),
+                    SectionPills.Item(id: IPTVStreamFormat.ts.rawValue, title: L("MPEG-TS")),
+                    SectionPills.Item(id: IPTVStreamFormat.hls.rawValue, title: L("HLS")),
+                ],
+                selectedID: format.rawValue,
+                onFocusChange: { _, isFocused in
+                    focused = isFocused
+                    reportHelp(focused: isFocused)
+                },
+                onSelect: { rawValue in
+                    guard let picked = IPTVStreamFormat(rawValue: rawValue) else { return }
+                    format = picked
+                }
+            )
+            .accessibilityLabel(Text(L("Format du flux")))
         }
-        .padding(.horizontal, Theme.px(12))
-        .padding(.vertical, Theme.px(8))
+        .padding(.horizontal, EnglobedTheme.Design.space24)
+        .padding(.vertical, EnglobedTheme.Design.space16)
         .onChange(of: format) { _, newValue in
             IPTVStreamFormatPreference.current = newValue
             reportHelp(focused: focused)
-        }
-        .onChange(of: focused) { _, on in
-            reportHelp(focused: on)
         }
     }
 
@@ -221,16 +240,20 @@ private struct IPTVUserAgentSetting: View {
     @State private var agent = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(8)) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
             Text(L("User-Agent IPTV"))
-                .font(Theme.font(Theme.base, .medium))
+                .font(EnglobedTheme.Design.font(.body, .medium))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
             TextField(L("User-Agent (optionnel)"), text: $agent)
-                .font(Theme.font(Theme.sm))
+                .font(EnglobedTheme.Design.font(.body))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
                 .focused($focused)
         }
-        .padding(.horizontal, Theme.px(12))
-        .padding(.vertical, Theme.px(8))
-        .onAppear { agent = prefs.text("iptv.userAgent", "") }
+        .padding(.horizontal, EnglobedTheme.Design.space24)
+        .padding(.vertical, EnglobedTheme.Design.space16)
+        .task(id: "iptv-user-agent") {
+            agent = prefs.text("iptv.userAgent", "")
+        }
         .onChange(of: agent) { _, newValue in
             prefs.set("iptv.userAgent", newValue.isEmpty ? nil : newValue, fallback: "")
             reportHelp(focused: focused)
@@ -268,44 +291,45 @@ private struct IPTVProviderAccountFacts: View {
         let error = iptv.providerErrors[provider.id]
         let channels = iptv.channelCount(for: provider.id)
 
-        VStack(alignment: .leading, spacing: Theme.px(2)) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
             Text(L("%ld chaînes", channels))
-                .font(Theme.font(Theme.sm))
-                .foregroundStyle(Theme.gray400)
+                .font(EnglobedTheme.Design.font(.caption1))
+                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
             Text(breakerOpen ? L("Coupe-circuit : bloqué") : L("Coupe-circuit : prêt"))
-                .font(Theme.font(Theme.sm))
-                .foregroundStyle(breakerOpen ? Theme.brand500 : Theme.gray400)
+                .font(EnglobedTheme.Design.font(.caption1))
+                .foregroundStyle(breakerOpen ? EnglobedTheme.Design.accent : EnglobedTheme.Design.tertiaryText)
             if provider.credentials.kind == .xtream {
                 if let maxConn {
                     Text(L("Max connections: %ld", maxConn))
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray400)
+                        .font(EnglobedTheme.Design.font(.caption1))
+                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                 }
                 if let expires = status?.expiresAt {
                     Text(L("Expires: %@", Self.expiryFormatter.string(from: expires)))
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(expires < Date() ? Theme.brand500 : Theme.gray400)
+                        .font(EnglobedTheme.Design.font(.caption1))
+                        .foregroundStyle(expires < Date() ? EnglobedTheme.Design.error : EnglobedTheme.Design.tertiaryText)
                 } else if status != nil || maxConn != nil {
                     Text(L("Expires: —"))
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray400)
+                        .font(EnglobedTheme.Design.font(.caption1))
+                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                 }
                 if let accountStatus = status?.status, !accountStatus.isEmpty {
                     Text(L("Status: %@", accountStatus))
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray400)
+                        .font(EnglobedTheme.Design.font(.caption1))
+                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                 }
                 if let active = status?.activeConnections {
                     Text(L("Active connections: %ld", active))
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray400)
+                        .font(EnglobedTheme.Design.font(.caption1))
+                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                 }
             }
             if let error, !error.isEmpty {
                 Text(error)
-                    .font(Theme.font(Theme.sm))
-                    .foregroundStyle(Theme.brand500)
+                    .font(EnglobedTheme.Design.font(.caption1))
+                    .foregroundStyle(EnglobedTheme.Design.error)
                     .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .task(id: iptv.catalogRevision) {
@@ -326,28 +350,25 @@ struct IPTVJournalPanel: View {
     }
 
     var body: some View {
-        ZStack {
-            Color.black.opacity(0.7).ignoresSafeArea()
-            VStack(alignment: .leading, spacing: Theme.px(16)) {
+        SettingsPanel(done: done, usesGlass: false, maxWidth: 1200) {
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
                 HStack {
                     Text(L("Journal de diagnostic"))
-                        .font(Theme.font(Theme.xl, .semibold))
+                        .font(EnglobedTheme.Design.font(.headline, .bold))
+                        .foregroundStyle(EnglobedTheme.Design.primaryText)
                     Spacer(minLength: 0)
                     Button(L("Fermer"), action: done)
-                        .buttonStyle(SoftPillStyle())
+                        .font(EnglobedTheme.Design.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedTheme.Design.space24)
+                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .plain))
                 }
                 DiagnosticLogScroll(
                     text: text.isEmpty ? L("Aucun journal IPTV pour le moment.") : text
                 )
             }
-            .padding(Theme.px(28))
-            .frame(maxWidth: Theme.px(900), maxHeight: Theme.px(520))
-            .background(
-                RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
-                    .fill(Color(white: 17 / 255))
-            )
+            .frame(maxWidth: 1120, maxHeight: 760)
         }
-        .onExitCommand(perform: done)
     }
 }
 
@@ -371,6 +392,6 @@ struct IPTVJournalPanel: View {
         onEdit: {}
     )
     .padding()
-    .background(Theme.background)
+    .background(EnglobedTheme.Design.background)
 }
 #endif

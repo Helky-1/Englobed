@@ -16,67 +16,83 @@ struct StremioSignInView: View {
     @State private var startedAt: Date?
     @State private var pollTask: Task<Void, Never>?
     @State private var creating = false
+    @State private var retryToken = 0
 
     private static let lifetime: TimeInterval = 10 * 60
+    @Namespace private var scope
 
     var body: some View {
         ZStack {
             WelcomeBackground()
-            VStack(spacing: Theme.px(28)) {
-                BrandLogo(height: Theme.px(64))
+            VStack(spacing: EnglobedTheme.Design.space24) {
+                BrandLogo(height: 64)
                 Text(L("Connexion Stremio"))
-                    .font(Theme.font(Theme.xl2, .semibold))
-                    .foregroundStyle(Theme.gray200)
-                Text(L("Scannez ce QR code avec votre téléphone pour lier votre compte Stremio."))
-                    .font(Theme.font(Theme.sm))
-                    .foregroundStyle(Theme.gray400)
+                    .font(EnglobedTheme.Design.font(.title2, .bold))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: Theme.px(560))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(L("Scannez ce QR code avec votre téléphone pour lier votre compte Stremio."))
+                    .font(EnglobedTheme.Design.font(.body))
+                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 800)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                if let qrImage {
-                    Image(uiImage: qrImage)
-                        .interpolation(.none)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: Theme.px(280), height: Theme.px(280))
-                        .padding(Theme.px(16))
-                        .background(.white, in: .rect(cornerRadius: Theme.px(12)))
-                } else if creating {
-                    ProgressView()
-                        .frame(width: Theme.px(280), height: Theme.px(280))
-                }
-
-                if let code {
-                    Text(code)
-                        .font(Theme.font(40, .bold))
-                        .monospacedDigit()
-                        .kerning(Theme.px(6))
-                        .foregroundStyle(.white)
-                }
+                SettingsQRCodeView(
+                    image: qrImage,
+                    url: nil,
+                    code: code,
+                    showsLoading: creating
+                )
 
                 if expired {
-                    Text(L("Ce code a expiré."))
-                        .font(Theme.font(Theme.base))
-                        .foregroundStyle(Color(red: 1, green: 0.45, blue: 0.45))
-                    Button(L("Réessayer")) { Task { await start() } }
-                        .buttonStyle(PrimaryPillStyle())
+                    ErrorText(text: L("Ce code a expiré."))
                 } else if code != nil {
                     Text(L("En attente de validation sur le téléphone…"))
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray400)
+                        .font(EnglobedTheme.Design.font(.caption1))
+                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 ErrorText(text: error)
 
-                Button(L("Continue without Stremio")) {
-                    session.continueAsGuest()
+                HStack(spacing: EnglobedTheme.Design.space16) {
+                    if expired {
+                        Button(L("Réessayer")) { retryToken &+= 1 }
+                            .font(EnglobedTheme.Design.font(.body, .semibold))
+                            .padding(.horizontal, EnglobedTheme.Design.space24)
+                            .padding(.vertical, EnglobedTheme.Design.space8)
+                            .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .prominent))
+                            .prefersDefaultFocus(true, in: scope)
+                    }
+                    Button(L("Continue without Stremio")) {
+                        session.continueAsGuest()
+                    }
+                    .font(EnglobedTheme.Design.font(.body, .semibold))
+                    .padding(.horizontal, EnglobedTheme.Design.space24)
+                    .padding(.vertical, EnglobedTheme.Design.space8)
+                    .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .plain))
+                    .prefersDefaultFocus(!expired, in: scope)
+                    .accessibilityHint(L("Opens the YouTube link player without a Stremio account."))
                 }
-                .buttonStyle(SecondaryPillStyle())
-                .accessibilityHint(L("Opens the YouTube link player without a Stremio account."))
             }
-            .foregroundStyle(.white)
+            .padding(EnglobedTheme.Design.space64)
+            .frame(maxWidth: 1100)
+            .background {
+                Color.clear.englobedGlass(
+                    shape: RoundedRectangle(
+                        cornerRadius: EnglobedTheme.Design.panelRadius,
+                        style: .continuous
+                    )
+                )
+            }
+            .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
+            .padding(.vertical, EnglobedTheme.Design.pageVerticalMargin)
+            .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .focusScope(scope)
         }
-        .task { await start() }
+        .task(id: retryToken) { await start() }
         .onDisappear { pollTask?.cancel() }
     }
 

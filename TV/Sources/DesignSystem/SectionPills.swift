@@ -15,9 +15,11 @@ struct SectionPills: View {
     var selectionColor: Color = EnglobedTheme.Design.accent
     var prefersSelectedFocus = false
     var defaultFocusID: String? = nil
+    var onFocusChange: ((String, Bool) -> Void)? = nil
     let onSelect: (String) -> Void
 
     @Namespace private var scope
+    @FocusState private var focusedID: String?
 
     var body: some View {
         ZStack {
@@ -30,6 +32,10 @@ struct SectionPills: View {
             .padding(6)
         }
         .focusScope(scope)
+        .onChange(of: focusedID) { oldValue, newValue in
+            if let oldValue { onFocusChange?(oldValue, false) }
+            if let newValue { onFocusChange?(newValue, true) }
+        }
         .accessibilityElement(children: .contain)
     }
 
@@ -61,6 +67,7 @@ struct SectionPills: View {
                 showsBorder: false
             )
         )
+        .focused($focusedID, equals: item.id)
         .disabled(!item.isEnabled)
         .prefersDefaultFocus(
             item.id == (defaultFocusID ?? (prefersSelectedFocus ? selectedID : nil)),
