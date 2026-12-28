@@ -8,7 +8,6 @@ struct MusicView: View {
     @State private var searchText = ""
     @Environment(\.playMusic) private var playMusic
     @Environment(\.openRoute) private var openRoute
-    @Environment(Preferences.self) private var prefs
     @Environment(\.isShellPlaceActive) private var isActive
     @Environment(\.displayScale) private var displayScale
 
@@ -27,7 +26,6 @@ struct MusicView: View {
             LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
                 MusicHomeHeaderView(
                     store: store,
-                    legacy: prefs.youtubeMusicLegacyHeader,
                     queueFocus: $queueButtonFocused,
                     onRefresh: { refreshGeneration &+= 1 },
                     onOpenQueue: openQueue

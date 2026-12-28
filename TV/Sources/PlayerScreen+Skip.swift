@@ -270,7 +270,7 @@ extension PlayerChrome {
             isYouTubePlayback: model.request.isYouTubePlayback,
             isMusicPlayback: model.request.isMusicPlayback,
             isLive: model.isLive,
-            legacyPlayer: prefs.youtubeLegacyPlayer
+            legacyPlayer: false
         )
     }
 
@@ -287,79 +287,22 @@ extension PlayerChrome {
     }
 
     var youTubeUpNextCard: some View {
-        if prefs.youtubeLegacyPlayer {
-            legacyYouTubeUpNextCard
-        } else {
-            YouTubePlayerUpNextRail(
-                items: model.youTubeUpNextRail,
-                counting: counting,
-                countdownLeft: countdownLeft,
-                focus: $focus,
-                play: { playOn(auto: false, item: $0) },
-                playNext: { enqueueYouTubeItem($0, insertion: .playNext) },
-                addToQueue: { enqueueYouTubeItem($0, insertion: .append) },
-                cancel: cancelAutoplay
-            )
-        }
+        YouTubePlayerUpNextRail(
+            items: model.youTubeUpNextRail,
+            counting: counting,
+            countdownLeft: countdownLeft,
+            focus: $focus,
+            play: { playOn(auto: false, item: $0) },
+            playNext: { enqueueYouTubeItem($0, insertion: .playNext) },
+            addToQueue: { enqueueYouTubeItem($0, insertion: .append) },
+            cancel: cancelAutoplay
+        )
     }
 
     func enqueueYouTubeItem(_ item: Item, insertion: YouTubeQueueInsertion) {
         input()
         guard model.enqueueYouTube(item, insertion: insertion) else { return }
         show(model.youTubeQueueNotice(for: insertion))
-    }
-
-    var legacyYouTubeUpNextCard: some View {
-        VStack(alignment: .leading, spacing: Theme.px(8)) {
-            Text(L("Up next"))
-                .font(Theme.font(Theme.lg, .semibold))
-            ForEach(Array(model.youTubeUpNextRail.prefix(5).enumerated()), id: \.element.id) { index, item in
-                Button { playOn(auto: false, item: item) } label: {
-                    HStack(spacing: Theme.px(12)) {
-                        if let url = ArtURL.still(item, height: 144) {
-                            RemoteImage(url: url)
-                                .frame(width: Theme.px(128), height: Theme.px(72))
-                                .clipShape(.rect(cornerRadius: Theme.px(8)))
-                        }
-                        VStack(alignment: .leading, spacing: Theme.px(4)) {
-                            Text(item.displayTitle)
-                                .font(Theme.font(Theme.base, .semibold))
-                                .lineLimit(2)
-                            if let channel = item.overview, !channel.isEmpty {
-                                Text(channel)
-                                    .font(Theme.font(Theme.sm))
-                                    .foregroundStyle(Theme.gray400)
-                                    .lineLimit(1)
-                            }
-                        }
-                        Spacer(minLength: Theme.px(8))
-                        if let ticks = item.runTimeTicks, ticks > 0 {
-                            Text(PlayButtonInfoBuilder.clock(Double(ticks) / 10_000))
-                                .font(Theme.font(Theme.xs, .medium))
-                                .foregroundStyle(Theme.gray400)
-                                .monospacedDigit()
-                        }
-                        if index == 0, counting {
-                            Text(L("Playing in %@s", "\(max(1, Int(countdownLeft.rounded(.up))))"))
-                                .font(Theme.font(Theme.xs, .medium))
-                                .monospacedDigit()
-                        } else {
-                            Image(systemName: "play.fill")
-                                .font(Theme.symbol(16))
-                                .accessibilityHidden(true)
-                        }
-                    }
-                    .padding(Theme.px(8))
-                    .frame(maxWidth: Theme.px(520), alignment: .leading)
-                }
-                .buttonStyle(SoftPillStyle(selected: index == 0))
-                .focused($focus, equals: index == 0 ? PlayerFocus.next : PlayerFocus.nextItem(item.id))
-            }
-        }
-        .padding(Theme.px(14))
-        .background(Color(white: 17 / 255).opacity(0.95), in: .rect(cornerRadius: Theme.px(14)))
-        .overlay { RoundedRectangle(cornerRadius: Theme.px(14)).stroke(.white.opacity(0.1), lineWidth: Theme.px(1)) }
-        .transition(.opacity)
     }
 
     var stillWatchingCard: some View {

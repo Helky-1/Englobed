@@ -271,14 +271,6 @@ final class Preferences {
         get { flag("youtubeSponsorBlock", false) }
         set { set("youtubeSponsorBlock", newValue ? "1" : nil, fallback: "0") }
     }
-    var youtubeLegacyNavigation: Bool {
-        get { flag("youtubeLegacyNavigation", false) }
-        set { set("youtubeLegacyNavigation", newValue ? "1" : nil, fallback: "0") }
-    }
-    var youtubeLegacyPlayer: Bool {
-        get { flag("youtubeLegacyPlayer", false) }
-        set { set("youtubeLegacyPlayer", newValue ? "1" : nil, fallback: "0") }
-    }
 
     // MARK: YouTube
 
@@ -314,16 +306,6 @@ final class Preferences {
     }
 
     // MARK: YouTube Music
-
-    var youtubeMusicLegacyHeader: Bool {
-        get { flag("youtubeMusicLegacyHeader", false) }
-        set { set("youtubeMusicLegacyHeader", newValue ? "1" : nil, fallback: "0") }
-    }
-
-    var youtubeMusicLegacyNowPlaying: Bool {
-        get { flag("youtubeMusicLegacyNowPlaying", false) }
-        set { set("youtubeMusicLegacyNowPlaying", newValue ? "1" : nil, fallback: "0") }
-    }
 
     /// Lecture automatique du titre suivant dans la file.
     var youtubeMusicAutoplayNext: Bool {

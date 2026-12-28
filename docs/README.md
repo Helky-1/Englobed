@@ -48,6 +48,7 @@ Les sondes et chiffres de `youtube-playback-clients.md` décrivent leurs dates e
 | R8 — Direct IPTV, guide, zapping et navigateur de chaînes | [Refonte R8 — IPTV](refonte-r8.md) |
 | R9 — parcours, cartes, liaison, chat et publicité Twitch | [Refonte R9 — Twitch](refonte-r9.md) |
 | R10 — réglages, connexions, liaisons, diagnostic et Top Shelf | [Refonte R10 — Réglages et annexes](refonte-r10.md) |
+| R11 — suppression des interfaces legacy et audit de conformité (sous-lot) | [Refonte R11 — nettoyage et conformité](refonte-r11.md) |
 | Preuves CI et recette datées de chaque lot de refonte | [Validation et critères de livraison](validation.md) |
 
 ## Packages

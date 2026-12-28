@@ -15,13 +15,7 @@ struct MusicNowPlayingView: View {
     @State private var needsInitialFocus = true
 
     var body: some View {
-        Group {
-            if prefs.youtubeMusicLegacyNowPlaying {
-                legacyContent
-            } else {
-                roadmapContent
-            }
-        }
+        roadmapContent
         .task(id: initialRequest.id) {
             await start()
         }
@@ -42,48 +36,6 @@ struct MusicNowPlayingView: View {
         }
         .onExitCommand(perform: dismiss)
         .onPlayPauseCommand(perform: playPauseAction)
-    }
-
-    private var legacyContent: some View {
-        ZStack {
-            MusicNowPlayingBackground(item: backgroundItem)
-            VStack(spacing: MediaTheme.contentSpacing) {
-                HStack(spacing: MediaTheme.contentSpacing) {
-                    Button(L("Back"), systemImage: "chevron.backward", action: dismiss)
-                        .buttonStyle(MediaButtonStyle(kind: .secondary))
-                        .focused($focus, equals: .back)
-                    Text(L("Now Playing"))
-                        .font(MediaTheme.font(.pageTitle, .semibold))
-                        .foregroundStyle(MediaTheme.textPrimary)
-                    Spacer()
-                }
-                .padding(.horizontal, MediaTheme.pageMargin)
-                .padding(.top, MediaTheme.railSpacing)
-
-                if let model = playback.model {
-                    MusicNowPlayingContentView(
-                        model: model,
-                        playback: playback,
-                        focus: $focus,
-                        openQueue: openQueue,
-                        retry: retry,
-                        openSpeedChooser: openSpeedChooser,
-                        openSleepTimerChooser: openSleepTimerChooser
-                    )
-                } else {
-                    MusicNowPlayingStateView(
-                        state: state,
-                        focus: $focus,
-                        retry: retry,
-                        message: playback.failureMessage
-                    )
-                }
-            }
-            if let chooser {
-                ChooserPanel(chooser: chooser, done: closeChooser)
-            }
-        }
-        .foregroundStyle(MediaTheme.textPrimary)
     }
 
     private var roadmapContent: some View {

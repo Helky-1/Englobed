@@ -4,18 +4,6 @@ import YouTubeKit
 extension SettingsView {
     @ViewBuilder var youtubeSettings: some View {
         section(L("Playback"), note: L("Kept on this Apple TV.")) {
-            row(
-                L("Legacy YouTube navigation"),
-                value: prefs.youtubeLegacyNavigation ? L("On") : L("Off")
-            ) {
-                prefs.youtubeLegacyNavigation.toggle()
-            }
-            row(
-                L("Legacy YouTube player"),
-                value: prefs.youtubeLegacyPlayer ? L("On") : L("Off")
-            ) {
-                prefs.youtubeLegacyPlayer.toggle()
-            }
             row(L("Automatic up next"), value: prefs.autoplayYouTubeNext ? L("On") : L("Off")) {
                 prefs.autoplayYouTubeNext.toggle()
             }

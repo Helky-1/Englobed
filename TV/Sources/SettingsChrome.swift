@@ -90,54 +90,6 @@ private struct SettingsTabLabel: View {
     }
 }
 
-/// A list of choices over the dimmed page.
-struct ChooserPanel: View {
-    let chooser: Chooser
-    let done: () -> Void
-    @FocusState private var focused: String?
-
-    var body: some View {
-        ZStack {
-            Color.black.opacity(0.6).ignoresSafeArea()
-            VStack(alignment: .leading, spacing: Theme.px(12)) {
-                Text(chooser.title).font(Theme.font(Theme.xl, .semibold)).padding(.horizontal, Theme.px(8))
-                ScrollView {
-                    VStack(spacing: Theme.px(4)) {
-                        ForEach(chooser.options, id: \.value) { option in
-                            Button {
-                                chooser.choose(option.value)
-                                done()
-                            } label: {
-                                HStack(spacing: Theme.px(10)) {
-                                    Image(systemName: "checkmark")
-                                        .font(Theme.symbol(13, weight: .semibold))
-                                        .opacity(option.value == chooser.current ? 1 : 0)
-                                    Text(option.label).font(Theme.font(Theme.base))
-                                    Spacer()
-                                }
-                                .padding(.horizontal, Theme.px(14))
-                                .frame(height: Theme.px(44))
-                            }
-                            .buttonStyle(RowStyle(radius: Theme.px(8)))
-                            .focused($focused, equals: option.value)
-                        }
-                    }
-                    .padding(Theme.px(8))
-                }
-                .scrollClipDisabled()
-            }
-            .padding(Theme.px(20))
-            .frame(width: Theme.px(480))
-            .frame(maxHeight: Theme.px(600))
-            .background(Color(white: 17 / 255), in: .rect(cornerRadius: Theme.px(16)))
-            .overlay { RoundedRectangle(cornerRadius: Theme.px(16)).stroke(.white.opacity(0.1), lineWidth: Theme.px(1)) }
-        }
-        .foregroundStyle(.white)
-        .onAppear { focused = chooser.current }
-        .onExitCommand(perform: done)
-    }
-}
-
 /// Aide déjà passée par `L()` (clé = texte français).
 struct LocalizedHelp: Equatable {
     var key: String
