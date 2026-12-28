@@ -7,6 +7,8 @@ struct Shelf<Content: View>: View {
     let emptyActionTitle: String?
     let emptyAction: (() -> Void)?
     let accessory: AnyView?
+    let titleSpacing: CGFloat
+    let verticalPadding: CGFloat
     @ViewBuilder let content: () -> Content
 
     init(
@@ -16,6 +18,8 @@ struct Shelf<Content: View>: View {
         emptyActionTitle: String? = nil,
         emptyAction: (() -> Void)? = nil,
         accessory: AnyView? = nil,
+        titleSpacing: CGFloat = EnglobedTheme.Design.space24,
+        verticalPadding: CGFloat = EnglobedTheme.Design.space24,
         @ViewBuilder content: @escaping () -> Content
     ) {
         self.title = title
@@ -24,11 +28,13 @@ struct Shelf<Content: View>: View {
         self.emptyActionTitle = emptyActionTitle
         self.emptyAction = emptyAction
         self.accessory = accessory
+        self.titleSpacing = titleSpacing
+        self.verticalPadding = verticalPadding
         self.content = content
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+        VStack(alignment: .leading, spacing: titleSpacing) {
             HStack(alignment: .firstTextBaseline) {
                 Text(title)
                     .font(EnglobedTheme.Design.font(.headline, .bold))
@@ -52,7 +58,7 @@ struct Shelf<Content: View>: View {
                     LazyHStack(alignment: .top, spacing: EnglobedTheme.Design.columnSpacing) {
                         content()
                     }
-                    .padding(.vertical, EnglobedTheme.Design.space24)
+                    .padding(.vertical, verticalPadding)
                 }
                 .scrollClipDisabled()
             }

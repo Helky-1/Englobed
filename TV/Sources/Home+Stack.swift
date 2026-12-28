@@ -14,6 +14,7 @@ struct HomeRowsStack: View {
     let play: (Item) -> Void
     let openShow: (Item) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cardChrome) private var chrome
 
     private var libraryByID: [String: HomeRow] {
         Dictionary(libraries.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
@@ -35,19 +36,51 @@ struct HomeRowsStack: View {
     }
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
+        LazyVStack(alignment: .leading, spacing: HomeCompactLayout.rowSpacing) {
             let continuing = merging ? mergeRows(resume, nextUp) : resume
             // Pas de bouton « Activity » ici — le rail / Continuer à regarder suffit.
             if !continuing.isEmpty {
-                WideRow(title: L("Continue watching"), items: continuing, seriesArtwork: true, rowId: "home.continue", play: play) { EmptyView() }
+                WideRow(
+                    title: L("Continue watching"),
+                    items: continuing,
+                    seriesArtwork: true,
+                    rowId: "home.continue",
+                    cardWidth: HomeCompactLayout.wideCardWidth,
+                    titleLineLimit: HomeCompactLayout.titleLineLimit,
+                    subtitleLineLimit: HomeCompactLayout.subtitleLineLimit,
+                    titleSpacing: HomeCompactLayout.titleSpacing,
+                    verticalPadding: HomeCompactLayout.verticalPadding,
+                    play: play
+                ) { EmptyView() }
                     .id("home.continue")
             }
             if !merging && !nextUp.isEmpty {
-                WideRow(title: L("Next up"), items: nextUp, seriesArtwork: true, rowId: "home.nextup", play: play) { EmptyView() }
+                WideRow(
+                    title: L("Next up"),
+                    items: nextUp,
+                    seriesArtwork: true,
+                    rowId: "home.nextup",
+                    cardWidth: HomeCompactLayout.wideCardWidth,
+                    titleLineLimit: HomeCompactLayout.titleLineLimit,
+                    subtitleLineLimit: HomeCompactLayout.subtitleLineLimit,
+                    titleSpacing: HomeCompactLayout.titleSpacing,
+                    verticalPadding: HomeCompactLayout.verticalPadding,
+                    play: play
+                ) { EmptyView() }
                     .id("home.nextup")
             }
             if !upcoming.isEmpty {
-                WideRow(title: L("Upcoming"), items: upcoming, upcoming: true, play: openShow) { EmptyView() }
+                WideRow(
+                    title: L("Upcoming"),
+                    items: upcoming,
+                    upcoming: true,
+                    cardWidth: HomeCompactLayout.wideCardWidth,
+                    titleLineLimit: HomeCompactLayout.titleLineLimit,
+                    subtitleLineLimit: HomeCompactLayout.subtitleLineLimit,
+                    titleSpacing: HomeCompactLayout.titleSpacing,
+                    verticalPadding: HomeCompactLayout.verticalPadding,
+                    play: openShow
+                ) { EmptyView() }
                     .id("home.upcoming")
             }
             ForEach(catalogEntries) { entry in
@@ -63,10 +96,25 @@ struct HomeRowsStack: View {
         let loaded = entry.row != nil
         Group {
             if let row = entry.row {
-                ItemRow(row: row)
+                ItemRow(
+                    row: row,
+                    cardWidth: HomeCompactLayout.posterWidth(for: chrome.posterSize),
+                    wideCardWidth: HomeCompactLayout.wideCardWidth,
+                    titleLineLimit: HomeCompactLayout.titleLineLimit,
+                    subtitleLineLimit: HomeCompactLayout.subtitleLineLimit,
+                    titleSpacing: HomeCompactLayout.titleSpacing,
+                    verticalPadding: HomeCompactLayout.verticalPadding
+                )
                     .equatable()
             } else if let placeholder = entry.placeholder {
-                SkeletonRow(title: placeholder.title, wide: placeholder.wide)
+                SkeletonRow(
+                    title: placeholder.title,
+                    wide: placeholder.wide,
+                    cardWidth: compactCardWidth(for: placeholder.wide),
+                    titleSpacing: HomeCompactLayout.titleSpacing,
+                    verticalPadding: HomeCompactLayout.verticalPadding,
+                    usesShelfPadding: true
+                )
             }
         }
         .transition(.opacity)
@@ -74,6 +122,12 @@ struct HomeRowsStack: View {
             EnglobedTheme.Design.animation(reduceMotion: reduceMotion, duration: EnglobedTheme.Design.fadeBase),
             value: loaded
         )
+    }
+
+    private func compactCardWidth(for wide: Bool) -> CGFloat {
+        wide
+            ? HomeCompactLayout.wideCardWidth
+            : HomeCompactLayout.posterWidth(for: chrome.posterSize)
     }
 }
 
