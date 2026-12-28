@@ -388,7 +388,7 @@ struct PlayerChrome: View {
                 if showing && !shown { focus = .sponsorBlockSkip }
                 if !showing && focus == .sponsorBlockSkip { focus = shown ? .play : .surface }
             }
-            .onChange(of: model.youTubeUpNextRail.map(\.id)) { _, ids in
+            .onChange(of: model.youTubeUpNextRail.map { $0.id }) { _, ids in
                 guard let focus, case let .nextItem(id) = focus, !ids.contains(id) else { return }
                 focus = ids.first.map { PlayerFocus.nextItem($0) } ?? (shown ? .play : .surface)
             }
