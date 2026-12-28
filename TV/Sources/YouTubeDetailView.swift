@@ -152,7 +152,7 @@ struct YouTubeDetailView: View {
         ZStack(alignment: .topLeading) {
             ItemBackdrop(item: displayItem)
             ScrollView {
-                VStack(alignment: .leading, spacing: MediaTheme.sectionSpacing) {
+                VStack(alignment: .leading, spacing: EnglobedTheme.Design.sectionSpacing) {
                     Button {
                         dismiss()
                     } label: {
@@ -160,7 +160,7 @@ struct YouTubeDetailView: View {
                     }
                     .buttonStyle(MediaButtonStyle(kind: .secondary))
 
-                    HStack(alignment: .bottom, spacing: MediaTheme.sectionSpacing) {
+                    HStack(alignment: .bottom, spacing: EnglobedTheme.Design.sectionSpacing) {
                         RemoteImage(url: ArtURL.poster(displayItem), targetSize: Self.thumbnailSize)
                             .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
                             .clipShape(.rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
@@ -263,11 +263,11 @@ struct YouTubeDetailView: View {
                                 .monospacedDigit()
                         }
                         Image(systemName: "play.fill")
-                            .font(MediaTheme.mediaSymbol(24))
+                            .font(EnglobedTheme.Design.icon(24))
                             .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                             .accessibilityHidden(true)
                     }
-                    .padding(.horizontal, MediaTheme.controlHorizontalPadding)
+                    .padding(.horizontal, EnglobedTheme.Design.space24)
                     .padding(.vertical, 12)
                     .frame(minHeight: 144)
                 }

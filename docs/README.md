@@ -27,7 +27,7 @@ EnglobeD est une application **Apple TV native SwiftUI, tvOS 18+**, dont le pér
 
 Les sondes et chiffres de `youtube-playback-clients.md` décrivent leurs dates et vidéos de test ; ils ne constituent ni une mesure de couverture générale ni une validation AetherEngine sur Apple TV.
 
-## Refonte graphique (chantiers R0 → R11)
+## Refonte graphique (chantiers R0 → R13)
 
 | Besoin | Document |
 | --- | --- |
@@ -50,7 +50,8 @@ Les sondes et chiffres de `youtube-playback-clients.md` décrivent leurs dates e
 | R10 — réglages, connexions, liaisons, diagnostic et Top Shelf | [Refonte R10 — Réglages et annexes](refonte-r10.md) |
 | R11 — suppression des interfaces legacy et audit de conformité (sous-lot) | [Refonte R11 — nettoyage et conformité](refonte-r11.md) |
 | R12 — nettoyages sûrs : styles remplacés morts et clés orphelines | [Refonte R12 — nettoyages sûrs](refonte-r12.md) |
-| R13 — design system YouTube/Music, tranche 1 (jetons, non validé) | [Refonte R13 — design system media](refonte-r13.md) |
+| R13 — design system YouTube/Music, tranche 1 (jetons, mergée sur `main` à `cc90a57`, CI verte, recette device ouverte) | [Refonte R13 — design system media](refonte-r13.md) |
+| R13 — tranche 2A, jetons de layout et icônes (PR draft, compilation et recette à faire) | [Refonte R13 — tranche 2A](refonte-r13-tranche2a.md) |
 | Preuves CI et recette datées de chaque lot de refonte | [Validation et critères de livraison](validation.md) |
 
 ## Packages

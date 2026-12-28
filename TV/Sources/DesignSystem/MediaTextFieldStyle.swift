@@ -8,14 +8,14 @@ struct MediaTextFieldStyle: ViewModifier {
             .font(EnglobedTheme.Design.font(.body))
             .foregroundStyle(EnglobedTheme.Design.primaryText)
             .tint(EnglobedTheme.Design.accent)
-            .padding(.horizontal, MediaTheme.controlHorizontalPadding)
-            .frame(minHeight: MediaTheme.primaryControlHeight)
+            .padding(.horizontal, EnglobedTheme.Design.space24)
+            .frame(minHeight: EnglobedTheme.Design.primaryControlHeight)
             .background(
                 EnglobedTheme.Design.opaqueSurface,
-                in: .rect(cornerRadius: MediaTheme.controlCornerRadius)
+                in: .rect(cornerRadius: EnglobedTheme.Design.controlCornerRadius)
             )
             .overlay {
-                RoundedRectangle(cornerRadius: MediaTheme.controlCornerRadius, style: .continuous)
+                RoundedRectangle(cornerRadius: EnglobedTheme.Design.controlCornerRadius, style: .continuous)
                     .stroke(
                         isFocused ? MediaTheme.focusRing : EnglobedTheme.Design.border,
                         lineWidth: isFocused ? MediaTheme.focusRingWidth : 1

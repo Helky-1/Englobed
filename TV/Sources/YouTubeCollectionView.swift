@@ -30,7 +30,7 @@ struct YouTubeCollectionView: View {
         localeProvider: appYouTubeInnerTubeLocaleProvider,
         popularTitle: L("Popular")
     )
-    private static let thumbnailSize = MediaTheme.videoCardSize
+    private static let thumbnailSize = EnglobedTheme.Design.videoCardSize
 
     private var page: YouTubeCollectionPage? {
         rawPage.map {
@@ -253,14 +253,14 @@ struct YouTubeCollectionView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .bottom, spacing: MediaTheme.railSpacing) {
+        HStack(alignment: .bottom, spacing: EnglobedTheme.Design.railSpacing) {
             if let url = displayThumbnail.flatMap(URL.init(string:)) {
                 RemoteImage(url: url, targetSize: Self.thumbnailSize)
                     .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
                     .clipShape(.rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
             } else {
                 Image(systemName: "list.and.film")
-                    .font(MediaTheme.mediaSymbol(48))
+                    .font(EnglobedTheme.Design.icon(48))
                     .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                     .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
                     .background(EnglobedTheme.Design.opaqueSurface)

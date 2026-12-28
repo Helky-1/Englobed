@@ -7,8 +7,8 @@ struct YouTubeLocalSubscriptionCardView: View {
     let onOpen: () -> Void
 
     private static let size = CGSize(
-        width: MediaTheme.collectionArtworkSize,
-        height: MediaTheme.collectionArtworkSize
+        width: EnglobedTheme.Design.collectionArtworkSize,
+        height: EnglobedTheme.Design.collectionArtworkSize
     )
 
     var body: some View {

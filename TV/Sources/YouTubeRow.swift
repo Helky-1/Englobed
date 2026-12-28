@@ -57,7 +57,7 @@ struct YouTubeRow: View {
                         .clipShape(.rect(cornerRadius: EnglobedTheme.Design.badgeRadius))
                 } else {
                     Image(systemName: fallbackSystemImage)
-                        .font(MediaTheme.mediaSymbol(48))
+                        .font(EnglobedTheme.Design.icon(48))
                         .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                         .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
                         .background(EnglobedTheme.Design.opaqueSurface)
@@ -98,12 +98,12 @@ struct YouTubeRow: View {
                 }
                 if showsChevron {
                     Image(systemName: "chevron.right")
-                        .font(MediaTheme.mediaSymbol(24))
+                        .font(EnglobedTheme.Design.icon(24))
                         .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                         .accessibilityHidden(true)
                 }
             }
-            .padding(.horizontal, MediaTheme.controlHorizontalPadding)
+            .padding(.horizontal, EnglobedTheme.Design.space24)
             .frame(minHeight: 159)
         }
         .buttonStyle(MediaRowStyle())

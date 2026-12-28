@@ -2,8 +2,8 @@ import SwiftUI
 
 enum YouTubeLayout {
     static let pageBottom: CGFloat = 96
-    static let sectionSpacing = MediaTheme.sectionSpacing
-    static let railSpacing = MediaTheme.railSpacing
+    static let sectionSpacing = EnglobedTheme.Design.sectionSpacing
+    static let railSpacing = EnglobedTheme.Design.railSpacing
     static let cardSpacing = EnglobedTheme.Design.space24
     static let gridSpacing = EnglobedTheme.Design.space24
 
