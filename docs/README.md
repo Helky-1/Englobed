@@ -33,6 +33,12 @@ Les sondes et chiffres de `youtube-playback-clients.md` décrivent leurs dates e
 | --- | --- |
 | Prompt directeur de la refonte (à relire au début de chaque lot) | [Refonte — prompt directeur](refonte-prompt.md) |
 | Captures de référence « avant » à prendre sur Apple TV | [Refonte — captures avant](refonte-captures-avant.md) |
+| R1 — synthèse des écarts T1–T25 écran par écran et arbitrages produit | [Refonte R1 — audit](refonte-audit-r1.md) |
+| R1 — rattachement des 320 fichiers Swift aux lots | [Refonte R1 — fichiers](refonte-audit-r1-fichiers.md) |
+| R1 — 22 ButtonStyle et leurs 214 usages | [Refonte R1 — styles](refonte-audit-r1-styles.md) |
+| R1 — textes sous 23 pt, icônes et Dynamic Type | [Refonte R1 — textes](refonte-audit-r1-textes.md) |
+| R1 — couleurs RGB/hex et couleurs standard codées en dur | [Refonte R1 — couleurs](refonte-audit-r1-couleurs.md) |
+| R1 — tailles et métriques de layout codées en dur | [Refonte R1 — layout](refonte-audit-r1-layout.md) |
 | Preuves CI et recette datées de chaque lot de refonte | [Validation et critères de livraison](validation.md) |
 
 ## Packages

@@ -1,0 +1,123 @@
+# Refonte R1 — audit statique de toute l’interface
+
+Base analysée : `main` `bf3ab6f` (R0 poussé à la demande utilisateur), 28/12/2026. Branche d’audit : `refonte/R1-audit`.
+
+## Statut, méthode et limites
+
+- **R1 est un audit sans code produit** : seuls des documents sont ajoutés ou mis à jour. Le critère « chaque fichier d’interface rattaché à un lot » est atteint statiquement pour **320/320 fichiers** sous `TV/Sources` et `TV/TopShelf`.
+- **R0 reste ouvert** : sa CI n’a pas été relancée sur la branche et les captures « avant » ne sont pas réunies. R1 a été démarré sur instruction explicite de pousser `main` et de continuer ; cette avance ne vaut pas validation de R0.
+- **A** = écart avéré par lecture statique. **R** = risque ou comportement à recetter sur Apple TV ; il n’est pas présenté comme un défaut prouvé.
+- Gravité **H** : lisibilité, focus, navigation, accessibilité ou risque de migration à moitié faite. **M** : design system, layout, verre ou performance sans blocage démontré. **F** : finition ou documentation.
+- L’analyse lexicale ne compile pas et ne mesure pas le rendu. Les comportements de focus, VoiceOver, Dynamic Type, ratio vidéo, performance et Mode Allégé restent à recetter dans leurs lots.
+
+## Chiffres clés
+
+| Mesure | Résultat | Conséquence |
+| --- | ---: | --- |
+| Fichiers Swift inventoriés | 320 | 191 UI/extensions UI, 129 supports ; tous rattachés dans [l’annexe fichiers](refonte-audit-r1-fichiers.md) |
+| `ButtonStyle` | 22 structures / 214 usages | Inventaire ligne par ligne dans [l’annexe styles](refonte-audit-r1-styles.md) |
+| Appels de fontes | 279 `Theme.font`, 124 `MediaTheme.font`, 1 `EnglobedTheme.font` | Le grep brut 407 mélange des sous-chaînes ; méthodologie dans [l’annexe textes](refonte-audit-r1-textes.md) |
+| Texte sous 23 pt | **72 occurrences / 30 fichiers** | Écart T4 **H** : 65 × `Theme.xs` à 22,05 pt, 5 tailles `Theme.font`, 2 `Theme.mono` |
+| Icônes | 42 appels, **35 hors 30–34 pt** | Écart à la cible visuelle, **M** |
+| Couleurs | 108 constructions RGB/hex locales / 32 fichiers ; 350 couleurs standard / 104 | Inventaire dans [l’annexe couleurs](refonte-audit-r1-couleurs.md) ; les palettes utilisateur restent à préserver |
+| Métriques de layout | 1 464 occurrences / 156 fichiers | Inventaire dans [l’annexe layout](refonte-audit-r1-layout.md) |
+| Texte agrandi | 26 `minimumScaleFactor`, 97 `lineLimit(1)` | Risque T5 **R**, facteur minimal 0,35 |
+| Verre | 0 `glassEffect`, 0 `#available(tvOS …)`, 1 `.ultraThinMaterial` | T21 **A** ; repli regularMaterial absent |
+| Fichiers > 500 lignes | 4 | `ImageCache.swift` 507, `PlayerScreen+Controls.swift` 609, `PlayerView+Lifecycle.swift` 690, `Versions.swift` 600 |
+| Cycle de vie | 19 `.task` sans `id`, 206 closures `Task {` à trier | W4 ; toutes les closures `Task` ne sont pas des violations |
+| Présentations | 5 `.sheet` dans 4 fichiers ; 4 `.buttonStyle(.plain)` dans `SettingsView+Addons.swift` | Présences statiques ; focus et contenance tvOS à recetter **R** |
+
+## Tableau écran par écran
+
+Les chemins sont relatifs à `TV/Sources` sauf mention contraire. Les règles citées sont les écarts **A** ou les points à recetter **R**, pas une affirmation que toutes les autres règles sont validées.
+
+| Écran / domaine | Fichiers et preuves principales | Écarts et risques T1–T25 | Gravité | Lot |
+| --- | --- | --- | --- | --- |
+| Socle DesignSystem et états | `DesignSystem/EnglobedTheme.swift:34-143`, `DesignSystem/MediaTheme.swift:3-87`, `DesignSystem/EnglobedFocusStyle.swift`, `DesignSystem/MediaFocusStyle.swift`, `Motion.swift`, `ContentState.swift` | **T4 A** deux typographies dont `fixedSize` ; **T6/T7 A** effets maison et anneaux violets ; **T18–T22 A/R** pas de glassEffect, `.ultraThinMaterial`, verre dessiné sur contenu ; **T23–T25 A/R** la phase `.offline` affiche un statut plein écran au lieu du contenu ; vérifier que le résolveur conserve le cache visible, puis harmoniser animations et images | H | R2 |
+| Shell, rail/top bar et mini-lecteur | `MainViewContent.swift:71-183`, `MainViewContent+Navigation.swift:176-210`, `NavigationRoutes.swift:103-119`, `Shell.swift:122-250`, `Preferences.swift:389` | **T1 A/R** `pageInset` 12 + `pageMargin` 60 s’ajoutent au rail 120/48 et aux safe areas ; **T6/T7 A** rail maison violet ; **T9 A/R** resets différés à 80/120 ms et boucles de démarrage ; **T11 A** second Retour activé par défaut ; **T3/T18/T23 R** mini-lecteur et fonds | H | R3 |
+| Cartes, grilles et réserve de focus transverses | `PosterGrid.swift:20-45`, `PosterLink.swift:20-35`, `DesignSystem/MediaTheme.swift:16-46`, `EpisodeRail.swift:13-38` | **T2 A** espacements 24 pt et rangées 42 pt au lieu de 40/100 ; posters 204/252/300 selon réglage, calcul 7/6/5 colonnes ; **T3 A/R** `pageInset` 12 et `focusReserve` 16 ne couvrent pas toujours scale + anneau, contrairement au calcul dédié d’`EpisodeRail` ; **T7 A** anneau violet ; **T25 R** previews et blur | H | R2 puis R4–R9 |
+| Accueil Stremio | `Home+Stack.swift:40-65`, `ItemRow.swift:20-50`, `Home+WideRow.swift:72-145`, `PosterLink.swift` | **Sans hero**, conforme à la décision. **T1 A/R** double inset possible en top bar ; **T2 A** rangées 60 pt, titres 33 pt au lieu de 38, cartes `WideCard` 456 × 256,5 et version série 420 × 294 non 16:9 ; **T4 A** métadonnées 22,05 ; **T7–T9 A/R** focus violet, previews et restauration ; **T25 A/R** blur spoiler animé au focus | H | R4 |
+| Découvrir, catalogues et « Tout voir » | `DiscoverView.swift:130-245`, `CatalogBrowseView.swift`, `PageTitle.swift:5-12`, `PosterGrid.swift`, `SeeAllCatalogCard.swift` | **T1/T2 A/R** `edgeToEdge`, grille et espacements hors cible ; **T4 A** `PageTitle` 45 pt au lieu de Title2 57 ; **T6/T7 A** `UnifiedPillStyle`/cartes maison ; **T8/T24 R** états vides sans action focalisée uniforme et sélection peu annonçée | M | R4 |
+| Recherche transverse Stremio/IPTV/Twitch | `SearchView.swift:25-55`, `SearchView+Results.swift:18-55`, `PosterGrid.swift`, `TwitchLiveView.swift:262-322` | **T6 A positif** `.searchable` système ; **T8 A** état initial vide non explicite ; **T1/T3 R** inset clavier calculé et `ignoresSafeArea` dynamique ; **T2/T4/T7 A** grilles, petits textes Twitch et focus ; **W8 H** résultats IPTV/Twitch à migrer avec l’écran entier | H | R4, dépendances R8/R9 |
+| Fiche Stremio | `ItemBackdrop.swift:12-77`, `DetailView.swift:120-230`, `DetailView+Header.swift:5-234`, `DetailView+Sections.swift`, `EpisodeCard.swift`, `PersonCard.swift` | **T1/T4 A** backdrop 918 pt, header à 280,5 pt, poster 336 × 504, résumé 4 lignes/largeur 1152 au lieu de 3/800, métadonnées 22,05 ; **T6/T7 A** `PrimaryPill` avec progression séparée au lieu d’une pilule intégrée, saisons en posters au lieu de pills ; **T9 R** `playFocused` imposé à l’apparition/changement ; **T3/T25 R** rails et blur | H | R4 |
+| Choix de version | `Versions.swift:38-190`, `Versions.swift:400-550` | **T1/T6/T7 A** panneau centré 1344 × 918 au lieu d’un panneau droit 800, `VersionCardStyle` violet au lieu de `ListRow` ; **T4 A** chips 22,05 ; **T24 A** bouton refresh icône seule sans label (`115-121`) ; **T8/T24 R** version reprise sans coche dédiée et sélection peu annonçée ; **W4 A** 600 lignes | H | R4 |
+| Favoris Stremio | `FavouritesView.swift`, `SortFilterBar.swift`, `PosterGrid.swift` | **T2/T6/T7 A** grille et `SoftPillStyle` ; **T8/T24 A/R** `ContentUnavailableView` rendu focusable sans action utile, sélection par remplissage sans trait systématique ; **T1/T3 R** safe areas et réserve de focus | M | R4 |
+| Accueil YouTube | `YouTubeRoadmapHomeView.swift:20-145`, `YouTubeResumeSectionView.swift`, `YouTubeHeroView.swift`, `YouTubeHomeNavigationView.swift`, `YouTubeCard.swift` | **T1/T4/T6 A** la reprise est un rail, pas le hero plein écran de l’écran A ; hero distant limité à 360 pt, titre 45 pt semibold, action simple ; pills `MediaButtonStyle` rectangulaires ; **T2/T3 A** cartes 384 × 216, rayon 16, espacement 24, progression sous l’image au lieu d’être incrustée ; **T7/T9 A/R** focus violet et focus initial à préserver | H | R5 |
+| YouTube Abonnements, Explorer, Bibliothèque | `YouTubeShelfRow.swift`, `YouTubeDiscoveryGrid.swift`, `YouTubeSubscriptionsSectionView.swift`, `YouTubeLocalHomeView.swift`, `MusicLibraryView.swift` pour le pattern partagé | **T1/T2/T7 A** marges héritées, rails 24 pt, cartes/rayons hors jetons, anneau violet ; **T4 A positif** corps 28,5 et métadonnées 24 pt proches de la cible mais pas les styles système ; **T8/T24 R** états et sélection à unifier ; **T25 R** prefetch à conserver borné | M | R5 |
+| Recherche YouTube | `YouTubeSearchBar.swift`, `DesignSystem/MediaTextFieldStyle.swift`, `YouTubeSearchAuxiliaryView.swift`, `YouTubeItemMenuModifier.swift:48` | **T6/T7 A** champ maison à anneau violet au lieu du champ système ; **T8 A positif** suggestions/historique existants, mais **T11/T8 R** menu en `.sheet` à recetter ; **T2/T24 R** filtres, résultats et états de sélection | H | R5 |
+| Fiche, chaîne et collections YouTube | `YouTubeDetailView.swift:22-224`, `YouTubeCollectionView.swift:35-190`, `YouTubeRow.swift`, `ItemBackdrop.swift` | **T1/T4/T6 A** vignette 720 × 405 et titre 36 pt/3 lignes au lieu du hero titre 76 pt/2 lignes, actions `MediaButton` au lieu de PrimaryPlay/CircleGlass ; collections en en-tête 384 × 216 + lignes au lieu de la structure fiche ; **T8/T11 A/R** `.sheet` du menu legacy et focus restauré à recetter ; alertes destructives bien Cancel-first | H | R5 |
+| Anciennes interfaces YouTube/Music | `YouTubeLegacyBrowserView.swift`, `YouTubeLegacySettingsReader.swift`, `MusicNowPlayingControlsView.swift`, `MusicHomeHeaderView.swift` | **T6–T9/T11 R** double parcours et styles mélangés possibles ; ne pas migrer deux fois. Suppression seulement après validation des nouveaux parcours et des captures, avec les quatre réglages legacy | M | R11 après R5–R7 |
+| Accueil et bibliothèque Music | `MusicView.swift`, `MusicView+Shelves.swift:15-180`, `MusicLibraryView.swift`, `MusicHomeHeaderView.swift` | **T1/T2/T7 A** marges et rails 24 pt, focus violet ; cartes collections 252 pt/rayon 16 au lieu de 260/20 ; artistes présentés dans les mêmes cartes carrées, pas en cercles ; **T6/T24 R** pills et sélection ; **T8 R** états partagés | M | R6 |
+| Album, playlist et artiste Music | `MusicCollectionView.swift:55-205`, `MusicView+Shelves.swift:180-290` | **T1/T4/T6 A** en-tête 300 pt au-dessus de la liste au lieu d’une colonne fixe 480, actions `MediaButton`, rayons associés identiques ; **T2/T7 A** lignes `MediaRowStyle` et focus violet ; **T8/T9 R** focus initial et retour après suppression | H | R6 |
+| « En lecture » Music | `MusicNowPlayingArtworkView.swift`, `MusicNowPlayingContentView.swift`, `MusicNowPlayingLyricsView.swift:59`, `PlayerScreen+Lyrics.swift`, `MusicNowPlayingTransportView.swift`, `MusicNowPlayingBackground.swift` | **T1/T4/T6 A** pochette 420/320 au lieu de 560, titre 36 au lieu de 50, paroles 28,5 sans ligne active 62, transport en boutons séparés au lieu d’une capsule verre avec aléatoire ; **T6/T8 A/R** conteneur de paroles `.focusable()` avec boutons d’ajustement ; traversée et défilement à recetter ; **T9 R** restaurations sur modèle/phase ; **T23/T25 A/R** fond et blur à figer en Mode Allégé ; Lecture/Pause et Retour présents, unicité à recetter | H | R6 |
+| File, options et mini-lecteur Music | `MusicQueueView.swift`, `MusicNowPlayingOptionsView.swift`, `MusicMiniPlayerView.swift`, `MusicView.swift:95`, `MusicSongMenu.swift:172` | **T1/T6 A** file plein écran et options centrées au lieu d’`OptionsPanel` droit, mini-lecteur opaque 32/24 au lieu de capsule verre 80/60 ; **T3 A positif** `safeAreaInset` évite de masquer le contenu, à préserver ; **T9/T11 A/R** restaurations automatiques et deux `.sheet` ; boutons précédent/suivant supplémentaires à arbitrer sans supprimer les fonctions | H | R6, R3 pour le mini-lecteur |
+| Lecteur VOD et YouTube | `PlayerScreen+Controls.swift:12-288`, `PlayerScreen+Chrome.swift:120-499`, `PlayerView.swift:425-460`, `PlayerWaitingOverlay.swift` | **T1/T4/T7 A** titre en haut au lieu de bas gauche, marges 48/30, commandes 66/78, anneaux violets, barre 6/12 et chapitres en marqueurs au lieu de segments 12/6 ; **T9 A/R** focus imposé par skip/up next/still watching ; **T13 R** `PressHold`, `SwipeScrub` et `onMoveCommand` personnalisés ; **T16 A** spinner dès `waiting`, sans seuil 2 s ; **T10/T12/T14/T15/T17 R** gestes, action unique, reprise et ratio à recetter | H | R7 |
+| Panneaux du lecteur | `PlayerScreen+Panels.swift:30-180`, `PlayerScreen+Panels.swift:306-434` | **T1/T4/T6 A** largeurs 600/720/840 et fond opaque 95 % au lieu d’un panneau droit 800 verre, 11 textes 22,05 ; **T7 A positif** `PanelRowStyle` blanc/texte sombre mais effet maison ; **T8/T11 A positif** Retour ferme le panneau, traversée complète à recetter ; **T22 R** verre sur contenu | H | R7 |
+| Direct, DVR et habillage live du lecteur | `LivePlaybackBar.swift`, `YouTubeDVRTrack.swift`, `YouTubeDVRTimeLabel.swift`, `PlayerView+Live.swift`, `PlayerScreen+Controls.swift:90-145` | **T4 A** label DVR 22,05 ; **T7 A** barre live accent au lieu de pastille rouge avec mot et barre DVR cible ; **T9/T13/T16/T17 R** focus, gestes live, attente et ratio ; logique live/reconnect à ne pas modifier | H | R7 avec R8 |
+| Navigateur de chaînes dans le lecteur | `PlayerChannelBrowser.swift:45-145`, `PlayerChannelBrowser+Row.swift:45-229` | **T4 A** 6 textes 22,05 ; **T7 A** focus contour blanc 10 % au lieu de fond blanc/texte sombre ; **T9 A/R** `focusedChannelId` réassigné sur tâche/chaîne/pending ; **T21/T22 A/R** `.ultraThinMaterial` sans repli regular et verre sur contenu ; fenêtrage et prefetch EPG à préserver | H | R8 avec R7 |
+| Accueil Direct et grille IPTV | `LiveTV+Rows.swift`, `LiveTV+Grid.swift:28-271`, `LiveTV.swift` | **T1/T2/T6 A** rail catégories vertical 360 au lieu de SectionPills, grille 4 colonnes flexible espacée 24/30, tuiles non 16:9 ; **T4 A** 4 textes 22,05 ; **T7 A positif** catégorie focalisée blanche/texte sombre, avec scale systématique et Reduce Motion branché sur l’animation ; sélection sans trait et rendu à recetter ; **T8/T24/T25 R** états, VoiceOver et catalogue massif | H | R8 |
+| Guide TV UIKit | `GuideUIKitRowCell.swift:64-105`, `GuideUIKitRowCell.swift:350-405`, `GuideUIKitHeaderReusableView.swift:60-200`, `GuideUIKitChannelList.swift:60-86`, `LiveTV+Guide.swift:125-165` | Structure UIKit à conserver. **T1 A/R** insets 18/60/60 + shell ; **T4 A** 5 textes 22,05 ; **T7 A** anneau violet + scale 1,04 au lieu de ligne blanche/texte sombre ; programme courant accent 35 % acceptable comme sélection ; **T9/T23/T24 R** reset catégorie, Reduce Motion/Contraste et VoiceOver | H | R8 |
+| Bandeau de zapping | `ZapBanner.swift:260-272`, `ZapBanner+Layout.swift:8-291` | **T1 A** marges 64/56 au lieu de 80/60 ; **T18/T19 A** fond 88 % au lieu de verre ; **T4 A positif** textes ≥ 24 pt mais numéro 112 pt extrabold très éloigné de la ligne cible ; **T3/T17/T23 R** débordements, disparition automatique et Reduce Motion ; `.focusable(false)` approprié | M | R8 avec R7 |
+| Parcours Twitch | `TwitchLiveView.swift:90-322` | **T2/T4/T6 A** cartes 456 × 256,5 espacées 24, titre 22,5, chaîne 19,5, viewers 18 et icône 11, pas de badge « Direct »/catégorie complet ; **T6/T8 A** container d’état vide `.focusable()` avec bouton ; **T7/T24/T25 R** focus, labels et images | H | R9 |
+| Lecteur Twitch, chat et liaison | `TwitchChatOverlay.swift`, `TwitchAdBlockOverlay.swift:66`, `TwitchLinkView.swift:65-100`, `PlayerScreen+Chrome.swift:130-140` | **T4 A** chat 19,5/21 pt ; **T8 A/R** `ScrollView` sans enfant focusable explicitement déclaré ; défilement au pavé et interaction de l’overlay à recetter ; **T18/T23 A** fond chat 55 % au lieu d’opace, animations sans Reduce Motion ; **T4/T6 A** code 66 pt non monospacé au lieu de 57, étapes non numérotées ; flux/chat/anti-pub inchangés | H | R9, QR commun R10 |
+| Réglages | `Settings.swift:39-180`, `SettingsChrome.swift`, `SettingsView+Addons.swift:55-90`, toutes les `SettingsView+*.swift` | **T1/T6/T7 A** deux/trois colonnes maison au lieu de listes groupées système, onglets 390 et changement de page au focus, anneau violet, `ignoresSafeArea` global ; **T4 A** en-têtes 22,05 ; **T6/T8 A** 4 boutons `.buttonStyle(.plain)` custom dans Addons ; **T9/T24 R** sélection et labels iconOnly ; alertes destructives Cancel-first à conserver | H | R10 |
+| Connexion, liaisons, QR et diagnostic | `StremioSignInView.swift:20-85`, `TwitchLinkView.swift`, `YouTubeLocalDataTransferPanel.swift`, `YouTubeDiagnosticPanel.swift`, `SettingsChrome.swift:250-285` | **T4/T6 A** codes 60/66 pt non monospacés système au lieu de 57, étapes non numérotées, panneaux non unifiés ; **A positif** QR sur fond blanc, Cancel-first, `.bordered` pour Retry et segments de journal focusables ; **T1/T22/T24 R** centrage, verre et VoiceOver | M | R10 |
+| Top Shelf | `TV/TopShelf/ContentProvider.swift:7-27`, `Places.swift` pour `TopShelfStore` | **A positif** format HDTV 16:9, progression et actions Open/Play existants ; **Principe produit / T24 / T25 R** action principale à arbitrer (fiche ou lecture directe), libellés VoiceOver et paliers 1x/2x à mesurer sur Apple TV | M | R10 |
+
+## Couverture des règles T1 à T25
+
+| Règle | Constats et lots principaux |
+| --- | --- |
+| T1 | Marges asymétriques et doubles safe areas : Shell, fiches, lecteur, guide, réglages — **A/R**, R2–R10 |
+| T2 | Grilles/rails 24 pt et rangées 42/60 pt, colonnes 7/6/5 selon poster : Accueil, Découvrir, YouTube, Music, IPTV — **A**, R4–R9 |
+| T3 | `pageInset` 12 / `focusReserve` 16 insuffisants dans plusieurs grilles ; calcul dédié correct dans `EpisodeRail` — **A/R**, R2 puis chaque lot |
+| T4 | 72 textes < 23 pt dans 30 fichiers — **A**, tous les lots |
+| T5 | Aucun poids Ultralight/Thin/Light trouvé ; 26 facteurs de réduction et 97 lignes uniques à recetter en grand corps — **A/R** |
+| T6 | 22 styles maison, containers `.focusable()`, 5 `.sheet`, 4 `.plain` custom — **A**, R2–R10 |
+| T7 | Anneaux `Theme.ring`/`MediaTheme.focusRing` violets et commandes focalisées non blanches — **A**, R2–R10 |
+| T8 | Défilement du chat et de certaines paroles au pavé à recetter, états vides non uniformes, états désactivés à vérifier — **A/R**, R2/R6/R7/R9/R10 |
+| T9 | Resets Shell, focus player skip/up next, restaurations Music et guide — **A/R**, R3/R6/R7/R8 |
+| T10 | Aucune API pointeur/hover trouvée ; surface vidéo et gestes plein écran à recetter — **A/R**, R7–R9 |
+| T11 | `preventAccidentalExit = true`, `.sheet` et parcours Retour locaux — **A/R**, R3/R5/R6/R10 |
+| T12 | `onPlayPauseCommand` présent dans le player et Music ; unicité et autres écrans à recetter — **A/R**, R6/R7 |
+| T13 | `PressHold`, `SwipeScrub`, hold Select et `onMoveCommand` personnalisés : arbitrage produit requis avant R7 — **R** |
+| T14 | Parcours de lecture et nombre d’étapes à recetter VOD/live/DVR/YouTube/Twitch — **R**, R7–R9 |
+| T15 | Reprise automatique présente dans `PlayFlow.swift:451-462` et `PlayerView+Lifecycle.swift:633` ; sortie/focus origine à recetter — **A/R**, R7 |
+| T16 | `PlayerWaitingOverlay.swift:11-16` affiche immédiatement ; seuil 2 s absent — **A**, R7 |
+| T17 | Freeze frame en `scaleAspectFit`, ratio AetherEngine et discrétion des overlays à recetter — **R**, R7–R9 |
+| T18 | Surfaces translucides sur cartes/listes/fonds (`LiveTV+Grid.swift:118,162`, `LiveTV+Rows.swift:42`, `SettingsChrome.swift:45-56`, `ZapBanner+Layout.swift:62`) à reclasser — **A/R**, R2–R10 |
+| T19 | `.ultraThinMaterial` et nombreuses surfaces translucides ; variante regular/clear et voile 35 % absents — **A**, R2 |
+| T20 | `.searchable`, `Menu`, `ContentUnavailableView`, `fullScreenCover` et UIKit natif sont des appuis ; 22 styles maison dominent — **A**, R2–R10 |
+| T21 | Aucun `glassEffect`/`#available`, pas de repli `.regularMaterial` ; `.ultraThinMaterial` dans `PlayerChannelBrowser.swift:124` — **A**, R2/R8 |
+| T22 | Verre appliqué sur des conteneurs contenant lignes/images (`EnglobedGlassSurface`, `PlayerChannelBrowser`) : essai sur Apple TV obligatoire — **R**, R2 puis R7/R8/R10 |
+| T23 | Reduce Motion/Transparency présents par endroits, mais absents sur chat Twitch, pub Twitch et guide UIKit ; `LiveTVCategoryRowStyle` branche Reduce Motion sur l’animation tout en conservant son scale ; fonds/blur à revoir ; aucune lecture runtime Increase Contrast trouvée — **A/R**, R2–R10 |
+| T24 | Refresh `Versions.swift:115-121` sans label avéré ; labels iconOnly Addons et traits de sélection à vérifier ; beaucoup de labels existent déjà — **A/R**, R4/R8/R10 puis tous |
+| T25 | Paliers centraux 512/256 conformes dans `Packages/EnglobeDCore/Sources/EnglobeDCore/PerformanceProfile.swift:23-46`, mais `MusicNowPlaying.swift:31-34` force 512 pour l’illustration Now Playing sans consulter le profil, à arbitrer en Mode Allégé ; ArtWash change au focus, blur spoiler animé et en-têtes plein écran plafonnés à 512 sans palier supérieur mesuré — **A/R**, R2/R4/R6 |
+
+## Dépendances inter-lots et W8
+
+1. **R2 doit fournir les variantes de tous les composants avant les premiers écrans transverses.** Recherche R4 contient déjà IPTV et Twitch ; Home R4 contient du live ; le lecteur R7 contient VOD, live, DVR, YouTube et Twitch avant R8/R9. Migrer seulement une partie d’un écran créerait exactement le mélange interdit par W8.
+2. **R3 doit préciser la frontière visuelle entre la nouvelle navigation système et les anciens contenus.** Si W8 s’applique aussi au chrome du Shell, une migration progressive rail par rail est impossible sans dérogation ; il faut migrer le Shell et ses pages dans un ordre compatible.
+3. **Composants partagés** : `ItemBackdrop` sert Stremio et YouTube, `ItemMenu` sert les cartes Stremio, `PlayerScreen+Lyrics` mêle Theme et MediaTheme, `YouTubeLocalDataCenter` sert YouTube et Music. Leur lot principal et leurs lots associés sont distingués dans l’annexe fichiers.
+4. **Perf IPTV inchangée** : `LiveTVChannelUIWindow`, stores, caches, prefetch et contrôleurs UIKit sont des supports R8. Seules couleurs, typo et focus sont dans le périmètre graphique ; aucun EPG supplémentaire.
+5. **Découpage W4 au premier lot qui touche le fichier** : `ImageCache.swift` en R2, `Versions.swift` en R4, `PlayerView+Lifecycle.swift` et `PlayerScreen+Controls.swift` en R7.
+6. **R11 reste conditionné** par les captures, la suppression validée des quatre legacy, les alias et Inter. La fin du prompt R11 est toujours tronquée dans le message source et doit être fournie avant ce lot.
+
+## Propositions et arbitrages produit requis
+
+- **VersionCard** : la section 4 le range dans `MediaCard`, tandis que 4 bis/R4 demande un `ListRow`. Recommandation : **ListRow pour Versions**, MediaCard pour les vignettes.
+- **SettingsTab** : la section 4 le range dans `SectionPills`, tandis que R10 demande deux colonnes système. Recommandation : **listes et barre latérale système pour les sections de réglages**, SectionPills seulement pour les filtres locaux.
+- **Couleur de progression** : les jetons communs donnent l’accent à la progression, mais l’écran B demande du blanc. Recommandation : **blanc dans le lecteur vidéo**, accent réservé aux sélections et progressions de cartes, à confirmer.
+- **Gestes existants** : hold Select, hold gauche/droite et `SwipeScrub` sont de la logique, pas de la graphique. Ne les supprimer ni les modifier sans arbitrage T13 explicite ; documenter le choix avant R7.
+- **« Prevent accidental exit »** : proposer le passage à **désactivé par défaut** en R3, conformément à T11 et à la roadmap, sans changer le réglage existant des utilisateurs.
+- **Top Shelf** : confirmer si l’action principale doit ouvrir la fiche (`displayAction` actuel) ou lancer directement la lecture (`playAction` actuel), au regard du principe « un clic lance la lecture ».
+- **Mini-lecteur Music** : les boutons précédent/suivant actuels dépassent la capsule cible Lecture/File. Conserver les fonctions, mais faire valider leur emplacement avant R6.
+- **R0** : ne pas considérer la poussée sur `main` comme une CI verte ni comme des captures réunies. R2 devra attendre ces preuves ou une dérogation explicite supplémentaire.
+
+## Annexes
+
+- [Rattachement des 320 fichiers aux lots et mesures par fichier](refonte-audit-r1-fichiers.md)
+- [22 ButtonStyle, cible et 214 usages ligne par ligne](refonte-audit-r1-styles.md)
+- [72 textes sous 23 pt, 42 icônes, Dynamic Type et facteurs de réduction](refonte-audit-r1-textes.md)
+- [108 constructions RGB/hex et 350 couleurs standard](refonte-audit-r1-couleurs.md)
+- [1 464 métriques de layout et valeurs uniques par fichier](refonte-audit-r1-layout.md)
