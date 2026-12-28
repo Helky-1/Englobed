@@ -69,6 +69,25 @@ struct LiveTVView: View {
         return livePhase
     }
 
+    private var hasLiveStatusMessages: Bool {
+        guard uiWindow.totalCount > 0 else { return false }
+        return iptv.loading || !iptv.providerErrors.isEmpty
+    }
+
+    private var liveStatusLine: String {
+        let channelCount = uiWindow.totalCount > 0 ? uiWindow.totalCount : iptv.channelCount
+        let count = max(channelCount, iptv.channelCount)
+        let catalogRefreshing = iptv.loading && uiWindow.totalCount > 0
+        var parts: [String] = [L("%ld chaînes", count)]
+        if let progress = iptv.loadProgress, progress.total > 0, !catalogRefreshing {
+            parts.append(L("Chargement IPTV %ld/%ld", progress.finished, progress.total))
+        }
+        if epgPrefetch.busy, epgPrefetch.targetCount > 0 {
+            parts.append(L("guide en cours (%ld/%ld)", epgPrefetch.coveredCount, epgPrefetch.targetCount))
+        }
+        return parts.joined(separator: " · ")
+    }
+
     var categories: [IPTVCategory] {
         var list: [IPTVCategory] = [
             IPTVCategory(id: IPTVCatalogService.allCategoryId, name: L("All channels")),
@@ -91,7 +110,9 @@ struct LiveTVView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             VStack(alignment: .leading, spacing: 0) {
-                RefontePageTitle(text: L("Live TV"))
+                if !iptv.configured {
+                    RefontePageTitle(text: L("Live TV"))
+                }
                 iptvContent
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -176,6 +197,17 @@ struct LiveTVView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+                LiveTVHeaderBar(
+                    statusLine: liveStatusLine,
+                    guide: $guide,
+                    guideHours: $guideHours,
+                    guideDayOffset: $guideDayOffset,
+                    guideHourOptions: Self.guideHourOptions,
+                    guideDayCaption: guideDayCaption,
+                    refreshDisabled: iptv.loading || epgPrefetch.busy,
+                    prefetchBusy: epgPrefetch.busy,
+                    onRefresh: { Task { await refreshCatalogAndEPG() } }
+                )
                 LiveTVCategoryRail(categories: categories, group: $group)
                 liveTVMainPanel
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -185,31 +217,16 @@ struct LiveTVView: View {
         }
     }
 
-    /// Contrôles + grille / guide — hors rail ; contenu lourd isolé via `.equatable()`.
+    /// Messages + grille / guide — hors rail ; contenu lourd isolé via `.equatable()`.
     @ViewBuilder
     var liveTVMainPanel: some View {
         VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
-            LiveTVControlsBar(
-                guide: $guide,
-                guideHours: $guideHours,
-                guideDayOffset: $guideDayOffset,
-                guideHourOptions: Self.guideHourOptions,
-                guideDayCaption: guideDayCaption,
-                refreshDisabled: iptv.loading || epgPrefetch.busy,
-                prefetchBusy: epgPrefetch.busy,
-                onRefresh: { Task { await refreshCatalogAndEPG() } }
-            )
-
-            LiveTVStatusHeader(
-                channelCount: uiWindow.totalCount > 0 ? uiWindow.totalCount : iptv.channelCount,
-                allChannelsCount: iptv.channelCount,
-                progress: iptv.loadProgress,
-                prefetchBusy: epgPrefetch.busy,
-                guideCovered: epgPrefetch.coveredCount,
-                guideTotal: epgPrefetch.targetCount,
-                catalogRefreshing: iptv.loading && uiWindow.totalCount > 0,
-                hasProviderErrors: !iptv.providerErrors.isEmpty && uiWindow.totalCount > 0
-            )
+            if hasLiveStatusMessages {
+                LiveTVStatusHeader(
+                    catalogRefreshing: iptv.loading && uiWindow.totalCount > 0,
+                    hasProviderErrors: !iptv.providerErrors.isEmpty && uiWindow.totalCount > 0
+                )
+            }
 
             if guide, uiWindow.totalCount > 0 {
                 GuideView(

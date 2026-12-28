@@ -55,7 +55,7 @@ struct LiveTVChannelGrid: View, Equatable {
                     ChannelGridSkeletonCell()
                 }
             }
-            .padding(.vertical, EnglobedTheme.Design.space40)
+            .padding(.vertical, EnglobedTheme.Design.space24)
         }
         .scrollDisabled(true)
         .accessibilityHidden(true)
@@ -85,7 +85,7 @@ struct LiveTVChannelGrid: View, Equatable {
                     }
                 }
             }
-            .padding(.vertical, EnglobedTheme.Design.space40)
+            .padding(.vertical, EnglobedTheme.Design.space24)
         }
         .scrollClipDisabled()
         .focusSection()

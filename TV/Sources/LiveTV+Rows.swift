@@ -22,8 +22,8 @@ struct LiveTVCategoryRail: View {
     }
 }
 
-/// Barre Guide / EPG / Refresh — catégories déplacées dans `LiveTVCategoryRail`.
-struct LiveTVControlsBar: View {
+struct LiveTVHeaderBar: View {
+    let statusLine: String
     @Binding var guide: Bool
     @Binding var guideHours: Int
     @Binding var guideDayOffset: Int
@@ -34,115 +34,118 @@ struct LiveTVControlsBar: View {
     let onRefresh: () -> Void
 
     var body: some View {
-        HStack(spacing: EnglobedTheme.Design.space16) {
-            SectionPills(
-                items: [
-                    SectionPills.Item(
-                        id: "list",
-                        title: L("List"),
-                        accessorySystemImage: "list.bullet"
-                    ),
-                    SectionPills.Item(
-                        id: "guide",
-                        title: L("Guide"),
-                        accessorySystemImage: "calendar"
-                    ),
-                ],
-                selectedID: guide ? "guide" : "list",
-                onSelect: { guide = $0 == "guide" }
-            )
-
-            if guide {
-                Menu {
-                    ForEach(guideHourOptions, id: \.self) { hours in
-                        Button(L("%ld h", hours)) { guideHours = hours }
-                    }
-                } label: {
-                    Label(L("%ld h", guideHours), systemImage: "clock")
-                        .font(EnglobedTheme.Design.font(.body, .semibold))
-                        .padding(.horizontal, EnglobedTheme.Design.space24)
-                        .padding(.vertical, EnglobedTheme.Design.space16)
-                }
-                .buttonStyle(
-                    RefonteCommandButtonStyle(
-                        shape: .capsule,
-                        appearance: .glass,
-                        showsBorder: false
-                    )
-                )
-
-                CircleGlassButton(
-                    label: L("Previous day"),
-                    systemImage: "chevron.left",
-                    size: 64,
-                    isEnabled: guideDayOffset > 0,
-                    action: { guideDayOffset = max(0, guideDayOffset - 1) }
-                )
-                CircleGlassButton(
-                    label: L("Next day"),
-                    systemImage: "chevron.right",
-                    size: 64,
-                    action: { guideDayOffset += 1 }
-                )
-
-                Text(guideDayOffset > 0 ? guideDayCaption : " ")
-                    .font(EnglobedTheme.Design.font(.caption1))
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .opacity(guideDayOffset > 0 ? 1 : 0)
-                    .accessibilityHidden(guideDayOffset == 0)
-            }
-
+        HStack(alignment: .center, spacing: EnglobedTheme.Design.space16) {
+            Text(L("Live TV"))
+                .font(EnglobedTheme.Design.font(.title2, .bold))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(1)
+            Text(statusLine)
+                .font(EnglobedTheme.Design.font(.caption1))
+                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .monospacedDigit()
             Spacer(minLength: 0)
+            HStack(alignment: .center, spacing: EnglobedTheme.Design.space16) {
+                if guide {
+                    Menu {
+                        ForEach(guideHourOptions, id: \.self) { hours in
+                            Button(L("%ld h", hours)) { guideHours = hours }
+                        }
+                    } label: {
+                        Label(L("%ld h", guideHours), systemImage: "clock")
+                            .font(EnglobedTheme.Design.font(.body, .semibold))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .padding(.horizontal, EnglobedTheme.Design.space24)
+                            .padding(.vertical, EnglobedTheme.Design.space16)
+                    }
+                    .buttonStyle(
+                        RefonteCommandButtonStyle(
+                            shape: .capsule,
+                            appearance: .glass,
+                            showsBorder: false
+                        )
+                    )
 
-            CircleGlassButton(
-                label: L("Refresh"),
-                systemImage: "arrow.clockwise",
-                size: 64,
-                isEnabled: !refreshDisabled,
-                action: onRefresh
-            )
+                    CircleGlassButton(
+                        label: L("Previous day"),
+                        systemImage: "chevron.left",
+                        size: 64,
+                        isEnabled: guideDayOffset > 0,
+                        action: { guideDayOffset = max(0, guideDayOffset - 1) }
+                    )
+                    CircleGlassButton(
+                        label: L("Next day"),
+                        systemImage: "chevron.right",
+                        size: 64,
+                        action: { guideDayOffset += 1 }
+                    )
 
-            if prefetchBusy {
-                ProgressView()
-                    .tint(EnglobedTheme.Design.accent)
+                    if guideDayOffset > 0 {
+                        Text(guideDayCaption)
+                            .font(EnglobedTheme.Design.font(.caption1))
+                            .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+                }
+
+                SectionPills(
+                    items: [
+                        SectionPills.Item(
+                            id: "list",
+                            title: L("List"),
+                            accessorySystemImage: "list.bullet"
+                        ),
+                        SectionPills.Item(
+                            id: "guide",
+                            title: L("Guide"),
+                            accessorySystemImage: "calendar"
+                        ),
+                    ],
+                    selectedID: guide ? "guide" : "list",
+                    onSelect: { guide = $0 == "guide" }
+                )
+                .fixedSize(horizontal: true, vertical: false)
+
+                CircleGlassButton(
+                    label: L("Refresh"),
+                    systemImage: "arrow.clockwise",
+                    size: 64,
+                    isEnabled: !refreshDisabled,
+                    action: onRefresh
+                )
+
+                if prefetchBusy {
+                    ProgressView()
+                        .tint(EnglobedTheme.Design.accent)
+                }
             }
+            .fixedSize(horizontal: true, vertical: false)
+            .layoutPriority(2)
         }
         .padding(.vertical, EnglobedTheme.Design.space8)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
         .focusSection()
     }
 }
 
-/// En-tête statut catalogue / guide — pas de spinner plein écran si le disque est déjà affiché.
 struct LiveTVStatusHeader: View {
-    let channelCount: Int
-    let allChannelsCount: Int
-    let progress: IPTVLoadProgress?
-    let prefetchBusy: Bool
-    let guideCovered: Int
-    let guideTotal: Int
     let catalogRefreshing: Bool
     let hasProviderErrors: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
-            HStack(spacing: EnglobedTheme.Design.space16) {
-                Text(statusLine)
-                    .font(EnglobedTheme.Design.font(.caption1))
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                if catalogRefreshing {
-                    Text(L("Mise à jour…"))
-                        .font(EnglobedTheme.Design.font(.caption2, .semibold))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
-                        .padding(.horizontal, EnglobedTheme.Design.space16)
-                        .padding(.vertical, EnglobedTheme.Design.space8)
-                        .background(EnglobedTheme.Design.opaqueSurface, in: Capsule())
-                }
-                Spacer(minLength: 0)
+            if catalogRefreshing {
+                Text(L("Mise à jour…"))
+                    .font(EnglobedTheme.Design.font(.caption2, .semibold))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .padding(.horizontal, EnglobedTheme.Design.space16)
+                    .padding(.vertical, EnglobedTheme.Design.space8)
+                    .background(EnglobedTheme.Design.opaqueSurface, in: Capsule())
             }
             if hasProviderErrors {
                 Text(L("Certains fournisseurs IPTV ont échoué ; le reste du catalogue est disponible."))
@@ -154,19 +157,29 @@ struct LiveTVStatusHeader: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
-
-    private var statusLine: String {
-        let count = max(channelCount, allChannelsCount)
-        var parts: [String] = [L("%ld chaînes", count)]
-        if let progress, progress.total > 0, !catalogRefreshing {
-            parts.append(L("Chargement IPTV %ld/%ld", progress.finished, progress.total))
-        }
-        if prefetchBusy, guideTotal > 0 {
-            parts.append(L("guide en cours (%ld/%ld)", guideCovered, guideTotal))
-        }
-        return parts.joined(separator: " · ")
-    }
 }
+
+#if DEBUG
+#Preview("En-tête TV — allemand") {
+    @State var guide = true
+    @State var guideHours = 12
+    @State var guideDayOffset = 1
+
+    LiveTVHeaderBar(
+        statusLine: "5.771 Sender · IPTV 10/20 · EPG (2/10)",
+        guide: $guide,
+        guideHours: $guideHours,
+        guideDayOffset: $guideDayOffset,
+        guideHourOptions: [6, 12, 24],
+        guideDayCaption: "übermorgen",
+        refreshDisabled: false,
+        prefetchBusy: true,
+        onRefresh: {}
+    )
+    .padding()
+    .background(EnglobedTheme.Design.background)
+}
+#endif
 
 /// Carte centrée quand aucun fournisseur IPTV n’est configuré.
 struct LiveTVEmptyProviderCard: View {

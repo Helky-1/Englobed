@@ -133,6 +133,7 @@
 "Card previews" = "Προεπισκοπήσεις καρτών";
 "Cast" = "Ηθοποιοί";
 "Casual" = "Ανεπίσημη";
+"Catalog" = "Κατάλογος";
 "Change server" = "Αλλαγή διακομιστή";
 "Channel" = "Κανάλι";
 "Channels" = "Κανάλια";
@@ -142,6 +143,7 @@
 "Chat" = "Συνομιλία";
 "Choose a programme on now to watch its channel, or an earlier one marked ↺ to watch it from the start. Choosing one still to come reminds you as it starts." = "Επίλεξε ένα πρόγραμμα που προβάλλεται τώρα για να δεις το κανάλι του, ή ένα προηγούμενο με ↺ για να το δεις από την αρχή. Αν επιλέξεις ένα που έρχεται, θα σου το θυμίσει όταν ξεκινήσει.";
 "Choose a version" = "Επίλεξε έκδοση";
+"Choose another catalog" = "Επίλεξε άλλον κατάλογο";
 "Choose the JSON backup to upload. Nothing changes until you confirm on Apple TV." = "Επίλεξε το αντίγραφο JSON για μεταφόρτωση. Τίποτα δεν αλλάζει μέχρι να επιβεβαιώσεις στο Apple TV.";
 "Clear" = "Εκκαθάριση";
 "Clear favorites" = "Εκκαθάριση αγαπημένων";
@@ -380,6 +382,7 @@
 "No YouTube or YouTube Music history yet." = "Δεν υπάρχει ακόμη ιστορικό YouTube ή YouTube Music.";
 "No YouTube playback has been diagnosed yet." = "Δεν έχει διαγνωστεί ακόμη αναπαραγωγή YouTube.";
 "No YouTube recommendations yet." = "Δεν υπάρχουν προτάσεις YouTube ακόμη.";
+"No catalog to show." = "Δεν υπάρχει κατάλογος για προβολή.";
 "No channels in this group." = "Δεν υπάρχουν κανάλια σε αυτή την ομάδα.";
 "No guide for this channel" = "Δεν υπάρχει πρόγραμμα για αυτό το κανάλι";
 "No hidden videos or channels." = "Δεν υπάρχουν κρυφά βίντεο ή κανάλια.";
@@ -703,6 +706,7 @@
 "Thin" = "Λεπτό";
 "This YouTube Music page was not found." = "Αυτή η σελίδα YouTube Music δεν βρέθηκε.";
 "This YouTube video didn't play." = "Αυτό το βίντεο YouTube δεν αναπαράχθηκε.";
+"This catalog returned nothing." = "Αυτός ο κατάλογος δεν επέστρεψε τίποτα.";
 "This clears only the queue history on this Apple TV." = "Αυτή η ενέργεια εκκαθαρίζει μόνο το ιστορικό της ουράς σε αυτό το Apple TV.";
 "This collection is empty" = "Αυτή η συλλογή είναι κενή";
 "This collection is empty." = "Αυτή η συλλογή είναι κενή.";

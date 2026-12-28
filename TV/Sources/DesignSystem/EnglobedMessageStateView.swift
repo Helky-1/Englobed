@@ -20,10 +20,13 @@ struct EnglobedMessageStateView: View {
     let title: String?
     let actionTitle: String?
     let onAction: (() -> Void)?
+    let secondaryActionTitle: String?
+    let onSecondaryAction: (() -> Void)?
     var isActionEnabled = true
 
     @Namespace private var scope
     @FocusState private var actionFocused: Bool
+    @FocusState private var secondaryActionFocused: Bool
 
     init(
         kind: Kind,
@@ -31,7 +34,9 @@ struct EnglobedMessageStateView: View {
         actionTitle: String? = nil,
         onAction: (() -> Void)? = nil,
         isActionEnabled: Bool = true,
-        title: String? = nil
+        title: String? = nil,
+        secondaryActionTitle: String? = nil,
+        onSecondaryAction: (() -> Void)? = nil
     ) {
         self.kind = kind
         self.message = message
@@ -39,6 +44,8 @@ struct EnglobedMessageStateView: View {
         self.actionTitle = actionTitle
         self.onAction = onAction
         self.isActionEnabled = isActionEnabled
+        self.secondaryActionTitle = secondaryActionTitle
+        self.onSecondaryAction = onSecondaryAction
     }
 
     var body: some View {
@@ -60,20 +67,37 @@ struct EnglobedMessageStateView: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 720)
                 .fixedSize(horizontal: false, vertical: true)
-            if let actionTitle, let onAction {
-                Button(actionTitle, action: onAction)
-                    .padding(.horizontal, EnglobedTheme.Design.space24)
-                    .padding(.vertical, EnglobedTheme.Design.space8)
-                    .buttonStyle(
-                        RefonteCommandButtonStyle(
-                            shape: .capsule,
-                            appearance: .glass,
-                            showsBorder: false
-                        )
-                    )
-                    .disabled(!isActionEnabled)
-                    .focused($actionFocused)
-                    .prefersDefaultFocus(true, in: scope)
+            if (actionTitle != nil && onAction != nil) || (secondaryActionTitle != nil && onSecondaryAction != nil) {
+                HStack(spacing: EnglobedTheme.Design.space16) {
+                    if let actionTitle, let onAction {
+                        Button(actionTitle, action: onAction)
+                            .padding(.horizontal, EnglobedTheme.Design.space24)
+                            .padding(.vertical, EnglobedTheme.Design.space8)
+                            .buttonStyle(
+                                RefonteCommandButtonStyle(
+                                    shape: .capsule,
+                                    appearance: .glass,
+                                    showsBorder: false
+                                )
+                            )
+                            .disabled(!isActionEnabled)
+                            .focused($actionFocused)
+                            .prefersDefaultFocus(secondaryActionTitle == nil, in: scope)
+                    }
+                    if let secondaryActionTitle, let onSecondaryAction {
+                        Button(secondaryActionTitle, action: onSecondaryAction)
+                            .padding(.horizontal, EnglobedTheme.Design.space24)
+                            .padding(.vertical, EnglobedTheme.Design.space8)
+                            .buttonStyle(
+                                RefonteCommandButtonStyle(
+                                    shape: .capsule,
+                                    appearance: .glass,
+                                    showsBorder: false
+                                )
+                            )
+                            .focused($secondaryActionFocused)
+                    }
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

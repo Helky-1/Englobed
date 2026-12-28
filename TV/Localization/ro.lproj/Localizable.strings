@@ -133,6 +133,7 @@
 "Card previews" = "Previzualizări carduri";
 "Cast" = "Distribuție";
 "Casual" = "Lejer";
+"Catalog" = "Catalog";
 "Change server" = "Schimbă serverul";
 "Channel" = "Canal";
 "Channels" = "Canale";
@@ -142,6 +143,7 @@
 "Chat" = "Chat";
 "Choose a programme on now to watch its channel, or an earlier one marked ↺ to watch it from the start. Choosing one still to come reminds you as it starts." = "Alege un program difuzat acum pentru a-i viziona canalul sau unul anterior marcat cu ↺ pentru a-l viziona de la început. Dacă alegi unul care urmează, ți se amintește când începe.";
 "Choose a version" = "Alege o versiune";
+"Choose another catalog" = "Alege alt catalog";
 "Choose the JSON backup to upload. Nothing changes until you confirm on Apple TV." = "Alege copia JSON de încărcat. Nimic nu se schimbă până confirmi pe Apple TV.";
 "Clear" = "Șterge";
 "Clear favorites" = "Șterge favoritele";
@@ -380,6 +382,7 @@
 "No YouTube or YouTube Music history yet." = "Încă nu există istoric YouTube sau YouTube Music.";
 "No YouTube playback has been diagnosed yet." = "Încă nu a fost diagnosticată nicio redare YouTube.";
 "No YouTube recommendations yet." = "Încă nu există recomandări YouTube.";
+"No catalog to show." = "Niciun catalog de afișat.";
 "No channels in this group." = "Niciun canal în acest grup.";
 "No guide for this channel" = "Niciun ghid pentru acest canal";
 "No hidden videos or channels." = "Nu există videoclipuri sau canale ascunse.";
@@ -703,6 +706,7 @@
 "Thin" = "Subțire";
 "This YouTube Music page was not found." = "Această pagină YouTube Music nu a fost găsită.";
 "This YouTube video didn't play." = "Acest videoclip YouTube nu a putut fi redat.";
+"This catalog returned nothing." = "Acest catalog nu a returnat nimic.";
 "This clears only the queue history on this Apple TV." = "Aceasta golește doar istoricul cozii de pe acest Apple TV.";
 "This collection is empty" = "Această colecție este goală";
 "This collection is empty." = "Această colecție este goală.";

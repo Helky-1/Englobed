@@ -127,6 +127,7 @@
 "Card previews" = "Aperçus des cartes";
 "Cast" = "Distribution";
 "Casual" = "Décontracté";
+"Catalog" = "Catalogue";
 "Change server" = "Changer de serveur";
 "Channel" = "Chaîne";
 "Channels" = "Canaux";
@@ -136,6 +137,7 @@
 "Chat" = "Chat";
 "Choose a programme on now to watch its channel, or an earlier one marked ↺ to watch it from the start. Choosing one still to come reminds you as it starts." = "Choisissez un programme en cours pour regarder sa chaîne, ou un précédent marqué ↺ pour le regarder depuis le début. Choisir un programme à venir vous le rappelle à son début.";
 "Choose a version" = "Choisir une version";
+"Choose another catalog" = "Choisir un autre catalogue";
 "Choose the JSON backup to upload. Nothing changes until you confirm on Apple TV." = "Choisissez la sauvegarde JSON à envoyer. Rien ne change avant votre confirmation sur Apple TV.";
 "Clear favorites" = "Effacer les favoris";
 "Clear history" = "Effacer l’historique";
@@ -359,6 +361,7 @@
 "Night mode" = "Mode nuit";
 "No YouTube or YouTube Music history yet." = "Aucun historique YouTube ou YouTube Music pour le moment.";
 "No YouTube recommendations yet." = "Aucune recommandation YouTube pour le moment.";
+"No catalog to show." = "Aucun catalogue à afficher.";
 "No channels in this group." = "Pas de canaux dans ce groupe.";
 "No guide for this channel" = "Pas de guide pour cette chaîne";
 "No hidden videos or channels." = "Aucune vidéo ni chaîne masquée.";
@@ -593,6 +596,7 @@
 "The saved audio track is unavailable. Using the default audio track; your choice is kept for the next video." = "La piste audio enregistrée est indisponible. La piste par défaut est utilisée ; votre choix est conservé pour la vidéo suivante.";
 "The saved subtitle track is unavailable. Subtitles are off; your choice is kept for the next video." = "La piste de sous-titres enregistrée est indisponible. Les sous-titres sont désactivés ; votre choix est conservé pour la vidéo suivante.";
 "This YouTube Music page was not found." = "Cette page YouTube Music est introuvable.";
+"This catalog returned nothing." = "Ce catalogue n'a rien renvoyé.";
 "This clears only the queue history on this Apple TV." = "Cette action efface uniquement l’historique de la file sur cette Apple TV.";
 "This collection is empty" = "Cette collection est vide";
 "This collection is empty." = "Cette collection est vide.";

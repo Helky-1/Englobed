@@ -133,6 +133,7 @@
 "Card previews" = "Kart önizlemeleri";
 "Cast" = "Oyuncular";
 "Casual" = "Normal";
+"Catalog" = "Katalog";
 "Change server" = "Sunucuyu değiştir";
 "Channel" = "Kanal";
 "Channels" = "Kanallar";
@@ -142,6 +143,7 @@
 "Chat" = "Sohbet";
 "Choose a programme on now to watch its channel, or an earlier one marked ↺ to watch it from the start. Choosing one still to come reminds you as it starts." = "Kanalını izlemek için şu an yayında olan bir programı, baştan izlemek için ↺ işaretli daha önceki bir programı seç. Henüz başlamamış birini seçmek, başladığında sana hatırlatır.";
 "Choose a version" = "Sürüm seç";
+"Choose another catalog" = "Başka bir katalog seç";
 "Choose the JSON backup to upload. Nothing changes until you confirm on Apple TV." = "Yüklenecek JSON yedeğini seç. Apple TV'de onaylayana kadar hiçbir şey değişmez.";
 "Clear" = "Temizle";
 "Clear favorites" = "Favorileri temizle";
@@ -380,6 +382,7 @@
 "No YouTube or YouTube Music history yet." = "Henüz YouTube veya YouTube Music geçmişi yok.";
 "No YouTube playback has been diagnosed yet." = "Henüz bir YouTube oynatımı tanılanmadı.";
 "No YouTube recommendations yet." = "Henüz YouTube önerisi yok.";
+"No catalog to show." = "Gösterilecek katalog yok.";
 "No channels in this group." = "Bu grupta kanal yok.";
 "No guide for this channel" = "Bu kanal için yayın akışı yok";
 "No hidden videos or channels." = "Gizli video veya kanal yok.";
@@ -703,6 +706,7 @@
 "Thin" = "İnce";
 "This YouTube Music page was not found." = "Bu YouTube Music sayfası bulunamadı.";
 "This YouTube video didn't play." = "Bu YouTube videosu oynatılamadı.";
+"This catalog returned nothing." = "Bu katalog hiçbir şey döndürmedi.";
 "This clears only the queue history on this Apple TV." = "Bu işlem yalnızca bu Apple TV’deki sıra geçmişini temizler.";
 "This collection is empty" = "Bu koleksiyon boş";
 "This collection is empty." = "Bu koleksiyon boş.";

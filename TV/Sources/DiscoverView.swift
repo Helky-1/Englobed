@@ -3,7 +3,7 @@ import StremioKit
 import SwiftUI
 
 /// Catalogue sélectionnable dans Découvrir (type → catalogue → filtre addon → extras).
-private struct DiscoverCatalogChoice: Identifiable, Hashable {
+struct DiscoverCatalogChoice: Identifiable, Hashable {
     var id: String
     var addonID: String
     var addonName: String
@@ -38,6 +38,7 @@ struct DiscoverView: View {
     @State private var loadError: String?
     @Bindable private var reachability = NetworkReachability.shared
     @Namespace private var discoverScope
+    @FocusState private var focusedFilter: DiscoverFilterFocus?
 
     private var phase: ContentPhase {
         ScreenContentState.phase(
@@ -75,6 +76,14 @@ struct DiscoverView: View {
 
     private var gridWidth: CGFloat { PosterLink.width(chrome.posterSize) }
 
+    private var showsNoCatalog: Bool {
+        started && !loading && catalogs.isEmpty && loadError == nil
+    }
+
+    private var showsEmptyCatalog: Bool {
+        started && !loading && items.isEmpty && selectedCatalog != nil && loadError == nil && reachability.isOnline
+    }
+
     var body: some View {
         ScrollView {
             RefontePageTitle(text: L("Discover"))
@@ -93,20 +102,45 @@ struct DiscoverView: View {
                     actionTitle: L("Try again"),
                     onAction: { Task { started = false; await bootstrap() } }
                 )
+            } else if showsNoCatalog {
+                EnglobedMessageStateView(
+                    kind: stateKind(phase),
+                    message: stateMessage(phase),
+                    actionTitle: L("Try again"),
+                    onAction: { Task { started = false; await bootstrap() } }
+                )
             } else {
-                typeBar
-                catalogBar
-                addonBar
-                filterBars
+                DiscoverFiltersRow(
+                    types: types,
+                    selectedType: $selectedType,
+                    catalogs: catalogsForSelection,
+                    selectedCatalogID: $selectedCatalogID,
+                    selectedCatalog: selectedCatalog,
+                    addons: addonsForType,
+                    selectedAddonID: $selectedAddonID,
+                    selectedExtras: $selectedExtras,
+                    focus: $focusedFilter
+                )
                 if items.isEmpty && (loading || !started) {
                     RefonteSkeletonGrid(width: gridWidth)
                 } else if items.isEmpty && started && !loading {
-                    EnglobedMessageStateView(
-                        kind: stateKind(phase),
-                        message: stateMessage(phase),
-                        actionTitle: L("Try again"),
-                        onAction: { Task { await reload() } }
-                    )
+                    if showsEmptyCatalog {
+                        EnglobedMessageStateView(
+                            kind: .empty,
+                            message: L("This catalog returned nothing."),
+                            actionTitle: L("Choose another catalog"),
+                            onAction: { focusedFilter = .catalog },
+                            secondaryActionTitle: L("Try again"),
+                            onSecondaryAction: { Task { await reload() } }
+                        )
+                    } else {
+                        EnglobedMessageStateView(
+                            kind: stateKind(phase),
+                            message: stateMessage(phase),
+                            actionTitle: L("Try again"),
+                            onAction: { Task { await reload() } }
+                        )
+                    }
                 } else {
                     PosterGrid(items: items) { Task { await more() } }
                     if loading {
@@ -148,100 +182,9 @@ struct DiscoverView: View {
     }
 
     private func stateMessage(_ phase: ContentPhase) -> String {
-        loadError ?? (phase == .offline
-            ? L("You're offline. Check the network and try again.")
-            : L("Nothing in this library."))
-    }
-
-    private func pills(
-        _ label: String? = nil,
-        items: [SectionPills.Item],
-        selectedID: String?,
-        prefersSelectedFocus: Bool = false,
-        onSelect: @escaping (String) -> Void
-    ) -> some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
-            if let label {
-                Text(label)
-                    .font(EnglobedTheme.Design.font(.caption1, .semibold))
-                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
-            }
-            SectionPills(
-                items: items,
-                selectedID: selectedID,
-                prefersSelectedFocus: prefersSelectedFocus,
-                onSelect: onSelect
-            )
-            .padding(.vertical, EnglobedTheme.Design.space8)
-            .focusSection()
-        }
-        .padding(.bottom, EnglobedTheme.Design.space8)
-    }
-
-    private var typeBar: some View {
-        pills(
-            items: types.map { SectionPills.Item(id: $0, title: discoverTypeTitle($0)) },
-            selectedID: selectedType,
-            prefersSelectedFocus: true,
-            onSelect: { selectedType = $0 }
-        )
-    }
-
-    private var catalogBar: some View {
-        let showAddonInTitle = selectedAddonID == nil
-        return pills(
-            items: catalogsForSelection.map {
-                SectionPills.Item(id: $0.id, title: $0.title(showingAddon: showAddonInTitle))
-            },
-            selectedID: selectedCatalog?.id,
-            onSelect: { selectedCatalogID = $0 }
-        )
-    }
-
-    @ViewBuilder
-    private var addonBar: some View {
-        let addons = addonsForType
-        if addons.count > 1 {
-            pills(
-                L("Addon"),
-                items: [SectionPills.Item(id: "", title: L("All"))] + addons.map {
-                    SectionPills.Item(id: $0.id, title: $0.name)
-                },
-                selectedID: selectedAddonID ?? "",
-                onSelect: { selectedAddonID = $0.isEmpty ? nil : $0 }
-            )
-        }
-    }
-
-    @ViewBuilder
-    private var filterBars: some View {
-        if let catalog = selectedCatalog {
-            ForEach(catalog.filters, id: \.name) { filter in
-                filterBar(filter)
-            }
-        }
-    }
-
-    private func filterBar(_ filter: AddonExtra) -> some View {
-        let options = filter.options ?? []
-        let required = filter.isRequired == true
-        let current = selectedExtras[filter.name]
-        let all = SectionPills.Item(id: "", title: L("All"))
-        let items = (required ? [] : [all]) + options.map {
-            SectionPills.Item(id: $0, title: $0)
-        }
-        return pills(
-            discoverFilterTitle(filter.name),
-            items: items,
-            selectedID: current ?? "",
-            onSelect: { id in
-                if id.isEmpty {
-                    selectedExtras.removeValue(forKey: filter.name)
-                } else {
-                    selectedExtras[filter.name] = id
-                }
-            }
-        )
+        if let loadError { return loadError }
+        if phase == .offline { return L("You're offline. Check the network and try again.") }
+        return catalogs.isEmpty ? L("No catalog to show.") : L("This catalog returned nothing.")
     }
 
     /// Catalogue + extras actifs — un seul rechargement quand l’un des deux change.
@@ -269,7 +212,7 @@ struct DiscoverView: View {
         }
         catalogs = Self.buildCatalogs(from: addons)
         guard !catalogs.isEmpty else {
-            loadError = L("Nothing in this library.")
+            loadError = nil
             loading = false
             return
         }
@@ -408,18 +351,4 @@ struct DiscoverView: View {
         }
         return ordered
     }
-}
-
-private func discoverTypeTitle(_ type: String) -> String {
-    switch type.lowercased() {
-    case "movie": return L("Movies")
-    case "series": return L("Shows")
-    case "channel", "tv": return L("Channels")
-    default:
-        return type.prefix(1).uppercased() + type.dropFirst()
-    }
-}
-
-private func discoverFilterTitle(_ name: String) -> String {
-    name.prefix(1).uppercased() + name.dropFirst()
 }

@@ -52,8 +52,10 @@
 "Blender Foundation" = "Blender Foundation";
 "Cached content" = "Cached content";
 "Cancel" = "Cancel";
+"Catalog" = "Catalog";
 "Channel" = "Channel";
 "Channels" = "Channels";
+"Choose another catalog" = "Choose another catalog";
 "Choose the JSON backup to upload. Nothing changes until you confirm on Apple TV." = "Choose the JSON backup to upload. Nothing changes until you confirm on Apple TV.";
 "Clear" = "Clear";
 "Clear favorites" = "Clear favorites";
@@ -169,6 +171,7 @@
 "Next" = "Next";
 "No YouTube or YouTube Music history yet." = "No YouTube or YouTube Music history yet.";
 "No YouTube recommendations yet." = "No YouTube recommendations yet.";
+"No catalog to show." = "No catalog to show.";
 "No hidden videos or channels." = "No hidden videos or channels.";
 "No history yet" = "No history yet";
 "No local statistics yet." = "No local statistics yet.";
@@ -299,6 +302,7 @@
 "The saved subtitle track is unavailable. Subtitles are off; your choice is kept for the next video." = "The saved subtitle track is unavailable. Subtitles are off; your choice is kept for the next video.";
 "This YouTube Music page was not found." = "This YouTube Music page was not found.";
 "This YouTube video didn't play." = "This YouTube video didn't play.";
+"This catalog returned nothing." = "This catalog returned nothing.";
 "This clears only the queue history on this Apple TV." = "This clears only the queue history on this Apple TV.";
 "This collection is empty" = "This collection is empty";
 "This collection is empty." = "This collection is empty.";

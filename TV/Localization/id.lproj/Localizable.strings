@@ -133,6 +133,7 @@
 "Card previews" = "Pratinjau kartu";
 "Cast" = "Pemeran";
 "Casual" = "Santai";
+"Catalog" = "Katalog";
 "Change server" = "Ganti server";
 "Channel" = "Saluran";
 "Channels" = "Saluran";
@@ -142,6 +143,7 @@
 "Chat" = "Obrolan";
 "Choose a programme on now to watch its channel, or an earlier one marked ↺ to watch it from the start. Choosing one still to come reminds you as it starts." = "Pilih acara yang sedang tayang untuk menonton salurannya, atau acara sebelumnya bertanda ↺ untuk menontonnya dari awal. Memilih acara yang akan datang mengingatkanmu saat dimulai.";
 "Choose a version" = "Pilih versi";
+"Choose another catalog" = "Pilih katalog lain";
 "Choose the JSON backup to upload. Nothing changes until you confirm on Apple TV." = "Pilih cadangan JSON untuk diunggah. Tidak ada yang berubah sampai Anda mengonfirmasi di Apple TV.";
 "Clear" = "Hapus";
 "Clear favorites" = "Hapus favorit";
@@ -380,6 +382,7 @@
 "No YouTube or YouTube Music history yet." = "Belum ada riwayat YouTube atau YouTube Music.";
 "No YouTube playback has been diagnosed yet." = "Belum ada pemutaran YouTube yang didiagnosis.";
 "No YouTube recommendations yet." = "Belum ada rekomendasi YouTube.";
+"No catalog to show." = "Tidak ada katalog untuk ditampilkan.";
 "No channels in this group." = "Tidak ada saluran dalam kelompok ini.";
 "No guide for this channel" = "Tidak ada panduan untuk saluran ini";
 "No hidden videos or channels." = "Tidak ada video atau kanal tersembunyi.";
@@ -703,6 +706,7 @@
 "Thin" = "Tipis";
 "This YouTube Music page was not found." = "Halaman YouTube Music ini tidak ditemukan.";
 "This YouTube video didn't play." = "Video YouTube ini tidak dapat diputar.";
+"This catalog returned nothing." = "Katalog ini tidak mengembalikan apa pun.";
 "This clears only the queue history on this Apple TV." = "Tindakan ini hanya menghapus riwayat antrean di Apple TV ini.";
 "This collection is empty" = "Koleksi ini kosong";
 "This collection is empty." = "Koleksi ini kosong.";

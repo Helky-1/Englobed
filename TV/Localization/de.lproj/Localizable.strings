@@ -133,6 +133,7 @@
 "Card previews" = "Kartenvorschau";
 "Cast" = "Besetzung";
 "Casual" = "Locker";
+"Catalog" = "Katalog";
 "Change server" = "Server wechseln";
 "Channel" = "Kanal";
 "Channels" = "Kanäle";
@@ -142,6 +143,7 @@
 "Chat" = "Chat";
 "Choose a programme on now to watch its channel, or an earlier one marked ↺ to watch it from the start. Choosing one still to come reminds you as it starts." = "Wähle eine laufende Sendung, um ihren Sender zu schauen, oder eine frühere mit ↺, um sie von Anfang an zu sehen. Eine kommende zu wählen, erinnert dich, wenn sie beginnt.";
 "Choose a version" = "Version auswählen";
+"Choose another catalog" = "Anderen Katalog auswählen";
 "Choose the JSON backup to upload. Nothing changes until you confirm on Apple TV." = "Wähle die JSON-Sicherung zum Hochladen. Erst nach der Bestätigung auf dem Apple TV ändert sich etwas.";
 "Clear" = "Löschen";
 "Clear favorites" = "Favoriten löschen";
@@ -380,6 +382,7 @@
 "No YouTube or YouTube Music history yet." = "Noch kein YouTube- oder YouTube-Music-Verlauf.";
 "No YouTube playback has been diagnosed yet." = "Noch keine YouTube-Wiedergabe diagnostiziert.";
 "No YouTube recommendations yet." = "Noch keine YouTube-Empfehlungen.";
+"No catalog to show." = "Kein Katalog anzuzeigen.";
 "No channels in this group." = "Keine Kanäle in dieser Gruppe vorhanden.";
 "No guide for this channel" = "Kein Programm für diesen Sender";
 "No hidden videos or channels." = "Keine ausgeblendeten Videos oder Kanäle.";
@@ -703,6 +706,7 @@
 "Thin" = "Dünn";
 "This YouTube Music page was not found." = "Diese YouTube-Music-Seite wurde nicht gefunden.";
 "This YouTube video didn't play." = "Dieses YouTube-Video konnte nicht abgespielt werden.";
+"This catalog returned nothing." = "Dieser Katalog hat nichts zurückgegeben.";
 "This clears only the queue history on this Apple TV." = "Dadurch wird nur der Warteschlangenverlauf auf diesem Apple TV gelöscht.";
 "This collection is empty" = "Diese Sammlung ist leer";
 "This collection is empty." = "Diese Sammlung ist leer.";

@@ -133,6 +133,7 @@
 "Card previews" = "معاينات البطاقات";
 "Cast" = "طاقم التمثيل";
 "Casual" = "عادي";
+"Catalog" = "كتالوج";
 "Change server" = "تغيير الخادم";
 "Channel" = "قناة";
 "Channels" = "القنوات";
@@ -142,6 +143,7 @@
 "Chat" = "الدردشة";
 "Choose a programme on now to watch its channel, or an earlier one marked ↺ to watch it from the start. Choosing one still to come reminds you as it starts." = "اختر برنامجًا يُعرض الآن لمشاهدة قناته، أو برنامجًا سابقًا عليه ↺ لمشاهدته من البداية. واختيار برنامج قادم يذكّرك به عند بدايته.";
 "Choose a version" = "اختر نسخة";
+"Choose another catalog" = "اختر كتالوجًا آخر";
 "Choose the JSON backup to upload. Nothing changes until you confirm on Apple TV." = "اختر نسخة JSON الاحتياطية لرفعها. لن يتغير أي شيء حتى تؤكد على Apple TV.";
 "Clear" = "مسح";
 "Clear favorites" = "مسح المفضلة";
@@ -380,6 +382,7 @@
 "No YouTube or YouTube Music history yet." = "لا يوجد سجل لـ YouTube أو YouTube Music بعد.";
 "No YouTube playback has been diagnosed yet." = "لم يتم تشخيص أي تشغيل YouTube بعد.";
 "No YouTube recommendations yet." = "لا توجد توصيات YouTube بعد.";
+"No catalog to show." = "لا يوجد كتالوج لعرضه.";
 "No channels in this group." = "لا توجد قنوات في هذه المجموعة.";
 "No guide for this channel" = "لا يوجد دليل لهذه القناة";
 "No hidden videos or channels." = "لا توجد فيديوهات أو قنوات مخفية.";
@@ -703,6 +706,7 @@
 "Thin" = "رفيع";
 "This YouTube Music page was not found." = "لم يتم العثور على صفحة YouTube Music هذه.";
 "This YouTube video didn't play." = "تعذر تشغيل فيديو YouTube هذا.";
+"This catalog returned nothing." = "لم يُرجع هذا الكتالوج أي نتائج.";
 "This clears only the queue history on this Apple TV." = "سيؤدي هذا إلى مسح سجل قائمة الانتظار فقط على Apple TV هذا.";
 "This collection is empty" = "هذه المجموعة فارغة";
 "This collection is empty." = "هذه المجموعة فارغة.";
