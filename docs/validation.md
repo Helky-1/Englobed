@@ -17,6 +17,19 @@ Cette fiche est la **source de vérité datée** pour les preuves de validation.
 | **Recetté Apple TV** | La checklist device correspondante est exécutée et ses résultats sont consignés. Des fixtures ou une revue statique ne suffisent pas. |
 | **Partiel / bloqué** | Une partie du périmètre est absente ou dépend d’une mesure, d’une décision produit ou d’une validation moteur encore ouverte. |
 
+## Refonte R2 du 28 décembre 2026 — fondations du design system
+
+- Branche : `refonte/R2-fondations`, basée sur `main` `5fba14d`. R1 a été poussé sur `main` à la demande explicite de l’utilisateur et la PR #74 est **MERGED**. Statut R2 : **partiel, fondations écrites, non compilées et non recettées**.
+- L’instruction explicite « Push sur main et continue les lots » autorise la poursuite malgré les gates ouverts ; elle ne change pas le statut de R0, qui reste **partiel** pour CI verte et captures « avant ».
+- `Theme` et `MediaTheme` sont des alias temporaires de `EnglobedTheme`. Les valeurs legacy sont conservées ; les 12 appels `MediaTheme.symbol` sont renommés `MediaTheme.mediaSymbol` pour lever la collision de signature, sans migration visuelle d’écran.
+- `EnglobedTheme.Design` ajoute les jetons système Dynamic Type, couleurs, espaces, grilles et focus. `Color.englobedGlass(shape:)` est l’unique point d’appel du nouveau verre, toujours sur `Color.clear`, avec tvOS 26 regular/clear, repli tvOS 18 `.regularMaterial`, transparence réduite opaque `#1C1F25` et contraste renforcé.
+- Les composants demandés sont écrits avec previews locales : HeroHeader, PrimaryPlayButton, CircleGlassButton, SectionPills, MediaCard, ListRow, Shelf, TransportBar, OptionsPanel, ActionMenu et états `ContentPhase`. Le verre n’est pas appliqué aux cartes, listes, shelves ou illustrations. Aucun écran métier n’est migré et aucune logique métier, donnée, réseau ou lecture n’est modifiée.
+- `RefonteDemoView` est exposé dans une seconde `WindowGroup` uniquement `#if DEBUG`, avec `OptionsPanel` en `fullScreenCover` pour la recette T22. Aucune route de production n’est ajoutée.
+- Localisation : **23 clés ajoutées ou complétées dans 15 catalogues**, catalogues régénérés avec les fonctions du script du dépôt ; parité YouTube conservée à **368 clés / 15 catalogues**.
+- Contrôles locaux réussis : JSON valide, parité YouTube, `git -c core.whitespace=cr-at-eol diff --check`, délimiteurs et limite de 500 lignes sur **36 fichiers Swift touchés**, motifs focus/cycle de vie sur **23 nouveaux fichiers Swift**, previews présentes pour les **14 composants/ensembles d’états ciblés**, 12 renommages `mediaSymbol`, point unique du verre sur `Color.clear`, présence des 23 clés dans les 15 catalogues et liens relatifs des documents modifiés. Ces contrôles statiques ne constituent pas une compilation.
+- **Non compilé, non testé et non recetté sur Apple TV** : `swift`, `swiftc`, `swift-format`, `sourcekit-lsp`, `xcodebuild` et `xcodegen` sont absents. Le workflow manuel « Build IPA » doit être lancé sur `refonte/R2-fondations` ; la session ne réessaie pas le dispatch refusé HTTP 403.
+- Recette et risques détaillés dans [la fiche R2](refonte-r2.md) : T22 et contenance du focus, Réduire la transparence, Augmenter le contraste, Réduire les animations, tvOS 18, Dynamic Type, VoiceOver et Mode Allégé. `RefonteArtworkView` devra être branché aux caches/paliers existants avant toute utilisation production ; la couleur de progression blanc/accent reste un arbitrage ouvert.
+
 ## Refonte R1 du 28 décembre 2026 — audit statique
 
 - Branche : `refonte/R1-audit`, basée sur `main` `bf3ab6f`. Statut : **audit documentaire statique terminé pour revue produit** ; aucun code produit, donnée, réseau ou logique de lecture modifié. Les comportements sur Apple TV restent à recetter dans les lots R2 à R11.
@@ -27,7 +40,7 @@ Cette fiche est la **source de vérité datée** pour les preuves de validation.
 - Arbitrages consignés sans modification silencieuse : `VersionCard` en `ListRow` recommandé, sections de réglages en listes système recommandées, couleur de progression lecteur à confirmer, gestes personnalisés T13 à arbitrer avant R7, « Prevent accidental exit » à proposer désactivé par défaut en R3, action Top Shelf et boutons supplémentaires du mini-lecteur à valider. La fin tronquée du prompt R11 reste à fournir avant R11.
 - Contrôles locaux réussis : JSON des traductions valide, parité YouTube **368 clés / 15 catalogues**, `git -c core.whitespace=cr-at-eol diff --check`, **51 liens relatifs** résolus dans 8 documents et **1 207 chemins Swift** cités dans les six documents R1 (dont 558 références avec lignes), inventaire comparé exactement à l’arborescence, **22 styles / 214 usages** et compteurs des annexes vérifiés, six documents R1 sous 500 lignes, analyse des documents sans motif de credential ou d’URL signée. Ces contrôles statiques ne constituent pas une compilation.
 - **Non compilé, non testé et non recetté sur Apple TV** : `swift`, `xcodegen` et `xcodebuild` sont absents de l’environnement Linux. Le workflow manuel « Build IPA » doit être lancé par l’utilisateur ; la session ne doit pas réessayer le dispatch refusé HTTP 403.
-- R0 demeure **partiel** : la poussée sur `main` et la PR #73 mergée ne prouvent ni CI verte ni captures réunies. R2 devra attendre ces preuves ou une dérogation explicite supplémentaire.
+- R0 demeure **partiel** : la poussée sur `main` et la PR #73 mergée ne prouvent ni CI verte ni captures réunies. L’instruction ultérieure « Push sur main et continue les lots » a autorisé le démarrage de R2 sans clore R0.
 
 ## Refonte R0 du 28 décembre 2026 — base saine
 

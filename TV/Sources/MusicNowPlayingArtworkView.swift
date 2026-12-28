@@ -26,7 +26,7 @@ struct MusicNowPlayingArtworkView: View {
                     ZStack {
                         MediaTheme.surface
                         Image(systemName: "music.note")
-                            .font(MediaTheme.symbol(compact ? 48 : 64, weight: .regular))
+                            .font(MediaTheme.mediaSymbol(compact ? 48 : 64, weight: .regular))
                             .foregroundStyle(MediaTheme.textTertiary)
                     }
                 }

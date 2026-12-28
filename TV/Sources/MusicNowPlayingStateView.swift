@@ -29,7 +29,7 @@ struct MusicNowPlayingStateView: View {
                 )
             case .failed:
                 Image(systemName: "exclamationmark.triangle")
-                    .font(MediaTheme.symbol(48))
+                    .font(MediaTheme.mediaSymbol(48))
                     .foregroundStyle(MediaTheme.error)
                     .accessibilityHidden(true)
                 Text(message ?? L("This YouTube video didn't play."))

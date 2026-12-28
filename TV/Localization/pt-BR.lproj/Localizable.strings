@@ -26,11 +26,15 @@
 "+%@ ms" = "+%@ ms";
 "1080p" = "1080p";
 "12-hour" = "12 horas";
+"14 min" = "14 min";
 "144p" = "144p";
 "15 min" = "15 min";
+"19 min" = "19 min";
+"2008 · 14 min" = "2008 · 14 min";
 "24-hour" = "24 horas";
 "240p" = "240p";
 "30 min" = "30 min";
+"35 %" = "35 %";
 "360p" = "360p";
 "45 min" = "45 min";
 "480p" = "480p";
@@ -111,14 +115,17 @@
 "Background colour" = "Cor do fundo";
 "Background from artwork" = "Fundo com imagem do título";
 "Below zero plays the sound earlier, as for wireless headphones that lag behind the picture." = "Valores negativos antecipam o áudio, ideal para fones sem fio cujo som atrasa em relação à imagem.";
+"Big Buck Bunny" = "Big Buck Bunny";
 "Bitrate" = "Taxa de bits";
 "Black" = "Preto";
+"Blender Foundation" = "Blender Foundation";
 "Blue" = "Azul";
 "Blur episodes you haven't started" = "Desfocar episódios que você ainda não começou";
 "Bold" = "Negrito";
 "Born %@" = "Nasceu em %@";
 "Buffered" = "Em buffer";
 "Bundled" = "Integrada";
+"Cached content" = "Conteúdo em cache";
 "Calendar" = "Calendário";
 "Can't reach the server" = "Não foi possível acessar o servidor";
 "Cancel" = "Cancelar";
@@ -149,6 +156,7 @@
 "Colours and background" = "Cores e fundo";
 "Combine movie and show results" = "Combinar resultados de filmes e séries";
 "Coming in a later build." = "Chega em uma versão futura.";
+"Commands" = "Comandos";
 "Commentary" = "Comentário";
 "Configuration HTTP error %ld." = "Erro HTTP de configuração %ld.";
 "Configuration error: %@" = "Erro de configuração: %@";
@@ -158,6 +166,7 @@
 "Connect to your server" = "Conecte-se ao seu servidor";
 "Connecting…" = "Conectando…";
 "Content filters" = "Filtros de conteúdo";
+"Content states" = "Estados do conteúdo";
 "Continue watching" = "Continuar assistindo";
 "Continues audio playback when the app goes into the background or the screen turns off." = "Continua o áudio quando a app passa para segundo plano ou o ecrã se apaga.";
 "Continuing" = "Em exibição";
@@ -188,10 +197,13 @@
 "Delete playlist?" = "Excluir playlist?";
 "Delete this playlist?" = "Excluir esta playlist?";
 "Deletes the saved resume position for each YouTube video." = "Elimina a posição de retoma guardada para cada vídeo do YouTube.";
+"Design system demo" = "Demonstração do design system";
 "Diagnostic" = "Diagnóstico";
 "Diagnostic journal QR code" = "Código QR do registo de diagnóstico";
 "Dialogue boost" = "Realce de diálogos";
 "Dictation: hold the Siri button while this field is active." = "Ditado: mantenha o botão da Siri pressionado enquanto este campo estiver ativo.";
+"Direct" = "Ao vivo";
+"Disabled" = "Desativado";
 "Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "Categorias desativadas nunca são pedidas. Manual mostra um botão para saltar; Automático salta o segmento.";
 "Discover" = "Explorar";
 "Dismiss" = "Dispensar";
@@ -199,6 +211,7 @@
 "Download backup" = "Baixar backup";
 "Download the JSON backup. Keep it private: it contains your local viewing data." = "Baixe o backup JSON. Mantenha-o privado: ele contém seus dados locais de visualização.";
 "Earlier" = "Antes";
+"Elephants Dream" = "Elephants Dream";
 "Ended" = "Finalizada";
 "Enter a valid YouTube URL or video ID." = "Introduza um URL do YouTube ou um ID de vídeo válido.";
 "Enter the code the other device shows to sign it in to this account." = "Digite o código que o outro dispositivo mostra para conectá-lo a esta conta.";
@@ -329,6 +342,7 @@
 "Maximum number of titles kept in the playback queue history." = "Número máximo de faixas mantidas no histórico da fila de reprodução.";
 "Maximum number of videos kept in YouTube recents." = "Número máximo de vídeos mantidos nos recentes do YouTube.";
 "Maximum recent videos" = "Máximo de vídeos recentes";
+"Media cards" = "Cartões de mídia";
 "Medium" = "Médio";
 "Merge continue watching and next up" = "Mesclar Continuar assistindo e A seguir";
 "Message" = "Mensagem";
@@ -336,6 +350,7 @@
 "Mono" = "Mono";
 "Monospace" = "Monoespaçado";
 "Moods & genres" = "Humores e géneros";
+"More" = "Mais";
 "More info" = "Mais informações";
 "More languages" = "Mais idiomas";
 "More like this" = "Mais como este";
@@ -391,6 +406,7 @@
 "Not interested" = "Não tenho interesse";
 "Not required for this response" = "Não necessário para esta resposta";
 "Nothing airs in the next two weeks." = "Nada vai ao ar nas próximas duas semanas.";
+"Nothing here yet." = "Ainda não há nada.";
 "Nothing here yet. Add catalogs to your configuration." = "Nada aqui ainda. Adicione catálogos à sua configuração.";
 "Nothing in this library." = "Nada nesta biblioteca.";
 "Nothing in this playlist yet." = "Nada nesta playlist ainda.";
@@ -525,6 +541,7 @@
 "Return to live" = "Voltar para a transmissão ao vivo";
 "Rotates through featured titles" = "Alterna entre os títulos em destaque";
 "Route" = "Rota";
+"Rows and panels" = "Linhas e painéis";
 "Runtime" = "Duração";
 "SDH, with sounds described" = "SDH, com sons descritos";
 "Sans serif" = "Sem serifa";
@@ -546,6 +563,7 @@
 "Season %@" = "Temporada %@";
 "See all" = "Ver tudo";
 "Seek bar previews" = "Prévias da barra de busca";
+"Selected" = "Selecionado";
 "Selected quality: %@" = "Qualidade selecionada: %@";
 "Send" = "Enviar";
 "Send a message" = "Enviar uma mensagem";
@@ -577,6 +595,9 @@
 "Signed out. Sign in again." = "Sessão encerrada. Entre novamente.";
 "Signing in…" = "Entrando…";
 "Signs and songs" = "Textos e músicas";
+"Sintel" = "Sintel";
+"Sintel · Blender Foundation" = "Sintel · Blender Foundation";
+"Sintel — Blender Foundation — Director's cut" = "Sintel — Blender Foundation — Director's cut";
 "Size" = "Tamanho";
 "Skip" = "Pular";
 "Skip %@" = "Saltar %@";
@@ -606,6 +627,7 @@
 "Solid" = "Sólido";
 "Some followed channels couldn't load. Your local subscriptions are unchanged." = "Alguns canais seguidos não puderam ser carregados. Suas inscrições locais não foram alteradas.";
 "Someone" = "Alguém";
+"Something went wrong." = "Algo deu errado.";
 "Songs" = "Músicas";
 "Sound" = "Som";
 "Speed" = "Velocidade";

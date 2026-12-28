@@ -26,11 +26,15 @@
 "+%@ ms" = "+%@ مللي ثانية";
 "1080p" = "1080p";
 "12-hour" = "12 ساعة";
+"14 min" = "14 min";
 "144p" = "144p";
 "15 min" = "15 د";
+"19 min" = "19 min";
+"2008 · 14 min" = "2008 · 14 min";
 "24-hour" = "24 ساعة";
 "240p" = "240p";
 "30 min" = "30 د";
+"35 %" = "35 %";
 "360p" = "360p";
 "45 min" = "45 د";
 "480p" = "480p";
@@ -111,14 +115,17 @@
 "Background colour" = "لون الخلفية";
 "Background from artwork" = "خلفية من الصورة الفنية";
 "Below zero plays the sound earlier, as for wireless headphones that lag behind the picture." = "القيمة الأقل من الصفر تشغّل الصوت أبكر، كما في سماعات الرأس اللاسلكية التي يتأخر صوتها عن الصورة.";
+"Big Buck Bunny" = "Big Buck Bunny";
 "Bitrate" = "معدل البت";
 "Black" = "أسود";
+"Blender Foundation" = "Blender Foundation";
 "Blue" = "أزرق";
 "Blur episodes you haven't started" = "تمويه الحلقات التي لم تبدأها";
 "Bold" = "غامق";
 "Born %@" = "وُلد في %@";
 "Buffered" = "المخزّن مؤقتًا";
 "Bundled" = "مضمّن";
+"Cached content" = "محتوى مخزن مؤقتًا";
 "Calendar" = "التقويم";
 "Can't reach the server" = "تعذّر الوصول إلى الخادم";
 "Cancel" = "إلغاء";
@@ -149,6 +156,7 @@
 "Colours and background" = "الألوان والخلفية";
 "Combine movie and show results" = "دمج نتائج الأفلام والمسلسلات";
 "Coming in a later build." = "قادم في إصدار لاحق.";
+"Commands" = "الأوامر";
 "Commentary" = "التعليق";
 "Configuration HTTP error %ld." = "خطأ HTTP %ld في الإعدادات.";
 "Configuration error: %@" = "خطأ في الإعدادات: %@";
@@ -158,6 +166,7 @@
 "Connect to your server" = "اتصل بخادمك";
 "Connecting…" = "جارٍ الاتصال…";
 "Content filters" = "عوامل تصفية المحتوى";
+"Content states" = "حالات المحتوى";
 "Continue watching" = "متابعة المشاهدة";
 "Continues audio playback when the app goes into the background or the screen turns off." = "يستمر تشغيل الصوت عند انتقال التطبيق إلى الخلفية أو إطفاء الشاشة.";
 "Continuing" = "مستمر";
@@ -188,10 +197,13 @@
 "Delete playlist?" = "هل تريد حذف قائمة التشغيل؟";
 "Delete this playlist?" = "حذف قائمة التشغيل هذه؟";
 "Deletes the saved resume position for each YouTube video." = "يحذف موضع الاستئناف المحفوظ لكل فيديو YouTube.";
+"Design system demo" = "عرض توضيحي لنظام التصميم";
 "Diagnostic" = "تشخيص";
 "Diagnostic journal QR code" = "رمز QR لسجل التشخيص";
 "Dialogue boost" = "تعزيز الحوار";
 "Dictation: hold the Siri button while this field is active." = "الإملاء: اضغط مطولاً على زر Siri أثناء نشاط هذا الحقل.";
+"Direct" = "مباشر";
+"Disabled" = "معطل";
 "Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "لن تُطلب الفئات المعطلة أبدًا. يعرض الوضع اليدوي زر تخطٍ؛ ويتخطى الوضع التلقائي المقطع.";
 "Discover" = "استكشاف";
 "Dismiss" = "تجاهل";
@@ -199,6 +211,7 @@
 "Download backup" = "تنزيل النسخة الاحتياطية";
 "Download the JSON backup. Keep it private: it contains your local viewing data." = "نزّل نسخة JSON الاحتياطية. احتفظ بها سرية: فهي تحتوي على بيانات المشاهدة المحلية.";
 "Earlier" = "سابقًا";
+"Elephants Dream" = "Elephants Dream";
 "Ended" = "منتهٍ";
 "Enter a valid YouTube URL or video ID." = "أدخل عنوان URL صالحًا لـ YouTube أو معرّف فيديو.";
 "Enter the code the other device shows to sign it in to this account." = "أدخل الرمز الذي يعرضه الجهاز الآخر لتسجيل دخوله إلى هذا الحساب.";
@@ -329,6 +342,7 @@
 "Maximum number of titles kept in the playback queue history." = "الحد الأقصى لعدد العناوين المحفوظة في سجل قائمة التشغيل.";
 "Maximum number of videos kept in YouTube recents." = "الحد الأقصى لعدد الفيديوهات المحفوظة في الفيديوهات الأخيرة على YouTube.";
 "Maximum recent videos" = "الحد الأقصى للفيديوهات الأخيرة";
+"Media cards" = "بطاقات الوسائط";
 "Medium" = "متوسط";
 "Merge continue watching and next up" = "دمج متابعة المشاهدة والتالي";
 "Message" = "الرسالة";
@@ -336,6 +350,7 @@
 "Mono" = "أحادي";
 "Monospace" = "خط أحادي المسافة";
 "Moods & genres" = "الأمزجة والأنواع";
+"More" = "المزيد";
 "More info" = "مزيد من المعلومات";
 "More languages" = "مزيد من اللغات";
 "More like this" = "المزيد المشابه";
@@ -391,6 +406,7 @@
 "Not interested" = "غير مهتم";
 "Not required for this response" = "غير مطلوب لهذه الاستجابة";
 "Nothing airs in the next two weeks." = "لا يُعرض شيء في الأسبوعين القادمين.";
+"Nothing here yet." = "لا يوجد شيء هنا بعد.";
 "Nothing here yet. Add catalogs to your configuration." = "لا شيء هنا بعد. أضف كتالوجات إلى إعداداتك.";
 "Nothing in this library." = "لا شيء في هذه المكتبة.";
 "Nothing in this playlist yet." = "لا شيء في قائمة التشغيل هذه بعد.";
@@ -525,6 +541,7 @@
 "Return to live" = "العودة إلى البث المباشر";
 "Rotates through featured titles" = "يتنقل بين العناوين المميزة";
 "Route" = "المسار";
+"Rows and panels" = "الصفوف واللوحات";
 "Runtime" = "مدة العرض";
 "SDH, with sounds described" = "SDH، مع وصف الأصوات";
 "Sans serif" = "خط بلا زوائد";
@@ -546,6 +563,7 @@
 "Season %@" = "الموسم %@";
 "See all" = "عرض الكل";
 "Seek bar previews" = "معاينات شريط التقدم";
+"Selected" = "محدد";
 "Selected quality: %@" = "الجودة المحددة: %@";
 "Send" = "إرسال";
 "Send a message" = "إرسال رسالة";
@@ -577,6 +595,9 @@
 "Signed out. Sign in again." = "تم تسجيل الخروج. سجّل الدخول مجددًا.";
 "Signing in…" = "جارٍ تسجيل الدخول…";
 "Signs and songs" = "اللافتات والأغاني";
+"Sintel" = "Sintel";
+"Sintel · Blender Foundation" = "Sintel · Blender Foundation";
+"Sintel — Blender Foundation — Director's cut" = "Sintel — Blender Foundation — Director's cut";
 "Size" = "الحجم";
 "Skip" = "تخطي";
 "Skip %@" = "تخطى %@";
@@ -606,6 +627,7 @@
 "Solid" = "مصمت";
 "Some followed channels couldn't load. Your local subscriptions are unchanged." = "تعذر تحميل بعض القنوات المتابَعة. لم تتغير اشتراكاتك المحلية.";
 "Someone" = "شخص ما";
+"Something went wrong." = "حدث خطأ ما.";
 "Songs" = "أغانٍ";
 "Sound" = "الصوتيات";
 "Speed" = "السرعة";

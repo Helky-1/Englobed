@@ -72,7 +72,7 @@ struct MusicCollectionView: View {
                     RemoteImage(url: thumbnail, targetSize: CGSize(width: 300, height: 300))
                 } else {
                     Image(systemName: "music.note")
-                        .font(MediaTheme.symbol(64))
+                        .font(MediaTheme.mediaSymbol(64))
                         .foregroundStyle(MediaTheme.textTertiary)
                 }
             }

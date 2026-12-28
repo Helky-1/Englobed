@@ -70,6 +70,15 @@ struct EnglobeDTVApp: App {
             }
             .tint(Theme.ring)
         }
+#if DEBUG
+        WindowGroup(L("Design system demo")) {
+            RefonteDemoView()
+                .environment(\.locale, AppLanguage.locale)
+                .environment(\.layoutDirection, AppLanguage.rightToLeft ? .rightToLeft : .leftToRight)
+                .tint(EnglobedTheme.Design.focus)
+                .preferredColorScheme(.dark)
+        }
+#endif
     }
 }
 

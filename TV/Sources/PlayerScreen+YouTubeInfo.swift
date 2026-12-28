@@ -57,7 +57,7 @@ struct YouTubePlayerInfoPanel: View {
                                     ZStack {
                                         MediaTheme.surfaceElevated
                                         Image(systemName: "play.rectangle")
-                                            .font(MediaTheme.symbol(32))
+                                            .font(MediaTheme.mediaSymbol(32))
                                             .foregroundStyle(MediaTheme.textTertiary)
                                     }
                                 }
@@ -91,7 +91,7 @@ struct YouTubePlayerInfoPanel: View {
                                     .frame(minWidth: 64, alignment: .trailing)
                             }
                             Image(systemName: "play.fill")
-                                .font(MediaTheme.symbol(20))
+                                .font(MediaTheme.mediaSymbol(20))
                                 .foregroundStyle(MediaTheme.textTertiary)
                                 .accessibilityHidden(true)
                         }

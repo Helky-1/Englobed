@@ -26,11 +26,15 @@
 "+%@ ms" = "+%@ ms";
 "1080p" = "1080p";
 "12-hour" = "12 Stunden";
+"14 min" = "14 min";
 "144p" = "144p";
 "15 min" = "15 Min.";
+"19 min" = "19 min";
+"2008 · 14 min" = "2008 · 14 min";
 "24-hour" = "24 Stunden";
 "240p" = "240p";
 "30 min" = "30 Min.";
+"35 %" = "35 %";
 "360p" = "360p";
 "45 min" = "45 Min.";
 "480p" = "480p";
@@ -111,14 +115,17 @@
 "Background colour" = "Hintergrundfarbe";
 "Background from artwork" = "Titelmotiv als Hintergrund";
 "Below zero plays the sound earlier, as for wireless headphones that lag behind the picture." = "Negative Werte ziehen die Tonspur vor, um Latenzen bei kabellosen Kopfhörern auszugleichen.";
+"Big Buck Bunny" = "Big Buck Bunny";
 "Bitrate" = "Bitrate";
 "Black" = "Schwarz";
+"Blender Foundation" = "Blender Foundation";
 "Blue" = "Blau";
 "Blur episodes you haven't started" = "Noch nicht begonnene Episoden unkenntlich machen";
 "Bold" = "Fett";
 "Born %@" = "Geboren: %@";
 "Buffered" = "Gepuffert";
 "Bundled" = "Integriert";
+"Cached content" = "Zwischengespeicherter Inhalt";
 "Calendar" = "Kalender";
 "Can't reach the server" = "Server nicht erreichbar";
 "Cancel" = "Abbrechen";
@@ -149,6 +156,7 @@
 "Colours and background" = "Farben und Hintergrund";
 "Combine movie and show results" = "Film- und Serienergebnisse zusammenführen";
 "Coming in a later build." = "Kommt in einem späteren Build.";
+"Commands" = "Befehle";
 "Commentary" = "Audiokommentar";
 "Configuration HTTP error %ld." = "Konfigurations-HTTP-Fehler %ld.";
 "Configuration error: %@" = "Konfigurationsfehler: %@";
@@ -158,6 +166,7 @@
 "Connect to your server" = "Mit deinem Server verbinden";
 "Connecting…" = "Verbinde…";
 "Content filters" = "Inhaltsfilter";
+"Content states" = "Inhaltszustände";
 "Continue watching" = "Weiterschauen";
 "Continues audio playback when the app goes into the background or the screen turns off." = "Setzt die Audiowiedergabe fort, wenn die App in den Hintergrund wechselt oder der Bildschirm ausgeht.";
 "Continuing" = "Laufend";
@@ -188,10 +197,13 @@
 "Delete playlist?" = "Wiedergabeliste löschen?";
 "Delete this playlist?" = "Diese Playlist löschen?";
 "Deletes the saved resume position for each YouTube video." = "Löscht die gespeicherte Fortsetzungsposition für jedes YouTube-Video.";
+"Design system demo" = "Design-System-Demo";
 "Diagnostic" = "Diagnose";
 "Diagnostic journal QR code" = "QR-Code für das Diagnoseprotokoll";
 "Dialogue boost" = "Dialogverstärkung";
 "Dictation: hold the Siri button while this field is active." = "Diktat: Halte die Siri-Taste gedrückt, während dieses Feld aktiv ist.";
+"Direct" = "Live";
+"Disabled" = "Deaktiviert";
 "Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "Deaktivierte Kategorien werden nie angefragt. Manuell zeigt eine Schaltfläche zum Überspringen; Automatisch überspringt das Segment.";
 "Discover" = "Entdecken";
 "Dismiss" = "Verwerfen";
@@ -199,6 +211,7 @@
 "Download backup" = "Sicherung laden";
 "Download the JSON backup. Keep it private: it contains your local viewing data." = "Lade die JSON-Sicherung. Bewahre sie vertraulich auf: Sie enthält deine lokalen Wiedergabedaten.";
 "Earlier" = "Früher";
+"Elephants Dream" = "Elephants Dream";
 "Ended" = "Beendet";
 "Enter a valid YouTube URL or video ID." = "Gib eine gültige YouTube-URL oder Video-ID ein.";
 "Enter the code the other device shows to sign it in to this account." = "Gib den Code ein, den das andere Gerät anzeigt, um es in diesem Konto anzumelden.";
@@ -329,6 +342,7 @@
 "Maximum number of titles kept in the playback queue history." = "Maximale Anzahl der Titel im Wiedergabe-Warteschlangenverlauf.";
 "Maximum number of videos kept in YouTube recents." = "Maximale Anzahl der Videos in den zuletzt angesehenen YouTube-Videos.";
 "Maximum recent videos" = "Maximale Anzahl letzter Videos";
+"Media cards" = "Medienkarten";
 "Medium" = "Mittel";
 "Merge continue watching and next up" = "Weiterschauen und Als Nächstes zusammenführen";
 "Message" = "Nachricht";
@@ -336,6 +350,7 @@
 "Mono" = "Mono";
 "Monospace" = "Nichtproportional";
 "Moods & genres" = "Stimmungen & Genres";
+"More" = "Mehr";
 "More info" = "Weitere Informationen";
 "More languages" = "Weitere Sprachen";
 "More like this" = "Ähnliche Titel";
@@ -391,6 +406,7 @@
 "Not interested" = "Nicht interessiert";
 "Not required for this response" = "Für diese Antwort nicht erforderlich";
 "Nothing airs in the next two weeks." = "In den nächsten zwei Wochen läuft nichts.";
+"Nothing here yet." = "Hier ist noch nichts.";
 "Nothing here yet. Add catalogs to your configuration." = "Hier ist noch nichts. Füge Kataloge zu deiner Konfiguration hinzu.";
 "Nothing in this library." = "Nichts in dieser Mediathek.";
 "Nothing in this playlist yet." = "Noch nichts in dieser Playlist.";
@@ -525,6 +541,7 @@
 "Return to live" = "Zurück zum Live-Stream";
 "Rotates through featured titles" = "Wechselt zwischen hervorgehobenen Titeln";
 "Route" = "Weg";
+"Rows and panels" = "Zeilen und Panels";
 "Runtime" = "Laufzeit";
 "SDH, with sounds described" = "SDH, mit Beschreibung von Geräuschen";
 "Sans serif" = "Serifenlos";
@@ -546,6 +563,7 @@
 "Season %@" = "Staffel %@";
 "See all" = "Alle anzeigen";
 "Seek bar previews" = "Vorschaubilder auf der Zeitleiste";
+"Selected" = "Ausgewählt";
 "Selected quality: %@" = "Ausgewählte Qualität: %@";
 "Send" = "Senden";
 "Send a message" = "Nachricht senden";
@@ -577,6 +595,9 @@
 "Signed out. Sign in again." = "Abgemeldet. Melde dich erneut an.";
 "Signing in…" = "Melde an…";
 "Signs and songs" = "Schilder und Lieder";
+"Sintel" = "Sintel";
+"Sintel · Blender Foundation" = "Sintel · Blender Foundation";
+"Sintel — Blender Foundation — Director's cut" = "Sintel — Blender Foundation — Director's cut";
 "Size" = "Größe";
 "Skip" = "Überspringen";
 "Skip %@" = "%@ überspringen";
@@ -606,6 +627,7 @@
 "Solid" = "Einfarbig";
 "Some followed channels couldn't load. Your local subscriptions are unchanged." = "Einige abonnierte Kanäle konnten nicht geladen werden. Deine lokalen Abonnements bleiben unverändert.";
 "Someone" = "Jemand";
+"Something went wrong." = "Etwas ist schiefgelaufen.";
 "Songs" = "Songs";
 "Sound" = "Ton";
 "Speed" = "Geschwindigkeit";

@@ -26,11 +26,15 @@
 "+%@ ms" = "+%@ ms";
 "1080p" = "1080p";
 "12-hour" = "12 saat";
+"14 min" = "14 min";
 "144p" = "144p";
 "15 min" = "15 dk";
+"19 min" = "19 min";
+"2008 · 14 min" = "2008 · 14 min";
 "24-hour" = "24 saat";
 "240p" = "240p";
 "30 min" = "30 dk";
+"35 %" = "35 %";
 "360p" = "360p";
 "45 min" = "45 dk";
 "480p" = "480p";
@@ -111,14 +115,17 @@
 "Background colour" = "Arka plan rengi";
 "Background from artwork" = "Görselden arka plan";
 "Below zero plays the sound earlier, as for wireless headphones that lag behind the picture." = "Sıfırın altı, görüntüye göre geciken kablosuz kulaklıklar için sesi daha erken çalar.";
+"Big Buck Bunny" = "Big Buck Bunny";
 "Bitrate" = "Bit hızı";
 "Black" = "Siyah";
+"Blender Foundation" = "Blender Foundation";
 "Blue" = "Mavi";
 "Blur episodes you haven't started" = "Başlamadığın bölümleri bulanıklaştır";
 "Bold" = "Kalın";
 "Born %@" = "%@ tarihinde doğdu";
 "Buffered" = "Arabellek";
 "Bundled" = "Paketle gelen";
+"Cached content" = "Önbellekteki içerik";
 "Calendar" = "Takvim";
 "Can't reach the server" = "Sunucuya ulaşılamıyor";
 "Cancel" = "İptal et";
@@ -149,6 +156,7 @@
 "Colours and background" = "Renkler ve arka plan";
 "Combine movie and show results" = "Film ve dizi sonuçlarını birleştir";
 "Coming in a later build." = "Sonraki bir sürümde geliyor.";
+"Commands" = "Komutlar";
 "Commentary" = "Yorum parçası";
 "Configuration HTTP error %ld." = "Yapılandırma HTTP hatası %ld.";
 "Configuration error: %@" = "Yapılandırma hatası: %@";
@@ -158,6 +166,7 @@
 "Connect to your server" = "Sunucuna bağlan";
 "Connecting…" = "Bağlanıyor…";
 "Content filters" = "İçerik filtreleri";
+"Content states" = "İçerik durumları";
 "Continue watching" = "İzlemeye devam et";
 "Continues audio playback when the app goes into the background or the screen turns off." = "Uygulama arka plana geçtiğinde veya ekran kapandığında ses çalmaya devam eder.";
 "Continuing" = "Devam ediyor";
@@ -188,10 +197,13 @@
 "Delete playlist?" = "Oynatma listesi silinsin mi?";
 "Delete this playlist?" = "Bu oynatma listesi silinsin mi?";
 "Deletes the saved resume position for each YouTube video." = "Her YouTube videosu için kaydedilen devam etme konumunu siler.";
+"Design system demo" = "Tasarım sistemi demosu";
 "Diagnostic" = "Tanılama";
 "Diagnostic journal QR code" = "Tanılama günlüğü QR kodu";
 "Dialogue boost" = "Diyalogları güçlendir";
 "Dictation: hold the Siri button while this field is active." = "Dikte: Bu alan etkinken Siri düğmesini basılı tutun.";
+"Direct" = "Canlı";
+"Disabled" = "Devre dışı";
 "Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "Devre dışı kategoriler asla istenmez. Manuel atlama düğmesi gösterir; Otomatik bölümü atlar.";
 "Discover" = "Keşfet";
 "Dismiss" = "Kapat";
@@ -199,6 +211,7 @@
 "Download backup" = "Yedeği indir";
 "Download the JSON backup. Keep it private: it contains your local viewing data." = "JSON yedeğini indir. Onu gizli tut: yerel izleme verilerini içerir.";
 "Earlier" = "Daha önce";
+"Elephants Dream" = "Elephants Dream";
 "Ended" = "Bitti";
 "Enter a valid YouTube URL or video ID." = "Geçerli bir YouTube URL'si veya video kimliği girin.";
 "Enter the code the other device shows to sign it in to this account." = "Diğer cihazı bu hesapla giriş yaptırmak için gösterdiği kodu gir.";
@@ -329,6 +342,7 @@
 "Maximum number of titles kept in the playback queue history." = "Oynatma kuyruğu geçmişinde tutulan maksimum parça sayısı.";
 "Maximum number of videos kept in YouTube recents." = "YouTube son videolarında tutulan maksimum video sayısı.";
 "Maximum recent videos" = "Maksimum son video";
+"Media cards" = "Medya kartları";
 "Medium" = "Orta";
 "Merge continue watching and next up" = "İzlemeye devam et ve Sıradaki listelerini birleştir";
 "Message" = "Mesaj";
@@ -336,6 +350,7 @@
 "Mono" = "Mono";
 "Monospace" = "Sabit genişlikli";
 "Moods & genres" = "Modlar ve türler";
+"More" = "Daha fazla";
 "More info" = "Daha fazla bilgi";
 "More languages" = "Daha fazla dil";
 "More like this" = "Benzer içerikler";
@@ -391,6 +406,7 @@
 "Not interested" = "İlgilenmiyorum";
 "Not required for this response" = "Bu yanıt için gerekli değil";
 "Nothing airs in the next two weeks." = "Önümüzdeki iki haftada yayınlanacak bir şey yok.";
+"Nothing here yet." = "Henüz burada bir şey yok.";
 "Nothing here yet. Add catalogs to your configuration." = "Henüz burada bir şey yok. Yapılandırmana katalog ekle.";
 "Nothing in this library." = "Bu kütüphanede hiçbir şey yok.";
 "Nothing in this playlist yet." = "Bu oynatma listesinde henüz bir şey yok.";
@@ -525,6 +541,7 @@
 "Return to live" = "Canlı yayına dön";
 "Rotates through featured titles" = "Öne çıkan içerikleri sırayla gösterir";
 "Route" = "Yol";
+"Rows and panels" = "Satırlar ve paneller";
 "Runtime" = "Süre";
 "SDH, with sounds described" = "SDH, sesleri betimleyen altyazı";
 "Sans serif" = "Serifsiz";
@@ -546,6 +563,7 @@
 "Season %@" = "%@. sezon";
 "See all" = "Tümünü gör";
 "Seek bar previews" = "İlerleme çubuğu önizlemeleri";
+"Selected" = "Seçildi";
 "Selected quality: %@" = "Seçilen kalite: %@";
 "Send" = "Gönder";
 "Send a message" = "Mesaj gönder";
@@ -577,6 +595,9 @@
 "Signed out. Sign in again." = "Oturum kapandı. Tekrar giriş yap.";
 "Signing in…" = "Giriş yapılıyor…";
 "Signs and songs" = "Yazılar ve şarkılar";
+"Sintel" = "Sintel";
+"Sintel · Blender Foundation" = "Sintel · Blender Foundation";
+"Sintel — Blender Foundation — Director's cut" = "Sintel — Blender Foundation — Director's cut";
 "Size" = "Boyut";
 "Skip" = "Atla";
 "Skip %@" = "%@ bölümünü atla";
@@ -606,6 +627,7 @@
 "Solid" = "Düz";
 "Some followed channels couldn't load. Your local subscriptions are unchanged." = "Takip edilen bazı kanallar yüklenemedi. Yerel abonelikleriniz değiştirilmedi.";
 "Someone" = "Birisi";
+"Something went wrong." = "Bir şeyler ters gitti.";
 "Songs" = "Şarkılar";
 "Sound" = "Ses";
 "Speed" = "Hız";

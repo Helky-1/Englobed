@@ -26,11 +26,15 @@
 "+%@ ms" = "+%@ 毫秒";
 "1080p" = "1080p";
 "12-hour" = "12 小时制";
+"14 min" = "14 min";
 "144p" = "144p";
 "15 min" = "15 分钟";
+"19 min" = "19 min";
+"2008 · 14 min" = "2008 · 14 min";
 "24-hour" = "24 小时制";
 "240p" = "240p";
 "30 min" = "30 分钟";
+"35 %" = "35 %";
 "360p" = "360p";
 "45 min" = "45 分钟";
 "480p" = "480p";
@@ -111,14 +115,17 @@
 "Background colour" = "背景颜色";
 "Background from artwork" = "使用海报作为背景";
 "Below zero plays the sound earlier, as for wireless headphones that lag behind the picture." = "设为负值会让声音提前播放，适用于声音比画面延迟的无线耳机。";
+"Big Buck Bunny" = "Big Buck Bunny";
 "Bitrate" = "码率";
 "Black" = "黑色";
+"Blender Foundation" = "Blender Foundation";
 "Blue" = "蓝色";
 "Blur episodes you haven't started" = "模糊尚未开始观看的剧集";
 "Bold" = "粗体";
 "Born %@" = "出生于 %@";
 "Buffered" = "已缓冲";
 "Bundled" = "内置";
+"Cached content" = "缓存内容";
 "Calendar" = "日历";
 "Can't reach the server" = "无法连接到服务器";
 "Cancel" = "取消";
@@ -149,6 +156,7 @@
 "Colours and background" = "颜色和背景";
 "Combine movie and show results" = "合并电影和剧集的搜索结果";
 "Coming in a later build." = "将在后续版本中推出。";
+"Commands" = "命令";
 "Commentary" = "评论音轨";
 "Configuration HTTP error %ld." = "配置 HTTP 错误 %ld。";
 "Configuration error: %@" = "配置错误：%@";
@@ -158,6 +166,7 @@
 "Connect to your server" = "连接到你的服务器";
 "Connecting…" = "正在连接…";
 "Content filters" = "内容筛选器";
+"Content states" = "内容状态";
 "Continue watching" = "继续观看";
 "Continues audio playback when the app goes into the background or the screen turns off." = "应用进入后台或屏幕关闭时继续播放音频。";
 "Continuing" = "连载中";
@@ -188,10 +197,13 @@
 "Delete playlist?" = "要删除播放列表吗？";
 "Delete this playlist?" = "删除此播放列表？";
 "Deletes the saved resume position for each YouTube video." = "删除每个 YouTube 视频保存的续播位置。";
+"Design system demo" = "设计系统演示";
 "Diagnostic" = "诊断";
 "Diagnostic journal QR code" = "诊断日志二维码";
 "Dialogue boost" = "对白增强";
 "Dictation: hold the Siri button while this field is active." = "听写：在此字段处于活动状态时按住 Siri 按钮.";
+"Direct" = "直播";
+"Disabled" = "已停用";
 "Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "已停用的类别绝不会请求。手动模式显示跳过按钮；自动模式会跳过该片段。";
 "Discover" = "发现";
 "Dismiss" = "关闭";
@@ -199,6 +211,7 @@
 "Download backup" = "下载备份";
 "Download the JSON backup. Keep it private: it contains your local viewing data." = "下载 JSON 备份。请妥善保管：其中包含你的本地观看数据。";
 "Earlier" = "更早";
+"Elephants Dream" = "Elephants Dream";
 "Ended" = "已完结";
 "Enter a valid YouTube URL or video ID." = "输入有效的 YouTube URL 或视频 ID。";
 "Enter the code the other device shows to sign it in to this account." = "输入另一台设备显示的代码，让它登录此账户。";
@@ -329,6 +342,7 @@
 "Maximum number of titles kept in the playback queue history." = "播放队列历史中保留的最大曲目数。";
 "Maximum number of videos kept in YouTube recents." = "YouTube 最近视频中保留的最大视频数。";
 "Maximum recent videos" = "最多最近视频";
+"Media cards" = "媒体卡片";
 "Medium" = "中";
 "Merge continue watching and next up" = "合并「继续观看」和「接下来播放」";
 "Message" = "消息";
@@ -336,6 +350,7 @@
 "Mono" = "单声道";
 "Monospace" = "等宽字体";
 "Moods & genres" = "心情与流派";
+"More" = "更多";
 "More info" = "更多信息";
 "More languages" = "更多语言";
 "More like this" = "更多类似内容";
@@ -391,6 +406,7 @@
 "Not interested" = "不感兴趣";
 "Not required for this response" = "此响应无需此项";
 "Nothing airs in the next two weeks." = "接下来两周没有播出内容。";
+"Nothing here yet." = "这里还没有内容。";
 "Nothing here yet. Add catalogs to your configuration." = "这里还没有内容。请在配置中添加目录。";
 "Nothing in this library." = "此媒体库中没有内容。";
 "Nothing in this playlist yet." = "此播放列表中还没有内容。";
@@ -525,6 +541,7 @@
 "Return to live" = "返回直播";
 "Rotates through featured titles" = "轮播精选内容";
 "Route" = "路径";
+"Rows and panels" = "行和面板";
 "Runtime" = "时长";
 "SDH, with sounds described" = "SDH 字幕（包含声音描述）";
 "Sans serif" = "无衬线体";
@@ -546,6 +563,7 @@
 "Season %@" = "第 %@ 季";
 "See all" = "查看全部";
 "Seek bar previews" = "进度条预览";
+"Selected" = "已选择";
 "Selected quality: %@" = "已选质量：%@";
 "Send" = "发送";
 "Send a message" = "发送消息";
@@ -577,6 +595,9 @@
 "Signed out. Sign in again." = "已退出登录。请重新登录。";
 "Signing in…" = "正在登录…";
 "Signs and songs" = "标志与歌曲";
+"Sintel" = "Sintel";
+"Sintel · Blender Foundation" = "Sintel · Blender Foundation";
+"Sintel — Blender Foundation — Director's cut" = "Sintel — Blender Foundation — Director's cut";
 "Size" = "大小";
 "Skip" = "跳过";
 "Skip %@" = "跳过%@";
@@ -606,6 +627,7 @@
 "Solid" = "纯色";
 "Some followed channels couldn't load. Your local subscriptions are unchanged." = "部分已关注频道无法加载。你的本地订阅未更改.";
 "Someone" = "某人";
+"Something went wrong." = "出现问题。";
 "Songs" = "歌曲";
 "Sound" = "声音";
 "Speed" = "速度";

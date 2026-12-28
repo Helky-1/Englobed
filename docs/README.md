@@ -39,6 +39,7 @@ Les sondes et chiffres de `youtube-playback-clients.md` décrivent leurs dates e
 | R1 — textes sous 23 pt, icônes et Dynamic Type | [Refonte R1 — textes](refonte-audit-r1-textes.md) |
 | R1 — couleurs RGB/hex et couleurs standard codées en dur | [Refonte R1 — couleurs](refonte-audit-r1-couleurs.md) |
 | R1 — tailles et métriques de layout codées en dur | [Refonte R1 — layout](refonte-audit-r1-layout.md) |
+| R2 — fondations, composants, verre et recette device | [Refonte R2 — fondations](refonte-r2.md) |
 | Preuves CI et recette datées de chaque lot de refonte | [Validation et critères de livraison](validation.md) |
 
 ## Packages

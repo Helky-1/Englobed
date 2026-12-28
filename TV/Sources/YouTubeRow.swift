@@ -32,7 +32,7 @@ struct YouTubeRow: View {
                         .clipShape(.rect(cornerRadius: MediaTheme.badgeCornerRadius))
                 } else {
                     Image(systemName: fallbackSystemImage)
-                        .font(MediaTheme.symbol(48))
+                        .font(MediaTheme.mediaSymbol(48))
                         .foregroundStyle(MediaTheme.textTertiary)
                         .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
                         .background(MediaTheme.surfaceElevated)
@@ -73,7 +73,7 @@ struct YouTubeRow: View {
                 }
                 if showsChevron {
                     Image(systemName: "chevron.right")
-                        .font(MediaTheme.symbol(24))
+                        .font(MediaTheme.mediaSymbol(24))
                         .foregroundStyle(MediaTheme.textTertiary)
                         .accessibilityHidden(true)
                 }

@@ -149,7 +149,7 @@ struct YouTubeCollectionView: View {
                     .clipShape(.rect(cornerRadius: MediaTheme.cardCornerRadius))
             } else {
                 Image(systemName: "list.and.film")
-                    .font(MediaTheme.symbol(48))
+                    .font(MediaTheme.mediaSymbol(48))
                     .foregroundStyle(MediaTheme.textTertiary)
                     .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
                     .background(MediaTheme.surfaceElevated)

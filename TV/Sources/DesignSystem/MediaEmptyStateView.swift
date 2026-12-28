@@ -8,7 +8,7 @@ struct MediaEmptyStateView: View {
     var body: some View {
         VStack(spacing: MediaTheme.contentSpacing) {
             Image(systemName: systemImage)
-                .font(MediaTheme.symbol(48))
+                .font(MediaTheme.mediaSymbol(48))
                 .foregroundStyle(MediaTheme.textTertiary)
                 .accessibilityHidden(true)
             Text(title)

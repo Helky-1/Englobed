@@ -49,7 +49,7 @@ struct MusicMiniPlayerView: View {
                                     ZStack {
                                         MediaTheme.surfaceElevated
                                         Image(systemName: "music.note")
-                                            .font(MediaTheme.symbol(32))
+                                            .font(MediaTheme.mediaSymbol(32))
                                             .foregroundStyle(MediaTheme.textSecondary)
                                     }
                                 }

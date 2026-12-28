@@ -26,11 +26,15 @@
 "+%@ ms" = "+%@ ms";
 "1080p" = "1080p";
 "12-hour" = "12 ore";
+"14 min" = "14 min";
 "144p" = "144p";
 "15 min" = "15 min";
+"19 min" = "19 min";
+"2008 · 14 min" = "2008 · 14 min";
 "24-hour" = "24 de ore";
 "240p" = "240p";
 "30 min" = "30 min";
+"35 %" = "35 %";
 "360p" = "360p";
 "45 min" = "45 min";
 "480p" = "480p";
@@ -111,14 +115,17 @@
 "Background colour" = "Culoarea fundalului";
 "Background from artwork" = "Imagine de fundal preluată din ilustrație";
 "Below zero plays the sound earlier, as for wireless headphones that lag behind the picture." = "La valori negative, sunetul este redat mai devreme pentru a compensa întârzierea căștilor wireless față de imagine.";
+"Big Buck Bunny" = "Big Buck Bunny";
 "Bitrate" = "Rată de biți";
 "Black" = "Negru";
+"Blender Foundation" = "Blender Foundation";
 "Blue" = "Albastru";
 "Blur episodes you haven't started" = "Estompează episoadele pe care nu le-ai început";
 "Bold" = "Aldin";
 "Born %@" = "Născut la %@";
 "Buffered" = "În buffer";
 "Bundled" = "Integrată";
+"Cached content" = "Conținut în cache";
 "Calendar" = "Calendar";
 "Can't reach the server" = "Nu se poate conecta la server";
 "Cancel" = "Anulează";
@@ -149,6 +156,7 @@
 "Colours and background" = "Culori și fundal";
 "Combine movie and show results" = "Combină rezultatele pentru filme și seriale";
 "Coming in a later build." = "Vine într-o versiune ulterioară.";
+"Commands" = "Comenzi";
 "Commentary" = "Comentariu";
 "Configuration HTTP error %ld." = "Eroare HTTP de configurare %ld.";
 "Configuration error: %@" = "Eroare de configurare: %@";
@@ -158,6 +166,7 @@
 "Connect to your server" = "Conectează-te la serverul tău";
 "Connecting…" = "Se conectează…";
 "Content filters" = "Filtre de conținut";
+"Content states" = "Stări de conținut";
 "Continue watching" = "Continuă vizionarea";
 "Continues audio playback when the app goes into the background or the screen turns off." = "Continuă redarea audio când aplicația trece în fundal sau ecranul se stinge.";
 "Continuing" = "În desfășurare";
@@ -188,10 +197,13 @@
 "Delete playlist?" = "Ștergi playlistul?";
 "Delete this playlist?" = "Ștergi acest playlist?";
 "Deletes the saved resume position for each YouTube video." = "Șterge poziția de reluare salvată pentru fiecare videoclip YouTube.";
+"Design system demo" = "Demonstrație sistem de design";
 "Diagnostic" = "Diagnostic";
 "Diagnostic journal QR code" = "Cod QR pentru jurnalul de diagnostic";
 "Dialogue boost" = "Amplificare dialog";
 "Dictation: hold the Siri button while this field is active." = "Dictare: ține apăsat butonul Siri cât timp acest câmp este activ.";
+"Direct" = "Live";
+"Disabled" = "Dezactivat";
 "Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "Categoriile dezactivate nu sunt niciodată solicitate. Manual afișează un buton de sărire; Automat sare peste segment.";
 "Discover" = "Descoperă";
 "Dismiss" = "Închide";
@@ -199,6 +211,7 @@
 "Download backup" = "Descarcă copia";
 "Download the JSON backup. Keep it private: it contains your local viewing data." = "Descarcă copia JSON. Păstreaz-o privată: conține datele locale de vizionare.";
 "Earlier" = "Mai devreme";
+"Elephants Dream" = "Elephants Dream";
 "Ended" = "Încheiat";
 "Enter a valid YouTube URL or video ID." = "Introduceți un URL YouTube sau un ID de videoclip valid.";
 "Enter the code the other device shows to sign it in to this account." = "Introdu codul afișat de celălalt dispozitiv pentru a-l conecta la acest cont.";
@@ -329,6 +342,7 @@
 "Maximum number of titles kept in the playback queue history." = "Numărul maxim de piese păstrate în istoricul cozii de redare.";
 "Maximum number of videos kept in YouTube recents." = "Numărul maxim de videoclipuri păstrate în recentele YouTube.";
 "Maximum recent videos" = "Număr maxim de videoclipuri recente";
+"Media cards" = "Carduri media";
 "Medium" = "Mediu";
 "Merge continue watching and next up" = "Combină Continuă vizionarea cu Urmează";
 "Message" = "Mesaj";
@@ -336,6 +350,7 @@
 "Mono" = "Mono";
 "Monospace" = "Monospațiat";
 "Moods & genres" = "Stări și genuri";
+"More" = "Mai multe";
 "More info" = "Mai multe informații";
 "More languages" = "Mai multe limbi";
 "More like this" = "Mai multe asemănătoare";
@@ -391,6 +406,7 @@
 "Not interested" = "Nu sunt interesat";
 "Not required for this response" = "Nu este necesar pentru acest răspuns";
 "Nothing airs in the next two weeks." = "Nimic nu se difuzează în următoarele două săptămâni.";
+"Nothing here yet." = "Nu există încă nimic.";
 "Nothing here yet. Add catalogs to your configuration." = "Încă nimic aici. Adaugă cataloage în configurația ta.";
 "Nothing in this library." = "Nimic în această bibliotecă.";
 "Nothing in this playlist yet." = "Încă nimic în acest playlist.";
@@ -525,6 +541,7 @@
 "Return to live" = "Înapoi la transmisia live";
 "Rotates through featured titles" = "Se rotește între titlurile recomandate";
 "Route" = "Rută";
+"Rows and panels" = "Rânduri și panouri";
 "Runtime" = "Durată";
 "SDH, with sounds described" = "SDH, cu sunetele descrise";
 "Sans serif" = "Fără serife";
@@ -546,6 +563,7 @@
 "Season %@" = "Sezonul %@";
 "See all" = "Vezi tot";
 "Seek bar previews" = "Previzualizări pe bara de derulare";
+"Selected" = "Selectat";
 "Selected quality: %@" = "Calitate selectată: %@";
 "Send" = "Trimite";
 "Send a message" = "Trimite un mesaj";
@@ -577,6 +595,9 @@
 "Signed out. Sign in again." = "Deconectat. Conectează-te din nou.";
 "Signing in…" = "Se conectează…";
 "Signs and songs" = "Semne și cântece";
+"Sintel" = "Sintel";
+"Sintel · Blender Foundation" = "Sintel · Blender Foundation";
+"Sintel — Blender Foundation — Director's cut" = "Sintel — Blender Foundation — Director's cut";
 "Size" = "Dimensiune";
 "Skip" = "Sari peste";
 "Skip %@" = "Sari peste %@";
@@ -606,6 +627,7 @@
 "Solid" = "Solid";
 "Some followed channels couldn't load. Your local subscriptions are unchanged." = "Unele canale urmărite nu s-au putut încărca. Abonamentele locale nu au fost modificate.";
 "Someone" = "Cineva";
+"Something went wrong." = "Ceva nu a funcționat.";
 "Songs" = "Piese";
 "Sound" = "Sunet";
 "Speed" = "Viteză";

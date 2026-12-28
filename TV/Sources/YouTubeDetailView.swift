@@ -213,7 +213,7 @@ struct YouTubeDetailView: View {
                                 .monospacedDigit()
                         }
                         Image(systemName: "play.fill")
-                            .font(MediaTheme.symbol(24))
+                            .font(MediaTheme.mediaSymbol(24))
                             .foregroundStyle(MediaTheme.textTertiary)
                             .accessibilityHidden(true)
                     }

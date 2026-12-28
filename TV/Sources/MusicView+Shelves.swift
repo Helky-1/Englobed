@@ -233,7 +233,7 @@ struct MusicSongRow: View {
             if let onRemove {
                 Button(action: onRemove) {
                     Image(systemName: "minus.circle")
-                        .font(MediaTheme.symbol(24))
+                        .font(MediaTheme.mediaSymbol(24))
                         .foregroundStyle(MediaTheme.textSecondary)
                         .frame(width: MediaTheme.controlHeight, height: MediaTheme.controlHeight)
                 }

@@ -26,11 +26,15 @@
 "+%@ ms" = "+%@ ms";
 "1080p" = "1080p";
 "12-hour" = "12 jam";
+"14 min" = "14 min";
 "144p" = "144p";
 "15 min" = "15 mnt";
+"19 min" = "19 min";
+"2008 · 14 min" = "2008 · 14 min";
 "24-hour" = "24 jam";
 "240p" = "240p";
 "30 min" = "30 mnt";
+"35 %" = "35 %";
 "360p" = "360p";
 "45 min" = "45 mnt";
 "480p" = "480p";
@@ -111,14 +115,17 @@
 "Background colour" = "Warna latar belakang";
 "Background from artwork" = "Latar belakang dari artwork";
 "Below zero plays the sound earlier, as for wireless headphones that lag behind the picture." = "Nilai di bawah nol memutar suara lebih awal, misalnya untuk headphone nirkabel yang suaranya tertinggal dari gambar.";
+"Big Buck Bunny" = "Big Buck Bunny";
 "Bitrate" = "Bitrate";
 "Black" = "Hitam";
+"Blender Foundation" = "Blender Foundation";
 "Blue" = "Biru";
 "Blur episodes you haven't started" = "Buramkan episode yang belum Anda mulai";
 "Bold" = "Tebal";
 "Born %@" = "Lahir %@";
 "Buffered" = "Buffer";
 "Bundled" = "Bawaan";
+"Cached content" = "Konten dalam cache";
 "Calendar" = "Kalender";
 "Can't reach the server" = "Tidak dapat terhubung ke server";
 "Cancel" = "Batal";
@@ -149,6 +156,7 @@
 "Colours and background" = "Warna dan latar";
 "Combine movie and show results" = "Gabungkan hasil film dan serial";
 "Coming in a later build." = "Hadir di build berikutnya.";
+"Commands" = "Perintah";
 "Commentary" = "Komentar";
 "Configuration HTTP error %ld." = "Kesalahan HTTP konfigurasi %ld.";
 "Configuration error: %@" = "Kesalahan konfigurasi: %@";
@@ -158,6 +166,7 @@
 "Connect to your server" = "Hubungkan ke servermu";
 "Connecting…" = "Menghubungkan…";
 "Content filters" = "Filter konten";
+"Content states" = "Status konten";
 "Continue watching" = "Lanjutkan menonton";
 "Continues audio playback when the app goes into the background or the screen turns off." = "Melanjutkan audio saat app beralih ke latar belakang atau layar mati.";
 "Continuing" = "Berlanjut";
@@ -188,10 +197,13 @@
 "Delete playlist?" = "Hapus playlist?";
 "Delete this playlist?" = "Hapus daftar putar ini?";
 "Deletes the saved resume position for each YouTube video." = "Menghapus posisi lanjutkan yang disimpan untuk setiap video YouTube.";
+"Design system demo" = "Demo sistem desain";
 "Diagnostic" = "Diagnostik";
 "Diagnostic journal QR code" = "Kode QR jurnal diagnostik";
 "Dialogue boost" = "Penguatan dialog";
 "Dictation: hold the Siri button while this field is active." = "Dikte: tahan tombol Siri saat kolom ini aktif.";
+"Direct" = "Langsung";
+"Disabled" = "Nonaktif";
 "Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "Kategori yang dinonaktifkan tidak pernah diminta. Manual menampilkan tombol lewati; Otomatis melewatinya.";
 "Discover" = "Jelajahi";
 "Dismiss" = "Tutup";
@@ -199,6 +211,7 @@
 "Download backup" = "Unduh cadangan";
 "Download the JSON backup. Keep it private: it contains your local viewing data." = "Unduh cadangan JSON. Jaga kerahasiaannya: berisi data tontonan lokal Anda.";
 "Earlier" = "Sebelumnya";
+"Elephants Dream" = "Elephants Dream";
 "Ended" = "Selesai";
 "Enter a valid YouTube URL or video ID." = "Masukkan URL YouTube atau ID video yang valid.";
 "Enter the code the other device shows to sign it in to this account." = "Masukkan kode yang ditampilkan perangkat lain untuk memasukkannya ke akun ini.";
@@ -329,6 +342,7 @@
 "Maximum number of titles kept in the playback queue history." = "Jumlah maksimum judul yang disimpan dalam riwayat antrean pemutaran.";
 "Maximum number of videos kept in YouTube recents." = "Jumlah maksimum video yang disimpan dalam video terbaru YouTube.";
 "Maximum recent videos" = "Video terbaru maksimum";
+"Media cards" = "Kartu media";
 "Medium" = "Sedang";
 "Merge continue watching and next up" = "Gabungkan Lanjutkan menonton dan Berikutnya ditonton";
 "Message" = "Pesan";
@@ -336,6 +350,7 @@
 "Mono" = "Mono";
 "Monospace" = "Monospace";
 "Moods & genres" = "Suasana hati & genre";
+"More" = "Lainnya";
 "More info" = "Info selengkapnya";
 "More languages" = "Bahasa lainnya";
 "More like this" = "Serupa dengan ini";
@@ -391,6 +406,7 @@
 "Not interested" = "Tidak tertarik";
 "Not required for this response" = "Tidak diperlukan untuk respons ini";
 "Nothing airs in the next two weeks." = "Tidak ada yang tayang dalam dua minggu ke depan.";
+"Nothing here yet." = "Belum ada apa pun.";
 "Nothing here yet. Add catalogs to your configuration." = "Belum ada apa pun. Tambahkan katalog ke konfigurasimu.";
 "Nothing in this library." = "Tidak ada apa pun di pustaka ini.";
 "Nothing in this playlist yet." = "Belum ada apa pun di daftar putar ini.";
@@ -525,6 +541,7 @@
 "Return to live" = "Kembali ke siaran langsung";
 "Rotates through featured titles" = "Berganti di antara judul unggulan";
 "Route" = "Jalur";
+"Rows and panels" = "Baris dan panel";
 "Runtime" = "Durasi";
 "SDH, with sounds described" = "SDH, dengan deskripsi suara";
 "Sans serif" = "Sans serif";
@@ -546,6 +563,7 @@
 "Season %@" = "Musim %@";
 "See all" = "Lihat semua";
 "Seek bar previews" = "Pratinjau bilah pencarian posisi";
+"Selected" = "Dipilih";
 "Selected quality: %@" = "Kualitas yang dipilih: %@";
 "Send" = "Kirim";
 "Send a message" = "Kirim pesan";
@@ -577,6 +595,9 @@
 "Signed out. Sign in again." = "Keluar. Masuk lagi.";
 "Signing in…" = "Masuk…";
 "Signs and songs" = "Teks di layar dan lagu";
+"Sintel" = "Sintel";
+"Sintel · Blender Foundation" = "Sintel · Blender Foundation";
+"Sintel — Blender Foundation — Director's cut" = "Sintel — Blender Foundation — Director's cut";
 "Size" = "Ukuran";
 "Skip" = "Lewati";
 "Skip %@" = "Lewati %@";
@@ -606,6 +627,7 @@
 "Solid" = "Solid";
 "Some followed channels couldn't load. Your local subscriptions are unchanged." = "Beberapa channel yang diikuti tidak dapat dimuat. Subscription lokal Anda tidak berubah.";
 "Someone" = "Seseorang";
+"Something went wrong." = "Terjadi kesalahan.";
 "Songs" = "Lagu";
 "Sound" = "Suara";
 "Speed" = "Kecepatan";

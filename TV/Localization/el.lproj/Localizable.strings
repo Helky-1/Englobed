@@ -26,11 +26,15 @@
 "+%@ ms" = "+%@ ms";
 "1080p" = "1080p";
 "12-hour" = "12ωρη";
+"14 min" = "14 min";
 "144p" = "144p";
 "15 min" = "15 λεπτά";
+"19 min" = "19 min";
+"2008 · 14 min" = "2008 · 14 min";
 "24-hour" = "24ωρη";
 "240p" = "240p";
 "30 min" = "30 λεπτά";
+"35 %" = "35 %";
 "360p" = "360p";
 "45 min" = "45 λεπτά";
 "480p" = "480p";
@@ -111,14 +115,17 @@
 "Background colour" = "Χρώμα φόντου";
 "Background from artwork" = "Φόντο από το artwork";
 "Below zero plays the sound earlier, as for wireless headphones that lag behind the picture." = "Οι αρνητικές τιμές αναπαράγουν τον ήχο νωρίτερα, για παράδειγμα όταν τα ασύρματα ακουστικά έχουν καθυστέρηση σε σχέση με την εικόνα.";
+"Big Buck Bunny" = "Big Buck Bunny";
 "Bitrate" = "Ρυθμός bit";
 "Black" = "Μαύρο";
+"Blender Foundation" = "Blender Foundation";
 "Blue" = "Μπλε";
 "Blur episodes you haven't started" = "Θόλωση επεισοδίων που δεν έχεις ξεκινήσει";
 "Bold" = "Έντονα";
 "Born %@" = "Ημερομηνία γέννησης: %@";
 "Buffered" = "Προσωρινή μνήμη";
 "Bundled" = "Ενσωματωμένη";
+"Cached content" = "Περιεχόμενο στην κρυφή μνήμη";
 "Calendar" = "Ημερολόγιο";
 "Can't reach the server" = "Αδυναμία επικοινωνίας με τον διακομιστή";
 "Cancel" = "Ακύρωση";
@@ -149,6 +156,7 @@
 "Colours and background" = "Χρώματα και φόντο";
 "Combine movie and show results" = "Ενιαία αποτελέσματα για ταινίες και σειρές";
 "Coming in a later build." = "Έρχεται σε επόμενη έκδοση.";
+"Commands" = "Εντολές";
 "Commentary" = "Σχολιασμός";
 "Configuration HTTP error %ld." = "Σφάλμα HTTP διαμόρφωσης %ld.";
 "Configuration error: %@" = "Σφάλμα διαμόρφωσης: %@";
@@ -158,6 +166,7 @@
 "Connect to your server" = "Σύνδεση με τον διακομιστή σου";
 "Connecting…" = "Σύνδεση…";
 "Content filters" = "Φίλτρα περιεχομένου";
+"Content states" = "Καταστάσεις περιεχομένου";
 "Continue watching" = "Συνέχεια παρακολούθησης";
 "Continues audio playback when the app goes into the background or the screen turns off." = "Συνεχίζει την αναπαραγωγή ήχου όταν η εφαρμογή μεταβαίνει στο παρασκήνιο ή σβήνει η οθόνη.";
 "Continuing" = "Συνεχίζεται";
@@ -188,10 +197,13 @@
 "Delete playlist?" = "Διαγραφή λίστας αναπαραγωγής;";
 "Delete this playlist?" = "Διαγραφή αυτής της λίστας;";
 "Deletes the saved resume position for each YouTube video." = "Διαγράφει την αποθηκευμένη θέση συνέχισης για κάθε βίντεο YouTube.";
+"Design system demo" = "Επίδειξη συστήματος σχεδιασμού";
 "Diagnostic" = "Διάγνωση";
 "Diagnostic journal QR code" = "Κωδικός QR ημερολογίου διάγνωσης";
 "Dialogue boost" = "Ενίσχυση διαλόγων";
 "Dictation: hold the Siri button while this field is active." = "Υπαγόρευση: κρατήστε πατημένο το κουμπί Siri ενώ αυτό το πεδίο είναι ενεργό.";
+"Direct" = "Ζωντανά";
+"Disabled" = "Απενεργοποιημένο";
 "Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "Οι απενεργοποιημένες κατηγορίες δεν ζητούνται ποτέ. Το χειροκίνητο δείχνει κουμπί παράλειψης· το αυτόματο παραλείπει το τμήμα.";
 "Discover" = "Ανακάλυψη";
 "Dismiss" = "Απόρριψη";
@@ -199,6 +211,7 @@
 "Download backup" = "Λήψη αντιγράφου";
 "Download the JSON backup. Keep it private: it contains your local viewing data." = "Λήψη του αντιγράφου JSON. Κράτησέ το ιδιωτικό: περιέχει τα τοπικά δεδομένα προβολής σου.";
 "Earlier" = "Νωρίτερα";
+"Elephants Dream" = "Elephants Dream";
 "Ended" = "Ολοκληρώθηκε";
 "Enter a valid YouTube URL or video ID." = "Εισαγάγετε έγκυρο URL YouTube ή αναγνωριστικό βίντεο.";
 "Enter the code the other device shows to sign it in to this account." = "Πληκτρολόγησε τον κωδικό που δείχνει η άλλη συσκευή για να συνδεθεί σε αυτόν τον λογαριασμό.";
@@ -329,6 +342,7 @@
 "Maximum number of titles kept in the playback queue history." = "Μέγιστος αριθμός κομματιών στο ιστορικό της ουράς αναπαραγωγής.";
 "Maximum number of videos kept in YouTube recents." = "Μέγιστος αριθμός βίντεο στα πρόσφατα YouTube.";
 "Maximum recent videos" = "Μέγιστα πρόσφατα βίντεο";
+"Media cards" = "Κάρτες πολυμέσων";
 "Medium" = "Μεσαίο";
 "Merge continue watching and next up" = "Ενοποίηση της συνέχειας παρακολούθησης με τα επόμενα επεισόδια";
 "Message" = "Μήνυμα";
@@ -336,6 +350,7 @@
 "Mono" = "Μονοφωνικό";
 "Monospace" = "Σταθερού πλάτους";
 "Moods & genres" = "Διαθέσεις & είδη";
+"More" = "Περισσότερα";
 "More info" = "Περισσότερες πληροφορίες";
 "More languages" = "Περισσότερες γλώσσες";
 "More like this" = "Παρόμοιοι τίτλοι";
@@ -391,6 +406,7 @@
 "Not interested" = "Δεν ενδιαφέρομαι";
 "Not required for this response" = "Δεν απαιτείται για αυτή την απόκριση";
 "Nothing airs in the next two weeks." = "Δεν προβάλλεται τίποτα τις επόμενες δύο εβδομάδες.";
+"Nothing here yet." = "Δεν υπάρχει ακόμα τίποτα.";
 "Nothing here yet. Add catalogs to your configuration." = "Δεν υπάρχει τίποτα ακόμα. Πρόσθεσε καταλόγους στη διαμόρφωσή σου.";
 "Nothing in this library." = "Δεν υπάρχει τίποτα σε αυτή τη βιβλιοθήκη.";
 "Nothing in this playlist yet." = "Δεν υπάρχει τίποτα ακόμα σε αυτή τη λίστα.";
@@ -525,6 +541,7 @@
 "Return to live" = "Επιστροφή στη ζωντανή μετάδοση";
 "Rotates through featured titles" = "Εναλλαγή προβεβλημένων τίτλων";
 "Route" = "Διαδρομή";
+"Rows and panels" = "Γραμμές και πλαίσια";
 "Runtime" = "Διάρκεια";
 "SDH, with sounds described" = "SDH, με περιγραφή ήχων";
 "Sans serif" = "Χωρίς πατούρες";
@@ -546,6 +563,7 @@
 "Season %@" = "Σεζόν %@";
 "See all" = "Προβολή όλων";
 "Seek bar previews" = "Προεπισκοπήσεις στη γραμμή αναπαραγωγής";
+"Selected" = "Επιλεγμένο";
 "Selected quality: %@" = "Επιλεγμένη ποιότητα: %@";
 "Send" = "Αποστολή";
 "Send a message" = "Αποστολή μηνύματος";
@@ -577,6 +595,9 @@
 "Signed out. Sign in again." = "Αποσυνδέθηκες. Συνδέσου ξανά.";
 "Signing in…" = "Σύνδεση…";
 "Signs and songs" = "Επιγραφές και τραγούδια";
+"Sintel" = "Sintel";
+"Sintel · Blender Foundation" = "Sintel · Blender Foundation";
+"Sintel — Blender Foundation — Director's cut" = "Sintel — Blender Foundation — Director's cut";
 "Size" = "Μέγεθος";
 "Skip" = "Παράλειψη";
 "Skip %@" = "Παράλειψη %@";
@@ -606,6 +627,7 @@
 "Solid" = "Αδιαφανές";
 "Some followed channels couldn't load. Your local subscriptions are unchanged." = "Ορισμένα κανάλια που ακολουθείτε δεν φορτώθηκαν. Οι τοπικές συνδρομές σας δεν άλλαξαν.";
 "Someone" = "Κάποιος";
+"Something went wrong." = "Κάτι πήγε στραβά.";
 "Songs" = "Τραγούδια";
 "Sound" = "Ήχος";
 "Speed" = "Ταχύτητα";

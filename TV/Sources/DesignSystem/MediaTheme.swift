@@ -1,7 +1,6 @@
 import SwiftUI
 
-enum MediaTheme {
-    static var background: Color { EnglobedTheme.background }
+extension EnglobedTheme {
     static let surface = Color(red: 17 / 255, green: 17 / 255, blue: 16 / 255)
     static let surfaceElevated = Color(red: 29 / 255, green: 28 / 255, blue: 26 / 255)
     static let textPrimary = Color(red: 244 / 255, green: 242 / 255, blue: 237 / 255)
@@ -81,7 +80,7 @@ enum MediaTheme {
         )
     }
 
-    static func symbol(_ size: CGFloat = 24, weight: Font.Weight = .regular) -> Font {
+    static func mediaSymbol(_ size: CGFloat = 24, weight: Font.Weight = .regular) -> Font {
         .system(size: size, weight: weight)
     }
 }
