@@ -40,21 +40,26 @@ final class TwitchAdBlockState: ObservableObject {
 /// Couverture plein écran pendant une pub stitchée (mute géré par le player).
 struct TwitchAdBlockOverlay: View {
     @ObservedObject var state: TwitchAdBlockState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
             if state.isBlocking {
                 ZStack {
                     Color.black
-                    VStack(spacing: Theme.px(12)) {
+                    VStack(spacing: EnglobedTheme.Design.space16) {
                         Text(adTitle)
-                            .font(Theme.font(Theme.lg, .semibold))
-                            .foregroundStyle(.white)
+                            .font(EnglobedTheme.Design.font(.title3, .semibold))
+                            .foregroundStyle(EnglobedTheme.Design.primaryText)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(L("Le live reprend automatiquement."))
-                            .font(Theme.font(Theme.base, .medium))
-                            .foregroundStyle(.white.opacity(0.72))
+                            .font(EnglobedTheme.Design.font(.body, .medium))
+                            .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(Theme.px(32))
+                    .padding(EnglobedTheme.Design.space40)
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel(adTitle)
                 }
@@ -63,7 +68,10 @@ struct TwitchAdBlockOverlay: View {
                 .allowsHitTesting(false)
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: state.isBlocking)
+        .animation(
+            EnglobedTheme.Design.animation(reduceMotion: reduceMotion, duration: EnglobedTheme.Design.fadeFast),
+            value: state.isBlocking
+        )
         // Badge « Live −N s » volontairement masqué : le mode delay reste actif via `isDelayMode`.
     }
 

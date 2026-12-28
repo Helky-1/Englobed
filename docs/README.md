@@ -46,6 +46,7 @@ Les sondes et chiffres de `youtube-playback-clients.md` décrivent leurs dates e
 | R6 — accueil, collections, lecture, file et mini-lecteur Music | [Refonte R6 — YouTube Music](refonte-r6.md) |
 | R7 — habillage du lecteur VOD, direct, DVR, YouTube et Twitch | [Refonte R7 — Lecteur vidéo](refonte-r7.md) |
 | R8 — Direct IPTV, guide, zapping et navigateur de chaînes | [Refonte R8 — IPTV](refonte-r8.md) |
+| R9 — parcours, cartes, liaison, chat et publicité Twitch | [Refonte R9 — Twitch](refonte-r9.md) |
 | Preuves CI et recette datées de chaque lot de refonte | [Validation et critères de livraison](validation.md) |
 
 ## Packages

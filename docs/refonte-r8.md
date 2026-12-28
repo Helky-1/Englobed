@@ -4,9 +4,9 @@ Base : `main` `90a7a7fb64b6658b94f307176127fe1e77c318b8`, 28/12/2026 à 12:00 UT
 
 ## Cadre et statut
 
-- R7 a été poussée sur `main` à `90a7a7fb64b6658b94f307176127fe1e77c318b8` ; `origin/main` a été revérifié à ce SHA avant de créer R8. Sa PR draft **#80 reste ouverte** : le push direct ne l’a ni fusionnée ni fermée.
-- **R8 est écrite et contrôlée statiquement, non compilée, non testée et non recettée sur Apple TV.** `swift`, `swiftc`, `xcodebuild` et `xcodegen` sont absents du sandbox Linux.
-- Livraison par PR draft sur `refonte/R8-iptv`, **sans push sur `main`** dans ce lot. R9 n’est pas démarré.
+- R7 a été poussée sur `main` à `90a7a7fb64b6658b94f307176127fe1e77c318b8` ; `origin/main` a été revérifié à ce SHA avant de créer R8. Sa PR **#80 est MERGED** le 28/12/2026 à 11:35:02 UTC.
+- **R8 est présente dans `main` à `28663e3d87f4364f994abb54662c759df93e6f4f`, écrite et contrôlée statiquement, non compilée, non testée et non recettée sur Apple TV.** Sa PR **#81 est MERGED** le 28/12/2026 à 12:10:41 UTC. `swift`, `swiftc`, `xcodebuild` et `xcodegen` sont absents du sandbox Linux.
+- R9 est livrée séparément sur `refonte/R9-twitch`, sans push sur `main` dans ce lot.
 - Périmètre : `LiveTV*`, `Guide*`, `ZapBanner*`, `PlayerChannelBrowser*`, ainsi que les composants partagés directement nécessaires : `ChannelLogo`, `ChannelArtwork`, `ListRow` et le style de commande commun.
 - Aucune dépendance, fonction produit, requête, donnée, champ ou logique de lecture n’est ajouté. Aucun fichier `PlayerView*`, store, package, cache SQLite ou contrôleur EPG n’est modifié.
 

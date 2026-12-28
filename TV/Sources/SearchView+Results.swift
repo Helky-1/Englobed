@@ -99,37 +99,10 @@ struct SearchTwitchRail: View {
     var body: some View {
         Shelf(title: L("Twitch"), isEmpty: items.isEmpty, emptyMessage: L("Nothing here yet.")) {
             ForEach(items) { item in
-                SearchTwitchCard(item: item) { onPlay(item) }
+                TwitchCard(item: item) { onPlay(item) }
             }
         }
         .focusSection()
-    }
-}
-
-struct SearchTwitchCard: View {
-    let item: Item
-    let action: () -> Void
-
-    private var subtitle: String {
-        [item.seriesName, item.overview].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
-    }
-
-    var body: some View {
-        MediaCard(
-            title: item.name ?? "",
-            subtitle: subtitle,
-            systemImage: "play.rectangle",
-            artworkURL: ArtURL.still(item, height: 462),
-            shape: .video169,
-            width: EnglobedTheme.Design.gridWidth4,
-            badgeText: L("Direct"),
-            isLive: true,
-            accessibilityLabelText: [item.seriesName, item.name, item.overview, L("Direct")]
-                .compactMap { $0 }
-                .filter { !$0.isEmpty }
-                .joined(separator: ", "),
-            action: action
-        )
     }
 }
 

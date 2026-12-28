@@ -4,10 +4,10 @@ Base : `main` `c4dc03c328ee771208a0b459bd1c562fc7e1bb42`, 28/12/2026 à 11:29 UT
 
 ## Cadre et statut
 
-- R6 a été poussée sur `main` à `c4dc03c328ee771208a0b459bd1c562fc7e1bb42` ; `origin/main` a été revérifié à ce SHA avant de créer R7. Sa PR draft **#79 reste ouverte** : le push direct ne l’a ni fusionnée ni fermée.
-- R7 a ensuite été poussée sur `main` à `90a7a7fb64b6658b94f307176127fe1e77c318b8` ; `origin/main` a été revérifié à ce SHA. La PR draft **#80 reste ouverte** : le push direct ne l’a ni fusionnée ni fermée.
+- R6 a été poussée sur `main` à `c4dc03c328ee771208a0b459bd1c562fc7e1bb42` ; `origin/main` a été revérifié à ce SHA avant de créer R7. Sa PR **#79 est MERGED** le 28/12/2026 à 11:14:03 UTC.
+- R7 a ensuite été poussée sur `main` à `90a7a7fb64b6658b94f307176127fe1e77c318b8` ; `origin/main` a été revérifié à ce SHA. Sa PR **#80 est MERGED** le 28/12/2026 à 11:35:02 UTC.
 - **R7 est présente dans `main`, écrite et contrôlée statiquement, non compilée, non testée et non recettée sur Apple TV.** `swift`, `swiftc`, `xcodebuild` et `xcodegen` sont absents du sandbox Linux.
-- Périmètre : `PlayerScreen*`, habillage VOD, direct IPTV, DVR YouTube, commandes YouTube/Twitch, attente, erreurs, skip et Up next. R8 est livrée séparément sur `refonte/R8-iptv`, sans push sur `main` dans cette livraison.
+- Périmètre : `PlayerScreen*`, habillage VOD, direct IPTV, DVR YouTube, commandes YouTube/Twitch, attente, erreurs, skip et Up next. R8 est ensuite présente dans `main` à `28663e3d87f4364f994abb54662c759df93e6f4f` ; R9 est livrée séparément sur `refonte/R9-twitch`.
 - Aucune dépendance, fonction produit, requête, donnée ou logique métier n’est ajoutée. Les gestes personnalisés `PressHold`, `SwipeScrub` et `onMoveCommand` sont conservés sans arbitrage T13 silencieux.
 - `VideoSurface` utilise déjà `scaleAspectFit` dans `TV/Sources/PlayerView.swift`. Aucun fichier `PlayerView*` ni `PlayerView+Lifecycle.swift` n’est modifié ; le ratio, le moteur et le cycle de vie de lecture restent hors du diff.
 

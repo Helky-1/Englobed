@@ -17,6 +17,7 @@ struct EnglobedMessageStateView: View {
 
     let kind: Kind
     let message: String
+    let title: String?
     let actionTitle: String?
     let onAction: (() -> Void)?
     var isActionEnabled = true
@@ -29,10 +30,12 @@ struct EnglobedMessageStateView: View {
         message: String,
         actionTitle: String? = nil,
         onAction: (() -> Void)? = nil,
-        isActionEnabled: Bool = true
+        isActionEnabled: Bool = true,
+        title: String? = nil
     ) {
         self.kind = kind
         self.message = message
+        self.title = title
         self.actionTitle = actionTitle
         self.onAction = onAction
         self.isActionEnabled = isActionEnabled
@@ -44,6 +47,13 @@ struct EnglobedMessageStateView: View {
                 .font(EnglobedTheme.Design.icon(34, .regular))
                 .foregroundStyle(kind == .error ? EnglobedTheme.Design.error : EnglobedTheme.Design.tertiaryText)
                 .accessibilityHidden(true)
+            if let title {
+                Text(title)
+                    .font(EnglobedTheme.Design.font(.title3, .bold))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Text(message)
                 .font(EnglobedTheme.Design.font(.body))
                 .foregroundStyle(EnglobedTheme.Design.secondaryText)

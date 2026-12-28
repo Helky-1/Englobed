@@ -1,55 +1,76 @@
 import SwiftUI
 import TwitchKit
+import UIKit
 
 /// Panneau chat Twitch (IRC) pendant la lecture live.
 struct TwitchChatOverlay: View {
     @ObservedObject var client: TwitchChatClient
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(L("Chat"))
-                .font(Theme.font(Theme.sm, .semibold))
-                .foregroundStyle(Theme.gray300)
-                .padding(.horizontal, Theme.px(14))
-                .padding(.vertical, Theme.px(10))
+                .font(EnglobedTheme.Design.font(.headline, .semibold))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, EnglobedTheme.Design.space24)
+                .padding(.vertical, EnglobedTheme.Design.space16)
+
+            Rectangle()
+                .fill(EnglobedTheme.Design.border)
+                .frame(height: 1)
 
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: Theme.px(8)) {
+                    LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
                         ForEach(client.messages) { message in
                             TwitchChatLineView(message: message)
                                 .id(message.id)
                         }
                     }
-                    .padding(.horizontal, Theme.px(14))
-                    .padding(.bottom, Theme.px(16))
+                    .padding(.horizontal, EnglobedTheme.Design.space24)
+                    .padding(.bottom, EnglobedTheme.Design.space24)
                 }
                 .onChange(of: client.messages.count) { _, _ in
                     if let last = client.messages.last?.id {
-                        withAnimation(Motion.ease(Motion.fast)) {
+                        withAnimation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion)) {
                             proxy.scrollTo(last, anchor: .bottom)
                         }
                     }
                 }
             }
         }
-        .frame(width: Theme.px(360))
+        .frame(width: 540)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Color.black.opacity(0.55))
+        .background(EnglobedTheme.Design.opaqueSurface)
+        .clipShape(RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius)
+                .stroke(EnglobedTheme.Design.border, lineWidth: 1)
+        }
+        .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(L("Twitch chat")))
     }
 }
 
 private struct TwitchChatLineView: View {
     let message: TwitchChatMessage
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private var usernameColor: Color {
+        if contrast == .increased { return EnglobedTheme.Design.primaryText }
+        return color(for: message.colorHex) ?? EnglobedTheme.Design.accent
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(2)) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
             Text(message.username)
-                .font(Theme.font(13, .semibold))
-                .foregroundStyle(color(for: message.colorHex) ?? Theme.brand500)
+                .font(EnglobedTheme.Design.font(.caption1, .semibold))
+                .foregroundStyle(usernameColor)
+                .fixedSize(horizontal: false, vertical: true)
             TwitchChatFlow(segments: message.segments)
         }
+        .accessibilityElement(children: .combine)
     }
 
     private func color(for hex: String?) -> Color? {
@@ -58,10 +79,18 @@ private struct TwitchChatLineView: View {
         let g = Int(hex.dropFirst(3).prefix(2), radix: 16)
         let b = Int(hex.dropFirst(5).prefix(2), radix: 16)
         guard let r, let g, let b else { return nil }
+        let red = Double(r) / 255
+        let green = Double(g) / 255
+        let blue = Double(b) / 255
+        let luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue
+        guard luminance < 0.55 else {
+            return Color(red: red, green: green, blue: blue)
+        }
+        let mix = 0.55
         return Color(
-            red: Double(r) / 255,
-            green: Double(g) / 255,
-            blue: Double(b) / 255
+            red: red + (1 - red) * mix,
+            green: green + (1 - green) * mix,
+            blue: blue + (1 - blue) * mix
         )
     }
 }
@@ -71,8 +100,10 @@ private struct TwitchChatFlow: View {
 
     var body: some View {
         Text(attributed)
-            .font(Theme.font(14))
-            .foregroundStyle(.white)
+            .font(EnglobedTheme.Design.font(.body))
+            .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var attributed: AttributedString {
@@ -85,7 +116,7 @@ private struct TwitchChatFlow: View {
                 // Emote images are not inline in AttributedString on tvOS easily;
                 // fall back to emote name so the line stays readable.
                 var token = AttributedString(name)
-                token.foregroundColor = Theme.gray300
+                token.foregroundColor = UIColor(EnglobedTheme.Design.tertiaryText)
                 result.append(token)
             }
         }

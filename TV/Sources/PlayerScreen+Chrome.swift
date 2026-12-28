@@ -122,8 +122,8 @@ struct PlayerChrome: View {
                 HStack {
                     Spacer(minLength: 0)
                     TwitchChatOverlay(client: twitchChat)
-                        .padding(.trailing, Theme.px(24))
-                        .padding(.vertical, Theme.px(48))
+                        .padding(.trailing, EnglobedTheme.Design.pageHorizontalMargin)
+                        .padding(.vertical, EnglobedTheme.Design.pageVerticalMargin)
                 }
                 .allowsHitTesting(false)
             }
