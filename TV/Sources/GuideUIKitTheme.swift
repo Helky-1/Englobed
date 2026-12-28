@@ -81,7 +81,7 @@ enum GuideUIKitTheme {
 
     private static func basePointSize(for style: UIFont.TextStyle) -> CGFloat {
         switch style {
-        case .largeTitle, .title1: return 76
+        case .title1: return 76
         case .title2: return 57
         case .title3: return 48
         case .headline: return 38

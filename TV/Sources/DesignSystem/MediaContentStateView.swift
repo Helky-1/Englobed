@@ -37,21 +37,23 @@ struct MediaContentStateView<Content: View>: View {
     }
 
     var body: some View {
-        switch phase {
-        case .content:
-            content()
-        case .loading:
-            MediaLoadingView(kind: loadingKind)
-        case .empty:
-            MediaEmptyStateView(systemImage: emptySystemImage, title: emptyMessage)
-        case .error:
-            MediaErrorView(
-                message: errorMessage ?? L("Something went wrong."),
-                retryTitle: retryTitle,
-                onRetry: onRetry
-            )
-        case .offline:
-            MediaErrorView(message: offlineMessage, retryTitle: retryTitle, onRetry: onRetry)
+        Group {
+            switch phase {
+            case .content:
+                content()
+            case .loading:
+                MediaLoadingView(kind: loadingKind)
+            case .empty:
+                MediaEmptyStateView(systemImage: emptySystemImage, title: emptyMessage)
+            case .error:
+                MediaErrorView(
+                    message: errorMessage ?? L("Something went wrong."),
+                    retryTitle: retryTitle,
+                    onRetry: onRetry
+                )
+            case .offline:
+                MediaErrorView(message: offlineMessage, retryTitle: retryTitle, onRetry: onRetry)
+            }
         }
         .animation(Motion.placeCrossfade(reduceMotion: reduceMotion), value: phase)
     }

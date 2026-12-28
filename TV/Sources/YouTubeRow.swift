@@ -87,7 +87,7 @@ struct YouTubeRow: View {
                     )
                     .opacity(progress == nil ? 0 : 1)
                     .accessibilityHidden(progress == nil)
-                    .frame(maxWidth: 480, height: 4)
+                    .frame(maxWidth: 480, minHeight: 4, maxHeight: 4)
                 }
                 Spacer(minLength: EnglobedTheme.Design.space16)
                 if let trailingText {

@@ -11,7 +11,7 @@ struct MusicCollectionView: View {
 
     @Namespace private var collectionScope
 
-    init(ref: MusicCollectionRef, store: MusicStore = MusicStore()) {
+    @MainActor init(ref: MusicCollectionRef, store: MusicStore = MusicStore()) {
         self.ref = ref
         _store = State(initialValue: store)
     }

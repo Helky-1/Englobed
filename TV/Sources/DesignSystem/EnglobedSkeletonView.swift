@@ -18,31 +18,33 @@ struct EnglobedSkeletonView: View {
     }
 
     var body: some View {
-        switch style {
-        case .hero:
-            block(EnglobedTheme.Design.panelRadius)
-                .frame(maxWidth: .infinity, minHeight: 820)
-        case .videoCard:
-            cardContent(height: resolvedWidth * 9 / 16)
-        case .poster:
-            cardContent(height: resolvedWidth * 3 / 2)
-        case .square:
-            cardContent(height: resolvedWidth)
-        case .row:
-            HStack(spacing: EnglobedTheme.Design.space16) {
-                block(EnglobedTheme.Design.thumbnailRadius)
-                    .frame(width: 32, height: 32)
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
-                    block(8).frame(maxWidth: .infinity).frame(height: 29)
-                    block(8).frame(maxWidth: .infinity).frame(height: 25)
+        Group {
+            switch style {
+            case .hero:
+                block(EnglobedTheme.Design.panelRadius)
+                    .frame(maxWidth: .infinity, minHeight: 820)
+            case .videoCard:
+                cardContent(height: resolvedWidth * 9 / 16)
+            case .poster:
+                cardContent(height: resolvedWidth * 3 / 2)
+            case .square:
+                cardContent(height: resolvedWidth)
+            case .row:
+                HStack(spacing: EnglobedTheme.Design.space16) {
+                    block(EnglobedTheme.Design.thumbnailRadius)
+                        .frame(width: 32, height: 32)
+                    VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                        block(8).frame(maxWidth: .infinity).frame(height: 29)
+                        block(8).frame(maxWidth: .infinity).frame(height: 25)
+                    }
+                    Spacer(minLength: EnglobedTheme.Design.space16)
+                    block(EnglobedTheme.Design.thumbnailRadius)
+                        .frame(width: 32, height: 32)
                 }
-                Spacer(minLength: EnglobedTheme.Design.space16)
-                block(EnglobedTheme.Design.thumbnailRadius)
-                    .frame(width: 32, height: 32)
+                .padding(.horizontal, EnglobedTheme.Design.space24)
+                .padding(.vertical, EnglobedTheme.Design.space16)
+                .frame(maxWidth: .infinity, minHeight: 94)
             }
-            .padding(.horizontal, EnglobedTheme.Design.space24)
-            .padding(.vertical, EnglobedTheme.Design.space16)
-            .frame(maxWidth: .infinity, minHeight: 94)
         }
         .accessibilityHidden(true)
     }

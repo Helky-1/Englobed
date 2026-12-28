@@ -51,7 +51,6 @@ struct SettingsView: View {
                     }
                 }
                 .listStyle(.grouped)
-                .scrollContentBackground(.hidden)
                 .scrollClipDisabled()
                 .background(EnglobedTheme.Design.background)
                 .contentMargins(.top, EnglobedTheme.Design.space8, for: .scrollContent)
@@ -131,7 +130,6 @@ struct SettingsView: View {
             tabGroup(L("App"), SettingsPage.allCases.filter { !$0.watching })
         }
         .listStyle(.grouped)
-        .scrollContentBackground(.hidden)
         .scrollClipDisabled()
         .background(EnglobedTheme.Design.background)
         .focusSection()
