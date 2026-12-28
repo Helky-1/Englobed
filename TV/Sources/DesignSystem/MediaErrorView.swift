@@ -24,7 +24,7 @@ struct MediaErrorView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             EnglobedTheme.Design.opaqueSurface,
-            in: .rect(cornerRadius: MediaTheme.rowCornerRadius)
+            in: .rect(cornerRadius: EnglobedTheme.Design.rowCornerRadius)
         )
         .focusScope(scope)
         .focusSection()

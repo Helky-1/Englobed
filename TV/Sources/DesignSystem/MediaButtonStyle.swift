@@ -8,21 +8,21 @@ struct MediaButtonStyle: ButtonStyle {
 
         var minimumHeight: CGFloat {
             switch self {
-            case .primary: return MediaTheme.primaryControlHeight
-            case .secondary, .selection: return MediaTheme.controlHeight
+            case .primary: return EnglobedTheme.Design.primaryControlHeight
+            case .secondary, .selection: return EnglobedTheme.Design.controlHeight
             }
         }
     }
 
     let kind: Kind
-    var cornerRadius: CGFloat = MediaTheme.controlCornerRadius
+    var cornerRadius: CGFloat = EnglobedTheme.Design.controlCornerRadius
 
     func makeBody(configuration: Configuration) -> some View {
         Focused { focused in
             configuration.label
                 .font(EnglobedTheme.Design.font(.body, .medium))
                 .foregroundStyle(foregroundStyle)
-                .padding(.horizontal, MediaTheme.controlHorizontalPadding)
+                .padding(.horizontal, EnglobedTheme.Design.space24)
                 .frame(minHeight: kind.minimumHeight)
                 .background(backgroundStyle(focused: focused), in: .rect(cornerRadius: cornerRadius))
                 .overlay {

@@ -29,7 +29,7 @@ struct MusicNowPlayingStateView: View {
                 )
             case .failed:
                 Image(systemName: "exclamationmark.triangle")
-                    .font(MediaTheme.mediaSymbol(48))
+                    .font(EnglobedTheme.Design.icon(48))
                     .foregroundStyle(EnglobedTheme.Design.error)
                     .accessibilityHidden(true)
                 Text(message ?? L("This YouTube video didn't play."))
@@ -44,8 +44,8 @@ struct MusicNowPlayingStateView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.horizontal, MediaTheme.pageMargin)
-        .padding(.vertical, MediaTheme.sectionSpacing)
+        .padding(.horizontal, EnglobedTheme.Design.pageMargin)
+        .padding(.vertical, EnglobedTheme.Design.sectionSpacing)
         .focusSection()
     }
 }

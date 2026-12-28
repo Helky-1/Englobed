@@ -54,7 +54,7 @@ struct MediaLoadingView: View {
         case .songRow:
             HStack(spacing: EnglobedTheme.Design.space16) {
                 skeleton(
-                    CGSize(width: MediaTheme.songArtworkSize, height: MediaTheme.songArtworkSize),
+                    CGSize(width: EnglobedTheme.Design.songArtworkSize, height: EnglobedTheme.Design.songArtworkSize),
                     radius: EnglobedTheme.Design.badgeRadius
                 )
                 VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {

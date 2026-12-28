@@ -22,7 +22,7 @@ struct YouTubeCard: View {
     @Environment(\.youTubeItemMenuPresented) private var menuPresented
     @State private var localData = YouTubeLocalDataCenter.shared
 
-    static let size = MediaTheme.videoCardSize
+    static let size = EnglobedTheme.Design.videoCardSize
     static let roadmapSize = CGSize(
         width: EnglobedTheme.Design.gridWidth4,
         height: EnglobedTheme.Design.gridWidth4 * 9 / 16

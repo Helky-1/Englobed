@@ -87,7 +87,7 @@ struct YouTubeHeroView: View {
                             .font(EnglobedTheme.Design.font(.body, .semibold))
                             .foregroundStyle(EnglobedTheme.Design.primaryText)
                     }
-                    .padding(MediaTheme.railSpacing)
+                    .padding(EnglobedTheme.Design.railSpacing)
                     .frame(maxWidth: width * 0.60, alignment: .leading)
                 }
                 .frame(width: width, height: height)

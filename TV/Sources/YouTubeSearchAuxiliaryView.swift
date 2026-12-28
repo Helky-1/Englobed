@@ -75,7 +75,7 @@ struct YouTubeSearchAuxiliaryView: View {
                     Button(suggestion) {
                         onSelect(suggestion)
                     }
-                    .frame(maxWidth: .infinity, minHeight: MediaTheme.controlHeight, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: EnglobedTheme.Design.controlHeight, alignment: .leading)
                     .padding(.horizontal, EnglobedTheme.Design.space16)
                     .buttonStyle(MediaRowStyle())
                 }
@@ -98,7 +98,7 @@ struct YouTubeSearchAuxiliaryView: View {
                     Button(query) {
                         onSelect(query)
                     }
-                    .frame(maxWidth: .infinity, minHeight: MediaTheme.controlHeight, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: EnglobedTheme.Design.controlHeight, alignment: .leading)
                     .padding(.horizontal, EnglobedTheme.Design.space16)
                     .buttonStyle(MediaRowStyle())
                 }

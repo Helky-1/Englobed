@@ -2,7 +2,7 @@ import SwiftUI
 
 struct MediaMenuRowStyle: ButtonStyle {
     var isSelected = false
-    var cornerRadius: CGFloat = MediaTheme.rowCornerRadius
+    var cornerRadius: CGFloat = EnglobedTheme.Design.rowCornerRadius
 
     func makeBody(configuration: Configuration) -> some View {
         Focused { focused in
@@ -10,7 +10,7 @@ struct MediaMenuRowStyle: ButtonStyle {
                 .font(EnglobedTheme.Design.font(.body, .medium))
                 .foregroundStyle(EnglobedTheme.Design.primaryText)
                 .padding(.horizontal, EnglobedTheme.Design.space16)
-                .frame(maxWidth: .infinity, minHeight: MediaTheme.controlHeight, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: EnglobedTheme.Design.controlHeight, alignment: .leading)
                 .background(
                     focused
                         ? EnglobedTheme.Design.opaqueSurface

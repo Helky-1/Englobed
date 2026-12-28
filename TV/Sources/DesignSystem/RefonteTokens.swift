@@ -29,6 +29,17 @@ extension EnglobedTheme {
         static let thumbnailRadius: CGFloat = 20
         static let panelRadius: CGFloat = 32
         static let badgeRadius: CGFloat = 8
+        static let sectionSpacing: CGFloat = 48
+        static let railSpacing: CGFloat = 32
+        static let pageMargin: CGFloat = 64
+        static let rowCornerRadius: CGFloat = 12
+        static let controlCornerRadius: CGFloat = 14
+        static let controlHeight: CGFloat = 60
+        static let primaryControlHeight: CGFloat = 72
+        static let videoCardSize = CGSize(width: 384, height: 216)
+        static let collectionArtworkSize: CGFloat = 252
+        static let songArtworkSize: CGFloat = 84
+        static let songRowHeight: CGFloat = 108
         static let columnSpacing: CGFloat = 40
         static let rowSpacing: CGFloat = 64
         static let gridWidth3: CGFloat = 560

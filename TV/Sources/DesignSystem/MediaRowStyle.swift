@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct MediaRowStyle: ButtonStyle {
-    var cornerRadius: CGFloat = MediaTheme.rowCornerRadius
+    var cornerRadius: CGFloat = EnglobedTheme.Design.rowCornerRadius
 
     func makeBody(configuration: Configuration) -> some View {
         Focused { focused in

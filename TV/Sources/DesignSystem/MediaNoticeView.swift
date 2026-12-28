@@ -15,7 +15,7 @@ struct MediaNoticeView: View {
                 .foregroundStyle(EnglobedTheme.Design.primaryText)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, MediaTheme.controlHorizontalPadding)
+        .padding(.horizontal, EnglobedTheme.Design.space24)
         .padding(.vertical, EnglobedTheme.Design.space16)
         .frame(maxWidth: 760, alignment: .leading)
         .background(

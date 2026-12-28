@@ -17,6 +17,12 @@ Cette fiche est la **source de vérité datée** pour les preuves de validation.
 | **Recetté Apple TV** | La checklist device correspondante est exécutée et ses résultats sont consignés. Des fixtures ou une revue statique ne suffisent pas. |
 | **Partiel / bloqué** | Une partie du périmètre est absente ou dépend d’une mesure, d’une décision produit ou d’une validation moteur encore ouverte. |
 
+## Refonte R13 du 28 décembre 2026 — Design system YouTube/Music
+
+- **Tranche 1** : branche `refonte/R13-design-system-media`, mergée sur `main` à `cc90a576bd9881a314f2f0502648ddc88f396c1e` par push fast-forward autorisé ; PR **#86 MERGED**. Le run [52320088697](https://github.com/Helky-1/Englobed/actions/runs/52320088697) est **CI validée sur ce SHA exact** : six suites de tests, parité YouTube **364 clés / 15 catalogues**, build IPA et upload de l’artefact réussis. **Recetté Apple TV : non**, le rendu et le focus restent à vérifier sur device.
+- **Tranche 2A** : branche `vibe/r13-media-tranche2-e8ecc3`, version initiale `5e411b0e8f5dfa5a9819c942d71d00afdf2d1107` avec le run [52324792064](https://github.com/Helky-1/Englobed/actions/runs/52324792064) **vert sur ce SHA exact** : six suites de tests, parité de localisation, build IPA et upload de l’artefact. Intégrée ensuite sur `main` par merge en préservant les correctifs récents ; les conflits de `MediaLoadingView.swift` et `YouTubeLocalSubscriptionCardView.swift` sont résolus en conservant les mises en page flexibles de `main`. **Statut actuel : CI du merge à exécuter et recette Apple TV non faite.** Fiche et recette : [R13 tranche 2A](refonte-r13-tranche2a.md).
+- **Suite ouverte** : focus hérité, doubles chemins `YouTubePresentationMode`/`usesMediaStyle`, arbitrages de layout, sphère `Theme`, suppression des alias et recette device. Inter et `OFL.txt` restent subordonnés à l’accord utilisateur et aux captures.
+
 ## Refonte R10 du 28 décembre 2026 — Réglages et écrans annexes
 
 - Branche : `refonte/R10-settings-annexes`, basée sur `main` `f33a3e6881529402649e393ba11e2c29f36d03dc`. Statut R10 : **partiel, écrans écrits et contrôlés statiquement, non compilés, non testés et non recettés**, livrés par PR draft sans push sur `main`. R11 n’est pas démarré.

@@ -190,7 +190,7 @@ struct YouTubeItemMenuView: View {
                 .buttonStyle(MediaButtonStyle(kind: .secondary))
         }
         .frame(maxWidth: 720, alignment: .leading)
-        .padding(MediaTheme.railSpacing)
+        .padding(EnglobedTheme.Design.railSpacing)
         .focusScope(menuScope)
         .focusSection()
     }
