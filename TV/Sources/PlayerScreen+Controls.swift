@@ -83,6 +83,15 @@ extension PlayerChrome {
         }
     }
 
+    private var twitchSubtitle: String {
+        let item = model.request.item
+        return [item.seriesName, item.overview]
+            .compactMap { $0 }
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+    }
+
     private var titleBlock: some View {
         HStack(alignment: .bottom, spacing: EnglobedTheme.Design.space40) {
             VStack(alignment: .leading, spacing: 10) {
@@ -92,7 +101,22 @@ extension PlayerChrome {
                         .accessibilityHidden(true)
                     youtubeChannelButton
                 }
-                if model.request.item.isChannel {
+                if isTwitchPlayback {
+                    Text(model.request.item.name ?? "")
+                        .font(EnglobedTheme.Design.font(.headline, .bold))
+                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if !twitchSubtitle.isEmpty {
+                        Text(twitchSubtitle)
+                            .font(EnglobedTheme.Design.font(.caption1))
+                            .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                } else if model.request.item.isChannel {
                     Text(model.request.item.name ?? "")
                         .font(EnglobedTheme.Design.font(.title2, .bold))
                         .lineLimit(2)
@@ -121,7 +145,7 @@ extension PlayerChrome {
                             .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                             .lineLimit(1)
                     }
-                    if model.paused && !model.isLive, let overview = model.overview, !overview.isEmpty {
+                    if model.paused && !model.isLive && !isTwitchPlayback, let overview = model.overview, !overview.isEmpty {
                         Text(overview)
                             .font(EnglobedTheme.Design.font(.body))
                             .foregroundStyle(EnglobedTheme.Design.secondaryText)

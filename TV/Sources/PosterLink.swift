@@ -11,6 +11,10 @@ struct PosterLink: View {
     let item: Item
     var wide: Bool = false
     var previews = false
+    var cardWidth: CGFloat? = nil
+    var wideCardWidth: CGFloat? = nil
+    var titleLineLimit = 2
+    var subtitleLineLimit = 2
     @State private var opened = false
     @State private var focused = false
 
@@ -24,7 +28,9 @@ struct PosterLink: View {
 
     private var stillWide: Bool { wide || item.isEpisode }
     private var posterSize: CGSize {
-        let width = stillWide ? EnglobedTheme.Design.gridWidth4 : Self.width(chrome.posterSize)
+        let width = stillWide
+            ? (wideCardWidth ?? cardWidth ?? EnglobedTheme.Design.gridWidth4)
+            : (cardWidth ?? Self.width(chrome.posterSize))
         return stillWide
             ? CGSize(width: width, height: width * 9 / 16)
             : CGSize(width: width, height: width * 3 / 2)
@@ -96,6 +102,8 @@ struct PosterLink: View {
             showsWatchedBadge: !opened && item.userData?.played == true,
             showsTitle: posterLines.contains("title"),
             showsSubtitle: posterLines.contains("year") && second != nil,
+            titleLineLimit: titleLineLimit,
+            subtitleLineLimit: subtitleLineLimit,
             textOpacity: opened ? 0.55 : 1,
             artworkOverlay: opened
                 ? AnyView(CardPreview(item: item, size: previewSize).transition(previewTransition))

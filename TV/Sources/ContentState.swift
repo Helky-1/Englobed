@@ -279,9 +279,13 @@ struct SkeletonRow: View {
     @Environment(\.cardChrome) private var chrome
     var title: String?
     var wide: Bool
+    var cardWidth: CGFloat? = nil
+    var titleSpacing: CGFloat = EnglobedTheme.Design.space24
+    var verticalPadding: CGFloat = EnglobedTheme.Design.space24
+    var usesShelfPadding = false
 
     private var width: CGFloat {
-        wide ? EnglobedTheme.Design.gridWidth4 : PosterLink.width(chrome.posterSize)
+        cardWidth ?? (wide ? EnglobedTheme.Design.gridWidth4 : PosterLink.width(chrome.posterSize))
     }
 
     private var cardCount: Int {
@@ -289,7 +293,7 @@ struct SkeletonRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+        VStack(alignment: .leading, spacing: titleSpacing) {
             Group {
                 if let title {
                     Text(title)
@@ -308,28 +312,54 @@ struct SkeletonRow: View {
                     EnglobedSkeletonView(style: wide ? .videoCard : .poster, width: width)
                 }
             }
+            .padding(.vertical, usesShelfPadding ? verticalPadding : 0)
         }
-        .padding(.vertical, EnglobedTheme.Design.space24)
+        .padding(.vertical, usesShelfPadding ? 0 : verticalPadding)
         .accessibilityHidden(true)
     }
 }
 
 struct HomeCatalogSkeletonList: View {
     var placeholders: [HomeCatalogPlaceholder]
+    var wideCardWidth: CGFloat = EnglobedTheme.Design.gridWidth4
+    var posterWidth: CGFloat? = nil
+    var rowSpacing: CGFloat = EnglobedTheme.Design.rowSpacing
+    var titleSpacing: CGFloat = EnglobedTheme.Design.space24
+    var verticalPadding: CGFloat = EnglobedTheme.Design.space24
+    var usesShelfPadding = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
+        VStack(alignment: .leading, spacing: rowSpacing) {
             if placeholders.isEmpty {
                 ForEach(0..<3, id: \.self) { _ in
-                    SkeletonRow(title: nil, wide: false)
+                    SkeletonRow(
+                        title: nil,
+                        wide: false,
+                        cardWidth: posterWidth,
+                        titleSpacing: titleSpacing,
+                        verticalPadding: verticalPadding,
+                        usesShelfPadding: usesShelfPadding
+                    )
                 }
             } else {
                 ForEach(placeholders) { slot in
-                    SkeletonRow(title: slot.title, wide: slot.wide)
+                    SkeletonRow(
+                        title: slot.title,
+                        wide: slot.wide,
+                        cardWidth: cardWidth(for: slot.wide),
+                        titleSpacing: titleSpacing,
+                        verticalPadding: verticalPadding,
+                        usesShelfPadding: usesShelfPadding
+                    )
                 }
             }
         }
         .padding(.bottom, EnglobedTheme.Design.space24)
+    }
+
+    private func cardWidth(for wide: Bool) -> CGFloat? {
+        if wide { return wideCardWidth }
+        return posterWidth
     }
 }
 

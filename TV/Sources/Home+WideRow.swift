@@ -8,6 +8,11 @@ struct WideRow<Action: View>: View {
     var upcoming = false
     var seriesArtwork = false
     var rowId: String? = nil
+    var cardWidth: CGFloat = EnglobedTheme.Design.gridWidth4
+    var titleLineLimit = 2
+    var subtitleLineLimit = 2
+    var titleSpacing: CGFloat = EnglobedTheme.Design.space24
+    var verticalPadding: CGFloat = EnglobedTheme.Design.space24
     let play: (Item) -> Void
     @ViewBuilder let action: () -> Action
     @Namespace private var rowScope
@@ -19,13 +24,18 @@ struct WideRow<Action: View>: View {
             title: title,
             isEmpty: items.isEmpty,
             emptyMessage: L("Nothing here yet."),
-            accessory: AnyView(action())
+            accessory: AnyView(action()),
+            titleSpacing: titleSpacing,
+            verticalPadding: verticalPadding
         ) {
             ForEach(items) { item in
                 WideCard(
                     item: item,
                     upcoming: upcoming,
                     seriesArtwork: seriesArtwork,
+                    cardWidth: cardWidth,
+                    titleLineLimit: titleLineLimit,
+                    subtitleLineLimit: subtitleLineLimit,
                     onFocused: {
                         guard let rowId else { return }
                         RailFocusMemory.note(rowId: rowId, itemId: item.id)
@@ -72,6 +82,9 @@ struct WideCard: View {
     let item: Item
     var upcoming = false
     var seriesArtwork = false
+    var cardWidth: CGFloat = EnglobedTheme.Design.gridWidth4
+    var titleLineLimit = 2
+    var subtitleLineLimit = 2
     var onFocused: (() -> Void)? = nil
     let action: () -> Void
     @State private var focused = false
@@ -82,7 +95,9 @@ struct WideCard: View {
     )
     static let seriesSize = size
 
-    private var cardSize: CGSize { Self.size }
+    private var cardSize: CGSize {
+        CGSize(width: cardWidth, height: cardWidth * 9 / 16)
+    }
     private var airs: Date? { upcoming ? parseDate(item.premiereDate) : nil }
     private var hidden: Bool {
         chrome.blurSpoilers && !chrome.lightMode && item.unstarted && !focused && !seriesArtwork
@@ -122,6 +137,8 @@ struct WideCard: View {
             topLeadingBadgeText: airs.map {
                 $0.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(AppLanguage.locale))
             },
+            titleLineLimit: titleLineLimit,
+            subtitleLineLimit: subtitleLineLimit,
             accessibilityLabelText: wideCardAccessibilityLabel,
             onFocusChange: { isFocused in
                 focused = isFocused
