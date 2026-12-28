@@ -27,6 +27,14 @@ EnglobeD est une application **Apple TV native SwiftUI, tvOS 18+**, dont le pér
 
 Les sondes et chiffres de `youtube-playback-clients.md` décrivent leurs dates et vidéos de test ; ils ne constituent ni une mesure de couverture générale ni une validation AetherEngine sur Apple TV.
 
+## Refonte graphique (chantiers R0 → R11)
+
+| Besoin | Document |
+| --- | --- |
+| Prompt directeur de la refonte (à relire au début de chaque lot) | [Refonte — prompt directeur](refonte-prompt.md) |
+| Captures de référence « avant » à prendre sur Apple TV | [Refonte — captures avant](refonte-captures-avant.md) |
+| Preuves CI et recette datées de chaque lot de refonte | [Validation et critères de livraison](validation.md) |
+
 ## Packages
 
 - [AetherEngineFeatures](../Packages/AetherEngineFeatures/README.md) et [AetherEngineHeights](../Packages/AetherEngineHeights/README.md) — wrappers du lecteur et traits de build.
