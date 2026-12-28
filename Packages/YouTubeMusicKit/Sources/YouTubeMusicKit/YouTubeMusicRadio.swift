@@ -1,4 +1,5 @@
 import Foundation
+import YouTubeKit
 
 public struct MusicWatchQueuePage: Equatable, Sendable {
     public var songs: [MusicSong]
