@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct MediaCardStyle: ButtonStyle {
-    var cornerRadius: CGFloat = MediaTheme.cardCornerRadius
+    var cornerRadius: CGFloat = EnglobedTheme.Design.thumbnailRadius
 
     func makeBody(configuration: Configuration) -> some View {
         Focused { focused in

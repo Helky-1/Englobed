@@ -30,9 +30,9 @@ struct YouTubeSearchFiltersView: View {
     }
 
     private var legacyContent: some View {
-        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
             ScrollView(.horizontal) {
-                HStack(spacing: MediaTheme.contentSpacing) {
+                HStack(spacing: EnglobedTheme.Design.space16) {
                     ForEach(YouTubeSearchFilter.allCases, id: \.rawValue) { filter in
                         Button(filter.title) {
                             onSelect(filter)

@@ -6,19 +6,19 @@ struct MediaEmptyStateView: View {
     var message: String? = nil
 
     var body: some View {
-        VStack(spacing: MediaTheme.contentSpacing) {
+        VStack(spacing: EnglobedTheme.Design.space16) {
             Image(systemName: systemImage)
                 .font(MediaTheme.mediaSymbol(48))
-                .foregroundStyle(MediaTheme.textTertiary)
+                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                 .accessibilityHidden(true)
             Text(title)
-                .font(MediaTheme.font(.sectionTitle, .semibold))
-                .foregroundStyle(MediaTheme.textSecondary)
+                .font(EnglobedTheme.Design.font(.headline, .semibold))
+                .foregroundStyle(EnglobedTheme.Design.secondaryText)
                 .multilineTextAlignment(.center)
             if let message {
                 Text(message)
-                    .font(MediaTheme.font(.body))
-                    .foregroundStyle(MediaTheme.textTertiary)
+                    .font(EnglobedTheme.Design.font(.body))
+                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 720)
                     .fixedSize(horizontal: false, vertical: true)

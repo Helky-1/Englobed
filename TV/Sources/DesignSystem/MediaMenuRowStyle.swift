@@ -7,19 +7,19 @@ struct MediaMenuRowStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         Focused { focused in
             configuration.label
-                .font(MediaTheme.font(.body, .medium))
-                .foregroundStyle(MediaTheme.textPrimary)
-                .padding(.horizontal, MediaTheme.contentSpacing)
+                .font(EnglobedTheme.Design.font(.body, .medium))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .padding(.horizontal, EnglobedTheme.Design.space16)
                 .frame(maxWidth: .infinity, minHeight: MediaTheme.controlHeight, alignment: .leading)
                 .background(
                     focused
-                        ? MediaTheme.surfaceElevated
-                        : (isSelected ? MediaTheme.accent.opacity(0.14) : MediaTheme.surface),
+                        ? EnglobedTheme.Design.opaqueSurface
+                        : (isSelected ? EnglobedTheme.Design.accent.opacity(0.14) : EnglobedTheme.Design.opaqueSurface),
                     in: .rect(cornerRadius: cornerRadius)
                 )
                 .overlay {
                     RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .stroke(isSelected ? MediaTheme.accent : MediaTheme.border, lineWidth: 1)
+                        .stroke(isSelected ? EnglobedTheme.Design.accent : EnglobedTheme.Design.border, lineWidth: 1)
                 }
                 .mediaFocus(.row, cornerRadius: cornerRadius)
                 .opacity(configuration.isPressed ? 0.8 : 1)

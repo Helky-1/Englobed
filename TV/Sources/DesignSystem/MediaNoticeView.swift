@@ -5,26 +5,26 @@ struct MediaNoticeView: View {
     var showsProgress = false
 
     var body: some View {
-        HStack(spacing: MediaTheme.contentSpacing) {
+        HStack(spacing: EnglobedTheme.Design.space16) {
             if showsProgress {
                 ProgressView()
-                    .tint(MediaTheme.accent)
+                    .tint(EnglobedTheme.Design.accent)
             }
             Text(title)
-                .font(MediaTheme.font(.body, .medium))
-                .foregroundStyle(MediaTheme.textPrimary)
+                .font(EnglobedTheme.Design.font(.body, .medium))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, MediaTheme.controlHorizontalPadding)
-        .padding(.vertical, MediaTheme.contentSpacing)
+        .padding(.vertical, EnglobedTheme.Design.space16)
         .frame(maxWidth: 760, alignment: .leading)
         .background(
-            MediaTheme.surfaceElevated,
-            in: .rect(cornerRadius: MediaTheme.cardCornerRadius)
+            EnglobedTheme.Design.opaqueSurface,
+            in: .rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius)
         )
         .overlay {
-            RoundedRectangle(cornerRadius: MediaTheme.cardCornerRadius, style: .continuous)
-                .stroke(MediaTheme.border, lineWidth: 1)
+            RoundedRectangle(cornerRadius: EnglobedTheme.Design.thumbnailRadius, style: .continuous)
+                .stroke(EnglobedTheme.Design.border, lineWidth: 1)
         }
     }
 }

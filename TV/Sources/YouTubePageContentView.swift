@@ -118,8 +118,8 @@ struct YouTubePageContentView: View {
                 }
                 if let sectionTitle {
                     Text(sectionTitle)
-                        .font(MediaTheme.font(.sectionTitle, .semibold))
-                        .foregroundStyle(MediaTheme.textPrimary)
+                        .font(EnglobedTheme.Design.font(.headline, .semibold))
+                        .foregroundStyle(EnglobedTheme.Design.primaryText)
                 }
                 if usesGrid {
                     YouTubeDiscoveryGrid(
@@ -160,7 +160,7 @@ struct YouTubePageContentView: View {
             if isLoadingMore {
                 MediaLoadingView(kind: usesGrid ? .videoCard : .videoRow)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, MediaTheme.contentSpacing)
+                    .padding(.vertical, EnglobedTheme.Design.space16)
             }
             if let paginationError {
                 YouTubeInlineErrorView(message: paginationError, onRetry: onLoadMore)

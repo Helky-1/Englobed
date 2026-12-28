@@ -67,7 +67,7 @@ struct YouTubeCollectionView: View {
                             alignment: .leading,
                             spacing: presentation == .roadmap
                                 ? EnglobedTheme.Design.space24
-                                : MediaTheme.cardSpacing
+                                : EnglobedTheme.Design.space24
                         ) {
                             ForEach(page.items) { entry in
                                 YouTubeRow(
@@ -247,7 +247,7 @@ struct YouTubeCollectionView: View {
             } else {
                 MediaLoadingView(kind: .videoRow)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, MediaTheme.contentSpacing)
+                    .padding(.vertical, EnglobedTheme.Design.space16)
             }
         }
     }
@@ -257,28 +257,28 @@ struct YouTubeCollectionView: View {
             if let url = displayThumbnail.flatMap(URL.init(string:)) {
                 RemoteImage(url: url, targetSize: Self.thumbnailSize)
                     .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
-                    .clipShape(.rect(cornerRadius: MediaTheme.cardCornerRadius))
+                    .clipShape(.rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
             } else {
                 Image(systemName: "list.and.film")
                     .font(MediaTheme.mediaSymbol(48))
-                    .foregroundStyle(MediaTheme.textTertiary)
+                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                     .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
-                    .background(MediaTheme.surfaceElevated)
-                    .clipShape(.rect(cornerRadius: MediaTheme.cardCornerRadius))
+                    .background(EnglobedTheme.Design.opaqueSurface)
+                    .clipShape(.rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
                     .accessibilityHidden(true)
             }
-            VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
                 Text(kindLabel)
-                    .font(MediaTheme.font(.metadata, .semibold))
-                    .foregroundStyle(MediaTheme.textTertiary)
+                    .font(EnglobedTheme.Design.font(.caption1, .semibold))
+                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                 Text(displayTitle)
-                    .font(MediaTheme.font(.pageTitle, .semibold))
-                    .foregroundStyle(MediaTheme.textPrimary)
+                    .font(EnglobedTheme.Design.font(.title2, .semibold))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
                     .lineLimit(3)
                 if let subtitle = displaySubtitle, !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(MediaTheme.font(.body))
-                        .foregroundStyle(MediaTheme.textSecondary)
+                        .font(EnglobedTheme.Design.font(.body))
+                        .foregroundStyle(EnglobedTheme.Design.secondaryText)
                         .lineLimit(3)
                 }
             }

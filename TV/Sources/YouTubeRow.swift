@@ -50,34 +50,34 @@ struct YouTubeRow: View {
 
     private var legacyContent: some View {
         Button(action: open) {
-            HStack(spacing: MediaTheme.contentSpacing) {
+            HStack(spacing: EnglobedTheme.Design.space16) {
                 if let url = thumbnailURL.flatMap(URL.init(string:)) {
                     RemoteImage(url: url, targetSize: Self.thumbnailSize)
                         .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
-                        .clipShape(.rect(cornerRadius: MediaTheme.badgeCornerRadius))
+                        .clipShape(.rect(cornerRadius: EnglobedTheme.Design.badgeRadius))
                 } else {
                     Image(systemName: fallbackSystemImage)
                         .font(MediaTheme.mediaSymbol(48))
-                        .foregroundStyle(MediaTheme.textTertiary)
+                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                         .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
-                        .background(MediaTheme.surfaceElevated)
-                        .clipShape(.rect(cornerRadius: MediaTheme.badgeCornerRadius))
+                        .background(EnglobedTheme.Design.opaqueSurface)
+                        .clipShape(.rect(cornerRadius: EnglobedTheme.Design.badgeRadius))
                         .accessibilityHidden(true)
                 }
-                VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
+                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
                     if let kindLabel {
                         Text(kindLabel)
-                            .font(MediaTheme.font(.metadata, .semibold))
-                            .foregroundStyle(MediaTheme.textTertiary)
+                            .font(EnglobedTheme.Design.font(.caption1, .semibold))
+                            .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                     }
                     Text(title)
-                        .font(MediaTheme.font(.body, .medium))
-                        .foregroundStyle(MediaTheme.textPrimary)
+                        .font(EnglobedTheme.Design.font(.body, .medium))
+                        .foregroundStyle(EnglobedTheme.Design.primaryText)
                         .lineLimit(2)
                     if let subtitle, !subtitle.isEmpty {
                         Text(subtitle)
-                            .font(MediaTheme.font(.metadata))
-                            .foregroundStyle(MediaTheme.textTertiary)
+                            .font(EnglobedTheme.Design.font(.caption1))
+                            .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                             .lineLimit(1)
                     }
                     PlaybackProgressBar(
@@ -89,17 +89,17 @@ struct YouTubeRow: View {
                     .accessibilityHidden(progress == nil)
                     .frame(maxWidth: 480, height: 4)
                 }
-                Spacer(minLength: MediaTheme.contentSpacing)
+                Spacer(minLength: EnglobedTheme.Design.space16)
                 if let trailingText {
                     Text(trailingText)
-                        .font(MediaTheme.font(.metadata, .medium))
-                        .foregroundStyle(MediaTheme.textTertiary)
+                        .font(EnglobedTheme.Design.font(.caption1, .medium))
+                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                         .monospacedDigit()
                 }
                 if showsChevron {
                     Image(systemName: "chevron.right")
                         .font(MediaTheme.mediaSymbol(24))
-                        .foregroundStyle(MediaTheme.textTertiary)
+                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                         .accessibilityHidden(true)
                 }
             }

@@ -62,14 +62,14 @@ struct YouTubeSubscriptionsSectionView: View {
     }
 
     private var legacyContent: some View {
-        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
             Text(
                 presentation == .roadmap && !showsChannelCards
                     ? L("New from your channels")
                     : L("Subscriptions")
             )
-                .font(MediaTheme.font(.sectionTitle, .semibold))
-                .foregroundStyle(MediaTheme.textPrimary)
+                .font(EnglobedTheme.Design.font(.headline, .semibold))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
             if subscriptions.isEmpty {
                 YouTubeEmptyState(
                     systemImage: hasHiddenSubscriptions ? "eye.slash" : "person.crop.circle.badge.plus",
@@ -81,7 +81,7 @@ struct YouTubeSubscriptionsSectionView: View {
             } else {
                 if showsChannelCards {
                     ScrollView(.horizontal) {
-                        LazyHStack(alignment: .top, spacing: MediaTheme.cardSpacing) {
+                        LazyHStack(alignment: .top, spacing: EnglobedTheme.Design.space24) {
                             ForEach(subscriptions) { subscription in
                                 YouTubeLocalSubscriptionCardView(
                                     subscription: subscription,

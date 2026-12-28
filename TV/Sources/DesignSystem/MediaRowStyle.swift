@@ -7,12 +7,12 @@ struct MediaRowStyle: ButtonStyle {
         Focused { focused in
             configuration.label
                 .background(
-                    focused ? MediaTheme.surfaceElevated : MediaTheme.surface,
+                    focused ? EnglobedTheme.Design.opaqueSurface : EnglobedTheme.Design.opaqueSurface,
                     in: .rect(cornerRadius: cornerRadius)
                 )
                 .overlay {
                     RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .stroke(MediaTheme.border, lineWidth: 1)
+                        .stroke(EnglobedTheme.Design.border, lineWidth: 1)
                 }
                 .mediaFocus(.row, cornerRadius: cornerRadius)
                 .opacity(configuration.isPressed ? 0.85 : 1)

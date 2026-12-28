@@ -60,12 +60,12 @@ struct YouTubeResumeSectionView: View {
     }
 
     private var legacyContent: some View {
-        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
             HStack(alignment: .center) {
                 Text(L("Resume"))
-                    .font(MediaTheme.font(.sectionTitle, .semibold))
-                    .foregroundStyle(MediaTheme.textPrimary)
-                Spacer(minLength: MediaTheme.contentSpacing)
+                    .font(EnglobedTheme.Design.font(.headline, .semibold))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                Spacer(minLength: EnglobedTheme.Design.space16)
                 if hasHistory {
                     Button(L("View history"), action: onShowHistory)
                         .buttonStyle(MediaButtonStyle(kind: .secondary))

@@ -60,7 +60,7 @@ struct YouTubeFollowButtonView: View {
     }
 
     private var legacyContent: some View {
-        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
             Button(action: toggle) {
                 Label(isFollowed ? L("Unfollow") : L("Follow"), systemImage: isFollowed ? "checkmark" : "plus")
             }
@@ -68,13 +68,13 @@ struct YouTubeFollowButtonView: View {
             .disabled(isAtLimit)
             if isAtLimit {
                 Text(L("You can follow up to 500 channels on this Apple TV."))
-                    .font(MediaTheme.font(.metadata))
-                    .foregroundStyle(MediaTheme.textTertiary)
+                    .font(EnglobedTheme.Design.font(.caption1))
+                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
             }
             if localData.lastOperationFailed {
                 Text(L("This local change couldn't be saved. Try again."))
-                    .font(MediaTheme.font(.metadata))
-                    .foregroundStyle(MediaTheme.textTertiary)
+                    .font(EnglobedTheme.Design.font(.caption1))
+                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
             }
         }
         .focusSection()

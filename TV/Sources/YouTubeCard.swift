@@ -59,42 +59,42 @@ struct YouTubeCard: View {
     }
 
     private var legacyContent: some View {
-        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
             Button(action: open) {
-                VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
+                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
                     ZStack(alignment: .topLeading) {
                         RemoteImage(url: thumbnailURL.flatMap(URL.init(string:)), targetSize: Self.size)
                             .frame(width: Self.size.width, height: Self.size.height)
                         if presentation == .legacy, let kindLabel, !kindLabel.isEmpty {
                             Text(kindLabel)
-                                .font(MediaTheme.font(.metadata, .medium))
-                                .foregroundStyle(MediaTheme.textPrimary)
+                                .font(EnglobedTheme.Design.font(.caption1, .medium))
+                                .foregroundStyle(EnglobedTheme.Design.primaryText)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 4)
-                                .background(.black.opacity(0.72), in: .rect(cornerRadius: MediaTheme.badgeCornerRadius))
-                                .padding(MediaTheme.compactSpacing)
+                                .background(.black.opacity(0.72), in: .rect(cornerRadius: EnglobedTheme.Design.badgeRadius))
+                                .padding(EnglobedTheme.Design.space8)
                         }
                         if let badgeText {
                             Text(badgeText)
-                                .font(MediaTheme.font(.metadata, .medium))
-                                .foregroundStyle(MediaTheme.textPrimary)
+                                .font(EnglobedTheme.Design.font(.caption1, .medium))
+                                .foregroundStyle(EnglobedTheme.Design.primaryText)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 4)
-                                .background(.black.opacity(0.78), in: .rect(cornerRadius: MediaTheme.badgeCornerRadius))
-                                .padding(MediaTheme.compactSpacing)
+                                .background(.black.opacity(0.78), in: .rect(cornerRadius: EnglobedTheme.Design.badgeRadius))
+                                .padding(EnglobedTheme.Design.space8)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: badgeAlignment)
                         }
                     }
                     .frame(width: Self.size.width, height: Self.size.height)
-                    .clipShape(.rect(cornerRadius: MediaTheme.cardCornerRadius))
+                    .clipShape(.rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
                     Text(title)
-                        .font(MediaTheme.font(.body, .medium))
-                        .foregroundStyle(MediaTheme.textPrimary)
+                        .font(EnglobedTheme.Design.font(.body, .medium))
+                        .foregroundStyle(EnglobedTheme.Design.primaryText)
                         .lineLimit(2)
                         .frame(width: Self.size.width, height: 72, alignment: .topLeading)
                     Text(subtitle ?? "")
-                        .font(MediaTheme.font(.metadata))
-                        .foregroundStyle(MediaTheme.textTertiary)
+                        .font(EnglobedTheme.Design.font(.caption1))
+                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                         .lineLimit(presentation == .roadmap ? 2 : 1)
                         .frame(
                             width: Self.size.width,

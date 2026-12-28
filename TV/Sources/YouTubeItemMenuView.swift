@@ -139,12 +139,12 @@ struct YouTubeItemMenuView: View {
     }
 
     private var legacyContent: some View {
-        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
             Text(item.displayTitle)
-                .font(MediaTheme.font(.sectionTitle, .semibold))
-                .foregroundStyle(MediaTheme.textPrimary)
+                .font(EnglobedTheme.Design.font(.headline, .semibold))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
                 .lineLimit(3)
-                .padding(.bottom, MediaTheme.compactSpacing)
+                .padding(.bottom, EnglobedTheme.Design.space8)
             Button(action: toggleWatchLater) {
                 Label(
                     isInWatchLater ? L("Remove from Watch later") : L("Watch later"),
@@ -169,8 +169,8 @@ struct YouTubeItemMenuView: View {
             .disabled(isUpdatingFilters)
             if filterError {
                 Text(L("Couldn't update content filters. Try again."))
-                    .font(MediaTheme.font(.metadata))
-                    .foregroundStyle(MediaTheme.error)
+                    .font(EnglobedTheme.Design.font(.caption1))
+                    .foregroundStyle(EnglobedTheme.Design.error)
             }
             if let channelCollection {
                 Button(L("Open channel %@", channelCollection.title)) {

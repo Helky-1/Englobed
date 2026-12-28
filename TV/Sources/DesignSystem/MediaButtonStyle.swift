@@ -20,7 +20,7 @@ struct MediaButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         Focused { focused in
             configuration.label
-                .font(MediaTheme.font(.body, .medium))
+                .font(EnglobedTheme.Design.font(.body, .medium))
                 .foregroundStyle(foregroundStyle)
                 .padding(.horizontal, MediaTheme.controlHorizontalPadding)
                 .frame(minHeight: kind.minimumHeight)
@@ -37,21 +37,21 @@ struct MediaButtonStyle: ButtonStyle {
     private var foregroundStyle: Color {
         switch kind {
         case .primary:
-            return MediaTheme.textOnPrimary
+            return EnglobedTheme.Design.ink
         case .secondary, .selection:
-            return MediaTheme.textPrimary
+            return EnglobedTheme.Design.primaryText
         }
     }
 
     private func backgroundStyle(focused: Bool) -> Color {
         switch kind {
         case .primary:
-            return MediaTheme.textPrimary
+            return EnglobedTheme.Design.primaryText
         case .secondary:
-            return focused ? MediaTheme.surfaceElevated : MediaTheme.surface
+            return focused ? EnglobedTheme.Design.opaqueSurface : EnglobedTheme.Design.opaqueSurface
         case .selection(let isCurrent):
-            if isCurrent { return MediaTheme.accent.opacity(0.22) }
-            return focused ? MediaTheme.surfaceElevated : MediaTheme.surface
+            if isCurrent { return EnglobedTheme.Design.accent.opacity(0.22) }
+            return focused ? EnglobedTheme.Design.opaqueSurface : EnglobedTheme.Design.opaqueSurface
         }
     }
 
@@ -60,9 +60,9 @@ struct MediaButtonStyle: ButtonStyle {
         case .primary:
             return .clear
         case .secondary:
-            return MediaTheme.border
+            return EnglobedTheme.Design.border
         case .selection(let isCurrent):
-            return isCurrent ? MediaTheme.accent : MediaTheme.border
+            return isCurrent ? EnglobedTheme.Design.accent : EnglobedTheme.Design.border
         }
     }
 }

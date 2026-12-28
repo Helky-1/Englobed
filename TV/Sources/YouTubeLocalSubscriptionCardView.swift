@@ -30,7 +30,7 @@ struct YouTubeLocalSubscriptionCardView: View {
 
     private var legacyContent: some View {
         Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: MediaTheme.compactSpacing) {
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
                 RemoteImage(
                     url: subscription.thumbnailURL.flatMap(URL.init(string:)),
                     targetSize: Self.size
@@ -38,12 +38,12 @@ struct YouTubeLocalSubscriptionCardView: View {
                 .frame(width: Self.size.width, height: Self.size.height)
                 .clipShape(.circle)
                 Text(L("Channel"))
-                    .font(MediaTheme.font(.metadata, .medium))
-                    .foregroundStyle(MediaTheme.textTertiary)
+                    .font(EnglobedTheme.Design.font(.caption1, .medium))
+                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                     .frame(height: 30, alignment: .leading)
                 Text(subscription.title)
-                    .font(MediaTheme.font(.body, .medium))
-                    .foregroundStyle(MediaTheme.textPrimary)
+                    .font(EnglobedTheme.Design.font(.body, .medium))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
                     .lineLimit(2)
                     .frame(width: Self.size.width, height: 72, alignment: .topLeading)
             }

@@ -50,18 +50,18 @@ struct LyricsPanelView: View {
     private var lines: some View {
         LazyVStack(
             alignment: .leading,
-            spacing: usesMediaStyle ? MediaTheme.contentSpacing : EnglobedTheme.Design.space40
+            spacing: usesMediaStyle ? EnglobedTheme.Design.space16 : EnglobedTheme.Design.space40
         ) {
             ForEach(model.lyrics) { line in
                 Group {
                     if usesMediaStyle {
                         Text(line.text)
-                            .font(MediaTheme.font(
+                            .font(EnglobedTheme.Design.font(
                                 .body,
                                 line.id == currentLineID ? .semibold : .regular
                             ))
                             .foregroundStyle(
-                                line.id == currentLineID ? MediaTheme.textPrimary : MediaTheme.textSecondary
+                                line.id == currentLineID ? EnglobedTheme.Design.primaryText : EnglobedTheme.Design.secondaryText
                             )
                     } else {
                         let isActive = line.id == currentLineID
@@ -81,7 +81,7 @@ struct LyricsPanelView: View {
                 .id(line.id)
             }
         }
-        .padding(usesMediaStyle ? MediaTheme.contentSpacing : EnglobedTheme.Design.space24)
+        .padding(usesMediaStyle ? EnglobedTheme.Design.space16 : EnglobedTheme.Design.space24)
         .padding(.vertical, verticalPadding)
     }
 

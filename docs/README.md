@@ -50,6 +50,7 @@ Les sondes et chiffres de `youtube-playback-clients.md` décrivent leurs dates e
 | R10 — réglages, connexions, liaisons, diagnostic et Top Shelf | [Refonte R10 — Réglages et annexes](refonte-r10.md) |
 | R11 — suppression des interfaces legacy et audit de conformité (sous-lot) | [Refonte R11 — nettoyage et conformité](refonte-r11.md) |
 | R12 — nettoyages sûrs : styles remplacés morts et clés orphelines | [Refonte R12 — nettoyages sûrs](refonte-r12.md) |
+| R13 — design system YouTube/Music, tranche 1 (jetons, non validé) | [Refonte R13 — design system media](refonte-r13.md) |
 | Preuves CI et recette datées de chaque lot de refonte | [Validation et critères de livraison](validation.md) |
 
 ## Packages

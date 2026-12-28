@@ -9,10 +9,10 @@ struct MediaErrorView: View {
     @Namespace private var scope
 
     var body: some View {
-        HStack(alignment: .center, spacing: MediaTheme.contentSpacing) {
+        HStack(alignment: .center, spacing: EnglobedTheme.Design.space16) {
             Text(message)
-                .font(MediaTheme.font(.body))
-                .foregroundStyle(MediaTheme.error)
+                .font(EnglobedTheme.Design.font(.body))
+                .foregroundStyle(EnglobedTheme.Design.error)
                 .frame(maxWidth: 720, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
             Button(retryTitle, action: onRetry)
@@ -20,10 +20,10 @@ struct MediaErrorView: View {
                 .focused($retryFocused)
                 .prefersDefaultFocus(true, in: scope)
         }
-        .padding(MediaTheme.contentSpacing)
+        .padding(EnglobedTheme.Design.space16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            MediaTheme.surface,
+            EnglobedTheme.Design.opaqueSurface,
             in: .rect(cornerRadius: MediaTheme.rowCornerRadius)
         )
         .focusScope(scope)

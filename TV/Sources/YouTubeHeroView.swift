@@ -63,37 +63,37 @@ struct YouTubeHeroView: View {
                         endPoint: .bottom
                     )
                     .allowsHitTesting(false)
-                    VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
+                    VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
                         Text(L("Featured on YouTube"))
-                            .font(MediaTheme.font(.metadata, .medium))
-                            .foregroundStyle(MediaTheme.textSecondary)
+                            .font(EnglobedTheme.Design.font(.caption1, .medium))
+                            .foregroundStyle(EnglobedTheme.Design.secondaryText)
                         Text(item.title)
-                            .font(MediaTheme.font(.hero, .semibold))
-                            .foregroundStyle(MediaTheme.textPrimary)
+                            .font(EnglobedTheme.Design.font(.title1, .semibold))
+                            .foregroundStyle(EnglobedTheme.Design.primaryText)
                             .lineLimit(2)
                         if let subtitle = item.subtitle, !subtitle.isEmpty {
                             Text(subtitle)
-                                .font(MediaTheme.font(.body))
-                                .foregroundStyle(MediaTheme.textSecondary)
+                                .font(EnglobedTheme.Design.font(.body))
+                                .foregroundStyle(EnglobedTheme.Design.secondaryText)
                                 .lineLimit(1)
                         }
                         if let metadata {
                             Text(metadata)
-                                .font(MediaTheme.font(.metadata))
-                                .foregroundStyle(MediaTheme.textSecondary)
+                                .font(EnglobedTheme.Design.font(.caption1))
+                                .foregroundStyle(EnglobedTheme.Design.secondaryText)
                                 .lineLimit(1)
                         }
                         Label(actionTitle, systemImage: actionSystemImage)
-                            .font(MediaTheme.font(.body, .semibold))
-                            .foregroundStyle(MediaTheme.textPrimary)
+                            .font(EnglobedTheme.Design.font(.body, .semibold))
+                            .foregroundStyle(EnglobedTheme.Design.primaryText)
                     }
                     .padding(MediaTheme.railSpacing)
                     .frame(maxWidth: width * 0.60, alignment: .leading)
                 }
                 .frame(width: width, height: height)
-                .clipShape(.rect(cornerRadius: MediaTheme.cardCornerRadius))
+                .clipShape(.rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
             }
-            .buttonStyle(MediaCardStyle(cornerRadius: MediaTheme.cardCornerRadius))
+            .buttonStyle(MediaCardStyle(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
             .frame(width: width, height: height)
             .accessibilityLabel(Text(item.title))
             .focusedValue(\.youTubeItem, focusItem)

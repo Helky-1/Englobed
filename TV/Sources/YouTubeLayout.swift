@@ -4,8 +4,8 @@ enum YouTubeLayout {
     static let pageBottom: CGFloat = 96
     static let sectionSpacing = MediaTheme.sectionSpacing
     static let railSpacing = MediaTheme.railSpacing
-    static let cardSpacing = MediaTheme.cardSpacing
-    static let gridSpacing = MediaTheme.cardSpacing
+    static let cardSpacing = EnglobedTheme.Design.space24
+    static let gridSpacing = EnglobedTheme.Design.space24
 
     static func sectionSpacing(for presentation: YouTubePresentationMode) -> CGFloat {
         presentation == .roadmap ? EnglobedTheme.Design.rowSpacing : sectionSpacing

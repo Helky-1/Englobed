@@ -44,7 +44,7 @@ struct YouTubeExplorePicker: View {
 
     private var legacyContent: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: MediaTheme.contentSpacing) {
+            HStack(spacing: EnglobedTheme.Design.space16) {
                 ForEach(categories) { category in
                     Button(category.title) {
                         onSelect(category)

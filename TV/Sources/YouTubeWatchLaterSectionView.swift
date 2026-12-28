@@ -74,10 +74,10 @@ struct YouTubeWatchLaterSectionView: View {
     }
 
     private var legacyContent: some View {
-        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
             Text(L("Watch later"))
-                .font(MediaTheme.font(.sectionTitle, .semibold))
-                .foregroundStyle(MediaTheme.textPrimary)
+                .font(EnglobedTheme.Design.font(.headline, .semibold))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
             if entries.isEmpty {
                 YouTubeEmptyState(
                     systemImage: "clock",
@@ -86,7 +86,7 @@ struct YouTubeWatchLaterSectionView: View {
                 )
             } else {
                 ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: MediaTheme.cardSpacing) {
+                    LazyHStack(alignment: .top, spacing: EnglobedTheme.Design.space24) {
                         cards
                     }
                     .padding(.vertical, MediaTheme.focusReserve)

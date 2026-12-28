@@ -13,15 +13,15 @@ struct MusicNowPlayingStateView: View {
     var message: String? = nil
 
     var body: some View {
-        VStack(spacing: MediaTheme.cardSpacing) {
+        VStack(spacing: EnglobedTheme.Design.space24) {
             switch state {
             case .loading:
                 ProgressView()
-                    .tint(MediaTheme.accent)
+                    .tint(EnglobedTheme.Design.accent)
                     .scaleEffect(1.4)
                 Text(L("Loading Music…"))
-                    .font(MediaTheme.font(.sectionTitle, .semibold))
-                    .foregroundStyle(MediaTheme.textSecondary)
+                    .font(EnglobedTheme.Design.font(.headline, .semibold))
+                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
             case .empty:
                 MediaEmptyStateView(
                     systemImage: "music.note",
@@ -30,11 +30,11 @@ struct MusicNowPlayingStateView: View {
             case .failed:
                 Image(systemName: "exclamationmark.triangle")
                     .font(MediaTheme.mediaSymbol(48))
-                    .foregroundStyle(MediaTheme.error)
+                    .foregroundStyle(EnglobedTheme.Design.error)
                     .accessibilityHidden(true)
                 Text(message ?? L("This YouTube video didn't play."))
-                    .font(MediaTheme.font(.body))
-                    .foregroundStyle(MediaTheme.textPrimary)
+                    .font(EnglobedTheme.Design.font(.body))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 720)
                     .fixedSize(horizontal: false, vertical: true)

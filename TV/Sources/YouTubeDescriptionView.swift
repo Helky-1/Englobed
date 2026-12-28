@@ -39,10 +39,10 @@ struct YouTubeDescriptionView: View {
     }
 
     private var legacyContent: some View {
-        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
             Text(description)
-                .font(MediaTheme.font(.body))
-                .foregroundStyle(MediaTheme.textSecondary)
+                .font(EnglobedTheme.Design.font(.body))
+                .foregroundStyle(EnglobedTheme.Design.secondaryText)
                 .lineLimit(isExpanded ? nil : 4)
                 .frame(maxWidth: 960, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)

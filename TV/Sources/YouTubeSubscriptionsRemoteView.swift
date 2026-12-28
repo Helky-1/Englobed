@@ -59,7 +59,7 @@ struct YouTubeSubscriptionsRemoteView: View {
     }
 
     private var legacyContent: some View {
-        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
             switch store.phase {
             case .idle, .loading:
                 MediaLoadingView(kind: .videoRow)

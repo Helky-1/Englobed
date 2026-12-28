@@ -10,8 +10,8 @@ struct YouTubeSearchBar: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
-            HStack(spacing: MediaTheme.contentSpacing) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+            HStack(spacing: EnglobedTheme.Design.space16) {
                 TextField(L("Search YouTube"), text: $text)
                     .focused($isFocused)
                     .onSubmit(onSubmit)
@@ -28,8 +28,8 @@ struct YouTubeSearchBar: View {
                 }
             }
             Text(L("Dictation: hold the Siri button while this field is active."))
-                .font(MediaTheme.font(.metadata))
-                .foregroundStyle(MediaTheme.textTertiary)
+                .font(EnglobedTheme.Design.font(.caption1))
+                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
         }
         .focusSection()
     }
