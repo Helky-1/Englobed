@@ -9,11 +9,11 @@ struct ItemBackdrop: View {
     /// colour, which would cover the blurred art beneath (as the web app's `data-art-wash` does).
     var overArtwork = false
 
-    private static var height: CGFloat { Theme.px(612) + Theme.topBarInset }
+    private static var height: CGFloat { Theme.px(612) }
 
     var body: some View {
         GeometryReader { geometry in
-            let width = min(geometry.size.width + Theme.railInset, Self.height * 2.6)
+            let width = min(geometry.size.width, Self.height * 2.6)
             ZStack(alignment: .bottom) {
                 RemoteImage(url: ArtURL.backdrop(item, height: 1080))
                     .frame(width: width, height: Self.height)
@@ -71,9 +71,6 @@ struct ItemBackdrop: View {
             .frame(height: Self.height)
         }
         .frame(height: Self.height)
-        .padding(.leading, -Theme.railInset)
-        // Up under the top bar too, where there is one.
-        .padding(.top, -Theme.topBarInset)
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .animation(Motion.heroCrossfade(reduceMotion: reduceMotion), value: item.id)

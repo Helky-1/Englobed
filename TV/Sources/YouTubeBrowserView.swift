@@ -69,7 +69,6 @@ struct YouTubeBrowserView: View {
             .prefersDefaultFocus(store.section != .search, in: scope)
         }
         .pagePadding()
-        .padding(.top, Theme.pageTopInset)
         .navigationTitle(L("YouTube"))
         .focusScope(scope)
         .task(id: isActive) {

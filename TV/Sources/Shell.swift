@@ -18,13 +18,14 @@ import YouTubeMusicKit
 // Les écrans (Settings pairing, panels player, etc.) posent leur propre `onExitCommand`
 // pour le cas (1). `MainView.exitAction` couvre (5)–(6) quand la pile est vide.
 
-/// The places the rail leads to (EnglobeD : Home, Discover, Twitch, YouTube, Music, Search, Live TV, Settings).
 enum Place: String, CaseIterable, Identifiable {
     case account, home, discover, twitch, youtube, music, live, search, settings
 
     var id: String { rawValue }
 
-    static let main: [Place] = [.home, .discover, .twitch, .youtube, .music, .search, .live]
+    static let sidebar: [Place] = [
+        .search, .home, .discover, .live, .youtube, .music, .twitch, .account, .settings
+    ]
 
     /// Pages de démarrage proposées dans les réglages.
     static let startPages: [Place] = [.home, .discover, .twitch, .youtube, .music, .search, .live]
@@ -35,9 +36,9 @@ enum Place: String, CaseIterable, Identifiable {
         case .home: return L("Home")
         case .discover: return L("Discover")
         case .twitch: return L("Twitch")
-        case .youtube: return L("YouTube")
-        case .music: return L("YouTube Music")
-        case .live: return L("Live TV")
+        case .youtube: return L("Videos")
+        case .music: return L("Music")
+        case .live: return L("Direct")
         case .search: return L("Search")
         case .settings: return L("Settings")
         }
@@ -58,22 +59,14 @@ enum Place: String, CaseIterable, Identifiable {
     }
 }
 
-/// The web app's TV layout with its default navigation, the docked rail: icons down the
-/// side that open out with names, over a shade, while the rail has focus.
 struct MainView: View {
     @State private var place: Place = MainView.initialPlace()
     @State private var mountedPlaces: Set<Place> = [MainView.initialPlace()]
     @State private var paths: [Place: NavigationPath] = [:]
-    @FocusState private var railFocus: Place?
     @State private var choice: VersionChoice?
     @FocusState private var miniPlayerFocused: Bool
-    @Namespace private var railScope
-    @Namespace private var shellScope
-    @State private var railLocked = true
     @State private var exitArmed = false
     @State private var exitHint: Task<Void, Never>?
-    @State private var focusResetTask: Task<Void, Never>?
-    @State private var leaveRailTask: Task<Void, Never>?
     @State private var lastPlaceChangeAt: TimeInterval?
     @State private var lastPlayOpenAt: TimeInterval?
     @State private var deepLinkNotice: String?
@@ -102,16 +95,10 @@ struct MainView: View {
             place: $place,
             mountedPlaces: $mountedPlaces,
             paths: $paths,
-            railFocus: $railFocus,
             choice: $choice,
             miniPlayerFocused: $miniPlayerFocused,
-            railScope: railScope,
-            shellScope: shellScope,
-            railLocked: $railLocked,
             exitArmed: $exitArmed,
             exitHint: $exitHint,
-            focusResetTask: $focusResetTask,
-            leaveRailTask: $leaveRailTask,
             lastPlaceChangeAt: $lastPlaceChangeAt,
             lastPlayOpenAt: $lastPlayOpenAt,
             deepLinkNotice: $deepLinkNotice

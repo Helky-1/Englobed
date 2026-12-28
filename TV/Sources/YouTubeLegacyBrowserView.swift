@@ -55,7 +55,6 @@ struct YouTubeLegacyBrowserView: View {
             .prefersDefaultFocus(store.section != .search, in: scope)
         }
         .pagePadding()
-        .padding(.top, Theme.pageTopInset)
         .focusScope(scope)
         .task {
             await localData.load()
