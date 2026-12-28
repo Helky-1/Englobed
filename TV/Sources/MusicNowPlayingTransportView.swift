@@ -24,16 +24,15 @@ struct MusicNowPlayingTransportView: View {
             .focused(focus, equals: .shuffle)
             .accessibilityValue(Text(playback.shuffleEnabled ? L("On") : L("Off")))
 
-            if playback.previousItem != nil {
-                CircleGlassButton(
-                    label: L("Previous"),
-                    systemImage: "backward.end.fill",
-                    appearance: .plain,
-                    size: 68,
-                    action: previous
-                )
-                .focused(focus, equals: .previous)
-            }
+            CircleGlassButton(
+                label: L("Previous"),
+                systemImage: "backward.end.fill",
+                appearance: .plain,
+                size: 68,
+                isEnabled: playback.previousItem != nil,
+                action: previous
+            )
+            .focused(focus, equals: .previous)
 
             CircleGlassButton(
                 label: playLabel,
@@ -44,27 +43,25 @@ struct MusicNowPlayingTransportView: View {
             )
             .focused(focus, equals: .play)
 
-            if playback.nextItem != nil {
-                CircleGlassButton(
-                    label: L("Next"),
-                    systemImage: "forward.end.fill",
-                    appearance: .plain,
-                    size: 68,
-                    action: next
-                )
-                .focused(focus, equals: .next)
-            }
+            CircleGlassButton(
+                label: L("Next"),
+                systemImage: "forward.end.fill",
+                appearance: .plain,
+                size: 68,
+                isEnabled: playback.nextItem != nil,
+                action: next
+            )
+            .focused(focus, equals: .next)
 
-            if let openQueue {
-                CircleGlassButton(
-                    label: L("Queue"),
-                    systemImage: "list.bullet",
-                    appearance: .plain,
-                    size: 68,
-                    action: openQueue
-                )
-                .focused(focus, equals: .queue)
-            }
+            CircleGlassButton(
+                label: L("Queue"),
+                systemImage: "list.bullet",
+                appearance: .plain,
+                size: 68,
+                isEnabled: openQueue != nil,
+                action: { openQueue?() }
+            )
+            .focused(focus, equals: .queue)
 
             CircleGlassButton(
                 label: L("Playback options"),
@@ -77,7 +74,9 @@ struct MusicNowPlayingTransportView: View {
         }
         .padding(.horizontal, 30)
         .padding(.vertical, 10)
-        .background { Color.clear.englobedGlass(shape: Capsule()) }
+        .frame(height: 100)
+        .background(.regularMaterial, in: Capsule())
+        .overlay { Capsule().stroke(Color.white.opacity(0.18), lineWidth: 1) }
         .focusSection()
         .fullScreenCover(isPresented: $showsOptions) {
             MusicNowPlayingOptionsView(model: model, playback: playback)

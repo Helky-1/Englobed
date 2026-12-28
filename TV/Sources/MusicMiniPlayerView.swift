@@ -26,31 +26,56 @@ struct MusicMiniPlayerView: View {
                 }
 
                 HStack(spacing: EnglobedTheme.Design.space16) {
-                    ListRow(
-                        title: model.request.item.displayTitle,
-                        subtitle: model.request.item.seriesName ?? L("YouTube Music"),
-                        titleLineLimit: 1,
-                        subtitleLineLimit: 1,
-                        artworkURL: ArtURL.still(model.request.item, height: 256),
-                        artworkSize: CGSize(width: 72, height: 72),
-                        artworkFallbackSystemImage: "music.note",
-                        action: openFullScreen
+                    Button(action: openFullScreen) {
+                        HStack(spacing: EnglobedTheme.Design.space16) {
+                            RefonteArtworkView(
+                                url: ArtURL.still(model.request.item, height: 256),
+                                systemImage: "music.note",
+                                targetSize: CGSize(width: 72, height: 72)
+                            )
+                            .clipShape(
+                                RoundedRectangle(
+                                    cornerRadius: EnglobedTheme.Design.thumbnailRadius,
+                                    style: .continuous
+                                )
+                            )
+
+                            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                                Text(model.request.item.displayTitle)
+                                    .font(EnglobedTheme.Design.font(.body, .semibold))
+                                    .lineLimit(1)
+                                Text(model.request.item.seriesName ?? L("YouTube Music"))
+                                    .font(EnglobedTheme.Design.font(.caption1))
+                                    .foregroundStyle(
+                                        focus.wrappedValue
+                                            ? EnglobedTheme.Design.ink
+                                            : EnglobedTheme.Design.secondaryText
+                                    )
+                                    .lineLimit(1)
+                            }
+                            .frame(maxWidth: 420, alignment: .leading)
+                        }
+                        .padding(EnglobedTheme.Design.space8)
+                    }
+                    .buttonStyle(
+                        RefonteCommandButtonStyle(
+                            shape: .rounded(EnglobedTheme.Design.thumbnailRadius),
+                            appearance: .plain
+                        )
                     )
-                    .frame(maxWidth: 620)
                     .focused(focus)
                     .accessibilityLabel(Text(L("Open Now Playing")))
                     .accessibilityValue(Text(model.request.item.displayTitle))
 
-                    if playback.previousItem != nil {
-                        CircleGlassButton(
-                            label: L("Previous"),
-                            systemImage: "backward.end.fill",
-                            appearance: .plain,
-                            size: 68,
-                            action: previous
-                        )
-                        .focused($controlFocus, equals: .previous)
-                    }
+                    CircleGlassButton(
+                        label: L("Previous"),
+                        systemImage: "backward.end.fill",
+                        appearance: .plain,
+                        size: 68,
+                        isEnabled: playback.previousItem != nil,
+                        action: previous
+                    )
+                    .focused($controlFocus, equals: .previous)
                     CircleGlassButton(
                         label: playLabel,
                         systemImage: playIcon,
@@ -59,16 +84,15 @@ struct MusicMiniPlayerView: View {
                         action: togglePlayback
                     )
                     .focused($controlFocus, equals: .play)
-                    if playback.nextItem != nil {
-                        CircleGlassButton(
-                            label: L("Next"),
-                            systemImage: "forward.end.fill",
-                            appearance: .plain,
-                            size: 68,
-                            action: next
-                        )
-                        .focused($controlFocus, equals: .next)
-                    }
+                    CircleGlassButton(
+                        label: L("Next"),
+                        systemImage: "forward.end.fill",
+                        appearance: .plain,
+                        size: 68,
+                        isEnabled: playback.nextItem != nil,
+                        action: next
+                    )
+                    .focused($controlFocus, equals: .next)
                     CircleGlassButton(
                         label: L("Queue"),
                         systemImage: "list.bullet",
@@ -79,8 +103,12 @@ struct MusicMiniPlayerView: View {
                     .focused($controlFocus, equals: .queue)
                 }
                 .padding(.horizontal, EnglobedTheme.Design.space16)
-                .background { Color.clear.englobedGlass(shape: Capsule()) }
+                .frame(height: 120)
+                .frame(maxWidth: 1100)
+                .background(.regularMaterial, in: Capsule())
+                .overlay { Capsule().stroke(Color.white.opacity(0.18), lineWidth: 1) }
             }
+            .frame(maxWidth: .infinity, alignment: .center)
             .focusSection()
             .onChange(of: playback.previousItem?.musicSong?.queueEntryID) { _, id in
                 restoreOpenFocusIfNeeded(id, control: .previous)

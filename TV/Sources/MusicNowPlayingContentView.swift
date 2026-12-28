@@ -16,14 +16,6 @@ struct MusicNowPlayingContentView: View {
     }
 
     private var roadmapContent: some View {
-        ViewThatFits(in: .vertical) {
-            roadmapLayout(compact: false)
-            roadmapLayout(compact: true)
-        }
-    }
-
-    @ViewBuilder
-    private func roadmapLayout(compact: Bool) -> some View {
         VStack(spacing: EnglobedTheme.Design.space24) {
             if let message = displayedFailure {
                 ListRow(
@@ -40,18 +32,7 @@ struct MusicNowPlayingContentView: View {
                     .foregroundStyle(EnglobedTheme.Design.secondaryText)
             }
 
-            HStack(alignment: .center, spacing: EnglobedTheme.Design.space64) {
-                if showsLyrics {
-                    MusicRoadmapArtworkView(item: model.request.item, compact: compact)
-                    MusicRoadmapLyricsView(model: model)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                } else {
-                    Spacer(minLength: 0)
-                    MusicRoadmapArtworkView(item: model.request.item, compact: compact)
-                    Spacer(minLength: 0)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            trackAndLyrics
 
             MusicPlaybackProgressView(
                 clock: model.clock,
@@ -59,12 +40,30 @@ struct MusicNowPlayingContentView: View {
                 chapters: model.chapters,
                 showTimeLeft: prefs.showTimeLeft
             )
+            .frame(width: 1200)
             MusicNowPlayingTransportView(
                 model: model,
                 playback: playback,
                 focus: focus,
                 openQueue: openQueue
             )
+        }
+        .padding(.horizontal, EnglobedTheme.Design.space64)
+        .padding(.vertical, EnglobedTheme.Design.space24)
+    }
+
+    @ViewBuilder
+    private var trackAndLyrics: some View {
+        if showsLyrics {
+            HStack(alignment: .center, spacing: EnglobedTheme.Design.space64) {
+                MusicRoadmapArtworkView(item: model.request.item)
+                MusicRoadmapLyricsView(model: model)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        } else {
+            MusicRoadmapArtworkView(item: model.request.item, centersMetadata: true)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         }
     }
 
