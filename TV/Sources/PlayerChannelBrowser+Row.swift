@@ -2,14 +2,14 @@ import EnglobeDCore
 import IPTVKit
 import SwiftUI
 
-// MARK: - Rangée
-
 struct BrowserChannelRow: View {
     @Bindable private var epg = IPTVEPGSignal.shared
     let channelId: String
     let number: Int
     let isPlaying: Bool
     let onPlay: () -> Void
+
+    static let logoSize = CGSize(width: 160, height: 90)
 
     private static let timeFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -19,91 +19,35 @@ struct BrowserChannelRow: View {
     }()
 
     var body: some View {
-        // `epg.revision` invalide logo / nom ; horaires live → `TimelineView` dans le bloc EPG.
         let _ = epg.revision
         let channel = IPTVStore.shared.channel(id: channelId)
+        let item = channel?.asItem()
 
-        Button(action: onPlay) {
-            // `isFocused` lu dans le label (descendant du bouton focusable).
-            BrowserChannelRowLabel(
-                channelId: channelId,
-                number: number,
-                isPlaying: isPlaying,
-                channelName: channel?.name ?? "",
-                item: channel?.asItem(),
-                timeFormatter: Self.timeFormatter
-            )
-        }
-        .buttonStyle(BrowserRowStyle(selected: isPlaying))
-        // Textes EPG (TimelineView) + nom : VoiceOver combine sans recalcul `nowAndNext` ici.
+        ListRow(
+            title: channel?.name ?? "",
+            isSelected: isPlaying,
+            artworkURL: item.flatMap { ChannelArtwork.url(for: $0) },
+            artworkSize: Self.logoSize,
+            artworkFallbackSystemImage: "tv",
+            artworkContentMode: .fit,
+            artworkImagePadding: EnglobedTheme.Design.space16,
+            leadingText: "\(number)",
+            subtitleContent: AnyView(
+                BrowserChannelEPG(
+                    channelId: channelId,
+                    timeFormatter: Self.timeFormatter
+                )
+            ),
+            action: onPlay
+        )
         .accessibilityElement(children: .combine)
     }
 }
 
-private struct BrowserChannelRowLabel: View {
-    @Environment(\.isFocused) private var focused
-    let channelId: String
-    let number: Int
-    let isPlaying: Bool
-    let channelName: String
-    let item: Item?
-    let timeFormatter: DateFormatter
-
-    private static let logoSize = CGSize(width: Theme.px(96), height: Theme.px(54))
-
-    var body: some View {
-        HStack(spacing: Theme.px(14)) {
-            Text("\(number)")
-                .font(Theme.mono(Theme.xs, weight: .medium))
-                .foregroundStyle(Theme.gray400)
-                .frame(width: Theme.px(44), alignment: .trailing)
-
-            ZStack {
-                if let item {
-                    ChannelLogo(channel: item, targetSize: Self.logoSize)
-                } else {
-                    RoundedRectangle(cornerRadius: Theme.px(6))
-                        .fill(Theme.gray800)
-                }
-            }
-            .frame(width: Self.logoSize.width, height: Self.logoSize.height)
-
-            VStack(alignment: .leading, spacing: Theme.px(4)) {
-                HStack(spacing: Theme.px(8)) {
-                    Text(channelName)
-                        .font(Theme.font(Theme.lg, .semibold))
-                        .lineLimit(1)
-                    if isPlaying {
-                        HStack(spacing: Theme.px(6)) {
-                            Circle()
-                                .fill(Color.red)
-                                .frame(width: Theme.px(8), height: Theme.px(8))
-                            Text(L("LIVE"))
-                                .font(Theme.font(Theme.xs, .semibold))
-                                .foregroundStyle(Theme.gray300)
-                        }
-                    }
-                }
-                BrowserChannelEPG(
-                    channelId: channelId,
-                    showNext: focused,
-                    timeFormatter: timeFormatter
-                )
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, Theme.px(12))
-        .padding(.vertical, Theme.px(10))
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-// MARK: - EPG rangée
-
 private struct BrowserChannelEPG: View {
     @Bindable private var epg = IPTVEPGSignal.shared
+    @Environment(\.isFocused) private var focused
     let channelId: String
-    let showNext: Bool
     let timeFormatter: DateFormatter
 
     var body: some View {
@@ -115,34 +59,39 @@ private struct BrowserChannelEPG: View {
         )
         switch state {
         case .loading:
-            RoundedRectangle(cornerRadius: Theme.px(4))
-                .fill(Theme.gray800)
-                .frame(height: Theme.px(14))
+            RoundedRectangle(cornerRadius: EnglobedTheme.Design.badgeRadius)
+                .fill(EnglobedTheme.Design.opaqueSurface)
+                .frame(height: 25)
+                .accessibilityLabel(L("Chargement du guide"))
         case .unavailable(.noMatch):
             Text(L("Pas de guide pour cette chaîne"))
-                .font(Theme.font(Theme.sm))
-                .foregroundStyle(Theme.gray400)
-                .lineLimit(1)
+                .font(EnglobedTheme.Design.font(.caption2))
+                .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
         case .unavailable(.downloadFailed(let minutes)):
             Text(L("Guide indisponible, nouvel essai dans %ld min", minutes))
-                .font(Theme.font(Theme.sm))
-                .foregroundStyle(Theme.gray400)
-                .lineLimit(1)
+                .font(EnglobedTheme.Design.font(.caption2))
+                .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
         case .loaded:
             BrowserChannelProgrammeBlock(
                 channelId: channelId,
-                showNext: showNext,
+                showNext: focused,
                 timeFormatter: timeFormatter
             )
         }
     }
 }
 
-/// Horaire + barre — `TimelineView` isolé, une mise à jour à la minute.
 private struct BrowserChannelProgrammeBlock: View {
     let channelId: String
     let showNext: Bool
     let timeFormatter: DateFormatter
+
+    @Environment(\.isFocused) private var focused
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         TimelineView(.everyMinute) { context in
@@ -158,11 +107,12 @@ private struct BrowserChannelProgrammeBlock: View {
                 ProgrammeProgress.minutesLeft(end: $0.end, now: now)
             } ?? 0
 
-            VStack(alignment: .leading, spacing: Theme.px(4)) {
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
                 Text(title)
-                    .font(Theme.font(Theme.base))
-                    .foregroundStyle(Theme.gray300)
-                    .lineLimit(1)
+                    .font(EnglobedTheme.Design.font(.body))
+                    .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.secondaryText)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 if let programme {
                     Text(L(
@@ -171,59 +121,32 @@ private struct BrowserChannelProgrammeBlock: View {
                         timeFormatter.string(from: programme.end),
                         minutes
                     ))
-                    .font(Theme.font(Theme.xs))
-                    .foregroundStyle(Theme.gray400)
-                    .lineLimit(1)
+                    .font(EnglobedTheme.Design.font(.caption2))
+                    .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                    PlaybackProgressBar(
-                        progress: fraction * 100,
-                        height: Theme.px(3),
-                        capsule: true
+                    RefonteProgressBar(
+                        progress: fraction,
+                        height: 7,
+                        trackColor: focused
+                            ? EnglobedTheme.Design.ink.opacity(0.25)
+                            : (reduceTransparency
+                                ? EnglobedTheme.Design.opaqueSurface
+                                : EnglobedTheme.Design.progressTrack),
+                        fillColor: focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.accent
                     )
+                    .frame(maxWidth: .infinity)
                 }
 
-                // Hauteur réservée : pas de saut de liste au focus.
                 Text(liveNext ?? " ")
-                    .font(Theme.font(Theme.xs))
-                    .foregroundStyle(Theme.gray400)
-                    .lineLimit(1)
+                    .font(EnglobedTheme.Design.font(.caption2))
+                    .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                     .opacity(showNext && liveNext != nil ? 1 : 0)
                     .accessibilityHidden(!(showNext && liveNext != nil))
             }
-        }
-    }
-}
-
-/// Rangée focusable — contour discret au focus, teinte si sélectionnée hors focus.
-struct BrowserRowStyle: ButtonStyle {
-    var selected: Bool = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        Inner(label: configuration.label, selected: selected)
-    }
-
-    private struct Inner<Label: View>: View {
-        @Environment(\.isFocused) private var focused
-        @Environment(\.accessibilityReduceMotion) private var reduceMotion
-        let label: Label
-        let selected: Bool
-
-        var body: some View {
-            label
-                .foregroundStyle(Color.white)
-                .background {
-                    RoundedRectangle(cornerRadius: Theme.px(10))
-                        .fill(focused ? Color.white.opacity(0.10) : (selected ? Color.white.opacity(0.12) : Color.clear))
-                }
-                .overlay {
-                    RoundedRectangle(cornerRadius: Theme.px(10))
-                        .strokeBorder(
-                            focused ? Color.white.opacity(0.9) : Color.clear,
-                            lineWidth: 2
-                        )
-                }
-                .scaleEffect(focused && !reduceMotion ? 1.02 : 1)
-                .animation(Motion.focus(reduceMotion: reduceMotion), value: focused)
         }
     }
 }

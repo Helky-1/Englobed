@@ -11,6 +11,7 @@ struct RefonteCommandButtonStyle: ButtonStyle {
         case glass
         case prominent
         case plain
+        case surface
         case card
     }
 

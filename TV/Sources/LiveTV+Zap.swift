@@ -119,8 +119,11 @@ extension LiveTVView {
         // Budget EPG réservé aux chaînes réelles (pas les bannières « ▬▬ FRANCE ▬▬ »).
         let epgSlice = nonSeparatorChannelIds(from: ids, budget: budget)
         let logoSide = guide
-            ? CGSize(width: Theme.px(72), height: Theme.px(40))
-            : CGSize(width: Theme.px(200), height: Theme.px(64))
+            ? GuideUIKitTheme.logoSize
+            : CGSize(
+                width: EnglobedTheme.Design.gridWidth4,
+                height: EnglobedTheme.Design.gridWidth4 * 9 / 16
+            )
         scheduleLogoPrefetch(iptv.logoURLs(for: logoSlice), targetSize: logoSide)
         guard !epgSlice.isEmpty else { return }
         if onlyIfUnderCovered, iptv.hasEPGCoverage(for: epgSlice, minProgrammes: limit) {
@@ -202,7 +205,7 @@ extension LiveTVView {
             around: first,
             ahead: ahead,
             behind: behind,
-            targetSize: CGSize(width: Theme.px(72), height: Theme.px(40))
+            targetSize: GuideUIKitTheme.logoSize
         )
     }
 

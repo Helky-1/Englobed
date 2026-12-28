@@ -14,10 +14,13 @@ struct ListRow: View {
     var artworkURL: URL? = nil
     var artworkSize: CGSize? = nil
     var artworkFallbackSystemImage = "play.rectangle"
+    var artworkContentMode: ContentMode = .fill
+    var artworkImagePadding: CGFloat = 0
     var eyebrow: String? = nil
     var progress: Double? = nil
     var showsChevron = false
     var leadingText: String? = nil
+    var subtitleContent: AnyView? = nil
     let action: () -> Void
 
     @Environment(\.isFocused) private var focused
@@ -45,7 +48,9 @@ struct ListRow: View {
                         .font(EnglobedTheme.Design.font(.body, .semibold))
                         .lineLimit(titleLineLimit)
                         .fixedSize(horizontal: false, vertical: true)
-                    if let subtitle {
+                    if let subtitleContent {
+                        subtitleContent
+                    } else if let subtitle {
                         Text(subtitle)
                             .font(EnglobedTheme.Design.font(.caption1))
                             .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.secondaryText)
@@ -106,7 +111,9 @@ struct ListRow: View {
             RefonteArtworkView(
                 url: artworkURL,
                 systemImage: artworkFallbackSystemImage,
-                targetSize: artworkSize
+                targetSize: artworkSize,
+                contentMode: artworkContentMode,
+                imagePadding: artworkImagePadding
             )
             .frame(width: artworkSize.width, height: artworkSize.height)
             .clipShape(

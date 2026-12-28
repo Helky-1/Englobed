@@ -16,7 +16,6 @@ struct LiveTVChannelGrid: View, Equatable {
     let onRetryGuide: () -> Void
 
     @FocusState private var focusedChannelId: String?
-    @Namespace private var gridScope
 
     /// Pas de `indexById` : dictionnaire O(n) à chaque invalidation Equatable parent.
     static func == (lhs: Self, rhs: Self) -> Bool {
@@ -28,61 +27,77 @@ struct LiveTVChannelGrid: View, Equatable {
     }
 
     private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: Theme.px(16)), count: 4)
+        [
+            GridItem(
+                .adaptive(
+                    minimum: EnglobedTheme.Design.gridWidth4,
+                    maximum: EnglobedTheme.Design.gridWidth4
+                ),
+                spacing: EnglobedTheme.Design.columnSpacing
+            )
+        ]
     }
 
     var body: some View {
+        EnglobedContentStateView(
+            phase: phase,
+            hasCachedContent: !channelIds.isEmpty,
+            emptyMessage: L("No channels in this group."),
+            errorMessage: errorMessage ?? L("Something went wrong."),
+            offlineMessage: L("You're offline. Check the network and try again."),
+            retryTitle: L("Try again"),
+            onRetry: onRetry,
+            skeleton: { loadingGrid },
+            content: { contentGrid }
+        )
+    }
+
+    private var loadingGrid: some View {
         ScrollView {
-            LazyVGrid(columns: columns, alignment: .center, spacing: Theme.px(20)) {
-                switch phase {
-                case .loading:
-                    ForEach(0..<8, id: \.self) { _ in
-                        ChannelGridSkeletonCell()
-                            .redacted(reason: .placeholder)
-                            .opacity(0.55)
-                            .accessibilityHidden(true)
-                            .allowsHitTesting(false)
+            LazyVGrid(
+                columns: columns,
+                alignment: .leading,
+                spacing: EnglobedTheme.Design.rowSpacing
+            ) {
+                ForEach(0..<8, id: \.self) { _ in
+                    ChannelGridSkeletonCell()
+                }
+            }
+            .padding(.vertical, EnglobedTheme.Design.space40)
+        }
+        .scrollDisabled(true)
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+
+    private var contentGrid: some View {
+        ScrollView {
+            LazyVGrid(
+                columns: columns,
+                alignment: .leading,
+                spacing: EnglobedTheme.Design.rowSpacing
+            ) {
+                ForEach(channelIds, id: \.self) { id in
+                    let snapshot = ChannelNowTileSnapshot.make(channelId: id)
+                    ChannelNowTile(
+                        snapshot: snapshot,
+                        prefetchBusy: prefetchBusy,
+                        onRetryGuide: onRetryGuide,
+                        focus: $focusedChannelId
+                    ) {
+                        onPlay(id)
                     }
-                case .error, .offline:
-                    ContentStateView(
-                        phase: phase,
-                        errorMessage: errorMessage,
-                        emptyMessage: L("No channels in this group."),
-                        onRetry: onRetry
-                    ) { EmptyView() }
-                    .gridCellColumns(4)
-                case .empty:
-                    ContentStateView(
-                        phase: .empty,
-                        emptyMessage: L("No channels in this group."),
-                        onRetry: onRetry
-                    ) { EmptyView() }
-                    .gridCellColumns(4)
-                case .content:
-                    ForEach(channelIds, id: \.self) { id in
-                        let snapshot = ChannelNowTileSnapshot.make(channelId: id)
-                        ChannelNowTile(
-                            snapshot: snapshot,
-                            prefetchBusy: prefetchBusy,
-                            onRetryGuide: onRetryGuide
-                        ) {
-                            onPlay(id)
-                        }
-                        .focused($focusedChannelId, equals: id)
-                        .prefersDefaultFocus(id == preferredChannelId, in: gridScope)
-                        .onAppear {
-                            guard let index = indexById[id] else { return }
-                            onTileAppear(index)
-                        }
+                    .onAppear {
+                        guard let index = indexById[id] else { return }
+                        onTileAppear(index)
                     }
                 }
             }
-            .padding(.leading, Theme.px(12))
-            .padding(.trailing, pageMargin)
-            .padding(.bottom, Theme.px(48))
+            .padding(.vertical, EnglobedTheme.Design.space40)
         }
-        .focusScope(gridScope)
+        .scrollClipDisabled()
         .focusSection()
+        .defaultFocus($focusedChannelId, preferredChannelId ?? channelIds.first)
         .onAppear { restoreFocus() }
         .onChange(of: channelIds) { _, _ in restoreFocus() }
         .onChange(of: preferredChannelId) { _, _ in restoreFocus() }
@@ -93,30 +108,19 @@ struct LiveTVChannelGrid: View, Equatable {
     }
 }
 
-/// Squelette d’une tuile grille — même empreinte que `ChannelNowTile` (évite le saut de layout).
 struct ChannelGridSkeletonCell: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(8)) {
-            RoundedRectangle(cornerRadius: Theme.px(8), style: .continuous)
-                .fill(Theme.gray800)
-                .frame(maxWidth: .infinity)
-                .frame(height: Theme.px(64))
-            RoundedRectangle(cornerRadius: Theme.px(4), style: .continuous)
-                .fill(Theme.gray800)
-                .frame(height: Theme.px(14))
-            RoundedRectangle(cornerRadius: Theme.px(4), style: .continuous)
-                .fill(Theme.gray800)
-                .frame(width: Theme.px(120), height: Theme.px(12))
-            Capsule()
-                .fill(Theme.gray800)
-                .frame(height: Theme.px(3))
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+            EnglobedSkeletonView(
+                style: .videoCard,
+                width: EnglobedTheme.Design.gridWidth4
+            )
+            RoundedRectangle(cornerRadius: EnglobedTheme.Design.badgeRadius)
+                .fill(EnglobedTheme.Design.opaqueSurface)
+                .frame(width: EnglobedTheme.Design.gridWidth4, height: 29)
         }
-        .padding(Theme.px(10))
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.px(12), style: .continuous)
-                .fill(Theme.gray900.opacity(0.55))
-        )
+        .frame(width: EnglobedTheme.Design.gridWidth4, alignment: .leading)
+        .accessibilityHidden(true)
     }
 }
 
@@ -126,51 +130,75 @@ struct ChannelNowTile: View {
     let snapshot: ChannelNowTileSnapshot
     var prefetchBusy: Bool = false
     var onRetryGuide: (() -> Void)? = nil
+    var focus: FocusState<String?>.Binding
     let play: () -> Void
-
-    private static let logoSize = CGSize(width: Theme.px(200), height: Theme.px(64))
 
     var body: some View {
         let _ = epg.revision
         let pair = IPTVStore.shared.nowAndNext(for: snapshot.id, at: Date())
         let remaining = pair.now.map { ZapProgress.remainingMinutes(end: $0.end, now: Date()) }
-        Button(action: play) {
-            VStack(alignment: .leading, spacing: Theme.px(8)) {
-                ZStack(alignment: .topTrailing) {
-                    ChannelLogo(channel: snapshot.item, targetSize: Self.logoSize)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: Self.logoSize.height)
-                    if let badge = snapshot.badge {
-                        IPTVProviderBadge(title: badge)
-                    }
-                }
-                Text(snapshot.name)
-                    .font(Theme.font(Theme.sm, .semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                ChannelNowTileEPG(
-                    channelId: snapshot.id,
-                    prefetchBusy: prefetchBusy,
-                    onRetryGuide: onRetryGuide
-                )
-            }
-            .padding(Theme.px(10))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.px(12), style: .continuous)
-                    .fill(Theme.gray900.opacity(0.55))
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+            MediaCard(
+                title: snapshot.name,
+                subtitle: "",
+                systemImage: "tv",
+                artworkURL: ChannelArtwork.url(for: snapshot.item),
+                shape: .video169,
+                width: EnglobedTheme.Design.gridWidth4,
+                progressColor: EnglobedTheme.Design.accent,
+                progressAccessibilityLabel: remaining.map { L("reste %ld minutes", $0) },
+                badgeText: L("LIVE"),
+                topTrailingBadgeText: snapshot.badge,
+                isLive: true,
+                artworkContentMode: .fit,
+                artworkPlaceholderColor: ChannelArtwork.placeholderColor(for: snapshot.name),
+                artworkImagePadding: EnglobedTheme.Design.space16,
+                artworkOverlay: AnyView(ChannelNowTileProgress(channelId: snapshot.id)),
+                accessibilityLabelText: channelAccessibilityLabel(
+                    number: snapshot.item.channelNumber,
+                    name: snapshot.name,
+                    programme: pair.now?.title,
+                    remainingMinutes: remaining
+                ),
+                action: play
+            )
+            .focused(focus, equals: snapshot.id)
+            .accessibilityHint(pair.next.map { L("Next: %@", $0.title) } ?? "")
+            ChannelNowTileEPG(
+                channelId: snapshot.id,
+                prefetchBusy: prefetchBusy,
+                onRetryGuide: onRetryGuide
             )
         }
-        .buttonStyle(CardStyle(radius: Theme.px(12)))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(channelAccessibilityLabel(
-            number: snapshot.item.channelNumber,
-            name: snapshot.name,
-            programme: pair.now?.title,
-            remainingMinutes: remaining
-        ))
-        .accessibilityHint(pair.next.map { L("Next: %@", $0.title) } ?? "")
+        .frame(width: EnglobedTheme.Design.gridWidth4, alignment: .leading)
+    }
+}
+
+private struct ChannelNowTileProgress: View {
+    let channelId: String
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            let pair = IPTVStore.shared.nowAndNext(for: channelId, at: context.date)
+            let fraction = pair.now.map {
+                airedShare(from: $0.start, to: $0.end, now: context.date)
+            } ?? 0
+            RefonteProgressBar(
+                progress: fraction,
+                height: 7,
+                trackColor: reduceTransparency
+                    ? EnglobedTheme.Design.opaqueSurface
+                    : EnglobedTheme.Design.progressTrack,
+                fillColor: EnglobedTheme.Design.accent
+            )
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, EnglobedTheme.Design.space16)
+            .padding(.bottom, 10)
+            .opacity(pair.now == nil ? 0 : 1)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -205,7 +233,13 @@ struct ChannelNowTileEPG: View {
                 isPrefetching: prefetchBusy,
                 now: now
             )
-            EPGRowStatusView(state: state, nowChannelId: channelId, at: now, onRetry: onRetryGuide)
+            EPGRowStatusView(
+                state: state,
+                nowChannelId: channelId,
+                at: now,
+                onRetry: onRetryGuide,
+                showsProgress: false
+            )
         }
     }
 }
@@ -216,54 +250,78 @@ struct EPGRowStatusView: View {
     var nowChannelId: String? = nil
     var at: Date = Date()
     var onRetry: (() -> Void)? = nil
+    var showsProgress = true
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         switch state {
         case .loading:
-            VStack(alignment: .leading, spacing: Theme.px(6)) {
-                RoundedRectangle(cornerRadius: Theme.px(4), style: .continuous)
-                    .fill(Theme.gray800)
-                    .frame(height: Theme.px(14))
-                RoundedRectangle(cornerRadius: Theme.px(4), style: .continuous)
-                    .fill(Theme.gray800)
-                    .frame(width: Theme.px(120), height: Theme.px(12))
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                RoundedRectangle(cornerRadius: EnglobedTheme.Design.badgeRadius)
+                    .fill(EnglobedTheme.Design.opaqueSurface)
+                    .frame(height: 25)
+                RoundedRectangle(cornerRadius: EnglobedTheme.Design.badgeRadius)
+                    .fill(EnglobedTheme.Design.opaqueSurface)
+                    .frame(width: 120, height: 23)
             }
             .accessibilityLabel(L("Chargement du guide"))
         case .unavailable(.noMatch):
             Text(L("Pas de guide pour cette chaîne"))
-                .font(Theme.font(Theme.xs))
-                .foregroundStyle(Theme.gray400)
+                .font(EnglobedTheme.Design.font(.caption1))
+                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                 .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
         case .unavailable(.downloadFailed(let minutes)):
-            VStack(alignment: .leading, spacing: Theme.px(6)) {
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
                 Text(L("Guide indisponible, nouvel essai dans %ld min", minutes))
-                    .font(Theme.font(Theme.xs))
-                    .foregroundStyle(Theme.gray400)
+                    .font(EnglobedTheme.Design.font(.caption1))
+                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                     .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let onRetry {
-                    Button(L("Réessayer"), action: onRetry)
-                        .buttonStyle(SoftPillStyle())
+                    Button(action: onRetry) {
+                        Text(L("Réessayer"))
+                            .font(EnglobedTheme.Design.font(.caption1, .semibold))
+                            .padding(.horizontal, EnglobedTheme.Design.space24)
+                            .padding(.vertical, EnglobedTheme.Design.space8)
+                    }
+                    .buttonStyle(
+                        RefonteCommandButtonStyle(
+                            shape: .capsule,
+                            appearance: .glass,
+                            showsBorder: false
+                        )
+                    )
                 }
             }
         case .loaded:
             if let id = nowChannelId {
                 let pair = IPTVStore.shared.nowAndNext(for: id, at: at)
-                VStack(alignment: .leading, spacing: Theme.px(8)) {
+                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
                     Text(pair.now?.title ?? L("Live"))
-                        .font(Theme.font(Theme.xs))
-                        .foregroundStyle(Theme.gray300)
-                        .lineLimit(1)
+                        .font(EnglobedTheme.Design.font(.body))
+                        .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    PlaybackProgressBar(
-                        progress: airedShare(
+                    if showsProgress {
+                        let fraction = airedShare(
                             from: pair.now?.start,
                             to: pair.now?.end,
                             now: at
-                        ) * 100,
-                        height: Theme.px(3),
-                        capsule: true
-                    )
+                        )
+                        RefonteProgressBar(
+                            progress: fraction,
+                            height: 7,
+                            trackColor: reduceTransparency
+                                ? EnglobedTheme.Design.opaqueSurface
+                                : EnglobedTheme.Design.progressTrack,
+                            fillColor: EnglobedTheme.Design.accent
+                        )
+                        .accessibilityHidden(false)
+                        .accessibilityValue(Text("\(Int((fraction * 100).rounded())) %"))
+                    }
                 }
             }
         }

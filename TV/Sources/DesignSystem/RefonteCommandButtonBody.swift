@@ -66,6 +66,8 @@ struct RefonteCommandButtonBody: View {
                         Color.clear.englobedGlass(shape: shape)
                     case .prominent:
                         shape.fill(EnglobedTheme.Design.focus)
+                    case .surface:
+                        shape.fill(EnglobedTheme.Design.opaqueSurface)
                     case .plain, .card:
                         Color.clear
                     }

@@ -249,24 +249,20 @@ struct ZapBanner: View {
     }
 }
 
-/// Métriques bandeau — tailles CSS via `Theme.px` (rendu inchangé : anciens points ÷ scale).
 enum ZapBannerMetrics {
-    static let marginH = Theme.px(64 / Theme.scale)
-    static let marginBottom = Theme.px(56 / Theme.scale)
-    static let bannerRadius = Theme.px(32 / Theme.scale)
-    static let padV = Theme.px(36 / Theme.scale)
-    static let padH = Theme.px(48 / Theme.scale)
-    static let columnGap = Theme.px(44 / Theme.scale)
-    static let numberWidth = Theme.px(150 / Theme.scale)
-    static let logo = CGSize(width: Theme.px(208 / Theme.scale), height: Theme.px(117 / Theme.scale))
-    static let logoRadius = Theme.px(20 / Theme.scale)
-    static let neighborWidth = Theme.px(560 / Theme.scale)
-    static let neighborLogo = CGSize(width: Theme.px(76 / Theme.scale), height: Theme.px(44 / Theme.scale))
-    static let neighborBottom = Theme.px(400 / Theme.scale)
-    static let neighborRadius = Theme.px(20 / Theme.scale)
-    static let trackHeight = Theme.px(10 / Theme.scale)
-    static let remainingWidth = Theme.px(210 / Theme.scale)
-
-    /// Anciennes tailles en points → CSS pour `Theme.font` (× 1,5 = même rendu).
-    static func css(_ pointSize: CGFloat) -> CGFloat { pointSize / Theme.scale }
+    static let marginH = EnglobedTheme.Design.pageHorizontalMargin
+    static let marginBottom = EnglobedTheme.Design.pageVerticalMargin
+    static let bannerRadius = EnglobedTheme.Design.panelRadius
+    static let padV = EnglobedTheme.Design.space24
+    static let padH = EnglobedTheme.Design.space40
+    static let columnGap = EnglobedTheme.Design.space40
+    static let numberWidth: CGFloat = 150
+    static let logo = CGSize(width: 208, height: 117)
+    static let logoRadius = EnglobedTheme.Design.thumbnailRadius
+    static let neighborWidth: CGFloat = 560
+    static let neighborLogo = GuideUIKitTheme.logoSize
+    static let neighborBottom: CGFloat = 400
+    static let neighborRadius = EnglobedTheme.Design.thumbnailRadius
+    static let trackHeight: CGFloat = 10
+    static let remainingWidth: CGFloat = 210
 }

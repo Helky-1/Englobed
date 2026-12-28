@@ -4,7 +4,7 @@ import UIKit
 @MainActor
 final class GuideUIKitHeaderReusableView: UICollectionReusableView {
     static let reuseId = "guide.header"
-    static let preferredHeight = Theme.px(40)
+    static let preferredHeight = GuideUIKitTheme.headerHeight
 
     private let backgroundFill = UIView()
     private let labelSpacer = UIView()
@@ -18,9 +18,13 @@ final class GuideUIKitHeaderReusableView: UICollectionReusableView {
     private var labelWidth: CGFloat = 0
     private var hourWidth: CGFloat = 0
     private var totalWidth: CGFloat = 0
+    private var reduceTransparency: Bool { UIAccessibility.isReduceTransparencyEnabled }
 
     private var labelWidthConstraint: NSLayoutConstraint!
     private var laneWidthConstraint: NSLayoutConstraint!
+    private var labelSpacerHeightConstraint: NSLayoutConstraint!
+    private var laneViewHeightConstraint: NSLayoutConstraint!
+    private var nowBadgeHeightConstraint: NSLayoutConstraint!
     private var nowLineLeading: NSLayoutConstraint!
 
     private static let timeLabel: DateFormatter = {
@@ -37,12 +41,12 @@ final class GuideUIKitHeaderReusableView: UICollectionReusableView {
         isAccessibilityElement = false
 
         backgroundFill.translatesAutoresizingMaskIntoConstraints = false
-        backgroundFill.backgroundColor = UIColor(white: 16 / 255, alpha: 0.96)
+        backgroundFill.backgroundColor = GuideUIKitTheme.surface(alpha: 0.96)
         backgroundFill.isUserInteractionEnabled = false
         addSubview(backgroundFill)
 
         labelSpacer.translatesAutoresizingMaskIntoConstraints = false
-        labelSpacer.backgroundColor = UIColor(white: 16 / 255, alpha: 0.55)
+        labelSpacer.backgroundColor = GuideUIKitTheme.surface(alpha: 0.55)
         labelSpacer.isAccessibilityElement = false
         addSubview(labelSpacer)
 
@@ -53,8 +57,10 @@ final class GuideUIKitHeaderReusableView: UICollectionReusableView {
         addSubview(laneView)
 
         nowBadge.translatesAutoresizingMaskIntoConstraints = false
-        nowBadge.backgroundColor = UIColor.red.withAlphaComponent(0.18)
-        nowBadge.layer.cornerRadius = Theme.px(8)
+        nowBadge.backgroundColor = reduceTransparency
+            ? GuideUIKitTheme.surface
+            : GuideUIKitTheme.live.withAlphaComponent(0.18)
+        nowBadge.layer.cornerRadius = EnglobedTheme.Design.badgeRadius
         nowBadge.clipsToBounds = true
         nowBadge.isHidden = true
         nowBadge.isAccessibilityElement = true
@@ -63,21 +69,30 @@ final class GuideUIKitHeaderReusableView: UICollectionReusableView {
 
         nowBadgeLabel.translatesAutoresizingMaskIntoConstraints = false
         nowBadgeLabel.text = L("Now")
-        nowBadgeLabel.font = .systemFont(ofSize: Theme.px(Theme.xs), weight: .semibold)
-        nowBadgeLabel.textColor = .red
+        nowBadgeLabel.font = GuideUIKitTheme.font(.caption2, .semibold)
+        nowBadgeLabel.textColor = reduceTransparency ? GuideUIKitTheme.primaryText : GuideUIKitTheme.live
         nowBadgeLabel.textAlignment = .center
         nowBadgeLabel.isAccessibilityElement = false
         nowBadge.addSubview(nowBadgeLabel)
 
         nowLine.translatesAutoresizingMaskIntoConstraints = false
-        nowLine.backgroundColor = UIColor.red.withAlphaComponent(0.9)
+        nowLine.backgroundColor = GuideUIKitTheme.live
         nowLine.isHidden = true
         nowLine.isUserInteractionEnabled = false
         laneView.addSubview(nowLine)
 
-        labelWidthConstraint = labelSpacer.widthAnchor.constraint(equalToConstant: Theme.px(200))
-        laneWidthConstraint = laneView.widthAnchor.constraint(equalToConstant: Theme.px(220))
+        labelWidthConstraint = labelSpacer.widthAnchor.constraint(equalToConstant: GuideUIKitTheme.labelWidth)
+        laneWidthConstraint = laneView.widthAnchor.constraint(equalToConstant: GuideUIKitTheme.preferredHourWidth)
         nowLineLeading = nowLine.leadingAnchor.constraint(equalTo: laneView.leadingAnchor)
+        labelSpacerHeightConstraint = labelSpacer.heightAnchor.constraint(
+            equalToConstant: GuideUIKitTheme.headerLaneHeight
+        )
+        laneViewHeightConstraint = laneView.heightAnchor.constraint(
+            equalToConstant: GuideUIKitTheme.headerLaneHeight
+        )
+        nowBadgeHeightConstraint = nowBadge.heightAnchor.constraint(
+            equalToConstant: GuideUIKitTheme.nowBadgeHeight
+        )
 
         NSLayoutConstraint.activate([
             backgroundFill.topAnchor.constraint(equalTo: topAnchor),
@@ -87,37 +102,37 @@ final class GuideUIKitHeaderReusableView: UICollectionReusableView {
 
             labelSpacer.leadingAnchor.constraint(equalTo: leadingAnchor),
             labelSpacer.topAnchor.constraint(equalTo: topAnchor),
-            labelSpacer.heightAnchor.constraint(equalToConstant: Theme.px(32)),
+            labelSpacerHeightConstraint,
             labelWidthConstraint,
 
             laneView.leadingAnchor.constraint(
                 equalTo: labelSpacer.trailingAnchor,
-                constant: Theme.px(8)
+                constant: GuideUIKitTheme.gutter
             ),
             laneView.topAnchor.constraint(equalTo: topAnchor),
-            laneView.heightAnchor.constraint(equalToConstant: Theme.px(32)),
+            laneViewHeightConstraint,
             laneView.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor),
             laneWidthConstraint,
 
             nowBadge.topAnchor.constraint(equalTo: laneView.topAnchor),
             nowBadge.centerXAnchor.constraint(equalTo: nowLine.centerXAnchor),
-            nowBadge.heightAnchor.constraint(equalToConstant: Theme.px(18)),
+            nowBadgeHeightConstraint,
 
             nowBadgeLabel.topAnchor.constraint(equalTo: nowBadge.topAnchor),
             nowBadgeLabel.bottomAnchor.constraint(equalTo: nowBadge.bottomAnchor),
             nowBadgeLabel.leadingAnchor.constraint(
                 equalTo: nowBadge.leadingAnchor,
-                constant: Theme.px(4)
+                constant: EnglobedTheme.Design.space8
             ),
             nowBadgeLabel.trailingAnchor.constraint(
                 equalTo: nowBadge.trailingAnchor,
-                constant: -Theme.px(4)
+                constant: -EnglobedTheme.Design.space8
             ),
 
-            nowLine.topAnchor.constraint(equalTo: nowBadge.bottomAnchor, constant: Theme.px(2)),
+            nowLine.topAnchor.constraint(equalTo: nowBadge.bottomAnchor, constant: 4),
             nowLineLeading,
             nowLine.widthAnchor.constraint(equalToConstant: 2),
-            nowLine.heightAnchor.constraint(equalToConstant: Theme.px(10)),
+            nowLine.heightAnchor.constraint(equalToConstant: 12),
         ])
     }
 
@@ -151,6 +166,7 @@ final class GuideUIKitHeaderReusableView: UICollectionReusableView {
 
         labelWidthConstraint.constant = labelWidth
         laneWidthConstraint.constant = totalWidth
+        updateContentSizeMetrics()
 
         // `prepareForReuse` vide les ticks : reconstruire si métriques changent ou liste vide.
         if metricsChanged || tickLabels.isEmpty {
@@ -164,7 +180,34 @@ final class GuideUIKitHeaderReusableView: UICollectionReusableView {
         updateNowMarker(at: now)
     }
 
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        guard labelWidthConstraint != nil, laneWidthConstraint != nil else { return }
+        updateContentSizeMetrics()
+        rebuildTicks()
+    }
+
     // MARK: - Private
+
+    private func updateContentSizeMetrics() {
+        guard let labelSpacerHeightConstraint, let laneViewHeightConstraint,
+              let nowBadgeHeightConstraint else { return }
+        labelSpacerHeightConstraint.constant = GuideUIKitTheme.headerLaneHeight(for: traitCollection)
+        laneViewHeightConstraint.constant = GuideUIKitTheme.headerLaneHeight(for: traitCollection)
+        nowBadgeHeightConstraint.constant = GuideUIKitTheme.nowBadgeHeight(for: traitCollection)
+        backgroundFill.backgroundColor = GuideUIKitTheme.surface(alpha: 0.96)
+        labelSpacer.backgroundColor = GuideUIKitTheme.surface(alpha: 0.55)
+        nowBadge.backgroundColor = reduceTransparency
+            ? GuideUIKitTheme.surface
+            : GuideUIKitTheme.live.withAlphaComponent(0.18)
+        nowBadgeLabel.textColor = reduceTransparency ? GuideUIKitTheme.primaryText : GuideUIKitTheme.live
+        nowBadgeLabel.font = GuideUIKitTheme.font(.caption2, .semibold)
+        for label in tickLabels {
+            label.font = GuideUIKitTheme.font(.caption2, .medium)
+            label.textColor = GuideUIKitTheme.tertiaryText
+        }
+        setNeedsLayout()
+    }
 
     private var tickStepHours: Double {
         timeWindow.end.timeIntervalSince(timeWindow.start) >= 18 * 3600 ? 2 : 1
@@ -191,8 +234,8 @@ final class GuideUIKitHeaderReusableView: UICollectionReusableView {
         for (index, tick) in hourTicks().enumerated() {
             let label = UILabel()
             label.translatesAutoresizingMaskIntoConstraints = false
-            label.font = .systemFont(ofSize: Theme.px(Theme.xs), weight: .medium)
-            label.textColor = UIColor(white: 143 / 255, alpha: 1)
+            label.font = GuideUIKitTheme.font(.caption2, .medium)
+            label.textColor = GuideUIKitTheme.tertiaryText
             label.text = Self.timeLabel.string(from: tick)
             label.isAccessibilityElement = true
             label.accessibilityTraits = .staticText
@@ -203,7 +246,9 @@ final class GuideUIKitHeaderReusableView: UICollectionReusableView {
                     constant: CGFloat(index) * width
                 ),
                 label.centerYAnchor.constraint(equalTo: laneView.centerYAnchor),
-                label.widthAnchor.constraint(equalToConstant: max(width - Theme.px(4), Theme.px(32))),
+                label.widthAnchor.constraint(
+                    equalToConstant: max(width - EnglobedTheme.Design.space8, 32)
+                ),
             ])
             tickLabels.append(label)
         }

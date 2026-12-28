@@ -5,8 +5,9 @@ Base : `main` `c4dc03c328ee771208a0b459bd1c562fc7e1bb42`, 28/12/2026 à 11:29 UT
 ## Cadre et statut
 
 - R6 a été poussée sur `main` à `c4dc03c328ee771208a0b459bd1c562fc7e1bb42` ; `origin/main` a été revérifié à ce SHA avant de créer R7. Sa PR draft **#79 reste ouverte** : le push direct ne l’a ni fusionnée ni fermée.
-- **R7 est écrite et contrôlée statiquement, non compilée, non testée et non recettée sur Apple TV.** `swift`, `swiftc`, `xcodebuild` et `xcodegen` sont absents du sandbox Linux.
-- Périmètre : `PlayerScreen*`, habillage VOD, direct IPTV, DVR YouTube, commandes YouTube/Twitch, attente, erreurs, skip et Up next. R8 n’est pas démarré et R7 n’est pas poussée sur `main` dans cette livraison.
+- R7 a ensuite été poussée sur `main` à `90a7a7fb64b6658b94f307176127fe1e77c318b8` ; `origin/main` a été revérifié à ce SHA. La PR draft **#80 reste ouverte** : le push direct ne l’a ni fusionnée ni fermée.
+- **R7 est présente dans `main`, écrite et contrôlée statiquement, non compilée, non testée et non recettée sur Apple TV.** `swift`, `swiftc`, `xcodebuild` et `xcodegen` sont absents du sandbox Linux.
+- Périmètre : `PlayerScreen*`, habillage VOD, direct IPTV, DVR YouTube, commandes YouTube/Twitch, attente, erreurs, skip et Up next. R8 est livrée séparément sur `refonte/R8-iptv`, sans push sur `main` dans cette livraison.
 - Aucune dépendance, fonction produit, requête, donnée ou logique métier n’est ajoutée. Les gestes personnalisés `PressHold`, `SwipeScrub` et `onMoveCommand` sont conservés sans arbitrage T13 silencieux.
 - `VideoSurface` utilise déjà `scaleAspectFit` dans `TV/Sources/PlayerView.swift`. Aucun fichier `PlayerView*` ni `PlayerView+Lifecycle.swift` n’est modifié ; le ratio, le moteur et le cycle de vie de lecture restent hors du diff.
 
@@ -55,9 +56,9 @@ Les corps de **28 propriétés calculées** sont également **identiques** : `ca
 | Focus restauré sur la commande quittée | `closePanel()` et IDs stables conservés ; contenance réelle à recetter |
 | Réduire transparence/animations, contraste, VoiceOver | Replis et libellés écrits ; device requis |
 | tvOS 18 et tvOS 26 | Non compilé ni recetté |
-| CI verte et `main` compilable | **Non établi** ; workflow manuel requis sur le SHA R7 |
+| CI verte et `main` compilable | **Non établi sur `90a7a7f`** ; workflow manuel requis sur ce SHA |
 
-1. Lancer manuellement **Actions → Build IPA → Run workflow** sur `refonte/R7-player`, exécuter les six suites, puis installer le build du SHA exact sur tvOS 26 et tvOS 18.
+1. Lancer manuellement **Actions → Build IPA → Run workflow** sur `refonte/R7-player` ou `main` au SHA `90a7a7fb64b6658b94f307176127fe1e77c318b8`, exécuter les six suites, puis installer le build du SHA exact sur tvOS 26 et tvOS 18.
 2. Sur une VOD avec chapitres, vérifier le focus initial, Lecture/Pause, les sauts, le scrub, les segments et les temps. Ouvrir chaque panneau : le premier Retour le ferme et rend le focus à sa pilule, le deuxième masque l’habillage, le troisième quitte le lecteur.
 3. Sur une VOD sans chapitre, confirmer la barre continue et l’absence de pilule Chapters. Tester titre long, résumé, filename, grands corps Dynamic Type et sous-titres relevés au-dessus du chrome.
 4. Mesurer l’attente à moins de 2 s puis au-delà : aucun indicateur prématuré, puis fond noir et indicateur centré. Vérifier freeze-frame, erreur de démarrage, erreur de flux, Réessayer, Retour et zapping depuis l’erreur live.
@@ -72,6 +73,6 @@ Les corps de **28 propriétés calculées** sont également **identiques** : `ca
 
 - La compilation Swift, les types opaques de `ViewBuilder`, les initialiseurs et les previews ne sont pas prouvés sans Xcode. La géométrie verticale exacte de la maquette et le focus dans `OptionsPanel` demandent des captures device.
 - W8 n’est pas déclaré validé pour tout le lecteur : la carte Up next legacy, les paroles `usesMediaStyle`, le padding du chat Twitch et les anciens styles conservés pour R11 subsistent derrière leurs gates ou dans des fichiers legacy.
-- `ZapBanner`, `PlayerChannelBrowser` et `TwitchChatOverlay` appartiennent à R8/R9 et ne sont pas migrés. Leur coexistence avec le nouveau chrome est un risque de recette explicite, pas une non-régression démontrée.
+- Sur `main` R7, `ZapBanner` et `PlayerChannelBrowser` restent à migrer par R8 ; leur version sur `refonte/R8-iptv` doit être recettée avec le nouveau chrome. `TwitchChatOverlay` reste à R9. Ces coexistences sont des risques de recette explicites, pas des non-régressions démontrées.
 - Les gestures personnalisés T13 sont préservés, non arbitrés. Les handlers Retour parent/enfant existants et la restauration du focus doivent être exercés sur la télécommande réelle.
 - R0 à R6 conservent leurs gates CI/device ouverts. La fin tronquée du prompt R11 reste à fournir avant R11.

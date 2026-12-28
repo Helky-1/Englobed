@@ -97,10 +97,8 @@ struct GuideView: View, Equatable {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(12)) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
             GuideHeroBanner(focus: focusBridge, fallbackChannelId: preferredChannelId)
-                .padding(.leading, Theme.px(12))
-                .padding(.trailing, pageMargin)
 
             GuideUIKitChannelList(
                 totalCount: totalCount,
@@ -182,10 +180,12 @@ struct GuideView: View, Equatable {
 struct GuideHeroBanner: View {
     @Bindable var focus: GuideFocusBridge
     @Bindable private var epg = IPTVEPGSignal.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let fallbackChannelId: String?
 
     private var channelId: String? { focus.channelId ?? fallbackChannelId }
-    private static let logoSize = CGSize(width: Theme.px(160), height: Theme.px(90))
+    private static let logoSize = CGSize(width: 160, height: 90)
 
     var body: some View {
         let _ = epg.revision
@@ -220,57 +220,59 @@ struct GuideHeroBanner: View {
             let footerVisible = focused?.summary?.isEmpty == false
                 || (focused == nil && pair?.next != nil)
 
-            HStack(alignment: .center, spacing: Theme.px(20)) {
+            HStack(alignment: .center, spacing: EnglobedTheme.Design.space24) {
                 ZStack {
                     if let item {
                         ChannelLogo(channel: item, targetSize: Self.logoSize)
                     } else {
-                        RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous)
-                            .fill(Theme.gray800)
+                        RoundedRectangle(cornerRadius: EnglobedTheme.Design.thumbnailRadius, style: .continuous)
+                            .fill(EnglobedTheme.Design.opaqueSurface)
                     }
                 }
                 .frame(width: Self.logoSize.width, height: Self.logoSize.height)
 
-                VStack(alignment: .leading, spacing: Theme.px(6)) {
+                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
                     Text(channel?.name ?? " ")
-                        .font(Theme.font(Theme.xl, .semibold))
-                        .lineLimit(1)
+                        .font(EnglobedTheme.Design.font(.headline, .semibold))
+                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Text(focused == nil ? L("Now: %@", programmeTitle) : programmeTitle)
-                        .font(Theme.font(Theme.base))
-                        .foregroundStyle(Theme.gray200)
-                        .lineLimit(1)
+                        .font(EnglobedTheme.Design.font(.body))
+                        .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Text(timeCaption)
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray400)
+                        .font(EnglobedTheme.Design.font(.caption1))
+                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                         .opacity(showTimes ? 1 : 0)
 
-                    PlaybackProgressBar(
-                        progress: airedShare(
-                            from: progressStart,
-                            to: progressEnd,
-                            now: now
-                        ) * 100,
-                        height: Theme.px(4),
-                        capsule: true
+                    RefonteProgressBar(
+                        progress: airedShare(from: progressStart, to: progressEnd, now: now),
+                        height: 7,
+                        trackColor: reduceTransparency
+                            ? EnglobedTheme.Design.opaqueSurface
+                            : EnglobedTheme.Design.progressTrack,
+                        fillColor: EnglobedTheme.Design.accent
                     )
-                    .frame(maxWidth: Theme.px(420))
+                    .frame(maxWidth: 420)
                     .opacity(showTimes ? 1 : 0.35)
 
                     Text(footer)
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray400)
+                        .font(EnglobedTheme.Design.font(.caption1))
+                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                         .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                         .opacity(footerVisible ? 1 : 0)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.vertical, Theme.px(10))
-            .padding(.horizontal, Theme.px(4))
-            .frame(maxWidth: .infinity, minHeight: Theme.px(110), alignment: .leading)
-            .animation(Motion.ease(Motion.fast), value: id)
-            .animation(Motion.ease(Motion.fast), value: focused?.id)
+            .padding(.vertical, EnglobedTheme.Design.space16)
+            .frame(maxWidth: .infinity, minHeight: 160, alignment: .leading)
+            .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: id)
+            .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: focused?.id)
         }
         .accessibilityElement(children: .combine)
     }

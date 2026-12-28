@@ -11,11 +11,12 @@ final class GuideUIKitChannelListController: UIViewController,
     private lazy var collectionView: UICollectionView = {
         let layout = UICollectionViewFlowLayout()
         layout.scrollDirection = .vertical
-        layout.minimumLineSpacing = 0
+        layout.minimumLineSpacing = EnglobedTheme.Design.space16
         layout.minimumInteritemSpacing = 0
         layout.sectionHeadersPinToVisibleBounds = true
         let view = UICollectionView(frame: .zero, collectionViewLayout: layout)
         view.backgroundColor = .clear
+        view.clipsToBounds = false
         view.alwaysBounceVertical = true
         view.contentInsetAdjustmentBehavior = .never
         view.remembersLastFocusedIndexPath = false
@@ -50,15 +51,15 @@ final class GuideUIKitChannelListController: UIViewController,
     var onViewport: (_ first: Int, _ last: Int, _ direction: Int) -> Void = { _, _, _ in }
     var onRetryGuide: (() -> Void)?
     var focusBridge: GuideFocusBridge?
-    var rowHeight: CGFloat = Theme.px(72)
-    var labelWidth: CGFloat = Theme.px(200)
-    var hourWidth: CGFloat = Theme.px(220)
-    var totalWidth: CGFloat = Theme.px(220)
+    var rowHeight: CGFloat = GuideUIKitTheme.rowHeight
+    var labelWidth: CGFloat = GuideUIKitTheme.labelWidth
+    var hourWidth: CGFloat = GuideUIKitTheme.preferredHourWidth
+    var totalWidth: CGFloat = GuideUIKitTheme.preferredHourWidth
     var contentInsets = NSDirectionalEdgeInsets(
         top: 0,
-        leading: Theme.px(12),
-        bottom: Theme.px(40),
-        trailing: Theme.px(32)
+        leading: 0,
+        bottom: GuideUIKitTheme.contentBottom,
+        trailing: 0
     )
 
     override func viewDidLoad() {
@@ -95,14 +96,25 @@ final class GuideUIKitChannelListController: UIViewController,
         collectionView.collectionViewLayout.invalidateLayout()
     }
 
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        rowHeight = GuideUIKitTheme.rowHeight(for: traitCollection)
+        if isViewLoaded {
+            collectionView.collectionViewLayout.invalidateLayout()
+            collectionView.reloadData()
+            refreshVisibleHeaders()
+        }
+    }
+
     func apply(_ model: GuideUIKitChannelListModel) {
         let countChanged = totalCount != model.totalCount
         let categoryChanged = categoryId != model.categoryId
         let windowChanged = timeWindow.start != model.window.start || timeWindow.end != model.window.end
+        let resolvedRowHeight = GuideUIKitTheme.rowHeight(for: traitCollection, base: model.rowHeight)
         let metricsChanged = abs(hourWidth - model.hourWidth) > 0.5
             || abs(totalWidth - model.totalWidth) > 0.5
             || abs(labelWidth - model.labelWidth) > 0.5
-            || abs(rowHeight - model.rowHeight) > 0.5
+            || abs(rowHeight - resolvedRowHeight) > 0.5
 
         totalCount = model.totalCount
         categoryId = model.categoryId
@@ -115,7 +127,7 @@ final class GuideUIKitChannelListController: UIViewController,
         onRetryGuide = model.onRetryGuide
         focusBridge = model.focusBridge
         pageCache.loadPage = model.loadPage
-        rowHeight = model.rowHeight
+        rowHeight = resolvedRowHeight
         labelWidth = model.labelWidth
         hourWidth = model.hourWidth
         totalWidth = model.totalWidth
@@ -220,7 +232,10 @@ final class GuideUIKitChannelListController: UIViewController,
             1,
             collectionView.bounds.width - contentInsets.leading - contentInsets.trailing
         )
-        return CGSize(width: width, height: GuideUIKitHeaderReusableView.preferredHeight)
+        return CGSize(
+            width: width,
+            height: GuideUIKitTheme.headerHeight(for: traitCollection)
+        )
     }
 
     func collectionView(

@@ -1,9 +1,6 @@
-import EnglobeDCore
 import IPTVKit
 import SwiftUI
-// MARK: - Guide channels / detail
 
-/// Ancien stack SwiftUI — repli / comparaison Instruments. Chemin actif : `GuideUIKitChannelList`.
 struct GuideChannelStack: View, Equatable {
     let channelIds: [String]
     let indexById: [String: Int]
@@ -15,9 +12,9 @@ struct GuideChannelStack: View, Equatable {
     var onRetryGuide: (() -> Void)? = nil
     let focusBridge: GuideFocusBridge
 
-    private let rowHeight = Theme.px(72)
-    private let labelWidth = Theme.px(200)
-    private let preferredHourWidth = Theme.px(220)
+    @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = GuideUIKitTheme.rowHeight
+    private let labelWidth = GuideUIKitTheme.labelWidth
+    private let preferredHourWidth = GuideUIKitTheme.preferredHourWidth
 
     @State private var viewportTracker = GuideViewportTracker()
 
@@ -37,7 +34,11 @@ struct GuideChannelStack: View, Equatable {
             let hourWidth = hourWidth(for: geo.size.width)
             let totalWidth = hourWidth * windowHours
             ScrollView(.vertical) {
-                LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                LazyVStack(
+                    alignment: .leading,
+                    spacing: EnglobedTheme.Design.space16,
+                    pinnedViews: [.sectionHeaders]
+                ) {
                     Section {
                         ForEach(channelIds, id: \.self) { id in
                             GuideChannelRow(
@@ -76,26 +77,23 @@ struct GuideChannelStack: View, Equatable {
                             hourWidth: hourWidth,
                             totalWidth: totalWidth
                         )
-                        .background(Theme.gray900.opacity(0.96))
+                        .background(EnglobedTheme.Design.opaqueSurface)
                     }
                 }
-                .padding(.leading, Theme.px(12))
-                .padding(.trailing, pageMargin)
-                .padding(.bottom, Theme.px(40))
+                .padding(.vertical, EnglobedTheme.Design.space40)
+                .padding(.bottom, GuideUIKitTheme.contentBottom)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .scrollClipDisabled()
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// Heure calée sur la largeur réelle du panneau (après shell + rail catégories).
-    /// Si la fenêtre (12/24 h) dépasse, on resserre — jamais de `minWidth` qui déborde.
     private func hourWidth(for containerWidth: CGFloat) -> CGFloat {
-        let gutter = Theme.px(8)
         let laneBudget = max(
-            Theme.px(64),
-            containerWidth - Theme.px(12) - pageMargin - labelWidth - gutter
+            EnglobedTheme.Design.space64,
+            containerWidth - labelWidth - GuideUIKitTheme.gutter
         )
         if preferredHourWidth * windowHours <= laneBudget {
             return preferredHourWidth
@@ -104,12 +102,14 @@ struct GuideChannelStack: View, Equatable {
     }
 }
 
-/// En-tête horaires (repli SwiftUI `GuideChannelStack`). Chemin actif : `GuideUIKitHeaderReusableView`.
 struct GuideTimelineHeader: View {
     let window: (start: Date, end: Date)
     let labelWidth: CGFloat
     let hourWidth: CGFloat
     let totalWidth: CGFloat
+
+    @ScaledMetric(relativeTo: .caption2) private var laneHeight: CGFloat = GuideUIKitTheme.headerLaneHeight
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     private var tickStepHours: Double {
         window.end.timeIntervalSince(window.start) >= 18 * 3600 ? 2 : 1
@@ -135,17 +135,18 @@ struct GuideTimelineHeader: View {
             let now = context.date
             let nowInWindow = now >= window.start && now <= window.end
             HStack(spacing: 0) {
-                // Coin pane chaînes — aligné sur la colonne labels des rangées.
                 Color.clear
-                    .frame(width: labelWidth, height: Theme.px(32))
-                    .padding(.trailing, Theme.px(8))
-                    .background(Theme.gray900.opacity(0.55))
+                    .frame(width: labelWidth, height: laneHeight)
+                    .padding(.trailing, GuideUIKitTheme.gutter)
+                    .background(
+                        EnglobedTheme.Design.opaqueSurface.opacity(reduceTransparency ? 1 : 0.55)
+                    )
                 ZStack(alignment: .topLeading) {
                     HStack(spacing: 0) {
                         ForEach(hourTicks, id: \.self) { tick in
                             Text(Self.timeLabel.string(from: tick))
-                                .font(Theme.font(Theme.xs, .medium))
-                                .foregroundStyle(Theme.gray400)
+                                .font(EnglobedTheme.Design.font(.caption2, .medium))
+                                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                                 .frame(width: tickWidth, alignment: .leading)
                         }
                     }
@@ -155,23 +156,29 @@ struct GuideTimelineHeader: View {
                 }
                 .frame(width: totalWidth, alignment: .leading)
             }
-            .padding(.bottom, Theme.px(8))
+            .padding(.bottom, EnglobedTheme.Design.space8)
         }
     }
 
     private func nowMarker(at now: Date) -> some View {
         let x = CGFloat(now.timeIntervalSince(window.start) / 3600) * hourWidth
-        return VStack(spacing: 2) {
+        return VStack(spacing: EnglobedTheme.Design.space8) {
             Text(L("Now"))
-                .font(Theme.font(Theme.xs, .semibold))
-                .foregroundStyle(Color.red)
-                .padding(.horizontal, Theme.px(4))
-                .background(Color.red.opacity(0.18), in: Capsule())
+                .font(EnglobedTheme.Design.font(.caption2, .semibold))
+                .foregroundStyle(reduceTransparency ? EnglobedTheme.Design.primaryText : EnglobedTheme.Design.live)
+                .padding(.horizontal, EnglobedTheme.Design.space8)
+                .padding(.vertical, 4)
+                .background(
+                    reduceTransparency
+                        ? EnglobedTheme.Design.opaqueSurface
+                        : EnglobedTheme.Design.live.opacity(0.18),
+                    in: .rect(cornerRadius: EnglobedTheme.Design.badgeRadius)
+                )
             Rectangle()
-                .fill(Color.red.opacity(0.9))
-                .frame(width: 2, height: Theme.px(10))
+                .fill(EnglobedTheme.Design.live)
+                .frame(width: 2, height: 10)
         }
-        .offset(x: max(0, x - Theme.px(18)))
+        .offset(x: max(0, x - EnglobedTheme.Design.space24))
         .allowsHitTesting(false)
     }
 
@@ -183,7 +190,6 @@ struct GuideTimelineHeader: View {
     }()
 }
 
-/// Signale le focus d’un bouton guide vers le bandeau hero (sans FocusState parent).
 struct GuideFocusReporter: ViewModifier {
     @Environment(\.isFocused) private var focused
     let onFocused: () -> Void
@@ -195,10 +201,9 @@ struct GuideFocusReporter: ViewModifier {
     }
 }
 
-/// Rangée guide : EPG via `IPTVEPGSignal` uniquement (pas tout `IPTVStore`).
-/// Label OK = lecture ; cellule programme OK = fiche (synopsis) puis Play.
 struct GuideChannelRow: View {
     @Bindable private var epg = IPTVEPGSignal.shared
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let channelId: String
     let window: (start: Date, end: Date)
     let rowHeight: CGFloat
@@ -219,12 +224,11 @@ struct GuideChannelRow: View {
             let nowInWindow = now >= window.start && now <= window.end
             HStack(alignment: .top, spacing: 0) {
                 channelLabel(at: now)
-                    .background(Theme.gray900.opacity(0.55))
                 ZStack(alignment: .leading) {
                     guideLane(at: now)
                     if nowInWindow {
                         Rectangle()
-                            .fill(Color.red.opacity(0.85))
+                            .fill(EnglobedTheme.Design.live)
                             .frame(width: 2, height: rowHeight)
                             .offset(x: xOffset(for: now))
                             .allowsHitTesting(false)
@@ -241,27 +245,27 @@ struct GuideChannelRow: View {
             let pair = IPTVStore.shared.nowAndNext(for: channelId, at: now)
             let item = channel.asItem(now: pair.now)
             Button { playId(channelId) } label: {
-                HStack(spacing: Theme.px(10)) {
-                    ChannelLogo(
-                        channel: item,
-                        targetSize: CGSize(width: Theme.px(72), height: Theme.px(40))
+                HStack(spacing: EnglobedTheme.Design.space16) {
+                    ChannelLogo(channel: item, targetSize: GuideUIKitTheme.logoSize)
+                        .frame(
+                            width: GuideUIKitTheme.logoSize.width,
+                            height: GuideUIKitTheme.logoSize.height
+                        )
+                    GuideStationText(
+                        name: channel.name,
+                        nowTitle: pair.now?.title ?? L("Live")
                     )
-                        .frame(width: Theme.px(72), height: Theme.px(40))
-                    VStack(alignment: .leading, spacing: Theme.px(2)) {
-                        Text(channel.name)
-                            .font(Theme.font(Theme.sm, .semibold))
-                            .lineLimit(1)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(L("Now: %@", pair.now?.title ?? L("Live")))
-                            .font(Theme.font(Theme.xs))
-                            .foregroundStyle(Theme.gray400)
-                            .lineLimit(1)
-                    }
                 }
+                .padding(.horizontal, EnglobedTheme.Design.space8)
                 .frame(width: labelWidth, height: rowHeight, alignment: .leading)
-                .padding(.trailing, Theme.px(8))
             }
-            .buttonStyle(CardStyle())
+            .buttonStyle(
+                RefonteCommandButtonStyle(
+                    shape: .rounded(EnglobedTheme.Design.thumbnailRadius),
+                    appearance: .surface,
+                    showsBorder: false
+                )
+            )
             .modifier(GuideFocusReporter(onFocused: onFocusChannel))
         } else {
             Color.clear.frame(width: labelWidth, height: rowHeight)
@@ -278,21 +282,21 @@ struct GuideChannelRow: View {
             now: now
         )
         ZStack(alignment: .leading) {
-            Rectangle().fill(Theme.gray900.opacity(0.35))
+            Rectangle()
+                .fill(EnglobedTheme.Design.opaqueSurface.opacity(reduceTransparency ? 1 : 0.35))
             if programmes.isEmpty {
                 EPGRowStatusView(
                     state: state == .loaded ? .unavailable(.noMatch) : state,
                     onRetry: onRetryGuide
                 )
-                    .padding(.horizontal, Theme.px(10))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, EnglobedTheme.Design.space16)
+                .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 ForEach(programmes, id: \.id) { entry in
                     programmeCell(entry, now: now)
                 }
             }
         }
-        .clipped()
     }
 
     private var programmesInWindow: [IPTVEPGEntry] {
@@ -305,36 +309,39 @@ struct GuideChannelRow: View {
         let start = max(entry.start, window.start)
         let end = min(entry.end, window.end)
         let x = xOffset(for: start)
-        let width = max(Theme.px(48), CGFloat(end.timeIntervalSince(start) / 3600) * hourWidth - Theme.px(4))
+        let width = max(
+            EnglobedTheme.Design.space64,
+            CGFloat(end.timeIntervalSince(start) / 3600) * hourWidth - EnglobedTheme.Design.space8
+        )
         let isLive = entry.isAiring(at: now)
+        let title = isLive ? "\(L("Now")) · \(entry.title)" : entry.title
         return Button {
             let name = IPTVStore.shared.channel(id: channelId)?.name ?? ""
             onOpenProgram(
                 GuideProgramSelection(channelId: channelId, channelName: name, entry: entry)
             )
         } label: {
-            Text(entry.title)
-                .font(Theme.font(Theme.xs, .medium))
+            Text(title)
+                .font(EnglobedTheme.Design.font(.caption2, .medium))
                 .lineLimit(2)
-                .padding(.horizontal, Theme.px(8))
-                .frame(width: width, height: rowHeight - Theme.px(8), alignment: .leading)
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.px(6), style: .continuous)
-                        .fill(isLive ? Theme.brand500.opacity(0.35) : Theme.gray800)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, EnglobedTheme.Design.space16)
+                .frame(
+                    width: width,
+                    height: rowHeight - EnglobedTheme.Design.space16,
+                    alignment: .leading
                 )
-                .overlay(alignment: .topLeading) {
-                    if isLive {
-                        Text(L("Now"))
-                            .font(Theme.font(Theme.xs, .semibold))
-                            .foregroundStyle(Theme.brand500)
-                            .padding(.leading, Theme.px(8))
-                            .padding(.top, Theme.px(2))
-                    }
-                }
         }
-        .buttonStyle(CardStyle())
+        .buttonStyle(
+            RefonteCommandButtonStyle(
+                shape: .rounded(EnglobedTheme.Design.thumbnailRadius),
+                appearance: .surface,
+                isSelected: isLive,
+                showsBorder: false
+            )
+        )
         .modifier(GuideFocusReporter(onFocused: { onFocusProgram(entry) }))
-        .offset(x: x)
+        .offset(x: x, y: EnglobedTheme.Design.space8)
     }
 
     private func xOffset(for date: Date) -> CGFloat {
@@ -343,122 +350,24 @@ struct GuideChannelRow: View {
     }
 }
 
-/// Fiche programme EPG — synopsis si présent ; Play = zap live (pas de catch-up).
-struct GuideProgramDetailView: View {
-    let detail: GuideProgramSelection
-    let onPlay: () -> Void
-    let onClose: () -> Void
+private struct GuideStationText: View {
+    let name: String
+    let nowTitle: String
+    @Environment(\.isFocused) private var focused
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 30)) { context in
-            let now = context.date
-            let entry = detail.entry
-            let isLive = entry.isAiring(at: now)
-            let synopsis = entry.summary?
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            let hasSynopsis = !(synopsis ?? "").isEmpty
-
-            ZStack {
-                Theme.gray900.ignoresSafeArea()
-                VStack(alignment: .leading, spacing: Theme.px(24)) {
-                    VStack(alignment: .leading, spacing: Theme.px(10)) {
-                        Text(detail.channelName)
-                            .font(Theme.font(Theme.sm, .semibold))
-                            .foregroundStyle(Theme.gray400)
-                            .lineLimit(1)
-
-                        HStack(alignment: .firstTextBaseline, spacing: Theme.px(12)) {
-                            Text(entry.title)
-                                .font(Theme.font(Theme.xl2, .semibold))
-                                .lineLimit(3)
-                            if isLive {
-                                Text(L("Now"))
-                                    .font(Theme.font(Theme.sm, .semibold))
-                                    .foregroundStyle(Theme.brand500)
-                                    .padding(.horizontal, Theme.px(10))
-                                    .padding(.vertical, Theme.px(4))
-                                    .background(
-                                        Capsule().fill(Theme.brand500.opacity(0.2))
-                                    )
-                            }
-                        }
-
-                        Text(
-                            Self.timeRange.string(from: entry.start)
-                                + " – "
-                                + Self.timeRange.string(from: entry.end)
-                        )
-                        .font(Theme.font(Theme.base))
-                        .foregroundStyle(Theme.gray300)
-
-                        PlaybackProgressBar(
-                            progress: airedShare(from: entry.start, to: entry.end, now: now) * 100,
-                            height: Theme.px(4),
-                            capsule: true
-                        )
-                        .frame(maxWidth: Theme.px(520))
-                        .opacity(isLive ? 1 : 0.25)
-                    }
-
-                    ScrollView {
-                        Text(
-                            hasSynopsis
-                                ? (synopsis ?? "")
-                                : L("No description for this programme.")
-                        )
-                            .font(Theme.font(Theme.base))
-                            .foregroundStyle(hasSynopsis ? Theme.gray200 : Theme.gray400)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .frame(maxHeight: Theme.px(360))
-
-                    HStack(spacing: Theme.px(20)) {
-                        Button(L("Play"), action: onPlay)
-                            .buttonStyle(.borderedProminent)
-                        Button(L("Back"), action: onClose)
-                            .buttonStyle(.bordered)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, Theme.px(80))
-                .padding(.vertical, Theme.px(60))
-                .frame(maxWidth: Theme.px(980), alignment: .leading)
-            }
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+            Text(name)
+                .font(EnglobedTheme.Design.font(.body, .semibold))
+                .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.primaryText)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(L("Now: %@", nowTitle))
+                .font(EnglobedTheme.Design.font(.caption2))
+                .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
-
-    private static let timeRange: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = .autoupdatingCurrent
-        formatter.dateFormat = "HH:mm"
-        return formatter
-    }()
 }
-
-#if DEBUG
-#Preview("Guide — chargement") {
-    EPGRowStatusView(state: .loading)
-        .padding()
-        .frame(width: 400)
-        .background(Theme.background)
-}
-
-#Preview("Guide — sans guide") {
-    EPGRowStatusView(state: .unavailable(.noMatch))
-        .padding()
-        .frame(width: 400)
-        .background(Theme.background)
-}
-
-#Preview("Guide — échec") {
-    EPGRowStatusView(state: .unavailable(.downloadFailed(retryInMinutes: 5)), onRetry: {})
-        .padding()
-        .frame(width: 400)
-        .background(Theme.background)
-}
-
-#Preview("Sans fournisseur") {
-    LiveTVEmptyProviderCard(onAdd: {})
-        .background(Theme.background)
-}
-#endif

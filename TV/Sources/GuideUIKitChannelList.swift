@@ -18,9 +18,9 @@ struct GuideUIKitChannelList: UIViewControllerRepresentable, Equatable {
     /// Largeur réelle du panneau (via `onGeometryChange` parent).
     var containerWidth: CGFloat
 
-    private let rowHeight = Theme.px(72)
-    private let labelWidth = Theme.px(200)
-    private let preferredHourWidth = Theme.px(220)
+    private let rowHeight = GuideUIKitTheme.rowHeight
+    private let labelWidth = GuideUIKitTheme.labelWidth
+    private let preferredHourWidth = GuideUIKitTheme.preferredHourWidth
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.totalCount == rhs.totalCount
@@ -64,19 +64,19 @@ struct GuideUIKitChannelList: UIViewControllerRepresentable, Equatable {
             totalWidth: hour * hours,
             contentInsets: NSDirectionalEdgeInsets(
                 top: 0,
-                leading: Theme.px(12),
-                bottom: Theme.px(40),
-                trailing: pageMargin
+                leading: 0,
+                bottom: GuideUIKitTheme.contentBottom,
+                trailing: 0
             )
         )
     }
 
     private func hourWidth(for containerWidth: CGFloat) -> CGFloat {
         let windowHours = CGFloat(max(window.end.timeIntervalSince(window.start) / 3600, 1))
-        let gutter = Theme.px(8)
+        let gutter = GuideUIKitTheme.gutter
         let laneBudget = max(
-            Theme.px(64),
-            containerWidth - Theme.px(12) - pageMargin - labelWidth - gutter
+            EnglobedTheme.Design.space64,
+            containerWidth - labelWidth - gutter
         )
         if preferredHourWidth * windowHours <= laneBudget {
             return preferredHourWidth

@@ -6,41 +6,22 @@ import SwiftUI
 struct LiveTVCategoryRail: View {
     let categories: [IPTVCategory]
     @Binding var group: String
-    @Namespace private var railScope
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: Theme.px(6)) {
-                Text(L("Categories"))
-                    .font(Theme.font(Theme.sm, .semibold))
-                    .foregroundStyle(Theme.gray400)
-                    .padding(.horizontal, Theme.px(14))
-                    .padding(.bottom, Theme.px(4))
-
-                ForEach(categories) { category in
-                    Button {
-                        group = category.id
-                    } label: {
-                        Text(category.name)
-                            .font(Theme.font(Theme.base, .semibold))
-                            .lineLimit(1)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, Theme.px(14))
-                            .padding(.vertical, Theme.px(12))
-                    }
-                    .buttonStyle(LiveTVCategoryRowStyle(selected: category.id == group))
-                    .accessibilityLabel(Text(category.name))
-                    .prefersDefaultFocus(category.id == group, in: railScope)
-                }
-            }
-            .padding(.vertical, Theme.px(8))
-            .padding(.leading, pageInset)
-            .padding(.trailing, Theme.px(8))
+        ScrollView(.horizontal) {
+            SectionPills(
+                items: categories.map { category in
+                    SectionPills.Item(id: category.id, title: category.name)
+                },
+                selectedID: group,
+                prefersSelectedFocus: true,
+                onSelect: { group = $0 }
+            )
+            .padding(.vertical, EnglobedTheme.Design.space16)
         }
-        .frame(width: Theme.px(240), alignment: .top)
-        .frame(maxHeight: .infinity)
-        .background(Theme.gray900.opacity(0.35))
-        .focusScope(railScope)
+        .scrollIndicators(.hidden)
+        .scrollClipDisabled()
+        .frame(maxWidth: .infinity)
         .focusSection()
     }
 }
@@ -84,66 +65,82 @@ struct LiveTVControlsBar: View {
     let onRefresh: () -> Void
 
     var body: some View {
-        HStack(spacing: Theme.px(12)) {
-            Button {
-                guide.toggle()
-            } label: {
-                Label(guide ? L("List") : L("Guide"), systemImage: guide ? "list.bullet" : "calendar")
-            }
-            .buttonStyle(SoftPillStyle(selected: guide))
+        HStack(spacing: EnglobedTheme.Design.space16) {
+            SectionPills(
+                items: [
+                    SectionPills.Item(
+                        id: "list",
+                        title: L("List"),
+                        accessorySystemImage: "list.bullet"
+                    ),
+                    SectionPills.Item(
+                        id: "guide",
+                        title: L("Guide"),
+                        accessorySystemImage: "calendar"
+                    ),
+                ],
+                selectedID: guide ? "guide" : "list",
+                onSelect: { guide = $0 == "guide" }
+            )
 
             if guide {
-                // `Group` aplatit dans le HStack (évite un TupleView opaque / spacing cassé).
-                // Jour précédent/suivant en icônes : panneau réduit par le rail catégories.
-                Group {
-                    Menu {
-                        ForEach(guideHourOptions, id: \.self) { hours in
-                            Button(L("%ld h", hours)) { guideHours = hours }
-                        }
-                    } label: {
-                        Label(L("%ld h", guideHours), systemImage: "clock")
+                Menu {
+                    ForEach(guideHourOptions, id: \.self) { hours in
+                        Button(L("%ld h", hours)) { guideHours = hours }
                     }
-                    .buttonStyle(SoftPillStyle())
-
-                    Button {
-                        guideDayOffset = max(0, guideDayOffset - 1)
-                    } label: {
-                        Image(systemName: "chevron.left")
-                    }
-                    .buttonStyle(SoftPillStyle())
-                    .disabled(guideDayOffset == 0)
-                    .accessibilityLabel(L("Previous day"))
-
-                    Button {
-                        guideDayOffset += 1
-                    } label: {
-                        Image(systemName: "chevron.right")
-                    }
-                    .buttonStyle(SoftPillStyle())
-                    .accessibilityLabel(L("Next day"))
-
-                    // Empreinte stable : pas de retrait/insertion de vue quand le jour change.
-                    Text(guideDayOffset > 0 ? guideDayCaption : " ")
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray400)
-                        .lineLimit(1)
-                        .opacity(guideDayOffset > 0 ? 1 : 0)
-                        .accessibilityHidden(guideDayOffset == 0)
+                } label: {
+                    Label(L("%ld h", guideHours), systemImage: "clock")
+                        .font(EnglobedTheme.Design.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedTheme.Design.space24)
+                        .padding(.vertical, EnglobedTheme.Design.space16)
                 }
+                .buttonStyle(
+                    RefonteCommandButtonStyle(
+                        shape: .capsule,
+                        appearance: .glass,
+                        showsBorder: false
+                    )
+                )
+
+                CircleGlassButton(
+                    label: L("Previous day"),
+                    systemImage: "chevron.left",
+                    size: 64,
+                    isEnabled: guideDayOffset > 0,
+                    action: { guideDayOffset = max(0, guideDayOffset - 1) }
+                )
+                CircleGlassButton(
+                    label: L("Next day"),
+                    systemImage: "chevron.right",
+                    size: 64,
+                    action: { guideDayOffset += 1 }
+                )
+
+                Text(guideDayOffset > 0 ? guideDayCaption : " ")
+                    .font(EnglobedTheme.Design.font(.caption1))
+                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .opacity(guideDayOffset > 0 ? 1 : 0)
+                    .accessibilityHidden(guideDayOffset == 0)
             }
 
             Spacer(minLength: 0)
 
-            Button(action: onRefresh) {
-                Label(L("Refresh"), systemImage: "arrow.clockwise")
-            }
-            .buttonStyle(SoftPillStyle())
-            .disabled(refreshDisabled)
+            CircleGlassButton(
+                label: L("Refresh"),
+                systemImage: "arrow.clockwise",
+                size: 64,
+                isEnabled: !refreshDisabled,
+                action: onRefresh
+            )
 
             if prefetchBusy {
                 ProgressView()
+                    .tint(EnglobedTheme.Design.accent)
             }
         }
+        .padding(.vertical, EnglobedTheme.Design.space8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .focusSection()
     }
@@ -161,26 +158,28 @@ struct LiveTVStatusHeader: View {
     let hasProviderErrors: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(8)) {
-            HStack(spacing: Theme.px(12)) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+            HStack(spacing: EnglobedTheme.Design.space16) {
                 Text(statusLine)
-                    .font(Theme.font(Theme.sm))
-                    .foregroundStyle(Theme.gray300)
-                    .lineLimit(1)
+                    .font(EnglobedTheme.Design.font(.caption1))
+                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 if catalogRefreshing {
                     Text(L("Mise à jour…"))
-                        .font(Theme.font(Theme.xs, .semibold))
-                        .foregroundStyle(Theme.gray200)
-                        .padding(.horizontal, Theme.px(10))
-                        .padding(.vertical, Theme.px(4))
-                        .background(Color.white.opacity(0.12), in: Capsule())
+                        .font(EnglobedTheme.Design.font(.caption2, .semibold))
+                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .padding(.horizontal, EnglobedTheme.Design.space16)
+                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .background(EnglobedTheme.Design.opaqueSurface, in: Capsule())
                 }
                 Spacer(minLength: 0)
             }
             if hasProviderErrors {
                 Text(L("Certains fournisseurs IPTV ont échoué ; le reste du catalogue est disponible."))
-                    .font(Theme.font(Theme.sm))
-                    .foregroundStyle(Theme.gray400)
+                    .font(EnglobedTheme.Design.font(.caption1))
+                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -204,36 +203,51 @@ struct LiveTVStatusHeader: View {
 struct LiveTVEmptyProviderCard: View {
     let onAdd: () -> Void
     @Namespace private var scope
-    @FocusState private var addFocused: Bool
 
     var body: some View {
-        VStack(spacing: Theme.px(20)) {
+        VStack(spacing: EnglobedTheme.Design.space24) {
             Image(systemName: "tv.badge.plus")
-                .font(Theme.symbol(48, weight: .medium))
-                .foregroundStyle(Theme.gray300)
+                .font(EnglobedTheme.Design.icon(34, .medium))
+                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                .accessibilityHidden(true)
             Text(L("Ajoutez votre fournisseur IPTV"))
-                .font(Theme.font(Theme.xl, .semibold))
+                .font(EnglobedTheme.Design.font(.title3, .semibold))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             Text(L("Scannez un QR depuis Réglages → IPTV pour connecter Xtream ou une playlist M3U. Les chaînes apparaîtront ici."))
-                .font(Theme.font(Theme.base))
-                .foregroundStyle(Theme.gray400)
+                .font(EnglobedTheme.Design.font(.body))
+                .foregroundStyle(EnglobedTheme.Design.secondaryText)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: Theme.px(520))
-            Button(L("Ajouter un fournisseur"), action: onAdd)
-                .buttonStyle(PrimaryPillStyle())
-                .focused($addFocused)
-                .prefersDefaultFocus(true, in: scope)
+                .frame(maxWidth: 720)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(action: onAdd) {
+                Text(L("Ajouter un fournisseur"))
+                    .font(EnglobedTheme.Design.font(.body, .semibold))
+                    .padding(.horizontal, 36)
+                    .padding(.vertical, EnglobedTheme.Design.space16)
+            }
+            .buttonStyle(
+                RefonteCommandButtonStyle(
+                    shape: .capsule,
+                    appearance: .prominent,
+                    showsBorder: false
+                )
+            )
+            .prefersDefaultFocus(true, in: scope)
         }
-        .padding(Theme.px(40))
-        .frame(maxWidth: Theme.px(640))
+        .padding(EnglobedTheme.Design.space40)
+        .frame(maxWidth: 760)
         .background(
-            RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
-                .fill(Theme.gray900.opacity(0.85))
+            EnglobedTheme.Design.opaqueSurface,
+            in: .rect(cornerRadius: EnglobedTheme.Design.panelRadius)
         )
+        .overlay {
+            RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius)
+                .stroke(EnglobedTheme.Design.border, lineWidth: 1)
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .focusScope(scope)
-        .onAppear { addFocused = true }
+        .focusSection()
     }
 }
-
-/// Grille 4 colonnes — focus + scope locaux ; `Equatable` skippe le body si le parent invalide (rail ↑↓ / busy).

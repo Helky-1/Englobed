@@ -8,7 +8,7 @@ Base : `main` `f30a4e137c55ef45630b62a7dacb94e3637e5df4`, 28/12/2026 à 11:10 UT
 - R6 a ensuite été poussée sur `main` à `c4dc03c328ee771208a0b459bd1c562fc7e1bb42` ; `origin/main` a été revérifié à ce SHA. La PR draft **#79 reste ouverte** : le push direct ne l’a ni fusionnée ni fermée.
 - **R6 est présente dans `main`, écrite et contrôlée statiquement, non compilée, non testée et non recettée sur Apple TV.** `swift`, `swiftc`, `xcodebuild` et `xcodegen` sont absents du sandbox Linux.
 - Périmètre : accueil, Explorer, recherche, bibliothèque, albums/playlists/artistes, « En lecture », paroles, file, options, menus de titres, playlists locales et mini-lecteur.
-- Aucune dépendance, fonction produit, requête, donnée, logique métier ou comportement de lecture n’est ajouté. Livraison initiale par PR draft #79 sur `refonte/R6-music`, puis push sur `main` autorisé par l’utilisateur à `c4dc03c`. R7 est livrée séparément sur `refonte/R7-player`.
+- Aucune dépendance, fonction produit, requête, donnée, logique métier ou comportement de lecture n’est ajouté. Livraison initiale par PR draft #79 sur `refonte/R6-music`, puis push sur `main` autorisé par l’utilisateur à `c4dc03c`. R7 a ensuite été poussée sur `main` à `90a7a7fb64b6658b94f307176127fe1e77c318b8` ; sa PR draft **#80 reste ouverte**. R8 est livrée séparément sur `refonte/R8-iptv`.
 
 ## Accueil, recherche et bibliothèque
 

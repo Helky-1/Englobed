@@ -22,7 +22,6 @@ struct PlayerChannelBrowser: View {
     @Namespace private var browserScope
     @Environment(\.displayScale) private var displayScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var logoPrefetchTask: Task<Void, Never>?
     @State private var windowApplyTask: Task<Void, Never>?
     @State private var pendingWindowExpandIndex: Int?
@@ -53,7 +52,7 @@ struct PlayerChannelBrowser: View {
     }
 
     private var panelWidth: CGFloat {
-        Theme.px(railVisible ? 820 : 560)
+        railVisible ? 1200 : 840
     }
 
     var body: some View {
@@ -72,7 +71,10 @@ struct PlayerChannelBrowser: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .focusScope(browserScope)
         .focusSection()
-        .animation(reduceMotion ? nil : Motion.ease(Motion.base), value: railVisible)
+        .animation(
+            reduceMotion ? nil : .easeOut(duration: EnglobedTheme.Design.fadeBase),
+            value: railVisible
+        )
         .onExitCommand { handleMenu() }
         .task(id: "\(group)|\(iptv.catalogRevision)") {
             if !didResolveInitialGroup {
@@ -114,65 +116,47 @@ struct PlayerChannelBrowser: View {
 
     // MARK: - Fond
 
-    @ViewBuilder
     private var panelBackground: some View {
-        if reduceTransparency {
-            Color(white: 0.07)
-        } else {
-            ZStack {
-                Rectangle()
-                    .fill(.ultraThinMaterial)
-                    .mask(
-                        LinearGradient(
-                            colors: [Color.black, Color.black.opacity(0)],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                LinearGradient(
-                    colors: [Color.black.opacity(0.85), Color.black.opacity(0)],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-            }
-        }
+        Color.clear.englobedGlass(
+            shape: RoundedRectangle(
+                cornerRadius: EnglobedTheme.Design.panelRadius,
+                style: .continuous
+            )
+        )
     }
 
     // MARK: - Rail
 
     private var categoryRail: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: Theme.px(6)) {
+            LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
                 Text(L("Categories"))
-                    .font(Theme.font(Theme.sm, .semibold))
-                    .foregroundStyle(Theme.gray400)
-                    .padding(.horizontal, Theme.px(16))
-                    .padding(.bottom, Theme.px(4))
+                    .font(EnglobedTheme.Design.font(.caption1, .semibold))
+                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                    .padding(.horizontal, EnglobedTheme.Design.space8)
+                    .padding(.bottom, EnglobedTheme.Design.space16)
 
                 ForEach(categories) { category in
-                    Button {
-                        group = category.id
-                        dismissRail()
-                    } label: {
-                        Text(category.name)
-                            .font(Theme.font(Theme.base, .semibold))
-                            .lineLimit(1)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, Theme.px(16))
-                            .padding(.vertical, Theme.px(14))
-                    }
-                    .buttonStyle(BrowserRowStyle(selected: category.id == group))
+                    ListRow(
+                        title: category.name,
+                        isSelected: category.id == group,
+                        action: {
+                            group = category.id
+                            dismissRail()
+                        }
+                    )
                     .focused($focusedCategoryId, equals: category.id)
                     .onMoveCommand { direction in
                         if direction == .right { dismissRail() }
                     }
                 }
             }
-            .padding(.vertical, Theme.px(28))
-            .padding(.leading, Theme.px(12))
-            .padding(.trailing, Theme.px(8))
+            .padding(.vertical, EnglobedTheme.Design.pageVerticalMargin)
+            .padding(.leading, EnglobedTheme.Design.pageHorizontalMargin)
+            .padding(.trailing, EnglobedTheme.Design.space24)
         }
-        .frame(width: Theme.px(260))
+        .scrollClipDisabled()
+        .frame(width: 400)
         .focusSection()
         .accessibilityElement(children: .contain)
         .accessibilityHint(L("Select a category or press Right to return to channels"))
@@ -181,23 +165,22 @@ struct PlayerChannelBrowser: View {
     // MARK: - Liste
 
     private var channelList: some View {
-        VStack(alignment: .leading, spacing: Theme.px(12)) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
             Text(L("%@ · %ld", currentCategoryName, uiWindow.totalCount))
-                .font(Theme.font(Theme.xs, .semibold))
-                .foregroundStyle(Theme.gray400)
+                .font(EnglobedTheme.Design.font(.caption1, .semibold))
+                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                 .textCase(.uppercase)
-                .padding(.horizontal, Theme.px(20))
-                .padding(.top, Theme.px(28))
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
 
             if uiWindow.totalCount == 0 {
-                Text(L("No channels in this group."))
-                    .font(Theme.font(Theme.base))
-                    .foregroundStyle(Theme.gray400)
-                    .padding(.horizontal, Theme.px(20))
-                Spacer(minLength: 0)
+                EnglobedMessageStateView(
+                    kind: .empty,
+                    message: L("No channels in this group.")
+                )
             } else {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: Theme.px(6)) {
+                    LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
                         ForEach(renderedChannelIds, id: \.self) { id in
                             BrowserChannelRow(
                                 channelId: id,
@@ -219,21 +202,25 @@ struct PlayerChannelBrowser: View {
                             }
                         }
                     }
-                    .padding(.horizontal, Theme.px(12))
-                    .padding(.bottom, Theme.px(12))
+                    .padding(.vertical, EnglobedTheme.Design.space16)
+                    .padding(.bottom, EnglobedTheme.Design.space40)
                 }
+                .scrollClipDisabled()
                 .focusSection()
             }
 
             if !railVisible {
                 Text(L("‹ Categories · Select to switch"))
-                    .font(Theme.font(Theme.xs))
-                    .foregroundStyle(Theme.gray400)
-                    .padding(.horizontal, Theme.px(20))
-                    .padding(.bottom, Theme.px(24))
+                    .font(EnglobedTheme.Design.font(.caption2))
+                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityHint(L("Press Left to open categories"))
             }
         }
+        .padding(.leading, railVisible ? EnglobedTheme.Design.space40 : EnglobedTheme.Design.pageHorizontalMargin)
+        .padding(.trailing, EnglobedTheme.Design.pageHorizontalMargin)
+        .padding(.vertical, EnglobedTheme.Design.pageVerticalMargin)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
@@ -247,7 +234,7 @@ struct PlayerChannelBrowser: View {
         if reduceMotion {
             railVisible = true
         } else {
-            withAnimation(Motion.ease(Motion.base)) { railVisible = true }
+            withAnimation(.easeOut(duration: EnglobedTheme.Design.fadeBase)) { railVisible = true }
         }
         focusedCategoryId = group
     }
@@ -260,7 +247,7 @@ struct PlayerChannelBrowser: View {
         if reduceMotion {
             railVisible = false
         } else {
-            withAnimation(Motion.ease(Motion.base)) { railVisible = false }
+            withAnimation(.easeOut(duration: EnglobedTheme.Design.fadeBase)) { railVisible = false }
         }
         focusedChannelId = preferredFocusId
     }
@@ -420,7 +407,7 @@ struct PlayerChannelBrowser: View {
 
     private var logoPixels: CGFloat {
         ImageMemoryCache.maxPixelSize(
-            for: CGSize(width: Theme.px(96), height: Theme.px(54)),
+            for: BrowserChannelRow.logoSize,
             scale: displayScale
         )
     }

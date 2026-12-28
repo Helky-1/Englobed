@@ -1,4 +1,4 @@
-﻿import EnglobeDCore
+import EnglobeDCore
 import IPTVKit
 import SwiftUI
 
@@ -6,6 +6,8 @@ struct ZapBannerLayout: View {
     let content: ZapBannerSnapshot
     let phase: ZapPhase
     let now: Date
+
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         let statusKey = ZapPhaseLabel.text(for: phase)
@@ -15,11 +17,11 @@ struct ZapBannerLayout: View {
                 startPoint: .top,
                 endPoint: .bottom
             )
-            .frame(height: 640)
+            .frame(height: 520)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             .ignoresSafeArea()
 
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
                 if let statusKey {
                     ZapStatusPill(title: L(statusKey))
                         .accessibilityHidden(true)
@@ -31,7 +33,7 @@ struct ZapBannerLayout: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
 
             if content.previous != nil || content.next != nil {
-                VStack(spacing: 12) {
+                VStack(spacing: EnglobedTheme.Design.space16) {
                     if let previous = content.previous {
                         ZapNeighborCard(neighbor: previous, upcoming: false)
                     }
@@ -59,54 +61,64 @@ struct ZapBannerLayout: View {
         .padding(.horizontal, ZapBannerMetrics.padH)
         .padding(.vertical, ZapBannerMetrics.padV)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.background.opacity(0.88), in: .rect(cornerRadius: ZapBannerMetrics.bannerRadius))
-        .overlay {
-            RoundedRectangle(cornerRadius: ZapBannerMetrics.bannerRadius)
-                .stroke(Color.white.opacity(0.10), lineWidth: 1)
+        .background {
+            Color.clear.englobedGlass(
+                shape: RoundedRectangle(
+                    cornerRadius: ZapBannerMetrics.bannerRadius,
+                    style: .continuous
+                )
+            )
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityText(status: status))
     }
 
     private var numberColumn: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: EnglobedTheme.Design.space8) {
             Text(L("CH"))
-                .font(Theme.font(ZapBannerMetrics.css(24), .bold))
+                .font(EnglobedTheme.Design.font(.caption1, .bold))
                 .tracking(2.4)
-                .foregroundStyle(Theme.brand500)
+                .foregroundStyle(EnglobedTheme.Design.accent)
             Text(content.number ?? "")
-                .font(Theme.font(ZapBannerMetrics.css(112), .extrabold))
-                .foregroundStyle(.white)
-                .minimumScaleFactor(0.35)
-                .lineLimit(1)
+                .font(EnglobedTheme.Design.font(.title1, .bold))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
                 .monospacedDigit()
         }
         .frame(width: ZapBannerMetrics.numberWidth)
     }
 
     private var textColumn: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 12) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+            HStack(alignment: .center, spacing: EnglobedTheme.Design.space16) {
                 Text(content.name)
-                    .font(Theme.font(ZapBannerMetrics.css(30), .semibold))
-                    .foregroundStyle(Theme.gray200)
-                    .lineLimit(1)
+                    .font(EnglobedTheme.Design.font(.headline, .semibold))
+                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 ForEach(content.badges, id: \.self) { badge in
                     Text(badge)
-                        .font(Theme.font(ZapBannerMetrics.css(24), .semibold))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
+                        .font(EnglobedTheme.Design.font(.caption2, .semibold))
+                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 12)
-                        .padding(.vertical, 4)
-                        .background(Color.white.opacity(0.14), in: Capsule())
+                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .background(
+                            reduceTransparency
+                                ? EnglobedTheme.Design.opaqueSurface
+                                : Color.white.opacity(0.14),
+                            in: Capsule()
+                        )
                 }
             }
             if content.hasGuide, let title = content.nowTitle {
                 Text(title)
-                    .font(Theme.font(ZapBannerMetrics.css(56), .bold))
-                    .foregroundStyle(.white)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
+                    .font(EnglobedTheme.Design.font(.title2, .bold))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
                 if let start = content.nowStart, let end = content.nowEnd {
                     progressLine(start: start, end: end)
@@ -116,11 +128,11 @@ struct ZapBannerLayout: View {
                 }
             } else {
                 Text(L("Guide indisponible"))
-                    .font(Theme.font(ZapBannerMetrics.css(56)))
+                    .font(EnglobedTheme.Design.font(.title2))
                     .italic()
-                    .foregroundStyle(Theme.gray300)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
+                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -129,37 +141,37 @@ struct ZapBannerLayout: View {
     private func progressLine(start: Date, end: Date) -> some View {
         let fraction = ZapBannerFormat.fraction(start: start, end: end, now: now)
         let remaining = ZapBannerFormat.remainingMinutes(end: end, now: now)
-        return HStack(spacing: 14) {
+        return HStack(spacing: EnglobedTheme.Design.space16) {
             Text(ZapBannerFormat.clock(start))
-                .font(Theme.font(ZapBannerMetrics.css(26)))
-                .foregroundStyle(Theme.gray300)
+                .font(EnglobedTheme.Design.font(.caption1))
+                .foregroundStyle(EnglobedTheme.Design.secondaryText)
                 .monospacedDigit()
             ZapTrack(fraction: fraction)
             Text(ZapBannerFormat.clock(end))
-                .font(Theme.font(ZapBannerMetrics.css(26)))
-                .foregroundStyle(Theme.gray300)
+                .font(EnglobedTheme.Design.font(.caption1))
+                .foregroundStyle(EnglobedTheme.Design.secondaryText)
                 .monospacedDigit()
             Text(L("Reste %ld min", remaining))
-                .font(Theme.font(ZapBannerMetrics.css(26), .bold))
-                .foregroundStyle(.white)
+                .font(EnglobedTheme.Design.font(.caption1, .bold))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
                 .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(width: ZapBannerMetrics.remainingWidth, alignment: .trailing)
         }
     }
 
     private func nextLine(title: String, start: Date?) -> some View {
-        HStack(spacing: 14) {
+        HStack(spacing: EnglobedTheme.Design.space16) {
             Text(L("À SUIVRE"))
-                .font(Theme.font(ZapBannerMetrics.css(24), .bold))
+                .font(EnglobedTheme.Design.font(.caption2, .bold))
                 .tracking(2.4)
-                .foregroundStyle(Theme.brand500)
+                .foregroundStyle(EnglobedTheme.Design.accent)
             Text(nextDetail(title: title, start: start))
-                .font(Theme.font(ZapBannerMetrics.css(30)))
-                .foregroundStyle(Theme.gray200)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .font(EnglobedTheme.Design.font(.body))
+                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -199,93 +211,108 @@ struct ZapBannerLayout: View {
             .clipShape(.rect(cornerRadius: radius))
             .overlay {
                 RoundedRectangle(cornerRadius: radius)
-                    .stroke(Color.white.opacity(0.14), lineWidth: 1)
+                    .stroke(EnglobedTheme.Design.border, lineWidth: 1)
             }
     }
 }
 
 struct ZapTrack: View {
     var fraction: Double
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        Capsule()
-            .fill(Color.white.opacity(0.16))
-            .overlay(alignment: .leading) {
-                Capsule()
-                    .fill(Theme.brand500)
-                    .scaleEffect(x: CGFloat(min(max(fraction, 0), 1)), anchor: .leading)
-            }
-            .clipShape(Capsule())
-            .frame(maxWidth: .infinity)
-            .frame(height: ZapBannerMetrics.trackHeight)
+        RefonteProgressBar(
+            progress: fraction,
+            height: ZapBannerMetrics.trackHeight,
+            trackColor: reduceTransparency
+                ? EnglobedTheme.Design.opaqueSurface
+                : EnglobedTheme.Design.progressTrack,
+            fillColor: EnglobedTheme.Design.accent
+        )
+        .frame(maxWidth: .infinity)
     }
 }
 
 struct ZapStatusPill: View {
     let title: String
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         HStack(spacing: 12) {
             Circle()
-                .fill(Theme.brand500)
+                .fill(EnglobedTheme.Design.accent)
                 .frame(width: 14, height: 14)
             Text(title)
-                .font(Theme.font(ZapBannerMetrics.css(28), .semibold))
-                .foregroundStyle(Theme.brand500)
-                .lineLimit(1)
+                .font(EnglobedTheme.Design.font(.caption1, .semibold))
+                .foregroundStyle(
+                    reduceTransparency ? EnglobedTheme.Design.primaryText : EnglobedTheme.Design.accent
+                )
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 8)
-        .background(Theme.brand500.opacity(0.18), in: Capsule())
-        .overlay { Capsule().stroke(Theme.brand500, lineWidth: 2) }
+        .padding(.horizontal, EnglobedTheme.Design.space16)
+        .padding(.vertical, EnglobedTheme.Design.space8)
+        .background(
+            reduceTransparency
+                ? EnglobedTheme.Design.opaqueSurface
+                : EnglobedTheme.Design.accent.opacity(0.18),
+            in: Capsule()
+        )
+        .overlay { Capsule().stroke(EnglobedTheme.Design.accent, lineWidth: 1) }
     }
 }
 
 struct ZapNeighborCard: View {
     let neighbor: ZapNeighborSnapshot
-    /// `false` = chaîne précédente (chevron haut).
     let upcoming: Bool
 
     var body: some View {
-        HStack(spacing: 16) {
-            Text(upcoming ? "▼" : "▲")
-                .font(Theme.font(ZapBannerMetrics.css(28), .semibold))
-                .foregroundStyle(Theme.gray300)
+        HStack(spacing: EnglobedTheme.Design.space16) {
+            Image(systemName: upcoming ? "chevron.down" : "chevron.up")
+                .font(EnglobedTheme.Design.icon(30, .semibold))
+                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                 .frame(width: 32)
             if let number = neighbor.number {
                 Text(number)
-                    .font(Theme.font(ZapBannerMetrics.css(30), .bold))
-                    .foregroundStyle(Theme.gray300)
+                    .font(EnglobedTheme.Design.font(.body, .bold))
+                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                     .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(width: 72, alignment: .leading)
             }
             ChannelLogo(channel: neighbor.logo, targetSize: ZapBannerMetrics.neighborLogo)
-                .frame(width: ZapBannerMetrics.neighborLogo.width, height: ZapBannerMetrics.neighborLogo.height)
-                .clipShape(.rect(cornerRadius: 10))
-            VStack(alignment: .leading, spacing: 2) {
+                .frame(
+                    width: ZapBannerMetrics.neighborLogo.width,
+                    height: ZapBannerMetrics.neighborLogo.height
+                )
+                .clipShape(.rect(cornerRadius: EnglobedTheme.Design.badgeRadius))
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
                 Text(neighbor.name)
-                    .font(Theme.font(ZapBannerMetrics.css(26), .semibold))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .font(EnglobedTheme.Design.font(.body, .semibold))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let program = neighbor.program, !program.isEmpty {
                     Text(program)
-                        .font(Theme.font(ZapBannerMetrics.css(24)))
-                        .foregroundStyle(Theme.gray300)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .font(EnglobedTheme.Design.font(.caption2))
+                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 14)
+        .padding(.horizontal, EnglobedTheme.Design.space16)
+        .padding(.vertical, EnglobedTheme.Design.space16)
         .frame(width: ZapBannerMetrics.neighborWidth, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: ZapBannerMetrics.neighborRadius, style: .continuous)
-                .fill(Theme.background.opacity(0.88))
+                .fill(EnglobedTheme.Design.opaqueSurface)
         )
+        .overlay {
+            RoundedRectangle(cornerRadius: ZapBannerMetrics.neighborRadius)
+                .stroke(EnglobedTheme.Design.border, lineWidth: 1)
+        }
     }
 }

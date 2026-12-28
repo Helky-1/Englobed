@@ -8,7 +8,7 @@ import UIKit
 final class GuideUIKitRowCell: UICollectionViewCell {
     static let reuseId = "GuideUIKitRowCell"
 
-    private static let logoSize = CGSize(width: Theme.px(72), height: Theme.px(40))
+    private static let logoSize = GuideUIKitTheme.logoSize
 
     private let stationButton = UIButton(type: .system)
     private let logoContainer = UIView()
@@ -31,6 +31,7 @@ final class GuideUIKitRowCell: UICollectionViewCell {
     private var hourWidth: CGFloat = 0
     private var totalWidth: CGFloat = 0
     private var prefetchBusy = false
+    private var reduceTransparency: Bool { UIAccessibility.isReduceTransparencyEnabled }
 
     var playId: (String) -> Void = { _ in }
     var onOpenProgram: (GuideProgramSelection) -> Void = { _ in }
@@ -43,22 +44,23 @@ final class GuideUIKitRowCell: UICollectionViewCell {
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = .clear
+        clipsToBounds = false
         contentView.backgroundColor = .clear
-        contentView.clipsToBounds = true
+        contentView.clipsToBounds = false
 
         stationButton.translatesAutoresizingMaskIntoConstraints = false
         stationButton.addTarget(self, action: #selector(stationTapped), for: .primaryActionTriggered)
         contentView.addSubview(stationButton)
 
         logoContainer.translatesAutoresizingMaskIntoConstraints = false
-        logoContainer.layer.cornerRadius = Theme.px(8)
+        logoContainer.layer.cornerRadius = EnglobedTheme.Design.thumbnailRadius
         logoContainer.clipsToBounds = true
         stationButton.addSubview(logoContainer)
 
         logoFallback.translatesAutoresizingMaskIntoConstraints = false
         logoFallback.textAlignment = .center
-        logoFallback.font = .systemFont(ofSize: Theme.px(Theme.base), weight: .semibold)
-        logoFallback.textColor = UIColor(white: 209 / 255, alpha: 1)
+        logoFallback.font = GuideUIKitTheme.font(.body, .semibold)
+        logoFallback.textColor = GuideUIKitTheme.secondaryText
         logoContainer.addSubview(logoFallback)
 
         logoView.translatesAutoresizingMaskIntoConstraints = false
@@ -66,38 +68,38 @@ final class GuideUIKitRowCell: UICollectionViewCell {
         logoView.clipsToBounds = true
         logoContainer.addSubview(logoView)
 
-        nameLabel.font = .systemFont(ofSize: Theme.px(Theme.sm), weight: .semibold)
-        nameLabel.textColor = .white
-        nameLabel.numberOfLines = 1
+        nameLabel.font = GuideUIKitTheme.font(.body, .semibold)
+        nameLabel.textColor = GuideUIKitTheme.primaryText
+        nameLabel.numberOfLines = 2
         nameLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        nowLabel.font = .systemFont(ofSize: Theme.px(Theme.xs), weight: .regular)
-        nowLabel.textColor = UIColor(white: 143 / 255, alpha: 1)
-        nowLabel.numberOfLines = 1
+        nowLabel.font = GuideUIKitTheme.font(.caption2)
+        nowLabel.textColor = GuideUIKitTheme.tertiaryText
+        nowLabel.numberOfLines = 2
         nowLabel.translatesAutoresizingMaskIntoConstraints = false
 
         let textStack = UIStackView(arrangedSubviews: [nameLabel, nowLabel])
         textStack.axis = .vertical
-        textStack.spacing = Theme.px(2)
+        textStack.spacing = EnglobedTheme.Design.space8
         textStack.translatesAutoresizingMaskIntoConstraints = false
         stationButton.addSubview(textStack)
 
         laneView.translatesAutoresizingMaskIntoConstraints = false
-        laneView.clipsToBounds = true
+        laneView.clipsToBounds = false
         contentView.addSubview(laneView)
 
-        laneBackground.backgroundColor = UIColor(white: 16 / 255, alpha: 0.35)
+        laneBackground.backgroundColor = GuideUIKitTheme.surface(alpha: 0.35)
         laneBackground.translatesAutoresizingMaskIntoConstraints = false
         laneView.addSubview(laneBackground)
 
-        emptyLabel.font = .systemFont(ofSize: Theme.px(Theme.xs), weight: .regular)
-        emptyLabel.textColor = UIColor(white: 143 / 255, alpha: 1)
+        emptyLabel.font = GuideUIKitTheme.font(.caption2)
+        emptyLabel.textColor = GuideUIKitTheme.tertiaryText
         emptyLabel.numberOfLines = 2
         emptyLabel.translatesAutoresizingMaskIntoConstraints = false
         emptyLabel.isHidden = true
         laneView.addSubview(emptyLabel)
 
-        nowMarker.backgroundColor = UIColor.red.withAlphaComponent(0.85)
+        nowMarker.backgroundColor = GuideUIKitTheme.live
         nowMarker.translatesAutoresizingMaskIntoConstraints = false
         nowMarker.isHidden = true
         laneView.addSubview(nowMarker)
@@ -117,18 +119,30 @@ final class GuideUIKitRowCell: UICollectionViewCell {
             logoFallback.trailingAnchor.constraint(equalTo: logoContainer.trailingAnchor),
             logoFallback.bottomAnchor.constraint(equalTo: logoContainer.bottomAnchor),
 
-            logoView.topAnchor.constraint(equalTo: logoContainer.topAnchor, constant: Theme.px(4)),
-            logoView.leadingAnchor.constraint(equalTo: logoContainer.leadingAnchor, constant: Theme.px(4)),
-            logoView.trailingAnchor.constraint(equalTo: logoContainer.trailingAnchor, constant: -Theme.px(4)),
-            logoView.bottomAnchor.constraint(equalTo: logoContainer.bottomAnchor, constant: -Theme.px(4)),
+            logoView.topAnchor.constraint(
+                equalTo: logoContainer.topAnchor,
+                constant: EnglobedTheme.Design.space8
+            ),
+            logoView.leadingAnchor.constraint(
+                equalTo: logoContainer.leadingAnchor,
+                constant: EnglobedTheme.Design.space8
+            ),
+            logoView.trailingAnchor.constraint(
+                equalTo: logoContainer.trailingAnchor,
+                constant: -EnglobedTheme.Design.space8
+            ),
+            logoView.bottomAnchor.constraint(
+                equalTo: logoContainer.bottomAnchor,
+                constant: -EnglobedTheme.Design.space8
+            ),
 
             textStack.leadingAnchor.constraint(
                 equalTo: logoContainer.trailingAnchor,
-                constant: Theme.px(10)
+                constant: EnglobedTheme.Design.space16
             ),
             textStack.trailingAnchor.constraint(
                 equalTo: stationButton.trailingAnchor,
-                constant: -Theme.px(8)
+                constant: -EnglobedTheme.Design.space8
             ),
             textStack.centerYAnchor.constraint(equalTo: stationButton.centerYAnchor),
 
@@ -142,11 +156,14 @@ final class GuideUIKitRowCell: UICollectionViewCell {
             laneBackground.trailingAnchor.constraint(equalTo: laneView.trailingAnchor),
             laneBackground.bottomAnchor.constraint(equalTo: laneView.bottomAnchor),
 
-            emptyLabel.leadingAnchor.constraint(equalTo: laneView.leadingAnchor, constant: Theme.px(10)),
+            emptyLabel.leadingAnchor.constraint(
+                equalTo: laneView.leadingAnchor,
+                constant: EnglobedTheme.Design.space16
+            ),
             emptyLabel.centerYAnchor.constraint(equalTo: laneView.centerYAnchor),
             emptyLabel.trailingAnchor.constraint(
                 lessThanOrEqualTo: laneView.trailingAnchor,
-                constant: -Theme.px(10)
+                constant: -EnglobedTheme.Design.space16
             ),
 
             nowMarker.topAnchor.constraint(equalTo: laneView.topAnchor),
@@ -154,9 +171,13 @@ final class GuideUIKitRowCell: UICollectionViewCell {
             nowMarker.widthAnchor.constraint(equalToConstant: 2),
         ])
 
-        stationWidthConstraint = stationButton.widthAnchor.constraint(equalToConstant: Theme.px(200))
+        stationWidthConstraint = stationButton.widthAnchor.constraint(
+            equalToConstant: GuideUIKitTheme.labelWidth
+        )
         stationWidthConstraint.isActive = true
-        laneWidthConstraint = laneView.widthAnchor.constraint(equalToConstant: Theme.px(220))
+        laneWidthConstraint = laneView.widthAnchor.constraint(
+            equalToConstant: GuideUIKitTheme.preferredHourWidth
+        )
         laneWidthConstraint.isActive = true
         nowMarkerLeading = nowMarker.leadingAnchor.constraint(equalTo: laneView.leadingAnchor)
         nowMarkerLeading.isActive = true
@@ -182,6 +203,7 @@ final class GuideUIKitRowCell: UICollectionViewCell {
         logoView.image = nil
         logoView.isHidden = true
         logoFallback.text = nil
+        layer.zPosition = 0
         applyFocusChrome(to: stationButton, focused: false)
     }
 
@@ -192,6 +214,11 @@ final class GuideUIKitRowCell: UICollectionViewCell {
             for button in self.programmeButtons {
                 self.applyFocusChrome(to: button, focused: context.nextFocusedView === button)
             }
+        }
+        if let button = context.nextFocusedView as? UIButton {
+            layer.zPosition = button === stationButton || programmeButtons.contains(button) ? 1 : 0
+        } else {
+            layer.zPosition = 0
         }
         if context.nextFocusedView === stationButton {
             onFocusChannel()
@@ -221,10 +248,14 @@ final class GuideUIKitRowCell: UICollectionViewCell {
         self.totalWidth = totalWidth
         self.prefetchBusy = prefetchBusy
 
+        logoFallback.font = GuideUIKitTheme.font(.body, .semibold)
+        nameLabel.font = GuideUIKitTheme.font(.body, .semibold)
+        nowLabel.font = GuideUIKitTheme.font(.caption2)
+        emptyLabel.font = GuideUIKitTheme.font(.caption2)
         stationWidthConstraint.constant = labelWidth
         laneWidthConstraint.constant = totalWidth
-        stationButton.backgroundColor = UIColor(white: 16 / 255, alpha: 0.55)
-        stationButton.layer.cornerRadius = Theme.px(8)
+        stationButton.backgroundColor = GuideUIKitTheme.surface(alpha: 0.55)
+        stationButton.layer.cornerRadius = EnglobedTheme.Design.thumbnailRadius
 
         let channel = IPTVStore.shared.channel(id: channelId)
         let name = channel?.name ?? " "
@@ -239,18 +270,16 @@ final class GuideUIKitRowCell: UICollectionViewCell {
         loadLogo(url: channel?.logoURL)
 
         rebuildProgrammes(now: now)
+        applyFocusChrome(to: stationButton, focused: stationButton.isFocused)
+        for button in programmeButtons {
+            applyFocusChrome(to: button, focused: button.isFocused)
+        }
     }
 
     // MARK: - Logo
 
     private func applyLogoFallback(name: String) {
-        let hue = ChannelLogoTint.hue(forName: name)
-        logoContainer.backgroundColor = UIColor(
-            hue: CGFloat(hue),
-            saturation: 0.42,
-            brightness: 0.28,
-            alpha: 1
-        )
+        logoContainer.backgroundColor = UIColor(ChannelArtwork.placeholderColor(for: name))
         logoFallback.text = nil
         logoFallback.isHidden = true
         logoView.isHidden = true
@@ -331,35 +360,36 @@ final class GuideUIKitRowCell: UICollectionViewCell {
         let end = min(entry.end, timeWindow.end)
         let x = xOffset(for: start)
         let width = max(
-            Theme.px(48),
-            CGFloat(end.timeIntervalSince(start) / 3600) * hourWidth - Theme.px(4)
+            EnglobedTheme.Design.space64,
+            CGFloat(end.timeIntervalSince(start) / 3600) * hourWidth - EnglobedTheme.Design.space8
         )
         let isLive = entry.isAiring(at: now)
 
         let button = UIButton(type: .system)
+        button.tag = isLive ? 1 : 0
         button.frame = CGRect(
             x: x,
-            y: Theme.px(4),
+            y: EnglobedTheme.Design.space8,
             width: width,
-            height: max(Theme.px(24), rowHeight - Theme.px(8))
+            height: max(EnglobedTheme.Design.space64, rowHeight - EnglobedTheme.Design.space16)
         )
-        button.layer.cornerRadius = Theme.px(6)
+        button.layer.cornerRadius = EnglobedTheme.Design.thumbnailRadius
         button.clipsToBounds = false
         button.backgroundColor = isLive
-            ? UIColor(Theme.brand500).withAlphaComponent(0.35)
-            : UIColor(white: 28 / 255, alpha: 1)
+            ? (reduceTransparency ? GuideUIKitTheme.surface : GuideUIKitTheme.accent.withAlphaComponent(0.35))
+            : GuideUIKitTheme.surface
         var config = UIButton.Configuration.plain()
         config.contentInsets = NSDirectionalEdgeInsets(
-            top: Theme.px(4),
-            leading: Theme.px(8),
-            bottom: Theme.px(4),
-            trailing: Theme.px(8)
+            top: EnglobedTheme.Design.space8,
+            leading: EnglobedTheme.Design.space16,
+            bottom: EnglobedTheme.Design.space8,
+            trailing: EnglobedTheme.Design.space16
         )
         config.titleLineBreakMode = .byTruncatingTail
         config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
             var outgoing = incoming
-            outgoing.font = .systemFont(ofSize: Theme.px(Theme.xs), weight: .medium)
-            outgoing.foregroundColor = .white
+            outgoing.font = GuideUIKitTheme.font(.caption2, .medium)
+            outgoing.foregroundColor = GuideUIKitTheme.primaryText
             return outgoing
         }
         let title = isLive ? "\(L("Now")) · \(entry.title)" : entry.title
@@ -399,13 +429,41 @@ final class GuideUIKitRowCell: UICollectionViewCell {
     }
 
     private func applyFocusChrome(to button: UIButton, focused: Bool) {
-        button.transform = focused ? CGAffineTransform(scaleX: 1.04, y: 1.04) : .identity
-        button.layer.borderWidth = focused ? Theme.ringWidth : 0
-        button.layer.borderColor = focused ? UIColor(Theme.ring).cgColor : nil
-        button.layer.shadowOpacity = focused ? 0.35 : 0
-        button.layer.shadowRadius = focused ? Theme.px(6) : 0
-        button.layer.shadowOffset = .zero
+        let scale = focused && !GuideUIKitTheme.reduceMotion
+            ? EnglobedTheme.Design.commandFocusScale
+            : 1
+        button.transform = CGAffineTransform(scaleX: scale, y: scale)
+        button.layer.borderWidth = 0
+        button.layer.borderColor = nil
+        button.layer.shadowOpacity = focused ? Float(EnglobedTheme.Design.focusShadowOpacity) : 0
+        button.layer.shadowRadius = focused ? EnglobedTheme.Design.focusShadowRadius : 0
+        button.layer.shadowOffset = focused
+            ? CGSize(width: 0, height: EnglobedTheme.Design.focusShadowY)
+            : .zero
         button.layer.shadowColor = UIColor.black.cgColor
+
+        if button === stationButton {
+            button.backgroundColor = focused ? .white : GuideUIKitTheme.surface(alpha: 0.55)
+            nameLabel.textColor = focused ? GuideUIKitTheme.ink : GuideUIKitTheme.primaryText
+            nowLabel.textColor = focused ? GuideUIKitTheme.ink : GuideUIKitTheme.tertiaryText
+            logoFallback.textColor = focused ? GuideUIKitTheme.ink : GuideUIKitTheme.secondaryText
+            return
+        }
+
+        let isLive = button.tag == 1
+        button.backgroundColor = focused
+            ? .white
+            : (isLive && !reduceTransparency
+                ? GuideUIKitTheme.accent.withAlphaComponent(0.35)
+                : GuideUIKitTheme.surface)
+        var config = button.configuration ?? UIButton.Configuration.plain()
+        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+            var outgoing = incoming
+            outgoing.font = GuideUIKitTheme.font(.caption2, .medium)
+            outgoing.foregroundColor = focused ? GuideUIKitTheme.ink : GuideUIKitTheme.primaryText
+            return outgoing
+        }
+        button.configuration = config
     }
 
     @objc private func stationTapped() {

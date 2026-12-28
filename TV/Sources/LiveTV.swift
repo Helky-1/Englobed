@@ -64,6 +64,11 @@ struct LiveTVView: View {
         )
     }
 
+    var livePresentationPhase: ContentPhase {
+        if !reachability.isOnline && uiWindow.totalCount > 0 { return .offline }
+        return livePhase
+    }
+
     var categories: [IPTVCategory] {
         var list: [IPTVCategory] = [
             IPTVCategory(id: IPTVCatalogService.allCategoryId, name: L("All channels")),
@@ -85,12 +90,16 @@ struct LiveTVView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            VStack(alignment: .leading, spacing: Theme.px(16)) {
-                PageTitle(text: L("Live TV"))
+            VStack(alignment: .leading, spacing: 0) {
+                RefontePageTitle(text: L("Live TV"))
                 iptvContent
             }
+            .padding(.top, EnglobedTheme.Design.pageVerticalMargin)
+            .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
+            .padding(.bottom, EnglobedTheme.Design.pageVerticalMargin)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
+        .background(EnglobedTheme.Design.background)
         .edgeToEdge()
         .focusScope(liveScope)
         .prefersDefaultFocus(true, in: liveScope)
@@ -154,8 +163,8 @@ struct LiveTVView: View {
                     pairingIPTV = false
                 }
                 .background(
-                    RoundedRectangle(cornerRadius: Theme.px(16), style: .continuous)
-                        .fill(Color(white: 17 / 255))
+                    RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius, style: .continuous)
+                        .fill(EnglobedTheme.Design.opaqueSurface)
                 )
             }
             .onExitCommand { pairingIPTV = false }
@@ -168,13 +177,10 @@ struct LiveTVView: View {
         if !iptv.configured {
             LiveTVEmptyProviderCard(onAdd: { pairingIPTV = true })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .pagePadding()
         } else {
-            // Sidebar + panneau : rail focusScope propre ; guide/grille Equatable (↑↓ rail ≠ rebuild).
-            HStack(alignment: .top, spacing: 0) {
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
                 LiveTVCategoryRail(categories: categories, group: $group)
                 liveTVMainPanel
-                    // Panneau flexible : le guide ne doit pas élargir le HStack hors écran.
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .layoutPriority(1)
             }
@@ -185,7 +191,7 @@ struct LiveTVView: View {
     /// Contrôles + grille / guide — hors rail ; contenu lourd isolé via `.equatable()`.
     @ViewBuilder
     var liveTVMainPanel: some View {
-        VStack(alignment: .leading, spacing: Theme.px(20)) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
             LiveTVControlsBar(
                 guide: $guide,
                 guideHours: $guideHours,
@@ -196,8 +202,6 @@ struct LiveTVView: View {
                 prefetchBusy: epgPrefetch.busy,
                 onRefresh: { Task { await refreshCatalogAndEPG() } }
             )
-            .padding(.leading, Theme.px(12))
-            .padding(.trailing, pageMargin)
 
             LiveTVStatusHeader(
                 channelCount: uiWindow.totalCount > 0 ? uiWindow.totalCount : iptv.channelCount,
@@ -209,8 +213,6 @@ struct LiveTVView: View {
                 catalogRefreshing: iptv.loading && uiWindow.totalCount > 0,
                 hasProviderErrors: !iptv.providerErrors.isEmpty && uiWindow.totalCount > 0
             )
-            .padding(.leading, Theme.px(12))
-            .padding(.trailing, pageMargin)
 
             if guide, uiWindow.totalCount > 0 {
                 GuideView(
@@ -232,10 +234,10 @@ struct LiveTVView: View {
                 )
                 .equatable()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(.bottom, Theme.px(24))
+                .scrollClipDisabled()
             } else {
                 LiveTVChannelGrid(
-                    phase: livePhase,
+                    phase: livePresentationPhase,
                     channelIds: renderedChannelIds,
                     errorMessage: iptv.error,
                     indexById: channelIndexById,
@@ -254,7 +256,10 @@ struct LiveTVView: View {
                             around: index,
                             ahead: 32,
                             behind: 8,
-                            targetSize: CGSize(width: Theme.px(200), height: Theme.px(64))
+                            targetSize: CGSize(
+                                width: EnglobedTheme.Design.gridWidth4,
+                                height: EnglobedTheme.Design.gridWidth4 * 9 / 16
+                            )
                         )
                     },
                     onRetry: { Task { await refreshCatalogAndEPG() } },
