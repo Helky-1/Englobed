@@ -13,17 +13,20 @@ struct StatsOverlay: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
-            VStack(alignment: .leading, spacing: Theme.px(4)) {
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
                 ForEach(lines, id: \.0) { line in
-                    HStack(alignment: .firstTextBaseline, spacing: Theme.px(12)) {
-                        Text(line.0).foregroundStyle(Theme.gray400).frame(width: Theme.px(120), alignment: .leading)
+                    HStack(alignment: .firstTextBaseline, spacing: EnglobedTheme.Design.space16) {
+                        Text(line.0)
+                            .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                            .frame(width: 160, alignment: .leading)
                         Text(line.1)
+                            .foregroundStyle(EnglobedTheme.Design.primaryText)
                     }
                 }
             }
-            .font(Theme.mono(14, weight: .medium))
-            .padding(Theme.px(16))
-            .background(.black.opacity(0.7), in: .rect(cornerRadius: Theme.px(12)))
+            .font(EnglobedTheme.Design.mono(.caption2, .medium))
+            .padding(EnglobedTheme.Design.space24)
+            .background(EnglobedTheme.Design.opaqueSurface, in: .rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
         }
     }
 

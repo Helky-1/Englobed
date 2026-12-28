@@ -125,35 +125,43 @@ struct PlayFlow: ViewModifier {
             .environment(\.openMusicNowPlaying, openExistingMusic)
             .overlay(alignment: .bottom) {
                 if let finding {
-                    HStack(spacing: Theme.px(12)) {
-                        ProgressView()
-                        Text(findingStatusText(for: finding))
-                            .font(Theme.font(Theme.base, .medium))
+                    PlayerDelayedContent(isLoading: true) {
+                        HStack(spacing: EnglobedTheme.Design.space16) {
+                            ProgressView()
+                                .tint(EnglobedTheme.Design.accent)
+                            Text(findingStatusText(for: finding))
+                                .font(EnglobedTheme.Design.font(.body, .medium))
+                                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        }
+                        .padding(.horizontal, EnglobedTheme.Design.space24)
+                        .padding(.vertical, EnglobedTheme.Design.space16)
+                        .background(EnglobedTheme.Design.opaqueSurface, in: Capsule())
                     }
-                    .padding(.horizontal, Theme.px(20))
-                    .padding(.vertical, Theme.px(12))
-                    .englobedGlassSurface(cornerRadius: Theme.px(24), elevated: true)
-                    .padding(.bottom, Theme.px(40))
+                    .padding(.bottom, EnglobedTheme.Design.pageVerticalMargin)
                     .transition(.opacity)
                 } else if let playError {
-                    HStack(spacing: Theme.px(16)) {
+                    HStack(spacing: EnglobedTheme.Design.space24) {
                         Text(playError.message)
-                            .font(Theme.font(Theme.base, .medium))
+                            .font(EnglobedTheme.Design.font(.body, .medium))
+                            .foregroundStyle(EnglobedTheme.Design.primaryText)
                             .lineLimit(5)
                             .multilineTextAlignment(.leading)
-                            .frame(maxWidth: Theme.px(760), alignment: .leading)
+                            .frame(maxWidth: 760, alignment: .leading)
                         if playError.retry != nil {
-                            Button(L("Try again"), action: retryPlayback)
-                                .buttonStyle(SoftPillStyle())
+                            PlayerCapsuleButton(
+                                label: L("Try again"),
+                                prominent: true,
+                                action: retryPlayback
+                            )
                         }
                     }
-                    .padding(.horizontal, Theme.px(20))
-                    .padding(.vertical, Theme.px(12))
-                    .englobedGlassSurface(
-                        cornerRadius: Theme.metrics.panelCornerRadius,
-                        elevated: true
-                    )
-                    .padding(.bottom, Theme.px(40))
+                    .padding(EnglobedTheme.Design.space24)
+                    .background(EnglobedTheme.Design.opaqueSurface, in: .rect(cornerRadius: EnglobedTheme.Design.panelRadius))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius)
+                            .stroke(EnglobedTheme.Design.border, lineWidth: 1)
+                    }
+                    .padding(.bottom, EnglobedTheme.Design.pageVerticalMargin)
                     .transition(.opacity)
                     .task(id: playError.id) {
                         try? await Task.sleep(for: .seconds(playError.displayDuration))

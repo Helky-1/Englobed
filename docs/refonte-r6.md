@@ -5,9 +5,10 @@ Base : `main` `f30a4e137c55ef45630b62a7dacb94e3637e5df4`, 28/12/2026 à 11:10 UT
 ## Cadre et statut
 
 - R5 a été poussée sur `main` à `f30a4e137c55ef45630b62a7dacb94e3637e5df4` ; `origin/main` a été revérifié à ce SHA. Sa PR draft **#78 reste ouverte** : le push direct ne l’a ni fusionnée ni fermée. Les gates CI et Apple TV de R0 à R5 restent ouverts.
-- **R6 est écrite et contrôlée statiquement, non compilée, non testée et non recettée sur Apple TV.** `swift`, `swiftc`, `xcodebuild` et `xcodegen` sont absents du sandbox Linux.
+- R6 a ensuite été poussée sur `main` à `c4dc03c328ee771208a0b459bd1c562fc7e1bb42` ; `origin/main` a été revérifié à ce SHA. La PR draft **#79 reste ouverte** : le push direct ne l’a ni fusionnée ni fermée.
+- **R6 est présente dans `main`, écrite et contrôlée statiquement, non compilée, non testée et non recettée sur Apple TV.** `swift`, `swiftc`, `xcodebuild` et `xcodegen` sont absents du sandbox Linux.
 - Périmètre : accueil, Explorer, recherche, bibliothèque, albums/playlists/artistes, « En lecture », paroles, file, options, menus de titres, playlists locales et mini-lecteur.
-- Aucune dépendance, fonction produit, requête, donnée, logique métier ou comportement de lecture n’est ajouté. R6 est livrée par une PR draft sur `refonte/R6-music`, **sans push sur `main`**. R7 n’est pas démarré.
+- Aucune dépendance, fonction produit, requête, donnée, logique métier ou comportement de lecture n’est ajouté. Livraison initiale par PR draft #79 sur `refonte/R6-music`, puis push sur `main` autorisé par l’utilisateur à `c4dc03c`. R7 est livrée séparément sur `refonte/R7-player`.
 
 ## Accueil, recherche et bibliothèque
 
@@ -80,7 +81,7 @@ Les corps de fonctions ont été comparés mécaniquement à `f30a4e1` et sont *
 | File, menus, favoris, radio et playlists inchangés | Fonctions comparées ; parcours device requis |
 | Réduire transparence/animations, contraste, VoiceOver | Replis écrits ; device requis |
 | tvOS 18 et tvOS 26 | Non compilé ni recetté |
-| CI verte et `main` compilable | **Non établi** ; workflow manuel requis sur le SHA R6 |
+| CI verte et `main` compilable | **Non établi sur `c4dc03c`** ; workflow manuel requis sur ce SHA |
 
 1. Installer le build R6 sur tvOS 26 puis tvOS 18. Parcourir Accueil, Explorer, Recherche, Bibliothèque, album, playlist et artiste avec les mêmes données qu’avant.
 2. Vérifier les cartes 260 pt, les cercles artiste, la pochette 480 pt, les titres longs, artwork absent, Dynamic Type et VoiceOver. Faire défiler rapidement les rayons et revenir sur la même carte.
@@ -91,7 +92,7 @@ Les corps de fonctions ont été comparés mécaniquement à `f30a4e1` et sont *
 7. Tester le menu long de chaque type de carte : Play next, Add to queue, favoris, Watch later, radio, paroles, artiste, album, playlist et Cancel. Confirmer l’absence de lecture parasite et les notices.
 8. Réduire la fenêtre système si possible et tester les grands corps Dynamic Type : le repli compact de « En lecture » ne doit ni couper la pochette ni superposer paroles, progression et transport.
 9. Répéter avec Réduire la transparence, Réduire les animations, Augmenter le contraste et Mode Allégé. Vérifier surfaces opaques, absence de halos animés, images 256/512 px et mini-lecteur dans la safe area avec la sidebar R3.
-10. Tester séparément Legacy Now Playing et Legacy header. Lancer manuellement **Actions → Build IPA → Run workflow** sur `refonte/R6-music`, exécuter les six suites et consigner SHA, journaux et captures.
+10. Tester séparément Legacy Now Playing et Legacy header. Lancer manuellement **Actions → Build IPA → Run workflow** sur `refonte/R6-music` ou `main` au SHA `c4dc03c328ee771208a0b459bd1c562fc7e1bb42`, exécuter les six suites et consigner SHA, journaux et captures.
 
 ## Risques restants
 
@@ -99,4 +100,4 @@ Les corps de fonctions ont été comparés mécaniquement à `f30a4e1` et sont *
 - La géométrie verticale de « En lecture », le focus dans `OptionsPanel`, le retour des `fullScreenCover`, le scroll de la file et la coexistence sidebar/mini-lecteur demandent une recette device particulière.
 - Le modificateur `onDisappear` qui signale la fin du plein écran doit être recetté lors de l’ouverture d’Options ou d’un choisisseur, afin de confirmer que le mini-lecteur ne réapparaît pas indélicatement.
 - Le mode Legacy header conserve volontairement son ancien composant dans une page par ailleurs migrée ; toute exigence W8 supplémentaire pour ce mode nécessitera une page legacy complète, sans changement silencieux ici.
-- R0 à R5 ne sont pas clos. La fin tronquée du prompt R11 reste à fournir avant R11.
+- R0 à R6 ne sont pas clos. La fin tronquée du prompt R11 reste à fournir avant R11.

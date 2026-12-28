@@ -4,19 +4,22 @@ struct YouTubeDVRTimeLabel: View {
     @Bindable var state: PlayerLiveState
 
     var body: some View {
-        HStack(spacing: Theme.px(8)) {
+        HStack(spacing: EnglobedTheme.Design.space16) {
             Text(L("DVR"))
-                .font(Theme.font(Theme.xs, .semibold))
-                .padding(.horizontal, Theme.px(8))
-                .padding(.vertical, Theme.px(3))
-                .background(Color.red.opacity(0.85), in: Capsule())
+                .font(EnglobedTheme.Design.font(.caption1, .semibold))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .padding(.horizontal, EnglobedTheme.Design.space16)
+                .padding(.vertical, EnglobedTheme.Design.space8)
+                .background(EnglobedTheme.Design.live, in: Capsule())
             Text(MediaFormat.clock(seconds: state.position))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
                 .monospacedDigit()
+            Spacer()
             Text(L("%@ behind the live edge", MediaFormat.clock(seconds: state.behindLiveSeconds)))
-                .foregroundStyle(Theme.gray400)
+                .foregroundStyle(EnglobedTheme.Design.secondaryText)
                 .monospacedDigit()
         }
-        .font(Theme.font(Theme.sm, .medium))
+        .font(EnglobedTheme.Design.mono(.body, .medium))
         .accessibilityElement(children: .combine)
     }
 }

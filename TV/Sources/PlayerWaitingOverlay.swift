@@ -8,14 +8,20 @@ struct PlayerWaitingOverlay: View {
     let hasFreezeFrame: Bool
 
     var body: some View {
-        if waiting && !hasFreezeFrame {
-            if let fraction = engine.rebufferProgress?.fraction {
-                ProgressView(value: fraction).scaleEffect(1.6)
-            } else {
-                ProgressView().scaleEffect(1.6)
+        PlayerDelayedContent(isLoading: waiting && !hasFreezeFrame) {
+            ZStack {
+                Color.black
+                    .ignoresSafeArea()
+                if let fraction = engine.rebufferProgress?.fraction {
+                    ProgressView(value: fraction)
+                        .tint(EnglobedTheme.Design.accent)
+                        .scaleEffect(1.4)
+                } else {
+                    ProgressView()
+                        .tint(EnglobedTheme.Design.accent)
+                        .scaleEffect(1.4)
+                }
             }
-        } else {
-            EmptyView()
         }
     }
 }

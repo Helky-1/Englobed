@@ -6,9 +6,9 @@ import SwiftUI
 import TwitchKit
 import YouTubeKit
 
-// The web app's player as a TV shows it: the title over the top, a purple progress bar with
-// chapter marks, and a row of controls, which hide while the video plays. Hidden, the remote
-// drives playback itself; shown, its buttons and the bar take focus.
+// The web app's player as a TV shows it: the title and round commands over the video, a white
+// progress bar with chapter segments, and panel pills, which hide while the video plays. Hidden,
+// the remote drives playback itself; shown, its buttons and the bar take focus.
 
 struct PlayerScreen: View {
     let request: PlayRequest
@@ -74,36 +74,17 @@ struct PlayerScreen: View {
                 let showDetail = PlayerChrome.shouldShowFailureDetail(parts.detail, title: title)
                 ZStack {
                     Color.black
-                    VStack(spacing: Theme.px(16)) {
-                        Text(title)
-                            .font(Theme.font(Theme.xl, .semibold))
-                        if showDetail {
-                            Text(parts.detail)
-                                .font(Theme.font(Theme.sm))
-                                .foregroundStyle(Theme.gray300)
-                                .multilineTextAlignment(.center)
-                        }
-                        if let code = parts.code, !code.isEmpty {
-                            Text(code)
-                                .font(Theme.mono(16, weight: .medium))
-                                .foregroundStyle(Theme.gray200)
-                                .multilineTextAlignment(.center)
-                        }
-                        HStack(spacing: Theme.px(12)) {
-                            Button(L("Try again")) {
-                                Task { await start(request) }
-                            }
-                            .buttonStyle(SoftPillStyle())
-                            Button(L("Back")) { finish() }
-                                .buttonStyle(SoftPillStyle())
-                        }
-                        .focusSection()
-                    }
-                    .padding(Theme.px(32))
-                    .frame(maxWidth: Theme.px(560))
-                    .background(Color(white: 17 / 255).opacity(0.95), in: .rect(cornerRadius: Theme.px(16)))
+                    PlayerFailureCard(
+                        title: title,
+                        detail: parts.detail,
+                        code: parts.code,
+                        showsDetail: showDetail,
+                        footer: nil,
+                        retry: { Task { await start(request) } },
+                        back: { finish() }
+                    )
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
                 .onExitCommand { finish() }
                 .onMoveCommand { direction in
                     guard liveZap else { return }
@@ -116,7 +97,13 @@ struct PlayerScreen: View {
             } else {
                 // Pas d’écran noir sans issue : attente courte puis le timeout du modèle prend le relais.
                 Color.black
-                    .overlay { ProgressView().scaleEffect(1.4) }
+                    .overlay {
+                        PlayerDelayedContent(isLoading: true) {
+                            ProgressView()
+                                .tint(EnglobedTheme.Design.accent)
+                                .scaleEffect(1.4)
+                        }
+                    }
                     .focusable()
             }
         }
@@ -124,19 +111,23 @@ struct PlayerScreen: View {
         .overlay {
             ZStack(alignment: .bottom) {
                 if let finding, !finding.isChannel {
-                    HStack(spacing: Theme.px(12)) {
-                        ProgressView()
-                        Text(
-                            finding.isChannel || IPTVStore.shared.isChangingChannel
-                                ? L("Changing channel…")
-                                : L("Finding a version of %@…", "\(finding.displayTitle)")
-                        )
-                        .font(Theme.font(Theme.base, .medium))
+                    PlayerDelayedContent(isLoading: true) {
+                        HStack(spacing: EnglobedTheme.Design.space16) {
+                            ProgressView()
+                                .tint(EnglobedTheme.Design.accent)
+                            Text(
+                                finding.isChannel || IPTVStore.shared.isChangingChannel
+                                    ? L("Changing channel…")
+                                    : L("Finding a version of %@…", "\(finding.displayTitle)")
+                            )
+                            .font(EnglobedTheme.Design.font(.body, .medium))
+                            .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        }
+                        .padding(.horizontal, EnglobedTheme.Design.space24)
+                        .padding(.vertical, EnglobedTheme.Design.space16)
+                        .background(EnglobedTheme.Design.opaqueSurface, in: Capsule())
                     }
-                    .padding(.horizontal, Theme.px(20))
-                    .padding(.vertical, Theme.px(12))
-                    .background(Color(white: 17 / 255).opacity(0.95), in: Capsule())
-                    .padding(.bottom, Theme.px(40))
+                    .padding(.bottom, EnglobedTheme.Design.pageVerticalMargin)
                 }
                 // Le chrome est démonté pendant le commit : le bandeau reste sur cet overlay.
                 if model == nil, zapBannerShown, let bannerId = zapBannerChannelId {
@@ -161,7 +152,7 @@ struct PlayerScreen: View {
                 dismissZapBanner(animated: false)
             }
         }
-        .task {
+        .task(id: request.id) {
             guard model == nil else { return }
             if let existing {
                 model = existing

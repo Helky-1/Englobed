@@ -1,10 +1,7 @@
 import EnglobeDCore
 import SwiftUI
 
-// MARK: - Skip badge (±N s cumulé)
-
 extension PlayerChrome {
-    /// Saut ±step + badge cumulé (hors live).
     func performSkip(_ delta: Double) {
         model.skip(delta)
         guard !model.isLive else { return }
@@ -16,7 +13,7 @@ extension PlayerChrome {
             try? await Task.sleep(for: .seconds(SkipAccumulator.window))
             guard !Task.isCancelled else { return }
             guard let latest = skipAcc, !latest.isVisible(at: Date()) else { return }
-            withAnimation(Motion.ease(Motion.base)) {
+            withAnimation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion)) {
                 skipBadgeVisible = false
             }
             try? await Task.sleep(for: .milliseconds(320))
@@ -33,14 +30,13 @@ extension PlayerChrome {
             SkipBadgeView(totalSeconds: acc.totalSeconds)
                 .opacity(skipBadgeVisible ? 1 : 0)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                .padding(.bottom, shown ? Theme.px(168) : Theme.px(56))
+                .padding(.bottom, shown ? 240 : EnglobedTheme.Design.pageVerticalMargin)
                 .allowsHitTesting(false)
-                .animation(Motion.ease(Motion.base), value: skipBadgeVisible)
+                .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: skipBadgeVisible)
         }
     }
 }
 
-/// Capsule « +30 s » / « −20 s » au centre bas — visible même contrôles masqués.
 struct SkipBadgeView: View {
     let totalSeconds: Double
 
@@ -60,16 +56,15 @@ struct SkipBadgeView: View {
 
     var body: some View {
         Label(label, systemImage: symbol)
-            .font(Theme.font(Theme.lg, .semibold))
+            .font(EnglobedTheme.Design.font(.headline, .semibold))
             .monospacedDigit()
-            .padding(.horizontal, Theme.px(18))
-            .padding(.vertical, Theme.px(10))
-            .background(.black.opacity(0.65), in: Capsule())
+            .padding(.horizontal, EnglobedTheme.Design.space24)
+            .padding(.vertical, EnglobedTheme.Design.space16)
+            .background(EnglobedTheme.Design.opaqueSurface, in: Capsule())
             .accessibilityLabel(Text(label))
     }
 }
 
-/// Heure de fin — cadence `TimelineView(.everyMinute)`, sans abonnement au tick horloge.
 struct PlayerEndsAtLabel: View {
     let clock: PlayerClock
     let formatTime: (Date) -> String
@@ -81,9 +76,9 @@ struct PlayerEndsAtLabel: View {
             Group {
                 if let end = PlaybackEndTime.endDate(remainingSeconds: remaining, now: context.date) {
                     Text(L("Se termine à %@", formatTime(end)))
-                        .font(Theme.font(Theme.sm, .medium))
+                        .font(EnglobedTheme.Design.font(.caption1, .medium))
                         .monospacedDigit()
-                        .foregroundStyle(Theme.gray200)
+                        .foregroundStyle(EnglobedTheme.Design.secondaryText)
                 }
             }
             .onAppear { snapshotRemaining() }

@@ -5,25 +5,23 @@ import YouTubeMusicKit
 extension PlayerChrome {
     @ViewBuilder var youtubeChannelButton: some View {
         if let collection = model.youtubeChannelCollection {
-            Button(L("Open channel %@", collection.title)) {
-                openYouTubeChannel(collection)
-            }
-            .buttonStyle(SoftPillStyle())
-            .focused($focus, equals: .channel)
-            .accessibilityLabel(Text(L("Open channel %@", collection.title)))
+            playerPill(
+                L("Open channel %@", collection.title),
+                focusValue: .channel,
+                action: { openYouTubeChannel(collection) }
+            )
         }
     }
 
     @ViewBuilder var youtubePlaybackRateButton: some View {
         if (model.isYouTubeAdvancedPlayback || model.request.isMusicPlayback), !model.isLive {
-            Button { open(.speed) } label: {
-                Text(model.youTubePlaybackRateLabel)
-            }
-            .buttonStyle(SoftPillStyle())
-            .focused($focus, equals: .speed)
-            .padding(.leading, Theme.px(8))
-            .accessibilityLabel(Text(L("Playback speed")))
-            .accessibilityValue(Text(model.youTubePlaybackRateLabel))
+            PlayerCircleTextButton(
+                text: model.youTubePlaybackRateLabel,
+                label: L("Playback speed"),
+                focus: $focus,
+                focusValue: .speed,
+                action: { open(.speed) }
+            )
         }
     }
 }

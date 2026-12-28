@@ -14,25 +14,32 @@ struct YouTubePlayerQueueMenuView: View {
     @Namespace private var menuScope
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MediaTheme.contentSpacing) {
-            Text(item.displayTitle)
-                .font(MediaTheme.font(.sectionTitle, .semibold))
-                .foregroundStyle(MediaTheme.textPrimary)
-                .lineLimit(3)
-                .padding(.bottom, MediaTheme.compactSpacing)
-            Button(L("Play next"), action: playNext)
-                .buttonStyle(MediaMenuRowStyle())
-                .prefersDefaultFocus(true, in: menuScope)
-            Button(L("Add to queue"), action: addToQueue)
-                .buttonStyle(MediaMenuRowStyle())
-            Button(L("Cancel"), action: cancel)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .buttonStyle(MediaButtonStyle(kind: .secondary))
+        ZStack {
+            EnglobedTheme.Design.background
+                .ignoresSafeArea()
+            OptionsPanel(title: item.displayTitle, onDismiss: cancel) {
+                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                    ListRow(
+                        title: L("Play next"),
+                        systemImage: "play.fill",
+                        action: playNext
+                    )
+                    .prefersDefaultFocus(true, in: menuScope)
+                    ListRow(
+                        title: L("Add to queue"),
+                        systemImage: "list.bullets",
+                        action: addToQueue
+                    )
+                    ListRow(
+                        title: L("Cancel"),
+                        systemImage: "xmark",
+                        action: cancel
+                    )
+                }
+            }
         }
-        .frame(maxWidth: 720, alignment: .leading)
-        .padding(MediaTheme.railSpacing)
+        .foregroundStyle(EnglobedTheme.Design.primaryText)
         .focusScope(menuScope)
-        .focusSection()
     }
 }
 
@@ -79,7 +86,6 @@ struct YouTubePlayerQueueMenuModifier: ViewModifier {
                     },
                     cancel: { menuItem = nil }
                 )
-                .onExitCommand { menuItem = nil }
             }
     }
 

@@ -13,10 +13,8 @@ struct YouTubeReturnToLiveButton: View {
             isAtLiveEdge: state.isAtLiveEdge,
             range: state.range
         ) {
-            Button(L("Return to live"), action: action)
-                .buttonStyle(SoftPillStyle())
+            PlayerCapsuleButton(label: L("Return to live"), action: action)
                 .focused(focus, equals: .liveEdge)
-                .accessibilityLabel(Text(L("Return to live")))
         }
     }
 }

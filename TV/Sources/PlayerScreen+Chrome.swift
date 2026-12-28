@@ -7,18 +7,6 @@ import TwitchKit
 import YouTubeKit
 // MARK: - Player chrome
 
-enum PlayerFocus: Hashable {
-    case surface, bar, play, previous, back, forward, tracks, audio, chapters, skip, sponsorBlockSkip, next
-    case cancelAutoplay
-    case keepWatching, stop, sync, episodes, stats, quality, lyrics, anime, speed, liveEdge, channel
-    case youTubeInfo
-    case nextItem(String)
-}
-
-enum PlayerPanel: Hashable {
-    case tracks, audio, chapters, sync, episodes, quality, lyrics, speed, anime, youTubeInfo
-}
-
 struct PlayerChrome: View {
     @Bindable var model: PlayerModel
     let close: () -> Void
@@ -41,6 +29,7 @@ struct PlayerChrome: View {
 
     @Environment(Session.self) var session
     @Environment(Preferences.self) var prefs
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
     @Environment(\.openRootRoute) var openRootRoute
     /// The segment a skip button is offered for.
     @State var offer: MediaSegment?
@@ -74,7 +63,7 @@ struct PlayerChrome: View {
     /// The share of the screen under the top of the controls, with a little room above them.
     var liftShare: Double {
         guard let controlsTop, viewportHeight > 0 else { return 0 }
-        return Double(1 - (controlsTop - Theme.px(8)) / viewportHeight)
+        return Double(1 - (controlsTop - EnglobedTheme.Design.space8) / viewportHeight)
     }
     @FocusState var focus: PlayerFocus?
     @Namespace var playerScope
@@ -254,17 +243,18 @@ struct PlayerChrome: View {
             if let rate = model.heldRate {
                 Label(L("%@×", rate.formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale))),
                       systemImage: "forward.fill")
-                    .font(Theme.font(Theme.lg, .semibold))
-                    .padding(.horizontal, Theme.px(18))
-                    .padding(.vertical, Theme.px(10))
-                    .background(.black.opacity(0.6), in: Capsule())
+                    .font(EnglobedTheme.Design.font(.headline, .semibold))
+                    .padding(.horizontal, EnglobedTheme.Design.space24)
+                    .padding(.vertical, EnglobedTheme.Design.space16)
+                    .background(EnglobedTheme.Design.opaqueSurface, in: Capsule())
                     .frame(maxHeight: .infinity, alignment: .top)
-                    .padding(.top, Theme.px(48))
+                    .padding(.top, EnglobedTheme.Design.pageVerticalMargin)
             }
             if stats {
                 StatsOverlay(engine: model.engine)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .padding(Theme.px(48))
+                    .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
+                    .padding(.vertical, EnglobedTheme.Design.pageVerticalMargin)
                     .allowsHitTesting(false)
             }
 
@@ -286,11 +276,11 @@ struct PlayerChrome: View {
             } else if channelHUD, model.request.item.isChannel, model.failure == nil {
                 ChannelLiveOverlay(engine: model.engine, channelId: model.request.item.id, item: model.request.item)
                     .id(model.request.item.id)
-                    .padding(.horizontal, Theme.px(32))
-                    .padding(.top, Theme.px(36))
+                    .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
+                    .padding(.top, EnglobedTheme.Design.pageVerticalMargin)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .transition(.opacity)
-                    .animation(Motion.ease(Motion.base), value: model.request.item.id)
+                    .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: model.request.item.id)
                     .allowsHitTesting(false)
             }
 
@@ -307,13 +297,13 @@ struct PlayerChrome: View {
             }
 
             if panel == nil && model.failure == nil {
-                VStack(alignment: .trailing, spacing: Theme.px(12)) {
+                VStack(alignment: .trailing, spacing: EnglobedTheme.Design.space16) {
                     if let notice {
                         Text(notice)
-                            .font(Theme.font(Theme.sm, .medium))
-                            .padding(.horizontal, Theme.px(14))
-                            .padding(.vertical, Theme.px(8))
-                            .background(.black.opacity(0.7), in: Capsule())
+                            .font(EnglobedTheme.Design.font(.body, .medium))
+                            .padding(.horizontal, EnglobedTheme.Design.space24)
+                            .padding(.vertical, EnglobedTheme.Design.space16)
+                            .background(EnglobedTheme.Design.opaqueSurface, in: Capsule())
                             .transition(.opacity)
                     }
                     if askingStill {
@@ -325,12 +315,13 @@ struct PlayerChrome: View {
                     } else if sponsorBlockSkipShown {
                         sponsorBlockSkipButton
                     } else if skipShown, let offer {
-                        Button { skip(offer) } label: {
-                            Label(skipLabel(offer.type), systemImage: "forward.end.fill")
-                        }
-                        .buttonStyle(SkipStyle())
+                        CircleGlassButton(
+                            label: skipLabel(offer.type),
+                            systemImage: "forward.end.fill",
+                            size: 80,
+                            action: { skip(offer) }
+                        )
                         .focused($focus, equals: .skip)
-                        .accessibilityLabel(Text(skipLabel(offer.type)))
                         // Une seule apparition : scale 0.95→1 + fondu (pas de pulsation).
                         .transition(.asymmetric(
                             insertion: .opacity.combined(with: .scale(scale: 0.95)),
@@ -340,13 +331,13 @@ struct PlayerChrome: View {
                 }
                 // Its own focus section, no bigger than what it shows.
                 .focusSection()
-                .padding(.trailing, Theme.px(40))
-                .padding(.bottom, shown ? Theme.px(150) : Theme.px(48))
+                .padding(.trailing, EnglobedTheme.Design.pageHorizontalMargin)
+                .padding(.bottom, shown ? 300 : EnglobedTheme.Design.pageVerticalMargin)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             }
         }
-        .font(Theme.font(Theme.base))
-        .foregroundStyle(.white)
+        .font(EnglobedTheme.Design.font(.body))
+        .foregroundStyle(EnglobedTheme.Design.primaryText)
         .focusScope(playerScope)
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.height
@@ -354,10 +345,10 @@ struct PlayerChrome: View {
             viewportHeight = height
             if shown { model.liftSubtitles(liftShare) }
         }
-        .animation(Motion.ease(Motion.base), value: shown)
-        .animation(Motion.ease(Motion.base), value: panel)
-        .animation(Motion.ease(Motion.base), value: skipShown)
-        .animation(Motion.ease(Motion.base), value: channelHUD)
+        .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: shown)
+        .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: panel)
+        .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: skipShown)
+        .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: channelHUD)
         .onPlayPauseCommand { input(); model.togglePause(); wake() }
         .onExitCommand {
             // Menu/Retour du browser : `PlayerChannelBrowser.onExitCommand`
@@ -380,7 +371,7 @@ struct PlayerChrome: View {
             else if shown && model.failure == nil { hide() }
             else { close() }
         }
-        .animation(Motion.ease(Motion.base), value: channelBrowserOpen)
+        .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: channelBrowserOpen)
         .onAppear {
             showTwitchChat = prefs.flag("twitchChat", false)
             if isTwitchPlayback, showTwitchChat, let login = model.request.item.twitchLogin {

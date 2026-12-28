@@ -4,20 +4,20 @@ import YouTubeKit
 extension PlayerChrome {
     @ViewBuilder var youtubeQualityButton: some View {
         if model.request.isYouTubePlayback, !model.youtubeQualityOptions.isEmpty {
-            Button { open(.quality) } label: {
-                Text(model.youtubeQualityShortLabel)
-            }
-            .buttonStyle(SoftPillStyle())
-            .focused($focus, equals: .quality)
-            .padding(.leading, Theme.px(8))
-            .accessibilityLabel(Text(L("Quality")))
+            PlayerCircleTextButton(
+                text: model.youtubeQualityShortLabel,
+                label: L("Quality"),
+                focus: $focus,
+                focusValue: .quality,
+                action: { open(.quality) }
+            )
         }
     }
 }
 
 extension PlayerPanelView {
     @ViewBuilder var youtubeQualityGroup: some View {
-        group(L("Quality")) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
             row(L("Auto"), on: model.request.youtubeMaximumHeight == nil) {
                 chooseYouTubeQuality(maximumHeight: nil)
             }
@@ -31,11 +31,7 @@ extension PlayerPanelView {
                     chooseYouTubeQuality(maximumHeight: quality.height)
                 }
             }
-            Text(model.youtubeQualitySelectionDetail)
-                .font(Theme.font(Theme.sm))
-                .foregroundStyle(Theme.gray400)
-                .padding(.horizontal, Theme.px(12))
-                .focusable()
+            panelMessage(model.youtubeQualitySelectionDetail)
         }
     }
 

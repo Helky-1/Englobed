@@ -10,22 +10,23 @@ struct PlayerAnimeControl: View {
         let requested = model.animeUpscalingRequested
         let suggested = detected && !requested && model.animeUpscalingOverride == nil
 
-        Button(action: openPanel) {
-            Image(systemName: "sparkles")
-                .foregroundStyle(requested ? Theme.brand500 : (detected ? .white : Theme.gray400))
-        }
-        .buttonStyle(ControlIconStyle(caption: L("Anime4K")))
+        CircleGlassButton(
+            label: L("Anime upscaling"),
+            systemImage: "sparkles",
+            size: 80,
+            isSelected: requested,
+            action: openPanel
+        )
         .focused(focus, equals: .anime)
         .overlay(alignment: .topTrailing) {
             if suggested {
                 Circle()
-                    .fill(Theme.brand500)
-                    .frame(width: Theme.px(10), height: Theme.px(10))
-                    .offset(x: Theme.px(4), y: Theme.px(-4))
+                    .fill(EnglobedTheme.Design.accent)
+                    .frame(width: 10, height: 10)
+                    .offset(x: 4, y: -4)
                     .accessibilityHidden(true)
             }
         }
-        .accessibilityLabel(Text(L("Anime upscaling")))
         .accessibilityValue(Text(animeAccessibilityValue(detected: detected, requested: requested)))
     }
 

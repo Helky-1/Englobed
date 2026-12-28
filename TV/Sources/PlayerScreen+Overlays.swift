@@ -103,6 +103,7 @@ struct ChannelLiveOverlay: View {
     @ObservedObject var engine: AetherEngine
     let channelId: String
     let item: Item
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let _ = iptv.catalogRevision
@@ -119,46 +120,43 @@ struct ChannelLiveOverlay: View {
             let nextTitle = pair.next?.title
             let start = pair.now?.start ?? item.currentProgram?.starts
             let end = pair.now?.end ?? item.currentProgram?.ends
-            VStack(alignment: .leading, spacing: Theme.px(6)) {
-                HStack(alignment: .center, spacing: Theme.px(10)) {
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+                HStack(alignment: .center, spacing: EnglobedTheme.Design.space16) {
                     Text(item.name ?? "")
-                        .font(Theme.font(Theme.sm, .semibold))
+                        .font(EnglobedTheme.Design.font(.body, .semibold))
+                        .foregroundStyle(EnglobedTheme.Design.primaryText)
                         .lineLimit(1)
                     ForEach(streamBadges, id: \.self) { badge in
                         Text(badge)
-                            .font(Theme.font(Theme.xs, .semibold))
-                            .foregroundStyle(.white)
+                            .font(EnglobedTheme.Design.font(.caption2, .semibold))
+                            .foregroundStyle(EnglobedTheme.Design.primaryText)
                             .lineLimit(1)
-                            .padding(.horizontal, Theme.px(8))
-                            .padding(.vertical, Theme.px(3))
+                            .padding(.horizontal, EnglobedTheme.Design.space8)
+                            .padding(.vertical, 4)
                             .background(Color.white.opacity(0.16), in: Capsule())
                     }
                 }
                 Text(L("Now: %@", nowTitle ?? L("Live")))
-                    .font(Theme.font(Theme.sm))
-                    .foregroundStyle(Theme.gray300)
+                    .font(EnglobedTheme.Design.font(.body))
+                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
                     .lineLimit(1)
                 if let nextTitle {
                     Text(L("Next: %@", nextTitle))
-                        .font(Theme.font(Theme.xs))
-                        .foregroundStyle(Theme.gray400)
+                        .font(EnglobedTheme.Design.font(.caption1))
+                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                         .lineLimit(1)
                 }
-                GeometryReader { geometry in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(.white.opacity(0.15))
-                        Capsule().fill(Theme.brand500)
-                            .frame(
-                                width: geometry.size.width * airedShare(from: start, to: end, now: context.date)
-                            )
-                    }
-                }
-                .frame(width: Theme.px(280), height: Theme.px(4))
-                .padding(.top, Theme.px(2))
+                RefonteProgressBar(
+                    progress: airedShare(from: start, to: end, now: context.date),
+                    height: 12,
+                    trackColor: Color.white.opacity(0.30),
+                    fillColor: EnglobedTheme.Design.primaryText
+                )
+                .frame(width: 320)
             }
-            .frame(maxWidth: Theme.px(520), alignment: .leading)
+            .frame(maxWidth: 520, alignment: .leading)
             .transition(.opacity)
-            .animation(Motion.ease(Motion.base), value: channelId)
+            .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: channelId)
         }
     }
 }

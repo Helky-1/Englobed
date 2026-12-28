@@ -44,6 +44,7 @@ Les sondes et chiffres de `youtube-playback-clients.md` décrivent leurs dates e
 | R4 — Stremio, recherche, fiche et choix de version | [Refonte R4 — écrans Stremio](refonte-r4.md) |
 | R5 — accueil, recherche, fiches et collections YouTube | [Refonte R5 — YouTube](refonte-r5.md) |
 | R6 — accueil, collections, lecture, file et mini-lecteur Music | [Refonte R6 — YouTube Music](refonte-r6.md) |
+| R7 — habillage du lecteur VOD, direct, DVR, YouTube et Twitch | [Refonte R7 — Lecteur vidéo](refonte-r7.md) |
 | Preuves CI et recette datées de chaque lot de refonte | [Validation et critères de livraison](validation.md) |
 
 ## Packages

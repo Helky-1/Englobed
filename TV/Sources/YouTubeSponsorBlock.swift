@@ -82,12 +82,13 @@ struct SponsorBlockOfferLifetime: View {
 extension PlayerChrome {
     @ViewBuilder var sponsorBlockSkipButton: some View {
         if let offer = model.sponsorBlockOffer {
-            Button { skipSponsorBlock(offer) } label: {
-                Label(youTubeSponsorBlockSkipLabel(offer.category), systemImage: "forward.end.fill")
-            }
-            .buttonStyle(SkipStyle())
+            CircleGlassButton(
+                label: youTubeSponsorBlockSkipLabel(offer.category),
+                systemImage: "forward.end.fill",
+                size: 80,
+                action: { skipSponsorBlock(offer) }
+            )
             .focused($focus, equals: .sponsorBlockSkip)
-            .accessibilityLabel(Text(youTubeSponsorBlockSkipLabel(offer.category)))
             .transition(.asymmetric(
                 insertion: .opacity.combined(with: .scale(scale: 0.95)),
                 removal: .opacity

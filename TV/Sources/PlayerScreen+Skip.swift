@@ -220,29 +220,43 @@ extension PlayerChrome {
     }
 
     func upNextCard(_ next: Item) -> some View {
-        HStack(spacing: Theme.px(14)) {
-            if let url = ArtURL.still(next, height: 180) {
-                RemoteImage(url: url)
-                    .frame(width: Theme.px(144), height: Theme.px(81))
-                    .clipShape(.rect(cornerRadius: Theme.px(8)))
+        HStack(spacing: EnglobedTheme.Design.space24) {
+            if let url = ArtURL.still(next, height: 512) {
+                RefonteArtworkView(
+                    url: url,
+                    systemImage: "play.rectangle",
+                    targetSize: CGSize(width: 320, height: 180)
+                )
+                .frame(width: 320, height: 180)
+                .clipShape(.rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
+                .accessibilityHidden(true)
             }
-            VStack(alignment: .leading, spacing: Theme.px(6)) {
-                // YouTube (link player ou Music) : recommandation / file, pas un « épisode ».
-                Text(model.request.queue.isEmpty && !model.request.isYouTubePlayback ? L("Next episode") : L("Up next")).font(Theme.font(Theme.xs, .medium)).foregroundStyle(Theme.gray400)
-                Text(next.displayTitle).font(Theme.font(Theme.base, .semibold)).lineLimit(1)
-                Button { playOn(auto: false) } label: {
-                    Label(counting ? L("Playing in %@s", "\(max(1, Int(countdownLeft.rounded(.up))))") : L("Play next"),
-                          systemImage: "play.fill")
-                        .monospacedDigit()
-                }
-                .buttonStyle(SoftPillStyle(selected: true))
+            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+                Text(model.request.queue.isEmpty && !model.request.isYouTubePlayback ? L("Next episode") : L("Up next"))
+                    .font(EnglobedTheme.Design.font(.caption1, .medium))
+                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                Text(next.displayTitle)
+                    .font(EnglobedTheme.Design.font(.headline, .bold))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                PlayerCapsuleButton(
+                    label: counting ? L("Playing in %@s", "\(max(1, Int(countdownLeft.rounded(.up))))") : L("Play next"),
+                    systemImage: "play.fill",
+                    prominent: true,
+                    action: { playOn(auto: false) }
+                )
                 .focused($focus, equals: .next)
+                .monospacedDigit()
             }
         }
-        .padding(Theme.px(14))
-        .frame(maxWidth: Theme.px(440), alignment: .leading)
-        .background(Color(white: 17 / 255).opacity(0.95), in: .rect(cornerRadius: Theme.px(14)))
-        .overlay { RoundedRectangle(cornerRadius: Theme.px(14)).stroke(.white.opacity(0.1), lineWidth: Theme.px(1)) }
+        .padding(EnglobedTheme.Design.space24)
+        .frame(maxWidth: 760, alignment: .leading)
+        .background(EnglobedTheme.Design.opaqueSurface, in: .rect(cornerRadius: EnglobedTheme.Design.panelRadius))
+        .overlay {
+            RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius)
+                .stroke(EnglobedTheme.Design.border, lineWidth: 1)
+        }
         .transition(.opacity)
     }
 
@@ -349,23 +363,30 @@ extension PlayerChrome {
     }
 
     var stillWatchingCard: some View {
-        VStack(alignment: .leading, spacing: Theme.px(12)) {
-            Text(L("Are you still watching?")).font(Theme.font(Theme.lg, .semibold))
-            HStack(spacing: Theme.px(8)) {
-                Button(L("Keep watching")) {
-                    askingStill = false
-                    playOn(auto: false)
-                }
-                .buttonStyle(SoftPillStyle(selected: true))
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+            Text(L("Are you still watching?"))
+                .font(EnglobedTheme.Design.font(.headline, .bold))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
+            HStack(spacing: EnglobedTheme.Design.space16) {
+                PlayerCapsuleButton(
+                    label: L("Keep watching"),
+                    prominent: true,
+                    action: {
+                        askingStill = false
+                        playOn(auto: false)
+                    }
+                )
                 .focused($focus, equals: .keepWatching)
-                Button(L("Stop")) { close() }
-                    .buttonStyle(SoftPillStyle())
+                PlayerCapsuleButton(label: L("Stop"), action: { close() })
                     .focused($focus, equals: .stop)
             }
         }
-        .padding(Theme.px(18))
-        .background(Color(white: 17 / 255).opacity(0.95), in: .rect(cornerRadius: Theme.px(14)))
-        .overlay { RoundedRectangle(cornerRadius: Theme.px(14)).stroke(.white.opacity(0.1), lineWidth: Theme.px(1)) }
+        .padding(EnglobedTheme.Design.space40)
+        .background(EnglobedTheme.Design.opaqueSurface, in: .rect(cornerRadius: EnglobedTheme.Design.panelRadius))
+        .overlay {
+            RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius)
+                .stroke(EnglobedTheme.Design.border, lineWidth: 1)
+        }
         .transition(.opacity)
     }
 }

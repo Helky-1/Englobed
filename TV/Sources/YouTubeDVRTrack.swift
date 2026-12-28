@@ -6,6 +6,8 @@ struct YouTubeDVRTrack: View {
     let skip: (Double) -> Void
     let step: Double
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         Group {
             if let range = state.range,
@@ -25,19 +27,21 @@ struct YouTubeDVRTrack: View {
         let share = (position - range.lowerBound) / span
         return GeometryReader { geometry in
             ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.2))
-                Capsule().fill(Theme.ring).frame(width: geometry.size.width * CGFloat(share))
+                Capsule().fill(Color.white.opacity(0.30))
+                Capsule()
+                    .fill(EnglobedTheme.Design.primaryText)
+                    .frame(width: geometry.size.width * CGFloat(share))
                 Circle()
-                    .fill(.white)
-                    .frame(width: Theme.px(14), height: Theme.px(14))
-                    .offset(x: geometry.size.width * CGFloat(share) - Theme.px(7))
+                    .fill(EnglobedTheme.Design.primaryText)
+                    .frame(width: 14, height: 14)
+                    .offset(x: geometry.size.width * CGFloat(share) - 7)
                     .opacity(focused ? 1 : 0)
             }
-            .frame(height: focused ? Theme.px(8) : Theme.px(4))
+            .frame(height: 12)
             .frame(maxHeight: .infinity)
         }
-        .frame(height: Theme.px(16))
-        .animation(Motion.ease(Motion.fast), value: focused)
+        .frame(height: 16)
+        .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: focused)
         .accessibilityElement()
         .accessibilityLabel(Text(L("YouTube DVR timeline")))
         .accessibilityValue(Text(L("%@ behind the live edge", MediaFormat.clock(seconds: state.behindLiveSeconds))))

@@ -1,4 +1,4 @@
-﻿import EnglobeDCore
+import EnglobeDCore
 import IPTVKit
 import SwiftUI
 
@@ -41,7 +41,6 @@ struct LivePlaybackSnapshot: Equatable {
     }
 }
 
-/// Barre inférieure du direct IPTV. Pas d’observation du catalogue : signal EPG + `nowAndNext` O(1).
 struct LivePlaybackBar: View {
     let channelId: String
     var itemChannelNumber: String? = nil
@@ -73,49 +72,54 @@ private struct LivePlaybackBarLayout: View {
     let now: Date
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.px(6)) {
-            HStack(spacing: Theme.px(12)) {
-                HStack(spacing: Theme.px(6)) {
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+            HStack(spacing: EnglobedTheme.Design.space16) {
+                HStack(spacing: EnglobedTheme.Design.space8) {
                     Image(systemName: "antenna.radiowaves.left.and.right")
+                        .font(EnglobedTheme.Design.icon(30, .bold))
                     Text(L("EN DIRECT"))
                 }
-                .font(Theme.font(Theme.sm, .bold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, Theme.px(10))
-                .padding(.vertical, Theme.px(4))
-                .background(Color.red.opacity(0.9), in: Capsule())
+                .font(EnglobedTheme.Design.font(.caption1, .bold))
+                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .padding(.horizontal, EnglobedTheme.Design.space16)
+                .padding(.vertical, EnglobedTheme.Design.space8)
+                .background(EnglobedTheme.Design.live, in: Capsule())
                 .accessibilityLabel(Text(L("EN DIRECT")))
-                ChannelLogo(channel: snapshot.logo, targetSize: CGSize(width: 56, height: 32))
+                ChannelLogo(channel: snapshot.logo, targetSize: CGSize(width: 64, height: 36))
                 if let number = snapshot.number, !number.isEmpty {
                     Text(number)
-                        .font(Theme.font(Theme.sm, .semibold))
+                        .font(EnglobedTheme.Design.font(.body, .semibold))
+                        .foregroundStyle(EnglobedTheme.Design.primaryText)
                         .lineLimit(1)
                 }
                 Text(snapshot.name)
-                    .font(Theme.font(Theme.sm, .medium))
+                    .font(EnglobedTheme.Design.font(.body, .medium))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
                     .lineLimit(1)
                 Spacer(minLength: 0)
             }
             if snapshot.hasGuide, let title = snapshot.nowTitle, let start = snapshot.nowStart, let end = snapshot.nowEnd {
                 Text(title)
-                    .font(Theme.font(Theme.xl, .semibold))
+                    .font(EnglobedTheme.Design.font(.headline, .bold))
+                    .foregroundStyle(EnglobedTheme.Design.primaryText)
                     .lineLimit(1)
                 let fraction = ZapBannerFormat.fraction(start: start, end: end, now: now)
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.25))
-                    Capsule().fill(Theme.brand500)
-                        .scaleEffect(x: CGFloat(min(max(fraction, 0), 1)), y: 1, anchor: .leading)
-                }
-                .frame(height: 6)
+                RefonteProgressBar(
+                    progress: fraction,
+                    height: 12,
+                    trackColor: Color.white.opacity(0.30),
+                    fillColor: EnglobedTheme.Design.primaryText
+                )
                 .frame(maxWidth: .infinity)
+                .accessibilityHidden(false)
                 .accessibilityLabel(Text(L("Reste %ld min", ZapBannerFormat.remainingMinutes(end: end, now: now))))
                 Text(L("Reste %ld min", ZapBannerFormat.remainingMinutes(end: end, now: now)))
-                    .font(Theme.font(Theme.sm))
-                    .foregroundStyle(Theme.gray300)
+                    .font(EnglobedTheme.Design.font(.caption1))
+                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
                 if let nextTitle = snapshot.nextTitle, !nextTitle.isEmpty, let nextStart = snapshot.nextStart {
                     Text(L("À SUIVRE %@ · %@", ZapBannerFormat.clock(nextStart), nextTitle))
-                        .font(Theme.font(Theme.sm))
-                        .foregroundStyle(Theme.gray300)
+                        .font(EnglobedTheme.Design.font(.caption1))
+                        .foregroundStyle(EnglobedTheme.Design.secondaryText)
                         .lineLimit(1)
                 }
             }
