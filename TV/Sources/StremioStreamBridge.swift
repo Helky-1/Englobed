@@ -36,13 +36,6 @@ extension StreamOption {
         return source
     }
 
-    var isPlayableOnTV: Bool {
-        if stream.hasYouTubeReference {
-            return stream.youtubeVideoID != nil
-        }
-        return stream.isHTTPPlayable
-    }
-
     /// Creates either a direct request or resolves a YouTube reference first.
     /// A YouTube request carries a dedicated item, never the originating Stremio item.
     @MainActor func makePlayRequest(

@@ -445,3 +445,5 @@
 "Sources: %ld" = "Sources: %ld";
 "Recommended source" = "Recommended";
 "Other sources" = "Other";
+"Cached" = "Cached";
+"No playable link" = "No playable link";

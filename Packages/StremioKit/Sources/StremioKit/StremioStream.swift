@@ -38,17 +38,20 @@ public struct StreamBehaviorHints: Codable, Hashable, Sendable {
     public var bingeGroup: String?
     public var proxyHeaders: StreamProxyHeaders?
     public var filename: String?
+    public var videoSize: Int64?
 
     public init(notWebReady: Bool? = nil, bingeGroup: String? = nil,
-                proxyHeaders: StreamProxyHeaders? = nil, filename: String? = nil) {
+                proxyHeaders: StreamProxyHeaders? = nil, filename: String? = nil,
+                videoSize: Int64? = nil) {
         self.notWebReady = notWebReady
         self.bingeGroup = bingeGroup
         self.proxyHeaders = proxyHeaders
         self.filename = filename
+        self.videoSize = videoSize
     }
 
     private enum CodingKeys: String, CodingKey {
-        case notWebReady, bingeGroup, proxyHeaders, filename
+        case notWebReady, bingeGroup, proxyHeaders, filename, videoSize
     }
 
     public init(from decoder: Decoder) throws {
@@ -56,6 +59,7 @@ public struct StreamBehaviorHints: Codable, Hashable, Sendable {
         notWebReady = try c.decodeIfPresent(Bool.self, forKey: .notWebReady)
         bingeGroup = try c.decodeIfPresent(String.self, forKey: .bingeGroup)
         filename = try c.decodeIfPresent(String.self, forKey: .filename)
+        videoSize = try? c.decodeIfPresent(Int64.self, forKey: .videoSize)
         // A failed proxyHeaders decode must not drop the whole stream.
         if c.contains(.proxyHeaders) {
             proxyHeaders = try? c.decode(StreamProxyHeaders.self, forKey: .proxyHeaders)
@@ -70,6 +74,7 @@ public struct StreamBehaviorHints: Codable, Hashable, Sendable {
         try c.encodeIfPresent(bingeGroup, forKey: .bingeGroup)
         try c.encodeIfPresent(proxyHeaders, forKey: .proxyHeaders)
         try c.encodeIfPresent(filename, forKey: .filename)
+        try c.encodeIfPresent(videoSize, forKey: .videoSize)
     }
 }
 
@@ -242,6 +247,13 @@ public struct StreamOption: Hashable, Sendable, Identifiable {
         self.addonID = addonID
         self.addonName = addonName
         self.stream = stream
+    }
+
+    public var isPlayableOnTV: Bool {
+        if stream.hasYouTubeReference {
+            return stream.youtubeVideoID != nil
+        }
+        return stream.isHTTPPlayable
     }
 
     public var dedupeKey: String {

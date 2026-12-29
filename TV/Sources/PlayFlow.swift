@@ -1,3 +1,4 @@
+import StremioKit
 import SwiftUI
 import TwitchKit
 import YouTubeKit

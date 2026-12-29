@@ -951,3 +951,5 @@
 "Sources: %ld" = "Sources : %ld";
 "Recommended source" = "Recommandée";
 "Other sources" = "Autres";
+"Cached" = "En cache";
+"No playable link" = "Lien de lecture absent";

@@ -1,4 +1,5 @@
 import Foundation
+import StremioKit
 
 /// Libellés courts de flux pour le player TV en Direct (pas Stremio / Twitch).
 enum IPTVStreamLabels {
