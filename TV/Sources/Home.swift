@@ -68,7 +68,6 @@ struct HomeView: View {
     @Environment(Session.self) var session
     @Environment(Preferences.self) var prefs
     @Environment(HomeStore.self) var home
-    @Environment(ArtWash.self) private var wash
     @Environment(\.openRoute) var openRoute
     @Environment(\.isShellPlaceActive) var isActive
     @Environment(\.scenePhase) var scenePhase
@@ -92,14 +91,6 @@ struct HomeView: View {
     private var presentationPhase: ContentPhase {
         if !reachability.isOnline && home.hasContent { return .offline }
         return phase
-    }
-
-    private var heroItem: Item? {
-        wash.item
-            ?? home.resume.first
-            ?? home.nextUp.first
-            ?? home.upcoming.first
-            ?? home.libraries.first(where: { !$0.items.isEmpty })?.items.first
     }
 
     func play(_ item: Item) {
@@ -160,19 +151,16 @@ struct HomeView: View {
             },
             content: {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        HomeHeroHeader(item: heroItem)
-                        HomeRowsStack(
-                            merging: prefs.flag("mergeNextUp", true),
-                            resume: home.resume,
-                            nextUp: home.nextUp,
-                            upcoming: home.upcoming,
-                            libraries: home.libraries,
-                            placeholders: home.catalogPlaceholders,
-                            play: play,
-                            openShow: openShow
-                        )
-                    }
+                    HomeRowsStack(
+                        merging: prefs.flag("mergeNextUp", true),
+                        resume: home.resume,
+                        nextUp: home.nextUp,
+                        upcoming: home.upcoming,
+                        libraries: home.libraries,
+                        placeholders: home.catalogPlaceholders,
+                        play: play,
+                        openShow: openShow
+                    )
                 }
                 .edgeToEdge()
                 .focusScope(homeScope)

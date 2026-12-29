@@ -28,7 +28,7 @@ struct TwitchCard: View {
     private var accessibilityText: String {
         let parts: [String?] = item.isTwitchGame
             ? [item.name]
-            : [item.seriesName, item.name, item.overview, L("Direct")]
+            : [item.seriesName, item.name, item.overview]
         return parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
@@ -44,10 +44,8 @@ struct TwitchCard: View {
             width: item.isTwitchGame
                 ? EnglobedDesign.gridWidth6
                 : EnglobedDesign.gridWidth4,
-            badgeText: item.isTwitchGame ? nil : L("Direct"),
             topTrailingBadgeText: viewersLabel,
             cornerSystemImage: viewersLabel == nil ? nil : "person.2.fill",
-            isLive: !item.isTwitchGame,
             accessibilityLabelText: accessibilityText,
             action: action
         )
