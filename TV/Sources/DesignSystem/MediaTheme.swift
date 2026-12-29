@@ -42,45 +42,4 @@ extension EnglobedTheme {
     static let miniPlayerArtworkSize: CGFloat = 96
     static let nowPlayingArtworkSize: CGFloat = 420
     static let nowPlayingCompactArtworkSize: CGFloat = 320
-
-    enum FontRole {
-        case hero
-        case pageTitle
-        case sectionTitle
-        case body
-        case metadata
-        case nowPlayingTitle
-
-        var size: CGFloat {
-            switch self {
-            case .hero: return 45
-            case .pageTitle, .nowPlayingTitle: return 36
-            case .sectionTitle: return 33
-            case .body: return 28.5
-            case .metadata: return 24
-            }
-        }
-
-        var textStyle: Font.TextStyle {
-            switch self {
-            case .hero: return .largeTitle
-            case .pageTitle, .nowPlayingTitle: return .title
-            case .sectionTitle: return .title2
-            case .body: return .body
-            case .metadata: return .caption
-            }
-        }
-    }
-
-    static func font(_ role: FontRole, _ weight: EnglobedTheme.Weight = .regular) -> Font {
-        .custom(
-            EnglobedTheme.fontName(for: weight),
-            size: role.size,
-            relativeTo: role.textStyle
-        )
-    }
-
-    static func mediaSymbol(_ size: CGFloat = 24, weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight)
-    }
 }

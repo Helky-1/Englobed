@@ -8,7 +8,6 @@ enum EnglobedTheme {
     static let scale: CGFloat = 1.5
 
     static var metrics: EnglobedMetrics { EnglobedMetrics(scale: scale) }
-    static var typography: EnglobedTypography { EnglobedTypography(metrics: metrics) }
 
     /// CSS pixels to points.
     static func px(_ value: CGFloat) -> CGFloat { metrics.px(value) }
@@ -88,41 +87,4 @@ enum EnglobedTheme {
     /// Focus rings are 3 px on a TV, outside what they ring, 2 px off it.
     static var ringWidth: CGFloat { metrics.focusRingWidth }
     static var ringOffset: CGFloat { metrics.focusRingOffset }
-
-    enum Weight { case regular, medium, semibold, bold, extrabold }
-
-    static func fontName(for weight: Weight) -> String {
-        switch weight {
-        case .regular: return "Inter-Regular"
-        case .medium: return "Inter-Medium"
-        case .semibold: return "Inter-SemiBold"
-        case .bold: return "Inter-Bold"
-        case .extrabold: return "Inter-ExtraBold"
-        }
-    }
-
-    /// Inter, bundled, by PostScript name so each weight resolves exactly; sizes in CSS pixels.
-    static func font(_ size: CGFloat, _ weight: Weight = .regular) -> Font {
-        .custom(fontName(for: weight), fixedSize: px(size))
-    }
-
-    /// SF Symbol — Inter ne porte pas les glyphes ; taille en CSS px comme `font`.
-    static func symbol(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        .system(size: px(size), weight: weight)
-    }
-
-    /// Chiffres / codes (pairing, diagnostics) — monospaced système, taille CSS px.
-    static func mono(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        .system(size: px(size), weight: weight, design: .monospaced)
-    }
-
-    // Tailwind → points après `font` (`px` × 1,5). HIG tvOS : corps ~29 pt, légendes ≥ 23 pt.
-    // xs = 22 pt (tertiaire seul) ; sm/base = 28,5 pt (texte utile) ; lg+ au-dessus du corps.
-    static let xs: CGFloat = 14.7
-    static let sm: CGFloat = 19
-    static let base: CGFloat = 19
-    static let lg: CGFloat = 21
-    static let xl: CGFloat = 22
-    static let xl2: CGFloat = 24
-    static let xl3: CGFloat = 30
 }
