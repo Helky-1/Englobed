@@ -83,8 +83,4 @@ enum EnglobedTheme {
     static let gray800 = Color(white: 28 / 255) // surface carte
     static let gray900 = Color(white: 16 / 255) // surface enfoncée
     static let star = Color(red: 250 / 255, green: 204 / 255, blue: 21 / 255)
-
-    /// Focus rings are 3 px on a TV, outside what they ring, 2 px off it.
-    static var ringWidth: CGFloat { metrics.focusRingWidth }
-    static var ringOffset: CGFloat { metrics.focusRingOffset }
 }

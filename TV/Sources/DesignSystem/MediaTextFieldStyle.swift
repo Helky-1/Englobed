@@ -17,7 +17,7 @@ struct MediaTextFieldStyle: ViewModifier {
             .overlay {
                 RoundedRectangle(cornerRadius: EnglobedDesign.controlCornerRadius, style: .continuous)
                     .stroke(
-                        isFocused ? MediaTheme.focusRing : EnglobedDesign.border,
+                        isFocused ? EnglobedDesign.focus : EnglobedDesign.border,
                         lineWidth: isFocused ? MediaTheme.focusRingWidth : 1
                     )
             }

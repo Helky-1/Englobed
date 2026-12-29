@@ -36,7 +36,7 @@ struct MediaFocusStyle: ViewModifier {
             )
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius + MediaTheme.focusRingOffset, style: .continuous)
-                    .stroke(MediaTheme.focusRing, lineWidth: MediaTheme.focusRingWidth)
+                    .stroke(EnglobedDesign.focus, lineWidth: MediaTheme.focusRingWidth)
                     .padding(-(MediaTheme.focusRingOffset + MediaTheme.focusRingWidth / 2))
                     .opacity(focused && showsRing ? 1 : 0)
             }

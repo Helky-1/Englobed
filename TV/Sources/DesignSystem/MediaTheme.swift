@@ -9,7 +9,6 @@ extension EnglobedTheme {
     static let textTertiary = Color(red: 146 / 255, green: 141 / 255, blue: 132 / 255)
     static let border = Color.white.opacity(0.1)
     static var accent: Color { EnglobedTheme.brand500 }
-    static var focusRing: Color { EnglobedTheme.ring }
     static var error: Color { EnglobedTheme.colors.error }
 
     static let pageMargin: CGFloat = 64
