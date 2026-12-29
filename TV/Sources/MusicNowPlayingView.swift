@@ -78,6 +78,13 @@ struct MusicNowPlayingView: View {
         }
     }
 
+    private var showsRetry: Bool {
+        if let model = playback.model {
+            return model.failure != nil || playback.failureMessage != nil
+        }
+        return playback.phase == .failed
+    }
+
     private func start() async {
         playback.setFullScreenPresented(true)
         let transition = YouTubeMusicPlaybackSessionPolicy.presentation(
@@ -92,6 +99,12 @@ struct MusicNowPlayingView: View {
     }
 
     private func restoreFocusIfNeeded() {
+        if playback.model == nil, focus != .retry {
+            focus = nil
+        }
+        if focus == .retry, !showsRetry {
+            focus = nil
+        }
         let shouldRestore = YouTubeMusicPlaybackSessionPolicy.shouldRestoreNowPlayingFocus(
             isInitialFocusPending: needsInitialFocus,
             focusIsMissing: focus == nil,
@@ -106,15 +119,15 @@ struct MusicNowPlayingView: View {
     }
 
     private func restoreFocus() {
-        if playback.model?.failure != nil ||
+        guard let model = playback.model else {
+            focus = playback.phase == .failed ? .retry : nil
+            return
+        }
+        if model.failure != nil ||
             (playback.failureMessage != nil && playback.failureKind != .next) {
             focus = .retry
-        } else if playback.model != nil {
-            focus = .play
-        } else if playback.phase == .failed {
-            focus = .retry
         } else {
-            focus = nil
+            focus = .play
         }
     }
 
