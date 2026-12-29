@@ -149,7 +149,7 @@ struct MediaCard: View {
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         .accessibilityValue(progressAccessibilityLabel ?? badgeText ?? "")
 
-        button.frame(width: resolvedWidth, alignment: .leading)
+        return button.frame(width: resolvedWidth, alignment: .leading)
     }
 
     private var resolvedWidth: CGFloat {

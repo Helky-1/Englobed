@@ -79,7 +79,7 @@ struct EnglobedSkeletonView: View {
 
     private func cardContent(aspectRatio: CGFloat) -> some View {
         let height = (resolvedWidth / aspectRatio).rounded()
-        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
+        return VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
             block(EnglobedDesign.thumbnailRadius)
                 .frame(width: resolvedWidth, height: height)
             textLines

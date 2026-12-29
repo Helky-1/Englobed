@@ -58,7 +58,7 @@ struct HeroHeader<Actions: View>: View {
         }
         .padding(.top, EnglobedDesign.space64)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .frame(maxWidth: .infinity, height: 620, alignment: .topLeading)
+        .frame(height: 620, alignment: .topLeading)
         .background(alignment: .top) {
             ZStack(alignment: .leading) {
                 RefonteArtworkView(
@@ -66,7 +66,8 @@ struct HeroHeader<Actions: View>: View {
                     systemImage: placeholderSystemImage,
                     targetSize: nil
                 )
-                .frame(maxWidth: .infinity, height: 820)
+                .frame(maxWidth: .infinity)
+                .frame(height: 820)
 
                 LinearGradient(
                     stops: [
@@ -77,7 +78,8 @@ struct HeroHeader<Actions: View>: View {
                     startPoint: .start,
                     endPoint: .end
                 )
-                .frame(maxWidth: .infinity, height: 820)
+                .frame(maxWidth: .infinity)
+                .frame(height: 820)
 
                 LinearGradient(
                     stops: [
@@ -88,9 +90,11 @@ struct HeroHeader<Actions: View>: View {
                     startPoint: .top,
                     endPoint: .bottom
                 )
-                .frame(maxWidth: .infinity, height: 820)
+                .frame(maxWidth: .infinity)
+                .frame(height: 820)
             }
-            .frame(maxWidth: .infinity, height: 820)
+            .frame(maxWidth: .infinity)
+            .frame(height: 820)
             .ignoresSafeArea()
         }
     }

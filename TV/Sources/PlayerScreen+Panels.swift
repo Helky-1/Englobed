@@ -252,10 +252,7 @@ struct PlayerPanelView: View {
                 }
                 return model.youtubeQualityOptions.first.map { "quality:\($0.id)" } ?? "quality:auto"
             }
-            if let selected = model.selectedTwitchQualityID {
-                return "quality:\(selected)"
-            }
-            return model.twitchQualities.first.map { "quality:\($0.id)" }
+            return "quality:\(model.selectedTwitchQualityID)"
         case .lyrics:
             return currentLyricID ?? model.lyrics.first?.id
         case .speed:
@@ -435,7 +432,7 @@ struct PlayerPanelView: View {
         action: @escaping () -> Void
     ) -> some View {
         let id = focusID ?? text
-        ListRow(
+        return ListRow(
             title: text,
             metadata: detail,
             isSelected: on,
