@@ -9,28 +9,27 @@ struct MusicRoadmapStateView: View {
     var body: some View {
         switch state {
         case .loading:
-            stateRow(title: L("Loading Music…"), systemImage: nil, isLoading: true)
+            MusicLoadingNotice(title: L("Loading Music…"), showsProgress: true)
+                .frame(maxWidth: 800)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .empty:
-            stateRow(title: L("No tracks to show."), systemImage: "music.note", isLoading: false)
+            EnglobedMessageStateView(
+                kind: .empty,
+                message: L("No tracks to show."),
+                systemImage: "music.note"
+            )
+            .frame(maxWidth: 800)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .failed:
-            stateRow(
+            ListRow(
                 title: message ?? L("This YouTube video didn't play."),
                 systemImage: "exclamationmark.triangle",
-                isLoading: false
+                action: retry
             )
+            .focused(focus, equals: .retry)
+            .accessibilityLabel(Text(L("Retry")))
+            .frame(maxWidth: 800)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-    }
-
-    private func stateRow(title: String, systemImage: String?, isLoading: Bool) -> some View {
-        ListRow(
-            title: title,
-            systemImage: systemImage,
-            isLoading: isLoading,
-            action: retry
-        )
-        .focused(focus, equals: .retry)
-        .accessibilityLabel(Text(isLoading ? L("Retry") : title))
-        .frame(maxWidth: 800)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

@@ -111,8 +111,10 @@ struct MusicNowPlayingView: View {
             focus = .retry
         } else if playback.model != nil {
             focus = .play
-        } else {
+        } else if playback.phase == .failed {
             focus = .retry
+        } else {
+            focus = nil
         }
     }
 
