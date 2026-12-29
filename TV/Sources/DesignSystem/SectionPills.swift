@@ -16,6 +16,7 @@ struct SectionPills: View {
     var prefersSelectedFocus = false
     var defaultFocusID: String? = nil
     var onFocusChange: ((String, Bool) -> Void)? = nil
+    var showsSelectionCheckmark = true
     let onSelect: (String) -> Void
 
     @Namespace private var scope
@@ -45,7 +46,7 @@ struct SectionPills: View {
     private func pill(_ item: Item) -> some View {
         let button = Button(action: { onSelect(item.id) }) {
             HStack(spacing: EnglobedDesign.space8) {
-                if item.id == selectedID {
+                if showsSelectionCheckmark, item.id == selectedID {
                     Image(systemName: "checkmark")
                         .font(EnglobedDesign.icon(30, .semibold))
                 }

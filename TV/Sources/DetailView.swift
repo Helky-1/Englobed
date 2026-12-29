@@ -204,8 +204,10 @@ struct DetailView: View {
                         if seasons.isEmpty && full == nil {
                             detailBlockSkeleton(height: 420)
                         } else {
-                            seasonsSection
-                                .id("seasons")
+                            seasonsSection { _ in
+                                page.scrollTo("seasons", anchor: .top)
+                            }
+                            .id("seasons")
                         }
                     }
                     if (shown.people ?? []).isEmpty, full == nil {
@@ -214,7 +216,12 @@ struct DetailView: View {
                         castSection
                     }
                     if !similar.isEmpty {
-                        ItemRow(row: HomeRow(id: "similar", title: L("More like this"), items: similar))
+                        ItemRow(
+                            row: HomeRow(id: "similar", title: L("More like this"), items: similar),
+                            titleSpacing: EnglobedDesign.space32,
+                            verticalPadding: EnglobedDesign.space8,
+                            cardSpacing: EnglobedDesign.space48
+                        )
                     }
                     if shown.isMovie {
                         informationSection

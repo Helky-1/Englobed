@@ -4,8 +4,9 @@ import SwiftUI
 import YouTubeKit
 
 extension DetailView {
-    @ViewBuilder var seasonsSection: some View {
-        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
+    @ViewBuilder func seasonsSection(onEpisodeFocus: @escaping (String) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space32) {
+            SectionHeader(L("Seasons"))
             if !seasons.isEmpty {
                 SectionPills(
                     items: seasons.map { candidate in
@@ -17,6 +18,7 @@ extension DetailView {
                         )
                     },
                     selectedID: season?.id,
+                    showsSelectionCheckmark: false,
                     onSelect: { id in
                         guard let candidate = seasons.first(where: { $0.id == id }) else { return }
                         season = candidate
@@ -26,11 +28,18 @@ extension DetailView {
                 .padding(.vertical, EnglobedDesign.space8)
                 .focusSection()
             }
-            EpisodeRail(episodes: episodes, pendingFocus: $pendingEpisodeFocus) { episode in
-                openPlayback(episode, startMs: episode.resumeMs)
+            VStack(alignment: .leading, spacing: EnglobedDesign.space32) {
+                SectionHeader(L("Episodes"))
+                EpisodeRail(
+                    episodes: episodes,
+                    pendingFocus: $pendingEpisodeFocus,
+                    onFocusChange: onEpisodeFocus
+                ) { episode in
+                    openPlayback(episode, startMs: episode.resumeMs)
+                }
+                .id(season?.id ?? "episodes")
+                .transition(.opacity)
             }
-            .id(season?.id ?? "episodes")
-            .transition(.opacity)
         }
         .animation(
             EnglobedDesign.animation(reduceMotion: reduceMotion, duration: EnglobedDesign.fadeBase),
@@ -42,6 +51,9 @@ extension DetailView {
         let seasonLabel = candidate.name ?? L("Season")
         guard let progress = seasonProgressById[candidate.id], progress.total > 0, progress.watched > 0 else {
             return seasonLabel
+        }
+        if candidate.indexNumber == 0 {
+            return L("Specials, %ld episodes watched of %ld", progress.watched, progress.total)
         }
         return L(
             "Season %ld, %ld episodes watched of %ld",
@@ -84,8 +96,9 @@ extension DetailView {
                 title: L("Cast"),
                 isEmpty: false,
                 emptyMessage: L("Nothing here yet."),
-                titleSpacing: EnglobedDesign.space16,
-                verticalPadding: EnglobedDesign.space8
+                titleSpacing: EnglobedDesign.space32,
+                verticalPadding: EnglobedDesign.space8,
+                cardSpacing: EnglobedDesign.space48
             ) {
                 ForEach(cast) { person in
                     PersonCard(person: person, url: personImage(person))

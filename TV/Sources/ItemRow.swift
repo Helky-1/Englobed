@@ -10,6 +10,7 @@ struct ItemRow: View, Equatable {
     var subtitleLineLimit = 2
     var titleSpacing: CGFloat = EnglobedDesign.space24
     var verticalPadding: CGFloat = EnglobedDesign.space24
+    var cardSpacing: CGFloat = EnglobedDesign.columnSpacing
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.row == rhs.row
@@ -19,6 +20,7 @@ struct ItemRow: View, Equatable {
             && lhs.subtitleLineLimit == rhs.subtitleLineLimit
             && lhs.titleSpacing == rhs.titleSpacing
             && lhs.verticalPadding == rhs.verticalPadding
+            && lhs.cardSpacing == rhs.cardSpacing
     }
 
     private var itemIndexById: [String: Int] {
@@ -36,7 +38,8 @@ struct ItemRow: View, Equatable {
             isEmpty: row.items.isEmpty && row.catalog == nil,
             emptyMessage: L("Nothing here yet."),
             titleSpacing: titleSpacing,
-            verticalPadding: verticalPadding
+            verticalPadding: verticalPadding,
+            cardSpacing: cardSpacing
         ) {
             ForEach(row.items) { item in
                 PosterLink(

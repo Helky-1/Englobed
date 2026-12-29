@@ -9,7 +9,7 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
     /// Cartes saison ~112×168 pt — w342 suffit sur Apple TV 4K.
     public static let seasonPosterSize = "w342"
     static let language = "fr-FR"
-    static let enrichCachePrefix = "v10"
+    static let enrichCachePrefix = "v11"
     static let seasonCachePrefix = "seasonPosters:v1"
 
     let tokenProvider: @Sendable () -> String?

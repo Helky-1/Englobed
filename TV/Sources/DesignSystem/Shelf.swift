@@ -9,6 +9,7 @@ struct Shelf<Content: View>: View {
     let accessory: AnyView?
     let titleSpacing: CGFloat
     let verticalPadding: CGFloat
+    let cardSpacing: CGFloat
     @ViewBuilder let content: () -> Content
 
     init(
@@ -20,6 +21,7 @@ struct Shelf<Content: View>: View {
         accessory: AnyView? = nil,
         titleSpacing: CGFloat = EnglobedDesign.space24,
         verticalPadding: CGFloat = EnglobedDesign.space24,
+        cardSpacing: CGFloat = EnglobedDesign.columnSpacing,
         @ViewBuilder content: @escaping () -> Content
     ) {
         self.title = title
@@ -30,6 +32,7 @@ struct Shelf<Content: View>: View {
         self.accessory = accessory
         self.titleSpacing = titleSpacing
         self.verticalPadding = verticalPadding
+        self.cardSpacing = cardSpacing
         self.content = content
     }
 
@@ -45,7 +48,7 @@ struct Shelf<Content: View>: View {
                 )
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: EnglobedDesign.columnSpacing) {
+                    LazyHStack(alignment: .top, spacing: cardSpacing) {
                         content()
                     }
                     .padding(.vertical, verticalPadding)

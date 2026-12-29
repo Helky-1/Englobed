@@ -6,6 +6,7 @@ extension EnglobedDesign {
     static let space24: CGFloat = 24
     static let space32: CGFloat = 32
     static let space40: CGFloat = 40
+    static let space48: CGFloat = 48
     static let space64: CGFloat = 64
     static let space80: CGFloat = 80
     static let pageHorizontalMargin: CGFloat = 80
@@ -22,7 +23,7 @@ extension EnglobedDesign {
     static let cardProgressBottomPadding: CGFloat = 10
     static let cardBadgeTrailingPadding: CGFloat = 12
     static let cardBadgeBottomPadding: CGFloat = 22
-    static let sectionSpacing: CGFloat = 48
+    static let sectionSpacing: CGFloat = space48
     static let railSpacing: CGFloat = 32
     static let pageMargin: CGFloat = 64
     static let rowCornerRadius: CGFloat = 12

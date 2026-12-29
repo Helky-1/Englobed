@@ -8,6 +8,7 @@ struct RefonteArtworkView: View {
     var placeholderColor: Color = EnglobedDesign.opaqueSurface
     var placeholderText: String?
     var imagePadding: CGFloat = 0
+    var isAccessibilityHidden = true
 
     var body: some View {
         ZStack {
@@ -16,7 +17,7 @@ struct RefonteArtworkView: View {
         }
         .frame(width: targetSize?.width, height: targetSize?.height)
         .clipped()
-        .accessibilityHidden(true)
+        .accessibilityHidden(isAccessibilityHidden)
     }
 
     @ViewBuilder

@@ -943,3 +943,7 @@
 "Anime %@, Anime4K %@" = "Anime %@, Anime4K %@";
 
 "File" = "Fichier";
+"Specials" = "Spéciaux";
+"Seasons" = "Saisons";
+"Specials, %ld episodes watched of %ld" = "Spéciaux, %ld épisodes lus sur %ld";
+"Season %ld, %ld episodes watched of %ld" = "Saison %ld, %ld épisodes lus sur %ld";

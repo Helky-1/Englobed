@@ -1,43 +1,52 @@
 import SwiftUI
 
 struct PersonCard: View {
+    @FocusState private var isPortraitFocused: Bool
+
     let person: Person
     let url: URL?
 
+    private let portraitSize = CGSize(width: 200, height: 200)
+    private let textHeight: CGFloat = 144
+
     var body: some View {
-        VStack(alignment: .center, spacing: EnglobedDesign.space16) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
             RefonteArtworkView(
                 url: url,
                 systemImage: "person.crop.circle",
-                targetSize: nil,
-                placeholderText: initials
+                targetSize: portraitSize,
+                placeholderText: initials,
+                isAccessibilityHidden: false
             )
-            .frame(maxWidth: .infinity)
-            .aspectRatio(1, contentMode: .fit)
+            .frame(width: portraitSize.width, height: portraitSize.height)
             .clipShape(Circle())
             .hoverEffect(.highlight)
+            .focusable()
+            .focused($isPortraitFocused)
+            .accessibilityLabel(Text(accessibilityLabel))
 
-            VStack(alignment: .center, spacing: EnglobedDesign.space8) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                 Text(person.name ?? "")
                     .font(EnglobedDesign.font(.body, .semibold))
                     .foregroundStyle(EnglobedDesign.primaryText)
                     .lineLimit(2)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
                 if let role = person.role, !role.isEmpty {
                     Text(role)
                         .font(EnglobedDesign.font(.caption1))
                         .foregroundStyle(EnglobedDesign.tertiaryText)
                         .lineLimit(2)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(.leading)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .top)
+            .frame(width: portraitSize.width, height: textHeight, alignment: .topLeading)
+            .accessibilityHidden(true)
         }
-        .containerRelativeFrame(.horizontal, count: 8, spacing: EnglobedDesign.columnSpacing)
-        .focusable()
-        .accessibilityElement(children: .combine)
+        .frame(width: portraitSize.width, alignment: .leading)
+    }
+
+    private var accessibilityLabel: String {
+        [person.name, person.role].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     private var initials: String {

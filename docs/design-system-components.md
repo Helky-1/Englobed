@@ -29,12 +29,13 @@ La table de correspondance ancien token → nouveau token, avec valeurs et risqu
 | Composant | Rôle | Consommateurs ou périmètre constatés |
 | --- | --- | --- |
 | `MediaCard` | Carte de contenu, image dominante, progression et badges | Catalogues, accueil, Direct, Music, Twitch, YouTube et rails ; carte nue `.buttonStyle(.borderless)` + `.hoverEffect(.highlight)` sur l’artwork, texte au focus seul pour les affiches 2:3 (`textOnFocusOnly`) et résumés d’épisode (`footnoteOnFocusOnly`), hauteur réservée |
-| `Shelf` | Rail avec titre et contenu | Accueil, détail, recherche, Music, YouTube et plusieurs écrans legacy |
+| `Shelf` | Rail avec titre et contenu, espacement des cartes injectable | Accueil, détail, recherche, Music, YouTube et plusieurs écrans legacy ; 48 pt sur les fiches |
 | `SectionHeader` | Titre de section, note et accessoire | `Shelf`, recherche, abonnements YouTube, statistiques Music, réglages et squelettes |
 | `SourceBadge` | Badge neutre, Direct ou accent | `MediaCard`, `YouTubeCard` et `WatchedBadge` |
 | `ListRow` | Ligne de liste, sélecteur ou action avec métadonnées | Files Music, panneaux, réglages, versions, browser de chaînes et menus YouTube |
-| `SectionPills` | Filtres et sélecteurs en pilules | Détail, Direct, Music, réglages IPTV, versions et navigation YouTube |
+| `SectionPills` | Filtres et sélecteurs en pilules, coche de sélection optionnelle | Détail, Direct, Music, réglages IPTV, versions et navigation YouTube ; sans coche pour les saisons |
 | `HeroHeader` | En-tête full-bleed à métriques injectées ; variantes Film 800 pt et Série 640 pt, colonne 860 pt et logo 700 × 200 | Détail Stremio avec dégradé long et bloc bas ; collections et parcours YouTube conservent les métriques standard |
+| `PersonCard` | Portrait circulaire fixe de 200 × 200 pt, texte leading dans une réserve de 144 pt et focus natif sur l’artwork | Distribution des fiches ; nom latin TMDB `original_name` si le nom décodé utilise un alphabet non latin |
 | `HomeHeroHeader` | Titre, métadonnées et résumé de l’item ArtWash focalisé, sans action | Accueil ; hauteur de 400 pt réservée, délai ArtWash de 350 ms, fondu supprimé avec Reduce Motion et le Mode Allégé |
 | `PrimaryPlayButton` | Action de lecture principale, libellé explicite (« Lecture » / « Reprendre » + temps restant) | Headers de détail, collections, Music et guides ; verre au repos, blanc au focus |
 | `CircleGlassButton` | Action circulaire secondaire ou contrôle de lecture | Headers, mini-lecteur, Music Now Playing, lecteur et panneaux |
@@ -137,9 +138,10 @@ Ces suppressions reposent sur des recherches lexicales dans tous les fichiers Sw
 
 ## 8. Fiches enrichies et Accueil — passe du 29 décembre 2026
 
-- `TMDBClient+Credits.swift` décode les crédits, dates de sortie et recommandations du `GET /3/movie/{id}` enrichi. Le cache d’enrichissement passe à `v10`. Les acteurs sont limités à 15 avec photos w185 et les recommandations à 12.
+- `TMDBClient+Credits.swift` décode les crédits, dates de sortie et recommandations du `GET /3/movie/{id}` enrichi. Le cache d’enrichissement passe à `v11` avec le choix du nom latin des acteurs. Les acteurs sont limités à 15 avec photos w185 et les recommandations à 12.
 - `LiveTMDBService.recommendations` résout les `external_ids` IMDb par lots de 4 après le premier affichage. `DetailView+Load` ne publie que les items `tt…`, avec les gardes `loadGeneration`, identité et annulation ; sans jeton ou sans identifiant résolu, aucune rangée de titres similaires n’apparaît.
 - `StremioUIBridge` alimente `people`, `officialRating`, le pays, la date et le titre original. `personImage` utilise la photo w185 et conserve les initiales comme repli.
 - `DetailView+Information.swift` présente uniquement les champs renseignés dans une grille focusable, sans fond de carte. La fiche film suit l’ordre Distribution → Titres similaires → Informations ; la fiche série ne gagne ni similaire ni bloc Informations.
 - `HomeHeroHeader.swift` consomme `ArtWash.item` et ne crée ni focus parallèle ni debounce. Les dimensions réservées empêchent les changements de focus de déplacer les rangées. Le fond conditionné par `artBackground` reste dans `WashBackground`.
 - Quatre clés sont ajoutées dans les 15 catalogues : `Direction`, `Writing`, `Country`, `Original title`. Les contrôles et limites datés sont dans [validation](validation.md) ; cette cartographie reste statique et ne vaut pas validation visuelle.
+- La passe « air avant densité » limite les nouveaux espacements de 32/48/80 pt aux fiches. `PersonCard` ne porte plus de `.focusable()` sur son conteneur : seul son artwork circulaire est focusable et associé à un `@FocusState` local. Les épisodes passent à 384 pt avec 48 pt d’écart et `.scrollTargetBehavior(.viewAligned)` ; le focus vertical reste à recetter sur Apple TV.

@@ -272,9 +272,12 @@ extension DetailView {
             episodes: videos.map { ($0.id, $0.season ?? 0) },
             flags: flags
         )
-        let seasonNumbers = Array(Set(videos.compactMap(\.season))).sorted()
+        let seasonNumbers = Array(Set(videos.compactMap(\.season))).sorted {
+            ($0 == 0 ? Int.max : $0) < ($1 == 0 ? Int.max : $1)
+        }
         let built = seasonNumbers.map { number -> Item in
-            var seasonItem = Item(id: "\(meta.id):season:\(number)", name: L("Season %@", "\(number)"), type: "Season")
+            let name = number == 0 ? L("Specials") : L("Season %@", "\(number)")
+            var seasonItem = Item(id: "\(meta.id):season:\(number)", name: name, type: "Season")
             seasonItem.indexNumber = number
             seasonItem.seriesId = meta.id
             // Map déjà fusionnée : poster saison TMDB > affiche série (sinon placeholder).

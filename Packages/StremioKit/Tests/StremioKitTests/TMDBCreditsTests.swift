@@ -13,7 +13,7 @@ private func creditsFixture(_ name: String) throws -> Data {
     let query = LiveTMDBService.movieDetailQuery
     #expect(query["language"] == "fr-FR")
     #expect(query["append_to_response"] == "credits,release_dates,recommendations")
-    #expect(LiveTMDBService.enrichCachePrefix == "v10")
+    #expect(LiveTMDBService.enrichCachePrefix == "v11")
 }
 
 @Test func tmdbMovieCreditsDecodeFixedResponse() throws {
@@ -43,6 +43,18 @@ private func creditsFixture(_ name: String) throws -> Data {
     #expect(display.recommendations?[1].year == 2022)
     #expect(display.recommendations?[1].rating == nil)
     #expect(display.recommendations?.last?.id == "tmdb:112")
+}
+
+@Test func tmdbCreditUsesLatinOriginalNameForNonLatinScripts() {
+    #expect(
+        LiveTMDBService.creditDisplayName(name: "Иван Иванов", originalName: "Ivan Ivanov")
+            == "Ivan Ivanov"
+    )
+    #expect(LiveTMDBService.creditDisplayName(name: "李小龍", originalName: "Bruce Lee") == "Bruce Lee")
+    #expect(LiveTMDBService.creditDisplayName(name: "Actor 01", originalName: "Original Actor") == "Actor 01")
+    #expect(LiveTMDBService.creditDisplayName(name: "Иван Иванов", originalName: nil) == "Иван Иванов")
+    #expect(LiveTMDBService.creditDisplayName(name: nil, originalName: "Ivan Ivanov") == "Ivan Ivanov")
+    #expect(LiveTMDBService.creditDisplayName(name: "  ", originalName: "  ") == nil)
 }
 
 @Test func tmdbClassificationFallsBackToUS() throws {

@@ -20,6 +20,7 @@ extension LiveTMDBService {
 
     struct CreditCast: Decodable {
         var name: String?
+        var original_name: String?
         var character: String?
         var profile_path: String?
     }
@@ -147,7 +148,9 @@ extension LiveTMDBService {
 
     private func cleanedActors(_ cast: [CreditCast]?) -> [TMDBCreditPerson]? {
         let actors = (cast ?? []).compactMap { hit -> TMDBCreditPerson? in
-            guard let name = nonEmpty(hit.name) else { return nil }
+            guard let name = Self.creditDisplayName(name: hit.name, originalName: hit.original_name) else {
+                return nil
+            }
             return TMDBCreditPerson(
                 name: name,
                 role: nonEmpty(hit.character),
@@ -155,6 +158,45 @@ extension LiveTMDBService {
             )
         }.prefix(15)
         return actors.isEmpty ? nil : Array(actors)
+    }
+
+    static func creditDisplayName(name: String?, originalName: String?) -> String? {
+        let cleanedName = name?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanedOriginal = originalName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let cleanedName, !cleanedName.isEmpty else {
+            guard let cleanedOriginal, !cleanedOriginal.isEmpty else { return nil }
+            return cleanedOriginal
+        }
+        guard containsNonLatinScript(cleanedName),
+              let cleanedOriginal,
+              !cleanedOriginal.isEmpty,
+              containsLatinScript(cleanedOriginal)
+        else { return cleanedName }
+        return cleanedOriginal
+    }
+
+    private static func containsNonLatinScript(_ text: String) -> Bool {
+        text.unicodeScalars.contains { scalar in
+            switch scalar.value {
+            case 0x0370...0x03FF, 0x0400...0x052F, 0x0530...0x058F, 0x0590...0x05FF,
+                 0x0600...0x06FF, 0x0750...0x077F, 0x0900...0x097F, 0x3040...0x30FF,
+                 0x3400...0x4DBF, 0x4E00...0x9FFF, 0xAC00...0xD7AF:
+                return true
+            default:
+                return false
+            }
+        }
+    }
+
+    private static func containsLatinScript(_ text: String) -> Bool {
+        text.unicodeScalars.contains { scalar in
+            switch scalar.value {
+            case 0x0041...0x005A, 0x0061...0x007A, 0x00C0...0x024F:
+                return true
+            default:
+                return false
+            }
+        }
     }
 
     private func cleanedRecommendations(_ response: RecommendationsResponse?) -> [TMDBRecommendation]? {
