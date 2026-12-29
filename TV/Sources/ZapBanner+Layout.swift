@@ -69,6 +69,7 @@ struct ZapBannerLayout: View {
                 )
             )
         }
+        .glassEffectTransition(.materialize)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityText(status: status))
     }

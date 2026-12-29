@@ -15,6 +15,7 @@ struct PlayerAnimeControl: View {
             systemImage: "sparkles",
             size: 80,
             isSelected: requested,
+            glassTransition: .materialize,
             action: openPanel
         )
         .focused(focus, equals: .anime)

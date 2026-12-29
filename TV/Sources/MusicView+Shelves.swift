@@ -212,10 +212,8 @@ struct MusicLoadingNotice: View {
 
     var body: some View {
         ZStack {
-            Capsule()
-                .fill(EnglobedTheme.Design.opaqueSurface)
-            Capsule()
-                .stroke(EnglobedTheme.Design.border, lineWidth: 1)
+            Color.clear.englobedGlass(shape: Capsule())
+                .glassEffectTransition(.materialize)
             HStack(spacing: EnglobedTheme.Design.space16) {
                 if showsProgress {
                     ProgressView()

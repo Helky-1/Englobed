@@ -2,6 +2,14 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## Phase 1E — surfaces Liquid Glass (29 décembre 2026)
+
+- Les transports Music, le mini-lecteur, `TransportBar`, les notices Music, `SectionPills`, `OptionsPanel`, `SettingsPanel`, le browser de chaînes, la connexion Stremio et le banner de zapping utilisent le modificateur verre commun avec `.materialize` local.
+- Les effets du transport du lecteur sont regroupés dans un unique `GlassEffectContainer(spacing: 20)` local. Aucun container global, `glassEffectID`, `glassEffectUnion`, `.interactive()` ou transition `.matchedGeometry` n’a été ajouté.
+- Les deux derniers `.regularMaterial` des transports Music ont été supprimés. Les boutons verre dans les panneaux déjà verre ont été remplacés par des styles plain ou destructive selon leur rôle ; le retour de `PlayerFailureCard` est également plain.
+- La sidebar `TabView(.sidebarAdaptable)` reste système et inchangée. Les panels de confirmation et d’erreur restent opaques lorsque le contraste ou la sécurité de l’action le justifie.
+- Vérifications statiques uniquement : **cette phase n’a été ni compilée, ni testée, ni recettée sur Apple TV**. Le rendu du verre, les transitions, la contenance du focus, Reduce Transparency et le coût sur appareil doivent être mesurés et recettés ; aucun profilage n’a été réalisé.
+
 ## Phase 1D — états d’interface (29 décembre 2026)
 
 - Les états pleins distinguent désormais l’action principale prominente de l’action secondaire ; les erreurs inline conservent une action secondaire compacte. Les icônes empty/error/offline, titres et messages sont alignés sans changer les callbacks ni le focus.

@@ -5,6 +5,7 @@ struct PlayerCapsuleButton: View {
     var systemImage: String? = nil
     var prominent = false
     var plain = false
+    var glassTransition: GlassEffectTransition = .identity
     let action: () -> Void
 
     var body: some View {
@@ -29,6 +30,7 @@ struct PlayerCapsuleButton: View {
                 showsBorder: false
             )
         )
+        .glassEffectTransition(glassTransition)
         .accessibilityLabel(Text(label))
     }
 
@@ -93,7 +95,7 @@ struct PlayerFailureCard: View {
             }
             HStack(spacing: EnglobedTheme.Design.space16) {
                 PlayerCapsuleButton(label: L("Try again"), prominent: true, action: retry)
-                PlayerCapsuleButton(label: L("Back"), action: back)
+                PlayerCapsuleButton(label: L("Back"), plain: true, action: back)
             }
             .focusSection()
             if let footer, !footer.isEmpty {

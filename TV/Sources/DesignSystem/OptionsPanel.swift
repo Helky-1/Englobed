@@ -31,6 +31,7 @@ struct OptionsPanel<Content: View>: View {
                 shape: RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius, style: .continuous)
             )
         }
+        .glassEffectTransition(.materialize)
         .frame(width: 800)
         .frame(maxHeight: .infinity, alignment: .topLeading)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)

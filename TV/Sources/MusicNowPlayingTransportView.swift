@@ -75,8 +75,8 @@ struct MusicNowPlayingTransportView: View {
         .padding(.horizontal, 30)
         .padding(.vertical, 10)
         .frame(height: 100)
-        .background(.regularMaterial, in: Capsule())
-        .overlay { Capsule().stroke(Color.white.opacity(0.18), lineWidth: 1) }
+        .background { Color.clear.englobedGlass(shape: Capsule()) }
+        .glassEffectTransition(.materialize)
         .focusSection()
         .fullScreenCover(isPresented: $showsOptions) {
             MusicNowPlayingOptionsView(model: model, playback: playback)

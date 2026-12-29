@@ -298,14 +298,11 @@ struct PlayerChrome: View {
                         label: skipLabel(offer.type),
                         systemImage: "forward.end.fill",
                         size: 80,
+                        glassTransition: .materialize,
                         action: { skip(offer) }
                     )
                     .focused($focus, equals: .skip)
-                    // Une seule apparition : scale 0.95→1 + fondu (pas de pulsation).
-                    .transition(.asymmetric(
-                        insertion: .opacity.combined(with: .scale(scale: 0.95)),
-                        removal: .opacity
-                    ))
+                    .transition(.opacity)
                 }
             }
             // Its own focus section, no bigger than what it shows.

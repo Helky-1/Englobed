@@ -54,7 +54,7 @@ struct MusicQueueSectionView: View {
                         .font(EnglobedTheme.Design.font(.caption1, .semibold))
                         .padding(.horizontal, EnglobedTheme.Design.space24)
                         .padding(.vertical, EnglobedTheme.Design.space8)
-                        .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .glass))
+                        .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .destructive))
                         .focused(focus, equals: clearFocus)
                         .confirmationDialog(
                             clearTitle,

@@ -15,6 +15,7 @@ struct CircleGlassButton: View {
     var selectionColor: Color = EnglobedTheme.Design.accent
     var isEnabled = true
     var isLoading = false
+    var glassTransition: GlassEffectTransition = .identity
     var onFocusChange: ((Bool) -> Void)? = nil
     let action: () -> Void
 
@@ -42,6 +43,7 @@ struct CircleGlassButton: View {
                 showsBorder: false
             )
         )
+        .glassEffectTransition(glassTransition)
         .disabled(!isEnabled)
         .accessibilityLabel(label)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])

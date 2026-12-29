@@ -83,7 +83,7 @@ Les réglages existants d’accent et de fond restent fonctionnels :
 
 La branche Réduire la transparence conserve la surface opaque `#1C1F25`. La branche Augmenter le contraste conserve sa bordure renforcée. Il n’existe plus de branche de compatibilité système dans ce modificateur.
 
-Les deux utilisations directes de `.regularMaterial` dans `MusicMiniPlayerView.swift` et `MusicNowPlayingTransportView.swift` ne sont pas des guards de version. Leur convergence vers la surface commune est traitée avec les surfaces en Phase 1E.
+Les deux utilisations directes de `.regularMaterial` dans `MusicMiniPlayerView.swift` et `MusicNowPlayingTransportView.swift` ont été remplacées en Phase 1E par `englobedGlass` et `.materialize`. L’ancien `EnglobedGlassSurface`, désormais sans appel restant, sera supprimé lors du nettoyage 1F.
 
 ### Règles pour les lots suivants
 
@@ -106,7 +106,7 @@ La sidebar reste le `TabView(.sidebarAdaptable)` système. Aucune sidebar flotta
 
 ### Performance
 
-- Pas de `GlassEffectContainer` global.
+- Pas de `GlassEffectContainer` global ; celui du transport du lecteur est local et utilise un spacing de 20 pt.
 - Pas de verre persistant sur chaque carte d’un rail lazy.
 - Pas de badges verre statiques multipliés dans les grilles.
 - Pas de bouton verre dans un parent déjà verre.

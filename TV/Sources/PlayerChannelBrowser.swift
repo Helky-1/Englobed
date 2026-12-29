@@ -131,6 +131,7 @@ struct PlayerChannelBrowser: View {
                 style: .continuous
             )
         )
+        .glassEffectTransition(.materialize)
     }
 
     // MARK: - Rail

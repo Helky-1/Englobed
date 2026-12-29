@@ -59,6 +59,7 @@ struct SettingsPanel<Content: View>: View {
         )
         if usesGlass {
             Color.clear.englobedGlass(shape: shape)
+                .glassEffectTransition(.materialize)
         } else {
             shape
                 .fill(EnglobedTheme.Design.opaqueSurface)

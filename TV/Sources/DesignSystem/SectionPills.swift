@@ -30,6 +30,7 @@ struct SectionPills: View {
             }
             .padding(6)
             .background { Color.clear.englobedGlass(shape: Capsule()) }
+            .glassEffectTransition(.materialize)
         }
         .scrollClipDisabled()
         .focusScope(scope)

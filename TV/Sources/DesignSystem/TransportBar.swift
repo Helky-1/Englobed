@@ -74,6 +74,7 @@ struct TransportBar: View {
         .padding(.horizontal, 30)
         .padding(.vertical, 10)
         .background { Color.clear.englobedGlass(shape: Capsule()) }
+        .glassEffectTransition(.materialize)
         .disabled(!isEnabled)
         .defaultFocus($focusedControl, .play)
         .focusSection()

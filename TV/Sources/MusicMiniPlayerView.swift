@@ -105,8 +105,8 @@ struct MusicMiniPlayerView: View {
                 .padding(.horizontal, EnglobedTheme.Design.space16)
                 .frame(height: 120)
                 .frame(maxWidth: 1100)
-                .background(.regularMaterial, in: Capsule())
-                .overlay { Capsule().stroke(Color.white.opacity(0.18), lineWidth: 1) }
+                .background { Color.clear.englobedGlass(shape: Capsule()) }
+                .glassEffectTransition(.materialize)
             }
             .frame(maxWidth: .infinity, alignment: .center)
             .focusSection()

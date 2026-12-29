@@ -224,6 +224,13 @@ extension PlayerChrome {
     }
 
     private var transportBlock: some View {
+        GlassEffectContainer(spacing: 20) {
+            transportControls
+        }
+        .focusSection()
+    }
+
+    private var transportControls: some View {
         HStack(spacing: 20) {
             playerCircleControl(
                 label: model.paused ? L("Lecture") : L("Pause"),
@@ -292,7 +299,6 @@ extension PlayerChrome {
                 action: { stats.toggle() }
             )
         }
-        .focusSection()
     }
 
     private var panelPills: some View {
@@ -348,6 +354,7 @@ extension PlayerChrome {
             systemImage: image,
             appearance: prominent ? .prominent : .glass,
             size: 80,
+            glassTransition: .materialize,
             action: action
         )
         .focused($focus, equals: focusValue)
@@ -358,7 +365,7 @@ extension PlayerChrome {
         focusValue: PlayerFocus,
         action: @escaping () -> Void
     ) -> some View {
-        PlayerCapsuleButton(label: label, action: action)
+        PlayerCapsuleButton(label: label, glassTransition: .materialize, action: action)
             .focused($focus, equals: focusValue)
     }
 

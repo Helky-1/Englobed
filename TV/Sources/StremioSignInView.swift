@@ -87,6 +87,7 @@ struct StremioSignInView: View {
                     )
                 )
             }
+            .glassEffectTransition(.materialize)
             .foregroundStyle(EnglobedTheme.Design.primaryText)
             .focusScope(scope)
         }
