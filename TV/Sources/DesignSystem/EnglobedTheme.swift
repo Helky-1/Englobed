@@ -1,6 +1,5 @@
 ﻿import EnglobeDCore
 import SwiftUI
-import UIKit
 
 /// The web app's look (packages/ui/theme.css, packages/web/src/styles.css), at a TV's scale:
 /// the web app lays a TV out at 1280 × 720, and tvOS lays out at 1920 × 1080 points,
@@ -32,7 +31,8 @@ enum EnglobedTheme {
 
     /// The page's colour; the theme's background where the web app's theme set one.
     static var background: Color { custom.background ?? EnglobedDesign.defaultBackground }
-    static var ring: Color { custom.ring ?? EnglobedDesign.defaultAccent }
+    /// Focus ring — blanc systématique (T7), indépendant de l'accent personnalisé.
+    static var ring: Color { EnglobedDesign.focus }
     static var brand500: Color { custom.accent ?? EnglobedDesign.defaultAccent }
 
     static var colors: EnglobedColorTokens {
@@ -58,7 +58,6 @@ enum EnglobedTheme {
     /// The web app's theme colours (Settings > Theme), applied as the app starts and when they change.
     struct Custom: Equatable {
         var accent: Color?
-        var ring: Color?
         var background: Color?
     }
 
@@ -71,8 +70,6 @@ enum EnglobedTheme {
         let accentColor = accent.flatMap(hex)
         custom = Custom(
             accent: accentColor.map(Color.init),
-            // brand-400 to the accent's 500: a third of the way to white.
-            ring: accentColor.map { Color($0.mixed(with: .white, by: 0.35)) },
             background: background.flatMap(hex).map(Color.init)
         )
     }
@@ -128,15 +125,4 @@ enum EnglobedTheme {
     static let xl: CGFloat = 22
     static let xl2: CGFloat = 24
     static let xl3: CGFloat = 30
-}
-
-private extension UIColor {
-    func mixed(with other: UIColor, by share: CGFloat) -> UIColor {
-        var (r1, g1, b1, a1): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
-        var (r2, g2, b2, a2): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
-        getRed(&r1, green: &g1, blue: &b1, alpha: &a1)
-        other.getRed(&r2, green: &g2, blue: &b2, alpha: &a2)
-        return UIColor(red: r1 + (r2 - r1) * share, green: g1 + (g2 - g1) * share,
-                       blue: b1 + (b2 - b1) * share, alpha: a1 + (a2 - a1) * share)
-    }
 }
