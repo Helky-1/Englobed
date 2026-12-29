@@ -11,6 +11,15 @@ extension EnglobedDesign {
     static let thumbnailRadius: CGFloat = 20
     static let panelRadius: CGFloat = 32
     static let badgeRadius: CGFloat = 8
+    static let badgeHorizontalPadding: CGFloat = 12
+    static let badgeVerticalPadding: CGFloat = 6
+    static let badgeIconSize: CGFloat = 24
+    static let badgeDotSize: CGFloat = 8
+    static let selectionBadgeSize: CGFloat = 40
+    static let selectionIconSize: CGFloat = 30
+    static let cardProgressBottomPadding: CGFloat = 10
+    static let cardBadgeTrailingPadding: CGFloat = 12
+    static let cardBadgeBottomPadding: CGFloat = 22
     static let sectionSpacing: CGFloat = 48
     static let railSpacing: CGFloat = 32
     static let pageMargin: CGFloat = 64

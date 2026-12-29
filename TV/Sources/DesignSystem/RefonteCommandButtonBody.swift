@@ -79,7 +79,7 @@ struct RefonteCommandButtonBody: View {
                     shape.fill(
                         reduceTransparency
                             ? EnglobedTheme.Design.opaqueSurface
-                            : style.selectionColor.opacity(0.28)
+                            : style.selectionColor.opacity(EnglobedDesign.selectionOpacity)
                     )
                 }
 

@@ -65,26 +65,12 @@ struct YouTubeCard: View {
                     ZStack(alignment: .topLeading) {
                         RemoteImage(url: thumbnailURL.flatMap(URL.init(string:)), targetSize: nil)
                         if presentation == .legacy, let kindLabel, !kindLabel.isEmpty {
-                            Text(kindLabel)
-                                .font(EnglobedTheme.Design.font(.caption1, .medium))
-                                .foregroundStyle(EnglobedTheme.Design.primaryText)
-                                .lineLimit(1)
-                                .fixedSize()
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 4)
-                                .background(.black.opacity(0.72), in: .rect(cornerRadius: EnglobedTheme.Design.badgeRadius))
-                                .padding(EnglobedTheme.Design.space8)
+                            SourceBadge(text: kindLabel)
+                                .padding(EnglobedDesign.space8)
                         }
                         if let badgeText {
-                            Text(badgeText)
-                                .font(EnglobedTheme.Design.font(.caption1, .medium))
-                                .foregroundStyle(EnglobedTheme.Design.primaryText)
-                                .lineLimit(1)
-                                .fixedSize()
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 4)
-                                .background(.black.opacity(0.78), in: .rect(cornerRadius: EnglobedTheme.Design.badgeRadius))
-                                .padding(EnglobedTheme.Design.space8)
+                            SourceBadge(text: badgeText, kind: isLive ? .live : .neutral)
+                                .padding(EnglobedDesign.space8)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: badgeAlignment)
                         }
                     }

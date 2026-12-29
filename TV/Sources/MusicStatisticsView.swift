@@ -20,7 +20,7 @@ struct MusicStatisticsView: View {
                     .pagePadding()
             } else {
                 if !statistics.topSongs.isEmpty {
-                    sectionTitle(L("Top titles"))
+                    SectionHeader(L("Top titles"))
                     MusicSongHorizontalGrid(
                         songs: Array(statistics.topSongs.prefix(Self.visibleTopSongCount).map { $0.song }),
                         onPlaySong: onPlaySong
@@ -28,7 +28,7 @@ struct MusicStatisticsView: View {
                 }
 
                 if !statistics.topArtists.isEmpty {
-                    sectionTitle(L("Top artists"))
+                    SectionHeader(L("Top artists"))
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(spacing: EnglobedTheme.Design.columnSpacing) {
                             ForEach(Array(statistics.topArtists.prefix(Self.visibleTopArtistCount)), id: \.id) { artist in
@@ -53,7 +53,7 @@ struct MusicStatisticsView: View {
                 }
 
                 if !statistics.mixes.isEmpty {
-                    sectionTitle(L("Your mixes"))
+                    SectionHeader(L("Your mixes"))
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(spacing: EnglobedTheme.Design.columnSpacing) {
                             ForEach(statistics.mixes, id: \.id) { mix in
@@ -77,14 +77,6 @@ struct MusicStatisticsView: View {
                 }
             }
         }
-    }
-
-    private func sectionTitle(_ text: String) -> some View {
-        Text(text)
-            .font(EnglobedTheme.Design.font(.headline, .bold))
-            .foregroundStyle(EnglobedTheme.Design.primaryText)
-            .fixedSize(horizontal: false, vertical: true)
-            .pagePadding()
     }
 
     private func mix(for artist: YouTubeLocalArtistStatistic) -> YouTubeLocalMix? {

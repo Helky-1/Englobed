@@ -123,11 +123,11 @@ struct SearchCatalogSection: View {
             let other = items.filter { $0.type != "Movie" && !$0.isSeries }
             VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
                 if !movies.isEmpty {
-                    sectionTitle(L("Movies"))
+                    SectionHeader(L("Movies"))
                     grid(movies)
                 }
                 if !shows.isEmpty {
-                    sectionTitle(L("Shows"))
+                    SectionHeader(L("Shows"))
                     grid(shows)
                 }
                 if !other.isEmpty {
@@ -144,12 +144,5 @@ struct SearchCatalogSection: View {
             titleLineLimit: HomeCompactLayout.titleLineLimit,
             subtitleLineLimit: HomeCompactLayout.subtitleLineLimit
         )
-    }
-
-    private func sectionTitle(_ text: String) -> some View {
-        Text(text)
-            .font(EnglobedTheme.Design.font(.headline, .bold))
-            .foregroundStyle(EnglobedTheme.Design.primaryText)
-            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

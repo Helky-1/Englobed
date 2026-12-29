@@ -4,6 +4,8 @@ struct MediaMenuRowStyle: ButtonStyle {
     var isSelected = false
     var cornerRadius: CGFloat = EnglobedTheme.Design.rowCornerRadius
 
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
     func makeBody(configuration: Configuration) -> some View {
         Focused { focused in
             configuration.label
@@ -14,7 +16,11 @@ struct MediaMenuRowStyle: ButtonStyle {
                 .background(
                     focused
                         ? EnglobedTheme.Design.opaqueSurface
-                        : (isSelected ? EnglobedTheme.Design.accent.opacity(0.14) : EnglobedTheme.Design.opaqueSurface),
+                        : (isSelected
+                            ? (reduceTransparency
+                                ? EnglobedDesign.opaqueSurface
+                                : EnglobedDesign.accent.opacity(EnglobedDesign.selectionOpacity))
+                            : EnglobedTheme.Design.opaqueSurface),
                     in: .rect(cornerRadius: cornerRadius)
                 )
                 .overlay {

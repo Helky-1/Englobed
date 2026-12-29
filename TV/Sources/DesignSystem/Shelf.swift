@@ -35,17 +35,7 @@ struct Shelf<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: titleSpacing) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(title)
-                    .font(EnglobedTheme.Design.font(.headline, .bold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: EnglobedTheme.Design.space24)
-                if let accessory {
-                    accessory
-                }
-            }
+            SectionHeader(title, accessory: accessory)
             if isEmpty {
                 EnglobedMessageStateView(
                     kind: .empty,

@@ -4,6 +4,7 @@ Ces règles s’appliquent à toute modification d’interface dans `TV/Sources`
 
 - La cible minimale est **tvOS 26.6** ; aucun fallback visuel pour tvOS 18 à 26.5.
 - Les tokens courants passent par `EnglobedDesign`. L’alias `EnglobedTheme.Design` est temporaire et ne doit plus être utilisé dans du nouveau code.
+- Utiliser `SectionHeader` pour les titres de sections communs et `SourceBadge` pour les badges neutre, Direct et accent ; ne pas recréer des variantes locales sans besoin spécialisé démontré.
 - Les marges 80 × 60 sont fournies par la safe area ; ne jamais les doubler.
 - Utiliser les espacements 8, 16, 24, 40 et 64.
 - Les cartes ont une largeur fixe : 410, 320 ou 260 ; la hauteur suit le ratio de l’image.

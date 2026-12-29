@@ -17,6 +17,8 @@ struct MediaButtonStyle: ButtonStyle {
     let kind: Kind
     var cornerRadius: CGFloat = EnglobedTheme.Design.controlCornerRadius
 
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
     func makeBody(configuration: Configuration) -> some View {
         Focused { focused in
             configuration.label
@@ -50,7 +52,11 @@ struct MediaButtonStyle: ButtonStyle {
         case .secondary:
             return focused ? EnglobedTheme.Design.opaqueSurface : EnglobedTheme.Design.opaqueSurface
         case .selection(let isCurrent):
-            if isCurrent { return EnglobedTheme.Design.accent.opacity(0.22) }
+            if isCurrent {
+                return reduceTransparency
+                    ? EnglobedDesign.opaqueSurface
+                    : EnglobedDesign.accent.opacity(EnglobedDesign.selectionOpacity)
+            }
             return focused ? EnglobedTheme.Design.opaqueSurface : EnglobedTheme.Design.opaqueSurface
         }
     }

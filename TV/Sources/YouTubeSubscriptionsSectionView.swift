@@ -22,7 +22,7 @@ struct YouTubeSubscriptionsSectionView: View {
     private var roadmapContent: some View {
         VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
             if subscriptions.isEmpty {
-                sectionTitle(L("Subscriptions"))
+                SectionHeader(L("Subscriptions"))
                 YouTubeEmptyState(
                     systemImage: hasHiddenSubscriptions ? "eye.slash" : "person.crop.circle.badge.plus",
                     title: hasHiddenSubscriptions ? L("All subscriptions are hidden") : L("No subscriptions yet"),
@@ -33,7 +33,7 @@ struct YouTubeSubscriptionsSectionView: View {
                 )
             } else {
                 if showsChannelCards {
-                    sectionTitle(L("Subscriptions"))
+                    SectionHeader(L("Subscriptions"))
                     ScrollView(.horizontal) {
                         LazyHStack(alignment: .top, spacing: EnglobedTheme.Design.columnSpacing) {
                             ForEach(subscriptions) { subscription in
@@ -104,13 +104,6 @@ struct YouTubeSubscriptionsSectionView: View {
             }
         }
         .focusSection()
-    }
-
-    private func sectionTitle(_ title: String) -> some View {
-        Text(title)
-            .font(EnglobedTheme.Design.font(.headline, .bold))
-            .foregroundStyle(EnglobedTheme.Design.primaryText)
-            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func collection(for subscription: YouTubeLocalSubscription) -> YouTubeDiscoveryItem {

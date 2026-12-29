@@ -2,6 +2,13 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## Phase 1C — composants communs (29 décembre 2026)
+
+- `SectionHeader` factorise les titres de `Shelf`, les sections de recherche, abonnements et statistiques Music, ainsi que les en-têtes de réglages avec note. Les titres inline avec action et les variantes legacy spécialisées restent distincts.
+- `SourceBadge` factorise les badges de `MediaCard`, les badges legacy de `YouTubeCard` et `WatchedBadge` en variantes neutre, Direct et accent, avec Reduce Transparency et dimensions tokenisées.
+- Les états sélectionnés des pilules, lignes et boutons partagent `selectionOpacity` et le même repli opaque en Reduce Transparency.
+- Vérifications statiques uniquement : **cette phase n’a été ni compilée, ni testée, ni recettée sur Apple TV**. Les previews, les titres longs, les accessoires de section, les badges sur images et les contrastes personnalisés doivent être recettés.
+
 ## Phase 1B — focus et interactions (29 décembre 2026)
 
 - Les cartes `MediaCard`, `YouTubeCard`, `YouTubeHeroView`, `YouTubeLocalSubscriptionCardView` et `SeasonPosterPicker` utilisent le style natif `.card` ; les anciens styles custom restent temporairement en place pour le nettoyage 1F.

@@ -213,31 +213,27 @@ struct MediaCard: View {
                     fillColor: progressColor
                 )
                     .frame(maxWidth: .infinity)
-                    .padding(.horizontal, EnglobedTheme.Design.space16)
-                    .padding(.bottom, 10)
+                    .padding(.horizontal, EnglobedDesign.space16)
+                    .padding(.bottom, EnglobedDesign.cardProgressBottomPadding)
             }
 
             if let badgeText {
-                badge(text: badgeText, systemImage: nil, isLive: isLive)
-                    .padding(.trailing, 12)
-                    .padding(.bottom, 22)
+                SourceBadge(text: badgeText, kind: isLive ? .live : .neutral)
+                    .padding(.trailing, EnglobedDesign.cardBadgeTrailingPadding)
+                    .padding(.bottom, EnglobedDesign.cardBadgeBottomPadding)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             }
 
             if let topLeadingBadgeText {
-                badge(text: topLeadingBadgeText, systemImage: nil, isLive: false)
-                    .padding(EnglobedTheme.Design.space16)
+                SourceBadge(text: topLeadingBadgeText)
+                    .padding(EnglobedDesign.space16)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
 
             if topTrailingBadgeText != nil || cornerSystemImage != nil {
-                badge(
-                    text: topTrailingBadgeText,
-                    systemImage: cornerSystemImage,
-                    isLive: false
-                )
-                .padding(EnglobedTheme.Design.space16)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                SourceBadge(text: topTrailingBadgeText, systemImage: cornerSystemImage)
+                    .padding(EnglobedDesign.space16)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
 
             if showsWatchedBadge {
@@ -258,45 +254,15 @@ struct MediaCard: View {
                     Circle()
                         .fill(EnglobedTheme.Design.accent)
                     Image(systemName: "checkmark")
-                        .font(EnglobedTheme.Design.icon(30, .bold))
+                        .font(EnglobedDesign.icon(EnglobedDesign.selectionIconSize, .bold))
                         .foregroundStyle(EnglobedDesign.onAccent)
                 }
-                .frame(width: 40, height: 40)
+                .frame(width: EnglobedDesign.selectionBadgeSize, height: EnglobedDesign.selectionBadgeSize)
                 .padding(EnglobedTheme.Design.space16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
         }
         .frame(width: artworkSize.width, height: artworkSize.height)
-    }
-
-    @ViewBuilder
-    private func badge(text: String?, systemImage: String?, isLive: Bool) -> some View {
-        HStack(spacing: EnglobedTheme.Design.space8) {
-            if isLive {
-                Circle()
-                    .fill(EnglobedTheme.Design.primaryText)
-                    .frame(width: 8, height: 8)
-            }
-            if let systemImage {
-                Image(systemName: systemImage)
-                    .font(EnglobedTheme.Design.icon(30, .semibold))
-            }
-            if let text, !text.isEmpty {
-                Text(text)
-                    .font(EnglobedTheme.Design.font(.caption2, .semibold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
-                    .lineLimit(1)
-                    .fixedSize()
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .background(
-            isLive
-                ? (reduceTransparency ? EnglobedDesign.liveFill : EnglobedDesign.liveFill.opacity(0.9))
-                : (reduceTransparency ? Color.black : Color.black.opacity(0.75)),
-            in: .rect(cornerRadius: EnglobedTheme.Design.badgeRadius)
-        )
     }
 
     @ViewBuilder
