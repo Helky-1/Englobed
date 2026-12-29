@@ -150,7 +150,6 @@ struct MusicNowPlayingView: View {
 
     private func closeChooser() {
         chooser = nil
-        focus = focusAfterChooser
     }
 
     private func dismiss() {

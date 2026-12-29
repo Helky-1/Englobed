@@ -3,6 +3,7 @@ import SwiftUI
 struct MusicQueueView: View {
     @State private var store = MusicQueueStore()
     @State private var needsInitialFocus = true
+    @State private var isClosing = false
     @State private var scrollRequest: MusicQueueScrollRequest?
     @State private var scrollGeneration: UInt64 = 0
     @FocusState private var focus: MusicQueueFocus?
@@ -71,11 +72,17 @@ struct MusicQueueView: View {
         }
         .foregroundStyle(EnglobedDesign.primaryText)
         .navigationTitle(L("Queue"))
-        .onDisappear { store.cancelMutations() }
+        .onDisappear {
+            store.cancelMutations()
+            if isClosing {
+                isClosing = false
+                MusicQueueNavigation.postDidClose()
+            }
+        }
     }
 
     private func close() {
-        MusicQueueNavigation.postDidClose()
+        isClosing = true
         dismiss()
     }
 
