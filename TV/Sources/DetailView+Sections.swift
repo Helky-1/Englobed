@@ -27,7 +27,7 @@ extension DetailView {
                 .focusSection()
             }
             EpisodeRail(episodes: episodes, pendingFocus: $pendingEpisodeFocus) { episode in
-                choice = VersionChoice(item: episode, startMs: episode.resumeMs)
+                openPlayback(episode, startMs: episode.resumeMs)
             }
             .id(season?.id ?? "episodes")
             .transition(.opacity)

@@ -108,12 +108,8 @@ extension DetailView {
                     progress: info.progress,
                     remainingTime: primaryRemainingTime,
                     action: {
-                        let now = Date().timeIntervalSince1970
-                        let gate = InteractionGate.accepting(lastAcceptedAt: lastPlayAt, now: now)
-                        guard gate.accepted else { return }
-                        lastPlayAt = gate.nextStamp
                         let start: Double? = info.kind == .rewatch ? 0 : target.resumeMs
-                        choice = VersionChoice(item: target, startMs: start)
+                        openPlayback(target, startMs: start)
                     }
                 )
                 .prefersDefaultFocus(
@@ -126,7 +122,7 @@ extension DetailView {
 
                 if target.resumeMs != nil, info.kind == .resume {
                     CircleGlassButton(label: L("Restart"), systemImage: "arrow.counterclockwise") {
-                        choice = VersionChoice(item: target, startMs: 0)
+                        openPlayback(target, startMs: 0)
                     }
                 }
             }

@@ -2,6 +2,15 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## Phase 2C lot 2B — corrections Stremio ST-009, ST-026 (ouvertures et fallback série) (29 décembre 2026)
+
+- **Base** : `main` à `4bd9483aa690f66c9c09e4aed5b3864639856788`, arbre initial propre, Lot 2A présent ; travail direct sur `main` sans branche, commit ni push.
+- **ST-009** : corrections statiques locales, compilation et recette en attente. Versions possède des générations distinctes de chargement/ouverture et l’identité du `VersionChoice` ; chaque réception de flux et chaque suspension est gardée avant publication. Les ouvertures manuelles, Retry et automatiques capturent la génération et le choix dès l’activation, et seul le token propriétaire peut nettoyer `opening` ou appeler `play`. Home déduplique le même item, annule les résolutions supplantées et refuse les réponses obsolètes ; Detail réutilise son `InteractionGate` pour Play, Restart et les épisodes.
+- **ST-026** : corrigé statiquement, compilation et recette en attente. Un échec de métadonnées série fait désormais retourner `nil` à `playChoice` au lieu d’un choix playable sur la série, ce qui permet le fallback Detail existant. Films, épisodes, prochain épisode, reprises et files sont inchangés statiquement.
+- **Périmètre arbitré** : correction limitée aux chemins locaux. La closure Shell `playItem` utilisée par ItemMenu et l’écran dormant Activity sont inchangés ; leur concurrence/annulation résiduelle est documentée et nécessitera une autorisation séparée.
+- **Contrôles effectués** : relecture intégrale des fichiers modifiés, revue de tous les appelants de `playChoice`, de `load(refresh:)` et des ouvertures, gardes après `await` et dans `for await`, propriétaires des `defer`, chemins Retry/auto-ouverture, affectations `choice` et appels `play(request)` ; `git diff --check` propre, aucun `Task.detached`/`DispatchQueue` ajouté.
+- **Non vérifié** : **aucune compilation, aucun type-checking Swift, aucun test automatisé, aucune CI et aucune recette Apple TV**. Les scénarios 2B-01 à 2B-17 sont préparés mais non exécutés. Diagnostic, limites et recette : [Phase 2C lot 2B](audits/stremio-phase-2c-lot-2b.md).
+
 ## Phase 2C lot 2A — corrections Stremio ST-004, ST-005 (Discover/Catalog) (29 décembre 2026)
 
 - **Base** : `main` à `70eba93`, arbre initial propre, travail direct sur la branche courante sans commit ni push, conformément à la mission.

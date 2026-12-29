@@ -43,7 +43,7 @@ extension VersionsView {
                         .fixedSize(horizontal: false, vertical: true)
                     if let failedOption {
                         Button(L("Try again")) {
-                            Task { await open(failedOption) }
+                            requestOpen(failedOption)
                         }
                         .padding(.horizontal, EnglobedDesign.space24)
                         .padding(.vertical, EnglobedDesign.space8)
@@ -103,7 +103,7 @@ extension VersionsView {
                             opening: opening == row.id,
                             showsAddonName: !hideAddonName,
                             isResume: resumedVersionID == row.id,
-                            action: { Task { await open(row.option) } }
+                            action: { requestOpen(row.option) }
                         )
                         .disabled(opening != nil)
                         .prefersDefaultFocus(row.id == defaultVersionID, in: versionsScope)

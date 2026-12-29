@@ -17,6 +17,9 @@ struct VersionsView: View {
     @State var failedOption: StreamOption?
     @State var fromStart = false
     @State var resumedVersionID: String?
+    @State private var loadGeneration: UInt64 = 0
+    @State private var openGeneration: UInt64 = 0
+    @State private var loadedChoiceID: UUID?
     @Namespace var versionsScope
 
     var item: Item { choice.item }
@@ -59,6 +62,9 @@ struct VersionsView: View {
             resumedVersionID = LastVersions.get(item.id)
             await load(refresh: false)
         }
+        .onDisappear {
+            invalidateOperations()
+        }
         .onChange(of: rows.count) { _, _ in
             if let selectedAddonID, !addons.contains(where: { $0.id == selectedAddonID }) {
                 self.selectedAddonID = nil
@@ -67,13 +73,30 @@ struct VersionsView: View {
         .washed(by: choice.item)
     }
 
+    @MainActor
+    private func invalidateOperations() {
+        loadGeneration &+= 1
+        openGeneration &+= 1
+        opening = nil
+    }
+
+    @MainActor
+    private func isCurrentLoad(_ generation: UInt64, choiceID: UUID) -> Bool {
+        !Task.isCancelled && generation == loadGeneration && choiceID == choice.id
+    }
+
     @MainActor func load(refresh: Bool) async {
+        invalidateOperations()
+        let generation = loadGeneration
+        let choiceID = choice.id
+        let isNewChoice = loadedChoiceID != choiceID
+        loadedChoiceID = choiceID
         error = nil
         failedOption = nil
-        if refresh {
+        finished = false
+        if refresh || isNewChoice {
             rows = []
             selectedAddonID = nil
-            finished = false
         }
         if item.isYouTubeVideo {
             finished = true
@@ -82,7 +105,7 @@ struct VersionsView: View {
                 startMs: choice.startMs,
                 queue: choice.queue
             )
-            guard !Task.isCancelled else { return }
+            guard isCurrentLoad(generation, choiceID: choiceID) else { return }
             if let request {
                 play(request)
             } else {
@@ -93,6 +116,7 @@ struct VersionsView: View {
         if session.services.installed.isEmpty {
             await session.refreshAddons()
         }
+        guard isCurrentLoad(generation, choiceID: choiceID) else { return }
         let installed = session.services.installed
         guard !installed.isEmpty else {
             finished = true
@@ -110,12 +134,14 @@ struct VersionsView: View {
             seen.insert(row.option.dedupeKey)
         }
         for await option in service.streams(type: type, id: id, addons: installed) {
+            guard isCurrentLoad(generation, choiceID: choiceID) else { return }
             if seen.insert(option.dedupeKey).inserted {
                 built.append(VersionRow.make(option))
                 built.sort { StreamTriage.compare($0.option, $1.option) }
                 rows = built
             }
         }
+        guard isCurrentLoad(generation, choiceID: choiceID) else { return }
         built.sort { StreamTriage.compare($0.option, $1.option) }
         rows = built
         if let selectedAddonID, !addons.contains(where: { $0.id == selectedAddonID }) {
@@ -126,24 +152,53 @@ struct VersionsView: View {
         if !refresh, choice.mode != .list {
             let playable = rows.map(\.option).filter(\.isPlayableOnTV)
             if playable.count == 1, let only = playable.first {
-                await open(only)
+                await open(
+                    only,
+                    expectedLoadGeneration: generation,
+                    expectedChoiceID: choiceID
+                )
             }
         }
     }
 
-    @MainActor func open(_ option: StreamOption) async {
-        guard option.isPlayableOnTV else { return }
-        guard opening == nil else { return }
+    @MainActor
+    func requestOpen(_ option: StreamOption) {
+        let expectedLoadGeneration = loadGeneration
+        let expectedChoiceID = choice.id
+        Task { @MainActor in
+            await open(
+                option,
+                expectedLoadGeneration: expectedLoadGeneration,
+                expectedChoiceID: expectedChoiceID
+            )
+        }
+    }
+
+    @MainActor
+    private func open(
+        _ option: StreamOption,
+        expectedLoadGeneration: UInt64,
+        expectedChoiceID: UUID
+    ) async {
+        guard !Task.isCancelled, option.isPlayableOnTV, opening == nil else { return }
+        guard expectedLoadGeneration == loadGeneration, expectedChoiceID == choice.id else { return }
+        openGeneration &+= 1
+        let generation = openGeneration
+        let choiceID = choice.id
         opening = option.id
         error = nil
         failedOption = nil
-        defer { opening = nil }
+        defer {
+            if openGeneration == generation, choiceID == choice.id {
+                opening = nil
+            }
+        }
         let request = await option.makePlayRequest(
             for: item,
             startMs: fromStart ? 0 : choice.startMs,
             queue: choice.queue
         )
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, openGeneration == generation, choiceID == choice.id else { return }
         guard let request else {
             failedOption = option
             if option.stream.hasYouTubeReference {

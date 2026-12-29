@@ -28,21 +28,6 @@ extension HomeView {
         }
     }
 
-    func play(_ item: Item) {
-        Task {
-            if let next = await playChoice(
-                for: item,
-                session: session,
-                requireReleased: prefs.markUnaired
-            ) {
-                choice = next
-            } else if item.isSeries {
-                // Pas d’épisode suivant : ouvrir la fiche plutôt que d’échouer silencieusement.
-                openRoute(.item(item))
-            }
-        }
-    }
-
     func load(_ mode: HomeLoadMode) async {
         guard session.authKey != nil else {
             home.loading = false

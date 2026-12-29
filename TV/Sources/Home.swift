@@ -74,6 +74,9 @@ struct HomeView: View {
     @Environment(\.cardChrome) private var chrome
     @Bindable var reachability = NetworkReachability.shared
     @State var choice: VersionChoice?
+    @State private var playGeneration: UInt64 = 0
+    @State private var playTask: Task<Void, Never>?
+    @State private var playItemID: String?
     @Namespace private var homeScope
 
     private var phase: ContentPhase {
@@ -88,6 +91,40 @@ struct HomeView: View {
     private var presentationPhase: ContentPhase {
         if !reachability.isOnline && home.hasContent { return .offline }
         return phase
+    }
+
+    func play(_ item: Item) {
+        if playTask != nil, playItemID == item.id { return }
+        playGeneration &+= 1
+        let generation = playGeneration
+        playTask?.cancel()
+        playItemID = item.id
+        playTask = Task { @MainActor in
+            defer {
+                if playGeneration == generation {
+                    playTask = nil
+                    playItemID = nil
+                }
+            }
+            let next = await playChoice(
+                for: item,
+                session: session,
+                requireReleased: prefs.markUnaired
+            )
+            guard !Task.isCancelled, playGeneration == generation else { return }
+            if let next {
+                choice = next
+            } else if item.isSeries {
+                openRoute(.item(item))
+            }
+        }
+    }
+
+    private func cancelPlay() {
+        playGeneration &+= 1
+        playTask?.cancel()
+        playTask = nil
+        playItemID = nil
     }
 
     var body: some View {
@@ -131,10 +168,14 @@ struct HomeView: View {
             }
         )
         .task(id: isActive) {
-            guard isActive else { return }
+            guard isActive else {
+                cancelPlay()
+                return
+            }
             await refreshVisibleHome()
         }
         .onChange(of: scenePhase) { _, phase in
+            if phase != .active { cancelPlay() }
             guard phase == .active, isActive else { return }
             home.foregroundRefreshTask?.cancel()
             home.foregroundRefreshTask = Task { await refreshVisibleHome() }
@@ -147,6 +188,9 @@ struct HomeView: View {
         .reloadOnWatchChange {
             guard isActive else { return }
             await load(.libraryOnly)
+        }
+        .onDisappear {
+            cancelPlay()
         }
         .playFlow($choice) {
             NotificationCenter.default.post(name: .watchStateChanged, object: nil)

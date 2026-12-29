@@ -120,6 +120,14 @@ struct DetailView: View {
         return detailPhase
     }
 
+    func openPlayback(_ item: Item, startMs: Double?) {
+        let now = Date().timeIntervalSince1970
+        let gate = InteractionGate.accepting(lastAcceptedAt: lastPlayAt, now: now)
+        guard gate.accepted else { return }
+        lastPlayAt = gate.nextStamp
+        choice = VersionChoice(item: item, startMs: startMs)
+    }
+
     var body: some View {
         EnglobedContentStateView(
             phase: presentationPhase,
