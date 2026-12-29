@@ -36,6 +36,10 @@ struct DiscoverView: View {
     @State private var started = false
     @State private var exhausted = false
     @State private var loadError: String?
+    /// Prochain `skip` brut : nombre de metas réellement reçues du service, pas le nombre d'items uniques affichés.
+    @State private var rawOffset = 0
+    /// Invalide toute opération en vol (reload/more) dès qu'une opération plus récente démarre ou que la vue se désactive.
+    @State private var loadGeneration = 0
     @Bindable private var reachability = NetworkReachability.shared
     @Namespace private var discoverScope
     @FocusState private var focusedFilter: DiscoverFilterFocus?
@@ -155,6 +159,13 @@ struct DiscoverView: View {
             guard isActive else { return }
             await bootstrap()
         }
+        .onChange(of: isActive) { _, active in
+            if !active {
+                // Invalide les tâches non structurées (more, retry) : leurs réponses ne pourront plus publier.
+                loadGeneration += 1
+                loading = false
+            }
+        }
         .onChange(of: selectedType) { _, _ in
             selectedAddonID = nil
             selectDefaultCatalog()
@@ -196,24 +207,39 @@ struct DiscoverView: View {
         return "\(selectedCatalogID ?? "")|\(extras)"
     }
 
+    /// Identité complète d’une requête : les paramètres réellement utilisés par l’appel réseau.
+    /// Une réponse ne peut publier que si le contexte actif est toujours celui qui l’a produite.
+    private struct QueryContext: Equatable {
+        let catalog: DiscoverCatalogChoice
+        let extras: [String: String]
+    }
+
+    private var activeQueryContext: QueryContext? {
+        guard let selectedCatalog else { return nil }
+        return QueryContext(catalog: selectedCatalog, extras: selectedExtras)
+    }
+
     private func bootstrap() async {
         guard !started else { return }
         started = true
         loading = catalogs.isEmpty
+        defer { loading = false }
         if session.services.installed.isEmpty {
             await session.refreshAddons()
         }
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled else {
+            // Annulation (désactivation de la place) : rollback pour qu'une réactivation relance bootstrap.
+            started = false
+            return
+        }
         let addons = session.services.installed
         guard !addons.isEmpty else {
             loadError = session.services.addonsError ?? L("Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez.")
-            loading = false
             return
         }
         catalogs = Self.buildCatalogs(from: addons)
         guard !catalogs.isEmpty else {
             loadError = nil
-            loading = false
             return
         }
         loadError = nil
@@ -221,7 +247,6 @@ struct DiscoverView: View {
         selectedType = types.first
         selectDefaultCatalog()
         applyDefaultExtras()
-        loading = false
     }
 
     private func selectDefaultCatalog() {
@@ -254,47 +279,53 @@ struct DiscoverView: View {
     }
 
     private func reload() async {
-        exhausted = false
+        guard let context = activeQueryContext else { return }
+        // Un reload supplante toujours l'opération en vol : il incrémente la génération,
+        // ce qui invalide les gardes de publication de l'ancienne opération.
+        loadGeneration += 1
+        let generation = loadGeneration
         // SWR : ne pas vider la grille tout de suite — remplacer dès la 1ʳᵉ page (souvent cache).
-        guard !loading, let catalog = selectedCatalog else { return }
-        let catalogID = catalog.id
+        rawOffset = 0
+        exhausted = false
         loading = true
-        defer { loading = false }
+        defer { if generation == loadGeneration { loading = false } }
         let page = await session.services.catalogs.catalogPage(
-            baseURL: catalog.baseURL,
-            type: catalog.type,
-            catalogID: catalog.catalogID,
+            baseURL: context.catalog.baseURL,
+            type: context.catalog.type,
+            catalogID: context.catalog.catalogID,
             skip: 0,
-            extras: selectedExtras
+            extras: context.extras
         )
-        guard !Task.isCancelled, selectedCatalog?.id == catalogID else { return }
-        if page.isEmpty {
-            items = []
-            exhausted = true
-            return
-        }
+        guard !Task.isCancelled, generation == loadGeneration, activeQueryContext == context else { return }
         let mapped = StremioLibraryBridge.decorate(
             page.map { $0.asItem() },
             using: session.services.library
         )
-        items = mapped
-        exhausted = !catalog.supportsSkip || page.count < 20
+        // Déduplication dans la page (première occurrence conservée) : les ForEach exigent des ids uniques.
+        var seen = Set<String>()
+        items = mapped.filter { seen.insert($0.id).inserted }
+        // L'offset avance du brut reçu, pas du nombre d'items uniques affichés.
+        rawOffset = page.count
+        // Pas de taille de page supposée : seul un catalogue sans `skip` déclaré s'arrête après la 1ʳᵉ page.
+        exhausted = page.isEmpty || !context.catalog.supportsSkip
     }
 
     private func more() async {
-        guard !loading, !exhausted, let catalog = selectedCatalog else { return }
-        let catalogID = catalog.id
-        let skip = items.count
+        guard !loading, !exhausted, let context = activeQueryContext else { return }
+        // La pagination n'incrémente pas la génération : elle appartient au contexte courant.
+        // Un reload concurrent l'invalidera en incrémentant loadGeneration.
+        let generation = loadGeneration
+        let skip = rawOffset
         loading = true
-        defer { loading = false }
+        defer { if generation == loadGeneration { loading = false } }
         let page = await session.services.catalogs.catalogPage(
-            baseURL: catalog.baseURL,
-            type: catalog.type,
-            catalogID: catalog.catalogID,
+            baseURL: context.catalog.baseURL,
+            type: context.catalog.type,
+            catalogID: context.catalog.catalogID,
             skip: skip,
-            extras: selectedExtras
+            extras: context.extras
         )
-        guard !Task.isCancelled, selectedCatalog?.id == catalogID else { return }
+        guard !Task.isCancelled, generation == loadGeneration, activeQueryContext == context else { return }
         if page.isEmpty {
             exhausted = true
             return
@@ -303,8 +334,18 @@ struct DiscoverView: View {
             page.map { $0.asItem() },
             using: session.services.library
         )
-        items.append(contentsOf: mapped.filter { new in !items.contains { $0.id == new.id } })
-        if !catalog.supportsSkip || page.count < 20 {
+        // Déduplication par id stable (identité propre à l'addon du catalogue, source unique de la requête) :
+        // dans la page et contre l'existant, en préservant la première occurrence.
+        var seen = Set(items.map(\.id))
+        var added = 0
+        for item in mapped where seen.insert(item.id).inserted {
+            items.append(item)
+            added += 1
+        }
+        rawOffset += page.count
+        // Page sans aucun nouvel item : garde-fou contre les boucles (addon qui ignore `skip`
+        // ou doublons complets), en plus de la fin réelle signalée par une page vide.
+        if added == 0 || !context.catalog.supportsSkip {
             exhausted = true
         }
     }

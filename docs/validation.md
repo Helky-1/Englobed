@@ -2,6 +2,15 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## Phase 2C lot 2A — corrections Stremio ST-004, ST-005 (Discover/Catalog) (29 décembre 2026)
+
+- **Base** : `main` à `70eba93`, arbre initial propre, travail direct sur la branche courante sans commit ni push, conformément à la mission.
+- **ST-004** : corrigé par analyse statique, compilation et recette en attente. Pagination fiabilisée dans `DiscoverView` et `CatalogBrowseView` : offset brut (`rawOffset`) avancé du nombre de metas réellement reçues et non des items uniques affichés ; une page annulée, obsolète ou échouée n'avance pas l'offset ; fin de pagination sur page vide ou page sans aucun nouvel item (garde-fou anti-boucle), sans taille de page supposée (suppression de l'heuristique `page.count < 20`) ; une seule pagination active par contexte ; les items déjà affichés ne sont jamais effacés par un échec de pagination.
+- **ST-005** : corrigé par analyse statique, compilation et recette en attente. Identité de requête complète (`QueryContext` = catalogue + extras réellement utilisés) et génération `loadGeneration` : après chaque `await`, une réponse ne publie que si annulation absente, génération courante et contexte actif identique — un rechargement supplante toujours l'opération en vol (plus de garde `!loading` bloquant), un changement de filtre ou de catalogue invalide les anciennes réponses, et la désactivation de la place invalide les tâches non structurées. Déduplication par id stable (`StremioMeta.id`) dans la page et contre l'existant via un `Set` local (première occurrence conservée, O(n)), y compris sur la première page. `bootstrap()` rendu atomique face à l'annulation (rollback de `started`, `loading` toujours réinitialisé).
+- **Limites assumées documentées** : la distinction erreur/vide reste impossible tant que `catalogPage` avale les erreurs en `[]` (ST-010, gate G1 — volet 2C) ; `StremioCatalogRef` ne porte pas `supportsSkip` (garde-fou `added == 0` bornant le surcoût à une requête) ; comportements à recetter listés dans le document du lot.
+- **Contrôles effectués** : revue statique des diffs, des appelants (`reload`, `more`, `bootstrap`, `startNextPage`, `retry`), des gardes après chaque `await`, des offsets et des identifiants `ForEach` ; `git diff --check` propre, délimiteurs équilibrés, fichiers sous 500 lignes ; aucune compilation, aucun test, aucune CI.
+- **Non vérifié** : **aucune compilation, aucun type-checking Swift, aucun test automatisé, aucune CI et aucune recette Apple TV**. Détails, diagnostic B1–B8, choix techniques, risques résiduels et recette manuelle (scénarios 2A-01 à 2A-14) : [Phase 2C lot 2A](audits/stremio-phase-2c-lot-2a.md).
+
 ## Phase 2C lot 1 — corrections Stremio ST-003, ST-006, ST-007, ST-008 (29 décembre 2026)
 
 - **Base** : `main` à `b2ff17e`, arbre initial propre, travail direct sur la branche courante sans commit ni push, conformément à la mission.

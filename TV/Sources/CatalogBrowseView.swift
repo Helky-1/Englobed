@@ -10,6 +10,10 @@ struct CatalogBrowseView: View {
     @State private var loading = false
     @State private var started = false
     @State private var exhausted = false
+    /// Prochain `skip` brut : nombre de metas réellement reçues, pas le nombre d'items uniques affichés.
+    @State private var rawOffset = 0
+    /// Invalide toute opération en vol, notamment après `onDisappear` (tâches non structurées).
+    @State private var loadGeneration = 0
     @State private var pageTask: Task<Void, Never>?
 
     private var shape: MediaCard.Shape {
@@ -27,8 +31,7 @@ struct CatalogBrowseView: View {
                 RefonteSkeletonGrid(shape: shape, width: width)
             } else {
                 PosterGrid(items: items, wide: catalog.usesWidePosters) {
-                    pageTask?.cancel()
-                    pageTask = Task { await more() }
+                    startNextPage()
                 }
             }
             if loading && !items.isEmpty {
@@ -39,12 +42,7 @@ struct CatalogBrowseView: View {
                     kind: .empty,
                     message: L("Nothing in this library."),
                     actionTitle: L("Try again"),
-                    onAction: {
-                        Task {
-                            exhausted = false
-                            await more()
-                        }
-                    }
+                    onAction: { retry() }
                 )
             }
         }
@@ -57,20 +55,43 @@ struct CatalogBrowseView: View {
         .onDisappear {
             pageTask?.cancel()
             pageTask = nil
+            // Invalide toute opération en vol : aucune réponse ne peut publier après la disparition.
+            loadGeneration += 1
+            loading = false
+        }
+    }
+
+    /// Démarre une pagination sans annuler une opération déjà en vol (le garde `loading` de `more()` sérialise).
+    private func startNextPage() {
+        guard !loading else { return }
+        pageTask?.cancel()
+        pageTask = Task { await more() }
+    }
+
+    /// Relance depuis le début après un état vide (première page vide ou en échec).
+    private func retry() {
+        pageTask?.cancel()
+        pageTask = Task {
+            exhausted = false
+            rawOffset = 0
+            await more()
         }
     }
 
     private func more() async {
         guard !loading, !exhausted else { return }
+        loadGeneration += 1
+        let generation = loadGeneration
+        let skip = rawOffset
         loading = true
-        defer { loading = false }
+        defer { if generation == loadGeneration { loading = false } }
         let page = await session.services.catalogs.catalogPage(
             baseURL: catalog.baseURL,
             type: catalog.catalogType,
             catalogID: catalog.catalogID,
-            skip: items.count
+            skip: skip
         )
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, generation == loadGeneration else { return }
         if page.isEmpty {
             exhausted = true
             return
@@ -79,8 +100,17 @@ struct CatalogBrowseView: View {
             page.map { $0.asItem() },
             using: session.services.library
         )
-        guard !Task.isCancelled else { return }
-        items.append(contentsOf: mapped.filter { new in !items.contains { $0.id == new.id } })
-        if page.count < 20 { exhausted = true }
+        // Déduplication par id stable dans la page et contre l'existant (première occurrence conservée).
+        var seen = Set(items.map(\.id))
+        var added = 0
+        for item in mapped where seen.insert(item.id).inserted {
+            items.append(item)
+            added += 1
+        }
+        // L'offset avance du brut reçu ; une page annulée ou obsolète ne l'avance pas.
+        rawOffset += page.count
+        // Pas de taille de page supposée : fin sur page vide, et garde-fou anti-boucle
+        // si une page n'apporte aucun nouvel item (addon qui ignore `skip`, doublons complets).
+        if added == 0 { exhausted = true }
     }
 }
