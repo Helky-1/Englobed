@@ -185,6 +185,7 @@ struct HeroHeader<Actions: View>: View {
         summary: RefonteDemoData.sampleSummary
     ) {
         PrimaryPlayButton(
+            label: RefonteDemoData.resume,
             accessibilityLabel: RefonteDemoData.play,
             progress: 0.35,
             remainingTime: RefonteDemoData.remaining,
@@ -203,7 +204,7 @@ struct HeroHeader<Actions: View>: View {
         summary: RefonteDemoData.sampleSummary,
         summaryLineLimit: 3
     ) {
-        PrimaryPlayButton(accessibilityLabel: RefonteDemoData.play, action: {})
+        PrimaryPlayButton(label: RefonteDemoData.play, accessibilityLabel: RefonteDemoData.play, action: {})
     }
     .background(EnglobedDesign.background)
 }
@@ -215,7 +216,7 @@ struct HeroHeader<Actions: View>: View {
         summary: RefonteDemoData.sampleSummary,
         logoSystemImage: "play.rectangle.fill"
     ) {
-        PrimaryPlayButton(accessibilityLabel: RefonteDemoData.play, action: {})
+        PrimaryPlayButton(label: RefonteDemoData.play, accessibilityLabel: RefonteDemoData.play, action: {})
     }
     .background(EnglobedDesign.background)
 }
@@ -227,7 +228,7 @@ struct HeroHeader<Actions: View>: View {
         summary: "",
         summaryIsLoading: true
     ) {
-        PrimaryPlayButton(accessibilityLabel: RefonteDemoData.play, action: {})
+        PrimaryPlayButton(label: RefonteDemoData.play, accessibilityLabel: RefonteDemoData.play, action: {})
     }
     .background(EnglobedDesign.background)
 }

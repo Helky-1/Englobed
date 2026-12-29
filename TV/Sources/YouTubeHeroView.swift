@@ -19,7 +19,7 @@ struct YouTubeHeroView: View {
             summaryLineLimit: 2,
             actions: {
                 if item.video != nil {
-                    PrimaryPlayButton(accessibilityLabel: actionTitle, action: open)
+                    PrimaryPlayButton(label: actionTitle, accessibilityLabel: actionTitle, action: open)
                         .youTubeDefaultFocus(true, namespace: focusNamespace)
                 } else {
                     CircleGlassButton(

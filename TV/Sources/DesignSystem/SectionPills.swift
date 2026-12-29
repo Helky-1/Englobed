@@ -12,7 +12,7 @@ struct SectionPills: View {
 
     let items: [Item]
     let selectedID: String?
-    var selectionColor: Color = EnglobedDesign.accent
+    var selectionColor: Color = Color.white
     var prefersSelectedFocus = false
     var defaultFocusID: String? = nil
     var onFocusChange: ((String, Bool) -> Void)? = nil

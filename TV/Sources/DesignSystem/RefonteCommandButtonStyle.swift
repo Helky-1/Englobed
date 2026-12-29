@@ -18,7 +18,7 @@ struct RefonteCommandButtonStyle: ButtonStyle {
     let shape: Shape
     let appearance: Appearance
     var isSelected = false
-    var selectionColor: Color = EnglobedDesign.accent
+    var selectionColor: Color = Color.white
     var showsBorder = true
 
     func makeBody(configuration: Configuration) -> some View {

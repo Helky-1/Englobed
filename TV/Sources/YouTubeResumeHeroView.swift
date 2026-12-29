@@ -60,6 +60,7 @@ struct YouTubeResumeHeroView: View {
             summaryLineLimit: 2,
             actions: {
                 PrimaryPlayButton(
+                    label: L("Resume"),
                     accessibilityLabel: playAccessibilityLabel,
                     progress: progress,
                     remainingTime: remainingText,

@@ -34,6 +34,7 @@ struct RefonteDemoView: View {
                     summary: RefonteDemoData.sampleSummary
                 ) {
                     PrimaryPlayButton(
+                        label: RefonteDemoData.resume,
                         accessibilityLabel: RefonteDemoData.play,
                         progress: 0.35,
                         remainingTime: RefonteDemoData.remaining,
@@ -46,7 +47,7 @@ struct RefonteDemoView: View {
                 section(RefonteDemoData.commands)
                 SectionPills(items: pills, selectedID: selectedPill, onSelect: { selectedPill = $0 })
                 HStack(spacing: EnglobedDesign.space24) {
-                    PrimaryPlayButton(accessibilityLabel: RefonteDemoData.play, action: {})
+                    PrimaryPlayButton(label: RefonteDemoData.play, accessibilityLabel: RefonteDemoData.play, action: {})
                     CircleGlassButton(label: RefonteDemoData.watchLater, systemImage: "bookmark", action: {})
                     ActionMenu(title: RefonteDemoData.more, systemImage: "ellipsis.circle", items: menuItems)
                     Button(RefonteDemoData.information) { showsOptions = true }

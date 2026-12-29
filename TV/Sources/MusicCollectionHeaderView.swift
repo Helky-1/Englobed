@@ -55,7 +55,7 @@ struct MusicCollectionHeaderView: View {
             MusicSaveCollectionButtonView(ref: ref, page: page, isPreview: isPreview)
             if let page, !page.playbackTracks.isEmpty {
                 HStack(spacing: 20) {
-                    PrimaryPlayButton(accessibilityLabel: L("Play all"), action: onPlayAll)
+                    PrimaryPlayButton(label: L("Play all"), accessibilityLabel: L("Play all"), action: onPlayAll)
                         .prefersDefaultFocus(true, in: focusNamespace)
                     CircleGlassButton(
                         label: L("Shuffle"),

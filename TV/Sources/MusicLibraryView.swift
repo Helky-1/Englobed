@@ -238,6 +238,7 @@ struct MusicLibraryView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 PrimaryPlayButton(
+                    label: L("Play all"),
                     accessibilityLabel: L("Play all"),
                     isEnabled: !playlist.songs.isEmpty,
                     action: {

@@ -12,7 +12,7 @@ struct CircleGlassButton: View {
     var appearance: Appearance = .glass
     var size: CGFloat = 84
     var isSelected = false
-    var selectionColor: Color = EnglobedDesign.accent
+    var selectionColor: Color = Color.white
     var isEnabled = true
     var isLoading = false
     var glassTransition: GlassEffectTransition = .identity

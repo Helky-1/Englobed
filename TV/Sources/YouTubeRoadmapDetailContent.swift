@@ -94,6 +94,7 @@ struct YouTubeRoadmapDetailContent: View {
     private var actionsContent: some View {
         HStack(spacing: 20) {
             PrimaryPlayButton(
+                label: playLabel,
                 accessibilityLabel: "\(playLabel), \(item.displayTitle)",
                 progress: progress,
                 remainingTime: remainingTime,

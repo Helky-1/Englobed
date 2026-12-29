@@ -82,11 +82,22 @@ extension DetailView {
         )
     }
 
+    var playButtonLabel: String {
+        switch playInfo.primary {
+        case .play: return L("Play")
+        case .playEpisode(let code): return L("Play %@", code)
+        case .resumeFrom: return L("Resume")
+        case .resumeEpisode(let code): return L("Resume %@", code)
+        case .rewatch: return L("Rewatch")
+        case .rewatchFrom(let code): return L("Rewatch from %@", code)
+        }
+    }
+
     private var primaryRemainingTime: String? {
         guard let secondary = playInfo.secondary else { return nil }
         switch secondary {
-        case .runtime(let minutes), .timeLeft(let minutes):
-            return formatRuntimeMinutes(minutes)
+        case .timeLeft(let minutes):
+            return L("%@ left", formatRuntimeMinutes(minutes))
         default:
             return nil
         }
@@ -104,6 +115,7 @@ extension DetailView {
                     .accessibilityHidden(true)
             } else if info.showsPlayButton, let target {
                 PrimaryPlayButton(
+                    label: playButtonLabel,
                     accessibilityLabel: [primary, secondary].compactMap { $0 }.joined(separator: ", "),
                     progress: info.progress,
                     remainingTime: primaryRemainingTime,

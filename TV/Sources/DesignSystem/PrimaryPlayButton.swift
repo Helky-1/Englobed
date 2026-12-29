@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct PrimaryPlayButton: View {
+    let label: String
     let accessibilityLabel: String
     var progress: Double? = nil
     var remainingTime: String? = nil
@@ -14,12 +15,16 @@ struct PrimaryPlayButton: View {
                 HStack(spacing: EnglobedDesign.space24) {
                     Image(systemName: "play.fill")
                         .font(EnglobedDesign.icon(32, .bold))
+                    Text(label)
+                        .font(EnglobedDesign.font(.body, .bold))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                     if let progress {
                         RefonteProgressBar(
                             progress: progress,
                             height: 10,
-                            trackColor: Color(red: 198 / 255, green: 201 / 255, blue: 206 / 255),
-                            fillColor: EnglobedDesign.ink
+                            trackColor: EnglobedDesign.progressTrack,
+                            fillColor: EnglobedDesign.accent
                         )
                         .frame(width: 130)
                     }
@@ -34,7 +39,7 @@ struct PrimaryPlayButton: View {
                 .frame(minHeight: 84)
             }, onFocusChange: onFocusChange)
         }
-        .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .prominent, showsBorder: false))
+        .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .glass, showsBorder: false))
         .disabled(!isEnabled)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityValue(remainingTime ?? "")
@@ -44,6 +49,7 @@ struct PrimaryPlayButton: View {
 #if DEBUG
 #Preview("Avec progression") {
     PrimaryPlayButton(
+        label: RefonteDemoData.resume,
         accessibilityLabel: RefonteDemoData.play,
         progress: 0.35,
         remainingTime: RefonteDemoData.remaining,
@@ -54,13 +60,14 @@ struct PrimaryPlayButton: View {
 }
 
 #Preview("Lecture simple") {
-    PrimaryPlayButton(accessibilityLabel: RefonteDemoData.play, action: {})
+    PrimaryPlayButton(label: RefonteDemoData.play, accessibilityLabel: RefonteDemoData.play, action: {})
         .padding()
         .background(EnglobedDesign.background)
 }
 
 #Preview("Indisponible") {
     PrimaryPlayButton(
+        label: RefonteDemoData.resume,
         accessibilityLabel: RefonteDemoData.play,
         progress: 0.35,
         remainingTime: RefonteDemoData.remaining,

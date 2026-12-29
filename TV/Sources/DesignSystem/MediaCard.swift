@@ -260,10 +260,10 @@ struct MediaCard: View {
             if isSelected {
                 ZStack {
                     Circle()
-                        .fill(EnglobedDesign.accent)
+                        .fill(EnglobedDesign.focus)
                     Image(systemName: "checkmark")
                         .font(EnglobedDesign.icon(EnglobedDesign.selectionIconSize, .bold))
-                        .foregroundStyle(EnglobedDesign.onAccent)
+                        .foregroundStyle(EnglobedDesign.ink)
                 }
                 .frame(width: EnglobedDesign.selectionBadgeSize, height: EnglobedDesign.selectionBadgeSize)
                 .padding(EnglobedDesign.space16)

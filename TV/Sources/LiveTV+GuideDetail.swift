@@ -91,7 +91,7 @@ struct GuideProgramDetailView: View {
                     .frame(maxHeight: 360)
 
                     HStack(spacing: EnglobedDesign.space24) {
-                        PrimaryPlayButton(accessibilityLabel: L("Play"), action: onPlay)
+                        PrimaryPlayButton(label: L("Play"), accessibilityLabel: L("Play"), action: onPlay)
                             .prefersDefaultFocus(true, in: scope)
                         Button(action: onClose) {
                             Text(L("Back"))

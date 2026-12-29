@@ -116,7 +116,7 @@ struct YouTubeCollectionView: View {
             placeholderSystemImage: "list.and.film",
             actions: {
                 if let page, !page.videos.isEmpty {
-                    PrimaryPlayButton(accessibilityLabel: L("Play all"), action: playAll)
+                    PrimaryPlayButton(label: L("Play all"), accessibilityLabel: L("Play all"), action: playAll)
                         .prefersDefaultFocus(true, in: collectionScope)
                 }
                 if let channelID {
