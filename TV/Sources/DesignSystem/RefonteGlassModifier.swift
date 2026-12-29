@@ -39,7 +39,7 @@ struct RefonteGlassModifier<S: Shape>: ViewModifier {
     }
 }
 
-extension Color {
+extension View {
     func englobedGlass<S: Shape>(
         shape: S,
         variant: RefonteGlassVariant = .regular,

@@ -11,19 +11,47 @@ struct RefonteCommandButtonBody: View {
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
+        Group {
+            if showsGlassOnLabel {
+                glassedLabel
+            } else {
+                labelWithBackground
+            }
+        }
+        .scaleEffect(scale)
+        .shadow(
+            color: focused ? Color.black.opacity(EnglobedDesign.focusShadowOpacity) : .clear,
+            radius: focused ? EnglobedDesign.focusShadowRadius : 0,
+            y: focused ? EnglobedDesign.focusShadowY : 0
+        )
+        .opacity(configuration.isPressed ? 0.72 : 1)
+        .opacity(isEnabled ? 1 : (contrast == .increased ? 0.55 : 0.38))
+        .zIndex(focused ? 1 : 0)
+        .animation(EnglobedDesign.animation(reduceMotion: reduceMotion), value: focused)
+    }
+
+    private var showsGlassOnLabel: Bool {
+        style.appearance == .glass && !focused
+    }
+
+    private var labelWithBackground: some View {
         configuration.label
             .foregroundStyle(foregroundColor)
             .background { buttonBackground }
-            .scaleEffect(scale)
-            .shadow(
-                color: focused ? Color.black.opacity(EnglobedDesign.focusShadowOpacity) : .clear,
-                radius: focused ? EnglobedDesign.focusShadowRadius : 0,
-                y: focused ? EnglobedDesign.focusShadowY : 0
+    }
+
+    @ViewBuilder
+    private var glassedLabel: some View {
+        switch style.shape {
+        case .capsule:
+            labelWithBackground.englobedGlass(shape: Capsule())
+        case .circle:
+            labelWithBackground.englobedGlass(shape: Circle())
+        case .rounded(let radius):
+            labelWithBackground.englobedGlass(
+                shape: RoundedRectangle(cornerRadius: radius, style: .continuous)
             )
-            .opacity(configuration.isPressed ? 0.72 : 1)
-            .opacity(isEnabled ? 1 : (contrast == .increased ? 0.55 : 0.38))
-            .zIndex(focused ? 1 : 0)
-            .animation(EnglobedDesign.animation(reduceMotion: reduceMotion), value: focused)
+        }
     }
 
     private var foregroundColor: Color {
@@ -60,7 +88,7 @@ struct RefonteCommandButtonBody: View {
             } else {
                 switch style.appearance {
                 case .glass:
-                    Color.clear.englobedGlass(shape: shape)
+                    Color.clear
                 case .prominent:
                     shape.fill(EnglobedDesign.focus)
                 case .destructive:
