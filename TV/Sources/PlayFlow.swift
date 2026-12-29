@@ -157,8 +157,6 @@ struct PlayFlow: ViewModifier {
                 .environment(prefs)
                 .environment(wash)
                 .environment(musicPlayback)
-                // The page stays in sight, dimmed, behind the panel.
-                .presentationBackground(.clear)
                 .musicMiniPlayerOverlay(openQueue: openQueueFromMusic)
             }
             .fullScreenCover(item: $playing, onDismiss: {

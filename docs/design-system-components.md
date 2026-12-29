@@ -39,7 +39,8 @@ La table de correspondance ancien token → nouveau token, avec valeurs et risqu
 | `HomeHeroHeader` | Titre, métadonnées et résumé de l’item ArtWash focalisé, sans action | Accueil ; hauteur de 400 pt réservée, délai ArtWash de 350 ms, fondu supprimé avec Reduce Motion et le Mode Allégé |
 | `PrimaryPlayButton` | Action de lecture principale, libellé explicite (« Lecture » / « Reprendre » + temps restant) | Headers de détail, collections, Music et guides ; verre au repos, blanc au focus |
 | `CircleGlassButton` | Action circulaire secondaire ou contrôle de lecture | Headers, mini-lecteur, Music Now Playing, lecteur et panneaux |
-| `OptionsPanel` | Panneau d’options génériques | Music, lecteur, versions et menus YouTube |
+| `OptionsPanel` | Panneau d’options génériques | Music, lecteur et menus YouTube ; plus utilisé par Versions |
+| `VersionsView` | Écran plein de choix de source, filtres verticaux de 480 pt et groupes de qualité | `PlayFlow` ; recommandation StreamTriage, focus initial et navigation gauche/droite avec mémoire de position |
 | `SettingsPanel` | Panneau de réglages contextuel, verre ou opaque | Réglages et commandes associées |
 | `ActionMenu` | Menu d’actions avec modèle `Item` | `SectionPills`, actions de détail et démo DEBUG |
 | `TransportBar` | Barre de transport de démonstration | `RefonteDemoView` et previews ; distinct des transports de production |
@@ -145,3 +146,4 @@ Ces suppressions reposent sur des recherches lexicales dans tous les fichiers Sw
 - `HomeHeroHeader.swift` consomme `ArtWash.item` et ne crée ni focus parallèle ni debounce. Les dimensions réservées empêchent les changements de focus de déplacer les rangées. Le fond conditionné par `artBackground` reste dans `WashBackground`.
 - Quatre clés sont ajoutées dans les 15 catalogues : `Direction`, `Writing`, `Country`, `Original title`. Les contrôles et limites datés sont dans [validation](validation.md) ; cette cartographie reste statique et ne vaut pas validation visuelle.
 - La passe « air avant densité » limite les nouveaux espacements de 32/48/80 pt aux fiches. `PersonCard` ne porte plus de `.focusable()` sur son conteneur : seul son artwork circulaire est focusable et associé à un `@FocusState` local. Les épisodes passent à 384 pt avec 48 pt d’écart et `.scrollTargetBehavior(.viewAligned)` ; le focus vertical reste à recetter sur Apple TV.
+- `VersionsView` n’utilise plus `OptionsPanel` ni les pilules d’addons. `VersionsFilterColumn` et `VersionsSourceList` reçoivent des bindings de focus sans exposer les `@FocusState` privés du parent. Le fond est opaque, y compris sous l’artwork assombri ; Reduce Transparency utilise `opaqueSurface`. La recommandation, les groupes, la restauration du focus et le défilement de 40+ sources restent à recetter sur Apple TV.

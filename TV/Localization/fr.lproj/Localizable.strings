@@ -947,3 +947,7 @@
 "Seasons" = "Saisons";
 "Specials, %ld episodes watched of %ld" = "Spéciaux, %ld épisodes lus sur %ld";
 "Season %ld, %ld episodes watched of %ld" = "Saison %ld, %ld épisodes lus sur %ld";
+"4K" = "4K";
+"Sources: %ld" = "Sources : %ld";
+"Recommended source" = "Recommandée";
+"Other sources" = "Autres";

@@ -441,3 +441,7 @@
 "Episodes" = "Episodes";
 "Specials, %ld episodes watched of %ld" = "Specials, %ld episodes watched of %ld";
 "Season %ld, %ld episodes watched of %ld" = "Season %ld, %ld episodes watched of %ld";
+"4K" = "4K";
+"Sources: %ld" = "Sources: %ld";
+"Recommended source" = "Recommended";
+"Other sources" = "Other";

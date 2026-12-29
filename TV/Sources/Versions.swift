@@ -22,6 +22,11 @@ struct VersionsView: View {
     @State private var loadGeneration: UInt64 = 0
     @State private var openGeneration: UInt64 = 0
     @State private var loadedChoiceID: UUID?
+    @State private var rememberedFilterID: String? = ""
+    @State private var rememberedVersionID: String?
+    @FocusState private var focusedFilterID: String?
+    @FocusState private var focusedVersionID: String?
+    @FocusState private var isRefreshFocused: Bool
     @Namespace var versionsScope
 
     var item: Item { choice.item }
@@ -29,15 +34,16 @@ struct VersionsView: View {
     var partialLoadWarning: String? { partialLoadMessage }
     var noApplicableAddonsMessage: String? { noSourceMessage }
 
-    var addons: [(id: String, name: String)] {
-        var seen = Set<String>()
-        var list: [(id: String, name: String)] = []
+    var addons: [VersionAddonFilter] {
+        var order: [String] = []
+        var names: [String: String] = [:]
+        var counts: [String: Int] = [:]
         for row in rows {
-            if seen.insert(row.addonID).inserted {
-                list.append((row.addonID, row.addonName))
-            }
+            if counts[row.addonID] == nil { order.append(row.addonID) }
+            names[row.addonID] = row.addonName
+            counts[row.addonID, default: 0] += 1
         }
-        return list
+        return order.map { VersionAddonFilter(id: $0, name: names[$0] ?? $0, count: counts[$0] ?? 0) }
     }
 
     var filteredRows: [VersionRow] {
@@ -45,36 +51,191 @@ struct VersionsView: View {
         return rows.filter { $0.addonID == selectedAddonID }
     }
 
+    var recommendedRow: VersionRow? {
+        filteredRows
+            .filter(\.isPlayable)
+            .sorted { StreamTriage.compare($0.option, $1.option) }
+            .first
+    }
+
+    var groupedRows: [VersionGroup] {
+        let remaining = filteredRows.filter { $0.id != recommendedRow?.id }
+        let definitions = [("4k", L("4K")), ("1080", L("1080p")), ("other", L("Other sources"))]
+        return definitions.compactMap { id, title in
+            let matching = remaining.filter { groupID(for: $0) == id }
+            return matching.isEmpty ? nil : VersionGroup(id: id, title: title, rows: matching)
+        }
+    }
+
     var defaultVersionID: String? {
         if let resumedVersionID,
            filteredRows.contains(where: { $0.id == resumedVersionID && $0.isPlayable }) {
             return resumedVersionID
         }
-        return filteredRows.first(where: \.isPlayable)?.id ?? filteredRows.first?.id
+        return recommendedRow?.id
+    }
+
+    private var restorableVersionID: String? {
+        if let rememberedVersionID,
+           filteredRows.contains(where: { $0.id == rememberedVersionID && $0.isPlayable }) {
+            return rememberedVersionID
+        }
+        return defaultVersionID
+    }
+
+    private var restorableFilterID: String {
+        guard let rememberedFilterID, !rememberedFilterID.isEmpty else { return "" }
+        return addons.contains(where: { $0.id == rememberedFilterID }) ? rememberedFilterID : ""
     }
 
     var body: some View {
-        ZStack(alignment: .trailing) {
-            Color.black.opacity(reduceTransparency ? 1 : 0.6).ignoresSafeArea()
-            OptionsPanel(title: item.isEpisode ? (item.seriesName ?? item.displayTitle) : (item.name ?? ""),
-                         onDismiss: { dismiss() }) {
-                versionsContent
-            }
+        ZStack(alignment: .topLeading) {
+            VersionsBackground(item: item, reduceTransparency: reduceTransparency)
+            versionsContent
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(EnglobedDesign.primaryText)
+        .focusScope(versionsScope)
+        .onExitCommand { dismiss() }
         .task(id: choice.id) {
             resumedVersionID = LastVersions.get(item.id)
             await load(refresh: false)
         }
-        .onDisappear {
-            invalidateOperations()
-        }
+        .onDisappear { invalidateOperations() }
         .onChange(of: rows.count) { _, _ in
             if let selectedAddonID, !addons.contains(where: { $0.id == selectedAddonID }) {
                 self.selectedAddonID = nil
             }
+            if let rememberedVersionID, !rows.contains(where: { $0.id == rememberedVersionID }) {
+                self.rememberedVersionID = nil
+            }
+        }
+        .onChange(of: focusedFilterID) { _, id in
+            if let id { rememberedFilterID = id }
+        }
+        .onChange(of: focusedVersionID) { _, id in
+            if let id { rememberedVersionID = id }
         }
         .washed(by: choice.item)
+    }
+
+    private var versionsContent: some View {
+        HStack(alignment: .top, spacing: EnglobedDesign.space80) {
+            VersionsFilterColumn(
+                item: item,
+                artworkURL: ArtURL.poster(item, height: 600) ?? ArtURL.still(item, height: 600),
+                sourceCount: filteredRows.count,
+                allCount: rows.count,
+                addons: addons,
+                selectedAddonID: selectedAddonID,
+                finished: finished,
+                refreshEnabled: finished || error != nil || !rows.isEmpty,
+                refreshLoading: !finished && error == nil && rows.isEmpty,
+                showRefreshDefaultFocus: finished && defaultVersionID == nil,
+                scope: versionsScope,
+                focusedFilterID: $focusedFilterID,
+                isRefreshFocused: $isRefreshFocused,
+                onSelectFilter: { selectFilter($0) },
+                onRefresh: { Task { await load(refresh: true) } }
+            )
+            .onKeyPress(.rightArrow) { moveFocus(to: .list) }
+
+            VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
+                resumePicker
+                statusBanner
+                VersionsSourceList(
+                    shownRows: filteredRows,
+                    recommendedRow: recommendedRow,
+                    groups: groupedRows,
+                    hasAnyRows: !rows.isEmpty,
+                    selectedAddonID: selectedAddonID,
+                    finished: finished,
+                    error: error,
+                    partialLoadWarning: partialLoadWarning,
+                    noApplicableAddonsMessage: noApplicableAddonsMessage,
+                    opening: opening,
+                    resumedVersionID: resumedVersionID,
+                    defaultVersionID: defaultVersionID,
+                    scope: versionsScope,
+                    focusedVersionID: $focusedVersionID,
+                    onOpen: { requestOpen($0) },
+                    onRefresh: { Task { await load(refresh: true) } },
+                    onShowAll: { selectFilter("") }
+                )
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .focusSection()
+            .onKeyPress(.leftArrow) { moveFocus(to: .filters) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder
+    private var resumePicker: some View {
+        if let resumeMs {
+            SectionPills(
+                items: [
+                    SectionPills.Item(id: "resume", title: L("Resume from %@", clock(resumeMs))),
+                    SectionPills.Item(id: "start", title: L("From the start")),
+                ],
+                selectedID: fromStart ? "start" : "resume",
+                onSelect: { fromStart = $0 == "start" }
+            )
+            .focusSection()
+        }
+    }
+
+    @ViewBuilder
+    private var statusBanner: some View {
+        if let message = error ?? partialLoadWarning, !rows.isEmpty {
+            HStack(spacing: EnglobedDesign.space16) {
+                Text(message)
+                    .font(EnglobedDesign.font(.caption1))
+                    .foregroundStyle(EnglobedDesign.error)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let failedOption {
+                    Button(L("Try again")) { requestOpen(failedOption) }
+                        .padding(.horizontal, EnglobedDesign.space24)
+                        .padding(.vertical, EnglobedDesign.space8)
+                        .buttonStyle(
+                            RefonteCommandButtonStyle(
+                                shape: .capsule,
+                                appearance: .prominent,
+                                showsBorder: false
+                            )
+                        )
+                        .disabled(opening != nil)
+                }
+            }
+        }
+    }
+
+    private func groupID(for row: VersionRow) -> String {
+        guard row.isPlayable else { return "other" }
+        switch StreamTriage.meta(for: row.option).resolution {
+        case .p2160: return "4k"
+        case .p1080: return "1080"
+        default: return "other"
+        }
+    }
+
+    private func selectFilter(_ id: String) {
+        selectedAddonID = id.isEmpty ? nil : id
+        rememberedFilterID = id
+        rememberedVersionID = nil
+    }
+
+    private func moveFocus(to region: VersionsFocusRegion) -> KeyPress.Result {
+        switch region {
+        case .filters:
+            focusedFilterID = restorableFilterID
+            return .handled
+        case .list:
+            guard let restorableVersionID else { return .ignored }
+            focusedVersionID = restorableVersionID
+            return .handled
+        }
     }
 
     @MainActor

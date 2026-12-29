@@ -7,6 +7,8 @@ struct VersionRowView: View {
     var opening = false
     var showsAddonName = true
     var isResume = false
+    var isRecommended = false
+    var focusedID: FocusState<String?>.Binding? = nil
     let action: () -> Void
 
     private var subtitle: String {
@@ -26,7 +28,13 @@ struct VersionRowView: View {
     }
 
     var body: some View {
-        ListRow(
+        rowContent
+            .accessibilityLabel(Text(row.accessibilityText))
+    }
+
+    @ViewBuilder
+    private var rowContent: some View {
+        let content = ListRow(
             title: row.headline,
             subtitle: subtitle,
             systemImage: row.isPlayable ? "play.fill" : "xmark.circle",
@@ -36,9 +44,14 @@ struct VersionRowView: View {
             progressAccessibilityLabel: opening ? L("Finding versions") : nil,
             titleLineLimit: 1,
             subtitleLineLimit: 3,
+            eyebrow: isRecommended ? L("Recommended source") : nil,
             action: action
         )
-        .accessibilityLabel(Text(row.accessibilityText))
+        if let focusedID {
+            content.focused(focusedID, equals: row.id)
+        } else {
+            content
+        }
     }
 }
 
