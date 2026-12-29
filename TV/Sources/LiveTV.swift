@@ -117,7 +117,7 @@ struct LiveTVView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
         .edgeToEdge()
         .focusScope(liveScope)
         .prefersDefaultFocus(true, in: liveScope)
@@ -181,8 +181,8 @@ struct LiveTVView: View {
                     pairingIPTV = false
                 }
                 .background(
-                    RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius, style: .continuous)
-                        .fill(EnglobedTheme.Design.opaqueSurface)
+                    RoundedRectangle(cornerRadius: EnglobedDesign.panelRadius, style: .continuous)
+                        .fill(EnglobedDesign.opaqueSurface)
                 )
             }
             .onExitCommand { pairingIPTV = false }
@@ -196,7 +196,7 @@ struct LiveTVView: View {
             LiveTVEmptyProviderCard(onAdd: { pairingIPTV = true })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                 LiveTVHeaderBar(
                     statusLine: liveStatusLine,
                     guide: $guide,
@@ -220,7 +220,7 @@ struct LiveTVView: View {
     /// Messages + grille / guide — hors rail ; contenu lourd isolé via `.equatable()`.
     @ViewBuilder
     var liveTVMainPanel: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
             if hasLiveStatusMessages {
                 LiveTVStatusHeader(
                     catalogRefreshing: iptv.loading && uiWindow.totalCount > 0,
@@ -271,8 +271,8 @@ struct LiveTVView: View {
                             ahead: 32,
                             behind: 8,
                             targetSize: CGSize(
-                                width: EnglobedTheme.Design.gridWidth4,
-                                height: EnglobedTheme.Design.gridWidth4 * 9 / 16
+                                width: EnglobedDesign.gridWidth4,
+                                height: EnglobedDesign.gridWidth4 * 9 / 16
                             )
                         )
                     },

@@ -12,51 +12,51 @@ struct MusicLyricsView: View {
 
     var body: some View {
         ZStack {
-            EnglobedTheme.Design.background
+            EnglobedDesign.background
                 .ignoresSafeArea()
             OptionsPanel(title: L("Lyrics"), onDismiss: { dismiss() }) {
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+                VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                     if let title = store.lyricsSongTitle {
                         Text(title)
-                            .font(EnglobedTheme.Design.font(.body))
-                            .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                            .font(EnglobedDesign.font(.body))
+                            .foregroundStyle(EnglobedDesign.secondaryText)
                             .lineLimit(2)
                     }
                     ListRow(title: L("Close"), systemImage: "xmark", action: { dismiss() })
 
-                    VStack(spacing: EnglobedTheme.Design.space16) {
+                    VStack(spacing: EnglobedDesign.space16) {
                         TextField(L("Track"), text: $track)
-                            .font(EnglobedTheme.Design.font(.body))
-                            .foregroundStyle(trackFocused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.primaryText)
-                            .padding(EnglobedTheme.Design.space16)
+                            .font(EnglobedDesign.font(.body))
+                            .foregroundStyle(trackFocused ? EnglobedDesign.ink : EnglobedDesign.primaryText)
+                            .padding(EnglobedDesign.space16)
                             .background(
-                                trackFocused ? EnglobedTheme.Design.focus : EnglobedTheme.Design.opaqueSurface,
-                                in: .rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius)
+                                trackFocused ? EnglobedDesign.focus : EnglobedDesign.opaqueSurface,
+                                in: .rect(cornerRadius: EnglobedDesign.thumbnailRadius)
                             )
                             .focused($trackFocused)
                             .textFieldStyle(.automatic)
                         TextField(L("Artist"), text: $artist)
-                            .font(EnglobedTheme.Design.font(.body))
-                            .foregroundStyle(artistFocused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.primaryText)
-                            .padding(EnglobedTheme.Design.space16)
+                            .font(EnglobedDesign.font(.body))
+                            .foregroundStyle(artistFocused ? EnglobedDesign.ink : EnglobedDesign.primaryText)
+                            .padding(EnglobedDesign.space16)
                             .background(
-                                artistFocused ? EnglobedTheme.Design.focus : EnglobedTheme.Design.opaqueSurface,
-                                in: .rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius)
+                                artistFocused ? EnglobedDesign.focus : EnglobedDesign.opaqueSurface,
+                                in: .rect(cornerRadius: EnglobedDesign.thumbnailRadius)
                             )
                             .focused($artistFocused)
                             .textFieldStyle(.automatic)
                         Button(L("Search")) {
                             Task { await store.searchLyrics(track: track, artist: artist) }
                         }
-                        .font(EnglobedTheme.Design.font(.body, .semibold))
-                        .padding(.horizontal, EnglobedTheme.Design.space24)
-                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .font(EnglobedDesign.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedDesign.space24)
+                        .padding(.vertical, EnglobedDesign.space8)
                         .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .prominent))
                         .disabled(track.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
 
                     if store.lyrics != nil {
-                        HStack(spacing: EnglobedTheme.Design.space16) {
+                        HStack(spacing: EnglobedDesign.space16) {
                             CircleGlassButton(
                                 label: L("Previous"),
                                 systemImage: "minus",
@@ -65,8 +65,8 @@ struct MusicLyricsView: View {
                                 action: { store.adjustLyricsOffset(by: -1) }
                             )
                             Text(L("Offset: %@", String(format: "%+.0f s", store.lyricsOffset)))
-                                .font(EnglobedTheme.Design.font(.caption1))
-                                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                                .font(EnglobedDesign.font(.caption1))
+                                .foregroundStyle(EnglobedDesign.secondaryText)
                                 .monospacedDigit()
                             CircleGlassButton(
                                 label: L("Next"),
@@ -83,16 +83,16 @@ struct MusicLyricsView: View {
                         case .idle, .loading:
                             MusicLoadingNotice(title: L("Loading lyrics…"), showsProgress: true)
                                 .frame(maxWidth: .infinity, alignment: .center)
-                                .padding(.top, EnglobedTheme.Design.space64)
+                                .padding(.top, EnglobedDesign.space64)
                         case .failed(let message):
                             Text(message)
-                                .font(EnglobedTheme.Design.font(.body))
-                                .foregroundStyle(EnglobedTheme.Design.error)
+                                .font(EnglobedDesign.font(.body))
+                                .foregroundStyle(EnglobedDesign.error)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .fixedSize(horizontal: false, vertical: true)
                         case .loaded:
                             if !store.lyricsCandidates.isEmpty {
-                                LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                                LazyVStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                                     ForEach(store.lyricsCandidates) { candidate in
                                         ListRow(
                                             title: candidate.trackName,
@@ -102,18 +102,18 @@ struct MusicLyricsView: View {
                                     }
                                 }
                             } else if let lyrics = store.lyrics {
-                                LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+                                LazyVStack(alignment: .leading, spacing: EnglobedDesign.space16) {
                                     ForEach(lyrics.lines) { line in
-                                        HStack(alignment: .top, spacing: EnglobedTheme.Design.space16) {
+                                        HStack(alignment: .top, spacing: EnglobedDesign.space16) {
                                             if let start = line.startSeconds {
                                                 Text(Self.timeText(start))
-                                                    .font(EnglobedTheme.Design.mono(.caption1))
-                                                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                                                    .font(EnglobedDesign.mono(.caption1))
+                                                    .foregroundStyle(EnglobedDesign.tertiaryText)
                                                     .frame(width: 80, alignment: .trailing)
                                             }
                                             Text(line.text)
-                                                .font(EnglobedTheme.Design.font(.body))
-                                                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                                                .font(EnglobedDesign.font(.body))
+                                                .foregroundStyle(EnglobedDesign.primaryText)
                                                 .frame(maxWidth: .infinity, alignment: .leading)
                                                 .fixedSize(horizontal: false, vertical: true)
                                         }
@@ -126,7 +126,7 @@ struct MusicLyricsView: View {
                 }
             }
         }
-        .foregroundStyle(EnglobedTheme.Design.primaryText)
+        .foregroundStyle(EnglobedDesign.primaryText)
     }
 
     private static func timeText(_ seconds: Double) -> String {

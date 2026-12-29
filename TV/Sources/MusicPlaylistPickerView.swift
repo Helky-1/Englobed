@@ -13,14 +13,14 @@ struct MusicPlaylistPickerView: View {
 
     var body: some View {
         ZStack {
-            EnglobedTheme.Design.background
+            EnglobedDesign.background
                 .ignoresSafeArea()
             OptionsPanel(
                 title: song == nil ? L("New playlist") : L("Add to playlist"),
                 onDismiss: { dismiss() }
             ) {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+                    LazyVStack(alignment: .leading, spacing: EnglobedDesign.space16) {
                         if let song {
                             ForEach(store.playlists, id: \.id) { playlist in
                                 ListRow(
@@ -43,12 +43,12 @@ struct MusicPlaylistPickerView: View {
                         }
 
                         TextField(L("Playlist name"), text: $title)
-                            .font(EnglobedTheme.Design.font(.body))
-                            .foregroundStyle(titleFocused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.primaryText)
-                            .padding(EnglobedTheme.Design.space16)
+                            .font(EnglobedDesign.font(.body))
+                            .foregroundStyle(titleFocused ? EnglobedDesign.ink : EnglobedDesign.primaryText)
+                            .padding(EnglobedDesign.space16)
                             .background(
-                                titleFocused ? EnglobedTheme.Design.focus : EnglobedTheme.Design.opaqueSurface,
-                                in: .rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius)
+                                titleFocused ? EnglobedDesign.focus : EnglobedDesign.opaqueSurface,
+                                in: .rect(cornerRadius: EnglobedDesign.thumbnailRadius)
                             )
                             .focused($titleFocused)
                             .textFieldStyle(.automatic)
@@ -69,16 +69,16 @@ struct MusicPlaylistPickerView: View {
                                 }
                             }
                         }
-                        .font(EnglobedTheme.Design.font(.body, .semibold))
-                        .padding(.horizontal, EnglobedTheme.Design.space24)
-                        .padding(.vertical, EnglobedTheme.Design.space16)
+                        .font(EnglobedDesign.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedDesign.space24)
+                        .padding(.vertical, EnglobedDesign.space16)
                         .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .prominent))
                         .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
                         if let failureMessage {
                             Text(failureMessage)
-                                .font(EnglobedTheme.Design.font(.body))
-                                .foregroundStyle(EnglobedTheme.Design.error)
+                                .font(EnglobedDesign.font(.body))
+                                .foregroundStyle(EnglobedDesign.error)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         ListRow(title: L("Cancel"), systemImage: "xmark", action: { dismiss() })
@@ -87,7 +87,7 @@ struct MusicPlaylistPickerView: View {
                 .scrollClipDisabled()
             }
         }
-        .foregroundStyle(EnglobedTheme.Design.primaryText)
+        .foregroundStyle(EnglobedDesign.primaryText)
         .task(id: song?.queueEntryID) {
             await store.load()
             titleFocused = song == nil || store.playlists.isEmpty

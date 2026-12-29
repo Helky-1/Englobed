@@ -46,17 +46,17 @@ struct MusicSongMenu: View {
 
     var body: some View {
         ZStack {
-            EnglobedTheme.Design.background
+            EnglobedDesign.background
                 .ignoresSafeArea()
             OptionsPanel(title: song.title, onDismiss: { dismiss() }) {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                    LazyVStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                         if !song.artistsText.isEmpty {
                             Text(song.artistsText)
-                                .font(EnglobedTheme.Design.font(.body))
-                                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                                .font(EnglobedDesign.font(.body))
+                                .foregroundStyle(EnglobedDesign.secondaryText)
                                 .lineLimit(2)
-                                .padding(.bottom, EnglobedTheme.Design.space16)
+                                .padding(.bottom, EnglobedDesign.space16)
                         }
 
                         ListRow(title: L("Play next"), systemImage: "play.fill", action: onPlayNext)
@@ -78,8 +78,8 @@ struct MusicSongMenu: View {
                         )
                         if !isInWatchLater, localData.watchLater.count >= YouTubeLocalWatchLaterPolicy.limit {
                             Text(L("Watch later is full; the oldest entry will be removed."))
-                                .font(EnglobedTheme.Design.font(.caption1))
-                                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                                .font(EnglobedDesign.font(.caption1))
+                                .foregroundStyle(EnglobedDesign.tertiaryText)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
 
@@ -102,8 +102,8 @@ struct MusicSongMenu: View {
                             )
                         } else {
                             Text(L("Lyrics are turned off in YouTube Music settings."))
-                                .font(EnglobedTheme.Design.font(.caption1))
-                                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                                .font(EnglobedDesign.font(.caption1))
+                                .foregroundStyle(EnglobedDesign.tertiaryText)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -128,7 +128,7 @@ struct MusicSongMenu: View {
                 .scrollClipDisabled()
             }
         }
-        .foregroundStyle(EnglobedTheme.Design.primaryText)
+        .foregroundStyle(EnglobedDesign.primaryText)
         .task(id: song.queueEntryID) {
             await localData.load()
         }

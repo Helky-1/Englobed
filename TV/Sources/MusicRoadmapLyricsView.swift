@@ -5,13 +5,13 @@ struct MusicRoadmapLyricsView: View {
     @Bindable var model: PlayerModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
             Text(L("Lyrics"))
-                .font(EnglobedTheme.Design.font(.headline, .bold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.headline, .bold))
+                .foregroundStyle(EnglobedDesign.primaryText)
 
             if !model.lyrics.isEmpty {
-                HStack(spacing: EnglobedTheme.Design.space16) {
+                HStack(spacing: EnglobedDesign.space16) {
                     CircleGlassButton(
                         label: L("Previous"),
                         systemImage: "minus",
@@ -20,8 +20,8 @@ struct MusicRoadmapLyricsView: View {
                         action: { model.adjustLyricsOffset(by: -1) }
                     )
                     Text(L("Offset: %@", String(format: "%+.0f s", model.lyricsOffset)))
-                        .font(EnglobedTheme.Design.font(.caption1))
-                        .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(EnglobedDesign.secondaryText)
                         .monospacedDigit()
                     CircleGlassButton(
                         label: L("Next"),
@@ -34,12 +34,12 @@ struct MusicRoadmapLyricsView: View {
             }
 
             if model.isLoadingLyrics {
-                HStack(spacing: EnglobedTheme.Design.space16) {
+                HStack(spacing: EnglobedDesign.space16) {
                     ProgressView()
-                        .tint(EnglobedTheme.Design.accent)
+                        .tint(EnglobedDesign.accent)
                     Text(L("Loading lyrics…"))
-                        .font(EnglobedTheme.Design.font(.body))
-                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .font(EnglobedDesign.font(.body))
+                        .foregroundStyle(EnglobedDesign.tertiaryText)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             } else if model.lyrics.isEmpty {

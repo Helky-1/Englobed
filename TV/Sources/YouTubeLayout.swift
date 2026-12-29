@@ -2,25 +2,25 @@ import SwiftUI
 
 enum YouTubeLayout {
     static let pageBottom: CGFloat = 96
-    static let sectionSpacing = EnglobedTheme.Design.sectionSpacing
-    static let railSpacing = EnglobedTheme.Design.railSpacing
-    static let cardSpacing = EnglobedTheme.Design.space24
-    static let gridSpacing = EnglobedTheme.Design.space24
+    static let sectionSpacing = EnglobedDesign.sectionSpacing
+    static let railSpacing = EnglobedDesign.railSpacing
+    static let cardSpacing = EnglobedDesign.space24
+    static let gridSpacing = EnglobedDesign.space24
 
     static func sectionSpacing(for presentation: YouTubePresentationMode) -> CGFloat {
-        presentation == .roadmap ? EnglobedTheme.Design.space40 : sectionSpacing
+        presentation == .roadmap ? EnglobedDesign.space40 : sectionSpacing
     }
 
     static func railSpacing(for presentation: YouTubePresentationMode) -> CGFloat {
-        presentation == .roadmap ? EnglobedTheme.Design.space40 : railSpacing
+        presentation == .roadmap ? EnglobedDesign.space40 : railSpacing
     }
 
     static func cardSpacing(for presentation: YouTubePresentationMode) -> CGFloat {
-        presentation == .roadmap ? EnglobedTheme.Design.columnSpacing : cardSpacing
+        presentation == .roadmap ? EnglobedDesign.columnSpacing : cardSpacing
     }
 
     static func gridSpacing(for presentation: YouTubePresentationMode) -> CGFloat {
-        presentation == .roadmap ? EnglobedTheme.Design.rowSpacing : gridSpacing
+        presentation == .roadmap ? EnglobedDesign.rowSpacing : gridSpacing
     }
 }
 
@@ -33,7 +33,7 @@ extension View {
         pagePadding()
             .padding(
                 .bottom,
-                presentation == .roadmap ? EnglobedTheme.Design.space24 : YouTubeLayout.pageBottom
+                presentation == .roadmap ? EnglobedDesign.space24 : YouTubeLayout.pageBottom
             )
     }
 }

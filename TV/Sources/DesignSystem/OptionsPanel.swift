@@ -16,19 +16,19 @@ struct OptionsPanel<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
             Text(title)
-                .font(EnglobedTheme.Design.font(.title3, .bold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.title3, .bold))
+                .foregroundStyle(EnglobedDesign.primaryText)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             content()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .padding(EnglobedTheme.Design.space40)
+        .padding(EnglobedDesign.space40)
         .background {
             Color.clear.englobedGlass(
-                shape: RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius, style: .continuous)
+                shape: RoundedRectangle(cornerRadius: EnglobedDesign.panelRadius, style: .continuous)
             )
         }
         .glassEffectTransition(.materialize)
@@ -49,7 +49,7 @@ struct OptionsPanel<Content: View>: View {
         ListRow(title: RefonteDemoData.secondTitle, subtitle: RefonteDemoData.sampleSubtitle, action: {})
     }
     .frame(height: 520)
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 
 #Preview("Vide") {
@@ -57,6 +57,6 @@ struct OptionsPanel<Content: View>: View {
         EnglobedMessageStateView(kind: .empty, message: RefonteDemoData.empty)
     }
     .frame(height: 520)
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 #endif

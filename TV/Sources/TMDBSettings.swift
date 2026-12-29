@@ -60,13 +60,13 @@ struct TMDBPairingPanel: View {
     var onSaved: () -> Void = {}
 
     var body: some View {
-        VStack(spacing: EnglobedTheme.Design.space24) {
+        VStack(spacing: EnglobedDesign.space24) {
             Text(L("Jeton TMDB"))
-                .font(EnglobedTheme.Design.font(.title3, .bold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.title3, .bold))
+                .foregroundStyle(EnglobedDesign.primaryText)
             Text(L("Scannez ce QR avec votre téléphone (même Wi‑Fi), collez le jeton Bearer TMDB, puis validez. Rien n’est tapé à la télécommande."))
-                .font(EnglobedTheme.Design.font(.body))
-                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                .font(EnglobedDesign.font(.body))
+                .foregroundStyle(EnglobedDesign.secondaryText)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 800)
                 .fixedSize(horizontal: false, vertical: true)
@@ -79,8 +79,8 @@ struct TMDBPairingPanel: View {
                 ErrorText(text: err)
             }
             Text(L("This product uses the TMDB API but is not endorsed or certified by TMDB."))
-                .font(EnglobedTheme.Design.font(.caption1))
-                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                .font(EnglobedDesign.font(.caption1))
+                .foregroundStyle(EnglobedDesign.tertiaryText)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }

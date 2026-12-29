@@ -22,10 +22,10 @@ struct YouTubeCard: View {
     @Environment(\.youTubeItemMenuPresented) private var menuPresented
     @State private var localData = YouTubeLocalDataCenter.shared
 
-    static let size = EnglobedTheme.Design.videoCardSize
+    static let size = EnglobedDesign.videoCardSize
     static let roadmapSize = CGSize(
-        width: EnglobedTheme.Design.gridWidth4,
-        height: EnglobedTheme.Design.gridWidth4 * 9 / 16
+        width: EnglobedDesign.gridWidth4,
+        height: EnglobedDesign.gridWidth4 * 9 / 16
     )
 
     var body: some View {
@@ -45,7 +45,7 @@ struct YouTubeCard: View {
             shape: .video169,
             width: Self.roadmapSize.width,
             progress: displayProgress,
-            progressColor: EnglobedTheme.Design.primaryText,
+            progressColor: EnglobedDesign.primaryText,
             progressAccessibilityLabel: displayProgress.map {
                 String(format: "%.0f %%", $0 * 100)
             },
@@ -59,9 +59,9 @@ struct YouTubeCard: View {
     }
 
     private var legacyContent: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
             Button(action: open) {
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                     ZStack(alignment: .topLeading) {
                         RemoteImage(url: thumbnailURL.flatMap(URL.init(string:)), targetSize: nil)
                         if presentation == .legacy, let kindLabel, !kindLabel.isEmpty {
@@ -76,16 +76,16 @@ struct YouTubeCard: View {
                     }
                     .frame(maxWidth: .infinity)
                     .aspectRatio(16 / 9, contentMode: .fit)
-                    .clipShape(.rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
+                    .clipShape(.rect(cornerRadius: EnglobedDesign.thumbnailRadius))
                     Text(title)
-                        .font(EnglobedTheme.Design.font(.body, .medium))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .font(EnglobedDesign.font(.body, .medium))
+                        .foregroundStyle(EnglobedDesign.primaryText)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .topLeading)
                     Text(subtitle ?? "")
-                        .font(EnglobedTheme.Design.font(.caption1))
-                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(EnglobedDesign.tertiaryText)
                         .lineLimit(presentation == .roadmap ? 2 : 1)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)

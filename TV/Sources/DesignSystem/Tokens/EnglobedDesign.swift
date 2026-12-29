@@ -7,7 +7,3 @@ enum EnglobedDesign {
     static var background: Color { EnglobedTheme.background }
     static var accent: Color { EnglobedTheme.brand500 }
 }
-
-extension EnglobedTheme {
-    typealias Design = EnglobedDesign
-}

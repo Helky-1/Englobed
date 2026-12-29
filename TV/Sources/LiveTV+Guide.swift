@@ -97,7 +97,7 @@ struct GuideView: View, Equatable {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
             GuideHeroBanner(focus: focusBridge, fallbackChannelId: preferredChannelId)
 
             GuideUIKitChannelList(
@@ -220,59 +220,59 @@ struct GuideHeroBanner: View {
             let footerVisible = focused?.summary?.isEmpty == false
                 || (focused == nil && pair?.next != nil)
 
-            HStack(alignment: .center, spacing: EnglobedTheme.Design.space24) {
+            HStack(alignment: .center, spacing: EnglobedDesign.space24) {
                 ZStack {
                     if let item {
                         ChannelLogo(channel: item, targetSize: Self.logoSize)
                     } else {
-                        RoundedRectangle(cornerRadius: EnglobedTheme.Design.thumbnailRadius, style: .continuous)
+                        RoundedRectangle(cornerRadius: EnglobedDesign.thumbnailRadius, style: .continuous)
                             .fill(EnglobedDesign.skeletonSurface)
                     }
                 }
                 .frame(width: Self.logoSize.width, height: Self.logoSize.height)
 
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                     Text(channel?.name ?? " ")
-                        .font(EnglobedTheme.Design.font(.headline, .semibold))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .font(EnglobedDesign.font(.headline, .semibold))
+                        .foregroundStyle(EnglobedDesign.primaryText)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Text(focused == nil ? L("Now: %@", programmeTitle) : programmeTitle)
-                        .font(EnglobedTheme.Design.font(.body))
-                        .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                        .font(EnglobedDesign.font(.body))
+                        .foregroundStyle(EnglobedDesign.secondaryText)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Text(timeCaption)
-                        .font(EnglobedTheme.Design.font(.caption1))
-                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(EnglobedDesign.tertiaryText)
                         .opacity(showTimes ? 1 : 0)
 
                     RefonteProgressBar(
                         progress: airedShare(from: progressStart, to: progressEnd, now: now),
                         height: 7,
                         trackColor: reduceTransparency
-                            ? EnglobedTheme.Design.opaqueSurface
-                            : EnglobedTheme.Design.progressTrack,
-                        fillColor: EnglobedTheme.Design.accent
+                            ? EnglobedDesign.opaqueSurface
+                            : EnglobedDesign.progressTrack,
+                        fillColor: EnglobedDesign.accent
                     )
                     .frame(maxWidth: 420)
                     .opacity(showTimes ? 1 : 0.35)
 
                     Text(footer)
-                        .font(EnglobedTheme.Design.font(.caption1))
-                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(EnglobedDesign.tertiaryText)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                         .opacity(footerVisible ? 1 : 0)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.vertical, EnglobedTheme.Design.space16)
+            .padding(.vertical, EnglobedDesign.space16)
             .frame(maxWidth: .infinity, minHeight: 160, alignment: .leading)
-            .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: id)
-            .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: focused?.id)
+            .animation(EnglobedDesign.animation(reduceMotion: reduceMotion), value: id)
+            .animation(EnglobedDesign.animation(reduceMotion: reduceMotion), value: focused?.id)
         }
         .accessibilityElement(children: .combine)
     }

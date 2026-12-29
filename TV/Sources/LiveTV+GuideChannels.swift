@@ -36,7 +36,7 @@ struct GuideChannelStack: View, Equatable {
             ScrollView(.vertical) {
                 LazyVStack(
                     alignment: .leading,
-                    spacing: EnglobedTheme.Design.space16,
+                    spacing: EnglobedDesign.space16,
                     pinnedViews: [.sectionHeaders]
                 ) {
                     Section {
@@ -77,10 +77,10 @@ struct GuideChannelStack: View, Equatable {
                             hourWidth: hourWidth,
                             totalWidth: totalWidth
                         )
-                        .background(EnglobedTheme.Design.opaqueSurface)
+                        .background(EnglobedDesign.opaqueSurface)
                     }
                 }
-                .padding(.vertical, EnglobedTheme.Design.space40)
+                .padding(.vertical, EnglobedDesign.space40)
                 .padding(.bottom, GuideUIKitTheme.contentBottom)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -92,7 +92,7 @@ struct GuideChannelStack: View, Equatable {
 
     private func hourWidth(for containerWidth: CGFloat) -> CGFloat {
         let laneBudget = max(
-            EnglobedTheme.Design.space64,
+            EnglobedDesign.space64,
             containerWidth - labelWidth - GuideUIKitTheme.gutter
         )
         if preferredHourWidth * windowHours <= laneBudget {
@@ -139,14 +139,14 @@ struct GuideTimelineHeader: View {
                     .frame(width: labelWidth, height: laneHeight)
                     .padding(.trailing, GuideUIKitTheme.gutter)
                     .background(
-                        EnglobedTheme.Design.opaqueSurface.opacity(reduceTransparency ? 1 : 0.55)
+                        EnglobedDesign.opaqueSurface.opacity(reduceTransparency ? 1 : 0.55)
                     )
                 ZStack(alignment: .topLeading) {
                     HStack(spacing: 0) {
                         ForEach(hourTicks, id: \.self) { tick in
                             Text(Self.timeLabel.string(from: tick))
-                                .font(EnglobedTheme.Design.font(.caption2, .medium))
-                                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                                .font(EnglobedDesign.font(.caption2, .medium))
+                                .foregroundStyle(EnglobedDesign.tertiaryText)
                                 .frame(width: tickWidth, height: laneHeight, alignment: .bottomLeading)
                         }
                     }
@@ -156,29 +156,29 @@ struct GuideTimelineHeader: View {
                 }
                 .frame(width: totalWidth, height: laneHeight, alignment: .leading)
             }
-            .padding(.bottom, EnglobedTheme.Design.space8)
+            .padding(.bottom, EnglobedDesign.space8)
         }
     }
 
     private func nowMarker(at now: Date) -> some View {
         let x = CGFloat(now.timeIntervalSince(window.start) / 3600) * hourWidth
-        return VStack(spacing: EnglobedTheme.Design.space8) {
+        return VStack(spacing: EnglobedDesign.space8) {
             Text(L("Now"))
-                .font(EnglobedTheme.Design.font(.caption2, .semibold))
-                .foregroundStyle(reduceTransparency ? EnglobedTheme.Design.primaryText : EnglobedTheme.Design.live)
-                .padding(.horizontal, EnglobedTheme.Design.space8)
+                .font(EnglobedDesign.font(.caption2, .semibold))
+                .foregroundStyle(reduceTransparency ? EnglobedDesign.primaryText : EnglobedDesign.live)
+                .padding(.horizontal, EnglobedDesign.space8)
                 .padding(.vertical, 4)
                 .background(
                     reduceTransparency
-                        ? EnglobedTheme.Design.opaqueSurface
-                        : EnglobedTheme.Design.live.opacity(0.18),
-                    in: .rect(cornerRadius: EnglobedTheme.Design.badgeRadius)
+                        ? EnglobedDesign.opaqueSurface
+                        : EnglobedDesign.live.opacity(0.18),
+                    in: .rect(cornerRadius: EnglobedDesign.badgeRadius)
                 )
             Rectangle()
-                .fill(EnglobedTheme.Design.live)
+                .fill(EnglobedDesign.live)
                 .frame(width: 2, height: 10)
         }
-        .offset(x: max(0, x - EnglobedTheme.Design.space24))
+        .offset(x: max(0, x - EnglobedDesign.space24))
         .allowsHitTesting(false)
     }
 
@@ -228,7 +228,7 @@ struct GuideChannelRow: View {
                     guideLane(at: now)
                     if nowInWindow {
                         Rectangle()
-                            .fill(EnglobedTheme.Design.live)
+                            .fill(EnglobedDesign.live)
                             .frame(width: 2, height: rowHeight)
                             .offset(x: xOffset(for: now))
                             .allowsHitTesting(false)
@@ -245,7 +245,7 @@ struct GuideChannelRow: View {
             let pair = IPTVStore.shared.nowAndNext(for: channelId, at: now)
             let item = channel.asItem(now: pair.now)
             Button { playId(channelId) } label: {
-                HStack(spacing: EnglobedTheme.Design.space16) {
+                HStack(spacing: EnglobedDesign.space16) {
                     ChannelLogo(channel: item, targetSize: GuideUIKitTheme.logoSize)
                         .frame(
                             width: GuideUIKitTheme.logoSize.width,
@@ -256,13 +256,13 @@ struct GuideChannelRow: View {
                         nowTitle: pair.now?.title ?? L("Live")
                     )
                 }
-                .padding(.horizontal, EnglobedTheme.Design.space8)
+                .padding(.horizontal, EnglobedDesign.space8)
                 .frame(width: labelWidth, height: rowHeight, alignment: .leading)
                 .modifier(GuideFocusReporter(onFocused: onFocusChannel))
             }
             .buttonStyle(
                 RefonteCommandButtonStyle(
-                    shape: .rounded(EnglobedTheme.Design.thumbnailRadius),
+                    shape: .rounded(EnglobedDesign.thumbnailRadius),
                     appearance: .surface,
                     showsBorder: false
                 )
@@ -283,13 +283,13 @@ struct GuideChannelRow: View {
         )
         ZStack(alignment: .leading) {
             Rectangle()
-                .fill(EnglobedTheme.Design.opaqueSurface.opacity(reduceTransparency ? 1 : 0.35))
+                .fill(EnglobedDesign.opaqueSurface.opacity(reduceTransparency ? 1 : 0.35))
             if programmes.isEmpty {
                 EPGRowStatusView(
                     state: state == .loaded ? .unavailable(.noMatch) : state,
                     onRetry: onRetryGuide
                 )
-                .padding(.horizontal, EnglobedTheme.Design.space16)
+                .padding(.horizontal, EnglobedDesign.space16)
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 ForEach(programmes, id: \.id) { entry in
@@ -310,8 +310,8 @@ struct GuideChannelRow: View {
         let end = min(entry.end, window.end)
         let x = xOffset(for: start)
         let width = max(
-            EnglobedTheme.Design.space64,
-            CGFloat(end.timeIntervalSince(start) / 3600) * hourWidth - EnglobedTheme.Design.space8
+            EnglobedDesign.space64,
+            CGFloat(end.timeIntervalSince(start) / 3600) * hourWidth - EnglobedDesign.space8
         )
         let isLive = entry.isAiring(at: now)
         let title = isLive ? "\(L("Now")) · \(entry.title)" : entry.title
@@ -322,26 +322,26 @@ struct GuideChannelRow: View {
             )
         } label: {
             Text(title)
-                .font(EnglobedTheme.Design.font(.caption2, .medium))
+                .font(EnglobedDesign.font(.caption2, .medium))
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, EnglobedTheme.Design.space16)
+                .padding(.horizontal, EnglobedDesign.space16)
                 .frame(
                     width: width,
-                    height: rowHeight - EnglobedTheme.Design.space16,
+                    height: rowHeight - EnglobedDesign.space16,
                     alignment: .leading
                 )
                 .modifier(GuideFocusReporter(onFocused: { onFocusProgram(entry) }))
         }
         .buttonStyle(
             RefonteCommandButtonStyle(
-                shape: .rounded(EnglobedTheme.Design.thumbnailRadius),
+                shape: .rounded(EnglobedDesign.thumbnailRadius),
                 appearance: .surface,
                 isSelected: isLive,
                 showsBorder: false
             )
         )
-        .offset(x: x, y: EnglobedTheme.Design.space8)
+        .offset(x: x, y: EnglobedDesign.space8)
     }
 
     private func xOffset(for date: Date) -> CGFloat {
@@ -356,17 +356,17 @@ private struct GuideStationText: View {
     @Environment(\.isFocused) private var focused
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
             Text(name)
-                .font(EnglobedTheme.Design.font(.body, .semibold))
-                .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.body, .semibold))
+                .foregroundStyle(focused ? EnglobedDesign.ink : EnglobedDesign.primaryText)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(L("Now: %@", nowTitle))
-                .font(EnglobedTheme.Design.font(.caption2))
-                .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
+                .font(EnglobedDesign.font(.caption2))
+                .foregroundStyle(focused ? EnglobedDesign.ink : EnglobedDesign.tertiaryText)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .fixedSize(horizontal: false, vertical: true)

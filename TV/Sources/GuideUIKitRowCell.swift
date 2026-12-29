@@ -53,7 +53,7 @@ final class GuideUIKitRowCell: UICollectionViewCell {
         contentView.addSubview(stationButton)
 
         logoContainer.translatesAutoresizingMaskIntoConstraints = false
-        logoContainer.layer.cornerRadius = EnglobedTheme.Design.thumbnailRadius
+        logoContainer.layer.cornerRadius = EnglobedDesign.thumbnailRadius
         logoContainer.clipsToBounds = true
         stationButton.addSubview(logoContainer)
 
@@ -82,7 +82,7 @@ final class GuideUIKitRowCell: UICollectionViewCell {
 
         let textStack = UIStackView(arrangedSubviews: [nameLabel, nowLabel])
         textStack.axis = .vertical
-        textStack.spacing = EnglobedTheme.Design.space8
+        textStack.spacing = EnglobedDesign.space8
         textStack.translatesAutoresizingMaskIntoConstraints = false
         stationButton.addSubview(textStack)
 
@@ -123,28 +123,28 @@ final class GuideUIKitRowCell: UICollectionViewCell {
 
             logoView.topAnchor.constraint(
                 equalTo: logoContainer.topAnchor,
-                constant: EnglobedTheme.Design.space8
+                constant: EnglobedDesign.space8
             ),
             logoView.leadingAnchor.constraint(
                 equalTo: logoContainer.leadingAnchor,
-                constant: EnglobedTheme.Design.space8
+                constant: EnglobedDesign.space8
             ),
             logoView.trailingAnchor.constraint(
                 equalTo: logoContainer.trailingAnchor,
-                constant: -EnglobedTheme.Design.space8
+                constant: -EnglobedDesign.space8
             ),
             logoView.bottomAnchor.constraint(
                 equalTo: logoContainer.bottomAnchor,
-                constant: -EnglobedTheme.Design.space8
+                constant: -EnglobedDesign.space8
             ),
 
             textStack.leadingAnchor.constraint(
                 equalTo: logoContainer.trailingAnchor,
-                constant: EnglobedTheme.Design.space16
+                constant: EnglobedDesign.space16
             ),
             textStack.trailingAnchor.constraint(
                 equalTo: stationButton.trailingAnchor,
-                constant: -EnglobedTheme.Design.space8
+                constant: -EnglobedDesign.space8
             ),
             textStack.centerYAnchor.constraint(equalTo: stationButton.centerYAnchor),
 
@@ -160,12 +160,12 @@ final class GuideUIKitRowCell: UICollectionViewCell {
 
             emptyLabel.leadingAnchor.constraint(
                 equalTo: laneView.leadingAnchor,
-                constant: EnglobedTheme.Design.space16
+                constant: EnglobedDesign.space16
             ),
             emptyLabel.centerYAnchor.constraint(equalTo: laneView.centerYAnchor),
             emptyLabel.trailingAnchor.constraint(
                 lessThanOrEqualTo: laneView.trailingAnchor,
-                constant: -EnglobedTheme.Design.space16
+                constant: -EnglobedDesign.space16
             ),
 
             nowMarker.topAnchor.constraint(equalTo: laneView.topAnchor),
@@ -257,7 +257,7 @@ final class GuideUIKitRowCell: UICollectionViewCell {
         stationWidthConstraint.constant = labelWidth
         laneWidthConstraint.constant = totalWidth
         stationButton.backgroundColor = GuideUIKitTheme.surface(alpha: 0.55)
-        stationButton.layer.cornerRadius = EnglobedTheme.Design.thumbnailRadius
+        stationButton.layer.cornerRadius = EnglobedDesign.thumbnailRadius
 
         let channel = IPTVStore.shared.channel(id: channelId)
         let name = channel?.name ?? " "
@@ -362,8 +362,8 @@ final class GuideUIKitRowCell: UICollectionViewCell {
         let end = min(entry.end, timeWindow.end)
         let x = xOffset(for: start)
         let width = max(
-            EnglobedTheme.Design.space64,
-            CGFloat(end.timeIntervalSince(start) / 3600) * hourWidth - EnglobedTheme.Design.space8
+            EnglobedDesign.space64,
+            CGFloat(end.timeIntervalSince(start) / 3600) * hourWidth - EnglobedDesign.space8
         )
         let isLive = entry.isAiring(at: now)
 
@@ -371,21 +371,21 @@ final class GuideUIKitRowCell: UICollectionViewCell {
         button.tag = isLive ? 1 : 0
         button.frame = CGRect(
             x: x,
-            y: EnglobedTheme.Design.space8,
+            y: EnglobedDesign.space8,
             width: width,
-            height: max(EnglobedTheme.Design.space64, rowHeight - EnglobedTheme.Design.space16)
+            height: max(EnglobedDesign.space64, rowHeight - EnglobedDesign.space16)
         )
-        button.layer.cornerRadius = EnglobedTheme.Design.thumbnailRadius
+        button.layer.cornerRadius = EnglobedDesign.thumbnailRadius
         button.clipsToBounds = false
         button.backgroundColor = isLive
             ? (reduceTransparency ? GuideUIKitTheme.surface : GuideUIKitTheme.accent.withAlphaComponent(0.35))
             : GuideUIKitTheme.surface
         var config = UIButton.Configuration.plain()
         config.contentInsets = NSDirectionalEdgeInsets(
-            top: EnglobedTheme.Design.space8,
-            leading: EnglobedTheme.Design.space16,
-            bottom: EnglobedTheme.Design.space8,
-            trailing: EnglobedTheme.Design.space16
+            top: EnglobedDesign.space8,
+            leading: EnglobedDesign.space16,
+            bottom: EnglobedDesign.space8,
+            trailing: EnglobedDesign.space16
         )
         config.titleLineBreakMode = .byTruncatingTail
         config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
@@ -432,15 +432,15 @@ final class GuideUIKitRowCell: UICollectionViewCell {
 
     private func applyFocusChrome(to button: UIButton, focused: Bool) {
         let scale = focused && !GuideUIKitTheme.reduceMotion
-            ? EnglobedTheme.Design.commandFocusScale
+            ? EnglobedDesign.commandFocusScale
             : 1
         button.transform = CGAffineTransform(scaleX: scale, y: scale)
         button.layer.borderWidth = 0
         button.layer.borderColor = nil
-        button.layer.shadowOpacity = focused ? Float(EnglobedTheme.Design.focusShadowOpacity) : 0
-        button.layer.shadowRadius = focused ? EnglobedTheme.Design.focusShadowRadius : 0
+        button.layer.shadowOpacity = focused ? Float(EnglobedDesign.focusShadowOpacity) : 0
+        button.layer.shadowRadius = focused ? EnglobedDesign.focusShadowRadius : 0
         button.layer.shadowOffset = focused
-            ? CGSize(width: 0, height: EnglobedTheme.Design.focusShadowY)
+            ? CGSize(width: 0, height: EnglobedDesign.focusShadowY)
             : .zero
         button.layer.shadowColor = UIColor.black.cgColor
 

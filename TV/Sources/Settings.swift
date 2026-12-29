@@ -37,9 +37,9 @@ struct SettingsView: View {
     @Namespace private var settingsScope
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
             RefontePageTitle(text: L("Settings"))
-            HStack(alignment: .top, spacing: EnglobedTheme.Design.columnSpacing) {
+            HStack(alignment: .top, spacing: EnglobedDesign.columnSpacing) {
                 tabs
                     .frame(width: 400)
                 List {
@@ -52,8 +52,8 @@ struct SettingsView: View {
                 }
                 .listStyle(.grouped)
                 .scrollClipDisabled()
-                .background(EnglobedTheme.Design.background)
-                .contentMargins(.top, EnglobedTheme.Design.space8, for: .scrollContent)
+                .background(EnglobedDesign.background)
+                .contentMargins(.top, EnglobedDesign.space8, for: .scrollContent)
                 .id(page)
                 .focusSection()
                 .task(id: "\(page.rawValue)-\(prefs.youtubeMaxRecents)") {
@@ -68,7 +68,7 @@ struct SettingsView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
         .focusScope(settingsScope)
         .onAppear {
             tab = page
@@ -128,7 +128,7 @@ struct SettingsView: View {
         }
         .listStyle(.grouped)
         .scrollClipDisabled()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
         .focusSection()
     }
 
@@ -147,35 +147,35 @@ struct SettingsView: View {
             }
         } header: {
             Text(title.uppercased(with: AppLanguage.locale))
-                .font(EnglobedTheme.Design.font(.caption1, .semibold))
-                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
-                .padding(.horizontal, EnglobedTheme.Design.space24)
-                .padding(.vertical, EnglobedTheme.Design.space8)
+                .font(EnglobedDesign.font(.caption1, .semibold))
+                .foregroundStyle(EnglobedDesign.tertiaryText)
+                .padding(.horizontal, EnglobedDesign.space24)
+                .padding(.vertical, EnglobedDesign.space8)
         }
     }
 
     /// The page's icon, name and what it holds, above its cards.
     private func header(_ page: SettingsPage) -> some View {
-        HStack(spacing: EnglobedTheme.Design.space16) {
+        HStack(spacing: EnglobedDesign.space16) {
             Image(systemName: page.icon)
-                .font(EnglobedTheme.Design.icon(32, .regular))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.icon(32, .regular))
+                .foregroundStyle(EnglobedDesign.primaryText)
                 .frame(width: 32, height: 32)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                 Text(page.name)
-                    .font(EnglobedTheme.Design.font(.title3, .bold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .font(EnglobedDesign.font(.title3, .bold))
+                    .foregroundStyle(EnglobedDesign.primaryText)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(page.detail)
-                    .font(EnglobedTheme.Design.font(.body))
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .font(EnglobedDesign.font(.body))
+                    .foregroundStyle(EnglobedDesign.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, EnglobedTheme.Design.space24)
-        .padding(.vertical, EnglobedTheme.Design.space24)
+        .padding(.horizontal, EnglobedDesign.space24)
+        .padding(.vertical, EnglobedDesign.space24)
         .accessibilityElement(children: .combine)
     }
 

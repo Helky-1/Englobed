@@ -48,7 +48,7 @@ struct YouTubeRoadmapDetailContent: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
+            LazyVStack(alignment: .leading, spacing: EnglobedDesign.rowSpacing) {
                 HeroHeader(
                     eyebrow: L("YouTube"),
                     title: item.displayTitle,
@@ -61,8 +61,8 @@ struct YouTubeRoadmapDetailContent: View {
                 )
                 if showsWatchLaterLimit, !isInWatchLater {
                     Text(L("Watch later is full; the oldest entry will be removed."))
-                        .font(EnglobedTheme.Design.font(.caption1))
-                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(EnglobedDesign.tertiaryText)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: 800, alignment: .leading)
                 }
@@ -88,7 +88,7 @@ struct YouTubeRoadmapDetailContent: View {
             }
             .youTubePagePadding(for: .roadmap)
         }
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
         .focusSection()
     }
 
@@ -129,10 +129,10 @@ struct YouTubeRoadmapDetailContent: View {
     }
 
     private var recommendationsContent: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
             Text(L("Up next"))
-                .font(EnglobedTheme.Design.font(.headline, .bold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.headline, .bold))
+                .foregroundStyle(EnglobedDesign.primaryText)
             ForEach(recommendations) { recommendation in
                 YouTubeRow(item: recommendation) {
                     onOpenRecommendation(recommendation)

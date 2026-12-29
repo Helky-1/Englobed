@@ -120,43 +120,43 @@ struct ChannelLiveOverlay: View {
             let nextTitle = pair.next?.title
             let start = pair.now?.start ?? item.currentProgram?.starts
             let end = pair.now?.end ?? item.currentProgram?.ends
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
-                HStack(alignment: .center, spacing: EnglobedTheme.Design.space16) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
+                HStack(alignment: .center, spacing: EnglobedDesign.space16) {
                     Text(item.name ?? "")
-                        .font(EnglobedTheme.Design.font(.body, .semibold))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .font(EnglobedDesign.font(.body, .semibold))
+                        .foregroundStyle(EnglobedDesign.primaryText)
                         .lineLimit(1)
                     ForEach(streamBadges, id: \.self) { badge in
                         Text(badge)
-                            .font(EnglobedTheme.Design.font(.caption2, .semibold))
-                            .foregroundStyle(EnglobedTheme.Design.primaryText)
+                            .font(EnglobedDesign.font(.caption2, .semibold))
+                            .foregroundStyle(EnglobedDesign.primaryText)
                             .lineLimit(1)
-                            .padding(.horizontal, EnglobedTheme.Design.space8)
+                            .padding(.horizontal, EnglobedDesign.space8)
                             .padding(.vertical, 4)
                             .background(Color.white.opacity(0.16), in: Capsule())
                     }
                 }
                 Text(L("Now: %@", nowTitle ?? L("Live")))
-                    .font(EnglobedTheme.Design.font(.body))
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .font(EnglobedDesign.font(.body))
+                    .foregroundStyle(EnglobedDesign.secondaryText)
                     .lineLimit(1)
                 if let nextTitle {
                     Text(L("Next: %@", nextTitle))
-                        .font(EnglobedTheme.Design.font(.caption1))
-                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(EnglobedDesign.tertiaryText)
                         .lineLimit(1)
                 }
                 RefonteProgressBar(
                     progress: airedShare(from: start, to: end, now: context.date),
                     height: 12,
                     trackColor: Color.white.opacity(0.30),
-                    fillColor: EnglobedTheme.Design.primaryText
+                    fillColor: EnglobedDesign.primaryText
                 )
                 .frame(width: 320)
             }
             .frame(maxWidth: 520, alignment: .leading)
             .transition(.opacity)
-            .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: channelId)
+            .animation(EnglobedDesign.animation(reduceMotion: reduceMotion), value: channelId)
         }
     }
 }

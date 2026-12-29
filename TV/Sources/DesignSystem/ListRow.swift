@@ -29,24 +29,24 @@ struct ListRow: View {
     var body: some View {
         Button(action: action) {
             Focused(content: { focused in
-                HStack(spacing: EnglobedTheme.Design.space16) {
+                HStack(spacing: EnglobedDesign.space16) {
                     if let leadingText {
                         Text(leadingText)
-                            .font(EnglobedTheme.Design.mono(.caption1, .medium))
-                            .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
+                            .font(EnglobedDesign.mono(.caption1, .medium))
+                            .foregroundStyle(focused ? EnglobedDesign.ink : EnglobedDesign.tertiaryText)
                             .frame(minWidth: 36, alignment: .trailing)
                             .accessibilityHidden(true)
                     }
                     leadingContent
-                    VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                    VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                         if let eyebrow, !eyebrow.isEmpty {
                             Text(eyebrow)
-                                .font(EnglobedTheme.Design.font(.caption2, .semibold))
-                                .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
+                                .font(EnglobedDesign.font(.caption2, .semibold))
+                                .foregroundStyle(focused ? EnglobedDesign.ink : EnglobedDesign.tertiaryText)
                                 .lineLimit(1)
                         }
                         Text(title)
-                            .font(EnglobedTheme.Design.font(.body, .semibold))
+                            .font(EnglobedDesign.font(.body, .semibold))
                             .lineLimit(titleLineLimit)
                             .truncationMode(.tail)
                             .fixedSize(horizontal: false, vertical: true)
@@ -54,8 +54,8 @@ struct ListRow: View {
                             subtitleContent
                         } else if let subtitle {
                             Text(subtitle)
-                                .font(EnglobedTheme.Design.font(.caption1))
-                                .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.secondaryText)
+                                .font(EnglobedDesign.font(.caption1))
+                                .foregroundStyle(focused ? EnglobedDesign.ink : EnglobedDesign.secondaryText)
                                 .lineLimit(subtitleLineLimit)
                                 .truncationMode(.tail)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -64,11 +64,11 @@ struct ListRow: View {
                             RefonteProgressBar(
                                 progress: progress,
                                 trackColor: focused
-                                    ? EnglobedTheme.Design.ink.opacity(0.25)
+                                    ? EnglobedDesign.ink.opacity(0.25)
                                     : (reduceTransparency
-                                        ? EnglobedTheme.Design.opaqueSurface
-                                        : EnglobedTheme.Design.progressTrack),
-                                fillColor: focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.accent
+                                        ? EnglobedDesign.opaqueSurface
+                                        : EnglobedDesign.progressTrack),
+                                fillColor: focused ? EnglobedDesign.ink : EnglobedDesign.accent
                             )
                             .frame(maxWidth: 480)
                         }
@@ -76,29 +76,29 @@ struct ListRow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if let metadata {
                         Text(metadata)
-                            .font(EnglobedTheme.Design.font(.caption1))
-                            .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
+                            .font(EnglobedDesign.font(.caption1))
+                            .foregroundStyle(focused ? EnglobedDesign.ink : EnglobedDesign.tertiaryText)
                             .monospacedDigit()
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if isSelected {
                         Image(systemName: "checkmark")
-                            .font(EnglobedTheme.Design.icon(32, .bold))
+                            .font(EnglobedDesign.icon(32, .bold))
                     }
                     if showsChevron {
                         Image(systemName: "chevron.right")
-                            .font(EnglobedTheme.Design.icon(30, .semibold))
+                            .font(EnglobedDesign.icon(30, .semibold))
                             .accessibilityHidden(true)
                     }
                 }
-                .padding(.horizontal, EnglobedTheme.Design.space24)
-                .padding(.vertical, EnglobedTheme.Design.space16)
+                .padding(.horizontal, EnglobedDesign.space24)
+                .padding(.vertical, EnglobedDesign.space16)
                 .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
             }, onFocusChange: onFocusChange)
         }
         .buttonStyle(
             RefonteCommandButtonStyle(
-                shape: .rounded(EnglobedTheme.Design.thumbnailRadius),
+                shape: .rounded(EnglobedDesign.thumbnailRadius),
                 appearance: .plain,
                 isSelected: isSelected
             )
@@ -122,7 +122,7 @@ struct ListRow: View {
             .frame(width: artworkSize.width, height: artworkSize.height)
             .clipShape(
                 RoundedRectangle(
-                    cornerRadius: EnglobedTheme.Design.thumbnailRadius,
+                    cornerRadius: EnglobedDesign.thumbnailRadius,
                     style: .continuous
                 )
             )
@@ -131,7 +131,7 @@ struct ListRow: View {
                 .frame(width: 32, height: 32)
         } else if let systemImage {
             Image(systemName: systemImage)
-                .font(EnglobedTheme.Design.icon(32, .regular))
+                .font(EnglobedDesign.icon(32, .regular))
                 .frame(width: 32)
         }
     }
@@ -147,19 +147,19 @@ struct ListRow: View {
 #Preview("Repos") {
     ListRow(title: RefonteDemoData.sampleTitle, subtitle: RefonteDemoData.sampleSubtitle, metadata: RefonteDemoData.duration, systemImage: "play.rectangle", action: {})
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Sélection") {
     ListRow(title: RefonteDemoData.sampleTitle, subtitle: RefonteDemoData.sampleSubtitle, isSelected: true, action: {})
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Texte long") {
     ListRow(title: RefonteDemoData.longTitle, subtitle: RefonteDemoData.sampleSummary, metadata: RefonteDemoData.duration, action: {})
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Chargement") {
@@ -171,13 +171,13 @@ struct ListRow: View {
         action: {}
     )
     .padding()
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 
 #Preview("Indisponible") {
     ListRow(title: RefonteDemoData.sampleTitle, isEnabled: false, action: {})
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Artwork et progression") {
@@ -193,6 +193,6 @@ struct ListRow: View {
         action: {}
     )
     .padding()
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 #endif

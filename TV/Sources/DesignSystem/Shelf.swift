@@ -18,8 +18,8 @@ struct Shelf<Content: View>: View {
         emptyActionTitle: String? = nil,
         emptyAction: (() -> Void)? = nil,
         accessory: AnyView? = nil,
-        titleSpacing: CGFloat = EnglobedTheme.Design.space24,
-        verticalPadding: CGFloat = EnglobedTheme.Design.space24,
+        titleSpacing: CGFloat = EnglobedDesign.space24,
+        verticalPadding: CGFloat = EnglobedDesign.space24,
         @ViewBuilder content: @escaping () -> Content
     ) {
         self.title = title
@@ -45,7 +45,7 @@ struct Shelf<Content: View>: View {
                 )
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: EnglobedTheme.Design.columnSpacing) {
+                    LazyHStack(alignment: .top, spacing: EnglobedDesign.columnSpacing) {
                         content()
                     }
                     .padding(.vertical, verticalPadding)
@@ -63,7 +63,7 @@ struct Shelf<Content: View>: View {
         MediaCard(title: RefonteDemoData.secondTitle, subtitle: RefonteDemoData.sampleSubtitle, shape: .poster23, action: {})
         MediaCard(title: RefonteDemoData.thirdTitle, subtitle: RefonteDemoData.sampleSubtitle, shape: .square11, action: {})
     }
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 
 #Preview("Accessoire") {
@@ -74,7 +74,7 @@ struct Shelf<Content: View>: View {
     ) {
         MediaCard(title: RefonteDemoData.sampleTitle, subtitle: RefonteDemoData.sampleSubtitle, action: {})
     }
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 
 #Preview("Vide") {
@@ -87,6 +87,6 @@ struct Shelf<Content: View>: View {
     ) {
         EmptyView()
     }
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 #endif

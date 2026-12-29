@@ -28,7 +28,7 @@ struct YouTubeFollowButtonView: View {
     }
 
     private var roadmapContent: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
             SectionPills(
                 items: [
                     SectionPills.Item(
@@ -53,14 +53,14 @@ struct YouTubeFollowButtonView: View {
 
     private func message(_ text: String) -> some View {
         Text(text)
-            .font(EnglobedTheme.Design.font(.caption1))
-            .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+            .font(EnglobedDesign.font(.caption1))
+            .foregroundStyle(EnglobedDesign.tertiaryText)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: 800, alignment: .leading)
     }
 
     private var legacyContent: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
             Button(action: toggle) {
                 Label(isFollowed ? L("Unfollow") : L("Follow"), systemImage: isFollowed ? "checkmark" : "plus")
             }
@@ -68,13 +68,13 @@ struct YouTubeFollowButtonView: View {
             .disabled(isAtLimit)
             if isAtLimit {
                 Text(L("You can follow up to 500 channels on this Apple TV."))
-                    .font(EnglobedTheme.Design.font(.caption1))
-                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                    .font(EnglobedDesign.font(.caption1))
+                    .foregroundStyle(EnglobedDesign.tertiaryText)
             }
             if localData.lastOperationFailed {
                 Text(L("This local change couldn't be saved. Try again."))
-                    .font(EnglobedTheme.Design.font(.caption1))
-                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                    .font(EnglobedDesign.font(.caption1))
+                    .foregroundStyle(EnglobedDesign.tertiaryText)
             }
         }
         .focusSection()

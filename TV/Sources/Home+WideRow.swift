@@ -11,8 +11,8 @@ struct WideRow<Action: View>: View {
     var cardWidth: CGFloat? = nil
     var titleLineLimit = 2
     var subtitleLineLimit = 2
-    var titleSpacing: CGFloat = EnglobedTheme.Design.space24
-    var verticalPadding: CGFloat = EnglobedTheme.Design.space24
+    var titleSpacing: CGFloat = EnglobedDesign.space24
+    var verticalPadding: CGFloat = EnglobedDesign.space24
     let play: (Item) -> Void
     @ViewBuilder let action: () -> Action
     @Namespace private var rowScope
@@ -90,13 +90,13 @@ struct WideCard: View {
     @State private var focused = false
 
     static let size = CGSize(
-        width: EnglobedTheme.Design.gridWidth4,
-        height: EnglobedTheme.Design.gridWidth4 * 9 / 16
+        width: EnglobedDesign.gridWidth4,
+        height: EnglobedDesign.gridWidth4 * 9 / 16
     )
     static let seriesSize = size
 
     private var cardSize: CGSize {
-        let width = cardWidth ?? EnglobedTheme.Design.gridWidth4
+        let width = cardWidth ?? EnglobedDesign.gridWidth4
         return CGSize(width: width, height: width * 9 / 16)
     }
     private var airs: Date? { upcoming ? parseDate(item.premiereDate) : nil }
@@ -152,7 +152,7 @@ struct WideCard: View {
         )
         .itemMenu(item)
         .blur(radius: hidden ? 12 : 0, opaque: true)
-        .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: hidden)
+        .animation(EnglobedDesign.animation(reduceMotion: reduceMotion), value: hidden)
     }
 
     private var wideCardAccessibilityLabel: String {

@@ -11,7 +11,7 @@ final class GuideUIKitChannelListController: UIViewController,
     private lazy var collectionView: UICollectionView = {
         let layout = UICollectionViewFlowLayout()
         layout.scrollDirection = .vertical
-        layout.minimumLineSpacing = EnglobedTheme.Design.space16
+        layout.minimumLineSpacing = EnglobedDesign.space16
         layout.minimumInteritemSpacing = 0
         layout.sectionHeadersPinToVisibleBounds = true
         let view = UICollectionView(frame: .zero, collectionViewLayout: layout)

@@ -15,10 +15,10 @@ struct YouTubePlayerQueueMenuView: View {
 
     var body: some View {
         ZStack {
-            EnglobedTheme.Design.background
+            EnglobedDesign.background
                 .ignoresSafeArea()
             OptionsPanel(title: item.displayTitle, onDismiss: cancel) {
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                     ListRow(
                         title: L("Play next"),
                         systemImage: "play.fill",
@@ -38,7 +38,7 @@ struct YouTubePlayerQueueMenuView: View {
                 }
             }
         }
-        .foregroundStyle(EnglobedTheme.Design.primaryText)
+        .foregroundStyle(EnglobedDesign.primaryText)
         .focusScope(menuScope)
     }
 }

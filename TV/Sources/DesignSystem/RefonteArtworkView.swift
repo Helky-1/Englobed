@@ -5,7 +5,7 @@ struct RefonteArtworkView: View {
     let systemImage: String
     let targetSize: CGSize?
     var contentMode: ContentMode = .fill
-    var placeholderColor: Color = EnglobedTheme.Design.opaqueSurface
+    var placeholderColor: Color = EnglobedDesign.opaqueSurface
     var placeholderText: String?
     var imagePadding: CGFloat = 0
 
@@ -57,15 +57,15 @@ struct RefonteArtworkView: View {
     private var placeholder: some View {
         if let placeholderText, !placeholderText.isEmpty {
             Text(placeholderText)
-                .font(EnglobedTheme.Design.font(.title3, .semibold))
-                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                .font(EnglobedDesign.font(.title3, .semibold))
+                .foregroundStyle(EnglobedDesign.tertiaryText)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
-                .padding(EnglobedTheme.Design.space16)
+                .padding(EnglobedDesign.space16)
         } else {
             Image(systemName: systemImage)
-                .font(EnglobedTheme.Design.icon(32, .regular))
-                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                .font(EnglobedDesign.icon(32, .regular))
+                .foregroundStyle(EnglobedDesign.tertiaryText)
         }
     }
 }
@@ -77,9 +77,9 @@ struct RefonteArtworkView: View {
         systemImage: "photo",
         targetSize: CGSize(width: 410, height: 231)
     )
-    .clipShape(RoundedRectangle(cornerRadius: EnglobedTheme.Design.thumbnailRadius, style: .continuous))
+    .clipShape(RoundedRectangle(cornerRadius: EnglobedDesign.thumbnailRadius, style: .continuous))
     .padding()
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 
 #Preview("Initiales") {
@@ -91,6 +91,6 @@ struct RefonteArtworkView: View {
     )
     .clipShape(Circle())
     .padding()
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 #endif

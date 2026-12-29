@@ -14,7 +14,7 @@ struct YouTubeLocalSubscriptionCardView: View {
                 systemImage: "person.crop.circle",
                 artworkURL: subscription.thumbnailURL.flatMap(URL.init(string:)),
                 shape: .artistCircle,
-                width: EnglobedTheme.Design.gridWidth6,
+                width: EnglobedDesign.gridWidth6,
                 accessibilityLabelText: L("Open channel %@", subscription.title),
                 action: onOpen
             )
@@ -25,7 +25,7 @@ struct YouTubeLocalSubscriptionCardView: View {
 
     private var legacyContent: some View {
         Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                 RemoteImage(
                     url: subscription.thumbnailURL.flatMap(URL.init(string:)),
                     targetSize: nil
@@ -34,12 +34,12 @@ struct YouTubeLocalSubscriptionCardView: View {
                 .aspectRatio(1, contentMode: .fit)
                 .clipShape(.circle)
                 Text(L("Channel"))
-                    .font(EnglobedTheme.Design.font(.caption1, .medium))
-                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                    .font(EnglobedDesign.font(.caption1, .medium))
+                    .foregroundStyle(EnglobedDesign.tertiaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(subscription.title)
-                    .font(EnglobedTheme.Design.font(.body, .medium))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .font(EnglobedDesign.font(.body, .medium))
+                    .foregroundStyle(EnglobedDesign.primaryText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -48,6 +48,6 @@ struct YouTubeLocalSubscriptionCardView: View {
         }
         .buttonStyle(.card)
         .accessibilityLabel(Text(L("Open channel %@", subscription.title)))
-        .containerRelativeFrame(.horizontal, count: 6, spacing: EnglobedTheme.Design.space24)
+        .containerRelativeFrame(.horizontal, count: 6, spacing: EnglobedDesign.space24)
     }
 }

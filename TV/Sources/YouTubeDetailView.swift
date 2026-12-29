@@ -152,7 +152,7 @@ struct YouTubeDetailView: View {
         ZStack(alignment: .topLeading) {
             ItemBackdrop(item: displayItem)
             ScrollView {
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.sectionSpacing) {
+                VStack(alignment: .leading, spacing: EnglobedDesign.sectionSpacing) {
                     Button {
                         dismiss()
                     } label: {
@@ -160,41 +160,41 @@ struct YouTubeDetailView: View {
                     }
                     .buttonStyle(MediaButtonStyle(kind: .secondary))
 
-                    HStack(alignment: .bottom, spacing: EnglobedTheme.Design.sectionSpacing) {
+                    HStack(alignment: .bottom, spacing: EnglobedDesign.sectionSpacing) {
                         RemoteImage(url: ArtURL.poster(displayItem), targetSize: Self.thumbnailSize)
                             .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
-                            .clipShape(.rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
+                            .clipShape(.rect(cornerRadius: EnglobedDesign.thumbnailRadius))
                             .overlay {
-                                RoundedRectangle(cornerRadius: EnglobedTheme.Design.thumbnailRadius)
-                                    .stroke(EnglobedTheme.Design.border, lineWidth: 1)
+                                RoundedRectangle(cornerRadius: EnglobedDesign.thumbnailRadius)
+                                    .stroke(EnglobedDesign.border, lineWidth: 1)
                             }
                             .shadow(color: .black.opacity(0.6), radius: 36, y: 18)
 
-                        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+                        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                             Text(L("YouTube"))
-                                .font(EnglobedTheme.Design.font(.caption1, .semibold))
-                                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                                .font(EnglobedDesign.font(.caption1, .semibold))
+                                .foregroundStyle(EnglobedDesign.tertiaryText)
                             Text(displayItem.name ?? videoID?.rawValue ?? "")
-                                .font(EnglobedTheme.Design.font(.title2, .semibold))
-                                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                                .font(EnglobedDesign.font(.title2, .semibold))
+                                .foregroundStyle(EnglobedDesign.primaryText)
                                 .lineLimit(3)
                             if let overview = displayItem.overview, !overview.isEmpty {
                                 Text(overview)
-                                    .font(EnglobedTheme.Design.font(.body))
-                                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                                    .font(EnglobedDesign.font(.body))
+                                    .foregroundStyle(EnglobedDesign.secondaryText)
                                     .lineLimit(3)
                             }
                             if let metadata = metadataText {
                                 Text(metadata)
-                                    .font(EnglobedTheme.Design.font(.caption1, .medium))
-                                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                                    .font(EnglobedDesign.font(.caption1, .medium))
+                                    .foregroundStyle(EnglobedDesign.tertiaryText)
                                     .monospacedDigit()
                             }
                             actions
                             if !isInWatchLater, localData.watchLater.count >= YouTubeLocalWatchLaterPolicy.limit {
                                 Text(L("Watch later is full; the oldest entry will be removed."))
-                                    .font(EnglobedTheme.Design.font(.caption1))
-                                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                                    .font(EnglobedDesign.font(.caption1))
+                                    .foregroundStyle(EnglobedDesign.tertiaryText)
                             }
                         }
                         .frame(maxWidth: 960, alignment: .leading)
@@ -225,15 +225,15 @@ struct YouTubeDetailView: View {
     }
 
     private var upNextSection: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
             Text(L("Up next"))
-                .font(EnglobedTheme.Design.font(.headline, .semibold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.headline, .semibold))
+                .foregroundStyle(EnglobedDesign.primaryText)
             ForEach(visibleUpNext) { recommendation in
                 Button {
                     open(recommendation, startMs: nil, rememberRecent: false)
                 } label: {
-                    HStack(spacing: EnglobedTheme.Design.space16) {
+                    HStack(spacing: EnglobedDesign.space16) {
                         RemoteImage(
                             url: ArtURL.poster(recommendation),
                             targetSize: Self.recommendationThumbnailSize
@@ -242,32 +242,32 @@ struct YouTubeDetailView: View {
                             width: Self.recommendationThumbnailSize.width,
                             height: Self.recommendationThumbnailSize.height
                         )
-                        .clipShape(.rect(cornerRadius: EnglobedTheme.Design.badgeRadius))
-                        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                        .clipShape(.rect(cornerRadius: EnglobedDesign.badgeRadius))
+                        VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                             Text(recommendation.displayTitle)
-                                .font(EnglobedTheme.Design.font(.body, .medium))
-                                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                                .font(EnglobedDesign.font(.body, .medium))
+                                .foregroundStyle(EnglobedDesign.primaryText)
                                 .lineLimit(2)
                             if let channel = recommendation.overview, !channel.isEmpty {
                                 Text(channel)
-                                    .font(EnglobedTheme.Design.font(.caption1))
-                                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                                    .font(EnglobedDesign.font(.caption1))
+                                    .foregroundStyle(EnglobedDesign.tertiaryText)
                                     .lineLimit(1)
                             }
                         }
-                        Spacer(minLength: EnglobedTheme.Design.space16)
+                        Spacer(minLength: EnglobedDesign.space16)
                         if let duration = durationText(for: recommendation) {
                             Text(duration)
-                                .font(EnglobedTheme.Design.font(.caption1, .medium))
-                                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                                .font(EnglobedDesign.font(.caption1, .medium))
+                                .foregroundStyle(EnglobedDesign.tertiaryText)
                                 .monospacedDigit()
                         }
                         Image(systemName: "play.fill")
-                            .font(EnglobedTheme.Design.icon(24))
-                            .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                            .font(EnglobedDesign.icon(24))
+                            .foregroundStyle(EnglobedDesign.tertiaryText)
                             .accessibilityHidden(true)
                     }
-                    .padding(.horizontal, EnglobedTheme.Design.space24)
+                    .padding(.horizontal, EnglobedDesign.space24)
                     .padding(.vertical, 12)
                     .frame(minHeight: 144)
                 }
@@ -286,7 +286,7 @@ struct YouTubeDetailView: View {
     }
 
     private var actions: some View {
-        HStack(spacing: EnglobedTheme.Design.space16) {
+        HStack(spacing: EnglobedDesign.space16) {
             Button {
                 open(startMs: resumeMs)
             } label: {

@@ -47,19 +47,19 @@ struct TwitchAdBlockOverlay: View {
             if state.isBlocking {
                 ZStack {
                     Color.black
-                    VStack(spacing: EnglobedTheme.Design.space16) {
+                    VStack(spacing: EnglobedDesign.space16) {
                         Text(adTitle)
-                            .font(EnglobedTheme.Design.font(.title3, .semibold))
-                            .foregroundStyle(EnglobedTheme.Design.primaryText)
+                            .font(EnglobedDesign.font(.title3, .semibold))
+                            .foregroundStyle(EnglobedDesign.primaryText)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                         Text(L("Le live reprend automatiquement."))
-                            .font(EnglobedTheme.Design.font(.body, .medium))
-                            .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                            .font(EnglobedDesign.font(.body, .medium))
+                            .foregroundStyle(EnglobedDesign.secondaryText)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(EnglobedTheme.Design.space40)
+                    .padding(EnglobedDesign.space40)
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel(adTitle)
                 }
@@ -69,7 +69,7 @@ struct TwitchAdBlockOverlay: View {
             }
         }
         .animation(
-            EnglobedTheme.Design.animation(reduceMotion: reduceMotion, duration: EnglobedTheme.Design.fadeFast),
+            EnglobedDesign.animation(reduceMotion: reduceMotion, duration: EnglobedDesign.fadeFast),
             value: state.isBlocking
         )
         // Badge « Live −N s » volontairement masqué : le mode delay reste actif via `isDelayMode`.

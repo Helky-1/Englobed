@@ -22,10 +22,10 @@ struct RefonteDemoView: View {
 
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space40) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.space40) {
                 Text(RefonteDemoData.title)
-                    .font(EnglobedTheme.Design.font(.title2, .bold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .font(EnglobedDesign.font(.title2, .bold))
+                    .foregroundStyle(EnglobedDesign.primaryText)
 
                 HeroHeader(
                     eyebrow: RefonteDemoData.resume,
@@ -45,13 +45,13 @@ struct RefonteDemoView: View {
 
                 section(RefonteDemoData.commands)
                 SectionPills(items: pills, selectedID: selectedPill, onSelect: { selectedPill = $0 })
-                HStack(spacing: EnglobedTheme.Design.space24) {
+                HStack(spacing: EnglobedDesign.space24) {
                     PrimaryPlayButton(accessibilityLabel: RefonteDemoData.play, action: {})
                     CircleGlassButton(label: RefonteDemoData.watchLater, systemImage: "bookmark", action: {})
                     ActionMenu(title: RefonteDemoData.more, systemImage: "ellipsis.circle", items: menuItems)
                     Button(RefonteDemoData.information) { showsOptions = true }
                         .buttonStyle(.bordered)
-                        .tint(EnglobedTheme.Design.focus)
+                        .tint(EnglobedDesign.focus)
                 }
                 TransportBar(
                     playLabel: RefonteDemoData.play,
@@ -86,7 +86,7 @@ struct RefonteDemoView: View {
                 }
 
                 section(RefonteDemoData.rows)
-                VStack(spacing: EnglobedTheme.Design.space16) {
+                VStack(spacing: EnglobedDesign.space16) {
                     ListRow(title: RefonteDemoData.sampleTitle, subtitle: RefonteDemoData.sampleSubtitle, metadata: RefonteDemoData.duration, systemImage: "play.rectangle", isSelected: true, action: {})
                     ListRow(title: RefonteDemoData.secondTitle, subtitle: RefonteDemoData.sampleSubtitle, metadata: RefonteDemoData.duration, action: {})
                     ListRow(title: RefonteDemoData.disabled, isEnabled: false, action: {})
@@ -94,7 +94,7 @@ struct RefonteDemoView: View {
 
                 section(RefonteDemoData.states)
                 EnglobedSkeletonView(style: .row)
-                HStack(spacing: EnglobedTheme.Design.space40) {
+                HStack(spacing: EnglobedDesign.space40) {
                     EnglobedMessageStateView(kind: .empty, message: RefonteDemoData.empty)
                     EnglobedMessageStateView(
                         kind: .error,
@@ -119,21 +119,21 @@ struct RefonteDemoView: View {
                 )
             }
         }
-        .background(EnglobedTheme.Design.background.ignoresSafeArea())
+        .background(EnglobedDesign.background.ignoresSafeArea())
         .fullScreenCover(isPresented: $showsOptions) {
             OptionsPanel(title: RefonteDemoData.information, onDismiss: { showsOptions = false }) {
                 ListRow(title: RefonteDemoData.sampleTitle, subtitle: RefonteDemoData.sampleSubtitle, isSelected: true, action: {})
                 ListRow(title: RefonteDemoData.secondTitle, subtitle: RefonteDemoData.sampleSubtitle, action: {})
                 ListRow(title: RefonteDemoData.thirdTitle, subtitle: RefonteDemoData.sampleSubtitle, action: {})
             }
-            .background(EnglobedTheme.Design.background)
+            .background(EnglobedDesign.background)
         }
     }
 
     private func section(_ title: String) -> some View {
         Text(title)
-            .font(EnglobedTheme.Design.font(.headline, .bold))
-            .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .font(EnglobedDesign.font(.headline, .bold))
+            .foregroundStyle(EnglobedDesign.primaryText)
     }
 }
 

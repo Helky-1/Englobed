@@ -57,17 +57,17 @@ struct CardPreview: View {
                 )
                 .frame(width: size.width, height: size.height)
                 LinearGradient(colors: [.black.opacity(0.85), .clear], startPoint: .bottom, endPoint: .center)
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                     titleContent(size: size)
                     Text(metadata)
-                        .font(EnglobedTheme.Design.font(.caption1))
-                        .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(EnglobedDesign.secondaryText)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(EnglobedTheme.Design.space16)
+                .padding(EnglobedDesign.space16)
                 .opacity(metaShown ? 1 : 0)
-                .offset(y: metaShown || reduceMotion ? 0 : EnglobedTheme.Design.space8)
+                .offset(y: metaShown || reduceMotion ? 0 : EnglobedDesign.space8)
                 if let player {
                     TrailerLayer(player: player)
                         .frame(width: size.width, height: size.height)
@@ -122,8 +122,8 @@ struct CardPreview: View {
 
     private func titleText(size: CGSize) -> some View {
         Text(item.isEpisode ? (item.seriesName ?? item.displayTitle) : (item.name ?? ""))
-            .font(EnglobedTheme.Design.font(.title3, .bold))
-            .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .font(EnglobedDesign.font(.title3, .bold))
+            .foregroundStyle(EnglobedDesign.primaryText)
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: size.width * 0.75, alignment: .leading)

@@ -24,16 +24,16 @@ struct StremioSignInView: View {
     var body: some View {
         ZStack {
             WelcomeBackground()
-            VStack(spacing: EnglobedTheme.Design.space24) {
+            VStack(spacing: EnglobedDesign.space24) {
                 BrandLogo(height: 64)
                 Text(L("Connexion Stremio"))
-                    .font(EnglobedTheme.Design.font(.title2, .bold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .font(EnglobedDesign.font(.title2, .bold))
+                    .foregroundStyle(EnglobedDesign.primaryText)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(L("Scannez ce QR code avec votre téléphone pour lier votre compte Stremio."))
-                    .font(EnglobedTheme.Design.font(.body))
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .font(EnglobedDesign.font(.body))
+                    .foregroundStyle(EnglobedDesign.secondaryText)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 800)
                     .fixedSize(horizontal: false, vertical: true)
@@ -49,46 +49,46 @@ struct StremioSignInView: View {
                     ErrorText(text: L("Ce code a expiré."))
                 } else if code != nil {
                     Text(L("En attente de validation sur le téléphone…"))
-                        .font(EnglobedTheme.Design.font(.caption1))
-                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(EnglobedDesign.tertiaryText)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
                 ErrorText(text: error)
 
-                HStack(spacing: EnglobedTheme.Design.space16) {
+                HStack(spacing: EnglobedDesign.space16) {
                     if expired {
                         Button(L("Réessayer")) { retryToken &+= 1 }
-                            .font(EnglobedTheme.Design.font(.body, .semibold))
-                            .padding(.horizontal, EnglobedTheme.Design.space24)
-                            .padding(.vertical, EnglobedTheme.Design.space8)
+                            .font(EnglobedDesign.font(.body, .semibold))
+                            .padding(.horizontal, EnglobedDesign.space24)
+                            .padding(.vertical, EnglobedDesign.space8)
                             .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .prominent))
                             .prefersDefaultFocus(true, in: scope)
                     }
                     Button(L("Continue without Stremio")) {
                         session.continueAsGuest()
                     }
-                    .font(EnglobedTheme.Design.font(.body, .semibold))
-                    .padding(.horizontal, EnglobedTheme.Design.space24)
-                    .padding(.vertical, EnglobedTheme.Design.space8)
+                    .font(EnglobedDesign.font(.body, .semibold))
+                    .padding(.horizontal, EnglobedDesign.space24)
+                    .padding(.vertical, EnglobedDesign.space8)
                     .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .plain))
                     .prefersDefaultFocus(!expired, in: scope)
                     .accessibilityHint(L("Opens the YouTube link player without a Stremio account."))
                 }
             }
-            .padding(EnglobedTheme.Design.space64)
+            .padding(EnglobedDesign.space64)
             .frame(maxWidth: 1100)
             .background {
                 Color.clear.englobedGlass(
                     shape: RoundedRectangle(
-                        cornerRadius: EnglobedTheme.Design.panelRadius,
+                        cornerRadius: EnglobedDesign.panelRadius,
                         style: .continuous
                     )
                 )
             }
             .glassEffectTransition(.materialize)
-            .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .foregroundStyle(EnglobedDesign.primaryText)
             .focusScope(scope)
         }
         .task(id: retryToken) { await start() }

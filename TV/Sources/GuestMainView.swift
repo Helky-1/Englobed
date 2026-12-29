@@ -15,18 +15,18 @@ struct GuestMainView: View {
         ZStack {
             WelcomeBackground()
             VStack(spacing: 0) {
-                HStack(spacing: EnglobedTheme.Design.space16) {
+                HStack(spacing: EnglobedDesign.space16) {
                     BrandLogo(height: 48)
                     Spacer()
                     Button(L("Connect Stremio")) {
                         session.leaveGuestMode()
                     }
-                    .font(EnglobedTheme.Design.font(.body, .semibold))
-                    .padding(.horizontal, EnglobedTheme.Design.space24)
-                    .padding(.vertical, EnglobedTheme.Design.space8)
+                    .font(EnglobedDesign.font(.body, .semibold))
+                    .padding(.horizontal, EnglobedDesign.space24)
+                    .padding(.vertical, EnglobedDesign.space8)
                     .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .glass))
                 }
-                .padding(.bottom, EnglobedTheme.Design.space24)
+                .padding(.bottom, EnglobedDesign.space24)
 
                 YouTubeLinkView()
             }
@@ -38,17 +38,17 @@ struct GuestMainView: View {
         }
         .fullScreenCover(item: $notice) { notice in
             SettingsPanel(done: { self.notice = nil }, usesGlass: false, maxWidth: 800) {
-                VStack(spacing: EnglobedTheme.Design.space24) {
+                VStack(spacing: EnglobedDesign.space24) {
                     Text(notice.message)
-                        .font(EnglobedTheme.Design.font(.body))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .font(EnglobedDesign.font(.body))
+                        .foregroundStyle(EnglobedDesign.primaryText)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 640)
                         .fixedSize(horizontal: false, vertical: true)
                     Button(L("OK")) { self.notice = nil }
-                        .font(EnglobedTheme.Design.font(.body, .semibold))
-                        .padding(.horizontal, EnglobedTheme.Design.space24)
-                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .font(EnglobedDesign.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedDesign.space24)
+                        .padding(.vertical, EnglobedDesign.space8)
                         .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .prominent))
                         .prefersDefaultFocus(true, in: noticeScope)
                 }

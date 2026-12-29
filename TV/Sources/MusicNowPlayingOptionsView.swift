@@ -19,11 +19,11 @@ struct MusicNowPlayingOptionsView: View {
 
     var body: some View {
         ZStack {
-            EnglobedTheme.Design.background
+            EnglobedDesign.background
                 .ignoresSafeArea()
             OptionsPanel(title: L("Playback options"), onDismiss: { dismiss() }) {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                    LazyVStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                         ListRow(
                             title: L("Shuffle"),
                             subtitle: playback.shuffleEnabled ? L("On") : L("Off"),
@@ -60,7 +60,7 @@ struct MusicNowPlayingOptionsView: View {
                 .scrollClipDisabled()
             }
         }
-        .foregroundStyle(EnglobedTheme.Design.primaryText)
+        .foregroundStyle(EnglobedDesign.primaryText)
         .navigationTitle(L("Playback options"))
         .defaultFocus($focus, .shuffle)
         .fullScreenCover(item: $chooser, onDismiss: { focus = focusAfterChooser }) { current in

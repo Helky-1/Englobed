@@ -126,23 +126,23 @@ struct PlayFlow: ViewModifier {
             .overlay(alignment: .bottom) {
                 if let finding {
                     PlayerDelayedContent(isLoading: true) {
-                        HStack(spacing: EnglobedTheme.Design.space16) {
+                        HStack(spacing: EnglobedDesign.space16) {
                             ProgressView()
-                                .tint(EnglobedTheme.Design.accent)
+                                .tint(EnglobedDesign.accent)
                             Text(findingStatusText(for: finding))
-                                .font(EnglobedTheme.Design.font(.body, .medium))
-                                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                                .font(EnglobedDesign.font(.body, .medium))
+                                .foregroundStyle(EnglobedDesign.primaryText)
                         }
-                        .padding(.horizontal, EnglobedTheme.Design.space24)
-                        .padding(.vertical, EnglobedTheme.Design.space16)
-                        .background(EnglobedTheme.Design.opaqueSurface, in: Capsule())
+                        .padding(.horizontal, EnglobedDesign.space24)
+                        .padding(.vertical, EnglobedDesign.space16)
+                        .background(EnglobedDesign.opaqueSurface, in: Capsule())
                     }
                     .transition(.opacity)
                 } else if let playError {
-                    HStack(spacing: EnglobedTheme.Design.space24) {
+                    HStack(spacing: EnglobedDesign.space24) {
                         Text(playError.message)
-                            .font(EnglobedTheme.Design.font(.body, .medium))
-                            .foregroundStyle(EnglobedTheme.Design.primaryText)
+                            .font(EnglobedDesign.font(.body, .medium))
+                            .foregroundStyle(EnglobedDesign.primaryText)
                             .lineLimit(5)
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: 760, alignment: .leading)
@@ -154,11 +154,11 @@ struct PlayFlow: ViewModifier {
                             )
                         }
                     }
-                    .padding(EnglobedTheme.Design.space24)
-                    .background(EnglobedTheme.Design.opaqueSurface, in: .rect(cornerRadius: EnglobedTheme.Design.panelRadius))
+                    .padding(EnglobedDesign.space24)
+                    .background(EnglobedDesign.opaqueSurface, in: .rect(cornerRadius: EnglobedDesign.panelRadius))
                     .overlay {
-                        RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius)
-                            .stroke(EnglobedTheme.Design.border, lineWidth: 1)
+                        RoundedRectangle(cornerRadius: EnglobedDesign.panelRadius)
+                            .stroke(EnglobedDesign.border, lineWidth: 1)
                     }
                     .transition(.opacity)
                     .task(id: playError.id) {

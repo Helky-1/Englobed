@@ -9,13 +9,13 @@ struct MusicStatisticsView: View {
     let onPlaySong: (MusicSong, [MusicSong]) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.rowSpacing) {
             if statistics.isEmpty {
                 EnglobedMessageStateView(kind: .empty, message: L("No local statistics yet."))
                     .pagePadding()
                 Text(L("Play Music titles or add favorites to create local statistics and mixes."))
-                    .font(EnglobedTheme.Design.font(.caption1))
-                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                    .font(EnglobedDesign.font(.caption1))
+                    .foregroundStyle(EnglobedDesign.tertiaryText)
                     .fixedSize(horizontal: false, vertical: true)
                     .pagePadding()
             } else {
@@ -30,7 +30,7 @@ struct MusicStatisticsView: View {
                 if !statistics.topArtists.isEmpty {
                     SectionHeader(L("Top artists"))
                     ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(spacing: EnglobedTheme.Design.columnSpacing) {
+                        LazyHStack(spacing: EnglobedDesign.columnSpacing) {
                             ForEach(Array(statistics.topArtists.prefix(Self.visibleTopArtistCount)), id: \.id) { artist in
                                 let mix = mix(for: artist)
                                 MusicCollectionCard(
@@ -46,7 +46,7 @@ struct MusicStatisticsView: View {
                                 }
                             }
                         }
-                        .padding(.vertical, EnglobedTheme.Design.space24)
+                        .padding(.vertical, EnglobedDesign.space24)
                     }
                     .scrollClipDisabled()
                     .focusSection()
@@ -55,7 +55,7 @@ struct MusicStatisticsView: View {
                 if !statistics.mixes.isEmpty {
                     SectionHeader(L("Your mixes"))
                     ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(spacing: EnglobedTheme.Design.columnSpacing) {
+                        LazyHStack(spacing: EnglobedDesign.columnSpacing) {
                             ForEach(statistics.mixes, id: \.id) { mix in
                                 MusicCollectionCard(
                                     collection: MusicCollection(
@@ -70,7 +70,7 @@ struct MusicStatisticsView: View {
                                 }
                             }
                         }
-                        .padding(.vertical, EnglobedTheme.Design.space24)
+                        .padding(.vertical, EnglobedDesign.space24)
                     }
                     .scrollClipDisabled()
                     .focusSection()

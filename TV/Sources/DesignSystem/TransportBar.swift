@@ -110,18 +110,18 @@ private func refontePreviewTransport(
 #Preview("Pause") {
     refontePreviewTransport(isPlaying: true)
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Lecture et aléatoire") {
     refontePreviewTransport(isShuffling: true)
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Indisponible") {
     refontePreviewTransport(isEnabled: false)
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 #endif

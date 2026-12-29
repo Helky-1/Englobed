@@ -11,21 +11,21 @@ struct PrimaryPlayButton: View {
     var body: some View {
         Button(action: action) {
             Focused(content: { _ in
-                HStack(spacing: EnglobedTheme.Design.space24) {
+                HStack(spacing: EnglobedDesign.space24) {
                     Image(systemName: "play.fill")
-                        .font(EnglobedTheme.Design.icon(32, .bold))
+                        .font(EnglobedDesign.icon(32, .bold))
                     if let progress {
                         RefonteProgressBar(
                             progress: progress,
                             height: 10,
                             trackColor: Color(red: 198 / 255, green: 201 / 255, blue: 206 / 255),
-                            fillColor: EnglobedTheme.Design.ink
+                            fillColor: EnglobedDesign.ink
                         )
                         .frame(width: 130)
                     }
                     if let remainingTime {
                         Text(remainingTime)
-                            .font(EnglobedTheme.Design.font(.body, .bold))
+                            .font(EnglobedDesign.font(.body, .bold))
                             .monospacedDigit()
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -50,13 +50,13 @@ struct PrimaryPlayButton: View {
         action: {}
     )
     .padding()
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 
 #Preview("Lecture simple") {
     PrimaryPlayButton(accessibilityLabel: RefonteDemoData.play, action: {})
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Indisponible") {
@@ -68,6 +68,6 @@ struct PrimaryPlayButton: View {
         action: {}
     )
     .padding()
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 #endif

@@ -33,20 +33,20 @@ extension SettingsView {
     }
 
     func fact(_ label: String, _ value: String) -> some View {
-        HStack(spacing: EnglobedTheme.Design.space16) {
+        HStack(spacing: EnglobedDesign.space16) {
             Text(label)
-                .font(EnglobedTheme.Design.font(.body, .semibold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
-            Spacer(minLength: EnglobedTheme.Design.space16)
+                .font(EnglobedDesign.font(.body, .semibold))
+                .foregroundStyle(EnglobedDesign.primaryText)
+            Spacer(minLength: EnglobedDesign.space16)
             Text(value)
-                .font(EnglobedTheme.Design.font(.body))
-                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                .font(EnglobedDesign.font(.body))
+                .foregroundStyle(EnglobedDesign.secondaryText)
                 .lineLimit(2)
                 .multilineTextAlignment(.trailing)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, EnglobedTheme.Design.space24)
-        .padding(.vertical, EnglobedTheme.Design.space16)
+        .padding(.horizontal, EnglobedDesign.space24)
+        .padding(.vertical, EnglobedDesign.space16)
         .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
@@ -54,12 +54,12 @@ extension SettingsView {
     /// Help under the row before it, in the same section.
     func note(_ text: String) -> some View {
         Text(text)
-            .font(EnglobedTheme.Design.font(.caption1))
-            .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+            .font(EnglobedDesign.font(.caption1))
+            .foregroundStyle(EnglobedDesign.tertiaryText)
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, EnglobedTheme.Design.space24)
-            .padding(.bottom, EnglobedTheme.Design.space16)
+            .padding(.horizontal, EnglobedDesign.space24)
+            .padding(.bottom, EnglobedDesign.space16)
             .containerValue(\.settingsNote, true)
     }
 }

@@ -10,9 +10,9 @@ struct MusicRoadmapBackground: View {
 
     var body: some View {
         ZStack {
-            EnglobedTheme.Design.background
+            EnglobedDesign.background
             if reduceTransparency {
-                EnglobedTheme.Design.opaqueSurface
+                EnglobedDesign.opaqueSurface
             } else {
                 if performanceProfile.washBlur, !reduceMotion {
                     halo(offset: CGSize(width: -140, height: -180))
@@ -23,7 +23,7 @@ struct MusicRoadmapBackground: View {
                 LinearGradient(
                     colors: [
                         Color.black.opacity(0.18),
-                        EnglobedTheme.Design.background.opacity(0.94)
+                        EnglobedDesign.background.opacity(0.94)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
@@ -32,7 +32,7 @@ struct MusicRoadmapBackground: View {
         }
         .animation(
             performanceProfile.washBlur
-                ? EnglobedTheme.Design.animation(reduceMotion: reduceMotion, duration: EnglobedTheme.Design.fadeSlow)
+                ? EnglobedDesign.animation(reduceMotion: reduceMotion, duration: EnglobedDesign.fadeSlow)
                 : nil,
             value: item.id
         )

@@ -247,25 +247,25 @@ extension PlayerChrome {
     }
 
     func upNextCard(_ next: Item) -> some View {
-        HStack(spacing: EnglobedTheme.Design.space24) {
+        HStack(spacing: EnglobedDesign.space24) {
             if let url = ArtURL.still(next, height: 512) {
                 RefonteArtworkView(
                     url: url,
                     systemImage: "play.rectangle",
                     targetSize: nil
                 )
-                .containerRelativeFrame(.horizontal, count: 5, spacing: EnglobedTheme.Design.space24)
+                .containerRelativeFrame(.horizontal, count: 5, spacing: EnglobedDesign.space24)
                 .aspectRatio(16 / 9, contentMode: .fit)
-                .clipShape(.rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
+                .clipShape(.rect(cornerRadius: EnglobedDesign.thumbnailRadius))
                 .accessibilityHidden(true)
             }
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
                 Text(model.request.queue.isEmpty && !model.request.isYouTubePlayback ? L("Next episode") : L("Up next"))
-                    .font(EnglobedTheme.Design.font(.caption1, .medium))
-                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                    .font(EnglobedDesign.font(.caption1, .medium))
+                    .foregroundStyle(EnglobedDesign.tertiaryText)
                 Text(next.displayTitle)
-                    .font(EnglobedTheme.Design.font(.headline, .bold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .font(EnglobedDesign.font(.headline, .bold))
+                    .foregroundStyle(EnglobedDesign.primaryText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 PlayerCapsuleButton(
@@ -278,12 +278,12 @@ extension PlayerChrome {
                 .monospacedDigit()
             }
         }
-        .padding(EnglobedTheme.Design.space24)
+        .padding(EnglobedDesign.space24)
         .frame(maxWidth: 760, alignment: .leading)
-        .background(EnglobedTheme.Design.opaqueSurface, in: .rect(cornerRadius: EnglobedTheme.Design.panelRadius))
+        .background(EnglobedDesign.opaqueSurface, in: .rect(cornerRadius: EnglobedDesign.panelRadius))
         .overlay {
-            RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius)
-                .stroke(EnglobedTheme.Design.border, lineWidth: 1)
+            RoundedRectangle(cornerRadius: EnglobedDesign.panelRadius)
+                .stroke(EnglobedDesign.border, lineWidth: 1)
         }
         .transition(.opacity)
     }
@@ -334,11 +334,11 @@ extension PlayerChrome {
     }
 
     var stillWatchingCard: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
             Text(L("Are you still watching?"))
-                .font(EnglobedTheme.Design.font(.headline, .bold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
-            HStack(spacing: EnglobedTheme.Design.space16) {
+                .font(EnglobedDesign.font(.headline, .bold))
+                .foregroundStyle(EnglobedDesign.primaryText)
+            HStack(spacing: EnglobedDesign.space16) {
                 PlayerCapsuleButton(
                     label: L("Keep watching"),
                     prominent: true,
@@ -352,11 +352,11 @@ extension PlayerChrome {
                     .focused($focus, equals: .stop)
             }
         }
-        .padding(EnglobedTheme.Design.space40)
-        .background(EnglobedTheme.Design.opaqueSurface, in: .rect(cornerRadius: EnglobedTheme.Design.panelRadius))
+        .padding(EnglobedDesign.space40)
+        .background(EnglobedDesign.opaqueSurface, in: .rect(cornerRadius: EnglobedDesign.panelRadius))
         .overlay {
-            RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius)
-                .stroke(EnglobedTheme.Design.border, lineWidth: 1)
+            RoundedRectangle(cornerRadius: EnglobedDesign.panelRadius)
+                .stroke(EnglobedDesign.border, lineWidth: 1)
         }
         .transition(.opacity)
     }

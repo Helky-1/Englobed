@@ -12,7 +12,7 @@ struct SectionPills: View {
 
     let items: [Item]
     let selectedID: String?
-    var selectionColor: Color = EnglobedTheme.Design.accent
+    var selectionColor: Color = EnglobedDesign.accent
     var prefersSelectedFocus = false
     var defaultFocusID: String? = nil
     var onFocusChange: ((String, Bool) -> Void)? = nil
@@ -23,7 +23,7 @@ struct SectionPills: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: EnglobedTheme.Design.space8) {
+            HStack(spacing: EnglobedDesign.space8) {
                 ForEach(items) { item in
                     pill(item)
                 }
@@ -44,18 +44,18 @@ struct SectionPills: View {
     @ViewBuilder
     private func pill(_ item: Item) -> some View {
         let button = Button(action: { onSelect(item.id) }) {
-            HStack(spacing: EnglobedTheme.Design.space8) {
+            HStack(spacing: EnglobedDesign.space8) {
                 if item.id == selectedID {
                     Image(systemName: "checkmark")
-                        .font(EnglobedTheme.Design.icon(30, .semibold))
+                        .font(EnglobedDesign.icon(30, .semibold))
                 }
                 Text(item.title)
-                    .font(EnglobedTheme.Design.font(.caption1, .semibold))
+                    .font(EnglobedDesign.font(.caption1, .semibold))
                     .lineLimit(1)
                     .fixedSize()
                 if let accessorySystemImage = item.accessorySystemImage {
                     Image(systemName: accessorySystemImage)
-                        .font(EnglobedTheme.Design.icon(30, .semibold))
+                        .font(EnglobedDesign.icon(30, .semibold))
                 }
             }
             .padding(.horizontal, 30)
@@ -122,13 +122,13 @@ private let refontePreviewPills = [
 #Preview("Repos") {
     SectionPills(items: refontePreviewPills, selectedID: nil, onSelect: { _ in })
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Sélection") {
     SectionPills(items: refontePreviewPills, selectedID: "home", prefersSelectedFocus: true, onSelect: { _ in })
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Indisponible") {
@@ -138,6 +138,6 @@ private let refontePreviewPills = [
         onSelect: { _ in }
     )
     .padding()
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 #endif

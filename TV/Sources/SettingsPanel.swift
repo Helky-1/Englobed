@@ -26,26 +26,26 @@ struct SettingsPanel<Content: View>: View {
     var body: some View {
         ZStack {
             SettingsScrim()
-            VStack(spacing: EnglobedTheme.Design.space24) {
+            VStack(spacing: EnglobedDesign.space24) {
                 if showsClose {
                     HStack {
                         Spacer(minLength: 0)
                         Button(L("Fermer"), action: done)
-                            .font(EnglobedTheme.Design.font(.body, .semibold))
-                            .padding(.horizontal, EnglobedTheme.Design.space24)
-                            .padding(.vertical, EnglobedTheme.Design.space8)
+                            .font(EnglobedDesign.font(.body, .semibold))
+                            .padding(.horizontal, EnglobedDesign.space24)
+                            .padding(.vertical, EnglobedDesign.space8)
                             .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .plain))
                             .prefersDefaultFocus(true, in: scope)
                     }
                 }
                 content()
             }
-            .padding(usesGlass ? EnglobedTheme.Design.space64 : EnglobedTheme.Design.space40)
+            .padding(usesGlass ? EnglobedDesign.space64 : EnglobedDesign.space40)
             .frame(maxWidth: maxWidth, maxHeight: 900)
             .background { panelBackground }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .foregroundStyle(EnglobedTheme.Design.primaryText)
+        .foregroundStyle(EnglobedDesign.primaryText)
         .focusScope(scope)
         .focusSection()
         .onExitCommand(perform: done)
@@ -54,7 +54,7 @@ struct SettingsPanel<Content: View>: View {
     @ViewBuilder
     private var panelBackground: some View {
         let shape = RoundedRectangle(
-            cornerRadius: EnglobedTheme.Design.panelRadius,
+            cornerRadius: EnglobedDesign.panelRadius,
             style: .continuous
         )
         if usesGlass {
@@ -62,9 +62,9 @@ struct SettingsPanel<Content: View>: View {
                 .glassEffectTransition(.materialize)
         } else {
             shape
-                .fill(EnglobedTheme.Design.opaqueSurface)
+                .fill(EnglobedDesign.opaqueSurface)
                 .overlay {
-                    shape.stroke(EnglobedTheme.Design.border, lineWidth: 1)
+                    shape.stroke(EnglobedDesign.border, lineWidth: 1)
                 }
         }
     }

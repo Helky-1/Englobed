@@ -16,8 +16,8 @@ struct LiveTVCategoryRail: View {
             prefersSelectedFocus: true,
             onSelect: { group = $0 }
         )
-        .padding(.vertical, EnglobedTheme.Design.space16)
-        .padding(.leading, EnglobedTheme.Design.space24)
+        .padding(.vertical, EnglobedDesign.space16)
+        .padding(.leading, EnglobedDesign.space24)
         .frame(maxWidth: .infinity)
         .focusSection()
     }
@@ -35,21 +35,21 @@ struct LiveTVHeaderBar: View {
     let onRefresh: () -> Void
 
     var body: some View {
-        HStack(alignment: .center, spacing: EnglobedTheme.Design.space16) {
+        HStack(alignment: .center, spacing: EnglobedDesign.space16) {
             Text(L("Live TV"))
-                .font(EnglobedTheme.Design.font(.title2, .bold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.title2, .bold))
+                .foregroundStyle(EnglobedDesign.primaryText)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
                 .layoutPriority(1)
             Text(statusLine)
-                .font(EnglobedTheme.Design.font(.caption1))
-                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                .font(EnglobedDesign.font(.caption1))
+                .foregroundStyle(EnglobedDesign.secondaryText)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .monospacedDigit()
             Spacer(minLength: 0)
-            HStack(alignment: .center, spacing: EnglobedTheme.Design.space16) {
+            HStack(alignment: .center, spacing: EnglobedDesign.space16) {
                 if guide {
                     Menu {
                         ForEach(guideHourOptions, id: \.self) { hours in
@@ -57,11 +57,11 @@ struct LiveTVHeaderBar: View {
                         }
                     } label: {
                         Label(L("%ld h", guideHours), systemImage: "clock")
-                            .font(EnglobedTheme.Design.font(.body, .semibold))
+                            .font(EnglobedDesign.font(.body, .semibold))
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
-                            .padding(.horizontal, EnglobedTheme.Design.space24)
-                            .padding(.vertical, EnglobedTheme.Design.space16)
+                            .padding(.horizontal, EnglobedDesign.space24)
+                            .padding(.vertical, EnglobedDesign.space16)
                     }
                     .buttonStyle(
                         RefonteCommandButtonStyle(
@@ -87,8 +87,8 @@ struct LiveTVHeaderBar: View {
 
                     if guideDayOffset > 0 {
                         Text(guideDayCaption)
-                            .font(EnglobedTheme.Design.font(.caption1))
-                            .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                            .font(EnglobedDesign.font(.caption1))
+                            .foregroundStyle(EnglobedDesign.secondaryText)
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
                     }
@@ -122,13 +122,13 @@ struct LiveTVHeaderBar: View {
 
                 if prefetchBusy {
                     ProgressView()
-                        .tint(EnglobedTheme.Design.accent)
+                        .tint(EnglobedDesign.accent)
                 }
             }
             .fixedSize(horizontal: true, vertical: false)
             .layoutPriority(2)
         }
-        .padding(.vertical, EnglobedTheme.Design.space8)
+        .padding(.vertical, EnglobedDesign.space8)
         .frame(maxWidth: .infinity)
         .focusSection()
     }
@@ -139,19 +139,19 @@ struct LiveTVStatusHeader: View {
     let hasProviderErrors: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
             if catalogRefreshing {
                 Text(L("Mise à jour…"))
-                    .font(EnglobedTheme.Design.font(.caption2, .semibold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
-                    .padding(.horizontal, EnglobedTheme.Design.space16)
-                    .padding(.vertical, EnglobedTheme.Design.space8)
-                    .background(EnglobedTheme.Design.opaqueSurface, in: Capsule())
+                    .font(EnglobedDesign.font(.caption2, .semibold))
+                    .foregroundStyle(EnglobedDesign.primaryText)
+                    .padding(.horizontal, EnglobedDesign.space16)
+                    .padding(.vertical, EnglobedDesign.space8)
+                    .background(EnglobedDesign.opaqueSurface, in: Capsule())
             }
             if hasProviderErrors {
                 Text(L("Certains fournisseurs IPTV ont échoué ; le reste du catalogue est disponible."))
-                    .font(EnglobedTheme.Design.font(.caption1))
-                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                    .font(EnglobedDesign.font(.caption1))
+                    .foregroundStyle(EnglobedDesign.tertiaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -178,7 +178,7 @@ struct LiveTVStatusHeader: View {
         onRefresh: {}
     )
     .padding()
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 #endif
 
@@ -188,27 +188,27 @@ struct LiveTVEmptyProviderCard: View {
     @Namespace private var scope
 
     var body: some View {
-        VStack(spacing: EnglobedTheme.Design.space24) {
+        VStack(spacing: EnglobedDesign.space24) {
             Image(systemName: "tv.badge.plus")
-                .font(EnglobedTheme.Design.icon(34, .medium))
-                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                .font(EnglobedDesign.icon(34, .medium))
+                .foregroundStyle(EnglobedDesign.tertiaryText)
                 .accessibilityHidden(true)
             Text(L("Ajoutez votre fournisseur IPTV"))
-                .font(EnglobedTheme.Design.font(.title3, .semibold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.title3, .semibold))
+                .foregroundStyle(EnglobedDesign.primaryText)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             Text(L("Scannez un QR depuis Réglages → IPTV pour connecter Xtream ou une playlist M3U. Les chaînes apparaîtront ici."))
-                .font(EnglobedTheme.Design.font(.body))
-                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                .font(EnglobedDesign.font(.body))
+                .foregroundStyle(EnglobedDesign.secondaryText)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 720)
                 .fixedSize(horizontal: false, vertical: true)
             Button(action: onAdd) {
                 Text(L("Ajouter un fournisseur"))
-                    .font(EnglobedTheme.Design.font(.body, .semibold))
+                    .font(EnglobedDesign.font(.body, .semibold))
                     .padding(.horizontal, 36)
-                    .padding(.vertical, EnglobedTheme.Design.space16)
+                    .padding(.vertical, EnglobedDesign.space16)
             }
             .buttonStyle(
                 RefonteCommandButtonStyle(
@@ -219,15 +219,15 @@ struct LiveTVEmptyProviderCard: View {
             )
             .prefersDefaultFocus(true, in: scope)
         }
-        .padding(EnglobedTheme.Design.space40)
+        .padding(EnglobedDesign.space40)
         .frame(maxWidth: 760)
         .background(
-            EnglobedTheme.Design.opaqueSurface,
-            in: .rect(cornerRadius: EnglobedTheme.Design.panelRadius)
+            EnglobedDesign.opaqueSurface,
+            in: .rect(cornerRadius: EnglobedDesign.panelRadius)
         )
         .overlay {
-            RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius)
-                .stroke(EnglobedTheme.Design.border, lineWidth: 1)
+            RoundedRectangle(cornerRadius: EnglobedDesign.panelRadius)
+                .stroke(EnglobedDesign.border, lineWidth: 1)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .focusScope(scope)

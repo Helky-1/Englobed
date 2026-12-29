@@ -24,25 +24,25 @@ struct MusicShelfRow: View {
         if collections.isEmpty, songs.isEmpty {
             EmptyView()
         } else {
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                 if !shelf.title.isEmpty {
                     Text(shelf.title)
-                        .font(EnglobedTheme.Design.font(.headline, .bold))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .font(EnglobedDesign.font(.headline, .bold))
+                        .foregroundStyle(EnglobedDesign.primaryText)
                         .fixedSize(horizontal: false, vertical: true)
                         .pagePadding()
                 }
 
                 if !collections.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(spacing: EnglobedTheme.Design.columnSpacing) {
+                        LazyHStack(spacing: EnglobedDesign.columnSpacing) {
                             ForEach(collections, id: \.browseID) { collection in
                                 MusicCollectionCard(collection: collection) {
                                     onOpenCollection(collection)
                                 }
                             }
                         }
-                        .padding(.vertical, EnglobedTheme.Design.space24)
+                        .padding(.vertical, EnglobedDesign.space24)
                     }
                     .scrollClipDisabled()
                     .focusSection()
@@ -51,7 +51,7 @@ struct MusicShelfRow: View {
                 if !songs.isEmpty {
                     switch songLayout {
                     case .list:
-                        VStack(spacing: EnglobedTheme.Design.space16) {
+                        VStack(spacing: EnglobedDesign.space16) {
                             ForEach(songs, id: \.queueEntryID) { song in
                                 MusicSongRow(
                                     song: song,
@@ -85,12 +85,12 @@ struct MusicSongHorizontalGrid: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(alignment: .top, spacing: EnglobedTheme.Design.columnSpacing) {
+            LazyHStack(alignment: .top, spacing: EnglobedDesign.columnSpacing) {
                 ForEach(songs, id: \.queueEntryID) { song in
                     MusicSongCard(song: song, onPlay: { play(song) })
                 }
             }
-            .padding(.vertical, EnglobedTheme.Design.space24)
+            .padding(.vertical, EnglobedDesign.space24)
         }
         .scrollClipDisabled()
         .focusSection()
@@ -115,7 +115,7 @@ struct MusicCollectionCard: View {
             systemImage: systemImage,
             artworkURL: collection.thumbnailURL.flatMap(URL.init(string:)),
             shape: collection.kind == .artist ? .artistCircle : .square11,
-            width: EnglobedTheme.Design.gridWidth6,
+            width: EnglobedDesign.gridWidth6,
             accessibilityLabelText: accessibilityLabel,
             action: onOpen
         )
@@ -153,7 +153,7 @@ struct MusicSongRow: View {
     private static let artSize = CGFloat(84)
 
     var body: some View {
-        HStack(spacing: EnglobedTheme.Design.space16) {
+        HStack(spacing: EnglobedDesign.space16) {
             ListRow(
                 title: song.title,
                 subtitle: metaText,
@@ -214,7 +214,7 @@ struct MusicLoadingNotice: View {
         ZStack {
             Color.clear.englobedGlass(shape: Capsule())
                 .glassEffectTransition(.materialize)
-            HStack(spacing: EnglobedTheme.Design.space16) {
+            HStack(spacing: EnglobedDesign.space16) {
                 if showsProgress {
                     ProgressView()
                         .tint(EnglobedDesign.accent)
@@ -224,8 +224,8 @@ struct MusicLoadingNotice: View {
                     .foregroundStyle(EnglobedDesign.primaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, EnglobedTheme.Design.space24)
-            .padding(.vertical, EnglobedTheme.Design.space16)
+            .padding(.horizontal, EnglobedDesign.space24)
+            .padding(.vertical, EnglobedDesign.space16)
         }
         .accessibilityElement(children: .combine)
     }
@@ -246,7 +246,7 @@ struct MoodGrid: View {
                 onOpen(mood)
             }
         )
-        .padding(.vertical, EnglobedTheme.Design.space8)
+        .padding(.vertical, EnglobedDesign.space8)
         .pagePadding()
         .focusSection()
     }

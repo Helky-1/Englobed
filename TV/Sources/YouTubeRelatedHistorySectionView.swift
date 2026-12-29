@@ -57,7 +57,7 @@ struct YouTubeRelatedHistorySectionView: View {
                 SkeletonRow(title: L("Related to your history"), wide: true)
                     .accessibilityLabel(Text(L("Loading new videos…")))
             } else {
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+                VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                     sectionTitle
                     if case .failed(let message) = store.phase {
                         YouTubeInlineErrorView(
@@ -74,8 +74,8 @@ struct YouTubeRelatedHistorySectionView: View {
 
     private var sectionTitle: some View {
         Text(L("Related to your history"))
-            .font(EnglobedTheme.Design.font(.headline, .bold))
-            .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .font(EnglobedDesign.font(.headline, .bold))
+            .foregroundStyle(EnglobedDesign.primaryText)
     }
 
     private var showsSection: Bool {

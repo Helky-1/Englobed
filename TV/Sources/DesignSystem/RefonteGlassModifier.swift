@@ -55,7 +55,7 @@ extension Color {
         .frame(width: 240, height: 84)
         .englobedGlass(shape: Capsule())
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Clear sur fond clair") {

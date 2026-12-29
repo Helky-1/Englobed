@@ -21,7 +21,7 @@ struct YouTubeSectionPicker: View {
 
     var body: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: EnglobedTheme.Design.space16) {
+            HStack(spacing: EnglobedDesign.space16) {
                 ForEach(YouTubeTab.allCases) { section in
                     Button(section.title) {
                         select(section)

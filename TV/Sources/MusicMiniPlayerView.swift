@@ -12,7 +12,7 @@ struct MusicMiniPlayerView: View {
 
     var body: some View {
         if let model = playback.model {
-            VStack(spacing: EnglobedTheme.Design.space16) {
+            VStack(spacing: EnglobedDesign.space16) {
                 if playback.failureKind == .next || playback.failureKind == .radio,
                    let message = playback.failureMessage {
                     ListRow(
@@ -25,9 +25,9 @@ struct MusicMiniPlayerView: View {
                     .accessibilityLabel(Text(L("Retry")))
                 }
 
-                HStack(spacing: EnglobedTheme.Design.space16) {
+                HStack(spacing: EnglobedDesign.space16) {
                     Button(action: openFullScreen) {
-                        HStack(spacing: EnglobedTheme.Design.space16) {
+                        HStack(spacing: EnglobedDesign.space16) {
                             RefonteArtworkView(
                                 url: ArtURL.still(model.request.item, height: 256),
                                 systemImage: "music.note",
@@ -35,31 +35,31 @@ struct MusicMiniPlayerView: View {
                             )
                             .clipShape(
                                 RoundedRectangle(
-                                    cornerRadius: EnglobedTheme.Design.thumbnailRadius,
+                                    cornerRadius: EnglobedDesign.thumbnailRadius,
                                     style: .continuous
                                 )
                             )
 
-                            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                            VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                                 Text(model.request.item.displayTitle)
-                                    .font(EnglobedTheme.Design.font(.body, .semibold))
+                                    .font(EnglobedDesign.font(.body, .semibold))
                                     .lineLimit(1)
                                 Text(model.request.item.seriesName ?? L("YouTube Music"))
-                                    .font(EnglobedTheme.Design.font(.caption1))
+                                    .font(EnglobedDesign.font(.caption1))
                                     .foregroundStyle(
                                         focus.wrappedValue
-                                            ? EnglobedTheme.Design.ink
-                                            : EnglobedTheme.Design.secondaryText
+                                            ? EnglobedDesign.ink
+                                            : EnglobedDesign.secondaryText
                                     )
                                     .lineLimit(1)
                             }
                             .frame(maxWidth: 420, alignment: .leading)
                         }
-                        .padding(EnglobedTheme.Design.space8)
+                        .padding(EnglobedDesign.space8)
                     }
                     .buttonStyle(
                         RefonteCommandButtonStyle(
-                            shape: .rounded(EnglobedTheme.Design.thumbnailRadius),
+                            shape: .rounded(EnglobedDesign.thumbnailRadius),
                             appearance: .plain
                         )
                     )
@@ -102,7 +102,7 @@ struct MusicMiniPlayerView: View {
                     )
                     .focused($controlFocus, equals: .queue)
                 }
-                .padding(.horizontal, EnglobedTheme.Design.space16)
+                .padding(.horizontal, EnglobedDesign.space16)
                 .frame(height: 120)
                 .frame(maxWidth: 1100)
                 .background { Color.clear.englobedGlass(shape: Capsule()) }

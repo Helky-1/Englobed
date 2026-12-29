@@ -4,7 +4,7 @@ import YouTubeMusicKit
 struct LyricsPanelView: View {
     @Bindable var model: PlayerModel
     let focus: FocusState<String?>.Binding
-    var verticalPadding: CGFloat = EnglobedTheme.Design.space64
+    var verticalPadding: CGFloat = EnglobedDesign.space64
     var isScrollEnabled = true
     var externalScroll: ((String) -> Void)? = nil
     var usesMediaStyle = false
@@ -51,27 +51,27 @@ struct LyricsPanelView: View {
     private var lines: some View {
         LazyVStack(
             alignment: .leading,
-            spacing: usesMediaStyle ? EnglobedTheme.Design.space16 : EnglobedTheme.Design.space40
+            spacing: usesMediaStyle ? EnglobedDesign.space16 : EnglobedDesign.space40
         ) {
             ForEach(model.lyrics) { line in
                 Group {
                     if usesMediaStyle {
                         Text(line.text)
-                            .font(EnglobedTheme.Design.font(
+                            .font(EnglobedDesign.font(
                                 .body,
                                 line.id == currentLineID ? .semibold : .regular
                             ))
                             .foregroundStyle(
-                                line.id == currentLineID ? EnglobedTheme.Design.primaryText : EnglobedTheme.Design.secondaryText
+                                line.id == currentLineID ? EnglobedDesign.primaryText : EnglobedDesign.secondaryText
                             )
                     } else {
                         let isActive = line.id == currentLineID
                         Text(line.text)
-                            .font(EnglobedTheme.Design.font(isActive ? .title2 : .title3, .bold))
+                            .font(EnglobedDesign.font(isActive ? .title2 : .title3, .bold))
                             .foregroundStyle(
                                 isActive
-                                    ? EnglobedTheme.Design.primaryText
-                                    : EnglobedTheme.Design.secondaryText
+                                    ? EnglobedDesign.primaryText
+                                    : EnglobedDesign.secondaryText
                             )
                             .opacity(isActive || contrast == .increased ? 1 : 0.65)
                     }
@@ -84,7 +84,7 @@ struct LyricsPanelView: View {
                 .id(line.id)
             }
         }
-        .padding(usesMediaStyle ? EnglobedTheme.Design.space16 : EnglobedTheme.Design.space24)
+        .padding(usesMediaStyle ? EnglobedDesign.space16 : EnglobedDesign.space24)
         .padding(.vertical, verticalPadding)
     }
 

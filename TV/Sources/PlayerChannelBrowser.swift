@@ -72,7 +72,7 @@ struct PlayerChannelBrowser: View {
         .focusScope(browserScope)
         .focusSection()
         .animation(
-            reduceMotion ? nil : .easeOut(duration: EnglobedTheme.Design.fadeBase),
+            reduceMotion ? nil : .easeOut(duration: EnglobedDesign.fadeBase),
             value: railVisible
         )
         .onExitCommand { handleMenu() }
@@ -127,7 +127,7 @@ struct PlayerChannelBrowser: View {
     private var panelBackground: some View {
         Color.clear.englobedGlass(
             shape: RoundedRectangle(
-                cornerRadius: EnglobedTheme.Design.panelRadius,
+                cornerRadius: EnglobedDesign.panelRadius,
                 style: .continuous
             )
         )
@@ -138,12 +138,12 @@ struct PlayerChannelBrowser: View {
 
     private var categoryRail: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+            LazyVStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                 Text(L("Categories"))
-                    .font(EnglobedTheme.Design.font(.caption1, .semibold))
-                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
-                    .padding(.horizontal, EnglobedTheme.Design.space8)
-                    .padding(.bottom, EnglobedTheme.Design.space16)
+                    .font(EnglobedDesign.font(.caption1, .semibold))
+                    .foregroundStyle(EnglobedDesign.tertiaryText)
+                    .padding(.horizontal, EnglobedDesign.space8)
+                    .padding(.bottom, EnglobedDesign.space16)
 
                 ForEach(categories) { category in
                     ListRow(
@@ -160,9 +160,9 @@ struct PlayerChannelBrowser: View {
                     }
                 }
             }
-            .padding(.vertical, EnglobedTheme.Design.pageVerticalMargin)
-            .padding(.leading, EnglobedTheme.Design.pageHorizontalMargin)
-            .padding(.trailing, EnglobedTheme.Design.space24)
+            .padding(.vertical, EnglobedDesign.pageVerticalMargin)
+            .padding(.leading, EnglobedDesign.pageHorizontalMargin)
+            .padding(.trailing, EnglobedDesign.space24)
         }
         .frame(width: 400)
         .focusSection()
@@ -173,10 +173,10 @@ struct PlayerChannelBrowser: View {
     // MARK: - Liste
 
     private var channelList: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
             Text(L("%@ · %ld", currentCategoryName, uiWindow.totalCount))
-                .font(EnglobedTheme.Design.font(.caption1, .semibold))
-                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                .font(EnglobedDesign.font(.caption1, .semibold))
+                .foregroundStyle(EnglobedDesign.tertiaryText)
                 .textCase(.uppercase)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -188,7 +188,7 @@ struct PlayerChannelBrowser: View {
                 )
             } else {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                    LazyVStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                         ForEach(renderedChannelIds, id: \.self) { id in
                             BrowserChannelRow(
                                 channelId: id,
@@ -210,25 +210,25 @@ struct PlayerChannelBrowser: View {
                             }
                         }
                     }
-                    .padding(.horizontal, EnglobedTheme.Design.space40)
-                    .padding(.vertical, EnglobedTheme.Design.space16)
-                    .padding(.bottom, EnglobedTheme.Design.space40)
+                    .padding(.horizontal, EnglobedDesign.space40)
+                    .padding(.vertical, EnglobedDesign.space16)
+                    .padding(.bottom, EnglobedDesign.space40)
                 }
                 .focusSection()
             }
 
             if !railVisible {
                 Text(L("‹ Categories · Select to switch"))
-                    .font(EnglobedTheme.Design.font(.caption2))
-                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                    .font(EnglobedDesign.font(.caption2))
+                    .foregroundStyle(EnglobedDesign.tertiaryText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityHint(L("Press Left to open categories"))
             }
         }
-        .padding(.leading, railVisible ? EnglobedTheme.Design.space40 : EnglobedTheme.Design.pageHorizontalMargin)
-        .padding(.trailing, EnglobedTheme.Design.pageHorizontalMargin)
-        .padding(.vertical, EnglobedTheme.Design.pageVerticalMargin)
+        .padding(.leading, railVisible ? EnglobedDesign.space40 : EnglobedDesign.pageHorizontalMargin)
+        .padding(.trailing, EnglobedDesign.pageHorizontalMargin)
+        .padding(.vertical, EnglobedDesign.pageVerticalMargin)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
@@ -243,7 +243,7 @@ struct PlayerChannelBrowser: View {
         if reduceMotion {
             railVisible = true
         } else {
-            withAnimation(.easeOut(duration: EnglobedTheme.Design.fadeBase)) { railVisible = true }
+            withAnimation(.easeOut(duration: EnglobedDesign.fadeBase)) { railVisible = true }
         }
         focusedChannelId = nil
         focusedCategoryId = group
@@ -258,7 +258,7 @@ struct PlayerChannelBrowser: View {
         if reduceMotion {
             railVisible = false
         } else {
-            withAnimation(.easeOut(duration: EnglobedTheme.Design.fadeBase)) { railVisible = false }
+            withAnimation(.easeOut(duration: EnglobedDesign.fadeBase)) { railVisible = false }
         }
         focusedCategoryId = nil
         focusedChannelId = preferredFocusId

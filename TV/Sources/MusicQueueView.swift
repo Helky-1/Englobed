@@ -12,12 +12,12 @@ struct MusicQueueView: View {
 
     var body: some View {
         ZStack {
-            EnglobedTheme.Design.background
+            EnglobedDesign.background
                 .ignoresSafeArea()
             OptionsPanel(title: L("Queue"), onDismiss: close) {
                 ScrollViewReader { proxy in
                     ScrollView {
-                        LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+                        LazyVStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                             ListRow(
                                 title: L("Back"),
                                 systemImage: "chevron.backward",
@@ -50,7 +50,7 @@ struct MusicQueueView: View {
                                 )
                             }
                         }
-                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .padding(.vertical, EnglobedDesign.space8)
                     }
                     .scrollClipDisabled()
                     .task(id: isActive) {
@@ -69,7 +69,7 @@ struct MusicQueueView: View {
                 }
             }
         }
-        .foregroundStyle(EnglobedTheme.Design.primaryText)
+        .foregroundStyle(EnglobedDesign.primaryText)
         .navigationTitle(L("Queue"))
         .onDisappear { store.cancelMutations() }
     }

@@ -1,6 +1,6 @@
 # Design System — fondations tvOS 26.6
 
-- **Phase** : 1A — migration et fondations.
+- **Phase** : 1A à 1F — migration, composants, surfaces et nettoyage.
 - **Date du contrôle statique** : 29 décembre 2026.
 - **Statut** : modifications préparées statiquement, **non compilées, non testées et non recettées sur Apple TV**.
 - **Cible minimale** : **tvOS 26.6**, sans fallback visuel pour les versions antérieures.
@@ -34,9 +34,9 @@ TV/Sources/DesignSystem/Tokens/
 └── EnglobedDesign+Motion.swift
 ```
 
-`EnglobedDesign` est le namespace cible. `EnglobedTheme.Design` reste un alias de compatibilité pour ne pas réécrire les appels existants pendant cette phase. Les nouveaux développements doivent utiliser `EnglobedDesign` directement.
+`EnglobedDesign` est le namespace courant. Les appels utilisent directement `EnglobedDesign` ; l’alias temporaire `EnglobedTheme.Design` a été supprimé en phase 1F après migration mécanique de ses références.
 
-Les anciens espaces `Theme` et `MediaTheme` ne sont pas supprimés en Phase 1A. Leur convergence et les renommages de composants sont prévus dans les lots ultérieurs, après inventaire des usages et compilation.
+Les anciens espaces `Theme` et `MediaTheme` ne sont pas supprimés en phase 1F. Leur convergence et les renommages de composants restent subordonnés à un inventaire des usages, à une validation ergonomique et à une compilation. La cartographie des composants et de cette dette est dans [design-system-components.md](design-system-components.md).
 
 ### Couleurs par défaut
 
@@ -55,7 +55,7 @@ Ces ratios sont des calculs sRGB statiques, pas une validation de rendu sur tél
 
 `EnglobedDesign.onAccent` compare le contraste de l’encre `#0B0D10` et du texte principal avec l’accent courant, puis retient le meilleur des deux. Ce mécanisme sert les coches, badges et pastilles, y compris avec un accent personnalisé.
 
-`live` sert aux textes, marqueurs et tracés ; `liveFill` sert aux fonds de badges qui portent du texte clair. Le token `focus` blanc est conservé temporairement pour ne pas modifier le focus custom avant la Phase 1B.
+`live` sert aux textes, marqueurs et tracés ; `liveFill` sert aux fonds de badges qui portent du texte clair. Le token `focus` blanc reste utilisé par les styles custom encore actifs ; leur convergence est documentée comme dette dans la cartographie.
 
 ### Personnalisation
 
@@ -63,18 +63,18 @@ Les réglages existants d’accent et de fond restent fonctionnels :
 
 - `#9F92FF` et `#0B0D10` sont les nouveaux défauts ;
 - une valeur personnalisée remplace le défaut correspondant ;
-- le tint global de l’app n’est pas remplacé par l’accent violet en Phase 1A ;
+- le tint global de l’app n’a pas été remplacé par l’accent violet dans les phases 1A à 1F ;
 - chaque preset personnalisé doit être recetté, car un fond ou un accent arbitraire peut changer les contrastes réels.
 
 ### Typographie, layout et mouvement
 
 - Les rôles typographiques système et Dynamic Type sont conservés.
 - Les espacements, dimensions, rayons, réserves de focus et durées existantes sont conservés.
-- Aucun changement de mise en page, de hiérarchie ou de comportement Siri Remote n’est introduit en Phase 1A.
+- La phase 1A n’a introduit aucun changement de mise en page, de hiérarchie ou de comportement Siri Remote ; les évolutions ultérieures sont consignées dans [validation.md](validation.md).
 
 ## 3. Liquid Glass
 
-### État après la Phase 1A
+### État après les phases 1A à 1F
 
 `RefonteGlassModifier` appelle directement :
 
@@ -83,9 +83,11 @@ Les réglages existants d’accent et de fond restent fonctionnels :
 
 La branche Réduire la transparence conserve la surface opaque `#1C1F25`. La branche Augmenter le contraste conserve sa bordure renforcée. Il n’existe plus de branche de compatibilité système dans ce modificateur.
 
-Les deux utilisations directes de `.regularMaterial` dans `MusicMiniPlayerView.swift` et `MusicNowPlayingTransportView.swift` ont été remplacées en Phase 1E par `englobedGlass` et `.materialize`. L’ancien `EnglobedGlassSurface`, désormais sans appel restant, sera supprimé lors du nettoyage 1F.
+Les deux utilisations directes de `.regularMaterial` dans `MusicMiniPlayerView.swift` et `MusicNowPlayingTransportView.swift` ont été remplacées en phase 1E par `englobedGlass` et `.materialize`. L’ancien `EnglobedGlassSurface`, sans appel restant, a été supprimé en phase 1F, comme les autres déclarations mortes confirmées listées dans la [cartographie](design-system-components.md).
 
-### Règles pour les lots suivants
+Les transitions `.materialize` sont locales aux surfaces et commandes qui en ont besoin. Le seul `GlassEffectContainer` est celui du transport du lecteur, avec un spacing de 20 pt. Aucun `glassEffectID`, `glassEffectUnion`, `.interactive()` ou usage actif de `.matchedGeometry` n’a été ajouté.
+
+### Règles communes
 
 | API / rôle | Usage prévu |
 | --- | --- |
@@ -102,7 +104,7 @@ Les deux utilisations directes de `.regularMaterial` dans `MusicMiniPlayerView.s
 | `.glass` / `.glassProminent` | Petit nombre de commandes flottantes persistantes |
 | `.card`, `.bordered`, `.borderedProminent`, `.borderless` | Styles privilégiés pour les contenus et commandes dont le verre apparaît au focus |
 
-La sidebar reste le `TabView(.sidebarAdaptable)` système. Aucune sidebar flottante custom n’est introduite en Phase 1A.
+La sidebar reste le `TabView(.sidebarAdaptable)` système. Aucune sidebar flottante custom n’a été introduite dans les phases 1A à 1F.
 
 ### Performance
 
@@ -119,12 +121,13 @@ La sidebar reste le `TabView(.sidebarAdaptable)` système. Aucune sidebar flotta
 - Deployment target `26.6` présent dans `project.yml` et les huit manifests.
 - Tools SPM 6.1 et pin AetherEngine 7.85.0 inchangés.
 - Absence de `#available` et de repli `.regularMaterial` dans `RefonteGlassModifier.swift`.
-- Namespace `EnglobedDesign` et alias de compatibilité présents, sans ancien `enum Design` dupliqué.
+- Namespace `EnglobedDesign` utilisé directement, sans alias `EnglobedTheme.Design` ni ancien `enum Design` dupliqué.
+- Aucun appel restant aux déclarations mortes supprimées en 1F ; les composants encore référencés sont conservés et cartographiés.
 - `git -c core.whitespace=cr-at-eol diff --check` exécuté après les modifications de code.
 
 Ces contrôles ne constituent ni une compilation ni des tests.
 
-## 5. Recette requise avant la Phase 1B
+## 5. Recette de consolidation après la phase 1F
 
 1. Générer le projet et vérifier tvOS 26.6 pour l’app et le Top Shelf.
 2. Compiler le variant AetherEngine par défaut et, si utilisé, `HEIGHT_CHANNELS=on`.
@@ -136,4 +139,4 @@ Ces contrôles ne constituent ni une compilation ni des tests.
 8. Recetter les presets d’accent et de fond, les coches sur accent et les badges Direct.
 9. Consigner les résultats dans [validation.md](validation.md).
 
-La Phase 1B ne doit pas commencer sans votre validation explicite après cette recette.
+La phase 1F est livrée avec des contrôles statiques uniquement. Toute phase ultérieure doit attendre votre validation explicite après compilation et recette ; aucune phase 2 n’est engagée par ce document.

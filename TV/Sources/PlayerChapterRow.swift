@@ -11,28 +11,28 @@ struct ChapterRow: View {
     var body: some View {
         Button(action: action) {
             Focused(content: { focused in
-                HStack(spacing: EnglobedTheme.Design.space16) {
+                HStack(spacing: EnglobedDesign.space16) {
                     chapterArtwork
-                    VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                    VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                         Text(chapter.name.isEmpty ? L("Chapter %@", "\(chapter.id + 1)") : chapter.name)
-                            .font(EnglobedTheme.Design.font(.body, .semibold))
-                            .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.primaryText)
+                            .font(EnglobedDesign.font(.body, .semibold))
+                            .foregroundStyle(focused ? EnglobedDesign.ink : EnglobedDesign.primaryText)
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                         Text(time)
-                            .font(EnglobedTheme.Design.mono(.caption1, .medium))
-                            .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.secondaryText)
+                            .font(EnglobedDesign.mono(.caption1, .medium))
+                            .foregroundStyle(focused ? EnglobedDesign.ink : EnglobedDesign.secondaryText)
                             .monospacedDigit()
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(EnglobedTheme.Design.space16)
+                .padding(EnglobedDesign.space16)
                 .frame(maxWidth: .infinity, alignment: .leading)
             })
         }
         .buttonStyle(
             RefonteCommandButtonStyle(
-                shape: .rounded(EnglobedTheme.Design.thumbnailRadius),
+                shape: .rounded(EnglobedDesign.thumbnailRadius),
                 appearance: .plain
             )
         )
@@ -52,7 +52,7 @@ struct ChapterRow: View {
                         .resizable()
                         .aspectRatio(contentMode: .fill)
                         .frame(width: Self.artworkSize.width, height: Self.artworkSize.height)
-                        .clipShape(.rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
+                        .clipShape(.rect(cornerRadius: EnglobedDesign.thumbnailRadius))
                         .accessibilityHidden(true)
                 }
             }
@@ -61,7 +61,7 @@ struct ChapterRow: View {
                 .resizable()
                 .aspectRatio(contentMode: .fill)
                 .frame(width: Self.artworkSize.width, height: Self.artworkSize.height)
-                .clipShape(.rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
+                .clipShape(.rect(cornerRadius: EnglobedDesign.thumbnailRadius))
                 .accessibilityHidden(true)
         }
     }

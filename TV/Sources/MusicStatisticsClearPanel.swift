@@ -18,37 +18,37 @@ struct MusicStatisticsClearPanel: View {
     var body: some View {
         ZStack {
             Color.black.opacity(0.72).ignoresSafeArea()
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                 Text(L("Clear statistics data?"))
-                    .font(EnglobedTheme.Design.font(.headline, .bold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .font(EnglobedDesign.font(.headline, .bold))
+                    .foregroundStyle(EnglobedDesign.primaryText)
                 Text(L("Removes Music listening history and favorites used by statistics and mixes. YouTube history, queues and playlists are kept."))
-                    .font(EnglobedTheme.Design.font(.body))
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .font(EnglobedDesign.font(.body))
+                    .foregroundStyle(EnglobedDesign.secondaryText)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 if failed {
                     Text(L("Couldn't clear statistics data. Try again."))
-                        .font(EnglobedTheme.Design.font(.caption1))
-                        .foregroundStyle(EnglobedTheme.Design.error)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(EnglobedDesign.error)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                HStack(spacing: EnglobedTheme.Design.space16) {
+                HStack(spacing: EnglobedDesign.space16) {
                     Button(L("Cancel"), role: .cancel) {
                         guard !isClearing else { return }
                         onClose()
                     }
-                    .font(EnglobedTheme.Design.font(.body, .semibold))
-                    .padding(.horizontal, EnglobedTheme.Design.space24)
-                    .padding(.vertical, EnglobedTheme.Design.space8)
+                    .font(EnglobedDesign.font(.body, .semibold))
+                    .padding(.horizontal, EnglobedDesign.space24)
+                    .padding(.vertical, EnglobedDesign.space8)
                     .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .plain))
                     .focused($focusedButton, equals: .cancel)
                     Button(L("Clear"), role: .destructive) {
                         clear()
                     }
-                    .font(EnglobedTheme.Design.font(.body, .semibold))
-                    .padding(.horizontal, EnglobedTheme.Design.space24)
-                    .padding(.vertical, EnglobedTheme.Design.space8)
+                    .font(EnglobedDesign.font(.body, .semibold))
+                    .padding(.horizontal, EnglobedDesign.space24)
+                    .padding(.vertical, EnglobedDesign.space8)
                     .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .destructive))
                     .focused($focusedButton, equals: .clear)
                     .disabled(isClearing)
@@ -56,23 +56,23 @@ struct MusicStatisticsClearPanel: View {
                 .focusSection()
                 if isClearing {
                     ProgressView()
-                        .tint(EnglobedTheme.Design.accent)
+                        .tint(EnglobedDesign.accent)
                         .progressViewStyle(.circular)
                         .accessibilityLabel(Text(L("Clear")))
                 }
             }
-            .padding(EnglobedTheme.Design.space40)
+            .padding(EnglobedDesign.space40)
             .frame(maxWidth: 760)
             .background(
-                EnglobedTheme.Design.opaqueSurface,
-                in: .rect(cornerRadius: EnglobedTheme.Design.panelRadius)
+                EnglobedDesign.opaqueSurface,
+                in: .rect(cornerRadius: EnglobedDesign.panelRadius)
             )
             .overlay {
-                RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius, style: .continuous)
-                    .stroke(EnglobedTheme.Design.border, lineWidth: 1)
+                RoundedRectangle(cornerRadius: EnglobedDesign.panelRadius, style: .continuous)
+                    .stroke(EnglobedDesign.border, lineWidth: 1)
             }
         }
-        .foregroundStyle(EnglobedTheme.Design.primaryText)
+        .foregroundStyle(EnglobedDesign.primaryText)
         .defaultFocus($focusedButton, .cancel)
         .onExitCommand {
             guard !isClearing else { return }

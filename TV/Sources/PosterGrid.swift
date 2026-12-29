@@ -21,7 +21,7 @@ struct PosterGrid: View {
         if let cardWidth, !wide {
             return [GridItem(
                 .adaptive(minimum: cardWidth, maximum: cardWidth),
-                spacing: EnglobedTheme.Design.columnSpacing
+                spacing: EnglobedDesign.columnSpacing
             )]
         }
         return RefonteGridLayout.columns(count: columnCount)
@@ -41,7 +41,7 @@ struct PosterGrid: View {
         return LazyVGrid(
             columns: gridColumns,
             alignment: .leading,
-            spacing: EnglobedTheme.Design.rowSpacing
+            spacing: EnglobedDesign.rowSpacing
         ) {
             ForEach(items) { item in
                 PosterLink(
@@ -58,7 +58,7 @@ struct PosterGrid: View {
                     }
             }
         }
-        .padding(.vertical, EnglobedTheme.Design.space24)
+        .padding(.vertical, EnglobedDesign.space24)
         .onChange(of: placeActive) { _, active in
             if !active { PosterPrefetch.cancel() }
         }

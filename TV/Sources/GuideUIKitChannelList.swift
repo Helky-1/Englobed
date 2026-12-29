@@ -75,7 +75,7 @@ struct GuideUIKitChannelList: UIViewControllerRepresentable, Equatable {
         let windowHours = CGFloat(max(window.end.timeIntervalSince(window.start) / 3600, 1))
         let gutter = GuideUIKitTheme.gutter
         let laneBudget = max(
-            EnglobedTheme.Design.space64,
+            EnglobedDesign.space64,
             containerWidth - labelWidth - gutter
         )
         if preferredHourWidth * windowHours <= laneBudget {

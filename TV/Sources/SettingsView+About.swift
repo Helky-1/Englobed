@@ -22,20 +22,20 @@ struct IntroDBDiagnosticsRow: View {
     @State private var summary = "…"
 
     var body: some View {
-        HStack(spacing: EnglobedTheme.Design.space16) {
+        HStack(spacing: EnglobedDesign.space16) {
             Text(L("IntroDB"))
-                .font(EnglobedTheme.Design.font(.body, .semibold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
-            Spacer(minLength: EnglobedTheme.Design.space16)
+                .font(EnglobedDesign.font(.body, .semibold))
+                .foregroundStyle(EnglobedDesign.primaryText)
+            Spacer(minLength: EnglobedDesign.space16)
             Text(summary)
-                .font(EnglobedTheme.Design.mono(.caption1, .medium))
-                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                .font(EnglobedDesign.mono(.caption1, .medium))
+                .foregroundStyle(EnglobedDesign.secondaryText)
                 .lineLimit(2)
                 .multilineTextAlignment(.trailing)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, EnglobedTheme.Design.space24)
-        .padding(.vertical, EnglobedTheme.Design.space16)
+        .padding(.horizontal, EnglobedDesign.space24)
+        .padding(.vertical, EnglobedDesign.space16)
         .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
         .task(id: "introdb-statistics") {
             summary = await IntroDB.statsSummary()

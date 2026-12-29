@@ -30,7 +30,7 @@ struct TwitchLiveView: View {
     }
 
     private var linkScrim: Color {
-        reduceTransparency ? EnglobedTheme.Design.background : Color.black.opacity(0.7)
+        reduceTransparency ? EnglobedDesign.background : Color.black.opacity(0.7)
     }
 
     var body: some View {
@@ -40,7 +40,7 @@ struct TwitchLiveView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
         .edgeToEdge()
         .task(id: "bootstrap") { await TwitchService.shared.bootstrap() }
         .task(id: reloadToken) { await reload() }
@@ -149,7 +149,7 @@ struct TwitchLiveView: View {
                     actionTitle: L("Try again"),
                     onAction: { reloadToken &+= 1 }
                 )
-                .padding(.bottom, EnglobedTheme.Design.space24)
+                .padding(.bottom, EnglobedDesign.space24)
             }
             browseScroll
         }
@@ -158,7 +158,7 @@ struct TwitchLiveView: View {
 
     private var browseScroll: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space40) {
+            LazyVStack(alignment: .leading, spacing: EnglobedDesign.space40) {
                 liveRail(title: L("Following"), items: following, empty: L("No followed channels are live right now."))
                 if !recommended.isEmpty {
                     liveRail(
@@ -177,7 +177,7 @@ struct TwitchLiveView: View {
                     )
                 }
             }
-            .padding(.bottom, EnglobedTheme.Design.space40)
+            .padding(.bottom, EnglobedDesign.space40)
         }
         .scrollClipDisabled()
         .focusSection()
@@ -218,15 +218,15 @@ struct TwitchLiveView: View {
     }
 
     private func emptyRail(title: String, message: String) -> some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
             Text(title)
-                .font(EnglobedTheme.Design.font(.headline, .bold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.headline, .bold))
+                .foregroundStyle(EnglobedDesign.primaryText)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             Text(message)
-                .font(EnglobedTheme.Design.font(.body))
-                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                .font(EnglobedDesign.font(.body))
+                .foregroundStyle(EnglobedDesign.tertiaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
         }

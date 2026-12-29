@@ -93,7 +93,7 @@ struct DiscoverView: View {
                     actionTitle: L("Try again"),
                     onAction: { Task { await reload() } }
                 )
-                .padding(.bottom, EnglobedTheme.Design.space24)
+                .padding(.bottom, EnglobedDesign.space24)
             }
             if loadError != nil && catalogs.isEmpty {
                 EnglobedMessageStateView(

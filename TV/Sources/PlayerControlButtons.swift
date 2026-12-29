@@ -10,18 +10,18 @@ struct PlayerCapsuleButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: EnglobedTheme.Design.space8) {
+            HStack(spacing: EnglobedDesign.space8) {
                 if let systemImage {
                     Image(systemName: systemImage)
-                        .font(EnglobedTheme.Design.icon(30, .semibold))
+                        .font(EnglobedDesign.icon(30, .semibold))
                 }
                 Text(label)
-                    .font(EnglobedTheme.Design.font(.body, .semibold))
+                    .font(EnglobedDesign.font(.body, .semibold))
                     .lineLimit(1)
                     .fixedSize()
             }
             .padding(.horizontal, 36)
-            .padding(.vertical, EnglobedTheme.Design.space16)
+            .padding(.vertical, EnglobedDesign.space16)
         }
         .buttonStyle(
             RefonteCommandButtonStyle(
@@ -50,7 +50,7 @@ struct PlayerCircleTextButton: View {
     var body: some View {
         Button(action: action) {
             Text(text)
-                .font(EnglobedTheme.Design.font(.caption2, .semibold))
+                .font(EnglobedDesign.font(.caption2, .semibold))
                 .monospacedDigit()
                 .lineLimit(1)
                 .frame(width: 80, height: 80)
@@ -72,49 +72,49 @@ struct PlayerFailureCard: View {
     let back: () -> Void
 
     var body: some View {
-        VStack(spacing: EnglobedTheme.Design.space24) {
+        VStack(spacing: EnglobedDesign.space24) {
             Text(title)
-                .font(EnglobedTheme.Design.font(.title3, .bold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.title3, .bold))
+                .foregroundStyle(EnglobedDesign.primaryText)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             if showsDetail, !detail.isEmpty {
                 Text(detail)
-                    .font(EnglobedTheme.Design.font(.body))
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .font(EnglobedDesign.font(.body))
+                    .foregroundStyle(EnglobedDesign.secondaryText)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let code, !code.isEmpty {
                 Text(code)
-                    .font(EnglobedTheme.Design.mono(.caption1, .medium))
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .font(EnglobedDesign.mono(.caption1, .medium))
+                    .foregroundStyle(EnglobedDesign.secondaryText)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isStaticText)
             }
-            HStack(spacing: EnglobedTheme.Design.space16) {
+            HStack(spacing: EnglobedDesign.space16) {
                 PlayerCapsuleButton(label: L("Try again"), prominent: true, action: retry)
                 PlayerCapsuleButton(label: L("Back"), plain: true, action: back)
             }
             .focusSection()
             if let footer, !footer.isEmpty {
                 Text(footer)
-                    .font(EnglobedTheme.Design.font(.caption1))
-                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                    .font(EnglobedDesign.font(.caption1))
+                    .foregroundStyle(EnglobedDesign.tertiaryText)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(EnglobedTheme.Design.space40)
+        .padding(EnglobedDesign.space40)
         .frame(maxWidth: 760)
         .background(
-            EnglobedTheme.Design.opaqueSurface,
-            in: .rect(cornerRadius: EnglobedTheme.Design.panelRadius)
+            EnglobedDesign.opaqueSurface,
+            in: .rect(cornerRadius: EnglobedDesign.panelRadius)
         )
         .overlay {
-            RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius, style: .continuous)
-                .stroke(EnglobedTheme.Design.border, lineWidth: 1)
+            RoundedRectangle(cornerRadius: EnglobedDesign.panelRadius, style: .continuous)
+                .stroke(EnglobedDesign.border, lineWidth: 1)
         }
     }
 }

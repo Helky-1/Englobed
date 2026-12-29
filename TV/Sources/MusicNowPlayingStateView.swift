@@ -13,15 +13,15 @@ struct MusicNowPlayingStateView: View {
     var message: String? = nil
 
     var body: some View {
-        VStack(spacing: EnglobedTheme.Design.space24) {
+        VStack(spacing: EnglobedDesign.space24) {
             switch state {
             case .loading:
                 ProgressView()
-                    .tint(EnglobedTheme.Design.accent)
+                    .tint(EnglobedDesign.accent)
                     .scaleEffect(1.4)
                 Text(L("Loading Music…"))
-                    .font(EnglobedTheme.Design.font(.headline, .semibold))
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .font(EnglobedDesign.font(.headline, .semibold))
+                    .foregroundStyle(EnglobedDesign.secondaryText)
             case .empty:
                 MediaEmptyStateView(
                     systemImage: "music.note",
@@ -29,19 +29,19 @@ struct MusicNowPlayingStateView: View {
                 )
             case .failed:
                 Image(systemName: "exclamationmark.triangle")
-                    .font(EnglobedTheme.Design.icon(48))
-                    .foregroundStyle(EnglobedTheme.Design.error)
+                    .font(EnglobedDesign.icon(48))
+                    .foregroundStyle(EnglobedDesign.error)
                     .accessibilityHidden(true)
                 Text(message ?? L("This YouTube video didn't play."))
-                    .font(EnglobedTheme.Design.font(.body))
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .font(EnglobedDesign.font(.body))
+                    .foregroundStyle(EnglobedDesign.secondaryText)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 720)
                     .fixedSize(horizontal: false, vertical: true)
                 Button(L("Retry"), action: retry)
-                    .font(EnglobedTheme.Design.font(.body, .semibold))
-                    .padding(.horizontal, EnglobedTheme.Design.space24)
-                    .padding(.vertical, EnglobedTheme.Design.space8)
+                    .font(EnglobedDesign.font(.body, .semibold))
+                    .padding(.horizontal, EnglobedDesign.space24)
+                    .padding(.vertical, EnglobedDesign.space8)
                     .buttonStyle(
                         RefonteCommandButtonStyle(
                             shape: .capsule,
@@ -53,8 +53,8 @@ struct MusicNowPlayingStateView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.horizontal, EnglobedTheme.Design.pageMargin)
-        .padding(.vertical, EnglobedTheme.Design.sectionSpacing)
+        .padding(.horizontal, EnglobedDesign.pageMargin)
+        .padding(.vertical, EnglobedDesign.sectionSpacing)
         .focusSection()
     }
 }

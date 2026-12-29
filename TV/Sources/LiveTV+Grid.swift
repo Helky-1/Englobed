@@ -29,8 +29,8 @@ struct LiveTVChannelGrid: View, Equatable {
     private var columns: [GridItem] {
         Array(
             repeating: GridItem(
-                .fixed(EnglobedTheme.Design.gridWidth4),
-                spacing: EnglobedTheme.Design.columnSpacing
+                .fixed(EnglobedDesign.gridWidth4),
+                spacing: EnglobedDesign.columnSpacing
             ),
             count: 4
         )
@@ -55,13 +55,13 @@ struct LiveTVChannelGrid: View, Equatable {
             LazyVGrid(
                 columns: columns,
                 alignment: .leading,
-                spacing: EnglobedTheme.Design.rowSpacing
+                spacing: EnglobedDesign.rowSpacing
             ) {
                 ForEach(0..<8, id: \.self) { _ in
                     ChannelGridSkeletonCell()
                 }
             }
-            .padding(.vertical, EnglobedTheme.Design.space24)
+            .padding(.vertical, EnglobedDesign.space24)
         }
         .scrollDisabled(true)
         .accessibilityHidden(true)
@@ -73,7 +73,7 @@ struct LiveTVChannelGrid: View, Equatable {
             LazyVGrid(
                 columns: columns,
                 alignment: .leading,
-                spacing: EnglobedTheme.Design.rowSpacing
+                spacing: EnglobedDesign.rowSpacing
             ) {
                 ForEach(channelIds, id: \.self) { id in
                     let snapshot = ChannelNowTileSnapshot.make(channelId: id)
@@ -91,7 +91,7 @@ struct LiveTVChannelGrid: View, Equatable {
                     }
                 }
             }
-            .padding(.vertical, EnglobedTheme.Design.space24)
+            .padding(.vertical, EnglobedDesign.space24)
         }
         .scrollClipDisabled()
         .focusSection()
@@ -108,13 +108,13 @@ struct LiveTVChannelGrid: View, Equatable {
 
 struct ChannelGridSkeletonCell: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
-            EnglobedSkeletonView(style: .videoCard, width: EnglobedTheme.Design.gridWidth4)
-            RoundedRectangle(cornerRadius: EnglobedTheme.Design.badgeRadius)
+        VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
+            EnglobedSkeletonView(style: .videoCard, width: EnglobedDesign.gridWidth4)
+            RoundedRectangle(cornerRadius: EnglobedDesign.badgeRadius)
                 .fill(EnglobedDesign.skeletonSurface)
-                .frame(width: EnglobedTheme.Design.gridWidth4, height: 29)
+                .frame(width: EnglobedDesign.gridWidth4, height: 29)
         }
-        .frame(width: EnglobedTheme.Design.gridWidth4, alignment: .leading)
+        .frame(width: EnglobedDesign.gridWidth4, alignment: .leading)
         .accessibilityHidden(true)
     }
 }
@@ -132,22 +132,22 @@ struct ChannelNowTile: View {
         let _ = epg.revision
         let pair = IPTVStore.shared.nowAndNext(for: snapshot.id, at: Date())
         let remaining = pair.now.map { ZapProgress.remainingMinutes(end: $0.end, now: Date()) }
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
             MediaCard(
                 title: snapshot.name,
                 subtitle: "",
                 systemImage: "tv",
                 artworkURL: ChannelArtwork.url(for: snapshot.item),
                 shape: .video169,
-                width: EnglobedTheme.Design.gridWidth4,
-                progressColor: EnglobedTheme.Design.accent,
+                width: EnglobedDesign.gridWidth4,
+                progressColor: EnglobedDesign.accent,
                 progressAccessibilityLabel: remaining.map { L("reste %ld minutes", $0) },
                 badgeText: L("LIVE"),
                 topTrailingBadgeText: snapshot.badge,
                 isLive: true,
                 artworkContentMode: .fit,
                 artworkPlaceholderColor: ChannelArtwork.placeholderColor(for: snapshot.name),
-                artworkImagePadding: EnglobedTheme.Design.space16,
+                artworkImagePadding: EnglobedDesign.space16,
                 artworkOverlay: AnyView(ChannelNowTileProgress(channelId: snapshot.id)),
                 accessibilityLabelText: channelAccessibilityLabel(
                     number: snapshot.item.channelNumber,
@@ -165,7 +165,7 @@ struct ChannelNowTile: View {
                 onRetryGuide: onRetryGuide
             )
         }
-        .frame(width: EnglobedTheme.Design.gridWidth4, alignment: .leading)
+        .frame(width: EnglobedDesign.gridWidth4, alignment: .leading)
     }
 }
 
@@ -183,12 +183,12 @@ private struct ChannelNowTileProgress: View {
                 progress: fraction,
                 height: 7,
                 trackColor: reduceTransparency
-                    ? EnglobedTheme.Design.opaqueSurface
-                    : EnglobedTheme.Design.progressTrack,
-                fillColor: EnglobedTheme.Design.accent
+                    ? EnglobedDesign.opaqueSurface
+                    : EnglobedDesign.progressTrack,
+                fillColor: EnglobedDesign.accent
             )
             .frame(maxWidth: .infinity)
-            .padding(.horizontal, EnglobedTheme.Design.space16)
+            .padding(.horizontal, EnglobedDesign.space16)
             .padding(.bottom, 10)
             .opacity(pair.now == nil ? 0 : 1)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
@@ -251,35 +251,35 @@ struct EPGRowStatusView: View {
     var body: some View {
         switch state {
         case .loading:
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
-                RoundedRectangle(cornerRadius: EnglobedTheme.Design.badgeRadius)
+            VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
+                RoundedRectangle(cornerRadius: EnglobedDesign.badgeRadius)
                     .fill(EnglobedDesign.skeletonSurface)
                     .frame(height: 25)
-                RoundedRectangle(cornerRadius: EnglobedTheme.Design.badgeRadius)
+                RoundedRectangle(cornerRadius: EnglobedDesign.badgeRadius)
                     .fill(EnglobedDesign.skeletonSurface)
                     .frame(width: 120, height: 23)
             }
             .accessibilityLabel(L("Chargement du guide"))
         case .unavailable(.noMatch):
             Text(L("Pas de guide pour cette chaîne"))
-                .font(EnglobedTheme.Design.font(.caption1))
-                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                .font(EnglobedDesign.font(.caption1))
+                .foregroundStyle(EnglobedDesign.tertiaryText)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
         case .unavailable(.downloadFailed(let minutes)):
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                 Text(L("Guide indisponible, nouvel essai dans %ld min", minutes))
-                    .font(EnglobedTheme.Design.font(.caption1))
-                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                    .font(EnglobedDesign.font(.caption1))
+                    .foregroundStyle(EnglobedDesign.tertiaryText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 if let onRetry {
                     Button(action: onRetry) {
                         Text(L("Réessayer"))
-                            .font(EnglobedTheme.Design.font(.caption1, .semibold))
-                            .padding(.horizontal, EnglobedTheme.Design.space24)
-                            .padding(.vertical, EnglobedTheme.Design.space8)
+                            .font(EnglobedDesign.font(.caption1, .semibold))
+                            .padding(.horizontal, EnglobedDesign.space24)
+                            .padding(.vertical, EnglobedDesign.space8)
                     }
                     .buttonStyle(
                         RefonteCommandButtonStyle(
@@ -293,10 +293,10 @@ struct EPGRowStatusView: View {
         case .loaded:
             if let id = nowChannelId {
                 let pair = IPTVStore.shared.nowAndNext(for: id, at: at)
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                     Text(pair.now?.title ?? L("Live"))
-                        .font(EnglobedTheme.Design.font(.body))
-                        .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                        .font(EnglobedDesign.font(.body))
+                        .foregroundStyle(EnglobedDesign.secondaryText)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -310,9 +310,9 @@ struct EPGRowStatusView: View {
                             progress: fraction,
                             height: 7,
                             trackColor: reduceTransparency
-                                ? EnglobedTheme.Design.opaqueSurface
-                                : EnglobedTheme.Design.progressTrack,
-                            fillColor: EnglobedTheme.Design.accent
+                                ? EnglobedDesign.opaqueSurface
+                                : EnglobedDesign.progressTrack,
+                            fillColor: EnglobedDesign.accent
                         )
                         .accessibilityHidden(false)
                         .accessibilityValue(Text("\(Int((fraction * 100).rounded())) %"))

@@ -14,51 +14,51 @@ struct MediaLoadingView: View {
     var body: some View {
         switch kind {
         case .hero:
-            RoundedRectangle(cornerRadius: EnglobedTheme.Design.thumbnailRadius, style: .continuous)
+            RoundedRectangle(cornerRadius: EnglobedDesign.thumbnailRadius, style: .continuous)
                 .fill(EnglobedDesign.skeletonSurface)
                 .frame(maxWidth: .infinity)
                 .containerRelativeFrame(.vertical, count: 100, span: 57, spacing: 0)
         case .videoCard:
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
-                flexibleArtwork(aspectRatio: 16 / 9, radius: EnglobedTheme.Design.thumbnailRadius)
+            VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
+                flexibleArtwork(aspectRatio: 16 / 9, radius: EnglobedDesign.thumbnailRadius)
                 flexibleSkeleton(height: 28)
                 flexibleSkeleton(height: 24)
             }
-            .containerRelativeFrame(.horizontal, count: 4, spacing: EnglobedTheme.Design.space24)
+            .containerRelativeFrame(.horizontal, count: 4, spacing: EnglobedDesign.space24)
         case .videoRow:
-            HStack(spacing: EnglobedTheme.Design.space16) {
-                flexibleArtwork(aspectRatio: 16 / 9, radius: EnglobedTheme.Design.badgeRadius)
-                    .containerRelativeFrame(.horizontal, count: 6, spacing: EnglobedTheme.Design.space16)
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+            HStack(spacing: EnglobedDesign.space16) {
+                flexibleArtwork(aspectRatio: 16 / 9, radius: EnglobedDesign.badgeRadius)
+                    .containerRelativeFrame(.horizontal, count: 6, spacing: EnglobedDesign.space16)
+                VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                     flexibleSkeleton(height: 28)
                     flexibleSkeleton(height: 24)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 skeleton(CGSize(width: 64, height: 24), radius: 8)
             }
-            .padding(.horizontal, EnglobedTheme.Design.space16)
+            .padding(.horizontal, EnglobedDesign.space16)
             .frame(maxWidth: .infinity)
         case .collectionCard:
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
-                flexibleArtwork(aspectRatio: 1, radius: EnglobedTheme.Design.thumbnailRadius)
+            VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
+                flexibleArtwork(aspectRatio: 1, radius: EnglobedDesign.thumbnailRadius)
                 flexibleSkeleton(height: 28)
                 flexibleSkeleton(height: 24)
             }
-            .containerRelativeFrame(.horizontal, count: 6, spacing: EnglobedTheme.Design.columnSpacing)
+            .containerRelativeFrame(.horizontal, count: 6, spacing: EnglobedDesign.columnSpacing)
         case .songRow:
-            HStack(spacing: EnglobedTheme.Design.space16) {
+            HStack(spacing: EnglobedDesign.space16) {
                 skeleton(
-                    CGSize(width: EnglobedTheme.Design.songArtworkSize, height: EnglobedTheme.Design.songArtworkSize),
-                    radius: EnglobedTheme.Design.badgeRadius
+                    CGSize(width: EnglobedDesign.songArtworkSize, height: EnglobedDesign.songArtworkSize),
+                    radius: EnglobedDesign.badgeRadius
                 )
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                     flexibleSkeleton(height: 28)
                     flexibleSkeleton(height: 24)
                 }
-                Spacer(minLength: EnglobedTheme.Design.space16)
+                Spacer(minLength: EnglobedDesign.space16)
                 skeleton(CGSize(width: 64, height: 24), radius: 8)
             }
-            .padding(.horizontal, EnglobedTheme.Design.space16)
+            .padding(.horizontal, EnglobedDesign.space16)
             .frame(maxWidth: .infinity)
         }
     }

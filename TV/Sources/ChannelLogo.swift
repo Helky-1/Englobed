@@ -15,7 +15,7 @@ struct ChannelLogo: View {
                 CachedImage(url: url, targetSize: targetSize) { phase in
                     switch phase {
                     case .success(let image):
-                        image.resizable().scaledToFit().padding(EnglobedTheme.Design.space8)
+                        image.resizable().scaledToFit().padding(EnglobedDesign.space8)
                     case .failure, .empty:
                         Color.clear
                     }
@@ -23,11 +23,11 @@ struct ChannelLogo: View {
             }
         }
         .frame(width: targetSize.width, height: targetSize.height)
-        .clipShape(.rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
+        .clipShape(.rect(cornerRadius: EnglobedDesign.thumbnailRadius))
     }
 
     private var fallbackTile: some View {
-        RoundedRectangle(cornerRadius: EnglobedTheme.Design.thumbnailRadius, style: .continuous)
+        RoundedRectangle(cornerRadius: EnglobedDesign.thumbnailRadius, style: .continuous)
             .fill(ChannelArtwork.placeholderColor(for: channel.name ?? ""))
     }
 }

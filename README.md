@@ -4,7 +4,7 @@ Client **Apple TV** (tvOS 26.6+) **natif SwiftUI** pour **Stremio + IPTV + Twitc
 
 Fork AGPL-3.0 de la partie `TV/` de [aiostreams-ios](https://github.com/wizaarddlabs/aiostreams-ios), sans serveur AIOStreams / Jellyfin.
 
-**Documentation :** [index et guides](docs/README.md) · [état des validations](docs/validation.md) · [roadmap YouTube / Music](docs/youtube-roadmap-status.md) · captures [`docs/screenshots/`](docs/screenshots/).
+**Documentation :** [index et guides](docs/README.md) · [Design System — fondations](docs/design-system-foundation.md) · [composants et cartographie](docs/design-system-components.md) · [état des validations](docs/validation.md) · [roadmap YouTube / Music](docs/youtube-roadmap-status.md) · captures [`docs/screenshots/`](docs/screenshots/).
 
 > **État de référence de cette revue :** `main` au commit `c2d2045` et branche LOT 11 `vibe/lot-11-local-statistics-eeba1b`, le 27 décembre 2026. Les fonctionnalités ci-dessous décrivent ces révisions, pas une recette Apple TV. Les preuves datées, les commandes et les gates de livraison sont dans [docs/validation.md](docs/validation.md).
 

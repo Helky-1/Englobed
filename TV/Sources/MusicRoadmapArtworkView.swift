@@ -22,7 +22,7 @@ struct MusicRoadmapArtworkView: View {
     var body: some View {
         VStack(
             alignment: centersMetadata ? .center : .leading,
-            spacing: EnglobedTheme.Design.space24
+            spacing: EnglobedDesign.space24
         ) {
             CachedImage(url: ArtURL.still(item, height: 1024), targetSize: artworkSize) { phase in
                 if case .success(let image) = phase {
@@ -31,32 +31,32 @@ struct MusicRoadmapArtworkView: View {
                         .aspectRatio(contentMode: .fill)
                 } else {
                     ZStack {
-                        EnglobedTheme.Design.opaqueSurface
+                        EnglobedDesign.opaqueSurface
                         Image(systemName: "music.note")
-                            .font(EnglobedTheme.Design.icon(64))
-                            .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                            .font(EnglobedDesign.icon(64))
+                            .foregroundStyle(EnglobedDesign.tertiaryText)
                     }
                 }
             }
             .frame(width: artworkSize.width, height: artworkSize.height)
-            .clipShape(RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: EnglobedDesign.panelRadius, style: .continuous))
             .shadow(color: .black.opacity(0.55), radius: 90, y: 40)
             .accessibilityHidden(true)
 
             VStack(
                 alignment: centersMetadata ? .center : .leading,
-                spacing: EnglobedTheme.Design.space8
+                spacing: EnglobedDesign.space8
             ) {
                 Text(item.displayTitle)
-                    .font(EnglobedTheme.Design.font(.title3, .bold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .font(EnglobedDesign.font(.title3, .bold))
+                    .foregroundStyle(EnglobedDesign.primaryText)
                     .multilineTextAlignment(centersMetadata ? .center : .leading)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 if !metadataText.isEmpty {
                     Text(metadataText)
-                        .font(EnglobedTheme.Design.font(.body))
-                        .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                        .font(EnglobedDesign.font(.body))
+                        .foregroundStyle(EnglobedDesign.secondaryText)
                         .multilineTextAlignment(centersMetadata ? .center : .leading)
                         .lineLimit(1)
                 }

@@ -57,7 +57,7 @@ struct YouTubeDiscoveryGrid: View {
             presentation == .roadmap
                 ? Edge.Set.vertical
                 : Edge.Set.all,
-            presentation == .roadmap ? EnglobedTheme.Design.space24 : MediaTheme.focusReserve
+            presentation == .roadmap ? EnglobedDesign.space24 : MediaTheme.focusReserve
         )
         .frame(maxWidth: .infinity, alignment: .leading)
         .defaultFocus($focusedItemID, restoredItemID ?? items.first?.id)

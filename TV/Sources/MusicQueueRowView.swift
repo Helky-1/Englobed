@@ -12,7 +12,7 @@ struct MusicQueueRowView: View {
     let onMove: ((Int) -> Void)?
 
     var body: some View {
-        HStack(alignment: .center, spacing: EnglobedTheme.Design.space16) {
+        HStack(alignment: .center, spacing: EnglobedDesign.space16) {
             ListRow(
                 title: song.title,
                 subtitle: metaText,

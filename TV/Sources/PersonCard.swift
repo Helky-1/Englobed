@@ -7,7 +7,7 @@ struct PersonCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(alignment: .center, spacing: EnglobedTheme.Design.space24) {
+        VStack(alignment: .center, spacing: EnglobedDesign.space24) {
             RefonteArtworkView(
                 url: url,
                 systemImage: "person.crop.circle",
@@ -18,17 +18,17 @@ struct PersonCard: View {
             .aspectRatio(1, contentMode: .fit)
             .clipShape(Circle())
 
-            VStack(alignment: .center, spacing: EnglobedTheme.Design.space8) {
+            VStack(alignment: .center, spacing: EnglobedDesign.space8) {
                 Text(person.name ?? "")
-                    .font(EnglobedTheme.Design.font(.body, .semibold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .font(EnglobedDesign.font(.body, .semibold))
+                    .foregroundStyle(EnglobedDesign.primaryText)
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 if let role = person.role, !role.isEmpty {
                     Text(role)
-                        .font(EnglobedTheme.Design.font(.caption1))
-                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(EnglobedDesign.tertiaryText)
                         .lineLimit(2)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
@@ -36,16 +36,16 @@ struct PersonCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .top)
         }
-        .containerRelativeFrame(.horizontal, count: 6, spacing: EnglobedTheme.Design.columnSpacing)
+        .containerRelativeFrame(.horizontal, count: 6, spacing: EnglobedDesign.columnSpacing)
         .focusable()
-        .scaleEffect(focused && !reduceMotion ? EnglobedTheme.Design.cardFocusScale : 1)
+        .scaleEffect(focused && !reduceMotion ? EnglobedDesign.cardFocusScale : 1)
         .shadow(
-            color: focused ? Color.black.opacity(EnglobedTheme.Design.focusShadowOpacity) : .clear,
-            radius: focused ? EnglobedTheme.Design.focusShadowRadius : 0,
-            y: focused ? EnglobedTheme.Design.focusShadowY : 0
+            color: focused ? Color.black.opacity(EnglobedDesign.focusShadowOpacity) : .clear,
+            radius: focused ? EnglobedDesign.focusShadowRadius : 0,
+            y: focused ? EnglobedDesign.focusShadowY : 0
         )
         .zIndex(focused ? 1 : 0)
-        .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: focused)
+        .animation(EnglobedDesign.animation(reduceMotion: reduceMotion), value: focused)
         .accessibilityElement(children: .combine)
     }
 

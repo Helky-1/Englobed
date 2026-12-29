@@ -43,17 +43,17 @@ struct MusicQueueSectionView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
-            HStack(spacing: EnglobedTheme.Design.space16) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
+            HStack(spacing: EnglobedDesign.space16) {
                 Text(title)
-                    .font(EnglobedTheme.Design.font(.headline, .bold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .font(EnglobedDesign.font(.headline, .bold))
+                    .foregroundStyle(EnglobedDesign.primaryText)
                 Spacer()
                 if let clearTitle, let clearMessage, let clearFocus, let onClear {
                     Button(clearTitle, action: { showingClearConfirmation = true })
-                        .font(EnglobedTheme.Design.font(.caption1, .semibold))
-                        .padding(.horizontal, EnglobedTheme.Design.space24)
-                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .font(EnglobedDesign.font(.caption1, .semibold))
+                        .padding(.horizontal, EnglobedDesign.space24)
+                        .padding(.vertical, EnglobedDesign.space8)
                         .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .destructive))
                         .focused(focus, equals: clearFocus)
                         .confirmationDialog(
@@ -69,7 +69,7 @@ struct MusicQueueSectionView: View {
                 }
             }
 
-            LazyVStack(spacing: EnglobedTheme.Design.space8) {
+            LazyVStack(spacing: EnglobedDesign.space8) {
                 ForEach(Array(songs.enumerated()), id: \.element.queueEntryID) { index, song in
                     MusicQueueRowView(
                         section: section,

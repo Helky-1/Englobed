@@ -3,7 +3,7 @@ import SwiftUI
 enum RefonteGridLayout {
     static func columns(
         count: Int,
-        spacing: CGFloat = EnglobedTheme.Design.columnSpacing
+        spacing: CGFloat = EnglobedDesign.columnSpacing
     ) -> [GridItem] {
         Array(
             repeating: GridItem(.flexible(), spacing: spacing),
@@ -13,11 +13,11 @@ enum RefonteGridLayout {
 
     static func columnCount(width: CGFloat) -> Int {
         switch width {
-        case EnglobedTheme.Design.gridWidth6: return 6
-        case EnglobedTheme.Design.gridWidth5: return 5
-        case EnglobedTheme.Design.gridWidth4: return 4
-        case EnglobedTheme.Design.gridWidth3: return 3
-        default: return max(1, Int((1_760 + EnglobedTheme.Design.columnSpacing) / (width + EnglobedTheme.Design.columnSpacing)))
+        case EnglobedDesign.gridWidth6: return 6
+        case EnglobedDesign.gridWidth5: return 5
+        case EnglobedDesign.gridWidth4: return 4
+        case EnglobedDesign.gridWidth3: return 3
+        default: return max(1, Int((1_760 + EnglobedDesign.columnSpacing) / (width + EnglobedDesign.columnSpacing)))
         }
     }
 }
@@ -33,7 +33,7 @@ struct RefonteSkeletonGrid: View {
         LazyVGrid(
             columns: gridColumns,
             alignment: .leading,
-            spacing: EnglobedTheme.Design.rowSpacing
+            spacing: EnglobedDesign.rowSpacing
         ) {
             ForEach(0..<count, id: \.self) { _ in
                 EnglobedSkeletonView(
@@ -42,14 +42,14 @@ struct RefonteSkeletonGrid: View {
                 )
             }
         }
-        .padding(.vertical, EnglobedTheme.Design.space24)
+        .padding(.vertical, EnglobedDesign.space24)
     }
 
     private var gridColumns: [GridItem] {
         if let cardWidth {
             return [GridItem(
                 .adaptive(minimum: cardWidth, maximum: cardWidth),
-                spacing: EnglobedTheme.Design.columnSpacing
+                spacing: EnglobedDesign.columnSpacing
             )]
         }
         return RefonteGridLayout.columns(count: columnCount)
@@ -75,11 +75,11 @@ struct RefonteSkeletonGrid: View {
 #if DEBUG
 #Preview("Affiches") {
     RefonteSkeletonGrid()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Cartes vidéo") {
-    RefonteSkeletonGrid(count: 4, shape: .video169, width: EnglobedTheme.Design.gridWidth4)
-        .background(EnglobedTheme.Design.background)
+    RefonteSkeletonGrid(count: 4, shape: .video169, width: EnglobedDesign.gridWidth4)
+        .background(EnglobedDesign.background)
 }
 #endif

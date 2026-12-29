@@ -5,12 +5,12 @@ struct RefontePageTitle: View {
 
     var body: some View {
         Text(text)
-            .font(EnglobedTheme.Design.font(.title2, .bold))
-            .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .font(EnglobedDesign.font(.title2, .bold))
+            .foregroundStyle(EnglobedDesign.primaryText)
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.bottom, EnglobedTheme.Design.space24)
+            .padding(.bottom, EnglobedDesign.space24)
     }
 }
 
@@ -18,12 +18,12 @@ struct RefontePageTitle: View {
 #Preview("Titre") {
     RefontePageTitle(text: RefonteDemoData.discover)
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Titre long") {
     RefontePageTitle(text: RefonteDemoData.longTitle)
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 #endif

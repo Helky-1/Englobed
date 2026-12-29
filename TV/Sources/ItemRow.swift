@@ -8,8 +8,8 @@ struct ItemRow: View, Equatable {
     var wideCardWidth: CGFloat? = nil
     var titleLineLimit = 2
     var subtitleLineLimit = 2
-    var titleSpacing: CGFloat = EnglobedTheme.Design.space24
-    var verticalPadding: CGFloat = EnglobedTheme.Design.space24
+    var titleSpacing: CGFloat = EnglobedDesign.space24
+    var verticalPadding: CGFloat = EnglobedDesign.space24
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.row == rhs.row

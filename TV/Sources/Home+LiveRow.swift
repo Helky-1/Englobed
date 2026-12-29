@@ -47,7 +47,7 @@ struct ChannelCard: View {
             systemImage: "play.tv",
             artworkURL: artworkURL,
             shape: .video169,
-            width: EnglobedTheme.Design.gridWidth4,
+            width: EnglobedDesign.gridWidth4,
             progress: progressValue,
             progressAccessibilityLabel: remainingLabel,
             badgeText: L("Direct"),
@@ -78,20 +78,5 @@ struct ChannelCard: View {
         if let programmeName = programme?.name, !programmeName.isEmpty { parts.append(programmeName) }
         if let remainingLabel { parts.append(remainingLabel) }
         return parts.joined(separator: ", ")
-    }
-}
-
-struct IPTVProviderBadge: View {
-    let title: String
-
-    var body: some View {
-        Text(title)
-            .font(Theme.font(Theme.xs, .semibold))
-            .foregroundStyle(.white)
-            .lineLimit(1)
-            .fixedSize()
-            .padding(.horizontal, Theme.px(6))
-            .padding(.vertical, Theme.px(3))
-            .background(.black.opacity(0.55), in: Capsule())
     }
 }

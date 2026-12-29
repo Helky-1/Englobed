@@ -10,30 +10,30 @@ struct TwitchChatOverlay: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(L("Chat"))
-                .font(EnglobedTheme.Design.font(.headline, .semibold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.headline, .semibold))
+                .foregroundStyle(EnglobedDesign.primaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, EnglobedTheme.Design.space24)
-                .padding(.vertical, EnglobedTheme.Design.space16)
+                .padding(.horizontal, EnglobedDesign.space24)
+                .padding(.vertical, EnglobedDesign.space16)
 
             Rectangle()
-                .fill(EnglobedTheme.Design.border)
+                .fill(EnglobedDesign.border)
                 .frame(height: 1)
 
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+                    LazyVStack(alignment: .leading, spacing: EnglobedDesign.space16) {
                         ForEach(client.messages) { message in
                             TwitchChatLineView(message: message)
                                 .id(message.id)
                         }
                     }
-                    .padding(.horizontal, EnglobedTheme.Design.space24)
-                    .padding(.bottom, EnglobedTheme.Design.space24)
+                    .padding(.horizontal, EnglobedDesign.space24)
+                    .padding(.bottom, EnglobedDesign.space24)
                 }
                 .onChange(of: client.messages.count) { _, _ in
                     if let last = client.messages.last?.id {
-                        withAnimation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion)) {
+                        withAnimation(EnglobedDesign.animation(reduceMotion: reduceMotion)) {
                             proxy.scrollTo(last, anchor: .bottom)
                         }
                     }
@@ -42,11 +42,11 @@ struct TwitchChatOverlay: View {
         }
         .frame(width: 540)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(EnglobedTheme.Design.opaqueSurface)
-        .clipShape(RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius, style: .continuous))
+        .background(EnglobedDesign.opaqueSurface)
+        .clipShape(RoundedRectangle(cornerRadius: EnglobedDesign.panelRadius, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius)
-                .stroke(EnglobedTheme.Design.border, lineWidth: 1)
+            RoundedRectangle(cornerRadius: EnglobedDesign.panelRadius)
+                .stroke(EnglobedDesign.border, lineWidth: 1)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(L("Twitch chat")))
@@ -58,14 +58,14 @@ private struct TwitchChatLineView: View {
     @Environment(\.colorSchemeContrast) private var contrast
 
     private var usernameColor: Color {
-        if contrast == .increased { return EnglobedTheme.Design.primaryText }
-        return color(for: message.colorHex) ?? EnglobedTheme.Design.accent
+        if contrast == .increased { return EnglobedDesign.primaryText }
+        return color(for: message.colorHex) ?? EnglobedDesign.accent
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
             Text(message.username)
-                .font(EnglobedTheme.Design.font(.caption1, .semibold))
+                .font(EnglobedDesign.font(.caption1, .semibold))
                 .foregroundStyle(usernameColor)
                 .fixedSize(horizontal: false, vertical: true)
             TwitchChatFlow(segments: message.segments)
@@ -100,8 +100,8 @@ private struct TwitchChatFlow: View {
 
     var body: some View {
         Text(attributed)
-            .font(EnglobedTheme.Design.font(.body))
-            .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .font(EnglobedDesign.font(.body))
+            .foregroundStyle(EnglobedDesign.primaryText)
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -116,7 +116,7 @@ private struct TwitchChatFlow: View {
                 // Emote images are not inline in AttributedString on tvOS easily;
                 // fall back to emote name so the line stays readable.
                 var token = AttributedString(name)
-                token.foregroundColor = UIColor(EnglobedTheme.Design.tertiaryText)
+                token.foregroundColor = UIColor(EnglobedDesign.tertiaryText)
                 result.append(token)
             }
         }

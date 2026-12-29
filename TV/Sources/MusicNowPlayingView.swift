@@ -60,7 +60,7 @@ struct MusicNowPlayingView: View {
                 )
             }
         }
-        .foregroundStyle(EnglobedTheme.Design.primaryText)
+        .foregroundStyle(EnglobedDesign.primaryText)
         .fullScreenCover(item: $chooser, onDismiss: { focus = focusAfterChooser }) { current in
             MusicChooserPanel(chooser: current, done: closeChooser)
         }

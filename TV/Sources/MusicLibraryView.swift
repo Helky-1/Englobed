@@ -22,7 +22,7 @@ struct MusicLibraryView: View {
     @State private var focusRestorePending = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.rowSpacing) {
             if localData.loadFailed {
                 YouTubeInlineErrorView(
                     message: L("Local data couldn't be loaded."),
@@ -41,13 +41,13 @@ struct MusicLibraryView: View {
             }
             if let failureMessage {
                 Text(failureMessage)
-                    .font(EnglobedTheme.Design.font(.body))
-                    .foregroundStyle(EnglobedTheme.Design.error)
+                    .font(EnglobedDesign.font(.body))
+                    .foregroundStyle(EnglobedDesign.error)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(EnglobedTheme.Design.space24)
+                    .padding(EnglobedDesign.space24)
                     .background(
-                        EnglobedTheme.Design.opaqueSurface,
-                        in: .rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius)
+                        EnglobedDesign.opaqueSurface,
+                        in: .rect(cornerRadius: EnglobedDesign.thumbnailRadius)
                     )
                     .pagePadding()
             }
@@ -130,18 +130,18 @@ struct MusicLibraryView: View {
     }
 
     private var libraryOverview: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.rowSpacing) {
             MusicStatisticsView(statistics: statistics, onPlaySong: onPlaySong)
 
             HStack {
                 Text(L("Favourites"))
-                    .font(EnglobedTheme.Design.font(.headline, .bold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .font(EnglobedDesign.font(.headline, .bold))
+                    .foregroundStyle(EnglobedDesign.primaryText)
                 Spacer()
                 Button(L("New playlist"), systemImage: "plus", action: onCreatePlaylist)
-                    .font(EnglobedTheme.Design.font(.caption1, .semibold))
-                    .padding(.horizontal, EnglobedTheme.Design.space24)
-                    .padding(.vertical, EnglobedTheme.Design.space8)
+                    .font(EnglobedDesign.font(.caption1, .semibold))
+                    .padding(.horizontal, EnglobedDesign.space24)
+                    .padding(.vertical, EnglobedDesign.space8)
                     .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .glass, showsBorder: false))
                     .prefersDefaultFocus(
                         focusRestorePending && restoredPlaylistID == nil,
@@ -169,8 +169,8 @@ struct MusicLibraryView: View {
             }
 
             Text(L("Local playlists"))
-                .font(EnglobedTheme.Design.font(.headline, .bold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.headline, .bold))
+                .foregroundStyle(EnglobedDesign.primaryText)
                 .pagePadding()
             if playlistsStore.playlists.isEmpty {
                 EnglobedMessageStateView(kind: .empty, message: L("Nothing to show yet."))
@@ -215,8 +215,8 @@ struct MusicLibraryView: View {
     }
 
     private func playlistDetail(_ playlist: YouTubeMusicPlaylist) -> some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
-            HStack(spacing: EnglobedTheme.Design.space24) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
+            HStack(spacing: EnglobedDesign.space24) {
                 CircleGlassButton(
                     label: L("Back"),
                     systemImage: "chevron.backward",
@@ -233,8 +233,8 @@ struct MusicLibraryView: View {
                     in: libraryScope
                 )
                 Text(playlist.title)
-                    .font(EnglobedTheme.Design.font(.title2, .bold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .font(EnglobedDesign.font(.title2, .bold))
+                    .foregroundStyle(EnglobedDesign.primaryText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()

@@ -23,10 +23,10 @@ struct YouTubePlayerInfoPanel: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
             Text(model.request.item.displayTitle)
-                .font(EnglobedTheme.Design.font(.headline, .bold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.headline, .bold))
+                .foregroundStyle(EnglobedDesign.primaryText)
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
                 .focusable()
@@ -46,8 +46,8 @@ struct YouTubePlayerInfoPanel: View {
             }
             if !model.visibleYouTubeUpNext.isEmpty {
                 Text(L("Up next"))
-                    .font(EnglobedTheme.Design.font(.headline, .bold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .font(EnglobedDesign.font(.headline, .bold))
+                    .foregroundStyle(EnglobedDesign.primaryText)
                 ForEach(model.visibleYouTubeUpNext) { item in
                     ListRow(
                         title: item.displayTitle,

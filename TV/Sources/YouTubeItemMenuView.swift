@@ -71,7 +71,7 @@ struct YouTubeItemMenuView: View {
     private var roadmapContent: some View {
         OptionsPanel(title: item.displayTitle, onDismiss: cancel) {
             ScrollView {
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+                VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
                     ListRow(
                         title: isInWatchLater ? L("Remove from Watch later") : L("Watch later"),
                         systemImage: isInWatchLater ? "checkmark.circle" : "clock",
@@ -101,8 +101,8 @@ struct YouTubeItemMenuView: View {
                     )
                     if filterError {
                         Text(L("Couldn't update content filters. Try again."))
-                            .font(EnglobedTheme.Design.font(.caption1))
-                            .foregroundStyle(EnglobedTheme.Design.error)
+                            .font(EnglobedDesign.font(.caption1))
+                            .foregroundStyle(EnglobedDesign.error)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if let channelCollection {
@@ -140,15 +140,15 @@ struct YouTubeItemMenuView: View {
 
     private var legacyContent: some View {
         ZStack {
-            EnglobedTheme.Design.background
+            EnglobedDesign.background
                 .ignoresSafeArea()
             ScrollView {
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+                VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
                     Text(item.displayTitle)
-                        .font(EnglobedTheme.Design.font(.headline, .semibold))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .font(EnglobedDesign.font(.headline, .semibold))
+                        .foregroundStyle(EnglobedDesign.primaryText)
                         .lineLimit(3)
-                        .padding(.bottom, EnglobedTheme.Design.space8)
+                        .padding(.bottom, EnglobedDesign.space8)
                     Button(action: toggleWatchLater) {
                         Label(
                             isInWatchLater ? L("Remove from Watch later") : L("Watch later"),
@@ -173,8 +173,8 @@ struct YouTubeItemMenuView: View {
                     .disabled(isUpdatingFilters)
                     if filterError {
                         Text(L("Couldn't update content filters. Try again."))
-                            .font(EnglobedTheme.Design.font(.caption1))
-                            .foregroundStyle(EnglobedTheme.Design.error)
+                            .font(EnglobedDesign.font(.caption1))
+                            .foregroundStyle(EnglobedDesign.error)
                     }
                     if let channelCollection {
                         Button(L("Open channel %@", channelCollection.title)) {
@@ -196,7 +196,7 @@ struct YouTubeItemMenuView: View {
             }
             .scrollClipDisabled()
             .frame(maxWidth: 720, maxHeight: 900)
-            .padding(EnglobedTheme.Design.railSpacing)
+            .padding(EnglobedDesign.railSpacing)
             .background(
                 EnglobedDesign.opaqueSurface,
                 in: .rect(cornerRadius: EnglobedDesign.panelRadius)

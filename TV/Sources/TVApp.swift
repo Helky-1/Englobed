@@ -68,14 +68,14 @@ struct EnglobeDTVApp: App {
                     session.services.metas.clearCache()
                 }
             }
-            .tint(EnglobedTheme.Design.focus)
+            .tint(EnglobedDesign.focus)
         }
 #if DEBUG
         WindowGroup(L("Design system demo")) {
             RefonteDemoView()
                 .environment(\.locale, AppLanguage.locale)
                 .environment(\.layoutDirection, AppLanguage.rightToLeft ? .rightToLeft : .leftToRight)
-                .tint(EnglobedTheme.Design.focus)
+                .tint(EnglobedDesign.focus)
                 .preferredColorScheme(.dark)
         }
 #endif
@@ -89,8 +89,8 @@ struct ErrorText: View {
     var body: some View {
         if let text {
             Text(text)
-                .font(EnglobedTheme.Design.font(.caption1))
-                .foregroundStyle(EnglobedTheme.Design.error)
+                .font(EnglobedDesign.font(.caption1))
+                .foregroundStyle(EnglobedDesign.error)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 800)
                 .fixedSize(horizontal: false, vertical: true)
@@ -101,7 +101,7 @@ struct ErrorText: View {
 /// The sign-in screens' backdrop.
 struct WelcomeBackground: View {
     var body: some View {
-        EnglobedTheme.Design.background
+        EnglobedDesign.background
             .ignoresSafeArea()
     }
 }

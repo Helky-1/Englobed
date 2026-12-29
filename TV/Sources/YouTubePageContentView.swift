@@ -29,7 +29,7 @@ struct YouTubePageContentView: View {
     }
 
     private var roadmapContent: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
             if !reachability.isOnline, page?.isEmpty == false {
                 EnglobedOfflineBanner(
                     message: L("You're offline. Check the network and try again."),
@@ -52,8 +52,8 @@ struct YouTubePageContentView: View {
                 }
                 if let sectionTitle {
                     Text(sectionTitle)
-                        .font(EnglobedTheme.Design.font(.headline, .bold))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .font(EnglobedDesign.font(.headline, .bold))
+                        .foregroundStyle(EnglobedDesign.primaryText)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if usesGrid {
@@ -118,8 +118,8 @@ struct YouTubePageContentView: View {
                 }
                 if let sectionTitle {
                     Text(sectionTitle)
-                        .font(EnglobedTheme.Design.font(.headline, .semibold))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .font(EnglobedDesign.font(.headline, .semibold))
+                        .foregroundStyle(EnglobedDesign.primaryText)
                 }
                 if usesGrid {
                     YouTubeDiscoveryGrid(
@@ -160,7 +160,7 @@ struct YouTubePageContentView: View {
             if isLoadingMore {
                 MediaLoadingView(kind: usesGrid ? .videoCard : .videoRow)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, EnglobedTheme.Design.space16)
+                    .padding(.vertical, EnglobedDesign.space16)
             }
             if let paginationError {
                 YouTubeInlineErrorView(message: paginationError, onRetry: onLoadMore)
@@ -175,7 +175,7 @@ struct YouTubePageContentView: View {
         if usesGrid {
             RefonteSkeletonGrid(shape: .video169, width: YouTubeCard.roadmapSize.width)
         } else if showsHero {
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.rowSpacing) {
                 EnglobedSkeletonView(style: .hero)
                 SkeletonRow(title: sectionTitle, wide: true)
             }

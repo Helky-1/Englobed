@@ -107,7 +107,7 @@ private struct IPTVProviderSettingsRow: View {
     @State private var confirmDelete = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
             Menu {
                 Button(provider.isEnabled ? L("Désactiver") : L("Activer")) {
                     IPTVProviderStore.setEnabled(id: provider.id, enabled: !provider.isEnabled)
@@ -127,39 +127,39 @@ private struct IPTVProviderSettingsRow: View {
                 Button(L("Supprimer"), role: .destructive) { confirmDelete = true }
             } label: {
                 Focused(content: { focused in
-                    HStack(spacing: EnglobedTheme.Design.space16) {
-                        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                    HStack(spacing: EnglobedDesign.space16) {
+                        VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                             Text(provider.name)
-                                .font(EnglobedTheme.Design.font(.body, .medium))
-                                .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.primaryText)
+                                .font(EnglobedDesign.font(.body, .medium))
+                                .foregroundStyle(focused ? EnglobedDesign.ink : EnglobedDesign.primaryText)
                                 .lineLimit(2)
                                 .fixedSize(horizontal: false, vertical: true)
                             Text(provider.credentials.kind == .xtream ? "Xtream" : "M3U")
-                                .font(EnglobedTheme.Design.font(.caption1))
-                                .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
+                                .font(EnglobedDesign.font(.caption1))
+                                .foregroundStyle(focused ? EnglobedDesign.ink : EnglobedDesign.tertiaryText)
                                 .lineLimit(1)
                             Text(provider.isEnabled ? L("On") : L("Off"))
-                                .font(EnglobedTheme.Design.font(.caption1, .semibold))
+                                .font(EnglobedDesign.font(.caption1, .semibold))
                                 .foregroundStyle(
                                     focused
-                                        ? EnglobedTheme.Design.ink
-                                        : (provider.isEnabled ? EnglobedTheme.Design.accent : EnglobedTheme.Design.tertiaryText)
+                                        ? EnglobedDesign.ink
+                                        : (provider.isEnabled ? EnglobedDesign.accent : EnglobedDesign.tertiaryText)
                                 )
                         }
-                        Spacer(minLength: EnglobedTheme.Design.space8)
+                        Spacer(minLength: EnglobedDesign.space8)
                         Image(systemName: "ellipsis.circle")
-                            .font(EnglobedTheme.Design.icon(32, .medium))
-                            .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.secondaryText)
+                            .font(EnglobedDesign.icon(32, .medium))
+                            .foregroundStyle(focused ? EnglobedDesign.ink : EnglobedDesign.secondaryText)
                             .accessibilityHidden(true)
                     }
-                    .padding(.horizontal, EnglobedTheme.Design.space24)
+                    .padding(.horizontal, EnglobedDesign.space24)
                     .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
                     .contentShape(Rectangle())
                 })
             }
             .buttonStyle(
                 RefonteCommandButtonStyle(
-                    shape: .rounded(EnglobedTheme.Design.thumbnailRadius),
+                    shape: .rounded(EnglobedDesign.thumbnailRadius),
                     appearance: .plain
                 )
             )
@@ -168,8 +168,8 @@ private struct IPTVProviderSettingsRow: View {
             )
 
             IPTVProviderAccountFacts(provider: provider)
-                .padding(.horizontal, EnglobedTheme.Design.space24)
-                .padding(.bottom, EnglobedTheme.Design.space8)
+                .padding(.horizontal, EnglobedDesign.space24)
+                .padding(.bottom, EnglobedDesign.space8)
         }
         .alert(L("Supprimer ce fournisseur ?"), isPresented: $confirmDelete) {
             Button(L("Annuler"), role: .cancel) {}
@@ -189,10 +189,10 @@ private struct IPTVStreamFormatSetting: View {
     @State private var format = IPTVStreamFormatPreference.current
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
             Text(L("Format du flux"))
-                .font(EnglobedTheme.Design.font(.body, .medium))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.body, .medium))
+                .foregroundStyle(EnglobedDesign.primaryText)
             SectionPills(
                 items: [
                     SectionPills.Item(id: IPTVStreamFormat.auto.rawValue, title: L("Auto")),
@@ -211,8 +211,8 @@ private struct IPTVStreamFormatSetting: View {
             )
             .accessibilityLabel(Text(L("Format du flux")))
         }
-        .padding(.horizontal, EnglobedTheme.Design.space24)
-        .padding(.vertical, EnglobedTheme.Design.space16)
+        .padding(.horizontal, EnglobedDesign.space24)
+        .padding(.vertical, EnglobedDesign.space16)
         .onChange(of: format) { _, newValue in
             IPTVStreamFormatPreference.current = newValue
             reportHelp(focused: focused)
@@ -241,17 +241,17 @@ private struct IPTVUserAgentSetting: View {
     @State private var agent = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
             Text(L("User-Agent IPTV"))
-                .font(EnglobedTheme.Design.font(.body, .medium))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.body, .medium))
+                .foregroundStyle(EnglobedDesign.primaryText)
             TextField(L("User-Agent (optionnel)"), text: $agent)
-                .font(EnglobedTheme.Design.font(.body))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.body))
+                .foregroundStyle(EnglobedDesign.primaryText)
                 .focused($focused)
         }
-        .padding(.horizontal, EnglobedTheme.Design.space24)
-        .padding(.vertical, EnglobedTheme.Design.space16)
+        .padding(.horizontal, EnglobedDesign.space24)
+        .padding(.vertical, EnglobedDesign.space16)
         .task(id: "iptv-user-agent") {
             agent = prefs.text("iptv.userAgent", "")
         }
@@ -292,43 +292,43 @@ private struct IPTVProviderAccountFacts: View {
         let error = iptv.providerErrors[provider.id]
         let channels = iptv.channelCount(for: provider.id)
 
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
             Text(L("%ld chaînes", channels))
-                .font(EnglobedTheme.Design.font(.caption1))
-                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                .font(EnglobedDesign.font(.caption1))
+                .foregroundStyle(EnglobedDesign.tertiaryText)
             Text(breakerOpen ? L("Coupe-circuit : bloqué") : L("Coupe-circuit : prêt"))
-                .font(EnglobedTheme.Design.font(.caption1))
-                .foregroundStyle(breakerOpen ? EnglobedTheme.Design.accent : EnglobedTheme.Design.tertiaryText)
+                .font(EnglobedDesign.font(.caption1))
+                .foregroundStyle(breakerOpen ? EnglobedDesign.accent : EnglobedDesign.tertiaryText)
             if provider.credentials.kind == .xtream {
                 if let maxConn {
                     Text(L("Max connections: %ld", maxConn))
-                        .font(EnglobedTheme.Design.font(.caption1))
-                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(EnglobedDesign.tertiaryText)
                 }
                 if let expires = status?.expiresAt {
                     Text(L("Expires: %@", Self.expiryFormatter.string(from: expires)))
-                        .font(EnglobedTheme.Design.font(.caption1))
-                        .foregroundStyle(expires < Date() ? EnglobedTheme.Design.error : EnglobedTheme.Design.tertiaryText)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(expires < Date() ? EnglobedDesign.error : EnglobedDesign.tertiaryText)
                 } else if status != nil || maxConn != nil {
                     Text(L("Expires: —"))
-                        .font(EnglobedTheme.Design.font(.caption1))
-                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(EnglobedDesign.tertiaryText)
                 }
                 if let accountStatus = status?.status, !accountStatus.isEmpty {
                     Text(L("Status: %@", accountStatus))
-                        .font(EnglobedTheme.Design.font(.caption1))
-                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(EnglobedDesign.tertiaryText)
                 }
                 if let active = status?.activeConnections {
                     Text(L("Active connections: %ld", active))
-                        .font(EnglobedTheme.Design.font(.caption1))
-                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(EnglobedDesign.tertiaryText)
                 }
             }
             if let error, !error.isEmpty {
                 Text(error)
-                    .font(EnglobedTheme.Design.font(.caption1))
-                    .foregroundStyle(EnglobedTheme.Design.error)
+                    .font(EnglobedDesign.font(.caption1))
+                    .foregroundStyle(EnglobedDesign.error)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -352,16 +352,16 @@ struct IPTVJournalPanel: View {
 
     var body: some View {
         SettingsPanel(done: done, usesGlass: false, maxWidth: 1200) {
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                 HStack {
                     Text(L("Journal de diagnostic"))
-                        .font(EnglobedTheme.Design.font(.headline, .bold))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .font(EnglobedDesign.font(.headline, .bold))
+                        .foregroundStyle(EnglobedDesign.primaryText)
                     Spacer(minLength: 0)
                     Button(L("Fermer"), action: done)
-                        .font(EnglobedTheme.Design.font(.body, .semibold))
-                        .padding(.horizontal, EnglobedTheme.Design.space24)
-                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .font(EnglobedDesign.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedDesign.space24)
+                        .padding(.vertical, EnglobedDesign.space8)
                         .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .plain))
                 }
                 DiagnosticLogScroll(
@@ -393,6 +393,6 @@ struct IPTVJournalPanel: View {
         onEdit: {}
     )
     .padding()
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 #endif

@@ -12,12 +12,12 @@ struct YouTubePlayerUpNextRail: View {
     let cancel: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
             Text(L("Up next"))
-                .font(EnglobedTheme.Design.font(.headline, .bold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.headline, .bold))
+                .foregroundStyle(EnglobedDesign.primaryText)
             ScrollView(.horizontal) {
-                LazyHStack(spacing: EnglobedTheme.Design.columnSpacing) {
+                LazyHStack(spacing: EnglobedDesign.columnSpacing) {
                     ForEach(items) { item in
                         YouTubePlayerUpNextCard(
                             item: item,
@@ -31,8 +31,8 @@ struct YouTubePlayerUpNextRail: View {
                     }
                 }
                 .scrollTargetLayout()
-                .padding(.horizontal, EnglobedTheme.Design.space24)
-                .padding(.vertical, EnglobedTheme.Design.space40)
+                .padding(.horizontal, EnglobedDesign.space24)
+                .padding(.vertical, EnglobedDesign.space40)
             }
             .scrollTargetBehavior(.viewAligned)
             .scrollClipDisabled()
@@ -42,12 +42,12 @@ struct YouTubePlayerUpNextRail: View {
                     .focused(focus, equals: .cancelAutoplay)
             }
         }
-        .padding(EnglobedTheme.Design.space24)
+        .padding(EnglobedDesign.space24)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(EnglobedTheme.Design.opaqueSurface, in: .rect(cornerRadius: EnglobedTheme.Design.panelRadius))
+        .background(EnglobedDesign.opaqueSurface, in: .rect(cornerRadius: EnglobedDesign.panelRadius))
         .overlay {
-            RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius)
-                .stroke(EnglobedTheme.Design.border, lineWidth: 1)
+            RoundedRectangle(cornerRadius: EnglobedDesign.panelRadius)
+                .stroke(EnglobedDesign.border, lineWidth: 1)
         }
     }
 }
@@ -86,7 +86,7 @@ private struct YouTubePlayerUpNextCard: View {
             systemImage: "play.rectangle",
             artworkURL: ArtURL.still(item, height: 512),
             shape: .video169,
-            width: EnglobedTheme.Design.gridWidth5,
+            width: EnglobedDesign.gridWidth5,
             badgeText: durationText,
             accessibilityLabelText: L("Play %@", item.displayTitle),
             action: open

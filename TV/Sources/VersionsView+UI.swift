@@ -2,7 +2,7 @@ import SwiftUI
 
 extension VersionsView {
     var versionsContent: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
             header
             addonBar
             list
@@ -11,19 +11,19 @@ extension VersionsView {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
             if let line = item.isEpisode ? item.displayTitle : item.productionYear.map(String.init) {
                 Text(line)
-                    .font(EnglobedTheme.Design.font(.body))
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .font(EnglobedDesign.font(.body))
+                    .foregroundStyle(EnglobedDesign.secondaryText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            HStack(spacing: EnglobedTheme.Design.space16) {
+            HStack(spacing: EnglobedDesign.space16) {
                 Text(finished ? L("%ld versions", filteredRows.count) : L("Finding versions"))
-                    .font(EnglobedTheme.Design.font(.body))
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
-                Spacer(minLength: EnglobedTheme.Design.space16)
+                    .font(EnglobedDesign.font(.body))
+                    .foregroundStyle(EnglobedDesign.secondaryText)
+                Spacer(minLength: EnglobedDesign.space16)
                 CircleGlassButton(
                     label: L("Search again"),
                     systemImage: "arrow.triangle.2.circlepath",
@@ -36,8 +36,8 @@ extension VersionsView {
             .focusSection()
             if let error, !rows.isEmpty {
                 Text(error)
-                    .font(EnglobedTheme.Design.font(.caption1))
-                    .foregroundStyle(EnglobedTheme.Design.error)
+                    .font(EnglobedDesign.font(.caption1))
+                    .foregroundStyle(EnglobedDesign.error)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -68,7 +68,7 @@ extension VersionsView {
                     selectedAddonID = id.isEmpty ? nil : id
                 }
             )
-            .padding(.vertical, EnglobedTheme.Design.space8)
+            .padding(.vertical, EnglobedDesign.space8)
             .focusSection()
         }
     }
@@ -79,7 +79,7 @@ extension VersionsView {
         let hideAddonName = selectedAddonID != nil
         if !shown.isEmpty {
             ScrollView {
-                LazyVStack(spacing: EnglobedTheme.Design.space16) {
+                LazyVStack(spacing: EnglobedDesign.space16) {
                     ForEach(shown) { row in
                         VersionRowView(
                             row: row,
@@ -92,8 +92,8 @@ extension VersionsView {
                         .prefersDefaultFocus(row.id == defaultVersionID, in: versionsScope)
                     }
                 }
-                .padding(.horizontal, EnglobedTheme.Design.space40)
-                .padding(.vertical, EnglobedTheme.Design.space24)
+                .padding(.horizontal, EnglobedDesign.space40)
+                .padding(.vertical, EnglobedDesign.space24)
             }
             .focusSection()
             .focusScope(versionsScope)
@@ -131,14 +131,14 @@ extension VersionsView {
 private struct VersionsSkeletonList: View {
     var body: some View {
         ScrollView {
-            LazyVStack(spacing: EnglobedTheme.Design.space16) {
+            LazyVStack(spacing: EnglobedDesign.space16) {
                 ForEach(0..<4, id: \.self) { _ in
                     EnglobedSkeletonView(style: .row)
                         .frame(maxWidth: .infinity)
                 }
             }
-            .padding(.horizontal, EnglobedTheme.Design.space40)
-            .padding(.vertical, EnglobedTheme.Design.space24)
+            .padding(.horizontal, EnglobedDesign.space40)
+            .padding(.vertical, EnglobedDesign.space24)
         }
     }
 }

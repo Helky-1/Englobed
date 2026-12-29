@@ -34,21 +34,21 @@ struct DiscoverFilterMenu<Value: Hashable>: View {
                 }
             }
         } label: {
-            HStack(alignment: .center, spacing: EnglobedTheme.Design.space8) {
+            HStack(alignment: .center, spacing: EnglobedDesign.space8) {
                 Text("\(title) :")
-                    .font(EnglobedTheme.Design.font(.body, .semibold))
+                    .font(EnglobedDesign.font(.body, .semibold))
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
                 Text(selectedTitle)
-                    .font(EnglobedTheme.Design.font(.body, .semibold))
+                    .font(EnglobedDesign.font(.body, .semibold))
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .frame(maxWidth: 420, alignment: .leading)
                 Image(systemName: "chevron.down")
-                    .font(EnglobedTheme.Design.font(.body, .semibold))
+                    .font(EnglobedDesign.font(.body, .semibold))
             }
-            .padding(.horizontal, EnglobedTheme.Design.space24)
-            .padding(.vertical, EnglobedTheme.Design.space16)
+            .padding(.horizontal, EnglobedDesign.space24)
+            .padding(.vertical, EnglobedDesign.space16)
         }
         .buttonStyle(
             RefonteCommandButtonStyle(
@@ -111,7 +111,7 @@ struct DiscoverFiltersRow: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: EnglobedTheme.Design.space16) {
+            HStack(spacing: EnglobedDesign.space16) {
                 DiscoverFilterMenu(
                     title: L("Type"),
                     options: typeOptions,
@@ -149,7 +149,7 @@ struct DiscoverFiltersRow: View {
             }
         }
         .scrollClipDisabled()
-        .padding(.vertical, EnglobedTheme.Design.space16)
+        .padding(.vertical, EnglobedDesign.space16)
         .focusSection()
         .defaultFocus(focus, .type)
     }

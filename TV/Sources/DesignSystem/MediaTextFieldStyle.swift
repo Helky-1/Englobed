@@ -5,19 +5,19 @@ struct MediaTextFieldStyle: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .font(EnglobedTheme.Design.font(.body))
-            .foregroundStyle(EnglobedTheme.Design.primaryText)
-            .tint(EnglobedTheme.Design.accent)
-            .padding(.horizontal, EnglobedTheme.Design.space24)
-            .frame(minHeight: EnglobedTheme.Design.primaryControlHeight)
+            .font(EnglobedDesign.font(.body))
+            .foregroundStyle(EnglobedDesign.primaryText)
+            .tint(EnglobedDesign.accent)
+            .padding(.horizontal, EnglobedDesign.space24)
+            .frame(minHeight: EnglobedDesign.primaryControlHeight)
             .background(
-                EnglobedTheme.Design.opaqueSurface,
-                in: .rect(cornerRadius: EnglobedTheme.Design.controlCornerRadius)
+                EnglobedDesign.opaqueSurface,
+                in: .rect(cornerRadius: EnglobedDesign.controlCornerRadius)
             )
             .overlay {
-                RoundedRectangle(cornerRadius: EnglobedTheme.Design.controlCornerRadius, style: .continuous)
+                RoundedRectangle(cornerRadius: EnglobedDesign.controlCornerRadius, style: .continuous)
                     .stroke(
-                        isFocused ? MediaTheme.focusRing : EnglobedTheme.Design.border,
+                        isFocused ? MediaTheme.focusRing : EnglobedDesign.border,
                         lineWidth: isFocused ? MediaTheme.focusRingWidth : 1
                     )
             }

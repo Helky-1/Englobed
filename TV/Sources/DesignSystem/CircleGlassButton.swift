@@ -12,7 +12,7 @@ struct CircleGlassButton: View {
     var appearance: Appearance = .glass
     var size: CGFloat = 84
     var isSelected = false
-    var selectionColor: Color = EnglobedTheme.Design.accent
+    var selectionColor: Color = EnglobedDesign.accent
     var isEnabled = true
     var isLoading = false
     var glassTransition: GlassEffectTransition = .identity
@@ -28,7 +28,7 @@ struct CircleGlassButton: View {
                             .frame(width: size, height: size)
                     } else {
                         Image(systemName: systemImage)
-                            .font(EnglobedTheme.Design.icon(32, .semibold))
+                            .font(EnglobedDesign.icon(32, .semibold))
                             .frame(width: size, height: size)
                     }
                 }
@@ -62,30 +62,30 @@ struct CircleGlassButton: View {
 #Preview("Verre") {
     CircleGlassButton(label: RefonteDemoData.watchLater, systemImage: "bookmark", action: {})
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Sans fond") {
     CircleGlassButton(label: RefonteDemoData.previous, systemImage: "backward.fill", appearance: .plain, action: {})
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Prioritaire") {
     CircleGlassButton(label: RefonteDemoData.play, systemImage: "play.fill", appearance: .prominent, action: {})
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Chargement") {
     CircleGlassButton(label: RefonteDemoData.information, systemImage: "info.circle", isLoading: true, action: {})
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Indisponible") {
     CircleGlassButton(label: RefonteDemoData.information, systemImage: "info.circle", isEnabled: false, action: {})
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 #endif

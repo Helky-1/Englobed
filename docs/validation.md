@@ -2,6 +2,26 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## Phase 1F — nettoyage et cartographie (29 décembre 2026)
+
+- Les appels `EnglobedTheme.Design` ont été migrés mécaniquement vers `EnglobedDesign`, puis l’alias temporaire a été supprimé. Les six fichiers Twitch concernés ne contiennent que ce renommage de namespace, explicitement autorisé ; aucune logique Twitch n’a été modifiée.
+- Les déclarations sans consommateur confirmé ont été retirées : `MediaCardStyle`, `CardStyle`, `EnglobedGlassSurface`/`englobedGlassSurface`, `MediaNoticeView`, `EnglobedRailBackground`, `IPTVProviderBadge`, `Shimmer`/`View.shimmer()` et `RefonteCommandButtonStyle.Appearance.card` avec ses branches. Les composants encore référencés ont été conservés.
+- La cartographie des tokens, composants, consommateurs, surfaces Liquid Glass et dettes restantes est disponible dans [Design System — cartographie](design-system-components.md). Les documents courants ne présentent plus l’alias comme temporaire ; les audits et fiches R0–R13 restent des archives datées.
+- Contrôles statiques effectués : absence de référence Swift à l’alias et aux symboles supprimés, zéro `.sheet`, zéro `.regularMaterial`, un seul `GlassEffectContainer(spacing: 20)` local au lecteur, aucun `glassEffectID`/`glassEffectUnion`/`.interactive()` ajouté, aucun fichier Swift modifié de plus de 500 lignes, aucun marqueur de conflit et `git -c core.whitespace=cr-at-eol diff --check` sans erreur. Le seul `matchedGeometry` restant est un commentaire de `Motion.swift`, pas un usage d’API.
+- **Cette phase n’a été ni compilée, ni testée, ni recettée sur Apple TV. Aucun profilage de performance n’a été réalisé.** Les suppressions reposent sur des recherches de références statiques et doivent être confirmées par la compilation.
+
+### Recette manuelle après compilation de la phase 1F
+
+1. Générer le projet Xcode et vérifier tvOS 26.6 pour l’app et le Top Shelf ; compiler le variant AetherEngine par défaut et, si utilisé, `HEIGHT_CHANNELS=on`.
+2. Exécuter les six suites et la parité de localisation, puis consigner le SHA, les versions Xcode/tvOS, le variant AetherEngine, les commandes et les résultats dans cette fiche.
+3. Vérifier le lancement invité/connecté, un deep link Top Shelf, chaque univers et les lectures VOD, direct, DVR, YouTube, Twitch et Music.
+4. Recetter le focus natif `.card` sur les cinq composants migrés, le clipping des rails, la contenance des `fullScreenCover` (appui droite au moins cinq fois), la fermeture par Menu, la restauration du focus et les actions YouTube différées.
+5. Vérifier le défilement Dynamic Type du menu YouTube legacy, les titres longs et accessoires de `SectionHeader`, les badges `SourceBadge` sur images, les accents personnalisés et Reduce Transparency.
+6. Contrôler les états chargement/vide/erreur/hors ligne, le focus de retry, Reduce Motion et la lisibilité EPG ; vérifier que la suppression de `Shimmer` ne change aucun parcours attendu.
+7. Recetter `.materialize` sur les contrôles du lecteur, le mini-lecteur, les panneaux options/réglages et le zapping ; vérifier Reduce Transparency (`#1C1F25`), Increase Contrast, Reduce Motion et l’absence de verre superposé.
+8. Vérifier que les panneaux destructifs conservent le focus initial sur Cancel et que le contraste du texte sur `liveFill` reste lisible.
+9. Profiler sur une vraie Apple TV avec Instruments avant toute affirmation de performance, en observant notamment les changements rapides de focus, les rails et les overlays simultanés.
+
 ## Phase 1E — surfaces Liquid Glass (29 décembre 2026)
 
 - Les transports Music, le mini-lecteur, `TransportBar`, les notices Music, `SectionPills`, `OptionsPanel`, `SettingsPanel`, le browser de chaînes, la connexion Stremio et le banner de zapping utilisent le modificateur verre commun avec `.materialize` local.

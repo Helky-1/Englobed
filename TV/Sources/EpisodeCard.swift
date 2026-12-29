@@ -50,7 +50,7 @@ struct EpisodeCard: View {
             systemImage: "play.rectangle",
             artworkURL: ArtURL.still(episode, height: Int(WideCard.size.height * 2)),
             shape: .video169,
-            width: EnglobedTheme.Design.gridWidth4,
+            width: EnglobedDesign.gridWidth4,
             progress: progressValue,
             progressAccessibilityLabel: progressValue.map { "\(Int(($0 * 100).rounded())) %" },
             topLeadingBadgeText: upcomingAirDate.map {
@@ -62,7 +62,7 @@ struct EpisodeCard: View {
         .focused(focusedID, equals: episode.id)
         .itemMenu(episode, onPage: true)
         .blur(radius: hidden ? 12 : 0, opaque: true)
-        .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: hidden)
+        .animation(EnglobedDesign.animation(reduceMotion: reduceMotion), value: hidden)
         .accessibilityElement(children: .combine)
     }
 }

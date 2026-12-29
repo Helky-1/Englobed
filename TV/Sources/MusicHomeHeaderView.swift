@@ -8,10 +8,10 @@ struct MusicHomeHeaderView: View {
     let onOpenQueue: () -> Void
 
     var body: some View {
-        HStack(alignment: .center, spacing: EnglobedTheme.Design.space24) {
+        HStack(alignment: .center, spacing: EnglobedDesign.space24) {
             title
             sectionPicker
-            Spacer(minLength: EnglobedTheme.Design.space24)
+            Spacer(minLength: EnglobedDesign.space24)
             refreshButton
             queueButton
         }
@@ -21,8 +21,8 @@ struct MusicHomeHeaderView: View {
 
     private var title: some View {
         Text(L("YouTube Music"))
-            .font(EnglobedTheme.Design.font(.title2, .bold))
-            .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .font(EnglobedDesign.font(.title2, .bold))
+            .foregroundStyle(EnglobedDesign.primaryText)
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -39,7 +39,7 @@ struct MusicHomeHeaderView: View {
                 store.select(section)
             }
         )
-        .padding(.vertical, EnglobedTheme.Design.space8)
+        .padding(.vertical, EnglobedDesign.space8)
     }
 
     private var refreshButton: some View {

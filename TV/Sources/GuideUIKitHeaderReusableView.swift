@@ -60,7 +60,7 @@ final class GuideUIKitHeaderReusableView: UICollectionReusableView {
         nowBadge.backgroundColor = reduceTransparency
             ? GuideUIKitTheme.surface
             : GuideUIKitTheme.live.withAlphaComponent(0.18)
-        nowBadge.layer.cornerRadius = EnglobedTheme.Design.badgeRadius
+        nowBadge.layer.cornerRadius = EnglobedDesign.badgeRadius
         nowBadge.clipsToBounds = true
         nowBadge.isHidden = true
         nowBadge.isAccessibilityElement = true
@@ -124,11 +124,11 @@ final class GuideUIKitHeaderReusableView: UICollectionReusableView {
             nowBadgeLabel.bottomAnchor.constraint(equalTo: nowBadge.bottomAnchor),
             nowBadgeLabel.leadingAnchor.constraint(
                 equalTo: nowBadge.leadingAnchor,
-                constant: EnglobedTheme.Design.space8
+                constant: EnglobedDesign.space8
             ),
             nowBadgeLabel.trailingAnchor.constraint(
                 equalTo: nowBadge.trailingAnchor,
-                constant: -EnglobedTheme.Design.space8
+                constant: -EnglobedDesign.space8
             ),
 
             nowLine.topAnchor.constraint(equalTo: nowBadge.bottomAnchor, constant: 4),
@@ -250,7 +250,7 @@ final class GuideUIKitHeaderReusableView: UICollectionReusableView {
                 label.topAnchor.constraint(equalTo: nowLine.bottomAnchor, constant: 8),
                 label.bottomAnchor.constraint(lessThanOrEqualTo: laneView.bottomAnchor),
                 label.widthAnchor.constraint(
-                    equalToConstant: max(width - EnglobedTheme.Design.space8, 32)
+                    equalToConstant: max(width - EnglobedDesign.space8, 32)
                 ),
             ])
             tickLabels.append(label)

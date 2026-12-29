@@ -5,7 +5,7 @@ import YouTubeKit
 
 extension DetailView {
     @ViewBuilder var seasonsSection: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
             if !seasons.isEmpty {
                 SectionPills(
                     items: seasons.map { candidate in
@@ -23,7 +23,7 @@ extension DetailView {
                         Task { await loadEpisodes() }
                     }
                 )
-                .padding(.vertical, EnglobedTheme.Design.space8)
+                .padding(.vertical, EnglobedDesign.space8)
                 .focusSection()
             }
             EpisodeRail(episodes: episodes, pendingFocus: $pendingEpisodeFocus) { episode in
@@ -33,7 +33,7 @@ extension DetailView {
             .transition(.opacity)
         }
         .animation(
-            EnglobedTheme.Design.animation(reduceMotion: reduceMotion, duration: EnglobedTheme.Design.fadeBase),
+            EnglobedDesign.animation(reduceMotion: reduceMotion, duration: EnglobedDesign.fadeBase),
             value: season?.id
         )
     }

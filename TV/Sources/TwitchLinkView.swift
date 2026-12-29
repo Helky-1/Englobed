@@ -25,48 +25,48 @@ struct TwitchLinkView: View {
     }
 
     var body: some View {
-        VStack(spacing: EnglobedTheme.Design.space24) {
+        VStack(spacing: EnglobedDesign.space24) {
             Text(L("Twitch"))
-                .font(EnglobedTheme.Design.font(.title3, .bold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.title3, .bold))
+                .foregroundStyle(EnglobedDesign.primaryText)
             Text(L("Scan this QR code with your phone to link Twitch, or open the link and enter the code."))
-                .font(EnglobedTheme.Design.font(.body))
-                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                .font(EnglobedDesign.font(.body))
+                .foregroundStyle(EnglobedDesign.secondaryText)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 800)
                 .fixedSize(horizontal: false, vertical: true)
 
             content
 
-            HStack(spacing: EnglobedTheme.Design.space16) {
+            HStack(spacing: EnglobedDesign.space16) {
                 Button(L("Cancel"), role: .cancel) { cancel() }
-                    .font(EnglobedTheme.Design.font(.body, .semibold))
-                    .padding(.horizontal, EnglobedTheme.Design.space24)
-                    .padding(.vertical, EnglobedTheme.Design.space8)
+                    .font(EnglobedDesign.font(.body, .semibold))
+                    .padding(.horizontal, EnglobedDesign.space24)
+                    .padding(.vertical, EnglobedDesign.space8)
                     .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .plain))
                     .focused($focusedButton, equals: .cancel)
                 if case .error = phase {
                     Button(L("Try again")) { start() }
-                        .font(EnglobedTheme.Design.font(.body, .semibold))
-                        .padding(.horizontal, EnglobedTheme.Design.space24)
-                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .font(EnglobedDesign.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedDesign.space24)
+                        .padding(.vertical, EnglobedDesign.space8)
                         .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .prominent))
                         .focused($focusedButton, equals: .retry)
                 }
             }
             .focusSection()
         }
-        .padding(EnglobedTheme.Design.space64)
+        .padding(EnglobedDesign.space64)
         .background {
             Color.clear.englobedGlass(
                 shape: RoundedRectangle(
-                    cornerRadius: EnglobedTheme.Design.panelRadius,
+                    cornerRadius: EnglobedDesign.panelRadius,
                     style: .continuous
                 )
             )
         }
         .frame(maxWidth: 1100)
-        .foregroundStyle(EnglobedTheme.Design.primaryText)
+        .foregroundStyle(EnglobedDesign.primaryText)
         .focusSection()
         .defaultFocus($focusedButton, .cancel)
         .accessibilityElement(children: .contain)
@@ -80,15 +80,15 @@ struct TwitchLinkView: View {
         switch phase {
         case .requesting:
             ProgressView(L("Requesting a code…"))
-                .font(EnglobedTheme.Design.font(.body))
-                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                .font(EnglobedDesign.font(.body))
+                .foregroundStyle(EnglobedDesign.secondaryText)
         case .finishing:
             ProgressView(L("Finishing Twitch sign-in…"))
-                .font(EnglobedTheme.Design.font(.body))
-                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                .font(EnglobedDesign.font(.body))
+                .foregroundStyle(EnglobedDesign.secondaryText)
         case let .awaiting(code, url, _):
-            HStack(alignment: .center, spacing: EnglobedTheme.Design.space40) {
-                HStack(alignment: .center, spacing: EnglobedTheme.Design.space16) {
+            HStack(alignment: .center, spacing: EnglobedDesign.space40) {
+                HStack(alignment: .center, spacing: EnglobedDesign.space16) {
                     stepBadge(1)
                     if let qrImage {
                         Image(uiImage: qrImage)
@@ -96,10 +96,10 @@ struct TwitchLinkView: View {
                             .resizable()
                             .scaledToFit()
                             .frame(width: 328, height: 328)
-                            .padding(EnglobedTheme.Design.space16)
+                            .padding(EnglobedDesign.space16)
                             .background(
                                 RoundedRectangle(
-                                    cornerRadius: EnglobedTheme.Design.thumbnailRadius,
+                                    cornerRadius: EnglobedDesign.thumbnailRadius,
                                     style: .continuous
                                 )
                                 .fill(.white)
@@ -107,38 +107,38 @@ struct TwitchLinkView: View {
                             .accessibilityHidden(true)
                     }
                 }
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
-                    HStack(alignment: .top, spacing: EnglobedTheme.Design.space16) {
+                VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
+                    HStack(alignment: .top, spacing: EnglobedDesign.space16) {
                         stepBadge(2)
                         Text(url)
-                            .font(EnglobedTheme.Design.font(.caption1))
-                            .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                            .font(EnglobedDesign.font(.caption1))
+                            .foregroundStyle(EnglobedDesign.tertiaryText)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    HStack(alignment: .center, spacing: EnglobedTheme.Design.space16) {
+                    HStack(alignment: .center, spacing: EnglobedDesign.space16) {
                         stepBadge(3)
                         Text(code)
-                            .font(EnglobedTheme.Design.mono(.title2, .semibold))
-                            .foregroundStyle(EnglobedTheme.Design.primaryText)
+                            .font(EnglobedDesign.mono(.title2, .semibold))
+                            .foregroundStyle(EnglobedDesign.primaryText)
                             .monospacedDigit()
                             .tracking(6)
-                            .padding(.horizontal, EnglobedTheme.Design.space24)
-                            .padding(.vertical, EnglobedTheme.Design.space16)
+                            .padding(.horizontal, EnglobedDesign.space24)
+                            .padding(.vertical, EnglobedDesign.space16)
                             .background(
                                 RoundedRectangle(
-                                    cornerRadius: EnglobedTheme.Design.thumbnailRadius,
+                                    cornerRadius: EnglobedDesign.thumbnailRadius,
                                     style: .continuous
                                 )
-                                .fill(EnglobedTheme.Design.opaqueSurface)
+                                .fill(EnglobedDesign.opaqueSurface)
                             )
                     }
                 }
             }
         case let .error(message):
             Text(message)
-                .font(EnglobedTheme.Design.font(.body))
-                .foregroundStyle(EnglobedTheme.Design.error)
+                .font(EnglobedDesign.font(.body))
+                .foregroundStyle(EnglobedDesign.error)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 800)
                 .fixedSize(horizontal: false, vertical: true)
@@ -147,10 +147,10 @@ struct TwitchLinkView: View {
 
     private func stepBadge(_ number: Int) -> some View {
         Text("\(number)")
-            .font(EnglobedTheme.Design.font(.caption1, .semibold))
-            .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .font(EnglobedDesign.font(.caption1, .semibold))
+            .foregroundStyle(EnglobedDesign.primaryText)
             .frame(width: 40, height: 40)
-            .background(Circle().fill(EnglobedTheme.Design.selection))
+            .background(Circle().fill(EnglobedDesign.selection))
             .accessibilityHidden(true)
     }
 

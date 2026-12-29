@@ -93,8 +93,8 @@ struct SearchView: View {
         guard !Task.isCancelled, placeActive, !iptvItems.isEmpty else { return }
         let pixels = ImageMemoryCache.maxPixelSize(
             for: CGSize(
-                width: EnglobedTheme.Design.gridWidth4,
-                height: EnglobedTheme.Design.gridWidth4 * 9 / 16
+                width: EnglobedDesign.gridWidth4,
+                height: EnglobedDesign.gridWidth4 * 9 / 16
             ),
             scale: displayScale
         )

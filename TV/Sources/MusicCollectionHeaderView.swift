@@ -18,36 +18,36 @@ struct MusicCollectionHeaderView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
             artwork
             if let kindLabel {
                 Text(kindLabel)
-                    .font(EnglobedTheme.Design.font(.caption1, .semibold))
-                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                    .font(EnglobedDesign.font(.caption1, .semibold))
+                    .foregroundStyle(EnglobedDesign.tertiaryText)
             }
             Text(title)
-                .font(EnglobedTheme.Design.font(.title2, .bold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.title2, .bold))
+                .foregroundStyle(EnglobedDesign.primaryText)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             if let author = page?.author, !author.isEmpty {
                 Text(author)
-                    .font(EnglobedTheme.Design.font(.body, .medium))
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .font(EnglobedDesign.font(.body, .medium))
+                    .foregroundStyle(EnglobedDesign.secondaryText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let subtitle = page?.subtitle ?? ref.subtitle, !subtitle.isEmpty {
                 Text(subtitle)
-                    .font(EnglobedTheme.Design.font(.body))
-                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                    .font(EnglobedDesign.font(.body))
+                    .foregroundStyle(EnglobedDesign.tertiaryText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let details = detailsText(for: page) {
                 Text(details)
-                    .font(EnglobedTheme.Design.font(.caption1, .medium))
-                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                    .font(EnglobedDesign.font(.caption1, .medium))
+                    .foregroundStyle(EnglobedDesign.tertiaryText)
                     .monospacedDigit()
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -66,7 +66,7 @@ struct MusicCollectionHeaderView: View {
                 .focusSection()
             }
         }
-        .containerRelativeFrame(.horizontal, count: 3, spacing: EnglobedTheme.Design.space24)
+        .containerRelativeFrame(.horizontal, count: 3, spacing: EnglobedDesign.space24)
     }
 
     @ViewBuilder
@@ -85,7 +85,7 @@ struct MusicCollectionHeaderView: View {
                 .shadow(color: .black.opacity(0.55), radius: 90, y: 40)
         } else {
             image
-                .clipShape(RoundedRectangle(cornerRadius: EnglobedTheme.Design.panelRadius, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: EnglobedDesign.panelRadius, style: .continuous))
                 .shadow(color: .black.opacity(0.55), radius: 90, y: 40)
         }
     }

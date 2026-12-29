@@ -9,8 +9,8 @@ struct MediaCard: View {
 
         var defaultWidth: CGFloat {
             switch self {
-            case .video169: return EnglobedTheme.Design.gridWidth4
-            case .poster23, .square11, .artistCircle: return EnglobedTheme.Design.gridWidth6
+            case .video169: return EnglobedDesign.gridWidth4
+            case .poster23, .square11, .artistCircle: return EnglobedDesign.gridWidth6
             }
         }
 
@@ -66,7 +66,7 @@ struct MediaCard: View {
         shape: Shape = .video169,
         width: CGFloat? = nil,
         progress: Double? = nil,
-        progressColor: Color = EnglobedTheme.Design.accent,
+        progressColor: Color = EnglobedDesign.accent,
         progressAccessibilityLabel: String? = nil,
         badgeText: String? = nil,
         topLeadingBadgeText: String? = nil,
@@ -82,7 +82,7 @@ struct MediaCard: View {
         subtitleLineLimit: Int = 2,
         textOpacity: Double = 1,
         artworkContentMode: ContentMode = .fill,
-        artworkPlaceholderColor: Color = EnglobedTheme.Design.opaqueSurface,
+        artworkPlaceholderColor: Color = EnglobedDesign.opaqueSurface,
         artworkPlaceholderText: String? = nil,
         artworkImagePadding: CGFloat = 0,
         artworkOverlay: AnyView? = nil,
@@ -136,7 +136,7 @@ struct MediaCard: View {
     private var card: some View {
         let button = Button(action: action) {
             Focused(content: { _ in
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+                VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                     clippedArtwork
                     textContent
                 }
@@ -164,25 +164,25 @@ struct MediaCard: View {
     @ViewBuilder
     private var textContent: some View {
         if showsTitle || (showsSubtitle && !subtitle.isEmpty) || !(footnote?.isEmpty ?? true) {
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                 if showsTitle {
                     Text(title)
-                        .font(EnglobedTheme.Design.font(.body, .semibold))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .font(EnglobedDesign.font(.body, .semibold))
+                        .foregroundStyle(EnglobedDesign.primaryText)
                         .lineLimit(titleLineLimit)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if showsSubtitle, !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(EnglobedTheme.Design.font(.caption1))
-                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(EnglobedDesign.tertiaryText)
                         .lineLimit(subtitleLineLimit)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let footnote, !footnote.isEmpty {
                     Text(footnote)
-                        .font(EnglobedTheme.Design.font(.caption2))
-                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .font(EnglobedDesign.font(.caption2))
+                        .foregroundStyle(EnglobedDesign.tertiaryText)
                         .lineLimit(3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -208,8 +208,8 @@ struct MediaCard: View {
                 RefonteProgressBar(
                     progress: progress,
                     trackColor: reduceTransparency
-                        ? EnglobedTheme.Design.opaqueSurface
-                        : EnglobedTheme.Design.progressTrack,
+                        ? EnglobedDesign.opaqueSurface
+                        : EnglobedDesign.progressTrack,
                     fillColor: progressColor
                 )
                     .frame(maxWidth: .infinity)
@@ -238,9 +238,9 @@ struct MediaCard: View {
 
             if showsWatchedBadge {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(EnglobedTheme.Design.icon(32, .semibold))
-                    .foregroundStyle(EnglobedTheme.Design.accent)
-                    .padding(EnglobedTheme.Design.space16)
+                    .font(EnglobedDesign.icon(32, .semibold))
+                    .foregroundStyle(EnglobedDesign.accent)
+                    .padding(EnglobedDesign.space16)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
             }
 
@@ -252,13 +252,13 @@ struct MediaCard: View {
             if isSelected {
                 ZStack {
                     Circle()
-                        .fill(EnglobedTheme.Design.accent)
+                        .fill(EnglobedDesign.accent)
                     Image(systemName: "checkmark")
                         .font(EnglobedDesign.icon(EnglobedDesign.selectionIconSize, .bold))
                         .foregroundStyle(EnglobedDesign.onAccent)
                 }
                 .frame(width: EnglobedDesign.selectionBadgeSize, height: EnglobedDesign.selectionBadgeSize)
-                .padding(EnglobedTheme.Design.space16)
+                .padding(EnglobedDesign.space16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
         }
@@ -270,7 +270,7 @@ struct MediaCard: View {
         if shape == .artistCircle {
             artwork.clipShape(Circle())
         } else {
-            artwork.clipShape(RoundedRectangle(cornerRadius: EnglobedTheme.Design.thumbnailRadius, style: .continuous))
+            artwork.clipShape(RoundedRectangle(cornerRadius: EnglobedDesign.thumbnailRadius, style: .continuous))
         }
     }
 }
@@ -286,10 +286,10 @@ private func refontePreviewCard(_ shape: MediaCard.Shape) -> MediaCard {
     )
 }
 
-#Preview("16:9") { refontePreviewCard(.video169).padding().background(EnglobedTheme.Design.background) }
-#Preview("2:3") { refontePreviewCard(.poster23).padding().background(EnglobedTheme.Design.background) }
-#Preview("1:1") { refontePreviewCard(.square11).padding().background(EnglobedTheme.Design.background) }
-#Preview("Artiste") { refontePreviewCard(.artistCircle).padding().background(EnglobedTheme.Design.background) }
+#Preview("16:9") { refontePreviewCard(.video169).padding().background(EnglobedDesign.background) }
+#Preview("2:3") { refontePreviewCard(.poster23).padding().background(EnglobedDesign.background) }
+#Preview("1:1") { refontePreviewCard(.square11).padding().background(EnglobedDesign.background) }
+#Preview("Artiste") { refontePreviewCard(.artistCircle).padding().background(EnglobedDesign.background) }
 
 #Preview("Progression et direct") {
     MediaCard(
@@ -302,13 +302,13 @@ private func refontePreviewCard(_ shape: MediaCard.Shape) -> MediaCard {
         action: {}
     )
     .padding()
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 
 #Preview("Sélection") {
     MediaCard(title: RefonteDemoData.sampleTitle, subtitle: RefonteDemoData.sampleSubtitle, isSelected: true, action: {})
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Texte long et image absente") {
@@ -319,12 +319,12 @@ private func refontePreviewCard(_ shape: MediaCard.Shape) -> MediaCard {
         action: {}
     )
     .padding()
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 
 #Preview("Indisponible") {
     MediaCard(title: RefonteDemoData.sampleTitle, subtitle: RefonteDemoData.sampleSubtitle, isEnabled: false, action: {})
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 #endif

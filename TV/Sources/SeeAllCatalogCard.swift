@@ -17,7 +17,7 @@ struct SeeAllCatalogCard: View {
             systemImage: "arrow.right",
             shape: wide ? .video169 : .poster23,
             width: cardWidth ?? (wide
-                ? EnglobedTheme.Design.gridWidth4
+                ? EnglobedDesign.gridWidth4
                 : PosterLink.width(chrome.posterSize)),
             titleLineLimit: titleLineLimit,
             subtitleLineLimit: subtitleLineLimit,

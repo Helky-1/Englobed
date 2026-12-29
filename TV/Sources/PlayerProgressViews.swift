@@ -18,10 +18,10 @@ struct PlaybackTimeLabel: View {
             Text(showTimeLeft
                  ? "-" + playerClockLabel(max(clock.duration - at, 0))
                  : playerClockLabel(clock.duration))
-                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                .foregroundStyle(EnglobedDesign.secondaryText)
         }
-        .font(EnglobedTheme.Design.mono(.body, .medium))
-        .foregroundStyle(EnglobedTheme.Design.primaryText)
+        .font(EnglobedDesign.mono(.body, .medium))
+        .foregroundStyle(EnglobedDesign.primaryText)
         .monospacedDigit()
         .accessibilityElement(children: .combine)
     }
@@ -43,7 +43,7 @@ struct ProgressTrack: View {
             ZStack(alignment: .leading) {
                 segments(width: width, playhead: playhead)
                 Circle()
-                    .fill(EnglobedTheme.Design.primaryText)
+                    .fill(EnglobedDesign.primaryText)
                     .frame(width: 14, height: 14)
                     .offset(x: share(playhead, width: width) - 7)
                     .opacity(focused || scrub.target != nil ? 1 : 0)
@@ -52,9 +52,9 @@ struct ProgressTrack: View {
             .frame(maxHeight: .infinity)
         }
         .frame(height: 16)
-        .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: focused)
+        .animation(EnglobedDesign.animation(reduceMotion: reduceMotion), value: focused)
         .animation(
-            scrub.target == nil ? EnglobedTheme.Design.animation(reduceMotion: reduceMotion) : nil,
+            scrub.target == nil ? EnglobedDesign.animation(reduceMotion: reduceMotion) : nil,
             value: clock.position
         )
         .accessibilityElement()
@@ -71,7 +71,7 @@ struct ProgressTrack: View {
                     .fill(Color.white.opacity(0.35))
                     .frame(width: share(clock.buffered, width: width))
                 Capsule()
-                    .fill(EnglobedTheme.Design.primaryText)
+                    .fill(EnglobedDesign.primaryText)
                     .frame(width: share(playhead, width: width))
             }
         } else {
@@ -84,7 +84,7 @@ struct ProgressTrack: View {
                             .fill(Color.white.opacity(0.35))
                             .frame(width: segmentWidth * CGFloat(fraction(of: clock.buffered, at: index)))
                         Capsule()
-                            .fill(EnglobedTheme.Design.primaryText)
+                            .fill(EnglobedDesign.primaryText)
                             .frame(width: segmentWidth * CGFloat(fraction(of: playhead, at: index)))
                     }
                     .frame(width: segmentWidth)
@@ -146,50 +146,50 @@ struct ScrubPreviewOverlay: View {
                     chapters: chapters.map { ChapterStart(title: $0.name, start: $0.start) },
                     at: target
                 )
-                VStack(spacing: EnglobedTheme.Design.space8) {
+                VStack(spacing: EnglobedDesign.space8) {
                     if let image = scrub.preview {
                         Image(decorative: image, scale: 1)
                             .resizable()
                             .aspectRatio(contentMode: .fit)
                             .frame(width: Self.previewWidth, height: Self.previewWidth * 9 / 16)
                             .background(Color.black)
-                            .clipShape(.rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
+                            .clipShape(.rect(cornerRadius: EnglobedDesign.thumbnailRadius))
                             .overlay {
-                                RoundedRectangle(cornerRadius: EnglobedTheme.Design.thumbnailRadius)
-                                    .stroke(EnglobedTheme.Design.border, lineWidth: 1)
+                                RoundedRectangle(cornerRadius: EnglobedDesign.thumbnailRadius)
+                                    .stroke(EnglobedDesign.border, lineWidth: 1)
                             }
                     }
-                    VStack(spacing: EnglobedTheme.Design.space8) {
-                        HStack(spacing: EnglobedTheme.Design.space16) {
+                    VStack(spacing: EnglobedDesign.space8) {
+                        HStack(spacing: EnglobedDesign.space16) {
                             Text(playerClockLabel(target))
-                                .font(EnglobedTheme.Design.mono(.body, .semibold))
+                                .font(EnglobedDesign.mono(.body, .semibold))
                                 .monospacedDigit()
                             if scrub.speed != 0 {
-                                HStack(spacing: EnglobedTheme.Design.space8) {
+                                HStack(spacing: EnglobedDesign.space8) {
                                     Image(systemName: scrub.speed > 0 ? "forward.fill" : "backward.fill")
-                                        .font(EnglobedTheme.Design.icon(30, .semibold))
+                                        .font(EnglobedDesign.icon(30, .semibold))
                                     Text(verbatim: "\(abs(scrub.speed))×")
-                                        .font(EnglobedTheme.Design.mono(.caption1, .semibold))
+                                        .font(EnglobedDesign.mono(.caption1, .semibold))
                                         .monospacedDigit()
                                 }
-                                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                                .foregroundStyle(EnglobedDesign.secondaryText)
                             }
                         }
                         if let chapterTitle, !chapterTitle.isEmpty {
                             Text(chapterTitle)
-                                .font(EnglobedTheme.Design.font(.caption1, .medium))
-                                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                                .font(EnglobedDesign.font(.caption1, .medium))
+                                .foregroundStyle(EnglobedDesign.secondaryText)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
-                                .frame(maxWidth: Self.previewWidth - EnglobedTheme.Design.space24)
+                                .frame(maxWidth: Self.previewWidth - EnglobedDesign.space24)
                         }
                     }
-                    .padding(.horizontal, EnglobedTheme.Design.space16)
-                    .padding(.vertical, EnglobedTheme.Design.space8)
-                    .background(EnglobedTheme.Design.opaqueSurface, in: Capsule())
+                    .padding(.horizontal, EnglobedDesign.space16)
+                    .padding(.vertical, EnglobedDesign.space8)
+                    .background(EnglobedDesign.opaqueSurface, in: Capsule())
                 }
                 .frame(width: Self.previewWidth, height: Self.previewHeight, alignment: .bottom)
-                .offset(x: x, y: -Self.previewHeight - EnglobedTheme.Design.space16)
+                .offset(x: x, y: -Self.previewHeight - EnglobedDesign.space16)
             }
             .allowsHitTesting(false)
             .transition(.opacity)

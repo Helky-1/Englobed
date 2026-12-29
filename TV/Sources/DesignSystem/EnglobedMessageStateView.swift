@@ -60,32 +60,32 @@ struct EnglobedMessageStateView: View {
     }
 
     var body: some View {
-        VStack(spacing: EnglobedTheme.Design.space24) {
+        VStack(spacing: EnglobedDesign.space24) {
             Image(systemName: systemImageOverride ?? kind.systemImage)
-                .font(EnglobedTheme.Design.icon(kind.iconSize, .regular))
-                .foregroundStyle(kind == .error ? EnglobedTheme.Design.error : EnglobedTheme.Design.tertiaryText)
+                .font(EnglobedDesign.icon(kind.iconSize, .regular))
+                .foregroundStyle(kind == .error ? EnglobedDesign.error : EnglobedDesign.tertiaryText)
                 .accessibilityHidden(true)
             if let title {
                 Text(title)
-                    .font(EnglobedTheme.Design.font(.title3, .bold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .font(EnglobedDesign.font(.title3, .bold))
+                    .foregroundStyle(EnglobedDesign.primaryText)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !message.isEmpty {
                 Text(message)
-                    .font(EnglobedTheme.Design.font(.body))
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .font(EnglobedDesign.font(.body))
+                    .foregroundStyle(EnglobedDesign.secondaryText)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 720)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if (actionTitle != nil && onAction != nil) || (secondaryActionTitle != nil && onSecondaryAction != nil) {
-                HStack(spacing: EnglobedTheme.Design.space16) {
+                HStack(spacing: EnglobedDesign.space16) {
                     if let actionTitle, let onAction {
                         Button(actionTitle, action: onAction)
-                            .padding(.horizontal, EnglobedTheme.Design.space24)
-                            .padding(.vertical, EnglobedTheme.Design.space8)
+                            .padding(.horizontal, EnglobedDesign.space24)
+                            .padding(.vertical, EnglobedDesign.space8)
                             .buttonStyle(
                                 RefonteCommandButtonStyle(
                                     shape: .capsule,
@@ -99,8 +99,8 @@ struct EnglobedMessageStateView: View {
                     }
                     if let secondaryActionTitle, let onSecondaryAction {
                         Button(secondaryActionTitle, action: onSecondaryAction)
-                            .padding(.horizontal, EnglobedTheme.Design.space24)
-                            .padding(.vertical, EnglobedTheme.Design.space8)
+                            .padding(.horizontal, EnglobedDesign.space24)
+                            .padding(.vertical, EnglobedDesign.space8)
                             .buttonStyle(
                                 RefonteCommandButtonStyle(
                                     shape: .capsule,
@@ -114,7 +114,7 @@ struct EnglobedMessageStateView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(EnglobedTheme.Design.space64)
+        .padding(EnglobedDesign.space64)
         .focusScope(scope)
         .focusSection()
         .accessibilityElement(children: .contain)
@@ -129,7 +129,7 @@ struct EnglobedMessageStateView: View {
         actionTitle: RefonteDemoData.retry,
         onAction: {}
     )
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 
 #Preview("Erreur") {
@@ -139,12 +139,12 @@ struct EnglobedMessageStateView: View {
         actionTitle: RefonteDemoData.retry,
         onAction: {}
     )
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 
 #Preview("Hors ligne") {
     EnglobedMessageStateView(kind: .offline, message: RefonteDemoData.offline)
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Action indisponible") {
@@ -155,6 +155,6 @@ struct EnglobedMessageStateView: View {
         onAction: {},
         isActionEnabled: false
     )
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 #endif

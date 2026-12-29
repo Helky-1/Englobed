@@ -52,10 +52,10 @@ struct YouTubeShelfRow: View {
     }
 
     private var legacyContent: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
             Text(shelf.title ?? L("Recommended"))
-                .font(EnglobedTheme.Design.font(.headline, .semibold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.headline, .semibold))
+                .foregroundStyle(EnglobedDesign.primaryText)
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: YouTubeLayout.cardSpacing) {
                     cards

@@ -28,16 +28,16 @@ struct PosterLink: View {
 
     static func width(_ size: String) -> CGFloat {
         switch size {
-        case "large": return EnglobedTheme.Design.gridWidth4
-        case "medium": return EnglobedTheme.Design.gridWidth5
-        default: return EnglobedTheme.Design.gridWidth6
+        case "large": return EnglobedDesign.gridWidth4
+        case "medium": return EnglobedDesign.gridWidth5
+        default: return EnglobedDesign.gridWidth6
         }
     }
 
     private var stillWide: Bool { wide || item.isEpisode }
     private var posterSize: CGSize {
         let width = stillWide
-            ? (wideCardWidth ?? cardWidth ?? EnglobedTheme.Design.gridWidth4)
+            ? (wideCardWidth ?? cardWidth ?? EnglobedDesign.gridWidth4)
             : (cardWidth ?? Self.width(chrome.posterSize))
         return stillWide
             ? CGSize(width: width, height: width * 9 / 16)
@@ -77,7 +77,7 @@ struct PosterLink: View {
     private var previewAnimation: Animation {
         reduceMotion
             ? .linear(duration: 0)
-            : .easeOut(duration: EnglobedTheme.Design.fadeBase)
+            : .easeOut(duration: EnglobedDesign.fadeBase)
     }
 
     private var previewTransition: AnyTransition {

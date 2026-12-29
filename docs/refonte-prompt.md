@@ -72,7 +72,7 @@ W8. Deux styles ne doivent pas se mélanger sur un même écran : un écran migr
 
 # 4. DESIGN SYSTEM CIBLE (TV/Sources/DesignSystem, une seule source)
 ## Jetons
-- Espace de noms courant : `EnglobedDesign`, décliné en tokens Colors, Materials, Layout, Typography et Motion. `EnglobedTheme.Design` est un alias temporaire de compatibilité. La convergence de `Theme` et `MediaTheme` est traitée dans les lots ultérieurs validés, sans créer un quatrième design system.
+- Espace de noms courant : `EnglobedDesign`, décliné en tokens Colors, Materials, Layout, Typography et Motion. L’alias `EnglobedTheme.Design` a été supprimé en phase 1F. La convergence de `Theme` et `MediaTheme` reste traitée dans les lots ultérieurs validés, sans créer un quatrième design system.
 - Police système avec styles sémantiques (Dynamic Type). Inter retiré en R11, après mon accord sur captures.
 - Couleurs : fond presque noir ; textes primaire, secondaire, tertiaire lisibles à 3 m ; accent violet (le réglage d'accent reste, appliqué à la sélection et à la progression, pas au focus) ; rouge pour le direct.
 - Espaces 8, 16, 24, 40, 64. Rayons : vignette 20, panneau 32, commandes en capsule ou cercle.

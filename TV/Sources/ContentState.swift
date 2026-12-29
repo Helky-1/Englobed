@@ -247,41 +247,6 @@ struct ContentSkeletonGrid: View {
     }
 }
 
-/// Fondu léger sur une carte squelette. Inerte si Réduire les animations est actif.
-struct Shimmer: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var slide = false
-
-    func body(content: Content) -> some View {
-        content
-            .overlay {
-                if !reduceMotion {
-                    GeometryReader { geo in
-                        LinearGradient(
-                            colors: [.clear, Color.white.opacity(0.16), .clear],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                        .frame(width: geo.size.width * 0.55)
-                        .offset(x: slide ? geo.size.width : -geo.size.width * 0.55)
-                    }
-                    .allowsHitTesting(false)
-                }
-            }
-            .clipShape(.rect(cornerRadius: Theme.px(8)))
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(Motion.linear(1.35).repeatForever(autoreverses: false)) {
-                    slide = true
-                }
-            }
-    }
-}
-
-extension View {
-    func shimmer() -> some View { modifier(Shimmer()) }
-}
-
 /// Rangée squelette : même titre, espacement et hauteur de carte que `ItemRow` / `WideRow`.
 /// `title == nil` : barre grise (manifestes encore inconnus). Les cartes ne prennent pas le focus.
 struct SkeletonRow: View {
@@ -289,8 +254,8 @@ struct SkeletonRow: View {
     var title: String?
     var wide: Bool
     var cardWidth: CGFloat? = nil
-    var titleSpacing: CGFloat = EnglobedTheme.Design.space24
-    var verticalPadding: CGFloat = EnglobedTheme.Design.space24
+    var titleSpacing: CGFloat = EnglobedDesign.space24
+    var verticalPadding: CGFloat = EnglobedDesign.space24
     var usesShelfPadding = false
 
     private var cardCount: Int {
@@ -308,12 +273,12 @@ struct SkeletonRow: View {
                         .frame(width: 240, height: 38)
                 }
             }
-            HStack(alignment: .top, spacing: EnglobedTheme.Design.columnSpacing) {
+            HStack(alignment: .top, spacing: EnglobedDesign.columnSpacing) {
                 ForEach(0..<cardCount, id: \.self) { _ in
                     EnglobedSkeletonView(
                         style: wide ? .videoCard : .poster,
                         width: cardWidth ?? (wide
-                            ? EnglobedTheme.Design.gridWidth4
+                            ? EnglobedDesign.gridWidth4
                             : PosterLink.width(chrome.posterSize))
                     )
                 }
@@ -329,9 +294,9 @@ struct HomeCatalogSkeletonList: View {
     var placeholders: [HomeCatalogPlaceholder]
     var wideCardWidth: CGFloat? = nil
     var posterWidth: CGFloat? = nil
-    var rowSpacing: CGFloat = EnglobedTheme.Design.rowSpacing
-    var titleSpacing: CGFloat = EnglobedTheme.Design.space24
-    var verticalPadding: CGFloat = EnglobedTheme.Design.space24
+    var rowSpacing: CGFloat = EnglobedDesign.rowSpacing
+    var titleSpacing: CGFloat = EnglobedDesign.space24
+    var verticalPadding: CGFloat = EnglobedDesign.space24
     var usesShelfPadding = false
 
     var body: some View {
@@ -360,7 +325,7 @@ struct HomeCatalogSkeletonList: View {
                 }
             }
         }
-        .padding(.bottom, EnglobedTheme.Design.space24)
+        .padding(.bottom, EnglobedDesign.space24)
     }
 
     private func cardWidth(for wide: Bool) -> CGFloat? {

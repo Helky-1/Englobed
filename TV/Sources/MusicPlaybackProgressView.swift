@@ -9,7 +9,7 @@ struct MusicPlaybackProgressView: View {
     private let chapterSpacing: CGFloat = 6
 
     var body: some View {
-        VStack(spacing: EnglobedTheme.Design.space16) {
+        VStack(spacing: EnglobedDesign.space16) {
             GeometryReader { geometry in
                 if chapters.isEmpty {
                     RefonteProgressBar(progress: progress, height: 10)
@@ -34,10 +34,10 @@ struct MusicPlaybackProgressView: View {
                 Text(MediaFormat.clock(seconds: playhead))
                 Spacer()
                 Text(remainingTime)
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .foregroundStyle(EnglobedDesign.secondaryText)
             }
-            .font(EnglobedTheme.Design.mono(.caption1, .medium))
-            .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .font(EnglobedDesign.mono(.caption1, .medium))
+            .foregroundStyle(EnglobedDesign.primaryText)
             .monospacedDigit()
             .accessibilityHidden(true)
         }

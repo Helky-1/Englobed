@@ -39,21 +39,6 @@ private struct SoftPillLabel: View {
     }
 }
 
-/// A picture that takes focus: the ring goes round it, outside, so none of it is hidden.
-struct CardStyle: ButtonStyle {
-    var radius: CGFloat = Theme.px(8)
-
-    func makeBody(configuration: Configuration) -> some View {
-        Focused { focused in
-            configuration.label
-                .focusLift(.card, radius: radius)
-                .opacity(configuration.isPressed ? 0.85 : 1)
-                // Au-dessus des voisines pendant le focusLift (grilles LazyVGrid serrées).
-                .zIndex(focused ? 1 : 0)
-        }
-    }
-}
-
 /// Puce méta typée — évite `AnyView` (diff SwiftUI opaque).
 enum MetaChip: Hashable, Identifiable {
     case text(String)

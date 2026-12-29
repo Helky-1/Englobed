@@ -27,7 +27,7 @@ struct SearchResultsGrid: View {
                     actionTitle: L("Try again"),
                     onAction: onRetry
                 )
-                .padding(.bottom, EnglobedTheme.Design.space24)
+                .padding(.bottom, EnglobedDesign.space24)
             }
             if term.count < 2 && results.isEmpty && !searching {
                 EnglobedMessageStateView(
@@ -121,7 +121,7 @@ struct SearchCatalogSection: View {
             let movies = items.filter { $0.type == "Movie" }
             let shows = items.filter(\.isSeries)
             let other = items.filter { $0.type != "Movie" && !$0.isSeries }
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.rowSpacing) {
                 if !movies.isEmpty {
                     SectionHeader(L("Movies"))
                     grid(movies)

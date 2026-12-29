@@ -121,8 +121,8 @@ extension LiveTVView {
         let logoSide = guide
             ? GuideUIKitTheme.logoSize
             : CGSize(
-                width: EnglobedTheme.Design.gridWidth4,
-                height: EnglobedTheme.Design.gridWidth4 * 9 / 16
+                width: EnglobedDesign.gridWidth4,
+                height: EnglobedDesign.gridWidth4 * 9 / 16
             )
         scheduleLogoPrefetch(iptv.logoURLs(for: logoSlice), targetSize: logoSide)
         guard !epgSlice.isEmpty else { return }

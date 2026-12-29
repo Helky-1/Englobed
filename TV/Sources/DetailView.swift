@@ -132,12 +132,12 @@ struct DetailView: View {
             retryTitle: L("Try again"),
             onRetry: { Task { await load(forcePull: true) } },
             skeleton: {
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
+                VStack(alignment: .leading, spacing: EnglobedDesign.rowSpacing) {
                     EnglobedSkeletonView(style: .hero)
                     RefonteSkeletonGrid(
                         count: 4,
                         shape: .video169,
-                        width: EnglobedTheme.Design.gridWidth4
+                        width: EnglobedDesign.gridWidth4
                     )
                 }
             },
@@ -195,7 +195,7 @@ struct DetailView: View {
     var detailScroll: some View {
         ScrollViewReader { page in
             ScrollView {
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+                VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                     header
                     if shown.isSeries {
                         if seasons.isEmpty && full == nil {
@@ -214,7 +214,7 @@ struct DetailView: View {
                         ItemRow(row: HomeRow(id: "similar", title: L("More like this"), items: similar))
                     }
                 }
-                .padding(.bottom, EnglobedTheme.Design.space24)
+                .padding(.bottom, EnglobedDesign.space24)
             }
             .edgeToEdge()
             .onChange(of: pendingEpisodeFocus) { _, id in
@@ -225,7 +225,7 @@ struct DetailView: View {
     }
 
     func detailBlockSkeleton(height: CGFloat) -> some View {
-        RoundedRectangle(cornerRadius: EnglobedTheme.Design.thumbnailRadius, style: .continuous)
+        RoundedRectangle(cornerRadius: EnglobedDesign.thumbnailRadius, style: .continuous)
             .fill(EnglobedDesign.skeletonSurface)
             .frame(maxWidth: .infinity)
             .frame(height: height)

@@ -161,15 +161,15 @@ struct IPTVPairingPanel: View {
     @State private var qr: UIImage?
 
     var body: some View {
-        VStack(spacing: EnglobedTheme.Design.space24) {
+        VStack(spacing: EnglobedDesign.space24) {
             Text(editingProviderId == nil ? L("Ajouter un fournisseur IPTV") : L("Modifier le fournisseur IPTV"))
-                .font(EnglobedTheme.Design.font(.title3, .bold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.title3, .bold))
+                .foregroundStyle(EnglobedDesign.primaryText)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             Text(L("Scannez ce QR (même Wi‑Fi), choisissez Xtream ou M3U, saisissez les identifiants. Ils restent dans le trousseau de l’Apple TV."))
-                .font(EnglobedTheme.Design.font(.body))
-                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                .font(EnglobedDesign.font(.body))
+                .foregroundStyle(EnglobedDesign.secondaryText)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 800)
                 .fixedSize(horizontal: false, vertical: true)

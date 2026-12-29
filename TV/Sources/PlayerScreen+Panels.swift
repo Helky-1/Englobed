@@ -33,11 +33,11 @@ struct PlayerPanelView: View {
                     LyricsPanelView(
                         model: model,
                         focus: $focusedRow,
-                        verticalPadding: EnglobedTheme.Design.space64
+                        verticalPadding: EnglobedDesign.space64
                     )
                 } else {
                     ScrollView {
-                        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+                        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                             switch panel {
                             case .tracks:
                                 if model.isYouTubeAdvancedPlayback {
@@ -179,7 +179,7 @@ struct PlayerPanelView: View {
                                 animePanel
                             }
                         }
-                        .padding(EnglobedTheme.Design.space40)
+                        .padding(EnglobedDesign.space40)
                     }
                 }
             }
@@ -304,7 +304,7 @@ struct PlayerPanelView: View {
         let requested = model.animeUpscalingOverride ?? model.animeUpscalingRequested
         let classification = model.request.item.animeClassification(manualOverride: nil)
 
-        return VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+        return VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
             row(
                 L("Anime4K"),
                 detail: requested ? L("On") : L("Off"),
@@ -319,14 +319,14 @@ struct PlayerPanelView: View {
             panelMessage(L("Anime4K upscales anime up to 1080p with a line-art network, for sharper lines. Applies to SDR video only. Changes take effect from the next title."))
 
             group(L("Detection")) {
-                HStack(spacing: EnglobedTheme.Design.space16) {
+                HStack(spacing: EnglobedDesign.space16) {
                     Image(systemName: detected ? "checkmark.circle.fill" : "circle")
-                        .font(EnglobedTheme.Design.icon(30, .semibold))
-                        .foregroundStyle(detected ? EnglobedTheme.Design.accent : EnglobedTheme.Design.tertiaryText)
+                        .font(EnglobedDesign.icon(30, .semibold))
+                        .foregroundStyle(detected ? EnglobedDesign.accent : EnglobedDesign.tertiaryText)
                     Text(detected ? L("Anime detected") : L("Not detected as anime"))
-                        .font(EnglobedTheme.Design.font(.body))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
-                    Spacer(minLength: EnglobedTheme.Design.space8)
+                        .font(EnglobedDesign.font(.body))
+                        .foregroundStyle(EnglobedDesign.primaryText)
+                    Spacer(minLength: EnglobedDesign.space8)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -341,13 +341,13 @@ struct PlayerPanelView: View {
 
             if detected && !requested && model.animeUpscalingOverride == nil {
                 group(L("Suggestion")) {
-                    HStack(spacing: EnglobedTheme.Design.space16) {
+                    HStack(spacing: EnglobedDesign.space16) {
                         Image(systemName: "lightbulb.fill")
-                            .font(EnglobedTheme.Design.icon(30, .semibold))
-                            .foregroundStyle(EnglobedTheme.Design.accent)
+                            .font(EnglobedDesign.icon(30, .semibold))
+                            .foregroundStyle(EnglobedDesign.accent)
                         Text(L("Anime4K can sharpen line art on anime. Enable it above for a crisper picture."))
-                            .font(EnglobedTheme.Design.font(.body))
-                            .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                            .font(EnglobedDesign.font(.body))
+                            .foregroundStyle(EnglobedDesign.secondaryText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -370,7 +370,7 @@ struct PlayerPanelView: View {
     }
 
     func stepper(_ value: Double, id: String, step: Double, set: @escaping (Double) -> Void) -> some View {
-        HStack(spacing: EnglobedTheme.Design.space16) {
+        HStack(spacing: EnglobedDesign.space16) {
             CircleGlassButton(
                 label: L("Diminuer"),
                 systemImage: "minus",
@@ -380,8 +380,8 @@ struct PlayerPanelView: View {
             )
             .focused($focusedRow, equals: "sync:\(id):minus")
             Text(value == 0 ? L("In sync") : MediaFormat.syncOffset(value))
-                .font(EnglobedTheme.Design.font(.body, .semibold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.body, .semibold))
+                .foregroundStyle(EnglobedDesign.primaryText)
                 .monospacedDigit()
                 .frame(minWidth: 180)
                 .accessibilityLabel(Text(value == 0 ? L("In sync") : MediaFormat.syncOffset(value)))
@@ -400,10 +400,10 @@ struct PlayerPanelView: View {
     }
 
     func group<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
             Text(title)
-                .font(EnglobedTheme.Design.font(.caption1, .semibold))
-                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                .font(EnglobedDesign.font(.caption1, .semibold))
+                .foregroundStyle(EnglobedDesign.tertiaryText)
             content()
         }
     }
@@ -411,9 +411,9 @@ struct PlayerPanelView: View {
     @ViewBuilder
     func panelMessage(_ text: String, focusID: String? = nil) -> some View {
         let message = Text(text)
-            .font(EnglobedTheme.Design.font(.caption1))
-            .foregroundStyle(EnglobedTheme.Design.tertiaryText)
-            .padding(.horizontal, EnglobedTheme.Design.space8)
+            .font(EnglobedDesign.font(.caption1))
+            .foregroundStyle(EnglobedDesign.tertiaryText)
+            .padding(.horizontal, EnglobedDesign.space8)
             .fixedSize(horizontal: false, vertical: true)
         if let focusID {
             message

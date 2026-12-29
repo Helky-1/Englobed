@@ -25,7 +25,7 @@ struct MusicView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
+            LazyVStack(alignment: .leading, spacing: EnglobedDesign.rowSpacing) {
                 MusicHomeHeaderView(
                     store: store,
                     queueFocus: $queueButtonFocused,
@@ -52,11 +52,11 @@ struct MusicView: View {
                     .prefersDefaultFocus(true, in: scope)
                 }
             }
-            .padding(.bottom, EnglobedTheme.Design.space64)
+            .padding(.bottom, EnglobedDesign.space64)
             .focusSection()
         }
         .mediaEdgeToEdge()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
         .focusScope(scope)
         .musicSongMenu(store: store)
         .onReceive(NotificationCenter.default.publisher(for: MusicQueueNavigation.didClose)) { notification in
@@ -95,7 +95,7 @@ struct MusicView: View {
 
     @ViewBuilder
     private var homeContent: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.rowSpacing) {
             if !resumeSongs.isEmpty {
                 MusicShelfRow(
                     shelf: MusicShelf(
@@ -109,7 +109,7 @@ struct MusicView: View {
             }
             switch store.homePhase {
             case .idle, .loading:
-                EnglobedSkeletonView(style: .square, width: EnglobedTheme.Design.gridWidth6)
+                EnglobedSkeletonView(style: .square, width: EnglobedDesign.gridWidth6)
                     .pagePadding()
             case .failed(let message):
                 MusicErrorRow(message: message) { Task { await store.loadHome() } }
@@ -168,8 +168,8 @@ struct MusicView: View {
 
     private func prefetchHomeImages() async {
         let artworkSize = CGSize(
-            width: EnglobedTheme.Design.gridWidth6,
-            height: EnglobedTheme.Design.gridWidth6
+            width: EnglobedDesign.gridWidth6,
+            height: EnglobedDesign.gridWidth6
         )
         let pixels = ImageMemoryCache.maxPixelSize(for: artworkSize, scale: displayScale)
         let songURLs = quickPickSongs.prefix(8).compactMap {
@@ -188,7 +188,7 @@ struct MusicView: View {
     private var exploreContent: some View {
         switch store.explorePhase {
         case .idle, .loading:
-            EnglobedSkeletonView(style: .square, width: EnglobedTheme.Design.gridWidth6)
+            EnglobedSkeletonView(style: .square, width: EnglobedDesign.gridWidth6)
                 .pagePadding()
         case .failed(let message):
             MusicErrorRow(message: message) { Task { await store.retryExplore() } }
@@ -202,8 +202,8 @@ struct MusicView: View {
             }
             if !store.moods.isEmpty {
                 Text(L("Moods & genres"))
-                    .font(EnglobedTheme.Design.font(.headline, .bold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .font(EnglobedDesign.font(.headline, .bold))
+                    .foregroundStyle(EnglobedDesign.primaryText)
                     .pagePadding()
                 MoodGrid(moods: store.moods) { mood in
                     openRoute(.musicCollection(MusicCollectionRef(browseID: mood.browseID, title: mood.title, params: mood.params)))
@@ -235,12 +235,12 @@ struct MusicView: View {
 
     @ViewBuilder
     private var searchContent: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
             TextField(L("Search YouTube Music"), text: $searchText)
                 .onChange(of: searchText) { _, new in store.search(new) }
                 .focused($searchFocused)
                 .textFieldStyle(.automatic)
-                .font(EnglobedTheme.Design.font(.body))
+                .font(EnglobedDesign.font(.body))
                 .frame(maxWidth: 960)
                 .prefersDefaultFocus(true, in: scope)
                 .accessibilityLabel(Text(L("Search YouTube Music")))
@@ -256,7 +256,7 @@ struct MusicView: View {
                     store.setFilter(filter)
                 }
             )
-            .padding(.vertical, EnglobedTheme.Design.space8)
+            .padding(.vertical, EnglobedDesign.space8)
         }
         .pagePadding()
         .focusSection()

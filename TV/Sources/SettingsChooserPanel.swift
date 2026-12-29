@@ -8,13 +8,13 @@ struct SettingsChooserPanel: View {
 
     var body: some View {
         SettingsPanel(done: done, usesGlass: false, maxWidth: 800) {
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                 Text(chooser.title)
-                    .font(EnglobedTheme.Design.font(.title3, .bold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .font(EnglobedDesign.font(.title3, .bold))
+                    .foregroundStyle(EnglobedDesign.primaryText)
                     .fixedSize(horizontal: false, vertical: true)
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                    LazyVStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                         ForEach(chooser.options, id: \.value) { option in
                             ListRow(
                                 title: option.label,
@@ -33,7 +33,7 @@ struct SettingsChooserPanel: View {
             }
             .frame(maxWidth: 720)
         }
-        .foregroundStyle(EnglobedTheme.Design.primaryText)
+        .foregroundStyle(EnglobedDesign.primaryText)
         .task(id: chooser.id) {
             focused = chooser.current
         }

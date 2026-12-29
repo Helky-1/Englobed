@@ -17,7 +17,7 @@ struct CatalogBrowseView: View {
     }
 
     private var width: CGFloat {
-        catalog.usesWidePosters ? EnglobedTheme.Design.gridWidth4 : PosterLink.width(chrome.posterSize)
+        catalog.usesWidePosters ? EnglobedDesign.gridWidth4 : PosterLink.width(chrome.posterSize)
     }
 
     var body: some View {

@@ -3,8 +3,8 @@ import SwiftUI
 struct RefonteProgressBar: View {
     let progress: Double
     var height: CGFloat = 7
-    var trackColor: Color = EnglobedTheme.Design.progressTrack
-    var fillColor: Color = EnglobedTheme.Design.primaryText
+    var trackColor: Color = EnglobedDesign.progressTrack
+    var fillColor: Color = EnglobedDesign.primaryText
 
     var body: some View {
         GeometryReader { proxy in
@@ -31,6 +31,6 @@ struct RefonteProgressBar: View {
     RefonteProgressBar(progress: 0.35, height: 10)
         .frame(width: 130)
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 #endif

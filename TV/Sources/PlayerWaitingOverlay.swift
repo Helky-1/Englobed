@@ -14,11 +14,11 @@ struct PlayerWaitingOverlay: View {
                     .ignoresSafeArea()
                 if let fraction = engine.rebufferProgress?.fraction {
                     ProgressView(value: fraction)
-                        .tint(EnglobedTheme.Design.accent)
+                        .tint(EnglobedDesign.accent)
                         .scaleEffect(1.4)
                 } else {
                     ProgressView()
-                        .tint(EnglobedTheme.Design.accent)
+                        .tint(EnglobedDesign.accent)
                         .scaleEffect(1.4)
                 }
             }

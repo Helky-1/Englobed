@@ -13,13 +13,12 @@ struct RefonteCommandButtonStyle: ButtonStyle {
         case destructive
         case plain
         case surface
-        case card
     }
 
     let shape: Shape
     let appearance: Appearance
     var isSelected = false
-    var selectionColor: Color = EnglobedTheme.Design.accent
+    var selectionColor: Color = EnglobedDesign.accent
     var showsBorder = true
 
     func makeBody(configuration: Configuration) -> some View {

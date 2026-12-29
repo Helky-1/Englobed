@@ -12,7 +12,7 @@ struct MusicChooserPanel: View {
                 .ignoresSafeArea()
             OptionsPanel(title: chooser.title, onDismiss: done) {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                    LazyVStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                         ForEach(chooser.options, id: \.value) { option in
                             ListRow(
                                 title: option.label,
@@ -30,7 +30,7 @@ struct MusicChooserPanel: View {
                 .scrollClipDisabled()
             }
         }
-        .foregroundStyle(EnglobedTheme.Design.primaryText)
+        .foregroundStyle(EnglobedDesign.primaryText)
         .task(id: chooser.id) {
             focused = chooser.current
         }

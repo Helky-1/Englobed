@@ -30,7 +30,7 @@ struct EnglobedSkeletonView: View {
         let content = Group {
             switch style {
             case .hero:
-                block(EnglobedTheme.Design.panelRadius)
+                block(EnglobedDesign.panelRadius)
                     .frame(maxWidth: .infinity)
                     .frame(height: 620)
             case .videoCard:
@@ -40,19 +40,19 @@ struct EnglobedSkeletonView: View {
             case .square:
                 cardContent(aspectRatio: 1)
             case .row:
-                HStack(spacing: EnglobedTheme.Design.space16) {
-                    block(EnglobedTheme.Design.thumbnailRadius)
+                HStack(spacing: EnglobedDesign.space16) {
+                    block(EnglobedDesign.thumbnailRadius)
                         .frame(width: 32, height: 32)
-                    VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                    VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                         block(8).frame(maxWidth: .infinity).frame(height: 29)
                         block(8).frame(maxWidth: .infinity).frame(height: 25)
                     }
-                    Spacer(minLength: EnglobedTheme.Design.space16)
-                    block(EnglobedTheme.Design.thumbnailRadius)
+                    Spacer(minLength: EnglobedDesign.space16)
+                    block(EnglobedDesign.thumbnailRadius)
                         .frame(width: 32, height: 32)
                 }
-                .padding(.horizontal, EnglobedTheme.Design.space24)
-                .padding(.vertical, EnglobedTheme.Design.space16)
+                .padding(.horizontal, EnglobedDesign.space24)
+                .padding(.vertical, EnglobedDesign.space16)
                 .frame(maxWidth: .infinity)
             }
         }
@@ -73,14 +73,14 @@ struct EnglobedSkeletonView: View {
 
     private var resolvedWidth: CGFloat {
         width ?? (style == .videoCard
-            ? EnglobedTheme.Design.gridWidth4
-            : EnglobedTheme.Design.gridWidth6)
+            ? EnglobedDesign.gridWidth4
+            : EnglobedDesign.gridWidth6)
     }
 
     private func cardContent(aspectRatio: CGFloat) -> some View {
         let height = (resolvedWidth / aspectRatio).rounded()
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
-            block(EnglobedTheme.Design.thumbnailRadius)
+        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
+            block(EnglobedDesign.thumbnailRadius)
                 .frame(width: resolvedWidth, height: height)
             textLines
         }
@@ -93,7 +93,7 @@ struct EnglobedSkeletonView: View {
     }
 
     private var textLines: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
             block(8).frame(maxWidth: .infinity).frame(height: 29)
             block(8)
                 .frame(width: resolvedWidth * 0.65, height: 25)
@@ -103,10 +103,10 @@ struct EnglobedSkeletonView: View {
 }
 
 #if DEBUG
-#Preview("Hero") { EnglobedSkeletonView(style: .hero).background(EnglobedTheme.Design.background) }
-#Preview("Vidéo") { EnglobedSkeletonView(style: .videoCard).padding().background(EnglobedTheme.Design.background) }
-#Preview("Affiche") { EnglobedSkeletonView(style: .poster).padding().background(EnglobedTheme.Design.background) }
-#Preview("Grande affiche") { EnglobedSkeletonView(style: .poster, width: 410).padding().background(EnglobedTheme.Design.background) }
-#Preview("Carré") { EnglobedSkeletonView(style: .square).padding().background(EnglobedTheme.Design.background) }
-#Preview("Ligne") { EnglobedSkeletonView(style: .row).padding().background(EnglobedTheme.Design.background) }
+#Preview("Hero") { EnglobedSkeletonView(style: .hero).background(EnglobedDesign.background) }
+#Preview("Vidéo") { EnglobedSkeletonView(style: .videoCard).padding().background(EnglobedDesign.background) }
+#Preview("Affiche") { EnglobedSkeletonView(style: .poster).padding().background(EnglobedDesign.background) }
+#Preview("Grande affiche") { EnglobedSkeletonView(style: .poster, width: 410).padding().background(EnglobedDesign.background) }
+#Preview("Carré") { EnglobedSkeletonView(style: .square).padding().background(EnglobedDesign.background) }
+#Preview("Ligne") { EnglobedSkeletonView(style: .row).padding().background(EnglobedDesign.background) }
 #endif

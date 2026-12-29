@@ -150,16 +150,16 @@ struct LibraryReimportLogPanel: View {
 
     var body: some View {
         SettingsPanel(done: done, usesGlass: false, maxWidth: 1200) {
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                 HStack {
                     Text(L("Logs bibliothèque"))
-                        .font(EnglobedTheme.Design.font(.headline, .bold))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .font(EnglobedDesign.font(.headline, .bold))
+                        .foregroundStyle(EnglobedDesign.primaryText)
                     Spacer(minLength: 0)
                     Button(L("Fermer"), action: done)
-                        .font(EnglobedTheme.Design.font(.body, .semibold))
-                        .padding(.horizontal, EnglobedTheme.Design.space24)
-                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .font(EnglobedDesign.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedDesign.space24)
+                        .padding(.vertical, EnglobedDesign.space8)
                         .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .plain))
                 }
                 DiagnosticLogScroll(
@@ -178,16 +178,16 @@ struct HomeRowsReportPanel: View {
 
     var body: some View {
         SettingsPanel(done: done, usesGlass: false, maxWidth: 1200) {
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                 HStack {
                     Text(L("Rangées de la home"))
-                        .font(EnglobedTheme.Design.font(.headline, .bold))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .font(EnglobedDesign.font(.headline, .bold))
+                        .foregroundStyle(EnglobedDesign.primaryText)
                     Spacer(minLength: 0)
                     Button(L("Fermer"), action: done)
-                        .font(EnglobedTheme.Design.font(.body, .semibold))
-                        .padding(.horizontal, EnglobedTheme.Design.space24)
-                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .font(EnglobedDesign.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedDesign.space24)
+                        .padding(.vertical, EnglobedDesign.space8)
                         .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .plain))
                 }
                 DiagnosticLogScroll(

@@ -23,36 +23,36 @@ struct YouTubeDiagnosticPanel: View {
 
     var body: some View {
         SettingsPanel(done: exit, usesGlass: false, maxWidth: 1200) {
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
-                HStack(spacing: EnglobedTheme.Design.space16) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
+                HStack(spacing: EnglobedDesign.space16) {
                     Text(L("YouTube diagnostic"))
-                        .font(EnglobedTheme.Design.font(.headline, .bold))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .font(EnglobedDesign.font(.headline, .bold))
+                        .foregroundStyle(EnglobedDesign.primaryText)
                     Spacer(minLength: 0)
                     if refreshing || configuration == nil { ProgressView() }
                     Button(L("Close"), action: done)
-                        .font(EnglobedTheme.Design.font(.body, .semibold))
-                        .padding(.horizontal, EnglobedTheme.Design.space24)
-                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .font(EnglobedDesign.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedDesign.space24)
+                        .padding(.vertical, EnglobedDesign.space8)
                         .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .plain))
                 }
-                HStack(spacing: EnglobedTheme.Design.space16) {
+                HStack(spacing: EnglobedDesign.space16) {
                     Button(L("Refresh configuration"), action: refresh)
-                        .font(EnglobedTheme.Design.font(.body, .semibold))
-                        .padding(.horizontal, EnglobedTheme.Design.space24)
-                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .font(EnglobedDesign.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedDesign.space24)
+                        .padding(.vertical, EnglobedDesign.space8)
                         .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .prominent))
                         .disabled(refreshing || configuration == nil)
                     Button(L("QR code"), action: showQR)
-                        .font(EnglobedTheme.Design.font(.body, .semibold))
-                        .padding(.horizontal, EnglobedTheme.Design.space24)
-                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .font(EnglobedDesign.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedDesign.space24)
+                        .padding(.vertical, EnglobedDesign.space8)
                         .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .plain))
                         .disabled(configuration == nil)
                     Button(L("Clear"), action: clearJournal)
-                        .font(EnglobedTheme.Design.font(.body, .semibold))
-                        .padding(.horizontal, EnglobedTheme.Design.space24)
-                        .padding(.vertical, EnglobedTheme.Design.space8)
+                        .font(EnglobedDesign.font(.body, .semibold))
+                        .padding(.horizontal, EnglobedDesign.space24)
+                        .padding(.vertical, EnglobedDesign.space8)
                         .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .plain))
                         .disabled(journal.isEmpty && diagnostic == nil)
                 }

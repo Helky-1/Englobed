@@ -19,36 +19,36 @@ struct GuideProgramDetailView: View {
             let hasSynopsis = !(synopsis ?? "").isEmpty
 
             ZStack {
-                EnglobedTheme.Design.background.ignoresSafeArea()
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
-                    VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+                EnglobedDesign.background.ignoresSafeArea()
+                VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
+                    VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
                         Text(detail.channelName)
-                            .font(EnglobedTheme.Design.font(.caption1, .semibold))
-                            .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                            .font(EnglobedDesign.font(.caption1, .semibold))
+                            .foregroundStyle(EnglobedDesign.secondaryText)
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
 
-                        HStack(alignment: .firstTextBaseline, spacing: EnglobedTheme.Design.space16) {
+                        HStack(alignment: .firstTextBaseline, spacing: EnglobedDesign.space16) {
                             Text(entry.title)
-                                .font(EnglobedTheme.Design.font(.title2, .bold))
-                                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                                .font(EnglobedDesign.font(.title2, .bold))
+                                .foregroundStyle(EnglobedDesign.primaryText)
                                 .lineLimit(3)
                                 .fixedSize(horizontal: false, vertical: true)
                             if isLive {
                                 Text(L("Now"))
-                                    .font(EnglobedTheme.Design.font(.caption2, .semibold))
+                                    .font(EnglobedDesign.font(.caption2, .semibold))
                                     .foregroundStyle(
                                         reduceTransparency
-                                            ? EnglobedTheme.Design.primaryText
-                                            : EnglobedTheme.Design.live
+                                            ? EnglobedDesign.primaryText
+                                            : EnglobedDesign.live
                                     )
-                                    .padding(.horizontal, EnglobedTheme.Design.space16)
-                                    .padding(.vertical, EnglobedTheme.Design.space8)
+                                    .padding(.horizontal, EnglobedDesign.space16)
+                                    .padding(.vertical, EnglobedDesign.space8)
                                     .background(
                                         reduceTransparency
-                                            ? EnglobedTheme.Design.opaqueSurface
-                                            : EnglobedTheme.Design.live.opacity(0.2),
-                                        in: .rect(cornerRadius: EnglobedTheme.Design.badgeRadius)
+                                            ? EnglobedDesign.opaqueSurface
+                                            : EnglobedDesign.live.opacity(0.2),
+                                        in: .rect(cornerRadius: EnglobedDesign.badgeRadius)
                                     )
                             }
                         }
@@ -58,16 +58,16 @@ struct GuideProgramDetailView: View {
                                 + " – "
                                 + Self.timeRange.string(from: entry.end)
                         )
-                        .font(EnglobedTheme.Design.font(.body))
-                        .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                        .font(EnglobedDesign.font(.body))
+                        .foregroundStyle(EnglobedDesign.secondaryText)
 
                         RefonteProgressBar(
                             progress: airedShare(from: entry.start, to: entry.end, now: now),
                             height: 7,
                             trackColor: reduceTransparency
-                                ? EnglobedTheme.Design.opaqueSurface
-                                : EnglobedTheme.Design.progressTrack,
-                            fillColor: EnglobedTheme.Design.accent
+                                ? EnglobedDesign.opaqueSurface
+                                : EnglobedDesign.progressTrack,
+                            fillColor: EnglobedDesign.accent
                         )
                         .frame(maxWidth: 520)
                         .opacity(isLive ? 1 : 0.25)
@@ -79,25 +79,25 @@ struct GuideProgramDetailView: View {
                                 ? (synopsis ?? "")
                                 : L("No description for this programme.")
                         )
-                        .font(EnglobedTheme.Design.font(.body))
+                        .font(EnglobedDesign.font(.body))
                         .foregroundStyle(
                             hasSynopsis
-                                ? EnglobedTheme.Design.secondaryText
-                                : EnglobedTheme.Design.tertiaryText
+                                ? EnglobedDesign.secondaryText
+                                : EnglobedDesign.tertiaryText
                         )
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxHeight: 360)
 
-                    HStack(spacing: EnglobedTheme.Design.space24) {
+                    HStack(spacing: EnglobedDesign.space24) {
                         PrimaryPlayButton(accessibilityLabel: L("Play"), action: onPlay)
                             .prefersDefaultFocus(true, in: scope)
                         Button(action: onClose) {
                             Text(L("Back"))
-                                .font(EnglobedTheme.Design.font(.body, .semibold))
+                                .font(EnglobedDesign.font(.body, .semibold))
                                 .padding(.horizontal, 36)
-                                .padding(.vertical, EnglobedTheme.Design.space16)
+                                .padding(.vertical, EnglobedDesign.space16)
                         }
                         .buttonStyle(
                             RefonteCommandButtonStyle(
@@ -128,25 +128,25 @@ struct GuideProgramDetailView: View {
     EPGRowStatusView(state: .loading)
         .padding()
         .frame(width: 400)
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Guide — sans guide") {
     EPGRowStatusView(state: .unavailable(.noMatch))
         .padding()
         .frame(width: 400)
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Guide — échec") {
     EPGRowStatusView(state: .unavailable(.downloadFailed(retryInMinutes: 5)), onRetry: {})
         .padding()
         .frame(width: 400)
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Sans fournisseur") {
     LiveTVEmptyProviderCard(onAdd: {})
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 #endif

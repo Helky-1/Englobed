@@ -19,11 +19,11 @@ struct YouTubeRoadmapHomeView: View {
     @Environment(\.isShellPlaceActive) private var isActive
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space40) {
+        LazyVStack(alignment: .leading, spacing: EnglobedDesign.space40) {
             localState
             if localData.isLoaded, !localData.loadFailed {
                 if let heroEntry {
-                    VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+                    VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                         YouTubeResumeHeroView(
                             entry: heroEntry,
                             onOpen: onOpenItem,
@@ -118,7 +118,7 @@ struct YouTubeRoadmapHomeView: View {
             case .loaded:
                 EmptyView()
             case .failed(let message):
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
+                VStack(alignment: .leading, spacing: EnglobedDesign.rowSpacing) {
                     YouTubeInlineErrorView(
                         message: message,
                         onRetry: retry,
@@ -282,7 +282,7 @@ struct YouTubeRoadmapHomeEmptyView: View {
     let onSearch: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
             YouTubeEmptyState(
                 systemImage: "play.rectangle",
                 title: L("No YouTube recommendations yet."),

@@ -63,35 +63,35 @@ struct YouTubeHeroView: View {
                         endPoint: .bottom
                     )
                     .allowsHitTesting(false)
-                    VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+                    VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
                         Text(L("Featured on YouTube"))
-                            .font(EnglobedTheme.Design.font(.caption1, .medium))
-                            .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                            .font(EnglobedDesign.font(.caption1, .medium))
+                            .foregroundStyle(EnglobedDesign.secondaryText)
                         Text(item.title)
-                            .font(EnglobedTheme.Design.font(.title1, .semibold))
-                            .foregroundStyle(EnglobedTheme.Design.primaryText)
+                            .font(EnglobedDesign.font(.title1, .semibold))
+                            .foregroundStyle(EnglobedDesign.primaryText)
                             .lineLimit(2)
                         if let subtitle = item.subtitle, !subtitle.isEmpty {
                             Text(subtitle)
-                                .font(EnglobedTheme.Design.font(.body))
-                                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                                .font(EnglobedDesign.font(.body))
+                                .foregroundStyle(EnglobedDesign.secondaryText)
                                 .lineLimit(1)
                         }
                         if let metadata {
                             Text(metadata)
-                                .font(EnglobedTheme.Design.font(.caption1))
-                                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                                .font(EnglobedDesign.font(.caption1))
+                                .foregroundStyle(EnglobedDesign.secondaryText)
                                 .lineLimit(1)
                         }
                         Label(actionTitle, systemImage: actionSystemImage)
-                            .font(EnglobedTheme.Design.font(.body, .semibold))
-                            .foregroundStyle(EnglobedTheme.Design.primaryText)
+                            .font(EnglobedDesign.font(.body, .semibold))
+                            .foregroundStyle(EnglobedDesign.primaryText)
                     }
-                    .padding(EnglobedTheme.Design.railSpacing)
+                    .padding(EnglobedDesign.railSpacing)
                     .frame(maxWidth: width * 0.60, alignment: .leading)
                 }
                 .frame(width: width, height: height)
-                .clipShape(.rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
+                .clipShape(.rect(cornerRadius: EnglobedDesign.thumbnailRadius))
             }
             .buttonStyle(.card)
             .frame(width: width, height: height)

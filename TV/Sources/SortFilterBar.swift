@@ -37,7 +37,7 @@ struct SortFilterBar: View {
     @Binding var descending: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
             if !filters.isEmpty {
                 SectionPills(
                     items: [SectionPills.Item(id: "all", title: L("All"))] + filters.map {
@@ -52,7 +52,7 @@ struct SortFilterBar: View {
                         }
                     }
                 )
-                .padding(.vertical, EnglobedTheme.Design.space8)
+                .padding(.vertical, EnglobedDesign.space8)
                 .focusSection()
             }
             if !sorts.isEmpty {
@@ -78,10 +78,10 @@ struct SortFilterBar: View {
                         }
                     }
                 )
-                .padding(.vertical, EnglobedTheme.Design.space8)
+                .padding(.vertical, EnglobedDesign.space8)
                 .focusSection()
             }
         }
-        .padding(.bottom, EnglobedTheme.Design.space24)
+        .padding(.bottom, EnglobedDesign.space24)
     }
 }

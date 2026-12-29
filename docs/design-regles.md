@@ -1,9 +1,9 @@
 # Règles graphiques tvOS
 
-Ces règles s’appliquent à toute modification d’interface dans `TV/Sources`. Les valeurs et l’architecture détaillée sont dans [Design System — fondations](design-system-foundation.md).
+Ces règles s’appliquent à toute modification d’interface dans `TV/Sources`. Les valeurs et l’architecture détaillée sont dans [Design System — fondations](design-system-foundation.md) et la [cartographie des composants](design-system-components.md).
 
 - La cible minimale est **tvOS 26.6** ; aucun fallback visuel pour tvOS 18 à 26.5.
-- Les tokens courants passent par `EnglobedDesign`. L’alias `EnglobedTheme.Design` est temporaire et ne doit plus être utilisé dans du nouveau code.
+- Les tokens courants passent directement par `EnglobedDesign`. L’alias `EnglobedTheme.Design` a été supprimé en phase 1F ; ne pas le réintroduire.
 - Utiliser `SectionHeader` pour les titres de sections communs et `SourceBadge` pour les badges neutre, Direct et accent ; ne pas recréer des variantes locales sans besoin spécialisé démontré.
 - Réutiliser `EnglobedMessageStateView` pour les états pleins, `MediaErrorView` pour les erreurs inline et les skeletons existants pour le chargement. Leurs fills passent par `skeletonSurface` ; ne pas ajouter de shimmer global ou animé dans les rails.
 - Les marges 80 × 60 sont fournies par la safe area ; ne jamais les doubler.

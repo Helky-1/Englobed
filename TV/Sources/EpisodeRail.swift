@@ -11,7 +11,7 @@ struct EpisodeRail: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: EnglobedTheme.Design.columnSpacing) {
+                LazyHStack(alignment: .top, spacing: EnglobedDesign.columnSpacing) {
                     ForEach(episodes) { episode in
                         EpisodeCard(focusedID: $focusedEpisodeID, episode: episode) {
                             onPlay(episode)
@@ -19,9 +19,9 @@ struct EpisodeRail: View {
                         .id(episode.id)
                     }
                 }
-                .padding(.vertical, EnglobedTheme.Design.space24)
+                .padding(.vertical, EnglobedDesign.space24)
             }
-            .contentMargins(.trailing, EnglobedTheme.Design.focusReserve, for: .scrollContent)
+            .contentMargins(.trailing, EnglobedDesign.focusReserve, for: .scrollContent)
             .scrollClipDisabled()
             .edgeToEdge()
             .focusSection()

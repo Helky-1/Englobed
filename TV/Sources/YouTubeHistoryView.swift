@@ -45,10 +45,10 @@ struct YouTubeHistoryView: View {
 
     private var roadmapContent: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+            LazyVStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                 Text(L("History"))
-                    .font(EnglobedTheme.Design.font(.title2, .bold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .font(EnglobedDesign.font(.title2, .bold))
+                    .foregroundStyle(EnglobedDesign.primaryText)
                 if entries.isEmpty {
                     YouTubeEmptyState(
                         systemImage: "clock",
@@ -74,18 +74,18 @@ struct YouTubeHistoryView: View {
             }
             .onChange(of: entries.map(\.id)) { _, ids in reconcile(ids) }
         }
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
         .focusSection()
     }
 
     private var legacyContent: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+            LazyVStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                 Button(L("Back")) { dismiss() }
                     .buttonStyle(MediaButtonStyle(kind: .secondary))
                 Text(L("History"))
-                    .font(EnglobedTheme.Design.font(.title2, .semibold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .font(EnglobedDesign.font(.title2, .semibold))
+                    .foregroundStyle(EnglobedDesign.primaryText)
                 if entries.isEmpty {
                     YouTubeEmptyState(
                         systemImage: "clock",

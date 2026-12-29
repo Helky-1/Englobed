@@ -44,23 +44,23 @@ struct MusicRoadmapLyricsPanelView: View {
     }
 
     private var lines: some View {
-        LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.space40) {
+        LazyVStack(alignment: .leading, spacing: EnglobedDesign.space40) {
             ForEach(model.lyrics) { line in
                 let isActive = line.id == currentLineID
                 Text(line.text)
-                    .font(EnglobedTheme.Design.font(isActive ? .title2 : .title3, .bold))
+                    .font(EnglobedDesign.font(isActive ? .title2 : .title3, .bold))
                     .foregroundStyle(
                         isActive
-                            ? EnglobedTheme.Design.primaryText
-                            : EnglobedTheme.Design.secondaryText
+                            ? EnglobedDesign.primaryText
+                            : EnglobedDesign.secondaryText
                     )
                     .opacity(opacity(for: line, isActive: isActive))
                     .frame(maxWidth: 960, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .animation(
-                        EnglobedTheme.Design.animation(
+                        EnglobedDesign.animation(
                             reduceMotion: reduceMotion,
-                            duration: EnglobedTheme.Design.fadeBase
+                            duration: EnglobedDesign.fadeBase
                         ),
                         value: isActive
                     )
@@ -68,7 +68,7 @@ struct MusicRoadmapLyricsPanelView: View {
                     .id(line.id)
             }
         }
-        .padding(.vertical, EnglobedTheme.Design.space64)
+        .padding(.vertical, EnglobedDesign.space64)
     }
 
     private func opacity(for line: LyricLine, isActive: Bool) -> Double {
@@ -83,7 +83,7 @@ struct MusicRoadmapLyricsPanelView: View {
         if reduceMotion {
             proxy.scrollTo(id, anchor: .center)
         } else {
-            withAnimation(.easeOut(duration: EnglobedTheme.Design.fadeBase)) {
+            withAnimation(.easeOut(duration: EnglobedDesign.fadeBase)) {
                 proxy.scrollTo(id, anchor: .center)
             }
         }

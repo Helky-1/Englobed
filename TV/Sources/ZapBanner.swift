@@ -250,19 +250,19 @@ struct ZapBanner: View {
 }
 
 enum ZapBannerMetrics {
-    static let marginH = EnglobedTheme.Design.pageHorizontalMargin
-    static let marginBottom = EnglobedTheme.Design.pageVerticalMargin
-    static let bannerRadius = EnglobedTheme.Design.panelRadius
-    static let padV = EnglobedTheme.Design.space24
-    static let padH = EnglobedTheme.Design.space40
-    static let columnGap = EnglobedTheme.Design.space40
+    static let marginH = EnglobedDesign.pageHorizontalMargin
+    static let marginBottom = EnglobedDesign.pageVerticalMargin
+    static let bannerRadius = EnglobedDesign.panelRadius
+    static let padV = EnglobedDesign.space24
+    static let padH = EnglobedDesign.space40
+    static let columnGap = EnglobedDesign.space40
     static let numberWidth: CGFloat = 150
     static let logo = CGSize(width: 208, height: 117)
-    static let logoRadius = EnglobedTheme.Design.thumbnailRadius
+    static let logoRadius = EnglobedDesign.thumbnailRadius
     static let neighborWidth: CGFloat = 560
     static let neighborLogo = GuideUIKitTheme.logoSize
     static let neighborBottom: CGFloat = 400
-    static let neighborRadius = EnglobedTheme.Design.thumbnailRadius
+    static let neighborRadius = EnglobedDesign.thumbnailRadius
     static let trackHeight: CGFloat = 10
     static let remainingWidth: CGFloat = 210
 }

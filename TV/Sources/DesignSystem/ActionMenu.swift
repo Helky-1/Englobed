@@ -28,9 +28,9 @@ struct ActionMenu: View {
             }
         } label: {
             Label(title, systemImage: systemImage)
-                .font(EnglobedTheme.Design.font(.body, .semibold))
-                .padding(.horizontal, EnglobedTheme.Design.space24)
-                .padding(.vertical, EnglobedTheme.Design.space16)
+                .font(EnglobedDesign.font(.body, .semibold))
+                .padding(.horizontal, EnglobedDesign.space24)
+                .padding(.vertical, EnglobedDesign.space16)
         }
         .buttonStyle(.bordered)
         .disabled(!isEnabled)
@@ -48,12 +48,12 @@ private let refontePreviewMenuItems = [
 #Preview("Menu") {
     ActionMenu(title: RefonteDemoData.more, systemImage: "ellipsis.circle", items: refontePreviewMenuItems)
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Indisponible") {
     ActionMenu(title: RefonteDemoData.more, systemImage: "ellipsis.circle", items: refontePreviewMenuItems, isEnabled: false)
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 #endif

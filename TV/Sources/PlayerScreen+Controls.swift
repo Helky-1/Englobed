@@ -7,7 +7,7 @@ import TwitchKit
 
 extension PlayerChrome {
     var topBar: some View {
-        HStack(spacing: EnglobedTheme.Design.space24) {
+        HStack(spacing: EnglobedDesign.space24) {
             Spacer()
             if !model.isLive {
                 PlayerEndsAtLabel(clock: model.clock, formatTime: prefs.time)
@@ -15,15 +15,15 @@ extension PlayerChrome {
             if prefs.showClock {
                 TimelineView(.everyMinute) { context in
                     Text(prefs.time(context.date))
-                        .font(EnglobedTheme.Design.mono(.caption1, .medium))
+                        .font(EnglobedDesign.mono(.caption1, .medium))
                         .monospacedDigit()
-                        .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                        .foregroundStyle(EnglobedDesign.secondaryText)
                 }
             }
         }
-        .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
-        .padding(.top, EnglobedTheme.Design.pageVerticalMargin)
-        .padding(.bottom, EnglobedTheme.Design.space24)
+        .padding(.horizontal, EnglobedDesign.pageHorizontalMargin)
+        .padding(.top, EnglobedDesign.pageVerticalMargin)
+        .padding(.bottom, EnglobedDesign.space24)
         .background(
             LinearGradient(colors: [.black.opacity(0.55), .clear], startPoint: .top, endPoint: .bottom)
         )
@@ -50,7 +50,7 @@ extension PlayerChrome {
     }
 
     var bottomBar: some View {
-        VStack(spacing: EnglobedTheme.Design.space24) {
+        VStack(spacing: EnglobedDesign.space24) {
             titleBlock
             progressBlock
             if !model.isLive {
@@ -70,9 +70,9 @@ extension PlayerChrome {
             controlsTop = top
             if shown { model.liftSubtitles(liftShare) }
         }
-        .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
-        .padding(.bottom, EnglobedTheme.Design.pageVerticalMargin)
-        .padding(.top, EnglobedTheme.Design.space24)
+        .padding(.horizontal, EnglobedDesign.pageHorizontalMargin)
+        .padding(.bottom, EnglobedDesign.pageVerticalMargin)
+        .padding(.top, EnglobedDesign.space24)
         .background(alignment: .bottom) {
             LinearGradient(
                 colors: [.clear, .black.opacity(0.82)],
@@ -93,59 +93,59 @@ extension PlayerChrome {
     }
 
     private var titleBlock: some View {
-        HStack(alignment: .bottom, spacing: EnglobedTheme.Design.space40) {
+        HStack(alignment: .bottom, spacing: EnglobedDesign.space40) {
             VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: EnglobedTheme.Design.space16) {
+                HStack(spacing: EnglobedDesign.space16) {
                     Image(systemName: "arrow.left")
-                        .font(EnglobedTheme.Design.icon(32, .medium))
+                        .font(EnglobedDesign.icon(32, .medium))
                         .accessibilityHidden(true)
                     youtubeChannelButton
                 }
                 if isTwitchPlayback {
                     Text(model.request.item.name ?? "")
-                        .font(EnglobedTheme.Design.font(.headline, .bold))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .font(EnglobedDesign.font(.headline, .bold))
+                        .foregroundStyle(EnglobedDesign.primaryText)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if !twitchSubtitle.isEmpty {
                         Text(twitchSubtitle)
-                            .font(EnglobedTheme.Design.font(.caption1))
-                            .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                            .font(EnglobedDesign.font(.caption1))
+                            .foregroundStyle(EnglobedDesign.secondaryText)
                             .lineLimit(1)
                             .truncationMode(.tail)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 } else if model.request.item.isChannel {
                     Text(model.request.item.name ?? "")
-                        .font(EnglobedTheme.Design.font(.headline, .bold))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .font(EnglobedDesign.font(.headline, .bold))
+                        .foregroundStyle(EnglobedDesign.primaryText)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if let program = model.request.item.currentProgram?.name, !program.isEmpty {
                         Text(program)
-                            .font(EnglobedTheme.Design.font(.body))
-                            .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                            .font(EnglobedDesign.font(.body))
+                            .foregroundStyle(EnglobedDesign.secondaryText)
                             .lineLimit(1)
                     }
                 } else {
                     Text(model.request.item.isEpisode ? (model.request.item.seriesName ?? "") : (model.request.item.name ?? ""))
-                        .font(EnglobedTheme.Design.font(.headline, .bold))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .font(EnglobedDesign.font(.headline, .bold))
+                        .foregroundStyle(EnglobedDesign.primaryText)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if model.request.item.isEpisode {
                         Text(model.request.item.displayTitle)
-                            .font(EnglobedTheme.Design.font(.body))
-                            .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                            .font(EnglobedDesign.font(.body))
+                            .foregroundStyle(EnglobedDesign.secondaryText)
                             .lineLimit(1)
                     }
                     if model.paused && !model.isLive && !isTwitchPlayback, let overview = model.overview, !overview.isEmpty {
                         Text(overview)
-                            .font(EnglobedTheme.Design.font(.body))
-                            .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                            .font(EnglobedDesign.font(.body))
+                            .foregroundStyle(EnglobedDesign.secondaryText)
                             .lineLimit(3)
                             .frame(maxWidth: 800, alignment: .leading)
                             .transition(.opacity)
@@ -153,7 +153,7 @@ extension PlayerChrome {
                 }
             }
             .frame(maxWidth: 1000, alignment: .leading)
-            Spacer(minLength: EnglobedTheme.Design.space40)
+            Spacer(minLength: EnglobedDesign.space40)
             HStack(spacing: 20) {
                 playerCircleControl(
                     label: L("Subtitles"),
@@ -195,7 +195,7 @@ extension PlayerChrome {
             }
         } else if model.isLive {
             Capsule()
-                .fill(EnglobedTheme.Design.live.opacity(0.85))
+                .fill(EnglobedDesign.live.opacity(0.85))
                 .frame(height: 12)
         } else {
             ProgressTrack(
@@ -287,7 +287,7 @@ extension PlayerChrome {
                     action: { performSkip(step) }
                 )
             }
-            Spacer(minLength: EnglobedTheme.Design.space24)
+            Spacer(minLength: EnglobedDesign.space24)
             if model.canConfigureAnimeUpscaling {
                 PlayerAnimeControl(model: model, focus: $focus, openPanel: { open(.anime) })
             }
@@ -323,8 +323,8 @@ extension PlayerChrome {
                     playerPanelPill(L("View information"), panel: .youTubeInfo, focusValue: .youTubeInfo)
                 }
             }
-            .padding(.horizontal, EnglobedTheme.Design.space16)
-            .padding(.vertical, EnglobedTheme.Design.space8)
+            .padding(.horizontal, EnglobedDesign.space16)
+            .padding(.vertical, EnglobedDesign.space8)
         }
         .scrollClipDisabled()
         .frame(maxWidth: 1040)
@@ -332,12 +332,12 @@ extension PlayerChrome {
 
     private var liveBadge: some View {
         Text(L("LIVE"))
-            .font(EnglobedTheme.Design.font(.caption1, .bold))
-            .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .font(EnglobedDesign.font(.caption1, .bold))
+            .foregroundStyle(EnglobedDesign.primaryText)
             .lineLimit(1)
             .fixedSize()
-            .padding(.horizontal, EnglobedTheme.Design.space16)
-            .padding(.vertical, EnglobedTheme.Design.space8)
+            .padding(.horizontal, EnglobedDesign.space16)
+            .padding(.vertical, EnglobedDesign.space8)
             .background(EnglobedDesign.liveFill, in: Capsule())
             .accessibilityLabel(Text(L("EN DIRECT")))
     }

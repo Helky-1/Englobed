@@ -50,34 +50,34 @@ struct YouTubeRow: View {
 
     private var legacyContent: some View {
         Button(action: open) {
-            HStack(spacing: EnglobedTheme.Design.space16) {
+            HStack(spacing: EnglobedDesign.space16) {
                 if let url = thumbnailURL.flatMap(URL.init(string:)) {
                     RemoteImage(url: url, targetSize: Self.thumbnailSize)
                         .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
-                        .clipShape(.rect(cornerRadius: EnglobedTheme.Design.badgeRadius))
+                        .clipShape(.rect(cornerRadius: EnglobedDesign.badgeRadius))
                 } else {
                     Image(systemName: fallbackSystemImage)
-                        .font(EnglobedTheme.Design.icon(48))
-                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .font(EnglobedDesign.icon(48))
+                        .foregroundStyle(EnglobedDesign.tertiaryText)
                         .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
-                        .background(EnglobedTheme.Design.opaqueSurface)
-                        .clipShape(.rect(cornerRadius: EnglobedTheme.Design.badgeRadius))
+                        .background(EnglobedDesign.opaqueSurface)
+                        .clipShape(.rect(cornerRadius: EnglobedDesign.badgeRadius))
                         .accessibilityHidden(true)
                 }
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                     if let kindLabel {
                         Text(kindLabel)
-                            .font(EnglobedTheme.Design.font(.caption1, .semibold))
-                            .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                            .font(EnglobedDesign.font(.caption1, .semibold))
+                            .foregroundStyle(EnglobedDesign.tertiaryText)
                     }
                     Text(title)
-                        .font(EnglobedTheme.Design.font(.body, .medium))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .font(EnglobedDesign.font(.body, .medium))
+                        .foregroundStyle(EnglobedDesign.primaryText)
                         .lineLimit(2)
                     if let subtitle, !subtitle.isEmpty {
                         Text(subtitle)
-                            .font(EnglobedTheme.Design.font(.caption1))
-                            .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                            .font(EnglobedDesign.font(.caption1))
+                            .foregroundStyle(EnglobedDesign.tertiaryText)
                             .lineLimit(1)
                     }
                     PlaybackProgressBar(
@@ -89,21 +89,21 @@ struct YouTubeRow: View {
                     .accessibilityHidden(progress == nil)
                     .frame(maxWidth: 480, minHeight: 4, maxHeight: 4)
                 }
-                Spacer(minLength: EnglobedTheme.Design.space16)
+                Spacer(minLength: EnglobedDesign.space16)
                 if let trailingText {
                     Text(trailingText)
-                        .font(EnglobedTheme.Design.font(.caption1, .medium))
-                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .font(EnglobedDesign.font(.caption1, .medium))
+                        .foregroundStyle(EnglobedDesign.tertiaryText)
                         .monospacedDigit()
                 }
                 if showsChevron {
                     Image(systemName: "chevron.right")
-                        .font(EnglobedTheme.Design.icon(24))
-                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .font(EnglobedDesign.icon(24))
+                        .foregroundStyle(EnglobedDesign.tertiaryText)
                         .accessibilityHidden(true)
                 }
             }
-            .padding(.horizontal, EnglobedTheme.Design.space24)
+            .padding(.horizontal, EnglobedDesign.space24)
             .frame(minHeight: 159)
         }
         .buttonStyle(MediaRowStyle())

@@ -20,8 +20,8 @@ struct MusicCollectionView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: EnglobedTheme.Design.rowSpacing) {
-                HStack(alignment: .top, spacing: EnglobedTheme.Design.space40) {
+            LazyVStack(alignment: .leading, spacing: EnglobedDesign.rowSpacing) {
+                HStack(alignment: .top, spacing: EnglobedDesign.space40) {
                     MusicCollectionHeaderView(
                         ref: ref,
                         page: store.collectionPage,
@@ -30,7 +30,7 @@ struct MusicCollectionView: View {
                         onPlayAll: playAll,
                         onShuffle: shuffle
                     )
-                    VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+                    VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                         switch store.collectionPhase {
                         case .idle, .loading:
                             EnglobedSkeletonView(style: .row)
@@ -54,10 +54,10 @@ struct MusicCollectionView: View {
                     relatedShelves(page: page)
                 }
             }
-            .padding(.bottom, EnglobedTheme.Design.space64)
+            .padding(.bottom, EnglobedDesign.space64)
         }
         .mediaEdgeToEdge()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
         .focusScope(collectionScope)
         .musicSongMenu(store: store)
         .navigationTitle(ref.title.isEmpty ? L("YouTube Music") : ref.title)
@@ -90,7 +90,7 @@ struct MusicCollectionView: View {
     private func trackList(page: MusicCollectionPage) -> some View {
         let songs = page.playbackTracks
         if !songs.isEmpty {
-            LazyVStack(spacing: EnglobedTheme.Design.space16) {
+            LazyVStack(spacing: EnglobedDesign.space16) {
                 ForEach(Array(songs.enumerated()), id: \.element.queueEntryID) { index, song in
                     MusicSongRow(
                         song: song,

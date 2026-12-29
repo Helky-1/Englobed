@@ -64,7 +64,7 @@ struct PlayerChrome: View {
     /// The share of the screen under the top of the controls, with a little room above them.
     var liftShare: Double {
         guard let controlsTop, viewportHeight > 0 else { return 0 }
-        return Double(1 - (controlsTop - EnglobedTheme.Design.space8) / viewportHeight)
+        return Double(1 - (controlsTop - EnglobedDesign.space8) / viewportHeight)
     }
     @FocusState var focus: PlayerFocus?
     @Namespace var playerScope
@@ -147,8 +147,8 @@ struct PlayerChrome: View {
             HStack {
                 Spacer(minLength: 0)
                 TwitchChatOverlay(client: twitchChat)
-                    .padding(.trailing, EnglobedTheme.Design.pageHorizontalMargin)
-                    .padding(.vertical, EnglobedTheme.Design.pageVerticalMargin)
+                    .padding(.trailing, EnglobedDesign.pageHorizontalMargin)
+                    .padding(.vertical, EnglobedDesign.pageVerticalMargin)
             }
             .allowsHitTesting(false)
         }
@@ -210,12 +210,12 @@ struct PlayerChrome: View {
         if let rate = model.heldRate {
             Label(L("%@×", rate.formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale))),
                   systemImage: "forward.fill")
-                .font(EnglobedTheme.Design.font(.headline, .semibold))
-                .padding(.horizontal, EnglobedTheme.Design.space24)
-                .padding(.vertical, EnglobedTheme.Design.space16)
-                .background(EnglobedTheme.Design.opaqueSurface, in: Capsule())
+                .font(EnglobedDesign.font(.headline, .semibold))
+                .padding(.horizontal, EnglobedDesign.space24)
+                .padding(.vertical, EnglobedDesign.space16)
+                .background(EnglobedDesign.opaqueSurface, in: Capsule())
                 .frame(maxHeight: .infinity, alignment: .top)
-                .padding(.top, EnglobedTheme.Design.pageVerticalMargin)
+                .padding(.top, EnglobedDesign.pageVerticalMargin)
         }
         if stats {
             StatsOverlay(
@@ -223,8 +223,8 @@ struct PlayerChrome: View {
                 filename: model.request.source.extra?.filename
             )
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
-                .padding(.vertical, EnglobedTheme.Design.pageVerticalMargin)
+                .padding(.horizontal, EnglobedDesign.pageHorizontalMargin)
+                .padding(.vertical, EnglobedDesign.pageVerticalMargin)
                 .allowsHitTesting(false)
         }
 
@@ -249,11 +249,11 @@ struct PlayerChrome: View {
         } else if channelHUD, model.request.item.isChannel, model.failure == nil {
             ChannelLiveOverlay(engine: model.engine, channelId: model.request.item.id, item: model.request.item)
                 .id(model.request.item.id)
-                .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
-                .padding(.top, EnglobedTheme.Design.pageVerticalMargin)
+                .padding(.horizontal, EnglobedDesign.pageHorizontalMargin)
+                .padding(.top, EnglobedDesign.pageVerticalMargin)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .transition(.opacity)
-                .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: model.request.item.id)
+                .animation(EnglobedDesign.animation(reduceMotion: reduceMotion), value: model.request.item.id)
                 .allowsHitTesting(false)
         }
     }
@@ -276,13 +276,13 @@ struct PlayerChrome: View {
     @ViewBuilder
     private var chromeTrailingLayer: some View {
         if !hasOpenPanel && model.failure == nil {
-            VStack(alignment: .trailing, spacing: EnglobedTheme.Design.space16) {
+            VStack(alignment: .trailing, spacing: EnglobedDesign.space16) {
                 if let notice {
                     Text(notice)
-                        .font(EnglobedTheme.Design.font(.body, .medium))
-                        .padding(.horizontal, EnglobedTheme.Design.space24)
-                        .padding(.vertical, EnglobedTheme.Design.space16)
-                        .background(EnglobedTheme.Design.opaqueSurface, in: Capsule())
+                        .font(EnglobedDesign.font(.body, .medium))
+                        .padding(.horizontal, EnglobedDesign.space24)
+                        .padding(.vertical, EnglobedDesign.space16)
+                        .background(EnglobedDesign.opaqueSurface, in: Capsule())
                         .transition(.opacity)
                 }
                 if askingStill {
@@ -307,16 +307,16 @@ struct PlayerChrome: View {
             }
             // Its own focus section, no bigger than what it shows.
             .focusSection()
-            .padding(.trailing, EnglobedTheme.Design.pageHorizontalMargin)
-            .padding(.bottom, shown ? 300 : EnglobedTheme.Design.pageVerticalMargin)
+            .padding(.trailing, EnglobedDesign.pageHorizontalMargin)
+            .padding(.bottom, shown ? 300 : EnglobedDesign.pageVerticalMargin)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
         }
     }
 
     private var chromeBaseModifiers: some View {
         chromeStack
-            .font(EnglobedTheme.Design.font(.body))
-            .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .font(EnglobedDesign.font(.body))
+            .foregroundStyle(EnglobedDesign.primaryText)
             .focusScope(playerScope)
             .onGeometryChange(for: CGFloat.self) { proxy in
                 proxy.size.height
@@ -324,17 +324,17 @@ struct PlayerChrome: View {
                 viewportHeight = height
                 if shown { model.liftSubtitles(liftShare) }
             }
-            .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: shown)
-            .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: panel)
-            .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: skipShown)
-            .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: channelHUD)
+            .animation(EnglobedDesign.animation(reduceMotion: reduceMotion), value: shown)
+            .animation(EnglobedDesign.animation(reduceMotion: reduceMotion), value: panel)
+            .animation(EnglobedDesign.animation(reduceMotion: reduceMotion), value: skipShown)
+            .animation(EnglobedDesign.animation(reduceMotion: reduceMotion), value: channelHUD)
     }
 
     private var chromeCommandModifiers: some View {
         chromeBaseModifiers
             .onPlayPauseCommand(perform: handlePlayPauseCommand)
             .onExitCommand(perform: handleExitCommand)
-            .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: channelBrowserOpen)
+            .animation(EnglobedDesign.animation(reduceMotion: reduceMotion), value: channelBrowserOpen)
             .onAppear {
                 showTwitchChat = prefs.flag("twitchChat", false)
                 if isTwitchPlayback, showTwitchChat, let login = model.request.item.twitchLogin {

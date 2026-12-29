@@ -32,7 +32,7 @@ struct YouTubeExplorePicker: View {
                     onSelect(category)
                 }
             )
-            .padding(.vertical, EnglobedTheme.Design.space8)
+            .padding(.vertical, EnglobedDesign.space8)
             .focusSection()
         } else {
             legacyContent
@@ -41,7 +41,7 @@ struct YouTubeExplorePicker: View {
 
     private var legacyContent: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: EnglobedTheme.Design.space16) {
+            HStack(spacing: EnglobedDesign.space16) {
                 ForEach(categories) { category in
                     Button(category.title) {
                         onSelect(category)

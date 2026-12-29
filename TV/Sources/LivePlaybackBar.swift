@@ -72,56 +72,56 @@ private struct LivePlaybackBarLayout: View {
     let now: Date
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
-            HStack(spacing: EnglobedTheme.Design.space16) {
-                HStack(spacing: EnglobedTheme.Design.space8) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
+            HStack(spacing: EnglobedDesign.space16) {
+                HStack(spacing: EnglobedDesign.space8) {
                     Image(systemName: "antenna.radiowaves.left.and.right")
-                        .font(EnglobedTheme.Design.icon(30, .bold))
+                        .font(EnglobedDesign.icon(30, .bold))
                     Text(L("EN DIRECT"))
                         .lineLimit(1)
                         .fixedSize()
                 }
-                .font(EnglobedTheme.Design.font(.caption1, .bold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
-                .padding(.horizontal, EnglobedTheme.Design.space16)
-                .padding(.vertical, EnglobedTheme.Design.space8)
+                .font(EnglobedDesign.font(.caption1, .bold))
+                .foregroundStyle(EnglobedDesign.primaryText)
+                .padding(.horizontal, EnglobedDesign.space16)
+                .padding(.vertical, EnglobedDesign.space8)
                 .background(EnglobedDesign.liveFill, in: Capsule())
                 .accessibilityLabel(Text(L("EN DIRECT")))
                 ChannelLogo(channel: snapshot.logo, targetSize: CGSize(width: 64, height: 36))
                 if let number = snapshot.number, !number.isEmpty {
                     Text(number)
-                        .font(EnglobedTheme.Design.font(.body, .semibold))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .font(EnglobedDesign.font(.body, .semibold))
+                        .foregroundStyle(EnglobedDesign.primaryText)
                         .lineLimit(1)
                 }
                 Text(snapshot.name)
-                    .font(EnglobedTheme.Design.font(.body, .medium))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .font(EnglobedDesign.font(.body, .medium))
+                    .foregroundStyle(EnglobedDesign.primaryText)
                     .lineLimit(1)
                 Spacer(minLength: 0)
             }
             if snapshot.hasGuide, let title = snapshot.nowTitle, let start = snapshot.nowStart, let end = snapshot.nowEnd {
                 Text(title)
-                    .font(EnglobedTheme.Design.font(.headline, .bold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .font(EnglobedDesign.font(.headline, .bold))
+                    .foregroundStyle(EnglobedDesign.primaryText)
                     .lineLimit(1)
                 let fraction = ZapBannerFormat.fraction(start: start, end: end, now: now)
                 RefonteProgressBar(
                     progress: fraction,
                     height: 12,
                     trackColor: Color.white.opacity(0.30),
-                    fillColor: EnglobedTheme.Design.primaryText
+                    fillColor: EnglobedDesign.primaryText
                 )
                 .frame(maxWidth: .infinity)
                 .accessibilityHidden(false)
                 .accessibilityLabel(Text(L("Reste %ld min", ZapBannerFormat.remainingMinutes(end: end, now: now))))
                 Text(L("Reste %ld min", ZapBannerFormat.remainingMinutes(end: end, now: now)))
-                    .font(EnglobedTheme.Design.font(.caption1))
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .font(EnglobedDesign.font(.caption1))
+                    .foregroundStyle(EnglobedDesign.secondaryText)
                 if let nextTitle = snapshot.nextTitle, !nextTitle.isEmpty, let nextStart = snapshot.nextStart {
                     Text(L("À SUIVRE %@ · %@", ZapBannerFormat.clock(nextStart), nextTitle))
-                        .font(EnglobedTheme.Design.font(.caption1))
-                        .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(EnglobedDesign.secondaryText)
                         .lineLimit(1)
                 }
             }

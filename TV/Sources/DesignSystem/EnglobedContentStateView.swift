@@ -45,7 +45,7 @@ struct EnglobedContentStateView<Content: View, Skeleton: View>: View {
     var body: some View {
         stateBody
             .animation(
-                EnglobedTheme.Design.animation(reduceMotion: reduceMotion, duration: EnglobedTheme.Design.fadeBase),
+                EnglobedDesign.animation(reduceMotion: reduceMotion, duration: EnglobedDesign.fadeBase),
                 value: phase
             )
     }
@@ -113,7 +113,7 @@ private func refontePreviewState(
             MediaCard(title: RefonteDemoData.sampleTitle, subtitle: RefonteDemoData.sampleSubtitle, action: {})
         }
     )
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 
 #Preview("Contenu") { refontePreviewState(.content).padding() }

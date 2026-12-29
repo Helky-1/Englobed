@@ -13,7 +13,7 @@ extension PlayerChrome {
             try? await Task.sleep(for: .seconds(SkipAccumulator.window))
             guard !Task.isCancelled else { return }
             guard let latest = skipAcc, !latest.isVisible(at: Date()) else { return }
-            withAnimation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion)) {
+            withAnimation(EnglobedDesign.animation(reduceMotion: reduceMotion)) {
                 skipBadgeVisible = false
             }
             try? await Task.sleep(for: .milliseconds(320))
@@ -30,9 +30,9 @@ extension PlayerChrome {
             SkipBadgeView(totalSeconds: acc.totalSeconds)
                 .opacity(skipBadgeVisible ? 1 : 0)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                .padding(.bottom, shown ? 240 : EnglobedTheme.Design.pageVerticalMargin)
+                .padding(.bottom, shown ? 240 : EnglobedDesign.pageVerticalMargin)
                 .allowsHitTesting(false)
-                .animation(EnglobedTheme.Design.animation(reduceMotion: reduceMotion), value: skipBadgeVisible)
+                .animation(EnglobedDesign.animation(reduceMotion: reduceMotion), value: skipBadgeVisible)
         }
     }
 }
@@ -56,13 +56,13 @@ struct SkipBadgeView: View {
 
     var body: some View {
         Label(label, systemImage: symbol)
-            .font(EnglobedTheme.Design.font(.headline, .semibold))
+            .font(EnglobedDesign.font(.headline, .semibold))
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
-            .padding(.horizontal, EnglobedTheme.Design.space24)
-            .padding(.vertical, EnglobedTheme.Design.space16)
-            .background(EnglobedTheme.Design.opaqueSurface, in: Capsule())
+            .padding(.horizontal, EnglobedDesign.space24)
+            .padding(.vertical, EnglobedDesign.space16)
+            .background(EnglobedDesign.opaqueSurface, in: Capsule())
             .accessibilityLabel(Text(label))
     }
 }
@@ -78,9 +78,9 @@ struct PlayerEndsAtLabel: View {
             Group {
                 if let end = PlaybackEndTime.endDate(remainingSeconds: remaining, now: context.date) {
                     Text(L("Se termine à %@", formatTime(end)))
-                        .font(EnglobedTheme.Design.font(.caption1, .medium))
+                        .font(EnglobedDesign.font(.caption1, .medium))
                         .monospacedDigit()
-                        .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                        .foregroundStyle(EnglobedDesign.secondaryText)
                 }
             }
             .onAppear { snapshotRemaining() }

@@ -15,13 +15,13 @@ struct YouTubeSubscriptionsRemoteView: View {
     }
 
     private var roadmapContent: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
             switch store.phase {
             case .idle, .loading:
                 SkeletonRow(title: L("New from your channels"), wide: true)
                     .accessibilityLabel(Text(L("Loading new videos…")))
             case .failed(let message):
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+                VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                     sectionTitle
                     YouTubeInlineErrorView(
                         message: message,
@@ -31,7 +31,7 @@ struct YouTubeSubscriptionsRemoteView: View {
                 }
             case .loaded:
                 if store.videos.isEmpty {
-                    VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+                    VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                         sectionTitle
                         YouTubeEmptyState(
                             systemImage: "play.rectangle",
@@ -59,7 +59,7 @@ struct YouTubeSubscriptionsRemoteView: View {
     }
 
     private var legacyContent: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
             switch store.phase {
             case .idle, .loading:
                 MediaLoadingView(kind: .videoRow)
@@ -89,8 +89,8 @@ struct YouTubeSubscriptionsRemoteView: View {
 
     private var sectionTitle: some View {
         Text(L("New from your channels"))
-            .font(EnglobedTheme.Design.font(.headline, .bold))
-            .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .font(EnglobedDesign.font(.headline, .bold))
+            .foregroundStyle(EnglobedDesign.primaryText)
     }
 
     private var remoteShelf: YouTubeDiscoveryShelf {

@@ -42,25 +42,25 @@ private struct AddonManageRow: View {
     private var enabled: Bool { AddonLocalPrefs.isEnabled(addon.id) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
-            HStack(spacing: EnglobedTheme.Design.space16) {
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
+            HStack(spacing: EnglobedDesign.space16) {
+                VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                     Text(addon.manifest.name)
-                        .font(EnglobedTheme.Design.font(.body, .medium))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .font(EnglobedDesign.font(.body, .medium))
+                        .foregroundStyle(EnglobedDesign.primaryText)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(addon.manifest.id)
-                        .font(EnglobedTheme.Design.font(.caption1))
-                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(EnglobedDesign.tertiaryText)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: EnglobedTheme.Design.space8)
+                Spacer(minLength: EnglobedDesign.space8)
                 Button(enabled ? L("On") : L("Off"), action: toggleEnabled)
-                    .font(EnglobedTheme.Design.font(.caption1, .semibold))
-                    .padding(.horizontal, EnglobedTheme.Design.space24)
-                    .padding(.vertical, EnglobedTheme.Design.space8)
+                    .font(EnglobedDesign.font(.caption1, .semibold))
+                    .padding(.horizontal, EnglobedDesign.space24)
+                    .padding(.vertical, EnglobedDesign.space8)
                     .buttonStyle(
                         RefonteCommandButtonStyle(
                             shape: .capsule,
@@ -95,7 +95,7 @@ private struct AddonManageRow: View {
                 )
                 .accessibilityHint(Text(addon.manifest.name))
             }
-            .padding(.horizontal, EnglobedTheme.Design.space24)
+            .padding(.horizontal, EnglobedDesign.space24)
             .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
         }
         .alert(L("Supprimer cet addon ?"), isPresented: $confirmDelete) {

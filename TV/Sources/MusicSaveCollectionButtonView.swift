@@ -39,7 +39,7 @@ struct MusicSaveCollectionButtonView: View {
 
     var body: some View {
         if canSave {
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
                 SectionPills(
                     items: [
                         SectionPills.Item(
@@ -55,14 +55,14 @@ struct MusicSaveCollectionButtonView: View {
 
                 if isAtLimit {
                     Text(L("You can save up to 50 collections of each type on this Apple TV."))
-                        .font(EnglobedTheme.Design.font(.caption1))
-                        .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(EnglobedDesign.tertiaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if showsFailure {
                     Text(L("This local change couldn't be saved. Try again."))
-                        .font(EnglobedTheme.Design.font(.caption1))
-                        .foregroundStyle(EnglobedTheme.Design.error)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(EnglobedDesign.error)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

@@ -21,15 +21,15 @@ struct YouTubeLocalDataTransferPanel: View {
 
     var body: some View {
         SettingsPanel(done: dismiss, showsClose: true) {
-            VStack(spacing: EnglobedTheme.Design.space24) {
+            VStack(spacing: EnglobedDesign.space24) {
                 Text(title)
-                    .font(EnglobedTheme.Design.font(.title3, .bold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .font(EnglobedDesign.font(.title3, .bold))
+                    .foregroundStyle(EnglobedDesign.primaryText)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(L("Scan this QR with your phone on the same Wi-Fi. The session expires after 3 minutes."))
-                    .font(EnglobedTheme.Design.font(.body))
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .font(EnglobedDesign.font(.body))
+                    .foregroundStyle(EnglobedDesign.secondaryText)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 800)
                     .fixedSize(horizontal: false, vertical: true)
@@ -41,8 +41,8 @@ struct YouTubeLocalDataTransferPanel: View {
                 )
                 if !status.isEmpty {
                     Text(status)
-                        .font(EnglobedTheme.Design.font(.caption1))
-                        .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(EnglobedDesign.secondaryText)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityLabel(Text(status))
@@ -54,9 +54,9 @@ struct YouTubeLocalDataTransferPanel: View {
                     Button(L("Retry")) {
                         Task { @MainActor in await prepare() }
                     }
-                    .font(EnglobedTheme.Design.font(.body, .semibold))
-                    .padding(.horizontal, EnglobedTheme.Design.space24)
-                    .padding(.vertical, EnglobedTheme.Design.space8)
+                    .font(EnglobedDesign.font(.body, .semibold))
+                    .padding(.horizontal, EnglobedDesign.space24)
+                    .padding(.vertical, EnglobedDesign.space8)
                     .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .prominent))
                 }
             }

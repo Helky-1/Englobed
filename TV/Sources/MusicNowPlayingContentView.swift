@@ -16,7 +16,7 @@ struct MusicNowPlayingContentView: View {
     }
 
     private var roadmapContent: some View {
-        VStack(spacing: EnglobedTheme.Design.space24) {
+        VStack(spacing: EnglobedDesign.space24) {
             if let message = displayedFailure {
                 ListRow(
                     title: message,
@@ -28,8 +28,8 @@ struct MusicNowPlayingContentView: View {
             }
             if playback.phase == .ended {
                 Text(L("Playback finished."))
-                    .font(EnglobedTheme.Design.font(.body, .medium))
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .font(EnglobedDesign.font(.body, .medium))
+                    .foregroundStyle(EnglobedDesign.secondaryText)
             }
 
             trackAndLyrics
@@ -48,14 +48,14 @@ struct MusicNowPlayingContentView: View {
                 openQueue: openQueue
             )
         }
-        .padding(.horizontal, EnglobedTheme.Design.space64)
-        .padding(.vertical, EnglobedTheme.Design.space24)
+        .padding(.horizontal, EnglobedDesign.space64)
+        .padding(.vertical, EnglobedDesign.space24)
     }
 
     @ViewBuilder
     private var trackAndLyrics: some View {
         if showsLyrics {
-            HStack(alignment: .center, spacing: EnglobedTheme.Design.space64) {
+            HStack(alignment: .center, spacing: EnglobedDesign.space64) {
                 MusicRoadmapArtworkView(item: model.request.item)
                 MusicRoadmapLyricsView(model: model)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

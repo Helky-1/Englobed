@@ -21,31 +21,31 @@ enum GuideUIKitTheme {
     }
 
     static var surface: UIColor {
-        UIColor(EnglobedTheme.Design.opaqueSurface)
+        UIColor(EnglobedDesign.opaqueSurface)
     }
 
     static var primaryText: UIColor {
-        increaseContrast ? .white : UIColor(EnglobedTheme.Design.primaryText)
+        increaseContrast ? .white : UIColor(EnglobedDesign.primaryText)
     }
 
     static var secondaryText: UIColor {
-        increaseContrast ? .white : UIColor(EnglobedTheme.Design.secondaryText)
+        increaseContrast ? .white : UIColor(EnglobedDesign.secondaryText)
     }
 
     static var tertiaryText: UIColor {
-        increaseContrast ? secondaryText : UIColor(EnglobedTheme.Design.tertiaryText)
+        increaseContrast ? secondaryText : UIColor(EnglobedDesign.tertiaryText)
     }
 
     static var ink: UIColor {
-        UIColor(EnglobedTheme.Design.ink)
+        UIColor(EnglobedDesign.ink)
     }
 
     static var accent: UIColor {
-        UIColor(EnglobedTheme.Design.accent)
+        UIColor(EnglobedDesign.accent)
     }
 
     static var live: UIColor {
-        UIColor(EnglobedTheme.Design.live)
+        UIColor(EnglobedDesign.live)
     }
 
     static func surface(alpha: CGFloat) -> UIColor {

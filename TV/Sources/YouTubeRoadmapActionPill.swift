@@ -13,7 +13,7 @@ struct YouTubeRoadmapActionPill: View {
             defaultFocusID: defaultFocusID,
             onSelect: { _ in action() }
         )
-        .padding(.vertical, EnglobedTheme.Design.space8)
+        .padding(.vertical, EnglobedDesign.space8)
         .focusSection()
     }
 }
@@ -22,6 +22,6 @@ struct YouTubeRoadmapActionPill: View {
 #Preview {
     YouTubeRoadmapActionPill(title: L("Load more"), id: "load-more", action: {})
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 #endif

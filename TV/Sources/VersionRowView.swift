@@ -50,7 +50,7 @@ struct VersionRowView: View {
         url: "https://example.invalid/a.mkv"
     )), isResume: true, action: {})
     .padding()
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 
 #Preview("Version sans méta") {
@@ -60,7 +60,7 @@ struct VersionRowView: View {
         url: "https://example.invalid/b.mkv"
     )), action: {})
     .padding()
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 
 #Preview("Torrent seul") {
@@ -71,7 +71,7 @@ struct VersionRowView: View {
         infoHash: "abc"
     )), action: {})
     .padding()
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 
 #Preview("Ouverture") {
@@ -81,7 +81,7 @@ struct VersionRowView: View {
         url: "https://example.invalid/c.mkv"
     )), opening: true, action: {})
     .padding()
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 
 private func versionPreviewOption(

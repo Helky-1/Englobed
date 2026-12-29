@@ -40,11 +40,11 @@ struct HeroHeader<Actions: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
             if let eyebrow, !eyebrow.isEmpty {
                 Text(eyebrow)
-                    .font(EnglobedTheme.Design.font(.caption1, .semibold))
-                    .foregroundStyle(EnglobedTheme.Design.overlaySecondaryText)
+                    .font(EnglobedDesign.font(.caption1, .semibold))
+                    .foregroundStyle(EnglobedDesign.overlaySecondaryText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 800, alignment: .leading)
@@ -52,11 +52,11 @@ struct HeroHeader<Actions: View>: View {
             titleContent
             metadataContent
             summaryContent
-            HStack(spacing: EnglobedTheme.Design.space24) {
+            HStack(spacing: EnglobedDesign.space24) {
                 actions()
             }
         }
-        .padding(.top, EnglobedTheme.Design.space64)
+        .padding(.top, EnglobedDesign.space64)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .frame(maxWidth: .infinity, height: 620, alignment: .topLeading)
         .background(alignment: .top) {
@@ -82,8 +82,8 @@ struct HeroHeader<Actions: View>: View {
                 LinearGradient(
                     stops: [
                         .init(color: .clear, location: 0),
-                        .init(color: EnglobedTheme.Design.background, location: 0.76),
-                        .init(color: EnglobedTheme.Design.background, location: 1)
+                        .init(color: EnglobedDesign.background, location: 0.76),
+                        .init(color: EnglobedDesign.background, location: 1)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
@@ -112,8 +112,8 @@ struct HeroHeader<Actions: View>: View {
             }
         } else if let logoSystemImage {
             Image(systemName: logoSystemImage)
-                .font(EnglobedTheme.Design.font(.title1, .bold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.title1, .bold))
+                .foregroundStyle(EnglobedDesign.primaryText)
                 .frame(maxWidth: 800, alignment: .leading)
                 .accessibilityLabel(Text(title))
         } else {
@@ -123,8 +123,8 @@ struct HeroHeader<Actions: View>: View {
 
     private var titleText: some View {
         Text(title)
-            .font(EnglobedTheme.Design.font(.title1, .bold))
-            .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .font(EnglobedDesign.font(.title1, .bold))
+            .foregroundStyle(EnglobedDesign.primaryText)
             .lineLimit(2)
             .lineSpacing(6)
             .fixedSize(horizontal: false, vertical: true)
@@ -137,8 +137,8 @@ struct HeroHeader<Actions: View>: View {
             EmptyView()
         } else {
             Text(metadata)
-                .font(EnglobedTheme.Design.font(.body))
-                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                .font(EnglobedDesign.font(.body))
+                .foregroundStyle(EnglobedDesign.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 800, alignment: .leading)
         }
@@ -147,7 +147,7 @@ struct HeroHeader<Actions: View>: View {
     @ViewBuilder
     private var summaryContent: some View {
         if summaryIsLoading {
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                 skeletonLine(width: 800)
                 skeletonLine(width: 650)
                 skeletonLine(width: 500)
@@ -157,8 +157,8 @@ struct HeroHeader<Actions: View>: View {
             EmptyView()
         } else {
             Text(summary)
-                .font(EnglobedTheme.Design.font(.body))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .font(EnglobedDesign.font(.body))
+                .foregroundStyle(EnglobedDesign.primaryText)
                 .lineLimit(summaryLineLimit)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 800, alignment: .leading)
@@ -189,7 +189,7 @@ struct HeroHeader<Actions: View>: View {
         CircleGlassButton(label: RefonteDemoData.watchLater, systemImage: "bookmark", action: {})
         CircleGlassButton(label: RefonteDemoData.information, systemImage: "info.circle", action: {})
     }
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 
 #Preview("Titre long") {
@@ -201,7 +201,7 @@ struct HeroHeader<Actions: View>: View {
     ) {
         PrimaryPlayButton(accessibilityLabel: RefonteDemoData.play, action: {})
     }
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 
 #Preview("Logo") {
@@ -213,7 +213,7 @@ struct HeroHeader<Actions: View>: View {
     ) {
         PrimaryPlayButton(accessibilityLabel: RefonteDemoData.play, action: {})
     }
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 
 #Preview("Résumé en chargement") {
@@ -225,7 +225,7 @@ struct HeroHeader<Actions: View>: View {
     ) {
         PrimaryPlayButton(accessibilityLabel: RefonteDemoData.play, action: {})
     }
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 
 #Preview("Sans actions") {
@@ -236,6 +236,6 @@ struct HeroHeader<Actions: View>: View {
     ) {
         EmptyView()
     }
-    .background(EnglobedTheme.Design.background)
+    .background(EnglobedDesign.background)
 }
 #endif

@@ -87,7 +87,7 @@ struct HomeRowsStack: View {
                 catalogSlot(entry)
             }
         }
-        .padding(.bottom, EnglobedTheme.Design.space24)
+        .padding(.bottom, EnglobedDesign.space24)
         .focusSection()
     }
 
@@ -119,7 +119,7 @@ struct HomeRowsStack: View {
         }
         .transition(.opacity)
         .animation(
-            EnglobedTheme.Design.animation(reduceMotion: reduceMotion, duration: EnglobedTheme.Design.fadeBase),
+            EnglobedDesign.animation(reduceMotion: reduceMotion, duration: EnglobedDesign.fadeBase),
             value: loaded
         )
     }

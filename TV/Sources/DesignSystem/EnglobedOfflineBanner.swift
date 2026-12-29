@@ -12,27 +12,27 @@ struct EnglobedOfflineBanner: View {
     }
 
     var body: some View {
-        HStack(spacing: EnglobedTheme.Design.space16) {
+        HStack(spacing: EnglobedDesign.space16) {
             Image(systemName: "wifi.slash")
-                .font(EnglobedTheme.Design.icon(32, .regular))
-                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                .font(EnglobedDesign.icon(32, .regular))
+                .foregroundStyle(EnglobedDesign.tertiaryText)
                 .accessibilityHidden(true)
             Text(message)
-                .font(EnglobedTheme.Design.font(.caption1))
-                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                .font(EnglobedDesign.font(.caption1))
+                .foregroundStyle(EnglobedDesign.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: EnglobedTheme.Design.space16)
+            Spacer(minLength: EnglobedDesign.space16)
             if let actionTitle, let onAction {
                 Button(actionTitle, action: onAction)
                     .buttonStyle(.bordered)
-                    .tint(EnglobedTheme.Design.focus)
+                    .tint(EnglobedDesign.focus)
             }
         }
-        .padding(EnglobedTheme.Design.space24)
+        .padding(EnglobedDesign.space24)
         .frame(maxWidth: .infinity)
         .background(
-            EnglobedTheme.Design.opaqueSurface,
-            in: .rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius)
+            EnglobedDesign.opaqueSurface,
+            in: .rect(cornerRadius: EnglobedDesign.thumbnailRadius)
         )
         .accessibilityElement(children: .contain)
     }
@@ -42,12 +42,12 @@ struct EnglobedOfflineBanner: View {
 #Preview("Message") {
     EnglobedOfflineBanner(message: RefonteDemoData.offline)
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 
 #Preview("Action") {
     EnglobedOfflineBanner(message: RefonteDemoData.offline, actionTitle: RefonteDemoData.retry, onAction: {})
         .padding()
-        .background(EnglobedTheme.Design.background)
+        .background(EnglobedDesign.background)
 }
 #endif

@@ -30,7 +30,7 @@ struct YouTubeCollectionView: View {
         localeProvider: appYouTubeInnerTubeLocaleProvider,
         popularTitle: L("Popular")
     )
-    private static let thumbnailSize = EnglobedTheme.Design.videoCardSize
+    private static let thumbnailSize = EnglobedDesign.videoCardSize
 
     private var page: YouTubeCollectionPage? {
         rawPage.map {
@@ -66,8 +66,8 @@ struct YouTubeCollectionView: View {
                         LazyVStack(
                             alignment: .leading,
                             spacing: presentation == .roadmap
-                                ? EnglobedTheme.Design.space24
-                                : EnglobedTheme.Design.space24
+                                ? EnglobedDesign.space24
+                                : EnglobedDesign.space24
                         ) {
                             ForEach(page.items) { entry in
                                 YouTubeRow(
@@ -126,7 +126,7 @@ struct YouTubeCollectionView: View {
         @ViewBuilder _ content: () -> Content
     ) -> some View {
         if presentation == .roadmap {
-            content().background(EnglobedTheme.Design.background)
+            content().background(EnglobedDesign.background)
         } else {
             content().mediaEdgeToEdge()
         }
@@ -243,42 +243,42 @@ struct YouTubeCollectionView: View {
             if presentation == .roadmap {
                 EnglobedSkeletonView(style: .row)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, EnglobedTheme.Design.space24)
+                    .padding(.vertical, EnglobedDesign.space24)
             } else {
                 MediaLoadingView(kind: .videoRow)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, EnglobedTheme.Design.space16)
+                    .padding(.vertical, EnglobedDesign.space16)
             }
         }
     }
 
     private var header: some View {
-        HStack(alignment: .bottom, spacing: EnglobedTheme.Design.railSpacing) {
+        HStack(alignment: .bottom, spacing: EnglobedDesign.railSpacing) {
             if let url = displayThumbnail.flatMap(URL.init(string:)) {
                 RemoteImage(url: url, targetSize: Self.thumbnailSize)
                     .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
-                    .clipShape(.rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
+                    .clipShape(.rect(cornerRadius: EnglobedDesign.thumbnailRadius))
             } else {
                 Image(systemName: "list.and.film")
-                    .font(EnglobedTheme.Design.icon(48))
-                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                    .font(EnglobedDesign.icon(48))
+                    .foregroundStyle(EnglobedDesign.tertiaryText)
                     .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
-                    .background(EnglobedTheme.Design.opaqueSurface)
-                    .clipShape(.rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
+                    .background(EnglobedDesign.opaqueSurface)
+                    .clipShape(.rect(cornerRadius: EnglobedDesign.thumbnailRadius))
                     .accessibilityHidden(true)
             }
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                 Text(kindLabel)
-                    .font(EnglobedTheme.Design.font(.caption1, .semibold))
-                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                    .font(EnglobedDesign.font(.caption1, .semibold))
+                    .foregroundStyle(EnglobedDesign.tertiaryText)
                 Text(displayTitle)
-                    .font(EnglobedTheme.Design.font(.title2, .semibold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .font(EnglobedDesign.font(.title2, .semibold))
+                    .foregroundStyle(EnglobedDesign.primaryText)
                     .lineLimit(3)
                 if let subtitle = displaySubtitle, !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(EnglobedTheme.Design.font(.body))
-                        .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                        .font(EnglobedDesign.font(.body))
+                        .foregroundStyle(EnglobedDesign.secondaryText)
                         .lineLimit(3)
                 }
             }

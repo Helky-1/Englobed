@@ -30,7 +30,7 @@ struct BrowserChannelRow: View {
             artworkSize: Self.logoSize,
             artworkFallbackSystemImage: "tv",
             artworkContentMode: .fit,
-            artworkImagePadding: EnglobedTheme.Design.space16,
+            artworkImagePadding: EnglobedDesign.space16,
             leadingText: "\(number)",
             subtitleContent: AnyView(
                 BrowserChannelEPG(
@@ -59,20 +59,20 @@ private struct BrowserChannelEPG: View {
         )
         switch state {
         case .loading:
-            RoundedRectangle(cornerRadius: EnglobedTheme.Design.badgeRadius)
+            RoundedRectangle(cornerRadius: EnglobedDesign.badgeRadius)
                 .fill(EnglobedDesign.skeletonSurface)
                 .frame(height: 25)
                 .accessibilityLabel(L("Chargement du guide"))
         case .unavailable(.noMatch):
             Text(L("Pas de guide pour cette chaîne"))
-                .font(EnglobedTheme.Design.font(.caption1))
-                .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
+                .font(EnglobedDesign.font(.caption1))
+                .foregroundStyle(focused ? EnglobedDesign.ink : EnglobedDesign.tertiaryText)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         case .unavailable(.downloadFailed(let minutes)):
             Text(L("Guide indisponible, nouvel essai dans %ld min", minutes))
-                .font(EnglobedTheme.Design.font(.caption1))
-                .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
+                .font(EnglobedDesign.font(.caption1))
+                .foregroundStyle(focused ? EnglobedDesign.ink : EnglobedDesign.tertiaryText)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         case .loaded:
@@ -107,10 +107,10 @@ private struct BrowserChannelProgrammeBlock: View {
                 ProgrammeProgress.minutesLeft(end: $0.end, now: now)
             } ?? 0
 
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                 Text(title)
-                    .font(EnglobedTheme.Design.font(.body))
-                    .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.secondaryText)
+                    .font(EnglobedDesign.font(.body))
+                    .foregroundStyle(focused ? EnglobedDesign.ink : EnglobedDesign.secondaryText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -121,8 +121,8 @@ private struct BrowserChannelProgrammeBlock: View {
                         timeFormatter.string(from: programme.end),
                         minutes
                     ))
-                    .font(EnglobedTheme.Design.font(.caption2))
-                    .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
+                    .font(EnglobedDesign.font(.caption2))
+                    .foregroundStyle(focused ? EnglobedDesign.ink : EnglobedDesign.tertiaryText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -130,18 +130,18 @@ private struct BrowserChannelProgrammeBlock: View {
                         progress: fraction,
                         height: 7,
                         trackColor: focused
-                            ? EnglobedTheme.Design.ink.opacity(0.25)
+                            ? EnglobedDesign.ink.opacity(0.25)
                             : (reduceTransparency
-                                ? EnglobedTheme.Design.opaqueSurface
-                                : EnglobedTheme.Design.progressTrack),
-                        fillColor: focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.accent
+                                ? EnglobedDesign.opaqueSurface
+                                : EnglobedDesign.progressTrack),
+                        fillColor: focused ? EnglobedDesign.ink : EnglobedDesign.accent
                     )
                     .frame(maxWidth: .infinity)
                 }
 
                 Text(liveNext ?? " ")
-                    .font(EnglobedTheme.Design.font(.caption2))
-                    .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
+                    .font(EnglobedDesign.font(.caption2))
+                    .foregroundStyle(focused ? EnglobedDesign.ink : EnglobedDesign.tertiaryText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                     .opacity(showNext && liveNext != nil ? 1 : 0)

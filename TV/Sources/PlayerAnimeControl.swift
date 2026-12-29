@@ -22,7 +22,7 @@ struct PlayerAnimeControl: View {
         .overlay(alignment: .topTrailing) {
             if suggested {
                 Circle()
-                    .fill(EnglobedTheme.Design.accent)
+                    .fill(EnglobedDesign.accent)
                     .frame(width: 10, height: 10)
                     .offset(x: 4, y: -4)
                     .accessibilityHidden(true)

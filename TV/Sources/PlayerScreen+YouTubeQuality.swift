@@ -17,7 +17,7 @@ extension PlayerChrome {
 
 extension PlayerPanelView {
     @ViewBuilder var youtubeQualityGroup: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
             row(
                 L("Auto"),
                 on: model.request.youtubeMaximumHeight == nil,

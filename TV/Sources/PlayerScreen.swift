@@ -84,7 +84,7 @@ struct PlayerScreen: View {
                         back: { finish() }
                     )
                 }
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
+                .foregroundStyle(EnglobedDesign.primaryText)
                 .onExitCommand { finish() }
                 .onMoveCommand { direction in
                     guard liveZap else { return }
@@ -100,7 +100,7 @@ struct PlayerScreen: View {
                     .overlay {
                         PlayerDelayedContent(isLoading: true) {
                             ProgressView()
-                                .tint(EnglobedTheme.Design.accent)
+                                .tint(EnglobedDesign.accent)
                                 .scaleEffect(1.4)
                         }
                     }
@@ -112,22 +112,22 @@ struct PlayerScreen: View {
             ZStack(alignment: .bottom) {
                 if let finding, !finding.isChannel {
                     PlayerDelayedContent(isLoading: true) {
-                        HStack(spacing: EnglobedTheme.Design.space16) {
+                        HStack(spacing: EnglobedDesign.space16) {
                             ProgressView()
-                                .tint(EnglobedTheme.Design.accent)
+                                .tint(EnglobedDesign.accent)
                             Text(
                                 finding.isChannel || IPTVStore.shared.isChangingChannel
                                     ? L("Changing channel…")
                                     : L("Finding a version of %@…", "\(finding.displayTitle)")
                             )
-                            .font(EnglobedTheme.Design.font(.body, .medium))
-                            .foregroundStyle(EnglobedTheme.Design.primaryText)
+                            .font(EnglobedDesign.font(.body, .medium))
+                            .foregroundStyle(EnglobedDesign.primaryText)
                         }
-                        .padding(.horizontal, EnglobedTheme.Design.space24)
-                        .padding(.vertical, EnglobedTheme.Design.space16)
-                        .background(EnglobedTheme.Design.opaqueSurface, in: Capsule())
+                        .padding(.horizontal, EnglobedDesign.space24)
+                        .padding(.vertical, EnglobedDesign.space16)
+                        .background(EnglobedDesign.opaqueSurface, in: Capsule())
                     }
-                    .padding(.bottom, EnglobedTheme.Design.pageVerticalMargin)
+                    .padding(.bottom, EnglobedDesign.pageVerticalMargin)
                 }
                 // Le chrome est démonté pendant le commit : le bandeau reste sur cet overlay.
                 if model == nil, zapBannerShown, let bannerId = zapBannerChannelId {

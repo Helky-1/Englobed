@@ -17,7 +17,7 @@ struct YouTubeSearchAuxiliaryView: View {
     }
 
     private var roadmapContent: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
             if !suggestions.isEmpty {
                 sectionTitle(L("Suggestions"))
                 ForEach(suggestions, id: \.self) { suggestion in
@@ -31,14 +31,14 @@ struct YouTubeSearchAuxiliaryView: View {
             }
             if suggestionsUnavailable {
                 Text(L("Suggestions are unavailable. You can still submit your search."))
-                    .font(EnglobedTheme.Design.font(.caption1))
-                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                    .font(EnglobedDesign.font(.caption1))
+                    .foregroundStyle(EnglobedDesign.tertiaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !history.isEmpty {
-                HStack(alignment: .center, spacing: EnglobedTheme.Design.space24) {
+                HStack(alignment: .center, spacing: EnglobedDesign.space24) {
                     sectionTitle(L("Recent searches"))
-                    Spacer(minLength: EnglobedTheme.Design.space24)
+                    Spacer(minLength: EnglobedDesign.space24)
                     YouTubeRoadmapActionPill(
                         title: L("Clear history"),
                         id: "clear-search-history",
@@ -60,37 +60,37 @@ struct YouTubeSearchAuxiliaryView: View {
 
     private func sectionTitle(_ title: String) -> some View {
         Text(title)
-            .font(EnglobedTheme.Design.font(.headline, .bold))
-            .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .font(EnglobedDesign.font(.headline, .bold))
+            .foregroundStyle(EnglobedDesign.primaryText)
             .fixedSize(horizontal: false, vertical: true)
     }
 
     private var legacyContent: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
             if !suggestions.isEmpty {
                 Text(L("Suggestions"))
-                    .font(EnglobedTheme.Design.font(.headline, .semibold))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .font(EnglobedDesign.font(.headline, .semibold))
+                    .foregroundStyle(EnglobedDesign.primaryText)
                 ForEach(suggestions, id: \.self) { suggestion in
                     Button(suggestion) {
                         onSelect(suggestion)
                     }
-                    .frame(maxWidth: .infinity, minHeight: EnglobedTheme.Design.controlHeight, alignment: .leading)
-                    .padding(.horizontal, EnglobedTheme.Design.space16)
+                    .frame(maxWidth: .infinity, minHeight: EnglobedDesign.controlHeight, alignment: .leading)
+                    .padding(.horizontal, EnglobedDesign.space16)
                     .buttonStyle(MediaRowStyle())
                 }
             }
             if suggestionsUnavailable {
                 Text(L("Suggestions are unavailable. You can still submit your search."))
-                    .font(EnglobedTheme.Design.font(.caption1))
-                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                    .font(EnglobedDesign.font(.caption1))
+                    .foregroundStyle(EnglobedDesign.tertiaryText)
             }
             if !history.isEmpty {
                 HStack {
                     Text(L("Recent searches"))
-                        .font(EnglobedTheme.Design.font(.headline, .semibold))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
-                    Spacer(minLength: EnglobedTheme.Design.space16)
+                        .font(EnglobedDesign.font(.headline, .semibold))
+                        .foregroundStyle(EnglobedDesign.primaryText)
+                    Spacer(minLength: EnglobedDesign.space16)
                     Button(L("Clear history"), action: onClearHistory)
                         .buttonStyle(MediaButtonStyle(kind: .secondary))
                 }
@@ -98,8 +98,8 @@ struct YouTubeSearchAuxiliaryView: View {
                     Button(query) {
                         onSelect(query)
                     }
-                    .frame(maxWidth: .infinity, minHeight: EnglobedTheme.Design.controlHeight, alignment: .leading)
-                    .padding(.horizontal, EnglobedTheme.Design.space16)
+                    .frame(maxWidth: .infinity, minHeight: EnglobedDesign.controlHeight, alignment: .leading)
+                    .padding(.horizontal, EnglobedDesign.space16)
                     .buttonStyle(MediaRowStyle())
                 }
             }

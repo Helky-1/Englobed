@@ -14,11 +14,11 @@ struct YouTubeDescriptionView: View {
     }
 
     private var roadmapContent: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
             if isExpanded {
                 Text(description)
-                    .font(EnglobedTheme.Design.font(.body))
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .font(EnglobedDesign.font(.body))
+                    .foregroundStyle(EnglobedDesign.secondaryText)
                     .frame(maxWidth: 960, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -39,10 +39,10 @@ struct YouTubeDescriptionView: View {
     }
 
     private var legacyContent: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
             Text(description)
-                .font(EnglobedTheme.Design.font(.body))
-                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                .font(EnglobedDesign.font(.body))
+                .foregroundStyle(EnglobedDesign.secondaryText)
                 .lineLimit(isExpanded ? nil : 4)
                 .frame(maxWidth: 960, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
