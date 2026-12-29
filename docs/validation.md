@@ -2,6 +2,26 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## Passe « Apple TV épuré » — TMDB, fiches et Accueil (29 décembre 2026)
+
+- **Base et livraison** : `main` à `4ff89fd`, branche `vibe/tv-tmdb-refonte-93f3db`. Cinq commits, un par étape : `946c48b` (données), `5bb46bb` (branchement), `4a71ba2` (header), `4dd9fd1` (bas de fiche), puis l’Accueil et cette documentation dans le cinquième.
+- **Données** : le détail film demande `credits,release_dates,recommendations`, le cache passe à `v10`, et `TMDBDisplay` porte les crédits, la classification FR/US, la date, le pays, le titre original et jusqu’à 12 recommandations. Les 15 acteurs utilisent des photos w185. Les identifiants IMDb des recommandations sont résolus séparément par lots de 4 ; seuls les items `tt…` sont publiés, après les gardes de génération.
+- **Interface** : header adaptatif de 820 pt sans ancien frame de 620 pt, reprise film avec temps restant et « Depuis le début », ordre Distribution → Titres similaires → Informations sur les films. Les séries conservent leurs saisons/épisodes et ne gagnent pas les sections film. `HomeHeroHeader` lit `ArtWash.item` avec son délai de 350 ms, réserve 400 pt et ne déplace pas les rails au focus.
+- **Tests ajoutés** : `TMDBCreditsTests.swift` contient 6 tests avec la fixture fixe `movie_credits.json` : query/append et version de cache, décodage et limites, repli de classification US, identifiant IMDb obligatoire, round-trip Codable et absence de jeton.
+- **Contrôles exécutés** : JSON de la fixture et du catalogue valide ; `python3 scripts/localization/build.py --check-youtube` réussit avec **364 clés / 15 catalogues** ; présence des **4 nouvelles clés / 15 catalogues** vérifiée ; `git diff --check` propre ; fichiers Swift touchés sous 500 lignes ; aucun changement Twitch ou manifeste de dépendance.
+- **Tests non exécutés** : `swift test --package-path Packages/StremioKit` est tenté mais le sandbox retourne `swift: command not found`. `xcodebuild` est également absent. Les 6 tests sont donc ajoutés mais **non exécutés**, et aucun type-checking Swift n’a pu être fait.
+- **Non vérifié** : **aucun build tvOS, aucun rendu validé visuellement, aucune recette Siri Remote/VoiceOver/Dynamic Type, aucun appel TMDB réel et aucune ouverture de recommandation contre les addons**. Les signatures SDK, le focus, les transitions, les contrastes et la visibilité réelle des rangées restent à recetter.
+
+### Checklist Apple TV requise — non exécutée
+
+- [ ] Film avec reprise : libellé « Reprendre · X min », « Depuis le début » à zéro, distribution visible sans défilement initial et actions atteignables.
+- [ ] Film sans reprise : ligne année · durée · classification · note · 3 genres, résumé sur 3 lignes et ordre Distribution → Titres similaires → Informations.
+- [ ] Film sans jeton TMDB : fiche Stremio propre, aucune section vide, aucun skeleton infini et aucune recommandation non résolue.
+- [ ] Recommandation : chaque carte ouvre une meta `tt…` et ses streams via les addons, sans bloquer le premier affichage ni publier une réponse obsolète.
+- [ ] Série : header et distribution enrichis, saisons/épisodes inchangés, pas de bloc Informations ni de similaires film.
+- [ ] Accueil : header lié à la carte focalisée après le délai ArtWash, aucun bouton, « Reprendre » en 16:9, rangée suivante visible et dépassant en bas, aucun saut de layout au focus.
+- [ ] Réglages : `artBackground`, tailles/lignes d’affiches, Mode Allégé, Reduce Motion, Reduce Transparency, Increase Contrast, Dynamic Type et VoiceOver.
+
 ## Phase 2C — correctif G1 des succès partiels Search et Versions (29 décembre 2026)
 
 - **Base** : `main` à `843d4b8ebb7765430ebc4c8374bd36c641844475`, arbre initial propre, lots 2B et 2C-1/2C-2/2C-3 présents ; travail direct sur `main` sans branche, commit ni push.

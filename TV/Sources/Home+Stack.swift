@@ -41,7 +41,7 @@ struct HomeRowsStack: View {
             // Pas de bouton « Activity » ici — le rail / Continuer à regarder suffit.
             if !continuing.isEmpty {
                 WideRow(
-                    title: L("Continue watching"),
+                    title: L("Resume"),
                     items: continuing,
                     seriesArtwork: true,
                     rowId: "home.continue",

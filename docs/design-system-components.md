@@ -1,6 +1,6 @@
 # Design System — cartographie des composants
 
-- **État** : photographie statique après la convergence DS-2, le 29 décembre 2026, mises à jour par la passe « Apple TV épuré » (cartes nues, verre sur le label, sélection blanche).
+- **État** : photographie statique au 29 décembre 2026, après la convergence DS-2 et les passes « Apple TV épuré » (cartes nues, fiches enrichies et Accueil immersif).
 - **Cible** : tvOS 26.6, SwiftUI et Siri Remote.
 - **Limite** : ce document décrit les références présentes dans le code ; il ne constitue ni une compilation, ni des tests, ni une recette sur Apple TV.
 - **Documents associés** : [fondations et tokens](design-system-foundation.md), [règles graphiques](design-regles.md), [audit de convergence](audits/design-system-convergence.md) et [validation](validation.md).
@@ -34,7 +34,8 @@ La table de correspondance ancien token → nouveau token, avec valeurs et risqu
 | `SourceBadge` | Badge neutre, Direct ou accent | `MediaCard`, `YouTubeCard` et `WatchedBadge` |
 | `ListRow` | Ligne de liste, sélecteur ou action avec métadonnées | Files Music, panneaux, réglages, versions, browser de chaînes et menus YouTube |
 | `SectionPills` | Filtres et sélecteurs en pilules | Détail, Direct, Music, réglages IPTV, versions et navigation YouTube |
-| `HeroHeader` | En-tête de fiche avec illustration et actions | Détail Stremio, collections et plusieurs parcours YouTube |
+| `HeroHeader` | En-tête full-bleed adaptatif, bloc de 820 pt et actions avec repli sur deux rangées | Détail Stremio, collections et plusieurs parcours YouTube ; hauteur intrinsèque, sans ancien frame fixe de 620 pt |
+| `HomeHeroHeader` | Titre, métadonnées et résumé de l’item ArtWash focalisé, sans action | Accueil ; hauteur de 400 pt réservée, délai ArtWash de 350 ms, fondu supprimé avec Reduce Motion et le Mode Allégé |
 | `PrimaryPlayButton` | Action de lecture principale, libellé explicite (« Lecture » / « Reprendre » + temps restant) | Headers de détail, collections, Music et guides ; verre au repos, blanc au focus |
 | `CircleGlassButton` | Action circulaire secondaire ou contrôle de lecture | Headers, mini-lecteur, Music Now Playing, lecteur et panneaux |
 | `OptionsPanel` | Panneau d’options génériques | Music, lecteur, versions et menus YouTube |
@@ -133,3 +134,12 @@ Ces suppressions reposent sur des recherches lexicales dans tous les fichiers Sw
 - Le focus initial des états, le clipping, Dynamic Type, VoiceOver et les contrastes personnalisés ne sont pas validés sur device.
 - Le rendu des surfaces verre, leur coût et leur comportement pendant les changements rapides de focus ne sont pas profilés.
 - Les arbitrages et la recette manuelle sont détaillés dans [l’audit de convergence DS-2](audits/design-system-convergence.md).
+
+## 8. Fiches enrichies et Accueil — passe du 29 décembre 2026
+
+- `TMDBClient+Credits.swift` décode les crédits, dates de sortie et recommandations du `GET /3/movie/{id}` enrichi. Le cache d’enrichissement passe à `v10`. Les acteurs sont limités à 15 avec photos w185 et les recommandations à 12.
+- `LiveTMDBService.recommendations` résout les `external_ids` IMDb par lots de 4 après le premier affichage. `DetailView+Load` ne publie que les items `tt…`, avec les gardes `loadGeneration`, identité et annulation ; sans jeton ou sans identifiant résolu, aucune rangée de titres similaires n’apparaît.
+- `StremioUIBridge` alimente `people`, `officialRating`, le pays, la date et le titre original. `personImage` utilise la photo w185 et conserve les initiales comme repli.
+- `DetailView+Information.swift` présente uniquement les champs renseignés dans une grille focusable, sans fond de carte. La fiche film suit l’ordre Distribution → Titres similaires → Informations ; la fiche série ne gagne ni similaire ni bloc Informations.
+- `HomeHeroHeader.swift` consomme `ArtWash.item` et ne crée ni focus parallèle ni debounce. Les dimensions réservées empêchent les changements de focus de déplacer les rangées. Le fond conditionné par `artBackground` reste dans `WashBackground`.
+- Quatre clés sont ajoutées dans les 15 catalogues : `Direction`, `Writing`, `Country`, `Original title`. Les contrôles et limites datés sont dans [validation](validation.md) ; cette cartographie reste statique et ne vaut pas validation visuelle.
