@@ -4,15 +4,21 @@ import Testing
 
 private let transferContentType = "multipart/form-data; boundary=englobed-boundary"
 
+private func multipartData(_ components: [String]) -> Data {
+    Data(components.joined().utf8)
+}
+
 private func transferBody(token: String = "ABC123", json: String = "{\"schemaVersion\":9}") -> Data {
-    Data(("--englobed-boundary\r\n" +
-        "Content-Disposition: form-data; name=\"k\"\r\n\r\n" +
-        "\(token)\r\n" +
-        "--englobed-boundary\r\n" +
-        "Content-Disposition: form-data; name=\"file\"; filename=\"backup.json\"\r\n" +
-        "Content-Type: application/json\r\n\r\n" +
-        "\(json)\r\n" +
-        "--englobed-boundary--\r\n").utf8)
+    multipartData([
+        "--englobed-boundary\r\n",
+        "Content-Disposition: form-data; name=\"k\"\r\n\r\n",
+        "\(token)\r\n",
+        "--englobed-boundary\r\n",
+        "Content-Disposition: form-data; name=\"file\"; filename=\"backup.json\"\r\n",
+        "Content-Type: application/json\r\n\r\n",
+        "\(json)\r\n",
+        "--englobed-boundary--\r\n",
+    ])
 }
 
 @Test func transferLimitsAreSeparateFromCredentialPairing() {
@@ -36,24 +42,30 @@ private func transferBody(token: String = "ABC123", json: String = "{\"schemaVer
 }
 
 @Test func multipartParserRejectsMissingDuplicateAndUnclosedFields() {
-    let missingToken = Data(("--englobed-boundary\r\n" +
-        "Content-Disposition: form-data; name=\"file\"\r\n\r\n" +
-        "{}\r\n" +
-        "--englobed-boundary--\r\n").utf8)
+    let missingToken = multipartData([
+        "--englobed-boundary\r\n",
+        "Content-Disposition: form-data; name=\"file\"\r\n\r\n",
+        "{}\r\n",
+        "--englobed-boundary--\r\n",
+    ])
     #expect(PairingHTTP.parseMultipart(body: missingToken, contentType: transferContentType) == nil)
 
-    let duplicate = Data(("--englobed-boundary\r\n" +
-        "Content-Disposition: form-data; name=\"k\"\r\n\r\n" +
-        "ABC123\r\n" +
-        "--englobed-boundary\r\n" +
-        "Content-Disposition: form-data; name=\"k\"\r\n\r\n" +
-        "ABC123\r\n" +
-        "--englobed-boundary--\r\n").utf8)
+    let duplicate = multipartData([
+        "--englobed-boundary\r\n",
+        "Content-Disposition: form-data; name=\"k\"\r\n\r\n",
+        "ABC123\r\n",
+        "--englobed-boundary\r\n",
+        "Content-Disposition: form-data; name=\"k\"\r\n\r\n",
+        "ABC123\r\n",
+        "--englobed-boundary--\r\n",
+    ])
     #expect(PairingHTTP.parseMultipart(body: duplicate, contentType: transferContentType) == nil)
 
-    let unclosed = Data(("--englobed-boundary\r\n" +
-        "Content-Disposition: form-data; name=\"k\"\r\n\r\n" +
-        "ABC123\r\n").utf8)
+    let unclosed = multipartData([
+        "--englobed-boundary\r\n",
+        "Content-Disposition: form-data; name=\"k\"\r\n\r\n",
+        "ABC123\r\n",
+    ])
     #expect(PairingHTTP.parseMultipart(body: unclosed, contentType: transferContentType) == nil)
     #expect(PairingHTTP.parseMultipart(body: transferBody(), contentType: "multipart/form-data") == nil)
 }
