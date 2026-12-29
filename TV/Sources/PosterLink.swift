@@ -116,6 +116,7 @@ struct PosterLink: View {
             titleLineLimit: titleLineLimit,
             subtitleLineLimit: subtitleLineLimit,
             textOpacity: opened ? 0.55 : 1,
+            textOnFocusOnly: !stillWide,
             artworkOverlay: opened
                 ? AnyView(CardPreview(item: item).transition(previewTransition))
                 : nil,

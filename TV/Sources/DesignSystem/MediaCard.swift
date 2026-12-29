@@ -46,6 +46,8 @@ struct MediaCard: View {
     let titleLineLimit: Int
     let subtitleLineLimit: Int
     let textOpacity: Double
+    let textOnFocusOnly: Bool
+    let footnoteOnFocusOnly: Bool
     let artworkContentMode: ContentMode
     let artworkPlaceholderColor: Color
     let artworkPlaceholderText: String?
@@ -81,6 +83,8 @@ struct MediaCard: View {
         titleLineLimit: Int = 2,
         subtitleLineLimit: Int = 2,
         textOpacity: Double = 1,
+        textOnFocusOnly: Bool = false,
+        footnoteOnFocusOnly: Bool = false,
         artworkContentMode: ContentMode = .fill,
         artworkPlaceholderColor: Color = EnglobedDesign.opaqueSurface,
         artworkPlaceholderText: String? = nil,
@@ -113,6 +117,8 @@ struct MediaCard: View {
         self.titleLineLimit = titleLineLimit
         self.subtitleLineLimit = subtitleLineLimit
         self.textOpacity = textOpacity
+        self.textOnFocusOnly = textOnFocusOnly
+        self.footnoteOnFocusOnly = footnoteOnFocusOnly
         self.artworkContentMode = artworkContentMode
         self.artworkPlaceholderColor = artworkPlaceholderColor
         self.artworkPlaceholderText = artworkPlaceholderText
@@ -135,11 +141,11 @@ struct MediaCard: View {
 
     private var card: some View {
         let button = Button(action: action) {
-            Focused(content: { _ in
+            Focused(content: { focused in
                 VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                     clippedArtwork
                         .hoverEffect(.highlight)
-                    textContent
+                    textContent(focused: focused)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }, onFocusChange: onFocusChange)
@@ -163,7 +169,7 @@ struct MediaCard: View {
     }
 
     @ViewBuilder
-    private var textContent: some View {
+    private func textContent(focused: Bool) -> some View {
         if showsTitle || (showsSubtitle && !subtitle.isEmpty) || !(footnote?.isEmpty ?? true) {
             VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                 if showsTitle {
@@ -186,10 +192,11 @@ struct MediaCard: View {
                         .foregroundStyle(EnglobedDesign.tertiaryText)
                         .lineLimit(3)
                         .fixedSize(horizontal: false, vertical: true)
+                        .opacity(footnoteOnFocusOnly && !focused ? 0 : 1)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .opacity(textOpacity)
+            .opacity(textOpacity * (textOnFocusOnly && !focused ? 0 : 1))
         }
     }
 

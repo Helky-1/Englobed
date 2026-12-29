@@ -57,6 +57,8 @@ struct EpisodeCard: View {
                 $0.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(AppLanguage.locale))
             },
             showsWatchedBadge: episode.userData?.played == true,
+            titleLineLimit: 1,
+            footnoteOnFocusOnly: true,
             action: action
         )
         .focused(focusedID, equals: episode.id)
