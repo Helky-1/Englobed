@@ -140,7 +140,7 @@ struct WashBackground: View {
     var body: some View {
         let animate = wash.animationsEnabled && scenePhase == .active
         ZStack {
-            Theme.background
+            EnglobedDesign.background
             if prefs.flag("artBackground", false), let item = wash.item {
                 if reduceTransparency {
                     // Fonds opaques à la place du flou (reduce transparency).

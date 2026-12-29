@@ -153,7 +153,7 @@ struct MainViewContent: View {
         }
         .overlay {
             if let deepLinkNotice {
-                VStack(spacing: Theme.px(16)) {
+                VStack(spacing: EnglobedDesign.space24) {
                     Text(deepLinkNotice)
                         .font(EnglobedDesign.font(.body))
                         .multilineTextAlignment(.center)

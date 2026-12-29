@@ -55,14 +55,14 @@ struct PlaybackProgressBar: View {
             if capsule {
                 Capsule().fill(.white.opacity(0.15))
                     .overlay(alignment: .leading) {
-                        Capsule().fill(Theme.brand500)
+                        Capsule().fill(EnglobedDesign.accent)
                             .scaleEffect(x: fraction, y: 1, anchor: .leading)
                     }
                     .clipShape(Capsule())
             } else {
                 Rectangle().fill(.white.opacity(0.25))
                     .overlay(alignment: .leading) {
-                        Rectangle().fill(Theme.brand500)
+                        Rectangle().fill(EnglobedDesign.accent)
                             .scaleEffect(x: fraction, y: 1, anchor: .leading)
                     }
                     .clipped()

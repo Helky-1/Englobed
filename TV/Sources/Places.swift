@@ -52,7 +52,7 @@ private struct DayRow: View {
             }
             .pagePadding()
             ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: Theme.px(16)) {
+                LazyHStack(alignment: .top, spacing: EnglobedDesign.space24) {
                     ForEach(items) { item in
                         WideCard(item: item, upcoming: upcoming) { play(item) }
                     }
@@ -111,7 +111,7 @@ struct ActivityView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: Theme.px(32)) {
+            LazyVStack(alignment: .leading, spacing: EnglobedDesign.sectionSpacing) {
                 PageTitle(text: L("Activity"))
                 if loaded && entries.isEmpty {
                     Text(L("What you watch shows here."))

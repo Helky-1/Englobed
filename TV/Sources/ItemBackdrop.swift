@@ -49,8 +49,8 @@ struct ItemBackdrop: View {
                 if !overArtwork {
                 LinearGradient(
                     stops: [
-                        .init(color: Theme.background, location: 0),
-                        .init(color: Theme.background.opacity(0.6), location: 0.4),
+                        .init(color: EnglobedDesign.background, location: 0),
+                        .init(color: EnglobedDesign.background.opacity(0.6), location: 0.4),
                         .init(color: .clear, location: 1),
                     ],
                     startPoint: .start,
@@ -58,8 +58,8 @@ struct ItemBackdrop: View {
                 )
                 LinearGradient(
                     stops: [
-                        .init(color: Theme.background, location: 0),
-                        .init(color: Theme.background.opacity(0.7), location: 0.5),
+                        .init(color: EnglobedDesign.background, location: 0),
+                        .init(color: EnglobedDesign.background.opacity(0.7), location: 0.5),
                         .init(color: .clear, location: 1),
                     ],
                     startPoint: .bottom,
