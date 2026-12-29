@@ -34,9 +34,9 @@ extension VersionsView {
                 )
             }
             .focusSection()
-            if let error, !rows.isEmpty {
+            if let message = error ?? partialLoadWarning, !rows.isEmpty {
                 HStack(spacing: EnglobedDesign.space16) {
-                    Text(error)
+                    Text(message)
                         .font(EnglobedDesign.font(.caption1))
                         .foregroundStyle(EnglobedDesign.error)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -94,6 +94,7 @@ extension VersionsView {
     private var list: some View {
         let shown = filteredRows
         let hideAddonName = selectedAddonID != nil
+        let emptyMessage = L("No playable versions found. Only streams with a link play: use debrid or Usenet.")
         if !shown.isEmpty {
             ScrollView {
                 LazyVStack(spacing: EnglobedDesign.space16) {
@@ -119,11 +120,16 @@ extension VersionsView {
         } else if selectedAddonID != nil, !rows.isEmpty {
             EnglobedMessageStateView(
                 kind: .empty,
-                message: finished
-                    ? L("No playable versions found. Only streams with a link play: use debrid or Usenet.")
-                    : L("Searching your addons…"),
+                message: finished ? emptyMessage : L("Searching your addons…"),
                 actionTitle: L("All"),
                 onAction: { selectedAddonID = nil }
+            )
+        } else if let noApplicableAddonsMessage {
+            EnglobedMessageStateView(
+                kind: .empty,
+                message: noApplicableAddonsMessage,
+                actionTitle: L("Search again"),
+                onAction: { Task { await load(refresh: true) } }
             )
         } else if let error {
             EnglobedMessageStateView(
@@ -135,7 +141,7 @@ extension VersionsView {
         } else if finished {
             EnglobedMessageStateView(
                 kind: .empty,
-                message: L("No playable versions found. Only streams with a link play: use debrid or Usenet."),
+                message: partialLoadWarning.map { "\(emptyMessage) \($0)" } ?? emptyMessage,
                 actionTitle: L("Search again"),
                 onAction: { Task { await load(refresh: true) } }
             )

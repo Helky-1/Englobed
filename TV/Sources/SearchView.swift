@@ -14,6 +14,9 @@ struct SearchView: View {
     @State private var results: [Item] = []
     @State private var searching = false
     @State private var searchError: String?
+    @State private var searchWarning: String?
+    @State private var noSearchSourceMessage: String?
+    @State private var searchGeneration: UInt64 = 0
     @Namespace private var searchScope
     @Environment(\.displayScale) private var displayScale
     @Environment(\.isShellPlaceActive) private var placeActive
@@ -27,10 +30,12 @@ struct SearchView: View {
             term: term,
             isOffline: !reachability.isOnline,
             searchError: searchError,
+            searchWarning: searchWarning,
+            noSearchSourceMessage: noSearchSourceMessage,
             onPlayLive: { item in
                 choice = VersionChoice(item: item, startMs: nil, mode: .straight)
             },
-            onRetry: { Task { await search() } }
+            onRetry: retrySearch
         )
         .searchable(text: $term, prompt: L("Movies, shows and channels"))
         .focusScope(searchScope)
@@ -40,7 +45,11 @@ struct SearchView: View {
         .onChange(of: placeActive) { _, active in
             if !active { cancelLogoPrefetch() }
         }
-        .onDisappear { cancelLogoPrefetch() }
+        .onDisappear {
+            searchGeneration &+= 1
+            searching = false
+            cancelLogoPrefetch()
+        }
     }
 
     private func cancelLogoPrefetch() {
@@ -48,26 +57,42 @@ struct SearchView: View {
         logoPrefetchTask = nil
     }
 
-    private func search() async {
-        cancelLogoPrefetch()
+    private func retrySearch() {
+        searchGeneration &+= 1
+        let generation = searchGeneration
         let query = term
+        Task { await performSearch(generation: generation, query: query) }
+    }
+
+    private func search() async {
+        searchGeneration &+= 1
+        await performSearch(generation: searchGeneration, query: term)
+    }
+
+    private func performSearch(generation: UInt64, query: String) async {
+        guard !Task.isCancelled, generation == searchGeneration, query == term else { return }
+        cancelLogoPrefetch()
         guard query.count >= 2 else {
             searching = false
             if !results.isEmpty { results = [] }
             searchError = nil
+            searchWarning = nil
+            noSearchSourceMessage = nil
             return
         }
         // Waits for typing to pause.
         try? await Task.sleep(for: .milliseconds(500))
-        guard !Task.isCancelled, term == query else { return }
+        guard isCurrentSearch(generation, query: query) else { return }
         // SWR : ne vide pas les résultats précédents pendant la frappe.
         searching = true
         searchError = nil
-        defer { if term == query { searching = false } }
+        searchWarning = nil
+        noSearchSourceMessage = nil
+        defer { if searchGeneration == generation && term == query { searching = false } }
         if session.services.installed.isEmpty {
             await session.refreshAddons()
         }
-        guard !Task.isCancelled, term == query else { return }
+        guard isCurrentSearch(generation, query: query) else { return }
 
         async let stremioTask = session.services.catalogs.search(
             query: query,
@@ -79,7 +104,7 @@ struct SearchView: View {
         let stremioOutcome = await stremioTask
         let twitchItems = await twitchTask
         let iptvItems = await iptvTask
-        guard !Task.isCancelled, term == query else { return }
+        guard isCurrentSearch(generation, query: query) else { return }
 
         let stremioItems = StremioLibraryBridge.decorate(
             stremioOutcome.metas.map { $0.asItem() }.filter { !$0.isChannel },
@@ -88,16 +113,18 @@ struct SearchView: View {
         // IPTV (`TvChannel`) en tête : lookup store local, puis Stremio live / Twitch / catalogue.
         let merged = iptvItems + stremioItems + twitchItems
         if results != merged { results = merged }
-        if results.isEmpty {
-            if !reachability.isOnline && iptvItems.isEmpty {
+        if stremioOutcome.hasNoSource {
+            noSearchSourceMessage = L("Aucun catalogue d'addon ne permet cette recherche.")
+        } else if !reachability.isOnline {
+            if results.isEmpty && iptvItems.isEmpty {
                 searchError = L("You're offline. Check the network and try again.")
-            } else if stremioOutcome.isTotalFailure && !stremioOutcome.displayableFailures.isEmpty {
-                // Échec total des addons Stremio, sans résultat d'aucune autre source :
-                // ne pas le présenter comme une recherche vide. Un succès partiel reste discret.
-                searchError = L("Couldn't load results from your addons. Try again.")
             }
+        } else if stremioOutcome.isTotalFailure && !stremioOutcome.displayableFailures.isEmpty {
+            searchError = L("Couldn't load results from your addons. Try again.")
+        } else if stremioOutcome.succeededCount > 0 && !stremioOutcome.displayableFailures.isEmpty {
+            searchWarning = L("Some addons couldn't be reached.")
         }
-        guard !Task.isCancelled, placeActive, !iptvItems.isEmpty else { return }
+        guard isCurrentSearch(generation, query: query), placeActive, !iptvItems.isEmpty else { return }
         let pixels = ImageMemoryCache.maxPixelSize(
             for: CGSize(
                 width: EnglobedDesign.gridWidth4,
@@ -109,6 +136,10 @@ struct SearchView: View {
         logoPrefetchTask = Task {
             await ImageMemoryCache.prefetch(urls, maxPixelSize: pixels)
         }
+    }
+
+    private func isCurrentSearch(_ generation: UInt64, query: String) -> Bool {
+        !Task.isCancelled && searchGeneration == generation && term == query
     }
 
     /// Catalogue IPTV déjà en mémoire (chargé via Live TV) — pas de fetch réseau ici.

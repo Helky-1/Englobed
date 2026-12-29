@@ -13,6 +13,8 @@ struct VersionsView: View {
     @State var selectedAddonID: String?
     @State var finished = false
     @State var error: String?
+    @State private var partialLoadMessage: String?
+    @State private var noSourceMessage: String?
     @State var opening: String?
     @State var failedOption: StreamOption?
     @State var fromStart = false
@@ -24,6 +26,8 @@ struct VersionsView: View {
 
     var item: Item { choice.item }
     var resumeMs: Double? { (choice.startMs ?? 0) > 0 ? choice.startMs : nil }
+    var partialLoadWarning: String? { partialLoadMessage }
+    var noApplicableAddonsMessage: String? { noSourceMessage }
 
     var addons: [(id: String, name: String)] {
         var seen = Set<String>()
@@ -92,6 +96,8 @@ struct VersionsView: View {
         let isNewChoice = loadedChoiceID != choiceID
         loadedChoiceID = choiceID
         error = nil
+        partialLoadMessage = nil
+        noSourceMessage = nil
         failedOption = nil
         finished = false
         if refresh || isNewChoice {
@@ -120,12 +126,20 @@ struct VersionsView: View {
         let installed = session.services.installed
         guard !installed.isEmpty else {
             finished = true
-            error = L("Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez.")
+            noSourceMessage = L("Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez.")
             return
         }
 
         let type = item.isEpisode ? "series" : item.stremioType
         let id = item.stremioID
+        let applicableAddons = installed.filter {
+            $0.manifest.supports(resource: "stream", type: type, id: id)
+        }
+        guard !applicableAddons.isEmpty else {
+            finished = true
+            noSourceMessage = L("Aucun addon compatible avec ce contenu.")
+            return
+        }
         let service = session.services.streams
 
         var seen = Set<String>()
@@ -134,20 +148,19 @@ struct VersionsView: View {
             seen.insert(row.option.dedupeKey)
         }
         var loadFailures: [AddonFailure] = []
-        var emptyAddonCount = 0
-        var addonsWithOptions = Set<String>()
-        for await event in service.streamEvents(type: type, id: id, addons: installed) {
+        var successfulAddonIDs = Set<String>()
+        for await event in service.streamEvents(type: type, id: id, addons: applicableAddons) {
             guard isCurrentLoad(generation, choiceID: choiceID) else { return }
             switch event {
             case .option(let option):
-                addonsWithOptions.insert(option.addonID)
+                successfulAddonIDs.insert(option.addonID)
                 if seen.insert(option.dedupeKey).inserted {
                     built.append(VersionRow.make(option))
                     built.sort { StreamTriage.compare($0.option, $1.option) }
                     rows = built
                 }
-            case .addonEmpty:
-                emptyAddonCount += 1
+            case .addonEmpty(let addonID, _):
+                successfulAddonIDs.insert(addonID)
             case .addonFailed(let failure):
                 if !failure.isCancellation {
                     loadFailures.append(failure)
@@ -164,19 +177,19 @@ struct VersionsView: View {
         }
         finished = true
 
+        let succeededCount = successfulAddonIDs.count
         let playable = rows.map(\.option).filter(\.isPlayableOnTV)
-        let willAutoOpen = !refresh && choice.mode != .list && playable.count == 1
+        let willAutoOpen = succeededCount > 0 && !refresh && choice.mode != .list && playable.count == 1
 
         // Distinguer échec total / succès partiel / vide réel : une annulation n'est jamais
         // affichée, un succès partiel n'est pas un échec total, un échec n'est pas un succès vide.
         if !loadFailures.isEmpty {
-            let succeededCount = emptyAddonCount + addonsWithOptions.count
-            if built.isEmpty || succeededCount == 0 {
+            if succeededCount == 0 {
                 error = L("Couldn't load versions. Check your addons and try again.")
             } else if !willAutoOpen {
                 // Résultats partiels : bandeau discret, ne masque pas les versions déjà reçues.
                 // Pas de bandeau si l'auto-ouverture va lancer la lecture (évite un flash).
-                error = L("Some addons couldn't be reached.")
+                partialLoadMessage = L("Some addons couldn't be reached.")
             }
         }
 
@@ -215,6 +228,7 @@ struct VersionsView: View {
         let choiceID = choice.id
         opening = option.id
         error = nil
+        partialLoadMessage = nil
         failedOption = nil
         defer {
             if openGeneration == generation, choiceID == choice.id {
