@@ -1,0 +1,37 @@
+import SwiftUI
+
+extension EnglobedDesign {
+    static let space8: CGFloat = 8
+    static let space16: CGFloat = 16
+    static let space24: CGFloat = 24
+    static let space40: CGFloat = 40
+    static let space64: CGFloat = 64
+    static let pageHorizontalMargin: CGFloat = 80
+    static let pageVerticalMargin: CGFloat = 60
+    static let thumbnailRadius: CGFloat = 20
+    static let panelRadius: CGFloat = 32
+    static let badgeRadius: CGFloat = 8
+    static let sectionSpacing: CGFloat = 48
+    static let railSpacing: CGFloat = 32
+    static let pageMargin: CGFloat = 64
+    static let rowCornerRadius: CGFloat = 12
+    static let controlCornerRadius: CGFloat = 14
+    static let controlHeight: CGFloat = 60
+    static let primaryControlHeight: CGFloat = 72
+    static let videoCardSize = CGSize(width: 384, height: 216)
+    static let collectionArtworkSize: CGFloat = 252
+    static let songArtworkSize: CGFloat = 84
+    static let songRowHeight: CGFloat = 108
+    static let columnSpacing: CGFloat = 40
+    static let rowSpacing: CGFloat = 64
+    static let gridWidth3: CGFloat = 560
+    static let gridWidth4: CGFloat = 410
+    static let gridWidth5: CGFloat = 320
+    static let gridWidth6: CGFloat = 260
+    static let focusReserve: CGFloat = 96
+    static let commandFocusScale: CGFloat = 1.08
+    static let cardFocusScale: CGFloat = 1.06
+    static let focusShadowOpacity: Double = 0.6
+    static let focusShadowRadius: CGFloat = 50
+    static let focusShadowY: CGFloat = 24
+}

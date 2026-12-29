@@ -2,6 +2,13 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## Cible courante — Phase 1A (29 décembre 2026)
+
+- La cible minimale est désormais **tvOS 26.6**, sans fallback visuel pour les versions antérieures.
+- La Phase 1A a fait l’objet de vérifications statiques uniquement : **aucune compilation, aucun test automatisé, aucune CI et aucune validation sur Apple TV n’ont été lancés**.
+- Les mentions de tvOS 18 ou tvOS 26 dans les sections R0–R13 ci-dessous sont des recettes historiques. Elles ne définissent plus la cible supportée.
+- Les fondations, les risques et la recette de cette phase sont détaillés dans [Design System — fondations tvOS 26.6](design-system-foundation.md).
+
 ## Référentiel de l’audit documentaire
 
 - Date : **23 décembre 2026**.

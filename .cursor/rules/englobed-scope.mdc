@@ -5,7 +5,7 @@ alwaysApply: true
 
 # EnglobeD — contexte global
 
-- App Apple TV native SwiftUI, tvOS 18+, Swift 5/6
+- App Apple TV native SwiftUI, tvOS 26.6+, Swift 5/6 (packages swift-tools 6.1)
 - Périmètre produit : **Stremio + Twitch + IPTV + YouTube + YouTube Music**
 - **Ne pas réintroduire** Jellyfin (code, modèles réseau, UI, settings, commentaires, bridges)
 - Party / Playlists / People liés à l’ancien modèle AIOStreams/Jellyfin : ne pas les réintroduire

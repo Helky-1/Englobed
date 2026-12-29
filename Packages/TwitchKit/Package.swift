@@ -6,7 +6,7 @@ import PackageDescription
 let package = Package(
     name: "TwitchKit",
     platforms: [
-        .tvOS(.v18),
+        .tvOS("26.6"),
         .macOS(.v14),
         .iOS(.v18),
     ],

@@ -1,6 +1,6 @@
 # StremioKit
 
-Couche réseau / modèles **Stremio** pour EnglobeD (tvOS 18+).
+Couche réseau / modèles **Stremio** pour EnglobeD (tvOS 26.6+).
 
 ## Rôle
 

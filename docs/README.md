@@ -1,6 +1,6 @@
 # Documentation EnglobeD
 
-EnglobeD est une application **Apple TV native SwiftUI, tvOS 18+**, dont le périmètre courant est **Stremio + IPTV + Twitch + YouTube + YouTube Music**, avec lecture AetherEngine et skip IntroDB optionnel. Jellyfin, Party, MultiView, VOD Xtream, catch-up, favoris IPTV et Trakt restent hors scope.
+EnglobeD est une application **Apple TV native SwiftUI, tvOS 26.6+**, dont le périmètre courant est **Stremio + IPTV + Twitch + YouTube + YouTube Music**, avec lecture AetherEngine et skip IntroDB optionnel. Jellyfin, Party, MultiView, VOD Xtream, catch-up, favoris IPTV et Trakt restent hors scope.
 
 ## Sources de vérité
 
@@ -9,6 +9,7 @@ EnglobeD est une application **Apple TV native SwiftUI, tvOS 18+**, dont le pér
 | Vision produit, périmètre, architecture, build et limites | [README racine](../README.md) |
 | Index et règles de maintenance documentaires | Présent fichier |
 | Preuves CI, commandes et critères de recette Apple TV | [Validation et critères de livraison](validation.md) |
+| Cible tvOS 26.6, tokens, palette et règles Liquid Glass courantes | [Design System — fondations](design-system-foundation.md) |
 | État par capacité et priorités YouTube / YouTube Music | [Roadmap YouTube](youtube-roadmap-status.md) |
 | Contraintes des agents | [Guide agent](../CLAUDE.md) et [règles Cursor](../.cursor/rules/) |
 
@@ -28,6 +29,8 @@ EnglobeD est une application **Apple TV native SwiftUI, tvOS 18+**, dont le pér
 Les sondes et chiffres de `youtube-playback-clients.md` décrivent leurs dates et vidéos de test ; ils ne constituent ni une mesure de couverture générale ni une validation AetherEngine sur Apple TV.
 
 ## Refonte graphique (chantiers R0 → R13)
+
+Les fiches R0–R13 et les audits datés sont des **archives historiques**. La cible et les règles courantes sont définies par [Design System — fondations tvOS 26.6](design-system-foundation.md) ; leurs anciennes mentions de tvOS 18 ou de fallbacks ne doivent pas être suivies pour un nouveau lot.
 
 | Besoin | Document |
 | --- | --- |

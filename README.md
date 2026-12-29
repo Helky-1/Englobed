@@ -1,6 +1,6 @@
 # EnglobeD
 
-Client **Apple TV** (tvOS 18+) **natif SwiftUI** pour **Stremio + IPTV + Twitch + YouTube + YouTube Music**. Lecteur [AetherEngine](https://github.com/superuser404notfound/AetherEngine) **7.85.0**. **Plus de Jellyfin.**
+Client **Apple TV** (tvOS 26.6+) **natif SwiftUI** pour **Stremio + IPTV + Twitch + YouTube + YouTube Music**. Lecteur [AetherEngine](https://github.com/superuser404notfound/AetherEngine) **7.85.0**. **Plus de Jellyfin.**
 
 Fork AGPL-3.0 de la partie `TV/` de [aiostreams-ios](https://github.com/wizaarddlabs/aiostreams-ios), sans serveur AIOStreams / Jellyfin.
 
@@ -10,7 +10,7 @@ Fork AGPL-3.0 de la partie `TV/` de [aiostreams-ios](https://github.com/wizaardd
 
 ## Prérequis
 
-- macOS + **Xcode 27+**, requis par `scripts/make-ipa.sh` ; Codemagic utilise Xcode `27.2`.
+- macOS + **Xcode 27+ avec un SDK permettant de cibler tvOS 26.6**, requis par `scripts/make-ipa.sh` ; Codemagic utilise Xcode `27.2`.
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
 - Pour Twitch / TMDB en local ou en CI : `TWITCH_CLIENT_ID` et `TMDB_BEARER_TOKEN`, jamais commités.
 - Un clone avec l’historique Git complet pour calculer le build number, ou `BUILD_NUMBER` fourni explicitement.

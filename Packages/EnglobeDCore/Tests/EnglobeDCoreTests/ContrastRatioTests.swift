@@ -4,8 +4,8 @@ import Testing
 /// Couples texte / fond alignés sur `Theme` (TV) — sRGB 0…1.
 /// Toute modification des gris Theme doit mettre à jour ces constantes.
 private enum ThemeContrastPairs {
-    /// Fond page `#070707`.
-    static let background = (7.0 / 255, 7.0 / 255, 7.0 / 255)
+    /// Fond page `#0B0D10`.
+    static let background = (11.0 / 255, 13.0 / 255, 16.0 / 255)
     /// Surfaces cartes / rangées.
     static let gray800 = (28.0 / 255, 28.0 / 255, 28.0 / 255)
     static let gray900 = (16.0 / 255, 16.0 / 255, 16.0 / 255)

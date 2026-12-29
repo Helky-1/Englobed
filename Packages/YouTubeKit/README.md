@@ -40,7 +40,7 @@ Les tests couvrent les parseurs, pages et rayons, continuations, fallback Popula
 
 ## Intégration
 
-- Le package reste aligné sur la cible tvOS 18 du projet ; la migration globale vers tvOS 26.6 est un chantier séparé.
+- Le package est aligné sur la cible tvOS 26.6 du projet, comme l’app, le Top Shelf et les autres packages locaux.
 - `StremioKit` dépend de YouTubeKit pour classifier `ytId`, `externalUrl` et les liens YouTube placés dans `url` sans dupliquer la validation des hôtes.
 - L’app passe par `TV/Sources/Shared/YouTube.swift` pour partager une même instance de résolveur entre le player, les trailers et les previews.
 - `YouTubeBrowserView` et `YouTubeStore` consomment les pages de `YouTubeDiscoveryClient` ; la lecture reste dans `YouTubeItemBridge` / `PlayFlow` / AetherEngine.

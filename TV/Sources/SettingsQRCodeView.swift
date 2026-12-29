@@ -98,9 +98,9 @@ struct SettingsQRCodeView: View {
     private func stepBadge(_ number: Int) -> some View {
         Text("\(number)")
             .font(EnglobedTheme.Design.font(.caption1, .semibold))
-            .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .foregroundStyle(reduceTransparency ? EnglobedDesign.onAccent : EnglobedDesign.primaryText)
             .frame(width: 40, height: 40)
-            .background(Circle().fill(reduceTransparency ? EnglobedTheme.Design.accent : EnglobedTheme.Design.selection))
+            .background(Circle().fill(reduceTransparency ? EnglobedDesign.accent : EnglobedDesign.selection))
             .accessibilityHidden(true)
     }
 }

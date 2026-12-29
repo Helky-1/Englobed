@@ -267,7 +267,7 @@ struct MediaCard: View {
                         .fill(EnglobedTheme.Design.accent)
                     Image(systemName: "checkmark")
                         .font(EnglobedTheme.Design.icon(30, .bold))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .foregroundStyle(EnglobedDesign.onAccent)
                 }
                 .frame(width: 40, height: 40)
                 .padding(EnglobedTheme.Design.space16)
@@ -301,7 +301,7 @@ struct MediaCard: View {
         .padding(.vertical, 6)
         .background(
             isLive
-                ? (reduceTransparency ? EnglobedTheme.Design.live : EnglobedTheme.Design.live.opacity(0.9))
+                ? (reduceTransparency ? EnglobedDesign.liveFill : EnglobedDesign.liveFill.opacity(0.9))
                 : (reduceTransparency ? Color.black : Color.black.opacity(0.75)),
             in: .rect(cornerRadius: EnglobedTheme.Design.badgeRadius)
         )

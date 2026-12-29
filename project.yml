@@ -5,7 +5,7 @@ name: EnglobeD
 options:
   bundleIdPrefix: com.englobed
   deploymentTarget:
-    tvOS: "18.0"
+    tvOS: "26.6"
   createIntermediateGroups: true
   developmentLanguage: fr
 settings:

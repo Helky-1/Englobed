@@ -30,7 +30,7 @@ Logique **pure / testable** partagée par l’app TV — sans UI SwiftUI ni dép
 
 ## Plateformes
 
-tvOS 18+, macOS 14+ (tests locaux), iOS 18 (SPM).
+tvOS 26.6+, macOS 14+ (tests locaux), iOS 18 (SPM).
 
 ## Tests
 

@@ -17,9 +17,9 @@ struct RefonteGlassModifier<S: Shape>: ViewModifier {
 
         if reduceTransparency {
             content
-                .background(shape.fill(EnglobedTheme.Design.opaqueSurface))
+                .background(shape.fill(EnglobedDesign.opaqueSurface))
                 .overlay { border }
-        } else if #available(tvOS 26.0, *) {
+        } else {
             switch variant {
             case .regular:
                 content
@@ -35,10 +35,6 @@ struct RefonteGlassModifier<S: Shape>: ViewModifier {
                     .glassEffect(.clear, in: shape)
                     .overlay { border }
             }
-        } else {
-            content
-                .background(shape.fill(.regularMaterial))
-                .overlay { border }
         }
     }
 }

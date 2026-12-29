@@ -31,28 +31,27 @@ enum EnglobedTheme {
     }
 
     /// The page's colour; the theme's background where the web app's theme set one.
-    static var background: Color { custom.background ?? Color(red: 7 / 255, green: 7 / 255, blue: 7 / 255) }
-    /// `--ring`, brand-400: the one focus mark everywhere, a step lighter than the accent.
-    static var ring: Color { custom.ring ?? Color(red: 159 / 255, green: 146 / 255, blue: 255 / 255) }
-    static var brand500: Color { custom.accent ?? Color(red: 97 / 255, green: 82 / 255, blue: 223 / 255) }
+    static var background: Color { custom.background ?? EnglobedDesign.defaultBackground }
+    static var ring: Color { custom.ring ?? EnglobedDesign.defaultAccent }
+    static var brand500: Color { custom.accent ?? EnglobedDesign.defaultAccent }
 
     static var colors: EnglobedColorTokens {
         EnglobedColorTokens(
             background: background,
-            surface: gray900,
+            surface: EnglobedDesign.opaqueSurface,
             surfaceElevated: gray800,
             glass: background.opacity(0.92),
             glassElevated: Color(white: 17 / 255).opacity(0.97),
             glassFade: background.opacity(0.55),
             scrim: Color.black.opacity(0.72),
             border: Color.white.opacity(0.1),
-            textPrimary: .white,
-            textSecondary: gray300,
-            textTertiary: gray400,
+            textPrimary: EnglobedDesign.primaryText,
+            textSecondary: EnglobedDesign.secondaryText,
+            textTertiary: EnglobedDesign.tertiaryText,
             focusRing: ring,
             accent: brand500,
-            live: .red,
-            error: Color(red: 1, green: 0.45, blue: 0.45)
+            live: EnglobedDesign.live,
+            error: EnglobedDesign.error
         )
     }
 
@@ -78,7 +77,7 @@ enum EnglobedTheme {
         )
     }
     // Contraste WCAG (voir `ContrastRatioTests`) : corps ≥ 4,5:1 ; éléments ≥ 3:1
-    // sur `#070707`, `gray800`, `gray900`.
+    // sur `#0B0D10`, `gray800`, `gray900`.
     static let gray200 = Color(white: 209 / 255) // corps / labels
     static let gray300 = Color(white: 202 / 255) // corps secondaire
     static let gray400 = Color(white: 143 / 255) // méta / libellés (≥ 4,5:1)

@@ -6,7 +6,7 @@ Lis docs/design-regles.md avant toute modification d'interface.
 
 ## Périmètre
 
-- App **Apple TV** native SwiftUI, **tvOS 18+**, Swift 5 (packages swift-tools 6.1)
+- App **Apple TV** native SwiftUI, **tvOS 26.6+**, Swift 5 (packages swift-tools 6.1)
 - Produit : **Stremio + IPTV + Twitch + YouTube + YouTube Music**
 - Packages locaux : `StremioKit`, `IPTVKit`, `TwitchKit`, `YouTubeKit`, `YouTubeMusicKit`, `AetherEngineFeatures` / `AetherEngineHeights`, `EnglobeDCore`
 - `EnglobeDCore` : Shell/ContentPhase, pairing HTTP, IntroDB, live reconnect/stabilité, `PerformanceProfile`, aide Settings, Zap/EPG helpers — **pas** d’UI TV

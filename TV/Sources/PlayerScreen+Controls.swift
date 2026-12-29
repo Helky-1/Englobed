@@ -331,7 +331,7 @@ extension PlayerChrome {
             .fixedSize()
             .padding(.horizontal, EnglobedTheme.Design.space16)
             .padding(.vertical, EnglobedTheme.Design.space8)
-            .background(EnglobedTheme.Design.live, in: Capsule())
+            .background(EnglobedDesign.liveFill, in: Capsule())
             .accessibilityLabel(Text(L("EN DIRECT")))
     }
 

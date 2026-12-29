@@ -11,9 +11,9 @@ struct WatchedBadge: View {
                 .lineLimit(1)
                 .fixedSize()
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(EnglobedDesign.onAccent)
         .padding(.horizontal, Theme.px(10))
         .padding(.vertical, Theme.px(6))
-        .background(Theme.brand500.opacity(0.92), in: Capsule())
+        .background(EnglobedDesign.accent.opacity(0.92), in: Capsule())
     }
 }

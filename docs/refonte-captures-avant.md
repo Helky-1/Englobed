@@ -5,7 +5,7 @@ Lot R0 (28/12/2026). Base : `main` au commit `7ea927c`, build IPA issu du workfl
 Ces captures figent l'état actuel avant la refonte graphique. Elles serviront de référence « avant » pour chaque lot R4 à R10. Les captures de `docs/screenshots/` datent du 22/12 et ne doivent pas être utilisées comme état courant.
 
 Conditions de prise de vue :
-- Apple TV 4K (2e ou 3e génération), tvOS 26 si possible, sinon tvOS 18 en le noting.
+- Apple TV 4K (2e ou 3e génération), tvOS 26.6 ou plus ; aucun repli tvOS 18 à recetter pour la cible courante.
 - Build IPA non signé installable (Signulous), lancé depuis l'écran d'accueil Apple TV.
 - Pour chaque écran : une capture au repos et, si l'écran a du focus, une capture avec l'élément focalisé visible.
 - Noter à côté de chaque capture : date, version tvOS, mode (clair/sombre ambiant sans importance), Mode Allégé on/off si pertinent, et tout contenu de compte de test (pas de données personnelles).

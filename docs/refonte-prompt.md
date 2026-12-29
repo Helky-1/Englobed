@@ -4,14 +4,14 @@ Mission : refonte GRAPHIQUE de toute l'application avec un seul design system. A
 Principe : le contenu d'abord, l'interface s'efface. Un clic sur une vidéo lance la lecture.
 
 Décisions arrêtées, à ne pas rouvrir :
-- Appareil : Apple TV 4K 2e/3e génération, tvOS 26 ou plus. Liquid Glass est la cible principale. Le minimum reste tvOS 18 : repli simple et propre, sans effort de parité.
+- Appareil : Apple TV 4K 2e/3e génération, **tvOS 26.6 ou plus**. Liquid Glass est la cible principale. Aucun fallback visuel pour les versions antérieures.
 - Périmètre : toute l'application (Stremio, IPTV, Twitch, YouTube, Music, lecteur, réglages).
 - Navigation : barre latérale système Apple (TabView .sidebarAdaptable).
 - Identité : proche de brandomoore/Plozz. Police système, focus blanc, violet réservé à la sélection et à la marque, grandes images, commandes rondes en verre, pilule de lecture blanche avec progression.
 Cible visuelle : entièrement décrite en section 4 bis. Tu n'as besoin d'aucun lien ni d'aucune image ; si je te fournis des captures, le texte fait foi en cas d'écart.
 
-# 1. ÉTAT ACTUEL (analyse statique de main au commit 7ea927c, 28/12/2026)
-Revérifie ces points avant de t'y fier.
+# 1. ÉTAT HISTORIQUE (analyse statique de main au commit 7ea927c, 28/12/2026)
+Cette section est une archive datée. Pour l’état courant, la cible tvOS 26.6, les tokens et les API Liquid Glass, lis d’abord [Design System — fondations](design-system-foundation.md) et revérifie le code. Ne déduis pas l’état actuel des constats ci-dessous.
 - DEUX design systems coexistent. « Theme » (= EnglobedTheme, tailles web × 1,5, styles Pill) sert surtout Stremio, IPTV, Twitch, lecteur et réglages. « MediaTheme » sert surtout YouTube et Music. Environ 400 appels à Theme.font contre 124 à MediaTheme.font ; 3 fichiers seulement mêlent les deux.
 - 22 structures ButtonStyle : PrimaryPill, SecondaryPill, SoftPill, UnifiedPill, Segment, SettingsTab, CircleIcon, ControlIcon, BigPlay, Skip, Card, MediaCard, VersionCard, Row, MediaRow, MediaMenuRow, PanelRow, BrowserRow, LiveTVCategoryRow, MusicMenu, Rail, MediaButton.
 - Aucun glassEffect ni #available(tvOS …). EnglobedGlassSurface n'est qu'un remplissage translucide avec bordure.
@@ -50,11 +50,11 @@ T15. Reprise automatique sans question ; sortie vers l'écran d'origine, focus s
 T16. Chargement visible seulement au-delà de 2 s : fond noir, indicateur centré.
 T17. Ratio d'origine. Superpositions discrètes et brèves.
 ## Liquid Glass
-T18. Verre réservé aux commandes et à la navigation. Jamais sur affiches, listes ou fonds de page.
-T19. Avec parcimonie. Variante regular ; clear seulement sur image ou vidéo, avec voile à 35 % si le fond est clair.
-T20. Préfère composants et styles système (.glass, .glassProminent, barre latérale).
-T21. glassEffect sous #available(tvOS 26) ; sinon .regularMaterial, même géométrie.
-T22. Dessine le verre en fond (background sur Color.clear), pas sur une vue contenant image et texte : risque de blocage de focus signalé par Plozz, à vérifier.
+T18. Verre réservé aux commandes, à la navigation, aux panneaux et aux métadonnées flottantes justifiées. Jamais sur affiches, listes entières ou fonds de page.
+T19. Avec parcimonie. Variante regular ; clear seulement sur image ou vidéo, après recette de lisibilité. Prévoir la surface opaque en Réduire la transparence.
+T20. Préfère composants et styles système (.glass, .glassProminent, .card, .bordered, barre latérale) selon le comportement de focus attendu.
+T21. La cible étant tvOS 26.6, utilise directement les API Liquid Glass natives : aucun #available(tvOS 26) ni repli .regularMaterial pour les versions antérieures.
+T22. Dessine le verre en fond (background sur Color.clear), pas sur une vue contenant image et texte. Évite le verre superposé et utilise des GlassEffectContainer locaux, jamais un container global.
 ## Accessibilité et performance
 T23. Respecte Réduire la transparence, Réduire les animations, Augmenter le contraste.
 T24. Libellé VoiceOver sur tout bouton à icône seule. Jamais d'information par la couleur seule.
@@ -64,15 +64,15 @@ T25. Mode Allégé : pas de flou animé ni de fond changeant au focus, images 25
 W1. Un lot par réponse, puis ARRÊT jusqu'à « continue ».
 W2. Autorisation explicite : apparence des écrans Stremio, IPTV et Twitch compris (cette règle prime ici sur « ne pas toucher Twitch » du CLAUDE.md). Leur logique, données, réseau et lecture restent intouchables. Les règles perf IPTV s'appliquent.
 W3. Aucune dépendance, aucune fonction nouvelle. Les idées vont dans « Propositions ».
-W4. Fichiers sous 500 lignes (découpe ceux que tu touches), .task(id:), pas de UserDefaults dans un body, textes via L(). Localisation modifiable pour les textes de la refonte, parité des catalogues maintenue.
+W4. Fichiers sous 500 lignes (découpe ceux que tu touches), .task(id:), pas de UserDefaults dans un body, textes via L(). Ne modifie TV/Localization ou scripts/localization que sur demande explicite ; si des catalogues sont modifiés, maintiens leur parité.
 W5. Plozz est GPL-3.0 (exception App Store), EnglobeD AGPL-3.0. Inspire-toi ; tout code copié garde licence et attribution. Jamais son nom, logo ni visuels.
 W6. Jamais « compilé », « testé » ou « vérifié sur appareil » sans l'avoir fait.
-W7. Branche refonte/RNN-sujet depuis main à jour, une PR par lot, je fusionne. main reste compilable.
+W7. Sauf instruction explicite contraire, travaille sur la branche courante sans créer de branche, commit, push ni PR. Ne réécris jamais les modifications utilisateur. main reste compilable après validation par le décideur.
 W8. Deux styles ne doivent pas se mélanger sur un même écran : un écran migré est migré en entier.
 
 # 4. DESIGN SYSTEM CIBLE (TV/Sources/DesignSystem, une seule source)
 ## Jetons
-- Un seul espace de noms. Theme et MediaTheme deviennent des alias temporaires, supprimés en R11.
+- Espace de noms courant : `EnglobedDesign`, décliné en tokens Colors, Materials, Layout, Typography et Motion. `EnglobedTheme.Design` est un alias temporaire de compatibilité. La convergence de `Theme` et `MediaTheme` est traitée dans les lots ultérieurs validés, sans créer un quatrième design system.
 - Police système avec styles sémantiques (Dynamic Type). Inter retiré en R11, après mon accord sur captures.
 - Couleurs : fond presque noir ; textes primaire, secondaire, tertiaire lisibles à 3 m ; accent violet (le réglage d'accent reste, appliqué à la sélection et à la progression, pas au focus) ; rouge pour le direct.
 - Espaces 8, 16, 24, 40, 64. Rayons : vignette 20, panneau 32, commandes en capsule ou cercle.
@@ -86,14 +86,14 @@ W8. Deux styles ne doivent pas se mélanger sur un même écran : un écran migr
 - ListRow : remplace Row, MediaRow, MediaMenuRow, PanelRow, BrowserRow, LiveTVCategoryRow, MusicMenu.
 - Shelf, TransportBar, OptionsPanel, ActionMenu.
 - États : squelette, vide, erreur, hors ligne (un seul jeu, issu de ContentState et Media*View).
-- englobedGlass(shape:) : unique point d'appel du verre, avec les replis T21 et T23.
+- englobedGlass(shape:) : point d'appel commun du verre pour les surfaces composites existantes, avec le traitement Réduire la transparence et Augmenter le contraste (T23). Privilégier les API et styles natifs lorsqu'ils fournissent déjà le comportement attendu.
 
 # 4 bis. SPÉCIFICATIONS VISUELLES
 Repère : écran 1920 × 1080 pt, x depuis la gauche, y depuis le haut. Ce sont des cibles : utilise des piles, la safe area et les styles système plutôt que des positions absolues. Tolérance ± 8 pt ; les règles T priment.
 
 ## Valeurs communes
-- Fond #0B0D10. Texte primaire #FFFFFF, secondaire #E3E6EA, tertiaire #AEB4BD. Sur fond blanc : #0B0D10.
-- « Verre » : englobedGlass (repli .regularMaterial ; repli Réduire la transparence : opaque #1C1F25). Bordure blanche 18 à 24 %, 1 pt.
+- Fond #0B0D10. Texte primaire #F4F6F8, secondaire #E3E6EA, tertiaire #AEB4BD. Sur fond blanc : #0B0D10.
+- « Verre » : API native ou englobedGlass selon le composant ; aucun repli .regularMaterial pour une version OS antérieure. Réduire la transparence impose la surface opaque #1C1F25. Bordure blanche 18 à 24 %, 1 pt.
 - Focus commande : fond blanc, contenu sombre, échelle système (environ 1,08), ombre noire 60 %, y 24, flou 50.
 - Focus carte : agrandissement et ombre du système, sans anneau violet. Titre sous la carte en blanc.
 - Icônes : SF Symbols, 30 à 34 pt.
@@ -157,8 +157,8 @@ Adapte ces dispositions aux données déjà disponibles ; n'ajoute aucune requê
 
 # 5. ROADMAP, DANS L'ORDRE
 ## R0 Base saine
-Copie ce prompt en entier dans docs/refonte-prompt.md et relis-le au début de chaque lot. Lance « Build IPA » et les suites de tests ; corrige uniquement les erreurs. Liste les captures de référence à prendre sur l'Apple TV (un écran par ligne).
-Fini quand : CI verte et captures « avant » réunies.
+Relis ce prompt et les fondations courantes au début de chaque lot. Sauf demande explicite contraire, effectue uniquement des contrôles statiques : ne lance ni build, ni tests, ni CI. Le décideur compile et recette ; liste les captures de référence à prendre sur l'Apple TV (un écran par ligne).
+Fini quand : contrôles statiques documentés et recette manuelle confiée au décideur, sans prétendre à une CI verte ni à une validation device.
 
 ## R1 Audit, sans code
 Tableau écran par écran : écarts T1 à T25, fichier, gravité, lot. Recense couleurs et tailles codées en dur, chaque ButtonStyle et ses usages.
@@ -166,7 +166,7 @@ Fini quand : chaque fichier d'interface est rattaché à un lot.
 
 ## R2 Fondations (après R1)
 Jetons, composants, englobedGlass, écran de démonstration en debug. Essai sur appareil de T22.
-Acceptation : Réduire la transparence actif, aucune surface translucide ; tvOS 18, compilation et lisibilité conservées.
+Acceptation : Réduire la transparence actif, aucune surface translucide ; cible tvOS 26.6, compilation et lisibilité conservées, validées par le décideur.
 
 ## R3 Navigation (après R2) : Shell, MainViewContent*, Places
 TabView .sidebarAdaptable : Recherche, Accueil, Découvrir, Direct, Vidéos, Musique, Twitch, Réglages ; compte selon l'existant ; icône et libellé partout. Sections locales en SectionPills.

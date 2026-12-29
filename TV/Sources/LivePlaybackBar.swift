@@ -85,7 +85,7 @@ private struct LivePlaybackBarLayout: View {
                 .foregroundStyle(EnglobedTheme.Design.primaryText)
                 .padding(.horizontal, EnglobedTheme.Design.space16)
                 .padding(.vertical, EnglobedTheme.Design.space8)
-                .background(EnglobedTheme.Design.live, in: Capsule())
+                .background(EnglobedDesign.liveFill, in: Capsule())
                 .accessibilityLabel(Text(L("EN DIRECT")))
                 ChannelLogo(channel: snapshot.logo, targetSize: CGSize(width: 64, height: 36))
                 if let number = snapshot.number, !number.isEmpty {

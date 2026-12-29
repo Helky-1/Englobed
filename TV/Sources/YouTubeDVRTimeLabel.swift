@@ -10,7 +10,7 @@ struct YouTubeDVRTimeLabel: View {
                 .foregroundStyle(EnglobedTheme.Design.primaryText)
                 .padding(.horizontal, EnglobedTheme.Design.space16)
                 .padding(.vertical, EnglobedTheme.Design.space8)
-                .background(EnglobedTheme.Design.live, in: Capsule())
+                .background(EnglobedDesign.liveFill, in: Capsule())
             Text(MediaFormat.clock(seconds: state.position))
                 .foregroundStyle(EnglobedTheme.Design.primaryText)
                 .monospacedDigit()

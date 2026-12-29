@@ -1,6 +1,6 @@
 # TwitchKit
 
-API **Twitch** pour EnglobeD : Helix, Device Flow, HLS, chat IRC (tvOS 18+).
+API **Twitch** pour EnglobeD : Helix, Device Flow, HLS, chat IRC (tvOS 26.6+).
 
 ## Rôle
 
