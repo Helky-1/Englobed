@@ -47,8 +47,8 @@ private struct DayRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(12)) {
             HStack(alignment: .firstTextBaseline, spacing: Theme.px(10)) {
-                Text(title).font(Theme.font(Theme.lg, .semibold))
-                if let detail { Text(detail).font(Theme.font(Theme.sm)).foregroundStyle(Theme.gray400) }
+                Text(title).font(EnglobedDesign.font(.headline, .semibold))
+                if let detail { Text(detail).font(EnglobedDesign.font(.callout)).foregroundStyle(Theme.gray400) }
             }
             .pagePadding()
             ScrollView(.horizontal) {
@@ -115,7 +115,7 @@ struct ActivityView: View {
                 PageTitle(text: L("Activity"))
                 if loaded && entries.isEmpty {
                     Text(L("What you watch shows here."))
-                        .font(Theme.font(Theme.base))
+                        .font(EnglobedDesign.font(.body))
                         .foregroundStyle(Theme.gray400)
                         .focusable()
                 }
@@ -147,7 +147,7 @@ struct ActivityView: View {
             .padding(.bottom, Theme.px(64))
         }
         .edgeToEdge()
-        .task { if !loaded { await more() } }
+        .task(id: "activity-load") { if !loaded { await more() } }
         .refreshOnReturn {
             entries = []
             loaded = false

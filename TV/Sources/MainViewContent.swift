@@ -142,7 +142,7 @@ struct MainViewContent: View {
         .overlay(alignment: .bottom) {
             if exitArmed {
                 Text(L("Press Back again to leave"))
-                    .font(Theme.font(Theme.base, .medium))
+                    .font(EnglobedDesign.font(.body, .medium))
                     .padding(.horizontal, Theme.px(20))
                     .padding(.vertical, Theme.px(12))
                     .background(Color(white: 17 / 255).opacity(0.95), in: Capsule())
@@ -155,7 +155,7 @@ struct MainViewContent: View {
             if let deepLinkNotice {
                 VStack(spacing: Theme.px(16)) {
                     Text(deepLinkNotice)
-                        .font(Theme.font(Theme.base))
+                        .font(EnglobedDesign.font(.body))
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: Theme.px(480))
                     Button(L("OK")) { self.deepLinkNotice = nil }

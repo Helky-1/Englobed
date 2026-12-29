@@ -85,7 +85,7 @@ struct SeasonPosterPicker: View {
             }
 
             Text(candidate.name ?? L("Season"))
-                .font(Theme.font(Theme.sm, selected ? .semibold : .medium))
+                .font(EnglobedDesign.font(.callout, selected ? .semibold : .medium))
                 .foregroundStyle(selected ? Color.white : Theme.gray200)
                 .lineLimit(1)
                 .frame(width: size.width)

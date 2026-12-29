@@ -8,7 +8,7 @@ extension MainViewContent {
     @ViewBuilder func sidebarPage(_ item: Place) -> some View {
         if mountedPlaces.contains(item) || item == place {
             page(item)
-                .font(Theme.font(Theme.base))
+                .font(EnglobedDesign.font(.body))
                 .foregroundStyle(.white)
                 .routes()
                 .toolbar(.hidden, for: .navigationBar)

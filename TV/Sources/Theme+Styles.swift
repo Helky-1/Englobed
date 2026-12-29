@@ -23,7 +23,7 @@ private struct SoftPillLabel: View {
 
     var body: some View {
         label
-            .font(Theme.font(Theme.sm, .medium))
+            .font(EnglobedDesign.font(.callout, .medium))
             .foregroundStyle(selected || focused ? Color.white : Theme.gray200)
             .padding(.horizontal, Theme.px(13))
             // Corps 28,5 pt : hauteur CSS 40 pour éviter la coupe verticale.
@@ -36,63 +36,6 @@ private struct SoftPillLabel: View {
             .focusLift(.button)
             .opacity(isPressed ? 0.8 : 1)
             .animation(Motion.selection(reduceMotion: reduceMotion), value: selected)
-    }
-}
-
-/// Puce méta typée — évite `AnyView` (diff SwiftUI opaque).
-enum MetaChip: Hashable, Identifiable {
-    case text(String)
-    case ratingBadge(String)
-    case star(Double)
-
-    var id: String {
-        switch self {
-        case .text(let value): return "t:\(value)"
-        case .ratingBadge(let value): return "r:\(value)"
-        case .star(let value): return "s:\(value)"
-        }
-    }
-}
-
-/// Dots between a title's facts: `2025 • ★ 8.3 • Drama, Crime`.
-struct MetaLine: View {
-    let chips: [MetaChip]
-
-    var body: some View {
-        HStack(spacing: Theme.px(10)) {
-            // Une racine par chip (dot + label) — évite un nombre variable de vues dans le ForEach.
-            ForEach(Array(chips.indices), id: \.self) { index in
-                let chip = chips[index]
-                HStack(spacing: Theme.px(10)) {
-                    if index > 0 {
-                        Circle().fill(Theme.gray500).frame(width: Theme.px(4), height: Theme.px(4))
-                    }
-                    chipView(chip)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func chipView(_ chip: MetaChip) -> some View {
-        switch chip {
-        case .text(let value):
-            Text(value)
-        case .ratingBadge(let value):
-            Text(value)
-                .font(Theme.font(Theme.xs))
-                .padding(.horizontal, Theme.px(6))
-                .padding(.vertical, Theme.px(1))
-                .overlay {
-                    RoundedRectangle(cornerRadius: Theme.px(4))
-                        .stroke(.white.opacity(0.3), lineWidth: Theme.px(1))
-                }
-        case .star(let score):
-            HStack(spacing: Theme.px(4)) {
-                Image(systemName: "star.fill").foregroundStyle(Theme.star).font(Theme.symbol(12))
-                Text(score, format: .number.precision(.fractionLength(1)))
-            }
-        }
     }
 }
 
