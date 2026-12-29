@@ -7,7 +7,7 @@ extension StremioMeta {
     func asMediaItem(tmdb: TMDBDisplay? = nil) -> MediaItem {
         var item = MediaItem(id: id, name: nonEmpty(tmdb?.title) ?? name, type: mediaType)
         item.overview = nonEmpty(tmdb?.overview) ?? description
-        item.genres = nonEmptyList((tmdb?.genres ?? []) + (genres ?? []))
+        item.genres = nonEmptyList(tmdb.flatMap { $0.genres }) ?? nonEmptyList(genres)
         item.tags = nonEmptyList(tags)
         item.originCountry = nonEmpty(country)
         item.originalLanguage = nonEmpty(tmdb?.originalLanguage) ?? nonEmpty(language)
