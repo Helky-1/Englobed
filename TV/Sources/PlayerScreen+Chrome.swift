@@ -48,6 +48,7 @@ struct PlayerChrome: View {
 
     @State var shown = true
     @State var panel: PlayerPanel?
+    @State var panelReturnFocus: PlayerFocus?
     @State var hideTask: Task<Void, Never>?
     @State var controlsTop: CGFloat?
     /// Hauteur du chrome (mesurée) — remplace `UIScreen.main` pour le lift sous-titres.
@@ -80,8 +81,12 @@ struct PlayerChrome: View {
     @State var skipBadgeVisible = false
     @State var skipBadgeHideTask: Task<Void, Never>?
 
+    var hasOpenPanel: Bool {
+        panel != nil || channelBrowserOpen
+    }
+
     var canScrub: Bool {
-        !model.isLive && panel == nil && model.failure == nil && (!shown || focus == .bar || focus == .surface)
+        !model.isLive && !hasOpenPanel && model.failure == nil && (!shown || focus == .bar || focus == .surface)
     }
 
     /// A move left or right, which reads as a hold once it repeats quickly, for remotes and
@@ -166,7 +171,7 @@ struct PlayerChrome: View {
         // Takes the remote while the controls are hidden.
         Color.clear
             .contentShape(Rectangle())
-            .focusable(!shown && panel == nil && !channelBrowserOpen)
+            .focusable(!shown && !hasOpenPanel)
             .focused($focus, equals: .surface)
             .onMoveCommand(perform: handleSurfaceMove)
             .onTapGesture(perform: handleSurfaceTap)
@@ -199,7 +204,9 @@ struct PlayerChrome: View {
     @ViewBuilder
     private var chromeStatusLayer: some View {
         skipBadgeOverlay
-        SponsorBlockOfferLifetime(model: model, fresh: $sponsorBlockOfferFresh, allowed: skipAllowed)
+        if !hasOpenPanel {
+            SponsorBlockOfferLifetime(model: model, fresh: $sponsorBlockOfferFresh, allowed: skipAllowed)
+        }
         if let rate = model.heldRate {
             Label(L("%@×", rate.formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale))),
                   systemImage: "forward.fill")
@@ -211,7 +218,10 @@ struct PlayerChrome: View {
                 .padding(.top, EnglobedTheme.Design.pageVerticalMargin)
         }
         if stats {
-            StatsOverlay(engine: model.engine)
+            StatsOverlay(
+                engine: model.engine,
+                filename: model.request.source.extra?.filename
+            )
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .padding(.horizontal, EnglobedTheme.Design.pageHorizontalMargin)
                 .padding(.vertical, EnglobedTheme.Design.pageVerticalMargin)
@@ -224,12 +234,12 @@ struct PlayerChrome: View {
             waiting: model.waiting && model.failure == nil,
             hasFreezeFrame: model.zapFreezeImage != nil
         )
-        if let failure = model.failure { failureCard(failure) }
+        if let failure = model.failure, !hasOpenPanel { failureCard(failure) }
     }
 
     @ViewBuilder
     private var chromeControlsLayer: some View {
-        if shown {
+        if shown && !hasOpenPanel {
             VStack(spacing: 0) {
                 topBar
                 Spacer()
@@ -265,7 +275,7 @@ struct PlayerChrome: View {
 
     @ViewBuilder
     private var chromeTrailingLayer: some View {
-        if panel == nil && model.failure == nil {
+        if !hasOpenPanel && model.failure == nil {
             VStack(alignment: .trailing, spacing: EnglobedTheme.Design.space16) {
                 if let notice {
                     Text(notice)
@@ -348,6 +358,8 @@ struct PlayerChrome: View {
             .onChange(of: model.request.item.id) { _, _ in
                 guard model.request.item.isChannel else { return }
                 // Panneaux liés au flux précédent (pistes / stats) — reset à chaque zap.
+                if panel != nil { closePanel() }
+                panelReturnFocus = nil
                 panel = nil
                 stats = false
                 flashChannelHUD()
@@ -385,14 +397,17 @@ struct PlayerChrome: View {
     private var chromePlaybackModifiers: some View {
         chromeSkipModifiers
             .onChange(of: skipShown) { _, showing in
+                guard !hasOpenPanel else { return }
                 if showing && !shown { focus = .skip }
                 if !showing && focus == .skip { focus = shown ? .play : .surface }
             }
             .onChange(of: sponsorBlockSkipShown) { _, showing in
+                guard !hasOpenPanel else { return }
                 if showing && !shown { focus = .sponsorBlockSkip }
                 if !showing && focus == .sponsorBlockSkip { focus = shown ? .play : .surface }
             }
             .onChange(of: youTubeUpNextRailIDs) { _, ids in
+                guard !hasOpenPanel else { return }
                 guard let currentFocus = focus, case let .nextItem(id) = currentFocus, !ids.contains(id) else { return }
                 focus = ids.first.map { PlayerFocus.nextItem($0) } ?? (shown ? .play : .surface)
             }
@@ -401,7 +416,7 @@ struct PlayerChrome: View {
     private var chromeStateModifiers: some View {
         chromePlaybackModifiers
             .onChange(of: upNextShown) { _, showing in
-                if showing && !shown {
+                if !hasOpenPanel, showing && !shown {
                     if usesRoadmapYouTubeUpNext {
                         if let first = model.youTubeUpNextRail.first {
                             focus = .nextItem(first.id)
@@ -414,11 +429,13 @@ struct PlayerChrome: View {
                 }
                 if !showing {
                     countdownLeft = prefs.nextCountdown
-                    if isUpNextFocused { focus = shown ? .play : .surface }
+                    if !hasOpenPanel, isUpNextFocused { focus = shown ? .play : .surface }
                 }
             }
             .onChange(of: upNextDue) { _, due in if !due { upNextDismissed = false } }
-            .onChange(of: askingStill) { _, asking in if asking { focus = .keepWatching } }
+            .onChange(of: askingStill) { _, asking in
+                if asking && !hasOpenPanel { focus = .keepWatching }
+            }
             .onAppear { countdownLeft = prefs.nextCountdown }
             // Counts down while the offer shows and the video plays, then plays on.
             .task(id: counting) {

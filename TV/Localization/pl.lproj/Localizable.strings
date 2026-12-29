@@ -830,3 +830,18 @@
 "today" = "dziś";
 "tomorrow" = "jutro";
 "−%@ ms" = "−%@ ms";
+
+"Anime4K Upscaling" = "Upscaling Anime4K";
+"Anime4K" = "Anime4K";
+"Detection" = "Wykrywanie";
+"Anime detected" = "Wykryto anime";
+"Not detected as anime" = "Nie wykryto anime";
+"This title was identified as anime from its metadata (IDs, genres, studio, or origin)." = "Ten tytuł został zidentyfikowany jako anime na podstawie metadanych (ID, gatunki, studio lub pochodzenie).";
+"Anime detection is inconclusive for this title. You can force Anime4K on or off above." = "Wykrywanie anime dla tego tytułu nie jest jednoznaczne. Możesz wymusić włączenie lub wyłączenie Anime4K powyżej.";
+"This title was not identified as anime. You can force Anime4K on above if needed." = "Ten tytuł nie został zidentyfikowany jako anime. W razie potrzeby możesz wymusić włączenie Anime4K powyżej.";
+"Suggestion" = "Sugestia";
+"Anime4K can sharpen line art on anime. Enable it above for a crisper picture." = "Anime4K może wyostrzyć linie w anime. Włącz je powyżej, aby uzyskać wyraźniejszy obraz.";
+"Anime4K upscales anime up to 1080p with a line-art network, for sharper lines. Applies to SDR video only. Changes take effect from the next title." = "Anime4K skaluje anime do 1080p za pomocą sieci line-art, zapewniając ostrzejsze linie. Działa tylko w przypadku wideo SDR. Zmiany zaczną obowiązywać od następnego tytułu.";
+"Anime %@, Anime4K %@" = "Anime %@, Anime4K %@";
+
+"File" = "Plik";

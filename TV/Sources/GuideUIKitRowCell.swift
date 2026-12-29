@@ -70,12 +70,14 @@ final class GuideUIKitRowCell: UICollectionViewCell {
 
         nameLabel.font = GuideUIKitTheme.font(.body, .semibold)
         nameLabel.textColor = GuideUIKitTheme.primaryText
-        nameLabel.numberOfLines = 2
+        nameLabel.numberOfLines = 1
+        nameLabel.lineBreakMode = .byTruncatingTail
         nameLabel.translatesAutoresizingMaskIntoConstraints = false
 
         nowLabel.font = GuideUIKitTheme.font(.caption2)
         nowLabel.textColor = GuideUIKitTheme.tertiaryText
-        nowLabel.numberOfLines = 2
+        nowLabel.numberOfLines = 1
+        nowLabel.lineBreakMode = .byTruncatingTail
         nowLabel.translatesAutoresizingMaskIntoConstraints = false
 
         let textStack = UIStackView(arrangedSubviews: [nameLabel, nowLabel])

@@ -16,8 +16,9 @@ struct SeeAllCatalogCard: View {
             subtitle: catalog.title,
             systemImage: "arrow.right",
             shape: wide ? .video169 : .poster23,
-            width: cardWidth,
-            columnCount: wide ? 4 : PosterLink.columnCount(chrome.posterSize),
+            width: cardWidth ?? (wide
+                ? EnglobedTheme.Design.gridWidth4
+                : PosterLink.width(chrome.posterSize)),
             titleLineLimit: titleLineLimit,
             subtitleLineLimit: subtitleLineLimit,
             action: { openRoute(.catalog(catalog)) }

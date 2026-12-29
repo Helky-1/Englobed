@@ -2,6 +2,8 @@
 
 Guide pour Claude Code (et tout agent). Aligné avec `.cursor/rules/`.
 
+Lis docs/design-regles.md avant toute modification d'interface.
+
 ## Périmètre
 
 - App **Apple TV** native SwiftUI, **tvOS 18+**, Swift 5 (packages swift-tools 6.1)

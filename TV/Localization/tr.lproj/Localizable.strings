@@ -830,3 +830,18 @@
 "today" = "bugün";
 "tomorrow" = "yarın";
 "−%@ ms" = "−%@ ms";
+
+"Anime4K Upscaling" = "Anime4K Ölçekleme";
+"Anime4K" = "Anime4K";
+"Detection" = "Algılama";
+"Anime detected" = "Anime algılandı";
+"Not detected as anime" = "Anime olarak algılanmadı";
+"This title was identified as anime from its metadata (IDs, genres, studio, or origin)." = "Bu içerik, meta verilerine (ID’ler, türler, stüdyo veya köken) göre anime olarak tanımlandı.";
+"Anime detection is inconclusive for this title. You can force Anime4K on or off above." = "Bu içerik için anime algılama kesin değil. Anime4K’yı yukarıdan zorla açabilir veya kapatabilirsin.";
+"This title was not identified as anime. You can force Anime4K on above if needed." = "Bu içerik anime olarak tanımlanmadı. Gerekirse Anime4K’yı yukarıdan zorla açabilirsin.";
+"Suggestion" = "Öneri";
+"Anime4K can sharpen line art on anime. Enable it above for a crisper picture." = "Anime4K, animelerdeki çizgileri keskinleştirebilir. Daha net bir görüntü için yukarıdan etkinleştir.";
+"Anime4K upscales anime up to 1080p with a line-art network, for sharper lines. Applies to SDR video only. Changes take effect from the next title." = "Anime4K, animeleri 1080p’ye kadar line-art ağıyla ölçeklendirerek çizgileri keskinleştirir. Yalnızca SDR video için geçerlidir. Değişiklikler bir sonraki içerikten itibaren geçerli olur.";
+"Anime %@, Anime4K %@" = "Anime %@, Anime4K %@";
+
+"File" = "Dosya";

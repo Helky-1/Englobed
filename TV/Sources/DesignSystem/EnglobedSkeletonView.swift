@@ -11,19 +11,13 @@ struct EnglobedSkeletonView: View {
 
     let style: Style
     let width: CGFloat?
-    let columnCount: Int?
-    let columnSpacing: CGFloat
 
     init(
         style: Style,
-        width: CGFloat? = nil,
-        columnCount: Int? = nil,
-        columnSpacing: CGFloat = EnglobedTheme.Design.columnSpacing
+        width: CGFloat? = nil
     ) {
         self.style = style
         self.width = width
-        self.columnCount = columnCount
-        self.columnSpacing = columnSpacing
     }
 
     var body: some View {
@@ -38,7 +32,7 @@ struct EnglobedSkeletonView: View {
             case .hero:
                 block(EnglobedTheme.Design.panelRadius)
                     .frame(maxWidth: .infinity)
-                    .containerRelativeFrame(.vertical, count: 100, span: 57, spacing: 0)
+                    .frame(height: 620)
             case .videoCard:
                 cardContent(aspectRatio: 16 / 9)
             case .poster:
@@ -64,15 +58,7 @@ struct EnglobedSkeletonView: View {
         }
 
         if isCard {
-            if let width {
-                content.frame(width: width, alignment: .leading)
-            } else {
-                content.containerRelativeFrame(
-                    .horizontal,
-                    count: columnCount ?? defaultColumnCount,
-                    spacing: columnSpacing
-                )
-            }
+            content.frame(width: resolvedWidth, alignment: .leading)
         } else {
             content
         }
@@ -85,18 +71,20 @@ struct EnglobedSkeletonView: View {
         }
     }
 
-    private var defaultColumnCount: Int {
-        style == .videoCard ? 4 : 6
+    private var resolvedWidth: CGFloat {
+        width ?? (style == .videoCard
+            ? EnglobedTheme.Design.gridWidth4
+            : EnglobedTheme.Design.gridWidth6)
     }
 
     private func cardContent(aspectRatio: CGFloat) -> some View {
+        let height = (resolvedWidth / aspectRatio).rounded()
         VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
             block(EnglobedTheme.Design.thumbnailRadius)
-                .frame(maxWidth: .infinity)
-                .aspectRatio(aspectRatio, contentMode: .fit)
+                .frame(width: resolvedWidth, height: height)
             textLines
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(width: resolvedWidth, alignment: .leading)
     }
 
     private func block(_ radius: CGFloat) -> some View {
@@ -108,8 +96,7 @@ struct EnglobedSkeletonView: View {
         VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
             block(8).frame(maxWidth: .infinity).frame(height: 29)
             block(8)
-                .containerRelativeFrame(.horizontal, count: 20, span: 13, spacing: 0)
-                .frame(height: 25)
+                .frame(width: resolvedWidth * 0.65, height: 25)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

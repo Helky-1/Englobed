@@ -43,8 +43,7 @@ struct YouTubeCard: View {
             systemImage: "play.rectangle",
             artworkURL: thumbnailURL.flatMap(URL.init(string:)),
             shape: .video169,
-            columnCount: 4,
-            columnSpacing: YouTubeLayout.cardSpacing(for: presentation),
+            width: Self.roadmapSize.width,
             progress: displayProgress,
             progressColor: EnglobedTheme.Design.primaryText,
             progressAccessibilityLabel: displayProgress.map {
@@ -69,6 +68,8 @@ struct YouTubeCard: View {
                             Text(kindLabel)
                                 .font(EnglobedTheme.Design.font(.caption1, .medium))
                                 .foregroundStyle(EnglobedTheme.Design.primaryText)
+                                .lineLimit(1)
+                                .fixedSize()
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 4)
                                 .background(.black.opacity(0.72), in: .rect(cornerRadius: EnglobedTheme.Design.badgeRadius))
@@ -78,6 +79,8 @@ struct YouTubeCard: View {
                             Text(badgeText)
                                 .font(EnglobedTheme.Design.font(.caption1, .medium))
                                 .foregroundStyle(EnglobedTheme.Design.primaryText)
+                                .lineLimit(1)
+                                .fixedSize()
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 4)
                                 .background(.black.opacity(0.78), in: .rect(cornerRadius: EnglobedTheme.Design.badgeRadius))

@@ -43,6 +43,7 @@ struct RefonteArtworkView: View {
                         .resizable()
                         .aspectRatio(contentMode: contentMode)
                         .padding(imagePadding)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 case .empty, .failure:
                     placeholder
                 }

@@ -8,8 +8,8 @@ enum GuideUIKitTheme {
     static let logoSize = CGSize(width: 120, height: 68)
     static let gutter: CGFloat = 16
     static let contentBottom: CGFloat = 24
-    static let headerHeight: CGFloat = 64
-    static let headerLaneHeight: CGFloat = 48
+    static let headerHeight: CGFloat = 112
+    static let headerLaneHeight: CGFloat = 96
     static let nowBadgeHeight: CGFloat = 36
 
     static var reduceMotion: Bool {
@@ -60,11 +60,13 @@ enum GuideUIKitTheme {
     }
 
     static func headerHeight(for traitCollection: UITraitCollection) -> CGFloat {
-        max(headerHeight, UIFontMetrics(forTextStyle: .caption2).scaledValue(for: headerHeight, compatibleWith: traitCollection))
+        headerLaneHeight(for: traitCollection) + 16
     }
 
     static func headerLaneHeight(for traitCollection: UITraitCollection) -> CGFloat {
-        max(headerLaneHeight, UIFontMetrics(forTextStyle: .caption2).scaledValue(for: headerLaneHeight, compatibleWith: traitCollection))
+        let badgeHeight = nowBadgeHeight(for: traitCollection)
+        let tickHeight = UIFontMetrics(forTextStyle: .caption2).scaledValue(for: 28, compatibleWith: traitCollection)
+        return max(headerLaneHeight, badgeHeight + 4 + 12 + 8 + tickHeight)
     }
 
     static func nowBadgeHeight(for traitCollection: UITraitCollection) -> CGFloat {

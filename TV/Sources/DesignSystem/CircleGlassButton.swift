@@ -18,18 +18,20 @@ struct CircleGlassButton: View {
     var onFocusChange: ((Bool) -> Void)? = nil
     let action: () -> Void
 
-    @Environment(\.isFocused) private var focused
-
     var body: some View {
         Button(action: action) {
-            if isLoading {
-                ProgressView()
-                    .frame(width: size, height: size)
-            } else {
-                Image(systemName: systemImage)
-                    .font(EnglobedTheme.Design.icon(32, .semibold))
-                    .frame(width: size, height: size)
-            }
+            Focused(content: { _ in
+                Group {
+                    if isLoading {
+                        ProgressView()
+                            .frame(width: size, height: size)
+                    } else {
+                        Image(systemName: systemImage)
+                            .font(EnglobedTheme.Design.icon(32, .semibold))
+                            .frame(width: size, height: size)
+                    }
+                }
+            }, onFocusChange: onFocusChange)
         }
         .buttonStyle(
             RefonteCommandButtonStyle(
@@ -41,7 +43,6 @@ struct CircleGlassButton: View {
             )
         )
         .disabled(!isEnabled)
-        .onChange(of: focused) { _, newValue in onFocusChange?(newValue) }
         .accessibilityLabel(label)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }

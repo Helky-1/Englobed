@@ -109,7 +109,7 @@ struct MusicView: View {
             }
             switch store.homePhase {
             case .idle, .loading:
-                EnglobedSkeletonView(style: .square, columnCount: 6)
+                EnglobedSkeletonView(style: .square, width: EnglobedTheme.Design.gridWidth6)
                     .pagePadding()
             case .failed(let message):
                 MusicErrorRow(message: message) { Task { await store.loadHome() } }
@@ -188,7 +188,7 @@ struct MusicView: View {
     private var exploreContent: some View {
         switch store.explorePhase {
         case .idle, .loading:
-            EnglobedSkeletonView(style: .square, columnCount: 6)
+            EnglobedSkeletonView(style: .square, width: EnglobedTheme.Design.gridWidth6)
                 .pagePadding()
         case .failed(let message):
             MusicErrorRow(message: message) { Task { await store.retryExplore() } }

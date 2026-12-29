@@ -830,3 +830,18 @@
 "today" = "hari ini";
 "tomorrow" = "esok";
 "−%@ ms" = "−%@ ms";
+
+"Anime4K Upscaling" = "Upscaling Anime4K";
+"Anime4K" = "Anime4K";
+"Detection" = "Pengesanan";
+"Anime detected" = "Anime dikesan";
+"Not detected as anime" = "Tidak dikesan sebagai anime";
+"This title was identified as anime from its metadata (IDs, genres, studio, or origin)." = "Tajuk ini dikenal pasti sebagai anime berdasarkan metadata (ID, genre, studio atau asal).";
+"Anime detection is inconclusive for this title. You can force Anime4K on or off above." = "Pengesanan anime untuk tajuk ini tidak muktamad. Anda boleh memaksa Anime4K dihidupkan atau dimatikan di atas.";
+"This title was not identified as anime. You can force Anime4K on above if needed." = "Tajuk ini tidak dikenal pasti sebagai anime. Anda boleh memaksa Anime4K dihidupkan di atas jika perlu.";
+"Suggestion" = "Cadangan";
+"Anime4K can sharpen line art on anime. Enable it above for a crisper picture." = "Anime4K boleh menajamkan garisan pada anime. Hidupkannya di atas untuk gambar yang lebih jelas.";
+"Anime4K upscales anime up to 1080p with a line-art network, for sharper lines. Applies to SDR video only. Changes take effect from the next title." = "Anime4K menskalakan anime sehingga 1080p dengan rangkaian line-art untuk garisan yang lebih tajam. Hanya untuk video SDR. Perubahan berkuat kuasa mulai tajuk berikutnya.";
+"Anime %@, Anime4K %@" = "Anime %@, Anime4K %@";
+
+"File" = "Fail";

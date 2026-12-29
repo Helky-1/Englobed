@@ -85,7 +85,7 @@ private struct YouTubePlayerUpNextCard: View {
             systemImage: "play.rectangle",
             artworkURL: ArtURL.still(item, height: 512),
             shape: .video169,
-            columnCount: 5,
+            width: EnglobedTheme.Design.gridWidth5,
             badgeText: durationText,
             accessibilityLabelText: L("Play %@", item.displayTitle),
             action: open

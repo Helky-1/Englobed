@@ -22,7 +22,7 @@ enum HomeCompactLayout {
         switch size {
         case "large": return 320
         case "medium": return 260
-        default: return 220
+        default: return 260
         }
     }
 }

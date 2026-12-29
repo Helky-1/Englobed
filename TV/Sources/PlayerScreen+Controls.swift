@@ -118,9 +118,11 @@ extension PlayerChrome {
                     }
                 } else if model.request.item.isChannel {
                     Text(model.request.item.name ?? "")
-                        .font(EnglobedTheme.Design.font(.title2, .bold))
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .font(EnglobedTheme.Design.font(.headline, .bold))
+                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     if let program = model.request.item.currentProgram?.name, !program.isEmpty {
                         Text(program)
                             .font(EnglobedTheme.Design.font(.body))
@@ -129,20 +131,15 @@ extension PlayerChrome {
                     }
                 } else {
                     Text(model.request.item.isEpisode ? (model.request.item.seriesName ?? "") : (model.request.item.name ?? ""))
-                        .font(EnglobedTheme.Design.font(.title2, .bold))
+                        .font(EnglobedTheme.Design.font(.headline, .bold))
                         .foregroundStyle(EnglobedTheme.Design.primaryText)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     if model.request.item.isEpisode {
                         Text(model.request.item.displayTitle)
                             .font(EnglobedTheme.Design.font(.body))
                             .foregroundStyle(EnglobedTheme.Design.secondaryText)
-                            .lineLimit(1)
-                    }
-                    if let filename = model.request.source.extra?.filename, !filename.isEmpty {
-                        Text(filename)
-                            .font(EnglobedTheme.Design.font(.caption1))
-                            .foregroundStyle(EnglobedTheme.Design.tertiaryText)
                             .lineLimit(1)
                     }
                     if model.paused && !model.isLive && !isTwitchPlayback, let overview = model.overview, !overview.isEmpty {
@@ -320,16 +317,18 @@ extension PlayerChrome {
                     playerPanelPill(L("View information"), panel: .youTubeInfo, focusValue: .youTubeInfo)
                 }
             }
+            .padding(.horizontal, EnglobedTheme.Design.space16)
             .padding(.vertical, EnglobedTheme.Design.space8)
         }
         .frame(maxWidth: 1040)
-        .scrollClipDisabled()
     }
 
     private var liveBadge: some View {
         Text(L("LIVE"))
             .font(EnglobedTheme.Design.font(.caption1, .bold))
             .foregroundStyle(EnglobedTheme.Design.primaryText)
+            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, EnglobedTheme.Design.space16)
             .padding(.vertical, EnglobedTheme.Design.space8)
             .background(EnglobedTheme.Design.live, in: Capsule())

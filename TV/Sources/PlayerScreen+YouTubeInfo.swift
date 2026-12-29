@@ -5,6 +5,7 @@ import YouTubeKit
 struct YouTubePlayerInfoPanel: View {
     @Bindable var model: PlayerModel
     let play: (Item) -> Void
+    let focus: FocusState<String?>.Binding
 
     @State private var details: YouTubeVideoDetails?
     @State private var detailsPhase: YouTubeLoadPhase = .idle
@@ -28,6 +29,8 @@ struct YouTubePlayerInfoPanel: View {
                 .foregroundStyle(EnglobedTheme.Design.primaryText)
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
+                .focusable()
+                .focused(focus, equals: "info:title")
             if detailsPhase == .loading, displayDetails == nil {
                 EnglobedSkeletonView(style: .row)
             }
@@ -56,6 +59,7 @@ struct YouTubePlayerInfoPanel: View {
                         showsChevron: true,
                         action: { play(item) }
                     )
+                    .focused(focus, equals: "info:\(item.id)")
                 }
             }
         }

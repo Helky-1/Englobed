@@ -78,6 +78,8 @@ private struct LivePlaybackBarLayout: View {
                     Image(systemName: "antenna.radiowaves.left.and.right")
                         .font(EnglobedTheme.Design.icon(30, .bold))
                     Text(L("EN DIRECT"))
+                        .lineLimit(1)
+                        .fixedSize()
                 }
                 .font(EnglobedTheme.Design.font(.caption1, .bold))
                 .foregroundStyle(EnglobedTheme.Design.primaryText)

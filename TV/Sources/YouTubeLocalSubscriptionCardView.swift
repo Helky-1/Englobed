@@ -14,7 +14,7 @@ struct YouTubeLocalSubscriptionCardView: View {
                 systemImage: "person.crop.circle",
                 artworkURL: subscription.thumbnailURL.flatMap(URL.init(string:)),
                 shape: .artistCircle,
-                columnCount: 6,
+                width: EnglobedTheme.Design.gridWidth6,
                 accessibilityLabelText: L("Open channel %@", subscription.title),
                 action: onOpen
             )

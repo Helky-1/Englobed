@@ -105,7 +105,6 @@ private struct IPTVProviderSettingsRow: View {
     let onEdit: () -> Void
 
     @State private var confirmDelete = false
-    @Environment(\.isFocused) private var focused
 
     var body: some View {
         VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
@@ -127,34 +126,36 @@ private struct IPTVProviderSettingsRow: View {
                 Button(L("Modifier")) { onEdit() }
                 Button(L("Supprimer"), role: .destructive) { confirmDelete = true }
             } label: {
-                HStack(spacing: EnglobedTheme.Design.space16) {
-                    VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
-                        Text(provider.name)
-                            .font(EnglobedTheme.Design.font(.body, .medium))
-                            .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.primaryText)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(provider.credentials.kind == .xtream ? "Xtream" : "M3U")
-                            .font(EnglobedTheme.Design.font(.caption1))
-                            .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
-                            .lineLimit(1)
-                        Text(provider.isEnabled ? L("On") : L("Off"))
-                            .font(EnglobedTheme.Design.font(.caption1, .semibold))
-                            .foregroundStyle(
-                                focused
-                                    ? EnglobedTheme.Design.ink
-                                    : (provider.isEnabled ? EnglobedTheme.Design.accent : EnglobedTheme.Design.tertiaryText)
-                            )
+                Focused(content: { focused in
+                    HStack(spacing: EnglobedTheme.Design.space16) {
+                        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                            Text(provider.name)
+                                .font(EnglobedTheme.Design.font(.body, .medium))
+                                .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.primaryText)
+                                .lineLimit(2)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(provider.credentials.kind == .xtream ? "Xtream" : "M3U")
+                                .font(EnglobedTheme.Design.font(.caption1))
+                                .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
+                                .lineLimit(1)
+                            Text(provider.isEnabled ? L("On") : L("Off"))
+                                .font(EnglobedTheme.Design.font(.caption1, .semibold))
+                                .foregroundStyle(
+                                    focused
+                                        ? EnglobedTheme.Design.ink
+                                        : (provider.isEnabled ? EnglobedTheme.Design.accent : EnglobedTheme.Design.tertiaryText)
+                                )
+                        }
+                        Spacer(minLength: EnglobedTheme.Design.space8)
+                        Image(systemName: "ellipsis.circle")
+                            .font(EnglobedTheme.Design.icon(32, .medium))
+                            .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.secondaryText)
+                            .accessibilityHidden(true)
                     }
-                    Spacer(minLength: EnglobedTheme.Design.space8)
-                    Image(systemName: "ellipsis.circle")
-                        .font(EnglobedTheme.Design.icon(32, .medium))
-                        .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.secondaryText)
-                        .accessibilityHidden(true)
-                }
-                .padding(.horizontal, EnglobedTheme.Design.space24)
-                .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
-                .contentShape(Rectangle())
+                    .padding(.horizontal, EnglobedTheme.Design.space24)
+                    .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
+                    .contentShape(Rectangle())
+                })
             }
             .buttonStyle(
                 RefonteCommandButtonStyle(

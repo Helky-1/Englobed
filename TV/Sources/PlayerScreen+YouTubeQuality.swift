@@ -18,7 +18,11 @@ extension PlayerChrome {
 extension PlayerPanelView {
     @ViewBuilder var youtubeQualityGroup: some View {
         VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
-            row(L("Auto"), on: model.request.youtubeMaximumHeight == nil) {
+            row(
+                L("Auto"),
+                on: model.request.youtubeMaximumHeight == nil,
+                focusID: "quality:auto"
+            ) {
                 chooseYouTubeQuality(maximumHeight: nil)
             }
             ForEach(model.youtubeQualityOptions) { quality in
@@ -26,7 +30,8 @@ extension PlayerPanelView {
                     model.youtubeQualityLabel(quality),
                     detail: youtubeQualityDetail(quality),
                     on: model.request.youtubeMaximumHeight != nil
-                        && model.request.youtubeSelectedQualityID == quality.id
+                        && model.request.youtubeSelectedQualityID == quality.id,
+                    focusID: "quality:\(quality.id)"
                 ) {
                     chooseYouTubeQuality(maximumHeight: quality.height)
                 }

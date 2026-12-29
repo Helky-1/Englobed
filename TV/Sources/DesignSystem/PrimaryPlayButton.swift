@@ -8,35 +8,34 @@ struct PrimaryPlayButton: View {
     var onFocusChange: ((Bool) -> Void)? = nil
     let action: () -> Void
 
-    @Environment(\.isFocused) private var focused
-
     var body: some View {
         Button(action: action) {
-            HStack(spacing: EnglobedTheme.Design.space24) {
-                Image(systemName: "play.fill")
-                    .font(EnglobedTheme.Design.icon(32, .bold))
-                if let progress {
-                    RefonteProgressBar(
-                        progress: progress,
-                        height: 10,
-                        trackColor: Color(red: 198 / 255, green: 201 / 255, blue: 206 / 255),
-                        fillColor: EnglobedTheme.Design.ink
-                    )
-                    .frame(width: 130)
+            Focused(content: { _ in
+                HStack(spacing: EnglobedTheme.Design.space24) {
+                    Image(systemName: "play.fill")
+                        .font(EnglobedTheme.Design.icon(32, .bold))
+                    if let progress {
+                        RefonteProgressBar(
+                            progress: progress,
+                            height: 10,
+                            trackColor: Color(red: 198 / 255, green: 201 / 255, blue: 206 / 255),
+                            fillColor: EnglobedTheme.Design.ink
+                        )
+                        .frame(width: 130)
+                    }
+                    if let remainingTime {
+                        Text(remainingTime)
+                            .font(EnglobedTheme.Design.font(.body, .bold))
+                            .monospacedDigit()
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                if let remainingTime {
-                    Text(remainingTime)
-                        .font(EnglobedTheme.Design.font(.body, .bold))
-                        .monospacedDigit()
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(.horizontal, 38)
-            .frame(minHeight: 84)
+                .padding(.horizontal, 38)
+                .frame(minHeight: 84)
+            }, onFocusChange: onFocusChange)
         }
         .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .prominent, showsBorder: false))
         .disabled(!isEnabled)
-        .onChange(of: focused) { _, newValue in onFocusChange?(newValue) }
         .accessibilityLabel(accessibilityLabel)
         .accessibilityValue(remainingTime ?? "")
     }

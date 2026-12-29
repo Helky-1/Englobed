@@ -47,7 +47,7 @@ struct ChannelCard: View {
             systemImage: "play.tv",
             artworkURL: artworkURL,
             shape: .video169,
-            columnCount: 4,
+            width: EnglobedTheme.Design.gridWidth4,
             progress: progressValue,
             progressAccessibilityLabel: remainingLabel,
             badgeText: L("Direct"),
@@ -89,6 +89,7 @@ struct IPTVProviderBadge: View {
             .font(Theme.font(Theme.xs, .semibold))
             .foregroundStyle(.white)
             .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, Theme.px(6))
             .padding(.vertical, Theme.px(3))
             .background(.black.opacity(0.55), in: Capsule())

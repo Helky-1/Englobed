@@ -195,7 +195,22 @@ extension View {
 struct Focused<Content: View>: View {
     @Environment(\.isFocused) private var focused
     let content: (Bool) -> Content
-    var body: some View { content(focused) }
+    var onFocusChange: ((Bool) -> Void)? = nil
+
+    init(content: @escaping (Bool) -> Content) {
+        self.content = content
+        self.onFocusChange = nil
+    }
+
+    init(content: @escaping (Bool) -> Content, onFocusChange: ((Bool) -> Void)?) {
+        self.content = content
+        self.onFocusChange = onFocusChange
+    }
+
+    var body: some View {
+        content(focused)
+            .onChange(of: focused) { _, newValue in onFocusChange?(newValue) }
+    }
 }
 
 /// The web app's ring, round a capsule or any rounded shape, just outside it.

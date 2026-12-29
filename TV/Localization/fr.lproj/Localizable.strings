@@ -924,3 +924,18 @@
 "Shows the configuration, client attempts, requested and selected qualities, and redacted errors." = "Affiche la configuration, les tentatives des clients, les qualités demandée et sélectionnée, et les erreurs redactées.";
 "AetherEngine: %@" = "AetherEngine : %@";
 "Playback didn't start in time. Check the stream and try again." = "La lecture n’a pas démarré à temps. Vérifiez le flux et réessayez.";
+
+"Anime4K Upscaling" = "Agrandissement Anime4K";
+"Anime4K" = "Anime4K";
+"Detection" = "Détection";
+"Anime detected" = "Anime détecté";
+"Not detected as anime" = "Non détecté comme anime";
+"This title was identified as anime from its metadata (IDs, genres, studio, or origin)." = "Ce titre a été identifié comme anime à partir de ses métadonnées (ID, genres, studio ou origine).";
+"Anime detection is inconclusive for this title. You can force Anime4K on or off above." = "La détection d’anime n’est pas concluante pour ce titre. Vous pouvez forcer Anime4K à s’activer ou se désactiver ci-dessus.";
+"This title was not identified as anime. You can force Anime4K on above if needed." = "Ce titre n’a pas été identifié comme anime. Vous pouvez forcer l’activation d’Anime4K ci-dessus si nécessaire.";
+"Suggestion" = "Suggestion";
+"Anime4K can sharpen line art on anime. Enable it above for a crisper picture." = "Anime4K peut renforcer les traits des animes. Activez-le ci-dessus pour une image plus nette.";
+"Anime4K upscales anime up to 1080p with a line-art network, for sharper lines. Applies to SDR video only. Changes take effect from the next title." = "Anime4K agrandit les animes jusqu’à 1080p avec un réseau de traits, pour des lignes plus nettes. S’applique uniquement à la vidéo SDR. Les changements prennent effet à partir du titre suivant.";
+"Anime %@, Anime4K %@" = "Anime %@, Anime4K %@";
+
+"File" = "Fichier";

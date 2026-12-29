@@ -40,58 +40,57 @@ struct HeroHeader<Actions: View>: View {
     }
 
     var body: some View {
-        ZStack(alignment: .leading) {
-            LinearGradient(
-                stops: [
-                    .init(color: Color.black.opacity(0.88), location: 0),
-                    .init(color: Color.black.opacity(0.45), location: 0.38),
-                    .init(color: .clear, location: 0.62)
-                ],
-                startPoint: .start,
-                endPoint: .end
-            )
-            .ignoresSafeArea()
-
-            LinearGradient(
-                stops: [
-                    .init(color: .clear, location: 0),
-                    .init(color: EnglobedTheme.Design.background, location: 0.58),
-                    .init(color: EnglobedTheme.Design.background, location: 1)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .ignoresSafeArea()
-
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
-                if let eyebrow, !eyebrow.isEmpty {
-                    Text(eyebrow)
-                        .font(EnglobedTheme.Design.font(.caption1, .semibold))
-                        .foregroundStyle(EnglobedTheme.Design.overlaySecondaryText)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: 800, alignment: .leading)
-                }
-                titleContent
-                metadataContent
-                summaryContent
-                HStack(spacing: EnglobedTheme.Design.space24) {
-                    actions()
-                }
+        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+            if let eyebrow, !eyebrow.isEmpty {
+                Text(eyebrow)
+                    .font(EnglobedTheme.Design.font(.caption1, .semibold))
+                    .foregroundStyle(EnglobedTheme.Design.overlaySecondaryText)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 800, alignment: .leading)
             }
-            .padding(.top, EnglobedTheme.Design.space64)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            titleContent
+            metadataContent
+            summaryContent
+            HStack(spacing: EnglobedTheme.Design.space24) {
+                actions()
+            }
         }
-        .frame(maxWidth: .infinity)
-        .containerRelativeFrame(.vertical, count: 100, span: 57, spacing: 0)
+        .padding(.top, EnglobedTheme.Design.space64)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, height: 620, alignment: .topLeading)
         .background(alignment: .top) {
-            RefonteArtworkView(
-                url: artworkURL,
-                systemImage: placeholderSystemImage,
-                targetSize: nil
-            )
-            .frame(maxWidth: .infinity, minHeight: 820)
+            ZStack(alignment: .leading) {
+                RefonteArtworkView(
+                    url: artworkURL,
+                    systemImage: placeholderSystemImage,
+                    targetSize: nil
+                )
+                .frame(maxWidth: .infinity, height: 820)
+
+                LinearGradient(
+                    stops: [
+                        .init(color: Color.black.opacity(0.88), location: 0),
+                        .init(color: Color.black.opacity(0.45), location: 0.38),
+                        .init(color: .clear, location: 0.62)
+                    ],
+                    startPoint: .start,
+                    endPoint: .end
+                )
+                .frame(maxWidth: .infinity, height: 820)
+
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0),
+                        .init(color: EnglobedTheme.Design.background, location: 0.76),
+                        .init(color: EnglobedTheme.Design.background, location: 1)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(maxWidth: .infinity, height: 820)
+            }
+            .frame(maxWidth: .infinity, height: 820)
             .ignoresSafeArea()
         }
     }

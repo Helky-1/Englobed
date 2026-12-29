@@ -72,6 +72,8 @@ final class GuideUIKitHeaderReusableView: UICollectionReusableView {
         nowBadgeLabel.font = GuideUIKitTheme.font(.caption2, .semibold)
         nowBadgeLabel.textColor = reduceTransparency ? GuideUIKitTheme.primaryText : GuideUIKitTheme.live
         nowBadgeLabel.textAlignment = .center
+        nowBadgeLabel.numberOfLines = 1
+        nowBadgeLabel.lineBreakMode = .byTruncatingTail
         nowBadgeLabel.isAccessibilityElement = false
         nowBadge.addSubview(nowBadgeLabel)
 
@@ -245,7 +247,8 @@ final class GuideUIKitHeaderReusableView: UICollectionReusableView {
                     equalTo: laneView.leadingAnchor,
                     constant: CGFloat(index) * width
                 ),
-                label.centerYAnchor.constraint(equalTo: laneView.centerYAnchor),
+                label.topAnchor.constraint(equalTo: nowLine.bottomAnchor, constant: 8),
+                label.bottomAnchor.constraint(lessThanOrEqualTo: laneView.bottomAnchor),
                 label.widthAnchor.constraint(
                     equalToConstant: max(width - EnglobedTheme.Design.space8, 32)
                 ),

@@ -147,14 +147,14 @@ struct GuideTimelineHeader: View {
                             Text(Self.timeLabel.string(from: tick))
                                 .font(EnglobedTheme.Design.font(.caption2, .medium))
                                 .foregroundStyle(EnglobedTheme.Design.tertiaryText)
-                                .frame(width: tickWidth, alignment: .leading)
+                                .frame(width: tickWidth, height: laneHeight, alignment: .bottomLeading)
                         }
                     }
                     if nowInWindow {
                         nowMarker(at: now)
                     }
                 }
-                .frame(width: totalWidth, alignment: .leading)
+                .frame(width: totalWidth, height: laneHeight, alignment: .leading)
             }
             .padding(.bottom, EnglobedTheme.Design.space8)
         }
@@ -258,6 +258,7 @@ struct GuideChannelRow: View {
                 }
                 .padding(.horizontal, EnglobedTheme.Design.space8)
                 .frame(width: labelWidth, height: rowHeight, alignment: .leading)
+                .modifier(GuideFocusReporter(onFocused: onFocusChannel))
             }
             .buttonStyle(
                 RefonteCommandButtonStyle(
@@ -266,7 +267,6 @@ struct GuideChannelRow: View {
                     showsBorder: false
                 )
             )
-            .modifier(GuideFocusReporter(onFocused: onFocusChannel))
         } else {
             Color.clear.frame(width: labelWidth, height: rowHeight)
         }
@@ -331,6 +331,7 @@ struct GuideChannelRow: View {
                     height: rowHeight - EnglobedTheme.Design.space16,
                     alignment: .leading
                 )
+                .modifier(GuideFocusReporter(onFocused: { onFocusProgram(entry) }))
         }
         .buttonStyle(
             RefonteCommandButtonStyle(
@@ -340,7 +341,6 @@ struct GuideChannelRow: View {
                 showsBorder: false
             )
         )
-        .modifier(GuideFocusReporter(onFocused: { onFocusProgram(entry) }))
         .offset(x: x, y: EnglobedTheme.Design.space8)
     }
 
@@ -360,13 +360,15 @@ private struct GuideStationText: View {
             Text(name)
                 .font(EnglobedTheme.Design.font(.body, .semibold))
                 .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.primaryText)
-                .lineLimit(2)
+                .lineLimit(1)
+                .truncationMode(.tail)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(L("Now: %@", nowTitle))
                 .font(EnglobedTheme.Design.font(.caption2))
                 .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
-                .lineLimit(2)
+                .lineLimit(1)
+                .truncationMode(.tail)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

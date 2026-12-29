@@ -16,7 +16,8 @@ struct PlayerCapsuleButton: View {
                 }
                 Text(label)
                     .font(EnglobedTheme.Design.font(.body, .semibold))
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
+                    .fixedSize()
             }
             .padding(.horizontal, 36)
             .padding(.vertical, EnglobedTheme.Design.space16)

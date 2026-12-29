@@ -10,6 +10,7 @@ import SwiftUI
 /// far ahead it's buffered.
 struct StatsOverlay: View {
     @ObservedObject var engine: AetherEngine
+    var filename: String? = nil
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
@@ -32,6 +33,9 @@ struct StatsOverlay: View {
 
     private var lines: [(String, String)] {
         var out: [(String, String)] = []
+        if let filename, !filename.isEmpty {
+            out.append((L("File"), filename))
+        }
         let size = engine.sourceVideoWidth > 0 ? "\(engine.sourceVideoWidth)×\(engine.sourceVideoHeight)" : "–"
         let rate = engine.sourceVideoFrameRate.map { MediaFormat.fps($0) } ?? ""
         out.append((L("Video"), [engine.sourceVideoCodecName?.uppercased() ?? "–", size, rate].filter { !$0.isEmpty }.joined(separator: " · ")))

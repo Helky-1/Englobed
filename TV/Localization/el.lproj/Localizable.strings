@@ -830,3 +830,18 @@
 "today" = "σήμερα";
 "tomorrow" = "αύριο";
 "−%@ ms" = "−%@ ms";
+
+"Anime4K Upscaling" = "Αναβάθμιση Anime4K";
+"Anime4K" = "Anime4K";
+"Detection" = "Ανίχνευση";
+"Anime detected" = "Εντοπίστηκε anime";
+"Not detected as anime" = "Δεν εντοπίστηκε ως anime";
+"This title was identified as anime from its metadata (IDs, genres, studio, or origin)." = "Αυτός ο τίτλος αναγνωρίστηκε ως anime από τα μεταδεδομένα του (ID, είδη, στούντιο ή προέλευση).";
+"Anime detection is inconclusive for this title. You can force Anime4K on or off above." = "Η ανίχνευση anime για αυτόν τον τίτλο δεν είναι οριστική. Μπορείς να ενεργοποιήσεις ή να απενεργοποιήσεις αναγκαστικά το Anime4K παραπάνω.";
+"This title was not identified as anime. You can force Anime4K on above if needed." = "Αυτός ο τίτλος δεν αναγνωρίστηκε ως anime. Μπορείς να ενεργοποιήσεις αναγκαστικά το Anime4K παραπάνω αν χρειάζεται.";
+"Suggestion" = "Πρόταση";
+"Anime4K can sharpen line art on anime. Enable it above for a crisper picture." = "Το Anime4K μπορεί να κάνει τις γραμμές των anime πιο ευκρινείς. Ενεργοποίησέ το παραπάνω για πιο καθαρή εικόνα.";
+"Anime4K upscales anime up to 1080p with a line-art network, for sharper lines. Applies to SDR video only. Changes take effect from the next title." = "Το Anime4K κλιμακώνει anime έως 1080p με δίκτυο line-art για πιο ευκρινείς γραμμές. Ισχύει μόνο για βίντεο SDR. Οι αλλαγές ισχύουν από τον επόμενο τίτλο.";
+"Anime %@, Anime4K %@" = "Anime %@, Anime4K %@";
+
+"File" = "Αρχείο";

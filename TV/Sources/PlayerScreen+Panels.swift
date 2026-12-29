@@ -14,6 +14,8 @@ struct PlayerPanelView: View {
     @State private var episodes: [Item] = []
     @Environment(Preferences.self) private var prefs
     @State private var allLanguages = false
+    @FocusState private var focusedRow: String?
+    @Namespace private var panelScope
 
     var listedSubtitles: [TrackInfo] {
         guard prefs.listOnlyMyLanguages == true, !allLanguages else { return model.subtitleTracks }
@@ -30,6 +32,7 @@ struct PlayerPanelView: View {
                 if panel == .lyrics {
                     LyricsPanelView(
                         model: model,
+                        focus: $focusedRow,
                         verticalPadding: EnglobedTheme.Design.space64
                     )
                 } else {
@@ -38,7 +41,11 @@ struct PlayerPanelView: View {
                             switch panel {
                             case .tracks:
                                 if model.isYouTubeAdvancedPlayback {
-                                    row(model.youTubeAutomaticTrackLabel, on: !model.youTubePreferences.hasExplicitSubtitlePreference) {
+                                    row(
+                                        model.youTubeAutomaticTrackLabel,
+                                        on: !model.youTubePreferences.hasExplicitSubtitlePreference,
+                                        focusID: "tracks:automatic"
+                                    ) {
                                         model.clearYouTubeSubtitlePreference()
                                     }
                                 }
@@ -47,33 +54,53 @@ struct PlayerPanelView: View {
                                     on: model.isYouTubeAdvancedPlayback
                                         ? model.youTubePreferences.hasExplicitSubtitlePreference
                                             && !model.youTubePreferences.subtitlesEnabled
-                                        : model.activeSubtitle == nil
+                                        : model.activeSubtitle == nil,
+                                    focusID: "tracks:off"
                                 ) { model.selectSubtitle(nil) }
                                 ForEach(listedSubtitles) { track in
-                                    row(label(track), on: track.id == model.activeSubtitle) {
+                                    row(
+                                        label(track),
+                                        on: track.id == model.activeSubtitle,
+                                        focusID: "tracks:\(track.id)"
+                                    ) {
                                         model.selectSubtitle(track.id)
                                     }
                                 }
                                 if listedSubtitles.count < model.subtitleTracks.count {
-                                    row(L("More languages"), on: false) { allLanguages = true }
+                                    row(L("More languages"), on: false, focusID: "tracks:more") {
+                                        allLanguages = true
+                                        focusedRow = initialFocusID
+                                    }
                                 }
                                 if let fallback = model.youTubeSubtitleTrackFallbackMessage {
                                     panelMessage(fallback)
                                 }
                             case .audio:
                                 if model.isYouTubeAdvancedPlayback, !model.canSelectYouTubeAudioTracks {
-                                    panelMessage(model.youTubeAudioSelectionUnavailableMessage)
+                                    panelMessage(
+                                        model.youTubeAudioSelectionUnavailableMessage,
+                                        focusID: "audio:unavailable"
+                                    )
                                 } else {
                                     if model.isYouTubeAdvancedPlayback {
-                                        row(model.youTubeAutomaticTrackLabel, on: model.youTubePreferences.audioTrack == nil) {
+                                        row(
+                                            model.youTubeAutomaticTrackLabel,
+                                            on: model.youTubePreferences.audioTrack == nil,
+                                            focusID: "audio:automatic"
+                                        ) {
                                             model.clearYouTubeAudioPreference()
                                         }
                                     }
                                     if model.audioTracks.isEmpty {
-                                        panelMessage(L("This version has one audio track."))
+                                        panelMessage(L("This version has one audio track."), focusID: "audio:empty")
                                     }
                                     ForEach(model.audioTracks) { track in
-                                        row(label(track), detail: audioDetail(track), on: track.id == model.activeAudio) {
+                                        row(
+                                            label(track),
+                                            detail: audioDetail(track),
+                                            on: track.id == model.activeAudio,
+                                            focusID: "audio:\(track.id)"
+                                        ) {
                                             model.selectAudio(track.id)
                                         }
                                     }
@@ -87,22 +114,33 @@ struct PlayerPanelView: View {
                                         model.seek(to: chapter.start)
                                         done()
                                     }
+                                    .focused($focusedRow, equals: "chapters:\(chapter.id)")
                                 }
                             case .sync:
                                 group(L("Subtitles")) {
-                                    stepper(model.subtitleDelay, step: 0.1) { model.setSubtitleDelay($0) }
+                                    stepper(model.subtitleDelay, id: "subtitles", step: 0.1) {
+                                        model.setSubtitleDelay($0)
+                                    }
                                 }
                                 group(L("Audio")) {
-                                    stepper(model.audioDelay, step: 0.05) { model.setAudioDelay($0) }
+                                    stepper(model.audioDelay, id: "audio", step: 0.05) {
+                                        model.setAudioDelay($0)
+                                    }
                                 }
                                 panelMessage(L("Later shows subtitles, or plays the sound, after the picture; earlier, before it. Kept for this title."))
                             case .episodes:
-                                if episodes.isEmpty { ProgressView().frame(maxWidth: .infinity) }
+                                if episodes.isEmpty {
+                                    ProgressView()
+                                        .frame(maxWidth: .infinity)
+                                        .focusable()
+                                        .focused($focusedRow, equals: "episodes:loading")
+                                }
                                 ForEach(episodes) { episode in
                                     row(
                                         episode.displayTitle,
                                         detail: episode.userData?.played == true ? L("Watched") : episode.timeLeft,
-                                        on: episode.id == model.request.item.id
+                                        on: episode.id == model.request.item.id,
+                                        focusID: "episodes:\(episode.id)"
                                     ) {
                                         if episode.id != model.request.item.id { play(episode) }
                                     }
@@ -115,7 +153,8 @@ struct PlayerPanelView: View {
                                         row(
                                             twitchQualityLabel(quality),
                                             detail: twitchQualityDetail(quality),
-                                            on: quality.id == model.selectedTwitchQualityID
+                                            on: quality.id == model.selectedTwitchQualityID,
+                                            focusID: "quality:\(quality.id)"
                                         ) {
                                             model.selectTwitchQuality(quality)
                                             done()
@@ -126,22 +165,123 @@ struct PlayerPanelView: View {
                                 EmptyView()
                             case .speed:
                                 ForEach(model.youTubePlaybackRates, id: \.self) { rate in
-                                    row(youTubePlaybackRateLabel(rate), on: model.speed == rate) {
+                                    row(
+                                        youTubePlaybackRateLabel(rate),
+                                        on: model.speed == rate,
+                                        focusID: "speed:\(rate)"
+                                    ) {
                                         chooseYouTubePlaybackRate(rate)
                                     }
                                 }
                             case .youTubeInfo:
-                                YouTubePlayerInfoPanel(model: model, play: play)
+                                YouTubePlayerInfoPanel(model: model, play: play, focus: $focusedRow)
                             case .anime:
                                 animePanel
                             }
                         }
+                        .padding(EnglobedTheme.Design.space40)
                     }
-                    .scrollClipDisabled()
                 }
             }
         }
-        .task(id: panel) { if panel == .episodes { await loadEpisodes() } }
+        .focusScope(panelScope)
+        .defaultFocus($focusedRow, initialFocusID)
+        .task(id: panel) {
+            focusedRow = initialFocusID
+            if panel == .episodes { await loadEpisodes() }
+        }
+        .onChange(of: episodes.map(\.id)) { _, _ in
+            guard panel == .episodes else { return }
+            let ids = Set(episodes.map { "episodes:\($0.id)" })
+            if let focusedRow, ids.contains(focusedRow) { return }
+            focusedRow = initialFocusID
+        }
+    }
+
+    private var initialFocusID: String? {
+        switch panel {
+        case .tracks:
+            if model.isYouTubeAdvancedPlayback,
+               !model.youTubePreferences.hasExplicitSubtitlePreference {
+                return "tracks:automatic"
+            }
+            if model.isYouTubeAdvancedPlayback,
+               model.youTubePreferences.hasExplicitSubtitlePreference,
+               !model.youTubePreferences.subtitlesEnabled {
+                return "tracks:off"
+            }
+            if let active = model.activeSubtitle,
+               listedSubtitles.contains(where: { $0.id == active }) {
+                return "tracks:\(active)"
+            }
+            if !model.isYouTubeAdvancedPlayback, model.activeSubtitle == nil {
+                return "tracks:off"
+            }
+            return listedSubtitles.first.map { "tracks:\($0.id)" } ?? "tracks:off"
+        case .audio:
+            if model.isYouTubeAdvancedPlayback, !model.canSelectYouTubeAudioTracks {
+                return "audio:unavailable"
+            }
+            if model.isYouTubeAdvancedPlayback, model.youTubePreferences.audioTrack == nil {
+                return "audio:automatic"
+            }
+            if let active = model.activeAudio,
+               model.audioTracks.contains(where: { $0.id == active }) {
+                return "audio:\(active)"
+            }
+            if let first = model.audioTracks.first {
+                return "audio:\(first.id)"
+            }
+            return model.isYouTubeAdvancedPlayback ? "audio:automatic" : "audio:empty"
+        case .chapters:
+            let current = model.chapters.last { $0.start <= model.clock.position }
+            return (current ?? model.chapters.first).map { "chapters:\($0.id)" }
+        case .sync:
+            return "sync:subtitles:minus"
+        case .episodes:
+            if episodes.isEmpty { return "episodes:loading" }
+            if episodes.contains(where: { $0.id == model.request.item.id }) {
+                return "episodes:\(model.request.item.id)"
+            }
+            return episodes.first.map { "episodes:\($0.id)" }
+        case .quality:
+            if model.request.isYouTubePlayback {
+                if model.request.youtubeMaximumHeight == nil { return "quality:auto" }
+                if let selected = model.request.youtubeSelectedQualityID {
+                    return "quality:\(selected)"
+                }
+                return model.youtubeQualityOptions.first.map { "quality:\($0.id)" } ?? "quality:auto"
+            }
+            if let selected = model.selectedTwitchQualityID {
+                return "quality:\(selected)"
+            }
+            return model.twitchQualities.first.map { "quality:\($0.id)" }
+        case .lyrics:
+            return currentLyricID ?? model.lyrics.first?.id
+        case .speed:
+            if model.youTubePlaybackRates.contains(model.speed) {
+                return "speed:\(model.speed)"
+            }
+            return model.youTubePlaybackRates.first.map { "speed:\($0)" }
+        case .youTubeInfo:
+            return "info:title"
+        case .anime:
+            return "anime"
+        }
+    }
+
+    private var currentLyricID: String? {
+        let position = model.clock.position
+        var current: String?
+        for line in model.lyrics {
+            guard let start = line.startSeconds else { continue }
+            if start <= position {
+                current = line.id
+            } else {
+                break
+            }
+        }
+        return current
     }
 
     private var panelTitle: String {
@@ -161,19 +301,22 @@ struct PlayerPanelView: View {
 
     var animePanel: some View {
         let detected = model.isAnimeDetected
-        let requested = model.animeUpscalingRequested
-        let classification = model.request.item.animeClassification(manualOverride: model.animeUpscalingOverride)
+        let requested = model.animeUpscalingOverride ?? model.animeUpscalingRequested
+        let classification = model.request.item.animeClassification(manualOverride: nil)
 
         return VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
             row(
                 L("Anime4K"),
                 detail: requested ? L("On") : L("Off"),
-                on: requested
+                on: requested,
+                focusID: "anime"
             ) {
                 let value = !requested
                 _ = prefs.setAnimeUpscalingOverride(value, for: model.request.item)
                 model.setAnimeUpscalingOverride(value)
             }
+
+            panelMessage(L("Anime4K upscales anime up to 1080p with a line-art network, for sharper lines. Applies to SDR video only. Changes take effect from the next title."))
 
             group(L("Detection")) {
                 HStack(spacing: EnglobedTheme.Design.space16) {
@@ -210,7 +353,6 @@ struct PlayerPanelView: View {
                 }
             }
 
-            panelMessage(L("Anime4K upscales anime up to 1080p with a line-art network, for sharper lines. Applies to SDR video only. Changes take effect from the next title."))
         }
     }
 
@@ -227,7 +369,7 @@ struct PlayerPanelView: View {
         )
     }
 
-    func stepper(_ value: Double, step: Double, set: @escaping (Double) -> Void) -> some View {
+    func stepper(_ value: Double, id: String, step: Double, set: @escaping (Double) -> Void) -> some View {
         HStack(spacing: EnglobedTheme.Design.space16) {
             CircleGlassButton(
                 label: L("Diminuer"),
@@ -236,6 +378,7 @@ struct PlayerPanelView: View {
                 size: 68,
                 action: { set(value - step) }
             )
+            .focused($focusedRow, equals: "sync:\(id):minus")
             Text(value == 0 ? L("In sync") : MediaFormat.syncOffset(value))
                 .font(EnglobedTheme.Design.font(.body, .semibold))
                 .foregroundStyle(EnglobedTheme.Design.primaryText)
@@ -249,8 +392,10 @@ struct PlayerPanelView: View {
                 size: 68,
                 action: { set(value + step) }
             )
+            .focused($focusedRow, equals: "sync:\(id):plus")
             PlayerCapsuleButton(label: L("Reset"), plain: true, action: { set(0) })
                 .disabled(value == 0)
+                .focused($focusedRow, equals: "sync:\(id):reset")
         }
     }
 
@@ -263,21 +408,37 @@ struct PlayerPanelView: View {
         }
     }
 
-    func panelMessage(_ text: String) -> some View {
-        Text(text)
+    @ViewBuilder
+    func panelMessage(_ text: String, focusID: String? = nil) -> some View {
+        let message = Text(text)
             .font(EnglobedTheme.Design.font(.caption1))
             .foregroundStyle(EnglobedTheme.Design.tertiaryText)
             .padding(.horizontal, EnglobedTheme.Design.space8)
             .fixedSize(horizontal: false, vertical: true)
+        if let focusID {
+            message
+                .focusable()
+                .focused($focusedRow, equals: focusID)
+        } else {
+            message
+        }
     }
 
-    func row(_ text: String, detail: String? = nil, on: Bool, action: @escaping () -> Void) -> some View {
+    func row(
+        _ text: String,
+        detail: String? = nil,
+        on: Bool,
+        focusID: String? = nil,
+        action: @escaping () -> Void
+    ) -> some View {
+        let id = focusID ?? text
         ListRow(
             title: text,
             metadata: detail,
             isSelected: on,
             action: action
         )
+        .focused($focusedRow, equals: id)
     }
 
     func twitchQualityLabel(_ quality: TwitchStreamQuality) -> String {

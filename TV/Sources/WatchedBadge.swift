@@ -8,6 +8,8 @@ struct WatchedBadge: View {
                 .font(Theme.symbol(11, weight: .bold))
             Text(L("Watched"))
                 .font(Theme.font(Theme.xs, .semibold))
+                .lineLimit(1)
+                .fixedSize()
         }
         .foregroundStyle(.white)
         .padding(.horizontal, Theme.px(10))

@@ -46,16 +46,13 @@ struct PosterLink: View {
 
     private var fixedLayoutWidth: CGFloat? {
         let customWidth = stillWide ? (wideCardWidth ?? cardWidth) : cardWidth
-        guard customWidth != nil else { return nil }
-        return opened && !stillWide ? posterSize.height * 16 / 9 : posterSize.width
+        if opened && !stillWide {
+            return customWidth == nil ? nil : posterSize.height * 16 / 9
+        }
+        return posterSize.width
     }
 
     private var shape: MediaCard.Shape { opened || stillWide ? .video169 : .poster23 }
-
-    private var relativeColumnCount: Int {
-        if opened { return stillWide ? 4 : 3 }
-        return stillWide ? 4 : Self.columnCount(chrome.posterSize)
-    }
 
     private var previewable: Bool {
         previews
@@ -109,7 +106,6 @@ struct PosterLink: View {
             artworkURL: imageURL,
             shape: shape,
             width: fixedLayoutWidth,
-            columnCount: relativeColumnCount,
             progress: opened ? nil : progressValue,
             progressAccessibilityLabel: progressValue.map { "\(Int(($0 * 100).rounded())) %" },
             topTrailingBadgeText: opened ? nil : unplayedCount,

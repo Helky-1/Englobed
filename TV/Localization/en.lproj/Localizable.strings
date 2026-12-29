@@ -416,3 +416,19 @@
 "YouTube returned an invalid response. Try again." = "YouTube returned an invalid response. Try again.";
 "YouTube video" = "YouTube video";
 "Your mixes" = "Your mixes";
+
+"Anime4K Upscaling" = "Anime4K Upscaling";
+"Anime4K" = "Anime4K";
+"Detection" = "Detection";
+"Anime detected" = "Anime detected";
+"Not detected as anime" = "Not detected as anime";
+"This title was identified as anime from its metadata (IDs, genres, studio, or origin)." = "This title was identified as anime from its metadata (IDs, genres, studio, or origin).";
+"Anime detection is inconclusive for this title. You can force Anime4K on or off above." = "Anime detection is inconclusive for this title. You can force Anime4K on or off above.";
+"This title was not identified as anime. You can force Anime4K on above if needed." = "This title was not identified as anime. You can force Anime4K on above if needed.";
+"Suggestion" = "Suggestion";
+"Anime4K can sharpen line art on anime. Enable it above for a crisper picture." = "Anime4K can sharpen line art on anime. Enable it above for a crisper picture.";
+"Anime4K upscales anime up to 1080p with a line-art network, for sharper lines. Applies to SDR video only. Changes take effect from the next title." = "Anime4K upscales anime up to 1080p with a line-art network, for sharper lines. Applies to SDR video only. Changes take effect from the next title.";
+"Anime upscaling" = "Anime upscaling";
+"Anime %@, Anime4K %@" = "Anime %@, Anime4K %@";
+
+"File" = "File";

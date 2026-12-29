@@ -101,8 +101,8 @@ struct ZapBannerLayout: View {
                     Text(badge)
                         .font(EnglobedTheme.Design.font(.caption2, .semibold))
                         .foregroundStyle(EnglobedTheme.Design.primaryText)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
+                        .fixedSize()
                         .padding(.horizontal, 12)
                         .padding(.vertical, EnglobedTheme.Design.space8)
                         .background(
@@ -247,8 +247,8 @@ struct ZapStatusPill: View {
                 .foregroundStyle(
                     reduceTransparency ? EnglobedTheme.Design.primaryText : EnglobedTheme.Design.accent
                 )
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(1)
+                .fixedSize()
         }
         .padding(.horizontal, EnglobedTheme.Design.space16)
         .padding(.vertical, EnglobedTheme.Design.space8)

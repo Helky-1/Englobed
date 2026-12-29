@@ -24,74 +24,77 @@ struct ListRow: View {
     var onFocusChange: ((Bool) -> Void)? = nil
     let action: () -> Void
 
-    @Environment(\.isFocused) private var focused
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: EnglobedTheme.Design.space16) {
-                if let leadingText {
-                    Text(leadingText)
-                        .font(EnglobedTheme.Design.mono(.caption1, .medium))
-                        .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
-                        .frame(minWidth: 36, alignment: .trailing)
-                        .accessibilityHidden(true)
-                }
-                leadingContent
-                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
-                    if let eyebrow, !eyebrow.isEmpty {
-                        Text(eyebrow)
-                            .font(EnglobedTheme.Design.font(.caption2, .semibold))
+            Focused(content: { focused in
+                HStack(spacing: EnglobedTheme.Design.space16) {
+                    if let leadingText {
+                        Text(leadingText)
+                            .font(EnglobedTheme.Design.mono(.caption1, .medium))
                             .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
-                            .lineLimit(1)
+                            .frame(minWidth: 36, alignment: .trailing)
+                            .accessibilityHidden(true)
                     }
-                    Text(title)
-                        .font(EnglobedTheme.Design.font(.body, .semibold))
-                        .lineLimit(titleLineLimit)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let subtitleContent {
-                        subtitleContent
-                    } else if let subtitle {
-                        Text(subtitle)
+                    leadingContent
+                    VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
+                        if let eyebrow, !eyebrow.isEmpty {
+                            Text(eyebrow)
+                                .font(EnglobedTheme.Design.font(.caption2, .semibold))
+                                .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
+                                .lineLimit(1)
+                        }
+                        Text(title)
+                            .font(EnglobedTheme.Design.font(.body, .semibold))
+                            .lineLimit(titleLineLimit)
+                            .truncationMode(.tail)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let subtitleContent {
+                            subtitleContent
+                        } else if let subtitle {
+                            Text(subtitle)
+                                .font(EnglobedTheme.Design.font(.caption1))
+                                .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.secondaryText)
+                                .lineLimit(subtitleLineLimit)
+                                .truncationMode(.tail)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        if let progress {
+                            RefonteProgressBar(
+                                progress: progress,
+                                trackColor: focused
+                                    ? EnglobedTheme.Design.ink.opacity(0.25)
+                                    : (reduceTransparency
+                                        ? EnglobedTheme.Design.opaqueSurface
+                                        : EnglobedTheme.Design.progressTrack),
+                                fillColor: focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.accent
+                            )
+                            .frame(maxWidth: 480)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if let metadata {
+                        Text(metadata)
                             .font(EnglobedTheme.Design.font(.caption1))
-                            .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.secondaryText)
-                            .lineLimit(subtitleLineLimit)
+                            .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
+                            .monospacedDigit()
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if let progress {
-                        RefonteProgressBar(
-                            progress: progress,
-                            trackColor: focused
-                                ? EnglobedTheme.Design.ink.opacity(0.25)
-                                : (reduceTransparency
-                                    ? EnglobedTheme.Design.opaqueSurface
-                                    : EnglobedTheme.Design.progressTrack),
-                            fillColor: focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.accent
-                        )
-                        .frame(maxWidth: 480)
+                    if isSelected {
+                        Image(systemName: "checkmark")
+                            .font(EnglobedTheme.Design.icon(32, .bold))
+                    }
+                    if showsChevron {
+                        Image(systemName: "chevron.right")
+                            .font(EnglobedTheme.Design.icon(30, .semibold))
+                            .accessibilityHidden(true)
                     }
                 }
-                Spacer(minLength: EnglobedTheme.Design.space16)
-                if let metadata {
-                    Text(metadata)
-                        .font(EnglobedTheme.Design.font(.caption1))
-                        .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
-                        .monospacedDigit()
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(EnglobedTheme.Design.icon(32, .bold))
-                }
-                if showsChevron {
-                    Image(systemName: "chevron.right")
-                        .font(EnglobedTheme.Design.icon(30, .semibold))
-                        .accessibilityHidden(true)
-                }
-            }
-            .padding(.horizontal, EnglobedTheme.Design.space24)
-            .padding(.vertical, EnglobedTheme.Design.space16)
-            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+                .padding(.horizontal, EnglobedTheme.Design.space24)
+                .padding(.vertical, EnglobedTheme.Design.space16)
+                .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+            }, onFocusChange: onFocusChange)
         }
         .buttonStyle(
             RefonteCommandButtonStyle(
@@ -100,7 +103,6 @@ struct ListRow: View {
                 isSelected: isSelected
             )
         )
-        .onChange(of: focused) { _, newValue in onFocusChange?(newValue) }
         .disabled(!isEnabled)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])

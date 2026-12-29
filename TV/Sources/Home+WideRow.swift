@@ -132,8 +132,7 @@ struct WideCard: View {
                 ? ArtURL.seriesArtwork(item, height: Int(cardSize.height * 2))
                 : ArtURL.still(item, height: Int(cardSize.height * 2)),
             shape: .video169,
-            width: cardWidth,
-            columnCount: 4,
+            width: cardSize.width,
             progress: progressValue,
             progressAccessibilityLabel: progressValue.map { "\(Int(($0 * 100).rounded())) %" },
             topLeadingBadgeText: airs.map {

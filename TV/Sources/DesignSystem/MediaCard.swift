@@ -21,10 +21,6 @@ struct MediaCard: View {
             case .square11, .artistCircle: return 1
             }
         }
-
-        var defaultColumnCount: Int {
-            self == .video169 ? 4 : 6
-        }
     }
 
     let title: String
@@ -34,8 +30,6 @@ struct MediaCard: View {
     let artworkURL: URL?
     let shape: Shape
     let width: CGFloat?
-    let columnCount: Int?
-    let columnSpacing: CGFloat
     let progress: Double?
     let progressColor: Color
     let progressAccessibilityLabel: String?
@@ -61,7 +55,6 @@ struct MediaCard: View {
     let onFocusChange: ((Bool) -> Void)?
     let action: () -> Void
 
-    @Environment(\.isFocused) private var focused
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     init(
@@ -72,8 +65,6 @@ struct MediaCard: View {
         artworkURL: URL? = nil,
         shape: Shape = .video169,
         width: CGFloat? = nil,
-        columnCount: Int? = nil,
-        columnSpacing: CGFloat = EnglobedTheme.Design.columnSpacing,
         progress: Double? = nil,
         progressColor: Color = EnglobedTheme.Design.accent,
         progressAccessibilityLabel: String? = nil,
@@ -106,8 +97,6 @@ struct MediaCard: View {
         self.artworkURL = artworkURL
         self.shape = shape
         self.width = width
-        self.columnCount = columnCount
-        self.columnSpacing = columnSpacing
         self.progress = progress
         self.progressColor = progressColor
         self.progressAccessibilityLabel = progressAccessibilityLabel
@@ -144,14 +133,15 @@ struct MediaCard: View {
         }
     }
 
-    @ViewBuilder
     private var card: some View {
         let button = Button(action: action) {
-            VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
-                clippedArtwork
-                textContent
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Focused(content: { _ in
+                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space24) {
+                    clippedArtwork
+                    textContent
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }, onFocusChange: onFocusChange)
         }
         .buttonStyle(
             RefonteCommandButtonStyle(
@@ -163,22 +153,20 @@ struct MediaCard: View {
             )
         )
         .disabled(!isEnabled)
-        .onChange(of: focused) { _, newValue in onFocusChange?(newValue) }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         .accessibilityValue(progressAccessibilityLabel ?? badgeText ?? "")
 
-        if let width {
-            button.frame(width: width, alignment: .leading)
-        } else if let columnCount {
-            button.containerRelativeFrame(.horizontal, count: columnCount, spacing: columnSpacing)
-        } else {
-            button.containerRelativeFrame(
-                .horizontal,
-                count: shape.defaultColumnCount,
-                spacing: columnSpacing
-            )
-        }
+        button.frame(width: resolvedWidth, alignment: .leading)
+    }
+
+    private var resolvedWidth: CGFloat {
+        width ?? shape.defaultWidth
+    }
+
+    private var artworkSize: CGSize {
+        let width = resolvedWidth
+        return CGSize(width: width, height: (width / shape.aspectRatio).rounded())
     }
 
     @ViewBuilder
@@ -217,7 +205,7 @@ struct MediaCard: View {
             RefonteArtworkView(
                 url: artworkURL,
                 systemImage: systemImage,
-                targetSize: nil,
+                targetSize: artworkSize,
                 contentMode: artworkContentMode,
                 placeholderColor: artworkPlaceholderColor,
                 placeholderText: artworkPlaceholderText,
@@ -286,8 +274,7 @@ struct MediaCard: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
         }
-        .frame(maxWidth: .infinity)
-        .aspectRatio(shape.aspectRatio, contentMode: .fit)
+        .frame(width: artworkSize.width, height: artworkSize.height)
     }
 
     @ViewBuilder
@@ -306,7 +293,8 @@ struct MediaCard: View {
                 Text(text)
                     .font(EnglobedTheme.Design.font(.caption2, .semibold))
                     .foregroundStyle(EnglobedTheme.Design.primaryText)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
+                    .fixedSize()
             }
         }
         .padding(.horizontal, 12)

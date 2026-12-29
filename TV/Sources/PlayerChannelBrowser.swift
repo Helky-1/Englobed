@@ -82,7 +82,13 @@ struct PlayerChannelBrowser: View {
                 didResolveInitialGroup = true
             }
             await resetUIWindow()
-            focusedChannelId = preferredFocusId
+            if railVisible {
+                focusedChannelId = nil
+                focusedCategoryId = group
+            } else {
+                focusedCategoryId = nil
+                focusedChannelId = preferredFocusId
+            }
             await seedEPG()
         }
         .onDisappear {
@@ -100,7 +106,8 @@ struct PlayerChannelBrowser: View {
             if let index = iptv.channelAbsoluteIndex(newId, categoryId: group) {
                 expandUIWindowIfNeeded(around: index)
             }
-            if channelIndexById[newId] != nil {
+            if !railVisible, channelIndexById[newId] != nil {
+                focusedCategoryId = nil
                 focusedChannelId = newId
             }
         }
@@ -109,7 +116,8 @@ struct PlayerChannelBrowser: View {
             if let index = iptv.channelAbsoluteIndex(newId, categoryId: group) {
                 expandUIWindowIfNeeded(around: index)
             }
-            guard channelIndexById[newId] != nil else { return }
+            guard !railVisible, channelIndexById[newId] != nil else { return }
+            focusedCategoryId = nil
             focusedChannelId = newId
         }
     }
@@ -155,7 +163,6 @@ struct PlayerChannelBrowser: View {
             .padding(.leading, EnglobedTheme.Design.pageHorizontalMargin)
             .padding(.trailing, EnglobedTheme.Design.space24)
         }
-        .scrollClipDisabled()
         .frame(width: 400)
         .focusSection()
         .accessibilityElement(children: .contain)
@@ -202,10 +209,10 @@ struct PlayerChannelBrowser: View {
                             }
                         }
                     }
+                    .padding(.horizontal, EnglobedTheme.Design.space40)
                     .padding(.vertical, EnglobedTheme.Design.space16)
                     .padding(.bottom, EnglobedTheme.Design.space40)
                 }
-                .scrollClipDisabled()
                 .focusSection()
             }
 
@@ -228,6 +235,7 @@ struct PlayerChannelBrowser: View {
 
     private func showRail() {
         guard !railVisible else {
+            focusedChannelId = nil
             focusedCategoryId = group
             return
         }
@@ -236,11 +244,13 @@ struct PlayerChannelBrowser: View {
         } else {
             withAnimation(.easeOut(duration: EnglobedTheme.Design.fadeBase)) { railVisible = true }
         }
+        focusedChannelId = nil
         focusedCategoryId = group
     }
 
     private func dismissRail() {
         guard railVisible else {
+            focusedCategoryId = nil
             focusedChannelId = preferredFocusId
             return
         }
@@ -249,6 +259,7 @@ struct PlayerChannelBrowser: View {
         } else {
             withAnimation(.easeOut(duration: EnglobedTheme.Design.fadeBase)) { railVisible = false }
         }
+        focusedCategoryId = nil
         focusedChannelId = preferredFocusId
     }
 

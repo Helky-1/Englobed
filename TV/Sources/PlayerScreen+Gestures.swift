@@ -11,6 +11,7 @@ extension PlayerChrome {
 
     /// Shows the controls, focusing `target` where given.
     func reveal(_ target: PlayerFocus?) {
+        guard panel == nil else { return }
         if channelBrowserOpen { closeChannelBrowser() }
         shown = true
         if let target { focus = target }
@@ -18,6 +19,7 @@ extension PlayerChrome {
     }
 
     func hide() {
+        guard !hasOpenPanel else { return }
         hideTask?.cancel()
         shown = false
         focus = .surface
@@ -26,7 +28,7 @@ extension PlayerChrome {
     /// Hides the controls a few seconds after the last press, while the video plays.
     func wake() {
         hideTask?.cancel()
-        guard !channelBrowserOpen else { return }
+        guard !hasOpenPanel else { return }
         hideTask = Task {
             try? await Task.sleep(for: .seconds(5))
             guard !Task.isCancelled, !model.paused, panel == nil, model.failure == nil,
@@ -36,10 +38,9 @@ extension PlayerChrome {
     }
 
     func openChannelBrowser() {
-        guard model.request.item.isChannel else { return }
+        guard model.request.item.isChannel, panel == nil else { return }
         hideTask?.cancel()
         shown = false
-        panel = nil
         channelHUD = false
         channelBrowserOpen = true
     }
@@ -51,27 +52,36 @@ extension PlayerChrome {
     }
 
     func open(_ which: PlayerPanel) {
+        guard !channelBrowserOpen else { return }
         hideTask?.cancel()
+        if panel == nil { panelReturnFocus = focus }
         panel = which
+        focus = nil
     }
 
     func closePanel() {
-        let from = panel
+        guard let from = panel else { return }
+        let returnFocus = panelReturnFocus ?? defaultFocus(for: from)
+        panelReturnFocus = nil
         panel = nil
-        switch from {
-        case .tracks: focus = .tracks
-        case .audio: focus = .audio
-        case .chapters: focus = .chapters
-        case .sync: focus = .sync
-        case .episodes: focus = .episodes
-        case .quality: focus = .quality
-        case .lyrics: focus = .lyrics
-        case .speed: focus = .speed
-        case .anime: focus = .anime
-        case .youTubeInfo: focus = .youTubeInfo
-        case nil: break
-        }
+        focus = returnFocus
         wake()
+    }
+
+    private func defaultFocus(for panel: PlayerPanel?) -> PlayerFocus? {
+        switch panel {
+        case .tracks: return .tracks
+        case .audio: return .audio
+        case .chapters: return .chapters
+        case .sync: return .sync
+        case .episodes: return .episodes
+        case .quality: return .quality
+        case .lyrics: return .lyrics
+        case .speed: return .speed
+        case .anime: return .anime
+        case .youTubeInfo: return .youTubeInfo
+        case nil: return nil
+        }
     }
 
     func beginScrubHold(_ direction: Int) -> Bool {
@@ -90,7 +100,7 @@ extension PlayerChrome {
     }
 
     func beginSelectHold(_: Int) -> Bool {
-        guard !shown, panel == nil, !model.isLive, !model.paused, model.failure == nil,
+        guard !shown, !hasOpenPanel, !model.isLive, !model.paused, model.failure == nil,
               !isRoadmapYouTubeUpNextFocused else { return false }
         heldSelect = true
         model.hold(prefs.holdRate)
@@ -102,7 +112,7 @@ extension PlayerChrome {
     }
 
     func beginSwipeScrub() -> Bool {
-        guard !model.isLive, model.paused, shown, focus == .bar, panel == nil, model.failure == nil,
+        guard !model.isLive, model.paused, shown, focus == .bar, !hasOpenPanel, model.failure == nil,
               !model.scrubbing else { return false }
         swiping = true
         swipeSettled?.cancel()
@@ -164,8 +174,11 @@ extension PlayerChrome {
         // Menu/Retour du browser : `PlayerChannelBrowser.onExitCommand`
         // (masque le rail d’abord, puis `onClose` → `closeChannelBrowser`).
         if channelBrowserOpen { return }
-        else if askingStill { close() }
-        else if panel != nil { closePanel() }
+        if panel != nil {
+            closePanel()
+            return
+        }
+        if askingStill { close() }
         else if upNextShown && (isUpNextFocused || !shown) {
             cancelAutoplay()
         } else if sponsorBlockSkipShown && focus == .sponsorBlockSkip && !shown {

@@ -92,9 +92,9 @@ extension VersionsView {
                         .prefersDefaultFocus(row.id == defaultVersionID, in: versionsScope)
                     }
                 }
-                .padding(.vertical, EnglobedTheme.Design.space8)
+                .padding(.horizontal, EnglobedTheme.Design.space40)
+                .padding(.vertical, EnglobedTheme.Design.space24)
             }
-            .scrollClipDisabled()
             .focusSection()
             .focusScope(versionsScope)
             .prefersDefaultFocus(true, in: versionsScope)
@@ -137,8 +137,8 @@ private struct VersionsSkeletonList: View {
                         .frame(maxWidth: .infinity)
                 }
             }
-            .padding(.vertical, EnglobedTheme.Design.space8)
+            .padding(.horizontal, EnglobedTheme.Design.space40)
+            .padding(.vertical, EnglobedTheme.Design.space24)
         }
-        .scrollClipDisabled()
     }
 }

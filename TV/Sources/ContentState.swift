@@ -307,8 +307,9 @@ struct SkeletonRow: View {
                 ForEach(0..<cardCount, id: \.self) { _ in
                     EnglobedSkeletonView(
                         style: wide ? .videoCard : .poster,
-                        width: cardWidth,
-                        columnCount: cardCount
+                        width: cardWidth ?? (wide
+                            ? EnglobedTheme.Design.gridWidth4
+                            : PosterLink.width(chrome.posterSize))
                     )
                 }
             }

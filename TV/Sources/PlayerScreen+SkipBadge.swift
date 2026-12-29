@@ -58,6 +58,8 @@ struct SkipBadgeView: View {
         Label(label, systemImage: symbol)
             .font(EnglobedTheme.Design.font(.headline, .semibold))
             .monospacedDigit()
+            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, EnglobedTheme.Design.space24)
             .padding(.vertical, EnglobedTheme.Design.space16)
             .background(EnglobedTheme.Design.opaqueSurface, in: Capsule())

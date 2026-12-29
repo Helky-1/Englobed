@@ -27,7 +27,13 @@ struct LiveTVChannelGrid: View, Equatable {
     }
 
     private var columns: [GridItem] {
-        RefonteGridLayout.columns(count: 4)
+        Array(
+            repeating: GridItem(
+                .fixed(EnglobedTheme.Design.gridWidth4),
+                spacing: EnglobedTheme.Design.columnSpacing
+            ),
+            count: 4
+        )
     }
 
     var body: some View {
@@ -103,13 +109,12 @@ struct LiveTVChannelGrid: View, Equatable {
 struct ChannelGridSkeletonCell: View {
     var body: some View {
         VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
-            EnglobedSkeletonView(style: .videoCard, columnCount: 4)
+            EnglobedSkeletonView(style: .videoCard, width: EnglobedTheme.Design.gridWidth4)
             RoundedRectangle(cornerRadius: EnglobedTheme.Design.badgeRadius)
                 .fill(EnglobedTheme.Design.opaqueSurface)
-                .frame(maxWidth: .infinity)
-                .frame(height: 29)
+                .frame(width: EnglobedTheme.Design.gridWidth4, height: 29)
         }
-        .containerRelativeFrame(.horizontal, count: 4, spacing: EnglobedTheme.Design.columnSpacing)
+        .frame(width: EnglobedTheme.Design.gridWidth4, alignment: .leading)
         .accessibilityHidden(true)
     }
 }
@@ -134,7 +139,7 @@ struct ChannelNowTile: View {
                 systemImage: "tv",
                 artworkURL: ChannelArtwork.url(for: snapshot.item),
                 shape: .video169,
-                columnCount: 4,
+                width: EnglobedTheme.Design.gridWidth4,
                 progressColor: EnglobedTheme.Design.accent,
                 progressAccessibilityLabel: remaining.map { L("reste %ld minutes", $0) },
                 badgeText: L("LIVE"),
@@ -160,7 +165,7 @@ struct ChannelNowTile: View {
                 onRetryGuide: onRetryGuide
             )
         }
-        .containerRelativeFrame(.horizontal, count: 4, spacing: EnglobedTheme.Design.columnSpacing)
+        .frame(width: EnglobedTheme.Design.gridWidth4, alignment: .leading)
     }
 }
 

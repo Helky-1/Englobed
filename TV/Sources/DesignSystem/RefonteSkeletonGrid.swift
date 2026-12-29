@@ -38,8 +38,7 @@ struct RefonteSkeletonGrid: View {
             ForEach(0..<count, id: \.self) { _ in
                 EnglobedSkeletonView(
                     style: skeletonStyle,
-                    width: cardWidth,
-                    columnCount: cardWidth == nil ? columnCount : nil
+                    width: cardWidth ?? width
                 )
             }
         }

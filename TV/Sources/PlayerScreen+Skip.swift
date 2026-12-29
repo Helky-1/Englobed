@@ -309,7 +309,7 @@ extension PlayerChrome {
     func cancelAutoplay() {
         upNextDismissed = true
         countdownLeft = prefs.nextCountdown
-        if isUpNextFocused || !shown {
+        if !hasOpenPanel && (isUpNextFocused || !shown) {
             focus = shown ? .play : .surface
         }
     }

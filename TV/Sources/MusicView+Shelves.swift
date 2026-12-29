@@ -115,7 +115,7 @@ struct MusicCollectionCard: View {
             systemImage: systemImage,
             artworkURL: collection.thumbnailURL.flatMap(URL.init(string:)),
             shape: collection.kind == .artist ? .artistCircle : .square11,
-            columnCount: 6,
+            width: EnglobedTheme.Design.gridWidth6,
             accessibilityLabelText: accessibilityLabel,
             action: onOpen
         )

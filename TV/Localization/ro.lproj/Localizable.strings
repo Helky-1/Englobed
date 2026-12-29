@@ -830,3 +830,18 @@
 "today" = "azi";
 "tomorrow" = "mâine";
 "−%@ ms" = "−%@ ms";
+
+"Anime4K Upscaling" = "Upscaling Anime4K";
+"Anime4K" = "Anime4K";
+"Detection" = "Detectare";
+"Anime detected" = "Anime detectat";
+"Not detected as anime" = "Nu a fost detectat ca anime";
+"This title was identified as anime from its metadata (IDs, genres, studio, or origin)." = "Acest titlu a fost identificat ca anime pe baza metadatelor (ID-uri, genuri, studio sau origine).";
+"Anime detection is inconclusive for this title. You can force Anime4K on or off above." = "Detectarea anime pentru acest titlu nu este concludentă. Poți forța pornirea sau oprirea Anime4K mai sus.";
+"This title was not identified as anime. You can force Anime4K on above if needed." = "Acest titlu nu a fost identificat ca anime. Poți forța pornirea Anime4K mai sus, dacă este necesar.";
+"Suggestion" = "Sugestie";
+"Anime4K can sharpen line art on anime. Enable it above for a crisper picture." = "Anime4K poate face liniile din anime mai clare. Activează-l mai sus pentru o imagine mai nitidă.";
+"Anime4K upscales anime up to 1080p with a line-art network, for sharper lines. Applies to SDR video only. Changes take effect from the next title." = "Anime4K mărește anime-urile până la 1080p cu o rețea line-art pentru linii mai clare. Se aplică numai videoclipurilor SDR. Modificările se aplică de la titlul următor.";
+"Anime %@, Anime4K %@" = "Anime %@, Anime4K %@";
+
+"File" = "Fișier";

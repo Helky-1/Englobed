@@ -17,6 +17,7 @@ struct LiveTVCategoryRail: View {
             onSelect: { group = $0 }
         )
         .padding(.vertical, EnglobedTheme.Design.space16)
+        .padding(.leading, EnglobedTheme.Design.space24)
         .frame(maxWidth: .infinity)
         .focusSection()
     }

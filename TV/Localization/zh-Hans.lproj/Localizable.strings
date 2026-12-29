@@ -830,3 +830,18 @@
 "today" = "今天";
 "tomorrow" = "明天";
 "−%@ ms" = "−%@ 毫秒";
+
+"Anime4K Upscaling" = "Anime4K 放大";
+"Anime4K" = "Anime4K";
+"Detection" = "检测";
+"Anime detected" = "已检测到动画";
+"Not detected as anime" = "未检测为动画";
+"This title was identified as anime from its metadata (IDs, genres, studio, or origin)." = "已根据元数据（ID、类型、制作公司或来源）将此内容识别为动画。";
+"Anime detection is inconclusive for this title. You can force Anime4K on or off above." = "此内容的动画检测结果不明确。你可以在上方强制开启或关闭 Anime4K。";
+"This title was not identified as anime. You can force Anime4K on above if needed." = "此内容未被识别为动画。如需，你可以在上方强制开启 Anime4K。";
+"Suggestion" = "建议";
+"Anime4K can sharpen line art on anime. Enable it above for a crisper picture." = "Anime4K 可以增强动画的线条清晰度。可在上方启用它以获得更清晰的画面。";
+"Anime4K upscales anime up to 1080p with a line-art network, for sharper lines. Applies to SDR video only. Changes take effect from the next title." = "Anime4K 可通过线稿网络将动画放大至 1080p，使线条更清晰。仅适用于 SDR 视频。更改将从下一个内容开始生效。";
+"Anime %@, Anime4K %@" = "Anime %@, Anime4K %@";
+
+"File" = "文件";

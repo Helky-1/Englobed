@@ -3,6 +3,7 @@ import YouTubeMusicKit
 
 struct LyricsPanelView: View {
     @Bindable var model: PlayerModel
+    let focus: FocusState<String?>.Binding
     var verticalPadding: CGFloat = EnglobedTheme.Design.space64
     var isScrollEnabled = true
     var externalScroll: ((String) -> Void)? = nil
@@ -77,6 +78,8 @@ struct LyricsPanelView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
+                .focusable()
+                .focused(focus, equals: line.id)
                 .animation(reduceMotion ? nil : Motion.ease(Motion.base), value: line.id == currentLineID)
                 .id(line.id)
             }

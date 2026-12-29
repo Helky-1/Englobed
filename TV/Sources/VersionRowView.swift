@@ -34,7 +34,8 @@ struct VersionRowView: View {
             isEnabled: row.isPlayable,
             isLoading: opening,
             progressAccessibilityLabel: opening ? L("Finding versions") : nil,
-            subtitleLineLimit: 4,
+            titleLineLimit: 1,
+            subtitleLineLimit: 3,
             action: action
         )
         .accessibilityLabel(Text(row.accessibilityText))
