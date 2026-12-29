@@ -10,7 +10,7 @@ extension DetailView {
             summary: shown.overview ?? "",
             artworkURL: ArtURL.backdrop(shown, height: 1080) ?? ArtURL.poster(shown, height: 672),
             placeholderSystemImage: "photo",
-            logoURL: ArtURL.logo(shown, width: 800),
+            logoURL: ArtURL.logo(shown, width: 820),
             summaryLineLimit: 3,
             summaryIsLoading: full == nil && (shown.overview?.isEmpty ?? true),
             actions: { actions }
@@ -20,8 +20,8 @@ extension DetailView {
     private var metadata: String {
         var parts: [String] = []
         if let year = shown.productionYear { parts.append(String(year)) }
-        if let rating = shown.officialRating, !rating.isEmpty { parts.append(rating) }
         if !shown.isSeries, let runtime = shown.runtimeText { parts.append(runtime) }
+        if let rating = shown.officialRating, !rating.isEmpty { parts.append(rating) }
         if shown.isSeries, let status = shown.status, status == "Continuing" || status == "Ended" {
             parts.append(status == "Ended" ? L("Ended") : L("Continuing"))
         }
@@ -30,9 +30,6 @@ extension DetailView {
         }
         if let genres = shown.genres, !genres.isEmpty {
             parts.append(genres.prefix(3).joined(separator: ", "))
-        }
-        if primaryRemainingTime == nil, let secondary = playSecondaryLabel(playInfo) {
-            parts.append(secondary)
         }
         return parts.joined(separator: " · ")
     }
@@ -86,7 +83,11 @@ extension DetailView {
         switch playInfo.primary {
         case .play: return L("Play")
         case .playEpisode(let code): return L("Play %@", code)
-        case .resumeFrom: return L("Resume")
+        case .resumeFrom:
+            if !shown.isSeries, case let .timeLeft(minutes)? = playInfo.secondary {
+                return "\(L("Resume")) · \(formatRuntimeMinutes(minutes))"
+            }
+            return L("Resume")
         case .resumeEpisode(let code): return L("Resume %@", code)
         case .rewatch: return L("Rewatch")
         case .rewatchFrom(let code): return L("Rewatch from %@", code)
@@ -103,46 +104,101 @@ extension DetailView {
         }
     }
 
-    var actions: some View {
-        let info = playInfo
-        let primary = playPrimaryLabel(info)
-        let secondary = playSecondaryLabel(info)
-        return HStack(alignment: .center, spacing: 20) {
-            if full == nil {
-                Capsule()
-                    .fill(EnglobedDesign.skeletonSurface)
-                    .frame(width: 280, height: 84)
-                    .accessibilityHidden(true)
-            } else if info.showsPlayButton, let target {
-                PrimaryPlayButton(
-                    label: playButtonLabel,
-                    accessibilityLabel: [primary, secondary].compactMap { $0 }.joined(separator: ", "),
-                    progress: info.progress,
-                    remainingTime: primaryRemainingTime,
-                    action: {
-                        let start: Double? = info.kind == .rewatch ? 0 : target.resumeMs
-                        openPlayback(target, startMs: start)
-                    }
-                )
-                .prefersDefaultFocus(
-                    pendingEpisodeFocus == nil && !DetailArrival.focusNextEpisode,
-                    in: detailScope
-                )
-                .accessibilityValue(
-                    info.progress.map { Text("\(Int(($0 * 100).rounded())) %") } ?? Text("")
-                )
+    private var buttonRemainingTime: String? {
+        guard shown.isSeries || playInfo.kind != .resume else { return nil }
+        return primaryRemainingTime
+    }
 
-                if target.resumeMs != nil, info.kind == .resume {
-                    CircleGlassButton(label: L("Restart"), systemImage: "arrow.counterclockwise") {
-                        openPlayback(target, startMs: 0)
+    var actions: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: EnglobedDesign.space16) {
+                primaryAction
+                restartAction
+                secondaryActions
+            }
+            .focusSection()
+
+            VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
+                HStack(alignment: .center, spacing: EnglobedDesign.space16) {
+                    primaryAction
+                    restartAction
+                }
+                secondaryActions
+            }
+            .focusSection()
+        }
+    }
+
+    @ViewBuilder
+    private var primaryAction: some View {
+        let info = playInfo
+        if full == nil {
+            Capsule()
+                .fill(EnglobedDesign.skeletonSurface)
+                .frame(width: 280, height: 84)
+                .accessibilityHidden(true)
+        } else if info.showsPlayButton, let target {
+            PrimaryPlayButton(
+                label: playButtonLabel,
+                accessibilityLabel: [playPrimaryLabel(info), playSecondaryLabel(info)]
+                    .compactMap { $0 }
+                    .joined(separator: ", "),
+                progress: info.progress,
+                remainingTime: buttonRemainingTime,
+                action: {
+                    let start: Double? = info.kind == .rewatch ? 0 : target.resumeMs
+                    openPlayback(target, startMs: start)
+                }
+            )
+            .prefersDefaultFocus(
+                pendingEpisodeFocus == nil && !DetailArrival.focusNextEpisode,
+                in: detailScope
+            )
+            .accessibilityValue(
+                info.progress.map { Text("\(Int(($0 * 100).rounded())) %") } ?? Text("")
+            )
+        }
+    }
+
+    @ViewBuilder
+    private var restartAction: some View {
+        let info = playInfo
+        if info.showsPlayButton, let target, target.resumeMs != nil, info.kind == .resume {
+            if shown.isMovie {
+                Button { openPlayback(target, startMs: 0) } label: {
+                    HStack(spacing: EnglobedDesign.space8) {
+                        Image(systemName: "arrow.counterclockwise")
+                            .font(EnglobedDesign.icon(24, .semibold))
+                        Text(L("From the start"))
+                            .font(EnglobedDesign.font(.body, .bold))
+                            .lineLimit(1)
                     }
+                    .padding(.horizontal, EnglobedDesign.space40)
+                    .frame(minHeight: 84)
+                }
+                .buttonStyle(
+                    RefonteCommandButtonStyle(
+                        shape: .capsule,
+                        appearance: .glass,
+                        showsBorder: false
+                    )
+                )
+                .accessibilityLabel(L("From the start"))
+            } else {
+                CircleGlassButton(label: L("Restart"), systemImage: "arrow.counterclockwise", size: 72) {
+                    openPlayback(target, startMs: 0)
                 }
             }
+        }
+    }
 
+    private var secondaryActions: some View {
+        HStack(alignment: .center, spacing: EnglobedDesign.space16) {
             if shown.remoteTrailers?.contains(where: { $0.url != nil }) == true {
                 CircleGlassButton(
                     label: L("Trailer"),
                     systemImage: "film",
+                    size: 72,
                     isEnabled: !findingTrailer,
                     isLoading: findingTrailer,
                     action: { trailerTask = Task { await playTrailer() } }
@@ -151,16 +207,17 @@ extension DetailView {
             CircleGlassButton(
                 label: L("Watched"),
                 systemImage: shown.userData?.played == true ? "checkmark.circle.fill" : "checkmark.circle",
+                size: 72,
                 isSelected: shown.userData?.played == true,
                 action: { Task { await setPlayed(!(shown.userData?.played ?? false)) } }
             )
             CircleGlassButton(
                 label: L("Favorite"),
                 systemImage: shown.userData?.isFavorite == true ? "heart.fill" : "heart",
+                size: 72,
                 isSelected: shown.userData?.isFavorite == true,
                 action: { Task { await setFavourite(!(shown.userData?.isFavorite ?? false)) } }
             )
         }
-        .focusSection()
     }
 }

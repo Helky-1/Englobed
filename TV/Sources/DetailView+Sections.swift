@@ -78,9 +78,15 @@ extension DetailView {
     }
 
     @ViewBuilder var castSection: some View {
-        let cast = Array((shown.people ?? []).filter { $0.type == "Actor" || $0.type == nil }.prefix(30))
+        let cast = Array((shown.people ?? []).filter { $0.type == "Actor" || $0.type == nil }.prefix(15))
         if !cast.isEmpty {
-            Shelf(title: L("Cast"), isEmpty: false, emptyMessage: L("Nothing here yet.")) {
+            Shelf(
+                title: L("Cast"),
+                isEmpty: false,
+                emptyMessage: L("Nothing here yet."),
+                titleSpacing: EnglobedDesign.space16,
+                verticalPadding: EnglobedDesign.space8
+            ) {
                 ForEach(cast) { person in
                     PersonCard(person: person, url: personImage(person))
                 }

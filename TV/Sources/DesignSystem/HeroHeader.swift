@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct HeroHeader<Actions: View>: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
     let eyebrow: String?
     let title: String
     let metadata: String
@@ -40,75 +42,81 @@ struct HeroHeader<Actions: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
+        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
             if let eyebrow, !eyebrow.isEmpty {
                 Text(eyebrow)
                     .font(EnglobedDesign.font(.caption1, .semibold))
                     .foregroundStyle(EnglobedDesign.overlaySecondaryText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 800, alignment: .leading)
+                    .frame(maxWidth: 820, alignment: .leading)
             }
             titleContent
             metadataContent
             summaryContent
-            HStack(spacing: EnglobedDesign.space24) {
+            HStack(spacing: EnglobedDesign.space16) {
                 actions()
             }
+            .frame(maxWidth: 820, alignment: .leading)
         }
-        .padding(.top, EnglobedDesign.space64)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .frame(height: 620, alignment: .topLeading)
         .background(alignment: .top) {
-            ZStack(alignment: .leading) {
-                RefonteArtworkView(
-                    url: artworkURL,
-                    systemImage: placeholderSystemImage,
-                    targetSize: nil
-                )
-                .frame(maxWidth: .infinity)
-                .frame(height: 820)
+            if reduceTransparency {
+                EnglobedDesign.opaqueSurface
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 820)
+                    .ignoresSafeArea()
+            } else {
+                ZStack(alignment: .leading) {
+                    RefonteArtworkView(
+                        url: artworkURL,
+                        systemImage: placeholderSystemImage,
+                        targetSize: nil
+                    )
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 820)
 
-                LinearGradient(
-                    stops: [
-                        .init(color: Color.black.opacity(0.88), location: 0),
-                        .init(color: Color.black.opacity(0.45), location: 0.38),
-                        .init(color: .clear, location: 0.62)
-                    ],
-                    startPoint: .start,
-                    endPoint: .end
-                )
-                .frame(maxWidth: .infinity)
-                .frame(height: 820)
+                    LinearGradient(
+                        stops: [
+                            .init(color: Color.black.opacity(0.88), location: 0),
+                            .init(color: Color.black.opacity(0.45), location: 0.38),
+                            .init(color: .clear, location: 0.62),
+                        ],
+                        startPoint: .start,
+                        endPoint: .end
+                    )
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 820)
 
-                LinearGradient(
-                    stops: [
-                        .init(color: .clear, location: 0),
-                        .init(color: EnglobedDesign.background, location: 0.76),
-                        .init(color: EnglobedDesign.background, location: 1)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0),
+                            .init(color: EnglobedDesign.background, location: 0.76),
+                            .init(color: EnglobedDesign.background, location: 1),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 820)
+                }
                 .frame(maxWidth: .infinity)
                 .frame(height: 820)
+                .ignoresSafeArea()
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: 820)
-            .ignoresSafeArea()
         }
     }
 
     @ViewBuilder
     private var titleContent: some View {
         if let logoURL {
-            CachedImage(url: logoURL, targetSize: CGSize(width: 800, height: 180)) { phase in
+            CachedImage(url: logoURL, targetSize: CGSize(width: 820, height: 120)) { phase in
                 switch phase {
                 case .success(let image):
                     image
                         .resizable()
                         .aspectRatio(contentMode: .fit)
-                        .frame(maxWidth: 800, maxHeight: 180, alignment: .leading)
+                        .frame(maxWidth: 820, maxHeight: 120, alignment: .leading)
                         .accessibilityLabel(Text(title))
                 case .empty, .failure:
                     titleText
@@ -118,7 +126,7 @@ struct HeroHeader<Actions: View>: View {
             Image(systemName: logoSystemImage)
                 .font(EnglobedDesign.font(.title1, .bold))
                 .foregroundStyle(EnglobedDesign.primaryText)
-                .frame(maxWidth: 800, alignment: .leading)
+                .frame(maxWidth: 820, alignment: .leading)
                 .accessibilityLabel(Text(title))
         } else {
             titleText
@@ -132,7 +140,7 @@ struct HeroHeader<Actions: View>: View {
             .lineLimit(2)
             .lineSpacing(6)
             .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: 800, alignment: .leading)
+            .frame(maxWidth: 820, alignment: .leading)
     }
 
     @ViewBuilder
@@ -144,7 +152,7 @@ struct HeroHeader<Actions: View>: View {
                 .font(EnglobedDesign.font(.body))
                 .foregroundStyle(EnglobedDesign.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 800, alignment: .leading)
+                .frame(maxWidth: 820, alignment: .leading)
         }
     }
 
@@ -165,7 +173,7 @@ struct HeroHeader<Actions: View>: View {
                 .foregroundStyle(EnglobedDesign.primaryText)
                 .lineLimit(summaryLineLimit)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 800, alignment: .leading)
+                .frame(maxWidth: 820, alignment: .leading)
         }
     }
 

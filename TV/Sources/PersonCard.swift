@@ -3,11 +3,9 @@ import SwiftUI
 struct PersonCard: View {
     let person: Person
     let url: URL?
-    @Environment(\.isFocused) private var focused
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(alignment: .center, spacing: EnglobedDesign.space24) {
+        VStack(alignment: .center, spacing: EnglobedDesign.space16) {
             RefonteArtworkView(
                 url: url,
                 systemImage: "person.crop.circle",
@@ -17,6 +15,7 @@ struct PersonCard: View {
             .frame(maxWidth: .infinity)
             .aspectRatio(1, contentMode: .fit)
             .clipShape(Circle())
+            .hoverEffect(.highlight)
 
             VStack(alignment: .center, spacing: EnglobedDesign.space8) {
                 Text(person.name ?? "")
@@ -36,16 +35,8 @@ struct PersonCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .top)
         }
-        .containerRelativeFrame(.horizontal, count: 6, spacing: EnglobedDesign.columnSpacing)
+        .containerRelativeFrame(.horizontal, count: 8, spacing: EnglobedDesign.columnSpacing)
         .focusable()
-        .scaleEffect(focused && !reduceMotion ? EnglobedDesign.cardFocusScale : 1)
-        .shadow(
-            color: focused ? Color.black.opacity(EnglobedDesign.focusShadowOpacity) : .clear,
-            radius: focused ? EnglobedDesign.focusShadowRadius : 0,
-            y: focused ? EnglobedDesign.focusShadowY : 0
-        )
-        .zIndex(focused ? 1 : 0)
-        .animation(EnglobedDesign.animation(reduceMotion: reduceMotion), value: focused)
         .accessibilityElement(children: .combine)
     }
 
