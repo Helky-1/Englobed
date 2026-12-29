@@ -138,12 +138,13 @@ struct MediaCard: View {
             Focused(content: { _ in
                 VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                     clippedArtwork
+                        .hoverEffect(.highlight)
                     textContent
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }, onFocusChange: onFocusChange)
         }
-        .buttonStyle(.card)
+        .buttonStyle(.borderless)
         .disabled(!isEnabled)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
