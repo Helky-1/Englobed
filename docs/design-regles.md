@@ -31,6 +31,6 @@ Ces règles s’appliquent à toute modification d’interface dans `TV/Sources`
 - `HeroHeader` n’impose plus de hauteur de 620 pt : le contenu détermine la hauteur, les textes et actions sont limités à 820 pt et les actions utilisent `ViewThatFits`. L’artwork reste full-bleed avec dégradés leading/bottom ; Reduce Transparency utilise la surface opaque.
 - Sur un film, l’ordre est Distribution, Titres similaires, Informations. Les informations sont des textes focusables dans une grille, sans surface grise ; les champs absents et les sections vides ne sont pas rendus. Les saisons et épisodes des séries conservent leur chemin existant.
 - Une reprise film affiche « Reprendre · temps restant » et une commande texte « Depuis le début ».
-- `HomeHeroHeader` lit `ArtWash.item`, donc le même délai de 350 ms que le fond. Il réserve 400 pt et des hauteurs de texte fixes pour ne pas déplacer les rails au focus, n’a aucun bouton et respecte `artBackground`. Son fondu est supprimé avec Reduce Motion et le Mode Allégé.
+- L’Accueil affiche directement ses rangées, sans en-tête au-dessus de « Reprendre » ; le fond conditionné par `artBackground` reste géré par `WashBackground`.
 - La première rangée d’Accueil est « Reprendre » en 16:9 ; les rangées de catalogues conservent leur format et les réglages de cartes existants.
 - Statut : implémentation et contrôles statiques uniquement, sans build tvOS ni recette device.

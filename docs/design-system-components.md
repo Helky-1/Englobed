@@ -35,7 +35,6 @@ La table de correspondance ancien token → nouveau token, avec valeurs et risqu
 | `ListRow` | Ligne de liste, sélecteur ou action avec métadonnées | Files Music, panneaux, réglages, versions, browser de chaînes et menus YouTube |
 | `SectionPills` | Filtres et sélecteurs en pilules | Détail, Direct, Music, réglages IPTV, versions et navigation YouTube |
 | `HeroHeader` | En-tête full-bleed adaptatif, bloc de 820 pt et actions avec repli sur deux rangées | Détail Stremio, collections et plusieurs parcours YouTube ; hauteur intrinsèque, sans ancien frame fixe de 620 pt |
-| `HomeHeroHeader` | Titre, métadonnées et résumé de l’item ArtWash focalisé, sans action | Accueil ; hauteur de 400 pt réservée, délai ArtWash de 350 ms, fondu supprimé avec Reduce Motion et le Mode Allégé |
 | `PrimaryPlayButton` | Action de lecture principale, libellé explicite (« Lecture » / « Reprendre » + temps restant) | Headers de détail, collections, Music et guides ; verre au repos, blanc au focus |
 | `CircleGlassButton` | Action circulaire secondaire ou contrôle de lecture | Headers, mini-lecteur, Music Now Playing, lecteur et panneaux |
 | `OptionsPanel` | Panneau d’options génériques | Music, lecteur, versions et menus YouTube |
@@ -141,5 +140,5 @@ Ces suppressions reposent sur des recherches lexicales dans tous les fichiers Sw
 - `LiveTMDBService.recommendations` résout les `external_ids` IMDb par lots de 4 après le premier affichage. `DetailView+Load` ne publie que les items `tt…`, avec les gardes `loadGeneration`, identité et annulation ; sans jeton ou sans identifiant résolu, aucune rangée de titres similaires n’apparaît.
 - `StremioUIBridge` alimente `people`, `officialRating`, le pays, la date et le titre original. `personImage` utilise la photo w185 et conserve les initiales comme repli.
 - `DetailView+Information.swift` présente uniquement les champs renseignés dans une grille focusable, sans fond de carte. La fiche film suit l’ordre Distribution → Titres similaires → Informations ; la fiche série ne gagne ni similaire ni bloc Informations.
-- `HomeHeroHeader.swift` consomme `ArtWash.item` et ne crée ni focus parallèle ni debounce. Les dimensions réservées empêchent les changements de focus de déplacer les rangées. Le fond conditionné par `artBackground` reste dans `WashBackground`.
+- L’Accueil affiche directement `HomeRowsStack` dans son `ScrollView`, sans en-tête au-dessus de la première rangée « Reprendre ». Le fond conditionné par `artBackground` reste dans `WashBackground`.
 - Quatre clés sont ajoutées dans les 15 catalogues : `Direction`, `Writing`, `Country`, `Original title`. Les contrôles et limites datés sont dans [validation](validation.md) ; cette cartographie reste statique et ne vaut pas validation visuelle.

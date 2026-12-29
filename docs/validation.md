@@ -2,6 +2,12 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## Retrait du header d’Accueil — 29 décembre 2026
+
+- `HomeView` affiche directement `HomeRowsStack` ; `HomeHeroHeader.swift`, son environnement `ArtWash` local et `heroItem` sont supprimés. Les rangées, dont « Reprendre », et `WashBackground` sont inchangés.
+- Contrôles exécutés : `git -c core.whitespace=cr-at-eol diff --check`, `python3 scripts/localization/build.py --check-youtube` (**364 clés / 15 catalogues**), validation du JSON de localisation, absence de références `HomeHeroHeader` / `heroItem` dans `TV/Sources`, `docs/design-regles.md` et `docs/design-system-components.md`, et `Home.swift` identique à son état antérieur au commit `d75e35b`.
+- **Non vérifié** : compilation tvOS et recette Apple TV, `swift`, `xcodebuild` et `xcodegen` étant absents du sandbox.
+
 ## Passe « Apple TV épuré » — TMDB, fiches et Accueil (29 décembre 2026)
 
 - **Base et livraison** : `main` à `4ff89fd`, branche `vibe/tv-tmdb-refonte-93f3db`. Cinq commits, un par étape : `946c48b` (données), `5bb46bb` (branchement), `4a71ba2` (header), `4dd9fd1` (bas de fiche), puis l’Accueil et cette documentation dans le cinquième.
