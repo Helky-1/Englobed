@@ -22,6 +22,7 @@ struct EpisodeRail: View {
                 .padding(.vertical, EnglobedTheme.Design.space24)
             }
             .contentMargins(.trailing, EnglobedTheme.Design.focusReserve, for: .scrollContent)
+            .scrollClipDisabled()
             .edgeToEdge()
             .focusSection()
             .onChange(of: pendingFocus) { _, id in

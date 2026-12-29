@@ -49,7 +49,7 @@ struct MusicStatisticsClearPanel: View {
                     .font(EnglobedTheme.Design.font(.body, .semibold))
                     .padding(.horizontal, EnglobedTheme.Design.space24)
                     .padding(.vertical, EnglobedTheme.Design.space8)
-                    .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .prominent))
+                    .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .destructive))
                     .focused($focusedButton, equals: .clear)
                     .disabled(isClearing)
                 }

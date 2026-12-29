@@ -60,6 +60,7 @@ private struct DayRow: View {
                 .pagePadding()
                 .padding(.vertical, Theme.px(8))
             }
+            .scrollClipDisabled()
             .edgeToEdge()
         }
         .focusSection()

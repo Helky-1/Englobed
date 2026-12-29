@@ -2,6 +2,14 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## Phase 1B — focus et interactions (29 décembre 2026)
+
+- Les cartes `MediaCard`, `YouTubeCard`, `YouTubeHeroView`, `YouTubeLocalSubscriptionCardView` et `SeasonPosterPicker` utilisent le style natif `.card` ; les anciens styles custom restent temporairement en place pour le nettoyage 1F.
+- Le dernier menu YouTube en `.sheet` utilise désormais `.fullScreenCover`, avec panneau centré, fond explicite, défilement Dynamic Type, sortie par Menu et exécution des actions différées à la fermeture.
+- Le helper `PressHold` zero-size du menu legacy est masqué à VoiceOver. L’action destructive du panneau de statistiques Music possède une apparence dédiée ; le focus initial reste sur Cancel.
+- `.scrollClipDisabled()` protège désormais les rails d’épisodes, d’historique, Up next et les pilules du lecteur contre le clipping du focus.
+- Vérifications statiques uniquement : **cette phase n’a été ni compilée, ni testée, ni recettée sur Apple TV**. La contenance du focus, le style `.card`, la restauration après fermeture et le contraste destructif doivent être recettés à la Siri Remote.
+
 ## Cible courante — Phase 1A (29 décembre 2026)
 
 - La cible minimale est désormais **tvOS 26.6**, sans fallback visuel pour les versions antérieures.

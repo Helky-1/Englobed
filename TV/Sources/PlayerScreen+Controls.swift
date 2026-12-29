@@ -320,6 +320,7 @@ extension PlayerChrome {
             .padding(.horizontal, EnglobedTheme.Design.space16)
             .padding(.vertical, EnglobedTheme.Design.space8)
         }
+        .scrollClipDisabled()
         .frame(maxWidth: 1040)
     }
 

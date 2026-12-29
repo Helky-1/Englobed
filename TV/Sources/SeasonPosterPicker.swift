@@ -57,7 +57,7 @@ struct SeasonPosterPicker: View {
                     .opacity(selected ? 1 : 0.72)
                     .animation(Motion.ease(Motion.fast), value: selected)
             }
-            .buttonStyle(CardStyle(radius: Theme.px(10)))
+            .buttonStyle(.card)
             .accessibilityLabel(accessibilitySummary)
             .contextMenu {
                 if let progress, !progress.isComplete {

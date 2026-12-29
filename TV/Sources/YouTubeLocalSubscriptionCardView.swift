@@ -46,7 +46,7 @@ struct YouTubeLocalSubscriptionCardView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .buttonStyle(MediaCardStyle())
+        .buttonStyle(.card)
         .accessibilityLabel(Text(L("Open channel %@", subscription.title)))
         .containerRelativeFrame(.horizontal, count: 6, spacing: EnglobedTheme.Design.space24)
     }

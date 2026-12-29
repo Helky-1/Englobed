@@ -39,6 +39,7 @@ struct YouTubeItemMenuModifier: ViewModifier {
                     end: {}
                 )
                 .frame(width: 0, height: 0)
+                .accessibilityHidden(true)
             }
             .accessibilityAction(
                 named: Text(L("Actions for %@", focusedItem?.displayTitle ?? ""))
@@ -46,7 +47,7 @@ struct YouTubeItemMenuModifier: ViewModifier {
                 guard menuItem == nil, pendingAction == nil, let focusedItem else { return }
                 menuItem = focusedItem
             }
-            .sheet(item: $menuItem, onDismiss: performPendingAction) { item in
+            .fullScreenCover(item: $menuItem, onDismiss: performPendingAction) { item in
                 YouTubeItemMenuView(
                     item: item,
                     play: { item, startMs in

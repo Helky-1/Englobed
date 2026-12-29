@@ -143,15 +143,7 @@ struct MediaCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }, onFocusChange: onFocusChange)
         }
-        .buttonStyle(
-            RefonteCommandButtonStyle(
-                shape: shape == .artistCircle
-                    ? .circle
-                    : .rounded(EnglobedTheme.Design.thumbnailRadius),
-                appearance: .card,
-                showsBorder: false
-            )
-        )
+        .buttonStyle(.card)
         .disabled(!isEnabled)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])

@@ -93,7 +93,7 @@ struct YouTubeHeroView: View {
                 .frame(width: width, height: height)
                 .clipShape(.rect(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
             }
-            .buttonStyle(MediaCardStyle(cornerRadius: EnglobedTheme.Design.thumbnailRadius))
+            .buttonStyle(.card)
             .frame(width: width, height: height)
             .accessibilityLabel(Text(item.title))
             .focusedValue(\.youTubeItem, focusItem)

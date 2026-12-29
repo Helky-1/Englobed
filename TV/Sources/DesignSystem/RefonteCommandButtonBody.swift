@@ -27,7 +27,7 @@ struct RefonteCommandButtonBody: View {
     }
 
     private var foregroundColor: Color {
-        if style.appearance == .card {
+        if style.appearance == .card || style.appearance == .destructive {
             return EnglobedTheme.Design.primaryText
         }
         return focused || style.appearance == .prominent
@@ -58,7 +58,7 @@ struct RefonteCommandButtonBody: View {
     private func shapeBackground<S: Shape>(_ shape: S) -> some View {
         ZStack {
             if style.appearance != .card {
-                if focused {
+                if focused && style.appearance != .prominent && style.appearance != .destructive {
                     shape.fill(EnglobedTheme.Design.focus)
                 } else {
                     switch style.appearance {
@@ -66,6 +66,8 @@ struct RefonteCommandButtonBody: View {
                         Color.clear.englobedGlass(shape: shape)
                     case .prominent:
                         shape.fill(EnglobedTheme.Design.focus)
+                    case .destructive:
+                        shape.fill(EnglobedDesign.liveFill)
                     case .surface:
                         shape.fill(EnglobedTheme.Design.opaqueSurface)
                     case .plain, .card:
@@ -89,6 +91,9 @@ struct RefonteCommandButtonBody: View {
     }
 
     private var borderColor: Color {
+        if style.appearance == .destructive {
+            return EnglobedDesign.live
+        }
         if style.isSelected {
             return style.selectionColor
         }

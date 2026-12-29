@@ -10,6 +10,7 @@ struct RefonteCommandButtonStyle: ButtonStyle {
     enum Appearance: Equatable {
         case glass
         case prominent
+        case destructive
         case plain
         case surface
         case card

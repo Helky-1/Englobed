@@ -115,7 +115,7 @@ struct YouTubeCard: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .buttonStyle(MediaCardStyle())
+            .buttonStyle(.card)
             .accessibilityLabel(Text(accessibilityLabel))
             .focusedValue(\.youTubeItem, focusItem)
             .youTubeFocus(focus)

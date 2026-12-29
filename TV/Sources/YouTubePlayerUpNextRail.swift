@@ -35,6 +35,7 @@ struct YouTubePlayerUpNextRail: View {
                 .padding(.vertical, EnglobedTheme.Design.space40)
             }
             .scrollTargetBehavior(.viewAligned)
+            .scrollClipDisabled()
             .youTubePlayerQueueMenu(playNext: playNext, addToQueue: addToQueue)
             if counting {
                 PlayerCapsuleButton(label: L("Cancel"), action: cancel)

@@ -139,60 +139,77 @@ struct YouTubeItemMenuView: View {
     }
 
     private var legacyContent: some View {
-        VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
-            Text(item.displayTitle)
-                .font(EnglobedTheme.Design.font(.headline, .semibold))
-                .foregroundStyle(EnglobedTheme.Design.primaryText)
-                .lineLimit(3)
-                .padding(.bottom, EnglobedTheme.Design.space8)
-            Button(action: toggleWatchLater) {
-                Label(
-                    isInWatchLater ? L("Remove from Watch later") : L("Watch later"),
-                    systemImage: isInWatchLater ? "checkmark.circle" : "clock"
-                )
-            }
-            .buttonStyle(MediaMenuRowStyle(isSelected: isInWatchLater))
-            .prefersDefaultFocus(true, in: menuScope)
-            Button(L("Not interested"), action: hideVideo)
-                .buttonStyle(MediaMenuRowStyle())
-                .disabled(videoMetadata == nil || isUpdatingFilters)
-            if let channelCollection {
-                Button(L("Hide channel %@", channelCollection.title), action: hideChannel)
+        ZStack {
+            EnglobedTheme.Design.background
+                .ignoresSafeArea()
+            ScrollView {
+                VStack(alignment: .leading, spacing: EnglobedTheme.Design.space16) {
+                    Text(item.displayTitle)
+                        .font(EnglobedTheme.Design.font(.headline, .semibold))
+                        .foregroundStyle(EnglobedTheme.Design.primaryText)
+                        .lineLimit(3)
+                        .padding(.bottom, EnglobedTheme.Design.space8)
+                    Button(action: toggleWatchLater) {
+                        Label(
+                            isInWatchLater ? L("Remove from Watch later") : L("Watch later"),
+                            systemImage: isInWatchLater ? "checkmark.circle" : "clock"
+                        )
+                    }
+                    .buttonStyle(MediaMenuRowStyle(isSelected: isInWatchLater))
+                    .prefersDefaultFocus(true, in: menuScope)
+                    Button(L("Not interested"), action: hideVideo)
+                        .buttonStyle(MediaMenuRowStyle())
+                        .disabled(videoMetadata == nil || isUpdatingFilters)
+                    if let channelCollection {
+                        Button(L("Hide channel %@", channelCollection.title), action: hideChannel)
+                            .buttonStyle(MediaMenuRowStyle())
+                            .disabled(isUpdatingFilters)
+                    }
+                    Button(
+                        localData.contentFilters.hidesShorts ? L("Show Shorts") : L("Hide Shorts"),
+                        action: toggleShorts
+                    )
                     .buttonStyle(MediaMenuRowStyle())
                     .disabled(isUpdatingFilters)
-            }
-            Button(
-                localData.contentFilters.hidesShorts ? L("Show Shorts") : L("Hide Shorts"),
-                action: toggleShorts
-            )
-            .buttonStyle(MediaMenuRowStyle())
-            .disabled(isUpdatingFilters)
-            if filterError {
-                Text(L("Couldn't update content filters. Try again."))
-                    .font(EnglobedTheme.Design.font(.caption1))
-                    .foregroundStyle(EnglobedTheme.Design.error)
-            }
-            if let channelCollection {
-                Button(L("Open channel %@", channelCollection.title)) {
-                    openChannel(.channel(channelCollection))
+                    if filterError {
+                        Text(L("Couldn't update content filters. Try again."))
+                            .font(EnglobedTheme.Design.font(.caption1))
+                            .foregroundStyle(EnglobedTheme.Design.error)
+                    }
+                    if let channelCollection {
+                        Button(L("Open channel %@", channelCollection.title)) {
+                            openChannel(.channel(channelCollection))
+                        }
+                        .buttonStyle(MediaMenuRowStyle())
+                    }
+                    Button(L("From the start"), action: restart)
+                        .buttonStyle(MediaMenuRowStyle())
+                        .disabled(videoID == nil)
+                    Button(L("View information")) {
+                        showInfo(item)
+                    }
+                    .buttonStyle(MediaMenuRowStyle())
+                    Button(L("Cancel"), action: cancel)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .buttonStyle(MediaButtonStyle(kind: .secondary))
                 }
-                .buttonStyle(MediaMenuRowStyle())
             }
-            Button(L("From the start"), action: restart)
-                .buttonStyle(MediaMenuRowStyle())
-                .disabled(videoID == nil)
-            Button(L("View information")) {
-                showInfo(item)
+            .scrollClipDisabled()
+            .frame(maxWidth: 720, maxHeight: 900)
+            .padding(EnglobedTheme.Design.railSpacing)
+            .background(
+                EnglobedDesign.opaqueSurface,
+                in: .rect(cornerRadius: EnglobedDesign.panelRadius)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: EnglobedDesign.panelRadius, style: .continuous)
+                    .stroke(EnglobedDesign.border, lineWidth: 1)
             }
-            .buttonStyle(MediaMenuRowStyle())
-            Button(L("Cancel"), action: cancel)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .buttonStyle(MediaButtonStyle(kind: .secondary))
+            .focusScope(menuScope)
+            .focusSection()
         }
-        .frame(maxWidth: 720, alignment: .leading)
-        .padding(EnglobedTheme.Design.railSpacing)
-        .focusScope(menuScope)
-        .focusSection()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onExitCommand(perform: cancel)
     }
 
     private func hideVideo() {
