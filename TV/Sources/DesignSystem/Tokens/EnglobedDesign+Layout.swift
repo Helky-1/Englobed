@@ -4,8 +4,10 @@ extension EnglobedDesign {
     static let space8: CGFloat = 8
     static let space16: CGFloat = 16
     static let space24: CGFloat = 24
+    static let space32: CGFloat = 32
     static let space40: CGFloat = 40
     static let space64: CGFloat = 64
+    static let space80: CGFloat = 80
     static let pageHorizontalMargin: CGFloat = 80
     static let pageVerticalMargin: CGFloat = 60
     static let thumbnailRadius: CGFloat = 20

@@ -13,6 +13,7 @@ struct HeroHeader<Actions: View>: View {
     let logoURL: URL?
     let summaryLineLimit: Int
     let summaryIsLoading: Bool
+    let metrics: HeroHeaderMetrics
     @ViewBuilder let actions: () -> Actions
 
     init(
@@ -26,6 +27,7 @@ struct HeroHeader<Actions: View>: View {
         logoURL: URL? = nil,
         summaryLineLimit: Int = 2,
         summaryIsLoading: Bool = false,
+        metrics: HeroHeaderMetrics = .standard,
         @ViewBuilder actions: @escaping () -> Actions
     ) {
         self.eyebrow = eyebrow
@@ -38,85 +40,134 @@ struct HeroHeader<Actions: View>: View {
         self.logoURL = logoURL
         self.summaryLineLimit = summaryLineLimit
         self.summaryIsLoading = summaryIsLoading
+        self.metrics = metrics
         self.actions = actions
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
-            if let eyebrow, !eyebrow.isEmpty {
-                Text(eyebrow)
-                    .font(EnglobedDesign.font(.caption1, .semibold))
-                    .foregroundStyle(EnglobedDesign.overlaySecondaryText)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 820, alignment: .leading)
-            }
+        VStack(alignment: .leading, spacing: metrics.contentSpacing) {
+            eyebrowContent
             titleContent
             metadataContent
             summaryContent
-            HStack(spacing: EnglobedDesign.space16) {
-                actions()
-            }
-            .frame(maxWidth: 820, alignment: .leading)
+            actionsContent
         }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .frame(maxWidth: metrics.textWidth, alignment: .leading)
+        .frame(
+            maxWidth: .infinity,
+            minHeight: metrics.contentHeight ?? 0,
+            alignment: Alignment(
+                horizontal: .leading,
+                vertical: metrics.alignsContentToBottom ? .bottom : .top
+            )
+        )
         .background(alignment: .top) {
-            if reduceTransparency {
-                EnglobedDesign.opaqueSurface
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 820)
-                    .ignoresSafeArea()
-            } else {
-                ZStack(alignment: .leading) {
-                    RefonteArtworkView(
-                        url: artworkURL,
-                        systemImage: placeholderSystemImage,
-                        targetSize: nil
-                    )
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 820)
+            artworkBackground
+        }
+    }
 
-                    LinearGradient(
-                        stops: [
-                            .init(color: Color.black.opacity(0.88), location: 0),
-                            .init(color: Color.black.opacity(0.45), location: 0.38),
-                            .init(color: .clear, location: 0.62),
-                        ],
-                        startPoint: .start,
-                        endPoint: .end
-                    )
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 820)
-
-                    LinearGradient(
-                        stops: [
-                            .init(color: .clear, location: 0),
-                            .init(color: EnglobedDesign.background, location: 0.76),
-                            .init(color: EnglobedDesign.background, location: 1),
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 820)
-                }
+    @ViewBuilder
+    private var artworkBackground: some View {
+        if reduceTransparency {
+            EnglobedDesign.opaqueSurface
                 .frame(maxWidth: .infinity)
-                .frame(height: 820)
+                .frame(height: metrics.artworkHeight)
                 .ignoresSafeArea()
+        } else {
+            ZStack(alignment: .leading) {
+                RefonteArtworkView(
+                    url: artworkURL,
+                    systemImage: placeholderSystemImage,
+                    targetSize: nil
+                )
+                .frame(maxWidth: .infinity)
+                .frame(height: metrics.artworkHeight)
+
+                if metrics.usesLongGradient {
+                    longGradient
+                } else {
+                    standardGradient
+                }
             }
+            .frame(maxWidth: .infinity)
+            .frame(height: metrics.artworkHeight)
+            .ignoresSafeArea()
+        }
+    }
+
+    private var longGradient: some View {
+        ZStack(alignment: .leading) {
+            LinearGradient(
+                stops: [
+                    .init(color: .clear, location: 0),
+                    .init(color: EnglobedDesign.background.opacity(0.08), location: 0.28),
+                    .init(color: EnglobedDesign.background.opacity(0.7), location: 0.7),
+                    .init(color: EnglobedDesign.background, location: 1),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            LinearGradient(
+                stops: [
+                    .init(color: EnglobedDesign.background.opacity(0.88), location: 0),
+                    .init(color: EnglobedDesign.background.opacity(0.46), location: 0.42),
+                    .init(color: .clear, location: 0.8),
+                ],
+                startPoint: .start,
+                endPoint: .end
+            )
+        }
+    }
+
+    private var standardGradient: some View {
+        ZStack(alignment: .leading) {
+            LinearGradient(
+                stops: [
+                    .init(color: Color.black.opacity(0.88), location: 0),
+                    .init(color: Color.black.opacity(0.45), location: 0.38),
+                    .init(color: .clear, location: 0.62),
+                ],
+                startPoint: .start,
+                endPoint: .end
+            )
+            LinearGradient(
+                stops: [
+                    .init(color: .clear, location: 0),
+                    .init(color: EnglobedDesign.background, location: 0.76),
+                    .init(color: EnglobedDesign.background, location: 1),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
+    }
+
+    @ViewBuilder
+    private var eyebrowContent: some View {
+        if let eyebrow, !eyebrow.isEmpty {
+            Text(eyebrow)
+                .font(EnglobedDesign.font(.caption1, .semibold))
+                .foregroundStyle(EnglobedDesign.overlaySecondaryText)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: metrics.textWidth, alignment: .leading)
         }
     }
 
     @ViewBuilder
     private var titleContent: some View {
         if let logoURL {
-            CachedImage(url: logoURL, targetSize: CGSize(width: 820, height: 120)) { phase in
+            CachedImage(url: logoURL, targetSize: metrics.logoSize) { phase in
                 switch phase {
                 case .success(let image):
                     image
                         .resizable()
                         .aspectRatio(contentMode: .fit)
-                        .frame(maxWidth: 820, maxHeight: 120, alignment: .leading)
+                        .frame(
+                            maxWidth: metrics.logoSize.width,
+                            maxHeight: metrics.logoSize.height,
+                            alignment: .leading
+                        )
                         .accessibilityLabel(Text(title))
                 case .empty, .failure:
                     titleText
@@ -126,7 +177,7 @@ struct HeroHeader<Actions: View>: View {
             Image(systemName: logoSystemImage)
                 .font(EnglobedDesign.font(.title1, .bold))
                 .foregroundStyle(EnglobedDesign.primaryText)
-                .frame(maxWidth: 820, alignment: .leading)
+                .frame(maxWidth: metrics.textWidth, alignment: .leading)
                 .accessibilityLabel(Text(title))
         } else {
             titleText
@@ -140,19 +191,26 @@ struct HeroHeader<Actions: View>: View {
             .lineLimit(2)
             .lineSpacing(6)
             .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: 820, alignment: .leading)
+            .frame(maxWidth: metrics.textWidth, alignment: .leading)
     }
 
     @ViewBuilder
     private var metadataContent: some View {
-        if metadata.isEmpty {
-            EmptyView()
-        } else {
-            Text(metadata)
+        if !metadata.isEmpty {
+            let text = Text(metadata)
                 .font(EnglobedDesign.font(.body))
                 .foregroundStyle(EnglobedDesign.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 820, alignment: .leading)
+                .frame(maxWidth: metrics.textWidth, alignment: .leading)
+            if let limit = metrics.metadataLineLimit {
+                text
+                    .lineLimit(limit)
+                    .truncationMode(.tail)
+                    .padding(.top, metrics.metadataAdditionalTopSpacing)
+            } else {
+                text
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, metrics.metadataAdditionalTopSpacing)
+            }
         }
     }
 
@@ -165,16 +223,23 @@ struct HeroHeader<Actions: View>: View {
                 skeletonLine(width: 500)
             }
             .accessibilityHidden(true)
-        } else if summary.isEmpty {
-            EmptyView()
-        } else {
+        } else if !summary.isEmpty {
             Text(summary)
                 .font(EnglobedDesign.font(.body))
                 .foregroundStyle(EnglobedDesign.primaryText)
                 .lineLimit(summaryLineLimit)
+                .lineSpacing(metrics.summaryLineSpacing)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 820, alignment: .leading)
+                .frame(maxWidth: metrics.textWidth, alignment: .leading)
         }
+    }
+
+    private var actionsContent: some View {
+        HStack(spacing: metrics.actionSpacing) {
+            actions()
+        }
+        .padding(.top, metrics.actionsAdditionalTopSpacing)
+        .frame(maxWidth: metrics.textWidth, alignment: .leading)
     }
 
     private func skeletonLine(width: CGFloat) -> some View {

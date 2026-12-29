@@ -10,9 +10,10 @@ extension DetailView {
             summary: shown.overview ?? "",
             artworkURL: ArtURL.backdrop(shown, height: 1080) ?? ArtURL.poster(shown, height: 672),
             placeholderSystemImage: "photo",
-            logoURL: ArtURL.logo(shown, width: 820),
-            summaryLineLimit: 3,
+            logoURL: ArtURL.logo(shown, width: 700),
+            summaryLineLimit: shown.isMovie ? 3 : 2,
             summaryIsLoading: full == nil && (shown.overview?.isEmpty ?? true),
+            metrics: shown.isMovie ? .film : (shown.isSeries ? .series : .standard),
             actions: { actions }
         )
     }
@@ -29,7 +30,7 @@ extension DetailView {
             parts.append(String(format: "★ %.1f", score))
         }
         if let genres = shown.genres, !genres.isEmpty {
-            parts.append(genres.prefix(3).joined(separator: ", "))
+            parts.append(genres.prefix(2).joined(separator: ", "))
         }
         return parts.joined(separator: " · ")
     }
@@ -111,15 +112,15 @@ extension DetailView {
 
     var actions: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: EnglobedDesign.space16) {
+            HStack(alignment: .center, spacing: EnglobedDesign.space24) {
                 primaryAction
                 restartAction
                 secondaryActions
             }
             .focusSection()
 
-            VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
-                HStack(alignment: .center, spacing: EnglobedDesign.space16) {
+            VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
+                HStack(alignment: .center, spacing: EnglobedDesign.space24) {
                     primaryAction
                     restartAction
                 }
@@ -193,7 +194,7 @@ extension DetailView {
     }
 
     private var secondaryActions: some View {
-        HStack(alignment: .center, spacing: EnglobedDesign.space16) {
+        HStack(alignment: .center, spacing: EnglobedDesign.space24) {
             if shown.remoteTrailers?.contains(where: { $0.url != nil }) == true {
                 CircleGlassButton(
                     label: L("Trailer"),

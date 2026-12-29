@@ -71,7 +71,7 @@ La [table de correspondance DS-2](audits/design-system-convergence.md#4-correspo
 
 ### Layout, dimensions et mouvement
 
-- Les espacements 8, 16, 24, 40 et 64, les grilles, rayons et réserves de focus existants sont conservés.
+- Les espacements 8, 16, 24, 40 et 64 sont conservés ; `space32 = 32` et `space80 = 80` complètent l’échelle pour le rythme des fiches. `sectionSpacing = 48` reste le token des 48 pt.
 - Deux espacements `Theme.px(16)` sont migrés vers `space24` et un espacement de sections `Theme.px(32)` vers `sectionSpacing`, à valeur identique.
 - Les 32 appels `Theme.px` restants correspondent à des dimensions custom sans équivalence de rôle démontrée.
 - Les métriques `MediaTheme.focusReserve = 16`, `focusRingWidth = 4`, `focusRingOffset = 4` et ombres 21/12 ne sont pas remplacées par les valeurs différentes de `EnglobedDesign`.

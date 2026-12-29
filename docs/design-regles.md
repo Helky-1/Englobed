@@ -7,7 +7,7 @@ Ces règles s’appliquent à toute modification d’interface dans `TV/Sources`
 - Utiliser `SectionHeader` pour les titres de sections communs et `SourceBadge` pour les badges neutre, Direct et accent ; ne pas recréer des variantes locales sans besoin spécialisé démontré.
 - Réutiliser `EnglobedMessageStateView` pour les états pleins, `MediaErrorView` pour les erreurs inline et les skeletons existants pour le chargement. Leurs fills passent par `skeletonSurface` ; ne pas ajouter de shimmer global ou animé dans les rails.
 - Les marges 80 × 60 sont fournies par la safe area ; ne jamais les doubler.
-- Utiliser les espacements 8, 16, 24, 40 et 64.
+- Utiliser les espacements 8, 16, 24, 32, 40, 48, 64 et 80. `space32` sert au rythme rapproché et au titre→rangée des fiches ; `space80` sépare deux sections principales.
 - Les cartes ont une largeur fixe : 410, 320 ou 260 ; la hauteur suit le ratio de l’image.
 - Les cartes sont **nues** : `.buttonStyle(.borderless)` et `.hoverEffect(.highlight)` sur l’artwork seul (après `clipShape`, badges et progression compris). Pas de plateau gris (`.card`), pas de second effet de focus (ni scale, ni ombre, ni contour maison). Le texte reste sur le fond de page, aligné sur les bords de l’artwork.
 - Affiches 2:3 (rangées et grilles) : titre et année visibles **au focus seulement**, hauteur réservée (opacité, pas de saut de layout), en respectant le réglage `posterLines`. Cartes d’épisode : titre sur 1 ligne et durée toujours visibles, résumé (3 lignes max) au focus seulement dans un espace réservé. Autres cartes 16:9 (direct, YouTube, musique) : titre toujours visible.
@@ -28,9 +28,10 @@ Ces règles s’appliquent à toute modification d’interface dans `TV/Sources`
 
 ## Passe « Apple TV épuré » — fiches et Accueil (29 décembre 2026)
 
-- `HeroHeader` n’impose plus de hauteur de 620 pt : le contenu détermine la hauteur, les textes et actions sont limités à 820 pt et les actions utilisent `ViewThatFits`. L’artwork reste full-bleed avec dégradés leading/bottom ; Reduce Transparency utilise la surface opaque.
+- `HeroHeader` conserve ses métriques standard hors fiche. Sur Film, le bloc est calé en bas d’un header de 800 pt ; sur Série, il occupe 640 pt. Les textes font 860 pt maximum, le logo 700 × 200 pt, les infos tiennent sur une ligne avec deux genres maximum et le résumé sur trois lignes (Film) ou deux (Série). Les espacements sont 24/32/24/48 pt, avec 24 pt entre les boutons. L’artwork full-bleed utilise un dégradé long sans ligne de coupure ; Reduce Transparency utilise la surface opaque.
 - Sur un film, l’ordre est Distribution, Titres similaires, Informations. Les informations sont des textes focusables dans une grille, sans surface grise ; les champs absents et les sections vides ne sont pas rendus. Les saisons et épisodes des séries conservent leur chemin existant.
 - Une reprise film affiche « Reprendre · temps restant » et une commande texte « Depuis le début ».
 - `HomeHeroHeader` lit `ArtWash.item`, donc le même délai de 350 ms que le fond. Il réserve 400 pt et des hauteurs de texte fixes pour ne pas déplacer les rails au focus, n’a aucun bouton et respecte `artBackground`. Son fondu est supprimé avec Reduce Motion et le Mode Allégé.
 - La première rangée d’Accueil est « Reprendre » en 16:9 ; les rangées de catalogues conservent leur format et les réglages de cartes existants.
+- Cette passe remplace la règle « distribution visible sans défiler » : sur Film, seuls le titre Distribution et le haut des portraits dépassent sous le header pour inviter à défiler. Sur Série, les saisons et le haut des épisodes restent visibles.
 - Statut : implémentation et contrôles statiques uniquement, sans build tvOS ni recette device.

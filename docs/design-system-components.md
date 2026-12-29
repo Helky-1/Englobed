@@ -34,7 +34,7 @@ La table de correspondance ancien token → nouveau token, avec valeurs et risqu
 | `SourceBadge` | Badge neutre, Direct ou accent | `MediaCard`, `YouTubeCard` et `WatchedBadge` |
 | `ListRow` | Ligne de liste, sélecteur ou action avec métadonnées | Files Music, panneaux, réglages, versions, browser de chaînes et menus YouTube |
 | `SectionPills` | Filtres et sélecteurs en pilules | Détail, Direct, Music, réglages IPTV, versions et navigation YouTube |
-| `HeroHeader` | En-tête full-bleed adaptatif, bloc de 820 pt et actions avec repli sur deux rangées | Détail Stremio, collections et plusieurs parcours YouTube ; hauteur intrinsèque, sans ancien frame fixe de 620 pt |
+| `HeroHeader` | En-tête full-bleed à métriques injectées ; variantes Film 800 pt et Série 640 pt, colonne 860 pt et logo 700 × 200 | Détail Stremio avec dégradé long et bloc bas ; collections et parcours YouTube conservent les métriques standard |
 | `HomeHeroHeader` | Titre, métadonnées et résumé de l’item ArtWash focalisé, sans action | Accueil ; hauteur de 400 pt réservée, délai ArtWash de 350 ms, fondu supprimé avec Reduce Motion et le Mode Allégé |
 | `PrimaryPlayButton` | Action de lecture principale, libellé explicite (« Lecture » / « Reprendre » + temps restant) | Headers de détail, collections, Music et guides ; verre au repos, blanc au focus |
 | `CircleGlassButton` | Action circulaire secondaire ou contrôle de lecture | Headers, mini-lecteur, Music Now Playing, lecteur et panneaux |
