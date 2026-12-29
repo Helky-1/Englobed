@@ -244,8 +244,3 @@ struct VersionsView: View {
         MediaFormat.clock(milliseconds: ms)
     }
 }
-
-@MainActor
-enum VersionSearches {
-    static func start(_ itemId: String) {}
-}

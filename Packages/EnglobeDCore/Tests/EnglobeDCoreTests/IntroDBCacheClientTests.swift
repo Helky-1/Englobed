@@ -54,7 +54,7 @@ private final class TestClock: @unchecked Sendable {
     try? FileManager.default.removeItem(at: dir)
 }
 
-@Test func fetchDedupesInFlightRequests() async {
+@Test func fetchDedupesInFlightRequests() async throws {
     let mock = IntroDBMockHTTP()
     mock.artificialDelayMs = 80
     mock.enqueue { _ in
@@ -70,33 +70,35 @@ private final class TestClock: @unchecked Sendable {
 
     async let a = client.fetch(query)
     async let b = client.fetch(query)
-    let (ra, rb) = await (a, b)
+    let (ra, rb) = try await (a, b)
     #expect(ra.segments.count == 1)
     #expect(rb.segments.count == 1)
     #expect(mock.requestCount == 1)
     try? FileManager.default.removeItem(at: dir)
 }
 
-@Test func errorsAreNotCached() async {
+@Test func errorsAreNotCached() async throws {
     let mock = IntroDBMockHTTP()
     mock.enqueue(status: 500, json: "oops")
-    mock.enqueue(status: 500, json: "oops") // retry
+    mock.enqueue(status: 500, json: "oops")
     let dir = FileManager.default.temporaryDirectory.appendingPathComponent("introdb-err-\(UUID().uuidString)", isDirectory: true)
     let cache = IntroDBCache(directory: dir)
     let client = IntroDBClient(http: mock, cache: cache)
     let query = IntroDBQuery(imdbID: "tt0137523", isMovie: true)
 
-    let first = await client.fetch(query)
-    #expect(first.segments.isEmpty)
+    await #expect(throws: IntroDBFetchError.http(status: 500)) {
+        _ = try await client.fetch(query)
+    }
     #expect(cache.get(query.cacheKey) == nil)
 
     mock.enqueue(status: 200, json: #"{"intro":{"start_sec":1,"end_sec":10}}"#)
-    let second = await client.fetch(query)
+    let second = try await client.fetch(query)
     #expect(second.segments.count == 1)
+    #expect(mock.requestCount == 3)
     try? FileManager.default.removeItem(at: dir)
 }
 
-@Test func empty404CachedNegatively() async {
+@Test func http404IsNotCachedNegatively() async {
     let mock = IntroDBMockHTTP()
     mock.enqueue(status: 404, json: "")
     let dir = FileManager.default.temporaryDirectory.appendingPathComponent("introdb-404-\(UUID().uuidString)", isDirectory: true)
@@ -104,19 +106,20 @@ private final class TestClock: @unchecked Sendable {
     let client = IntroDBClient(http: mock, cache: cache)
     let query = IntroDBQuery(imdbID: "tt0000001", isMovie: true)
 
-    _ = await client.fetch(query)
+    await #expect(throws: IntroDBFetchError.http(status: 404)) {
+        _ = try await client.fetch(query)
+    }
     #expect(mock.requestCount == 1)
-    #expect(cache.get(query.cacheKey)?.segments.isEmpty == true)
+    #expect(cache.get(query.cacheKey) == nil)
 
-    _ = await client.fetch(query)
-    #expect(mock.requestCount == 1) // cache hit
     let stats = await client.stats()
-    #expect(stats.empty404 == 1)
-    #expect(stats.cacheHits >= 1)
+    #expect(stats.errors == 1)
+    #expect(stats.emptyResponses == 0)
+    #expect(stats.cacheHits == 0)
     try? FileManager.default.removeItem(at: dir)
 }
 
-@Test func retryAfterSetsGlobalCooldown() async {
+@Test func retryAfterSetsGlobalCooldown() async throws {
     let mock = IntroDBMockHTTP()
     mock.enqueue { _ in
         IntroDBMockHTTP.Response(status: 429, data: Data(), headers: ["Retry-After": "2"])
@@ -130,17 +133,18 @@ private final class TestClock: @unchecked Sendable {
     await client.setClock { clock.now }
 
     let query = IntroDBQuery(imdbID: "tt0137523", isMovie: true)
-    let first = await client.fetch(query)
-    #expect(first.segments.isEmpty)
+    await #expect(throws: IntroDBFetchError.http(status: 429)) {
+        _ = try await client.fetch(query)
+    }
     #expect(await client.isCoolingDown)
 
-    // Pendant le cooldown : pas de nouvel appel réseau.
-    let cooled = await client.fetch(query)
-    #expect(cooled.segments.isEmpty)
+    await #expect(throws: IntroDBFetchError.coolingDown) {
+        _ = try await client.fetch(query)
+    }
     #expect(mock.requestCount == 1)
 
     clock.now = clock.now.addingTimeInterval(3)
-    let after = await client.fetch(query)
+    let after = try await client.fetch(query)
     #expect(after.segments.count == 1)
     #expect(mock.requestCount == 2)
 
@@ -149,7 +153,7 @@ private final class TestClock: @unchecked Sendable {
     try? FileManager.default.removeItem(at: dir)
 }
 
-@Test func retryOnceOnTimeoutThenSucceeds() async {
+@Test func retryOnceOnTimeoutThenSucceeds() async throws {
     let mock = IntroDBMockHTTP()
     mock.enqueue { _ in
         IntroDBMockHTTP.Response(error: URLError(.timedOut))
@@ -159,7 +163,7 @@ private final class TestClock: @unchecked Sendable {
     let cache = IntroDBCache(directory: dir)
     let client = IntroDBClient(http: mock, cache: cache)
     let query = IntroDBQuery(imdbID: "tt0137523", isMovie: true)
-    let outcome = await client.fetch(query)
+    let outcome = try await client.fetch(query)
     #expect(outcome.segments.count == 1)
     #expect(mock.requestCount == 2)
     try? FileManager.default.removeItem(at: dir)

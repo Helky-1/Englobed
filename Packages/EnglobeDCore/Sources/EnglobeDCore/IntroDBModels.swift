@@ -54,15 +54,16 @@ public struct IntroDBStats: Sendable, Equatable {
     public var cacheHits = 0
     public var cacheMisses = 0
     public var networkOK = 0
-    public var empty404 = 0
+    public var emptyResponses = 0
     public var rateLimited429 = 0
     public var errors = 0
+    public var decodingErrors = 0
     public var validationRejects = 0
 
     public init() {}
 
     public var summary: String {
-        "hits=\(cacheHits) miss=\(cacheMisses) ok=\(networkOK) empty=\(empty404) 429=\(rateLimited429) err=\(errors) reject=\(validationRejects)"
+        "hits=\(cacheHits) miss=\(cacheMisses) ok=\(networkOK) empty=\(emptyResponses) 429=\(rateLimited429) err=\(errors) decode=\(decodingErrors) reject=\(validationRejects)"
     }
 }
 
@@ -70,7 +71,6 @@ public struct IntroDBStats: Sendable, Equatable {
 struct IntroDBCacheRecord: Codable, Sendable {
     var fetchedAt: Date
     var segments: [IntroDBSegment]
-    /// `true` = résultat vide (404 / payload vide) — TTL court.
     var isEmpty: Bool
 }
 
@@ -79,5 +79,4 @@ public enum IntroDBFetchSource: String, Sendable {
     case diskCache = "cache-disk"
     case network = "network"
     case chapters = "chapters"
-    case none = "none"
 }

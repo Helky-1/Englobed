@@ -169,11 +169,6 @@ struct DetailView: View {
             }
             await load(forcePull: false)
         }
-        // Find versions when a title opens: what Play would play, looked for straight away.
-        .task(id: target?.id) {
-            guard prefs.flag("preloadVersions", false), let target, !target.isChannel else { return }
-            VersionSearches.start(target.id)
-        }
         // Vu / favori / fin de lecture : refresh local uniquement (pas de re-fetch méta/TMDB).
         .reloadOnWatchChange { refreshUserData() }
         .playFlow($choice) { refreshUserData() }

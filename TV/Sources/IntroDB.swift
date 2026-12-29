@@ -29,8 +29,12 @@ enum IntroDB {
     /// Ne bloque jamais le démarrage du flux (appeler en parallèle).
     static func segments(for item: MediaItem, duration: Double? = nil) async -> [MediaSegment] {
         guard let query = await query(for: item) else { return [] }
-        let outcome = await client.fetch(query, duration: duration)
-        return outcome.segments.map { MediaSegment(type: $0.type, start: $0.start, end: $0.end) }
+        do {
+            let outcome = try await client.fetch(query, duration: duration)
+            return outcome.segments.map { MediaSegment(type: $0.type, start: $0.start, end: $0.end) }
+        } catch {
+            return []
+        }
     }
 
     /// Précharge dès le choix film/épisode (avant ouverture lecteur).

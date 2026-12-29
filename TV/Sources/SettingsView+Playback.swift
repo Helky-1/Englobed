@@ -4,8 +4,6 @@ extension SettingsView {
     @ViewBuilder var playbackSettings: some View {
         section(nil, note: L("Kept on this Apple TV.")) {
             toggle(L("Auto-play the first version"), key: "autoPlayFirst", fallback: false)
-            toggle(L("Find versions when a title opens"), key: "preloadVersions", fallback: false)
-            note(L("Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it."))
             note(prefs.autoPlayFirst
                 ? L("Play starts the first version, and resuming goes back to the version you were watching. Hold select on a title and choose Choose a version to pick instead.")
                 : L("Play lists the versions to choose from, but resuming goes back to the version you were watching. Hold select on a title and choose Play straight away to start the first."))

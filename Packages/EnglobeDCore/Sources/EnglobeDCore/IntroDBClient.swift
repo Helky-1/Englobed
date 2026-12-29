@@ -10,7 +10,7 @@ public actor IntroDBClient {
 
     private let http: any IntroDBHTTPPerforming
     private let cache: IntroDBCache
-    private var inFlight: [String: Task<RawOutcome, Never>] = [:]
+    private var inFlight: [String: Task<RawOutcome, Error>] = [:]
     private var prefetchTasks: [String: Task<Void, Never>] = [:]
     private var prefetchGeneration: [String: UInt64] = [:]
     private var cooldownUntil: Date?
@@ -82,7 +82,7 @@ public actor IntroDBClient {
         prefetchGeneration[key] = generation
         prefetchTasks[key]?.cancel()
         prefetchTasks[key] = Task {
-            _ = await self.fetch(query, duration: duration)
+            _ = try? await self.fetch(query, duration: duration)
             await self.dropPrefetch(key, generation: generation)
         }
     }
@@ -108,7 +108,7 @@ public actor IntroDBClient {
         }
     }
 
-    public func fetch(_ query: IntroDBQuery, duration: Double? = nil) async -> FetchOutcome {
+    public func fetch(_ query: IntroDBQuery, duration: Double? = nil) async throws -> FetchOutcome {
         let key = query.cacheKey
         let raw: RawOutcome
         if let cached = cache.get(key, now: clock()) {
@@ -117,14 +117,14 @@ public actor IntroDBClient {
         } else {
             statsStorage.cacheMisses += 1
             if let existing = inFlight[key] {
-                raw = await existing.value
+                raw = try await existing.value
             } else {
-                let task = Task<RawOutcome, Never> {
-                    await self.performNetwork(query: query)
+                let task = Task<RawOutcome, Error> {
+                    try await self.performNetwork(query: query)
                 }
                 inFlight[key] = task
-                raw = await task.value
-                inFlight[key] = nil
+                defer { inFlight[key] = nil }
+                raw = try await task.value
             }
         }
         return finish(raw, key: key, duration: duration)
@@ -161,40 +161,47 @@ public actor IntroDBClient {
 
     // MARK: - Network
 
-    private func performNetwork(query: IntroDBQuery) async -> RawOutcome {
-        if let until = cooldownUntil, clock() < until {
-            log("introdb cooldown active for \(query.cacheKey)")
-            return RawOutcome(segments: [], source: .none)
-        }
-
+    private func performNetwork(query: IntroDBQuery) async throws -> RawOutcome {
         do {
+            try Task.checkCancellation()
+            if let until = cooldownUntil, clock() < until {
+                log("introdb cooldown active for \(query.cacheKey)")
+                throw IntroDBFetchError.coolingDown
+            }
+
             let (status, data, headers) = try await requestOnce(query: query)
+            try Task.checkCancellation()
             if status == 429 {
                 statsStorage.rateLimited429 += 1
                 applyRetryAfter(headers)
                 log("introdb 429 key=\(query.cacheKey)")
-                return RawOutcome(segments: [], source: .none)
+                throw IntroDBFetchError.http(status: status)
             }
             if (400..<500).contains(status) {
-                // 404 / autres 4xx → vide, cache négatif, pas de retry.
-                statsStorage.empty404 += 1
-                cache.put(query.cacheKey, segments: [], isEmpty: true, now: clock())
-                return RawOutcome(segments: [], source: .network)
+                statsStorage.errors += 1
+                throw IntroDBFetchError.http(status: status)
             }
             if status >= 500 {
-                // Une retry déjà faite dans requestWithRetry ; ne pas cacher.
                 statsStorage.errors += 1
-                return RawOutcome(segments: [], source: .none)
+                throw IntroDBFetchError.http(status: status)
             }
             guard (200..<300).contains(status) else {
                 statsStorage.errors += 1
-                return RawOutcome(segments: [], source: .none)
+                throw IntroDBFetchError.http(status: status)
             }
 
-            // Cache le décodage brut ; la validation (durée, ms/s) se fait à chaque lecture.
-            let decoded = (try? IntroDBDecode.decode(data)) ?? []
+            let decoded: [IntroDBSegment]
+            do {
+                decoded = try IntroDBDecode.decode(data)
+            } catch {
+                statsStorage.errors += 1
+                statsStorage.decodingErrors += 1
+                log("introdb decoding error key=\(query.cacheKey)")
+                throw IntroDBFetchError.decoding
+            }
+            try Task.checkCancellation()
             if decoded.isEmpty {
-                statsStorage.empty404 += 1
+                statsStorage.emptyResponses += 1
                 cache.put(query.cacheKey, segments: [], isEmpty: true, now: clock())
                 return RawOutcome(segments: [], source: .network)
             }
@@ -203,11 +210,15 @@ public actor IntroDBClient {
             statsStorage.networkOK += 1
             return RawOutcome(segments: decoded, source: .network)
         } catch is CancellationError {
-            return RawOutcome(segments: [], source: .none)
+            throw IntroDBFetchError.cancelled
+        } catch let urlError as URLError where urlError.code == .cancelled {
+            throw IntroDBFetchError.cancelled
+        } catch let error as IntroDBFetchError {
+            throw error
         } catch {
             statsStorage.errors += 1
             log("introdb network error key=\(query.cacheKey)")
-            return RawOutcome(segments: [], source: .none)
+            throw IntroDBFetchError.network
         }
     }
 
@@ -227,9 +238,11 @@ public actor IntroDBClient {
 
         do {
             let (data, response) = try await http.data(for: request)
-            let httpResponse = response as? HTTPURLResponse
-            let status = httpResponse?.statusCode ?? 0
-            let headers = httpResponse?.allHeaderFields ?? [:]
+            guard let httpResponse = response as? HTTPURLResponse else {
+                throw URLError(.badServerResponse)
+            }
+            let status = httpResponse.statusCode
+            let headers = httpResponse.allHeaderFields
 
             if allowRetry, shouldRetry(status: status, error: nil) {
                 try await Task.sleep(for: .milliseconds(Self.retryDelayMs))

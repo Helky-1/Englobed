@@ -2,6 +2,18 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## Phase 2C lot 2C-3 — nettoyage ST-014 et cache IntroDB ST-035 (29 décembre 2026)
+
+- **Base** : `main` à `f0e0451`, arbre initial propre, Lots 1/2A/2B/2C-1/2C-2 présents ; travail direct sur `main` sans branche, commit ni push.
+- **ST-014** : le toggle et la note de preload, le `.task` de Detail et le stub `VersionSearches` sont supprimés. La recherche normale de `VersionsView.load` / `streamEvents`, PlayFlow, LastVersions, `autoPlayFirst` et l’ouverture des fiches sont conservés. Aucune référence active à `preloadVersions` ou `VersionSearches` ne reste dans `TV/Sources` ou `Packages`.
+- **Persistance ST-014** : aucune migration destructive. Une ancienne valeur dans `englobed.prefs.custom` est ignorée sans être effacée. Les archives historiques sont conservées ; les deux chaînes de localisation orphelines restent intactes hors périmètre d’édition de ce lot et ne sont plus consommées par l’UI.
+- **ST-035** : `IntroDBClient.fetch` est throwing et distingue succès avec segments, succès vide, erreur HTTP, erreur réseau, décodage et annulation via `IntroDBFetchError`. Seul un payload 2xx valide produisant réellement `[]` écrit le cache négatif ; JSON malformé, corps vide, 404/autres erreurs HTTP, erreurs réseau et annulations n’écrivent aucune entrée. Les TTL positif 7 jours et négatif 24 h, le retry, le cooldown 429, la validation et les règles de skip sont inchangés.
+- **Statistiques et façade** : `emptyResponses` compte uniquement les vides valides ; `decodingErrors` et `errors` incrémentent un échec de décodage. La façade TV conserve son repli non bloquant sans marqueurs pour ne pas changer le comportement du lecteur, sans transformer cet échec en succès Core ni l’écrire en cache.
+- **Fixtures/tests** : nouveau `IntroDBOutcomeTests.swift` pour segments valides, JSON valide vide, expiration après 25 h, JSON malformé puis retry, corps HTTP vide, erreur réseau, annulation réelle et `URLError.cancelled`. `IntroDBCacheClientTests.swift` est migré vers les erreurs typées ; les tests 404/500/429/timeout et TTL sont adaptés ou conservés. **Tous ces tests sont ajoutés mais non exécutés.**
+- **Contrôles effectués** : revue des préférences, migrations, mocks, appelants et écritures de cache ; recherche des anciens symboles et références preload ; revue de tous les appels `fetch` ; `git -c core.whitespace=cr-at-eol diff --check` propre, aucun marqueur de conflit, fichiers Swift sous 500 lignes.
+- **Limites** : compilation et concurrence non vérifiées ; une ancienne entrée négative peut survivre jusqu’à 24 h et la recette doit commencer par une purge unique du cache IntroDB ; le payload vide réel du service reste à confirmer ; les catalogues de localisation orphelins restent à traiter dans un lot explicitement autorisé.
+- **Non vérifié** : **aucun build, aucune compilation, aucun type-checking Swift, aucun test automatisé, aucune CI et aucune recette Apple TV**. Scénarios 2C3-01 à 2C3-13 préparés mais non exécutés. Détails : [Phase 2C lot 2C-3](audits/stremio-phase-2c-lot-cleanup.md).
+
 ## Phase 2C lot 2C-2 — contrats d'erreur typés StremioKit G1 / ST-010 (29 décembre 2026)
 
 - **Base** : `main` à `b55994b94f3c2193ec9466a23e3594e40725ffbb`, arbre initial propre, Lots 1/2A/2B/2C-1 présents ; travail direct sur `main` sans branche, commit ni push.
