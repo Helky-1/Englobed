@@ -2,6 +2,29 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## Phase 2A — stabilisation du Shell et de la navigation tvOS (29 décembre 2026)
+
+- **Base inspectée** : `main` à `e0e9df4`, arbre initial propre. Branche de travail : `vibe/phase-2a-shell-stabilization-4be794`.
+- **Commits de code** : `4cd504f` (états et focus Now Playing), `88925ab` (restauration des overlays), `450c471` (Retry du mini-lecteur), `1a40dbe` (Back et deep links), `9bdbcc6` (cibles de focus conditionnelles).
+- **Périmètre** : sidebar et sélection, navigation/focus, overlays, mini-lecteur, deep links et bouton Back. Six fichiers Swift de vues modifiés ; aucun store, modèle métier, service, appel réseau, snapshot, migration ou règle de lecture modifié.
+- **Résultat** : corrections statiques isolées par lot. Retry n’est plus exposé dans les états Now Playing de chargement/vide, les cibles de focus disparues sont invalidées, la fermeture de file notifie après `onDisappear`, le Retry du mini-lecteur est réconcilié avec Play, le double-Back est désarmé sur les changements observables du Shell et les deep links sont annulables. Un lien Stremio introuvable ou annulé ne force plus Home.
+- **Limites explicites** : les présentations locales ne sont pas toutes couvertes par le désarmement central du double-Back ; `DetailArrival`, la notice deep link en overlay, l’erreur auto-dismissée de `PlayFlow` et l’URL unique en attente restent documentés comme risques ou propositions.
+- **Preuves détaillées** : [Phase 2A — stabilisation du Shell](audits/phase-2a-shell-stabilization.md).
+
+### Contrôles statiques effectués
+
+- Revue des consommateurs et des diffs après chaque lot, recherche des références de focus/navigation et vérification des fichiers modifiés sous 500 lignes.
+- `git -c core.whitespace=cr-at-eol diff --check` après chaque lot et sur le diff final ; zéro `.sheet` dans `TV/Sources` et zéro marqueur de conflit dans les fichiers Swift modifiés.
+- Aucune nouvelle clé de localisation. Les liens relatifs des documents ajoutés ou modifiés sont vérifiés.
+
+### Non vérifié
+
+**Aucune compilation, aucun test automatisé, aucun build, aucune CI et aucune recette Apple TV n’ont été lancés**, conformément à la mission. Le type-checking Swift, les signatures du SDK tvOS 26.6, le rendu Liquid Glass, le focus Siri Remote, VoiceOver, Dynamic Type et les performances ne sont pas validés.
+
+### Recette manuelle requise
+
+Exécuter la [recette détaillée et les scénarios Apple TV de la Phase 2A](audits/phase-2a-shell-stabilization.md#13-recette-manuelle-détaillée-requise), notamment les états conditionnels Now Playing, les trois origines de la file, les Retry du mini-lecteur, les interruptions du double-Back et les deep links annulés ou rapprochés. Consigner les résultats dans cette fiche avant toute affirmation de validation.
+
 ## Phase DS-2 — convergence partielle du Design System (29 décembre 2026)
 
 - **Base inspectée** : `main` à `053606a`, arbre initial propre. Branche de travail : `vibe/ds2-convergence-85915c`.
