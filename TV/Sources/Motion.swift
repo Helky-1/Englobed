@@ -29,8 +29,6 @@ enum Motion {
     static let place: TimeInterval = 0.2
     /// Debounce focus → wash — assez long pour ne pas blur à chaque tick focus TV.
     static let heroDebounceMs: UInt64 = 350
-    /// Délai min. avant squelette — évite un flash sur cache chaud.
-    static let skeletonDelayMs: UInt64 = 180
 
     /// Délai stagger pour l’index visible (0…staggerMax-1) ; au-delà = immédiat.
     static func staggerDelay(for index: Int) -> TimeInterval {
