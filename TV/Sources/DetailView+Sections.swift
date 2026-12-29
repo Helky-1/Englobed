@@ -90,7 +90,8 @@ extension DetailView {
     }
 
     func personImage(_ person: Person) -> URL? {
-        nil
+        guard let raw = person.primaryImageTag else { return nil }
+        return URL(string: raw)
     }
 
     // MARK: Trailer

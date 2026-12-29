@@ -157,6 +157,18 @@ extension DetailView {
             CachedDetailSheet(meta: fetchedMeta, tmdb: tmdb, seasonPosters: paintedSeasonPosters),
             for: cacheKey
         )
+        guard !isSeries, tmdb != nil else { return }
+        await loadSimilar(meta: fetchedMeta, type: type, contentId: contentId, generation: generation)
+    }
+
+    func loadSimilar(meta: StremioMeta, type: String, contentId: String, generation: Int) async {
+        let recommendations = await session.services.tmdb.recommendations(
+            stremioID: meta.tmdbLookupID,
+            type: type
+        )
+        guard generation == loadGeneration, !Task.isCancelled, contentId == item.id else { return }
+        let items = recommendations.compactMap { $0.asMediaItem() }
+        if similar != items { similar = items }
     }
 
     func applyCachedSheet(_ cached: CachedDetailSheet, contentId: String, generation: Int) {

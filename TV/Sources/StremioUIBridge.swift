@@ -9,14 +9,45 @@ extension StremioMeta {
         item.overview = nonEmpty(tmdb?.overview) ?? description
         item.genres = nonEmptyList(tmdb.flatMap { $0.genres }) ?? nonEmptyList(genres)
         item.tags = nonEmptyList(tags)
-        item.originCountry = nonEmpty(country)
+        item.originCountry = nonEmpty(tmdb?.country) ?? nonEmpty(country)
         item.originalLanguage = nonEmpty(tmdb?.originalLanguage) ?? nonEmpty(language)
+        item.officialRating = nonEmpty(tmdb?.officialRating)
+        item.premiereDate = nonEmpty(tmdb?.releaseDate)
         if let tagline = nonEmpty(tmdb?.tagline) {
             item.taglines = [tagline]
         }
         if let status = nonEmpty(tmdb?.status) {
             item.status = status
         }
+        var people: [Person] = []
+        for (index, name) in (tmdb?.directors ?? []).enumerated() {
+            people.append(Person(
+                id: "director:\(index):\(name)",
+                name: name,
+                role: nil,
+                type: "Director",
+                primaryImageTag: nil
+            ))
+        }
+        for (index, name) in (tmdb?.writers ?? []).enumerated() {
+            people.append(Person(
+                id: "writer:\(index):\(name)",
+                name: name,
+                role: nil,
+                type: "Writer",
+                primaryImageTag: nil
+            ))
+        }
+        for (index, actor) in (tmdb?.actors ?? []).enumerated() {
+            people.append(Person(
+                id: "actor:\(index):\(actor.name)",
+                name: actor.name,
+                role: actor.role,
+                type: "Actor",
+                primaryImageTag: actor.imageURL?.absoluteString
+            ))
+        }
+        if !people.isEmpty { item.people = people }
         // Même échelle 0–10 que HeroMeta / facts (★ X.X) : IMDb Stremio, sinon TMDB.
         item.communityRating = imdbRating.flatMap(Double.init) ?? tmdb?.rating
         item.productionYear = tmdb?.year ?? releaseInfo.flatMap { Int($0.prefix(4)) }
@@ -68,6 +99,27 @@ extension StremioMeta {
         case "channel": return MediaKind.stremioChannel.rawValue
         default: return type.prefix(1).uppercased() + type.dropFirst()
         }
+    }
+}
+
+extension TMDBRecommendation {
+    func asMediaItem() -> MediaItem? {
+        guard let imdb = LiveTMDBService.imdbID(from: id) else { return nil }
+        let itemType = type == "series" ? MediaKind.series.rawValue : MediaKind.movie.rawValue
+        var item = MediaItem(id: imdb, name: title, type: itemType)
+        item.overview = overview
+        item.productionYear = year
+        item.communityRating = rating
+        item.aiostreams = MediaItemExtension(sharedId: imdb)
+        item.locationType = "File"
+        item.providerIds = ["Imdb": imdb]
+        if let posterURL {
+            item.imageTags = ["primary": posterURL.absoluteString]
+        }
+        if let backdropURL {
+            item.backdropImageTags = [backdropURL.absoluteString]
+        }
+        return item
     }
 }
 
