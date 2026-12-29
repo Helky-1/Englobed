@@ -10,7 +10,7 @@ workflows:
     steps:
       - git-clone:
           inputs:
-            - clone_depth: 0
+            - clone_depth: -1
 
       - script:
           title: Verify Xcode and install XcodeGen
