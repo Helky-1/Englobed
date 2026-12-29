@@ -1,6 +1,6 @@
 # Design System — cartographie des composants
 
-- **État** : photographie statique après la convergence DS-2, le 29 décembre 2026.
+- **État** : photographie statique après la convergence DS-2, le 29 décembre 2026, mises à jour par la passe « Apple TV épuré » (cartes nues, verre sur le label, sélection blanche).
 - **Cible** : tvOS 26.6, SwiftUI et Siri Remote.
 - **Limite** : ce document décrit les références présentes dans le code ; il ne constitue ni une compilation, ni des tests, ni une recette sur Apple TV.
 - **Documents associés** : [fondations et tokens](design-system-foundation.md), [règles graphiques](design-regles.md), [audit de convergence](audits/design-system-convergence.md) et [validation](validation.md).
@@ -28,14 +28,14 @@ La table de correspondance ancien token → nouveau token, avec valeurs et risqu
 
 | Composant | Rôle | Consommateurs ou périmètre constatés |
 | --- | --- | --- |
-| `MediaCard` | Carte de contenu, image dominante, progression et badges | Catalogues, accueil, Direct, Music, Twitch, YouTube et rails ; focus natif `.buttonStyle(.card)` |
+| `MediaCard` | Carte de contenu, image dominante, progression et badges | Catalogues, accueil, Direct, Music, Twitch, YouTube et rails ; carte nue `.buttonStyle(.borderless)` + `.hoverEffect(.highlight)` sur l’artwork, texte au focus seul pour les affiches 2:3 (`textOnFocusOnly`) et résumés d’épisode (`footnoteOnFocusOnly`), hauteur réservée |
 | `Shelf` | Rail avec titre et contenu | Accueil, détail, recherche, Music, YouTube et plusieurs écrans legacy |
 | `SectionHeader` | Titre de section, note et accessoire | `Shelf`, recherche, abonnements YouTube, statistiques Music, réglages et squelettes |
 | `SourceBadge` | Badge neutre, Direct ou accent | `MediaCard`, `YouTubeCard` et `WatchedBadge` |
 | `ListRow` | Ligne de liste, sélecteur ou action avec métadonnées | Files Music, panneaux, réglages, versions, browser de chaînes et menus YouTube |
 | `SectionPills` | Filtres et sélecteurs en pilules | Détail, Direct, Music, réglages IPTV, versions et navigation YouTube |
 | `HeroHeader` | En-tête de fiche avec illustration et actions | Détail Stremio, collections et plusieurs parcours YouTube |
-| `PrimaryPlayButton` | Action de lecture principale | Headers de détail, collections, Music et guides |
+| `PrimaryPlayButton` | Action de lecture principale, libellé explicite (« Lecture » / « Reprendre » + temps restant) | Headers de détail, collections, Music et guides ; verre au repos, blanc au focus |
 | `CircleGlassButton` | Action circulaire secondaire ou contrôle de lecture | Headers, mini-lecteur, Music Now Playing, lecteur et panneaux |
 | `OptionsPanel` | Panneau d’options génériques | Music, lecteur, versions et menus YouTube |
 | `SettingsPanel` | Panneau de réglages contextuel, verre ou opaque | Réglages et commandes associées |
@@ -48,13 +48,7 @@ Les cartes conservent leur image et leur texte comme contenu principal. Aucun `e
 
 ### Styles natifs retenus
 
-Cinq composants utilisent `.buttonStyle(.card)` :
-
-- `TV/Sources/DesignSystem/MediaCard.swift` ;
-- `TV/Sources/YouTubeCard.swift` ;
-- `TV/Sources/YouTubeHeroView.swift` ;
-- `TV/Sources/YouTubeLocalSubscriptionCardView.swift` ;
-- `TV/Sources/SeasonPosterPicker.swift`.
+Aucun composant n’utilise plus `.buttonStyle(.card)` (plateau gris). `MediaCard` et `SeasonPosterPicker` — les deux seuls fichiers qui l’utilisaient à la vérification lexicale — sont passés à `.buttonStyle(.borderless)` avec `.hoverEffect(.highlight)` sur l’artwork seul : focus natif blanc sur l’image, texte sur le fond de page, aucun second effet de focus.
 
 `ActionMenu`, `EnglobedOfflineBanner` et la démo DEBUG utilisent `.buttonStyle(.bordered)`. Aucun `.buttonStyle(.plain)`, `.buttonStyle(.glass)` ou `.buttonStyle(.glassProminent)` natif n’est actif dans les sources.
 
@@ -70,6 +64,8 @@ Cinq composants utilisent `.buttonStyle(.card)` :
 | `MediaTextFieldStyle` | `YouTubeSearchBar` via `.mediaTextField` | Conservé ; anneau blanc direct |
 
 `.mediaFocus` reste appelé par `MediaButtonStyle`, `MediaRowStyle` et `MediaMenuRowStyle`. `.focusLift` reste appelé par `SoftPillLabel`. `EnglobedFocusStyle`, `EnglobedFocusKind`, `FocusRing` et les alias de `Motion.swift` restent donc nécessaires.
+
+La sélection est **blanche translucide** (`selectionColor` blanc par défaut dans `RefonteCommandButtonStyle`, `CircleGlassButton` et `SectionPills`, teinte à `EnglobedDesign.selectionOpacity`) ; le violet (accent) est réservé à la progression et aux badges « vu ». Le badge de sélection de `MediaCard` est un cercle blanc à coche encre.
 
 `MediaFocusStyle` et `MediaTextFieldStyle` utilisent maintenant directement `EnglobedDesign.focus`. Leur anneau reste blanc, indépendant de l’accent, avec les mêmes largeurs, offsets, ombres et animations. Les anciennes propriétés `MediaTheme.focusRing`, `EnglobedTheme.ringWidth` et `ringOffset` ont été retirées après migration ou absence d’appel.
 
@@ -92,18 +88,20 @@ Les fills de squelette utilisent `EnglobedDesign.skeletonSurface`. Les conteneur
 
 ## 5. Surfaces Liquid Glass
 
-Le point d’entrée commun est `Color.clear.englobedGlass(shape:variant:borderOpacity:)`, implémenté par `RefonteGlassModifier` :
+Le point d’entrée commun est `englobedGlass(shape:variant:borderOpacity:)` — extension `View` (auparavant `Color`), implémentée par `RefonteGlassModifier` :
 
 - `.regular` pour les surfaces fonctionnelles ;
 - `.clear(overLightContent:)` seulement en preview DEBUG actuellement ;
 - surface opaque `#1C1F25` avec Reduce Transparency ;
 - bordure renforcée avec Increase Contrast.
 
-Les 12 appels directs de production sont :
+Les 11 appels directs de production sur `Color.clear` sont :
 
-- `RefonteCommandButtonBody` et `TransportBar` ;
+- `TransportBar` ;
 - `MusicNowPlayingTransportView`, `MusicMiniPlayerView`, `MusicView+Shelves` et `ZapBanner+Layout` ;
 - `OptionsPanel`, `SettingsPanel`, `SectionPills`, `PlayerChannelBrowser`, `StremioSignInView` et `TwitchLinkView`.
+
+`RefonteCommandButtonBody` (commandes, dont les boutons et pilules du lecteur) n’utilise plus `Color.clear.englobedGlass` en background : il applique `englobedGlass` **directement sur le label** (apparence `.glass` non focalisée), une seule surface de verre au contenu net, y compris dans le `GlassEffectContainer` du lecteur. Le repli Reduce Transparency reste dans `RefonteGlassModifier`.
 
 Dix modificateurs `.glassEffectTransition(.materialize)` directs sont présents, auxquels s’ajoutent quatre appels paramétrés `.materialize` et deux modificateurs génériques `glassEffectTransition(glassTransition)`. `.identity` reste le défaut de `CircleGlassButton` et `PlayerControlButtons`.
 
