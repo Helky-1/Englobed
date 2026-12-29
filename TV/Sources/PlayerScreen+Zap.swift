@@ -9,6 +9,9 @@ import YouTubeMusicKit
 // MARK: - Zap / channel change
 
 extension PlayerScreen {
+    /// Suivant / précédent sur la liste de travail bornée (catégorie / récents / fenêtre).
+    /// Debounce 400 ms : seules les presses pendant l’attente mettent à jour la cible ;
+    /// le flux courant n’est fermé qu’au commit (puis ouverture du suivant).
     func changeChannel(_ step: Int) async {
         // Recherche d’épisode : ne pas zap. Un commit chaîne en cours, lui, est remplaçable.
         if let finding, pendingZapItem == nil, !finding.isChannel { return }

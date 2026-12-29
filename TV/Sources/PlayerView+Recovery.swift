@@ -101,7 +101,6 @@ extension PlayerModel {
         waiting = false
     }
 
-    /// Remplace l’URL live sans second créneau. Le `.ended` du `stop` vise la génération abandonnée.
     func retryPlayback() async {
         guard !stopped else { return }
         if request.isYouTubePlayback {

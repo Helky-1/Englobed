@@ -8,6 +8,7 @@ enum PlayMode {
     case usual, list, straight
 }
 
+/// Something to play: an item, from where it would start. A show plays its next episode.
 struct VersionChoice: Identifiable {
     let id = UUID()
     let item: Item
@@ -21,6 +22,7 @@ struct VersionChoice: Identifiable {
     var radio: YouTubeMusicRadioState? = nil
 }
 
+/// The version each title last played in, kept on this device, which resuming goes back to.
 enum LastVersions {
     private static let limit = 500
 

@@ -58,7 +58,7 @@
 
 ## 3. Découpes de fichiers — W4 (commits `8061e09`, `d674f34`, `d7c9675`)
 
-**Changement** : déplacements mécaniques de code entre fichiers. Aucune modification de logique. Le risque est uniquement un oubli de référence à la compilation.
+**Changement** : les corps de méthodes comparés sont identiques aux blocs d’origine. La revue statique a corrigé quatre commentaires mal attachés ou perdus et documenté un cinquième sans toucher au modèle `PlayRequest` ; les quatre types support d’ImageCache sont internes (et non publics) car consommés depuis l’autre fichier. Les risques restants couvrent la compilation, les diagnostics de concurrence et le comportement device, pas seulement un oubli de référence. Voir la [revue statique post-refactoring](audits/post-refactoring-static-review.md).
 
 - [ ] **Lecture VOD Stremio** : lancer une vidéo, pause, seek avant/arrière, sous-titres, chapitres, fermeture.
 - [ ] **Lecture live IPTV** : zapping (Up/Down), bandeau zap, navigateur de chaînes, chaîne précédente.

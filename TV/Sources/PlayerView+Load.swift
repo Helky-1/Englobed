@@ -233,6 +233,7 @@ extension PlayerModel {
         }
     }
 
+    /// Remplace l’URL live sans second créneau. Le `.ended` du `stop` vise la génération abandonnée.
     func switchLiveURL(_ url: URL) {
         loadGeneration &+= 1
         loadTask?.cancel()

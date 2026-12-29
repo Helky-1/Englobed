@@ -282,8 +282,4 @@ extension PlayerScreen {
         }
         close()
     }
-
-    /// Suivant / précédent sur la liste de travail bornée (catégorie / récents / fenêtre).
-    /// Debounce 400 ms : seules les presses pendant l’attente mettent à jour la cible ;
-    /// le flux courant n’est fermé qu’au commit (puis ouverture du suivant).
 }
