@@ -47,7 +47,7 @@ struct PosterGrid: View {
                 PosterLink(
                     item: item,
                     wide: wide,
-                    previews: !wide,
+                    previews: false,
                     cardWidth: wide ? nil : cardWidth,
                     titleLineLimit: titleLineLimit,
                     subtitleLineLimit: subtitleLineLimit
