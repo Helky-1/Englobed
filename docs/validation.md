@@ -2,6 +2,16 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## Phase 2C lot 1 — corrections Stremio ST-003, ST-006, ST-007, ST-008 (29 décembre 2026)
+
+- **Base** : `main` à `b2ff17e`, arbre initial propre, travail direct sur la branche courante sans commit ni push, conformément à la mission.
+- **ST-003** : corrigé par analyse statique, compilation et recette en attente. La branche « requête trop courte » de `SearchView.search()` réinitialise désormais `searching` ; le skeleton ne peut plus persister après un retour à moins de deux caractères.
+- **ST-006** : corrigé par analyse statique, compilation et recette en attente. `loadEpisodesStremio` et `mergeTMDBEpisodesIfNeeded` capturent l’identité de la saison (`season?.id`) et la revérifient après chaque `await` TMDB, en plus de la génération et de l’annulation.
+- **ST-007** : corrigé par analyse statique, compilation et recette en attente. La branche film de `applyLibraryUserData` affecte `playbackPositionTicks` / `playedPercentage` dans tous les cas (nil explicite sinon) et le cas `lib == nil` réinitialise explicitement la progression et l’état « vu ».
+- **ST-008** : corrigé par analyse statique, compilation et recette en attente. `VersionsView.open(_:)` pose un message d’erreur générique pour toute résolution sans requête exploitable (hors annulation), mémorise l’option en échec et expose un bouton « Try again » qui relance la résolution normale ; une garde `opening == nil` interdit les ouvertures concurrentes.
+- **Contrôles effectués** : revue statique des diffs, des appelants et des consommateurs (`resumeMs`, `playedPercentage`, rails Continue Watching, `VersionRowView`, `PlayFlow`) ; aucune compilation, aucun test, aucune CI.
+- **Non vérifié** : **aucune compilation, aucun type-checking Swift, aucun test automatisé, aucune CI et aucune recette Apple TV**. Détails, choix techniques, risques résiduels et recette manuelle : [Phase 2C lot 1](audits/stremio-phase-2c-lot-1.md).
+
 ## Phase 2C — audit statique Stremio (29 décembre 2026)
 
 - **Base inspectée** : `main` à `70618dd403ce6947a7ac14fd09e6257df4b71aa1`, arbre initial propre. Mission documentaire en lecture seule pour le code : aucun fichier Swift modifié, aucune branche créée, aucun commit, push ou merge.

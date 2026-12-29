@@ -14,6 +14,7 @@ struct VersionsView: View {
     @State var finished = false
     @State var error: String?
     @State var opening: String?
+    @State var failedOption: StreamOption?
     @State var fromStart = false
     @State var resumedVersionID: String?
     @Namespace var versionsScope
@@ -68,6 +69,7 @@ struct VersionsView: View {
 
     @MainActor func load(refresh: Bool) async {
         error = nil
+        failedOption = nil
         if refresh {
             rows = []
             selectedAddonID = nil
@@ -131,8 +133,10 @@ struct VersionsView: View {
 
     @MainActor func open(_ option: StreamOption) async {
         guard option.isPlayableOnTV else { return }
+        guard opening == nil else { return }
         opening = option.id
         error = nil
+        failedOption = nil
         defer { opening = nil }
         let request = await option.makePlayRequest(
             for: item,
@@ -141,8 +145,11 @@ struct VersionsView: View {
         )
         guard !Task.isCancelled else { return }
         guard let request else {
+            failedOption = option
             if option.stream.hasYouTubeReference {
                 error = YouTubeItemBridge.lastPlayError ?? L("This YouTube video didn't play.")
+            } else {
+                error = L("This version didn't play")
             }
             return
         }

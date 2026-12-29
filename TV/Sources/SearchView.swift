@@ -52,6 +52,7 @@ struct SearchView: View {
         cancelLogoPrefetch()
         let query = term
         guard query.count >= 2 else {
+            searching = false
             if !results.isEmpty { results = [] }
             searchError = nil
             return

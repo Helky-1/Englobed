@@ -208,8 +208,18 @@ extension DetailView {
         to item: inout Item,
         episodeIDs: [String] = []
     ) {
-        guard let lib else { return }
         var data = item.userData ?? UserData()
+        guard let lib else {
+            // Pas d’entrée bibliothèque : aucune progression ni état « vu » à exposer.
+            // Favori (`removed`) et historique sont hors du périmètre de cette réinitialisation.
+            guard item.userData != nil else { return }
+            data.played = false
+            data.playbackPositionTicks = nil
+            data.playedPercentage = nil
+            data.unplayedItemCount = nil
+            item.userData = data
+            return
+        }
         if item.isSeries {
             let fully = !episodeIDs.isEmpty
                 && StremioLibraryBridge.isSeriesFullyWatched(library: lib, episodeIDs: episodeIDs)
@@ -223,12 +233,12 @@ extension DetailView {
                 : nil
         } else {
             data.played = lib.state.isWatched
-            if lib.state.timeOffset > 0 {
-                data.playbackPositionTicks = Int64(lib.state.timeOffset) * 10_000
-            }
-            if lib.state.duration > 0 {
-                data.playedPercentage = Double(lib.state.timeOffset) / Double(lib.state.duration) * 100
-            }
+            data.playbackPositionTicks = lib.state.timeOffset > 0
+                ? Int64(lib.state.timeOffset) * 10_000
+                : nil
+            data.playedPercentage = lib.state.duration > 0
+                ? Double(lib.state.timeOffset) / Double(lib.state.duration) * 100
+                : nil
         }
         data.isFavorite = !lib.removed
         data.lastPlayedDate = lib.state.lastWatched.map { StremioISO8601.string(from: $0.date) }
@@ -319,6 +329,7 @@ extension DetailView {
             if !episodes.isEmpty { episodes = [] }
             return
         }
+        let seasonID = season?.id
         let row = library ?? session.services.library.item(
             matching: meta.libraryLookupIDs + [shown.stremioID],
             nameHint: meta.name
@@ -339,7 +350,7 @@ extension DetailView {
         }
         if episodes != loaded { episodes = loaded }
         let fr = await session.services.tmdb.episodes(stremioID: meta.tmdbLookupID, season: seasonNumber)
-        guard gen == loadGeneration, !Task.isCancelled else { return }
+        guard gen == loadGeneration, !Task.isCancelled, season?.id == seasonID else { return }
         guard !fr.isEmpty else { return }
         seasonTMDBByNumber[seasonNumber] = fr
         let merged = overlayTMDB(on: loaded, fr: fr, seriesPoster: meta.poster)
@@ -353,13 +364,14 @@ extension DetailView {
         generation: Int
     ) async {
         guard let seasonNumber = season?.indexNumber else { return }
+        let seasonID = season?.id
         if let cached = seasonTMDBByNumber[seasonNumber], !cached.isEmpty {
             let merged = overlayTMDB(on: episodes, fr: cached, seriesPoster: meta.poster)
             if episodes != merged { episodes = merged }
             return
         }
         let fr = await session.services.tmdb.episodes(stremioID: meta.tmdbLookupID, season: seasonNumber)
-        guard generation == loadGeneration, !Task.isCancelled else { return }
+        guard generation == loadGeneration, !Task.isCancelled, season?.id == seasonID else { return }
         guard !fr.isEmpty else { return }
         seasonTMDBByNumber[seasonNumber] = fr
         let base = episodes.isEmpty

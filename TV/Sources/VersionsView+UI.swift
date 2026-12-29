@@ -35,11 +35,28 @@ extension VersionsView {
             }
             .focusSection()
             if let error, !rows.isEmpty {
-                Text(error)
-                    .font(EnglobedDesign.font(.caption1))
-                    .foregroundStyle(EnglobedDesign.error)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: EnglobedDesign.space16) {
+                    Text(error)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(EnglobedDesign.error)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let failedOption {
+                        Button(L("Try again")) {
+                            Task { await open(failedOption) }
+                        }
+                        .padding(.horizontal, EnglobedDesign.space24)
+                        .padding(.vertical, EnglobedDesign.space8)
+                        .buttonStyle(
+                            RefonteCommandButtonStyle(
+                                shape: .capsule,
+                                appearance: .prominent,
+                                showsBorder: false
+                            )
+                        )
+                        .disabled(opening != nil)
+                    }
+                }
             }
             if let resumeMs {
                 SectionPills(
