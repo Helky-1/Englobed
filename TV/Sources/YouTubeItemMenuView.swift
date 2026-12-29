@@ -8,7 +8,6 @@ struct YouTubeItemMenuView: View {
     let openChannel: (YouTubeDiscoveryItem) -> Void
     let showInfo: (Item) -> Void
     let cancel: () -> Void
-    var presentation: YouTubePresentationMode = .legacy
     var removeWatchLater: ((YouTubeVideoID) -> Void)? = nil
 
     @State private var localData = YouTubeLocalDataCenter.shared
@@ -49,26 +48,6 @@ struct YouTubeItemMenuView: View {
     }
 
     var body: some View {
-        Group {
-            if presentation == .roadmap {
-                roadmapContent
-            } else {
-                legacyContent
-            }
-        }
-        .task(id: item.id) {
-            await localData.load()
-            await loadDetails()
-        }
-        .alert(L("Remove from Watch later?"), isPresented: $showWatchLaterConfirmation) {
-            Button(L("Cancel"), role: .cancel) {}
-            Button(L("Remove"), role: .destructive, action: confirmWatchLaterRemoval)
-        } message: {
-            Text(L("This removes only the local entry on this Apple TV."))
-        }
-    }
-
-    private var roadmapContent: some View {
         OptionsPanel(title: item.displayTitle, onDismiss: cancel) {
             ScrollView {
                 VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
@@ -136,80 +115,16 @@ struct YouTubeItemMenuView: View {
         .background(Color.black.opacity(0.55))
         .ignoresSafeArea()
         .focusScope(menuScope)
-    }
-
-    private var legacyContent: some View {
-        ZStack {
-            EnglobedDesign.background
-                .ignoresSafeArea()
-            ScrollView {
-                VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
-                    Text(item.displayTitle)
-                        .font(EnglobedDesign.font(.headline, .semibold))
-                        .foregroundStyle(EnglobedDesign.primaryText)
-                        .lineLimit(3)
-                        .padding(.bottom, EnglobedDesign.space8)
-                    Button(action: toggleWatchLater) {
-                        Label(
-                            isInWatchLater ? L("Remove from Watch later") : L("Watch later"),
-                            systemImage: isInWatchLater ? "checkmark.circle" : "clock"
-                        )
-                    }
-                    .buttonStyle(MediaMenuRowStyle(isSelected: isInWatchLater))
-                    .prefersDefaultFocus(true, in: menuScope)
-                    Button(L("Not interested"), action: hideVideo)
-                        .buttonStyle(MediaMenuRowStyle())
-                        .disabled(videoMetadata == nil || isUpdatingFilters)
-                    if let channelCollection {
-                        Button(L("Hide channel %@", channelCollection.title), action: hideChannel)
-                            .buttonStyle(MediaMenuRowStyle())
-                            .disabled(isUpdatingFilters)
-                    }
-                    Button(
-                        localData.contentFilters.hidesShorts ? L("Show Shorts") : L("Hide Shorts"),
-                        action: toggleShorts
-                    )
-                    .buttonStyle(MediaMenuRowStyle())
-                    .disabled(isUpdatingFilters)
-                    if filterError {
-                        Text(L("Couldn't update content filters. Try again."))
-                            .font(EnglobedDesign.font(.caption1))
-                            .foregroundStyle(EnglobedDesign.error)
-                    }
-                    if let channelCollection {
-                        Button(L("Open channel %@", channelCollection.title)) {
-                            openChannel(.channel(channelCollection))
-                        }
-                        .buttonStyle(MediaMenuRowStyle())
-                    }
-                    Button(L("From the start"), action: restart)
-                        .buttonStyle(MediaMenuRowStyle())
-                        .disabled(videoID == nil)
-                    Button(L("View information")) {
-                        showInfo(item)
-                    }
-                    .buttonStyle(MediaMenuRowStyle())
-                    Button(L("Cancel"), action: cancel)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .buttonStyle(MediaButtonStyle(kind: .secondary))
-                }
-            }
-            .scrollClipDisabled()
-            .frame(maxWidth: 720, maxHeight: 900)
-            .padding(EnglobedDesign.railSpacing)
-            .background(
-                EnglobedDesign.opaqueSurface,
-                in: .rect(cornerRadius: EnglobedDesign.panelRadius)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: EnglobedDesign.panelRadius, style: .continuous)
-                    .stroke(EnglobedDesign.border, lineWidth: 1)
-            }
-            .focusScope(menuScope)
-            .focusSection()
+        .task(id: item.id) {
+            await localData.load()
+            await loadDetails()
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onExitCommand(perform: cancel)
+        .alert(L("Remove from Watch later?"), isPresented: $showWatchLaterConfirmation) {
+            Button(L("Cancel"), role: .cancel) {}
+            Button(L("Remove"), role: .destructive, action: confirmWatchLaterRemoval)
+        } message: {
+            Text(L("This removes only the local entry on this Apple TV."))
+        }
     }
 
     private func hideVideo() {

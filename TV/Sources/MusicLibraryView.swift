@@ -27,8 +27,7 @@ struct MusicLibraryView: View {
                 YouTubeInlineErrorView(
                     message: L("Local data couldn't be loaded."),
                     onRetry: retryLocalData,
-                    showsOfflineState: false,
-                    presentation: .roadmap
+                    showsOfflineState: false
                 )
                 .pagePadding()
             } else if !localData.isLoaded {

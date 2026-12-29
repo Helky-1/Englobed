@@ -5,6 +5,11 @@
 - Référentiel intégré : `main` au commit `c2d20456b596a12d494bb2a2c94076ddad455a41`, le **27 décembre 2026**. La PR [#69](https://github.com/Helky-1/Englobed/pull/69) du LOT 10 est **MERGED** avec ce commit.
 - Le LOT 11 est préparé sur `vibe/lot-11-local-statistics-eeba1b` depuis ce `main`. US-11.1 dérive des statistiques et mixes Music locaux, sans nouveau champ persisté ni changement du schéma 9. US-4.1, US-1.1, US-1.2, US-5.2 et US-7.2 conservent leurs blocages fixtures ; US-10.2 reste **BLOQUÉE R4** sans réponse DeArrow réelle anonymisée.
 - Les preuves de compilation, de CI et de recette device sont centralisées dans [validation.md](validation.md). Aucun succès CI sur le SHA courant n’est revendiqué.
+- Les sections datées par lot ci-dessous sont historiques. L’état de la convergence YouTube est distingué dans la section suivante et dans le tableau par capacité.
+
+## Convergence de présentation YouTube — 29 décembre 2026
+
+Sur la base `7eca4f4`, la révision de convergence remplace les variantes Legacy/Roadmap par une présentation unique dérivée de Roadmap. `YouTubePresentationMode` et le second modifier de menu sont supprimés ; Home et Library conservent leurs responsabilités, Watch Later son retrait confirmé et son focus, et les routes externes utilisent la Collection unifiée. Trente-quatre fichiers Swift sont modifiés et deux supprimés. **Les contrôles locaux n’ont exécuté ni compilation, ni suite, ni CI, ni recette Apple TV ; les gates du lot 5 restent ouvertes.** Voir le [plan et le résultat statique](audits/youtube-convergence-plan.md#9-implémentation-statique-réellement-appliquée) et [validation.md](validation.md).
 
 ## Lot intégré — 27 décembre 2026, LOT 10
 
@@ -57,9 +62,9 @@ Les anciennes fiches utilisent deux numérotations qui se chevauchent : le « lo
 
 | Capacité | État | Périmètre et limite |
 | --- | --- | --- |
-| Navigateur YouTube invité et link player | **Mergé — LOT 5, partiel** | Navigation roadmap et mode legacy, accueil ordonné, cartes enrichies et filtres de contenu implémentés. Onglets/tri de chaîne US-5.2 bloqués R4 ; API InnerTube, compilation et parcours device à revalider. |
+| Navigateur YouTube invité et link player | **Convergence statique — validation requise** | Présentation unique dérivée de Roadmap ; Home/Library distincts, cartes et menus unifiés, routes externes sur Collection unifiée. Onglets/tri de chaîne US-5.2 toujours bloqués R4 ; compilation, suites et recette device requises avant livraison. |
 | Lecture YouTube avancée | **Mergé** | Vitesse 0,25–2× hors direct, préférences stables de pistes, DVR optionnel basé sur la plage publiée et fiche enrichie ; comportement AetherEngine à recetter. |
-| File et autoplay YouTube | **Mergé — LOT 4, partiel** | Rail horizontal, file prioritaire, Play next/Add to queue et annulation du compte à rebours ; ancienne carte derrière un réglage. Chapitres US-4.1 bloqués R4, suites et recette device requises. |
+| File et autoplay YouTube | **Mergé — LOT 4, partiel** | Rail horizontal, file prioritaire, Play next/Add to queue et annulation du compte à rebours. Chapitres US-4.1 bloqués R4, suites et recette device requises. |
 | Données locales YouTube / Music | **Mergé — LOT 9, schéma 9, validation requise** | Migrations v1 à v9, collections et export/import QR local du snapshot complet sur `main`, limités à 1 Mio avec confirmation. Tests Swift et recette requis. |
 | Filtres de contenu YouTube | **Mergé — LOT 5** | Vidéos, chaînes et Shorts masqués sur accueil/recherche/collections/suggestions, liste réversible et persistance dans le snapshot courant après redémarrage. Liens directs/file explicite inchangés ; filtres exclus de la copie après purge. |
 | Copie de secours après purge | **Mergé — LOT 7, enveloppe v2** | Collections enregistrées, abonnements, playlists locales, favoris et Watch Later ; repli/migration v1, limite 200 Kio et priorité documentée. Filtres exclus et recette de purge requise. |

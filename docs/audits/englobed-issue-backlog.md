@@ -4,6 +4,7 @@
 - **Commit** : `e8a64b482f2e2568569c0e9799d6c465befcf3ff` (branche `main`)
 - **Niveaux de confiance** : **Confirmé** (démontrable par lecture du code) · **Probable** (forte suggestion, reproduction requise) · **À vérifier sur Apple TV** (impossible à conclure sans device) · **Amélioration UX** (pas un bug).
 - **Gravité** : P0 bloquant · P1 critique · P2 important · P3 mineur.
+- **Révision YouTube du 29 décembre 2026** : TVOS-01 et UX-01 sont réévalués dans la révision de convergence basée sur `7eca4f4`. Les autres entrées décrivent le commit historique ci-dessus. Résolution lexicale ne vaut ni compilation ni recette Apple TV.
 
 ---
 
@@ -75,18 +76,18 @@
 - **Dépendances** : DS-01, DS-03
 - **Validation** : `grep -n "Theme\." TV/Sources/ContentState.swift` → 0 occurrence hors alias acceptés.
 
-## TVOS-01 — `.sheet` restant dans le menu contextuel YouTube
+## TVOS-01 — `.sheet` dans le menu contextuel YouTube — résolu statiquement, recette ouverte
 
 - **Univers** : YouTube
 - **Page/composant** : Menu contextuel (appui long sur carte)
-- **Description** : `YouTubeItemMenuModifier.swift:49` présente le menu via `.sheet(item:)` alors que le reste du projet a migré vers `fullScreenCover` (R6 avait pour contrôle explicite « absence de `.sheet` dans `Music*.swift` »). Sur tvOS, les `.sheet` ont une contenance de focus et un comportement Retour moins prévisibles.
-- **Impact utilisateur** : focus potentiellement perdu ou piégé à la fermeture du menu ; comportement Retour non uniforme avec les autres menus (Music utilise `fullScreenCover`).
-- **Gravité** : P2 · **Catégorie** : TVOS
-- **Confiance** : Probable (présence confirmée ; impact device à recetter)
-- **Fichiers** : `TV/Sources/YouTubeItemMenuModifier.swift:49`
-- **Recommandation** : migrer vers `fullScreenCover` avec restauration du focus à la fermeture, sur le modèle de `MusicSongMenuModifier`.
-- **Dépendances** : aucune
-- **Validation** : `grep -rn "\.sheet" TV/Sources` → 0 ; recette : ouverture/fermeture du menu, focus rendu à la carte d'origine, Retour.
+- **Description** : le constat historique sur `.sheet(item:)` n’est plus exact. Dans la révision de convergence, `YouTubeItemMenuModifier.swift` utilise `.fullScreenCover(item:onDismiss:)` et `YouTubeItemMenuView.swift` s’appuie sur `OptionsPanel`, dont `onExitCommand` ferme le panneau. Le second modifier Roadmap a été supprimé.
+- **Impact utilisateur** : le risque initial de présentation non uniforme est retiré statiquement ; le focus potentiellement perdu ou piégé reste à recetter sur Apple TV.
+- **Gravité** : P2 pour la recette restante · **Catégorie** : TVOS
+- **Confiance** : présence de `fullScreenCover` confirmée statiquement ; impact device à vérifier
+- **Fichiers** : `TV/Sources/YouTubeItemMenuModifier.swift`, `TV/Sources/YouTubeItemMenuView.swift`, `TV/Sources/DesignSystem/OptionsPanel.swift`
+- **Recommandation** : conserver le cover et les actions différées ; recetter l’ouverture/fermeture, Menu et la restauration du focus avec TVOS-03 avant de clore.
+- **Dépendances** : TVOS-03
+- **Validation** : revue statique du cover et de `onExitCommand` effectuée ; recette device ouverture/fermeture, focus rendu à la carte d’origine et Retour toujours requise.
 
 ## TVOS-02 — Champ de recherche Music non système
 
@@ -148,18 +149,18 @@
 - **Recommandation** : corriger `Places.swift:149` ; trier les closures `Task { }` liées au cycle de vie.
 - **Validation** : `grep -rn "\.task\s*{" TV/Sources | grep -v "\.task(id:"` → 0.
 
-## UX-01 — Double chemin legacy/roadmap YouTube non résolu
+## UX-01 — Double chemin Legacy/Roadmap YouTube — convergé statiquement, validation ouverte
 
 - **Univers** : YouTube
-- **Page/composant** : Navigateur, cartes, layouts
-- **Description** : `YouTubePresentationMode` (`.legacy`/`.roadmap`) compte 46 occurrences ; `YouTubeLayout` et `YouTubeShelfRow` branchent espacements et rendus selon le mode. Quatre réglages legacy existent (navigation, player, Music header, Music Now Playing). La suppression était prévue en R11.
-- **Impact utilisateur** : deux parcours coexistant selon des réglages obscurs ; dette de test (chaque écran × 2 chemins) ; risque de mélange de styles (W8).
-- **Gravité** : P2 · **Catégorie** : UX / TECH
-- **Confiance** : Confirmé
-- **Fichiers** : `TV/Sources/YouTubePresentationMode.swift`, `TV/Sources/YouTubeLayout.swift`, `TV/Sources/YouTubeShelfRow.swift`, `TV/Sources/YouTubeLegacySettingsReader.swift`, `TV/Sources/MusicHomeHeaderView.swift`, `TV/Sources/MusicNowPlayingControlsView.swift` (legacy)
-- **Recommandation** : après recette des nouveaux parcours sur Apple TV, supprimer les branches legacy et les quatre réglages (lot R11), avec captures avant/après validées par le décideur.
+- **Page/composant** : Navigateur, cartes, layouts, Detail, Collection, History et menus
+- **Description** : dans la révision de convergence, `YouTubePresentationMode` et ses deux valeurs ne sont plus référencés par les sources Swift. Les paramètres `presentation:`, l’environnement et les branches Legacy de présentation sont retirés ; les composants utilisent une implémentation dérivée de Roadmap. Les anciens réglages de navigation/player documentés n’existaient déjà plus sur le HEAD de référence. Les réglages Legacy Music et les migrations locales sont des sujets distincts, hors de cette convergence.
+- **Impact utilisateur** : la dette de deux présentations YouTube est retirée statiquement ; les différences visuelles et les risques de focus ou de parcours externe ne sont pas validés sur device.
+- **Gravité** : P2 tant que compilation et recette sont ouvertes · **Catégorie** : UX / TECH
+- **Confiance** : convergence lexicale confirmée ; compilation et comportement device non vérifiés
+- **Fichiers** : `TV/Sources/YouTubeLayout.swift`, `TV/Sources/YouTubeCard.swift`, `TV/Sources/YouTubeBrowserView.swift`, `TV/Sources/YouTubeCollectionView.swift`, `TV/Sources/YouTubeDetailView.swift`, `TV/Sources/YouTubeItemMenuModifier.swift`
+- **Recommandation** : compiler toutes les cibles, exécuter les suites puis recetter la matrice de convergence avant de clore. Ne pas supprimer les réglages Legacy Music ou les migrations locales avec cette entrée.
 - **Dépendances** : TVOS-03 (recette préalable)
-- **Validation** : `grep -rn "YouTubePresentationMode\|legacy" TV/Sources` → uniquement la documentation ; recette de non-régression.
+- **Validation** : zéro référence Swift à `YouTubePresentationMode` et aux helpers supprimés ; `git diff --check` propre. Compilation, suites et recette de non-régression toujours requises.
 
 ## UX-02 — Réglage « Prevent accidental exit » toujours activé par défaut
 

@@ -8,42 +8,29 @@ struct YouTubeCard: View {
     let title: String
     let subtitle: String?
     let badgeText: String?
-    let badgeAlignment: Alignment
     let progress: Double?
     let focusItem: Item?
     var focus: YouTubeCardFocus? = nil
     let onOpen: () -> Void
-    var onRemove: (() -> Void)? = nil
     let accessibilityLabel: String
-    let kindLabel: String?
-    let presentation: YouTubePresentationMode
     var isLive: Bool = false
 
     @Environment(\.youTubeItemMenuPresented) private var menuPresented
     @State private var localData = YouTubeLocalDataCenter.shared
 
-    static let size = EnglobedDesign.videoCardSize
-    static let roadmapSize = CGSize(
+    static let size = CGSize(
         width: EnglobedDesign.gridWidth4,
         height: EnglobedDesign.gridWidth4 * 9 / 16
     )
 
     var body: some View {
-        if presentation == .roadmap {
-            roadmapContent
-        } else {
-            legacyContent
-        }
-    }
-
-    private var roadmapContent: some View {
         MediaCard(
             title: title,
             subtitle: subtitle ?? "",
             systemImage: "play.rectangle",
             artworkURL: thumbnailURL.flatMap(URL.init(string:)),
             shape: .video169,
-            width: Self.roadmapSize.width,
+            width: Self.size.width,
             progress: displayProgress,
             progressColor: EnglobedDesign.primaryText,
             progressAccessibilityLabel: displayProgress.map {
@@ -58,70 +45,9 @@ struct YouTubeCard: View {
         .youTubeFocus(focus)
     }
 
-    private var legacyContent: some View {
-        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
-            Button(action: open) {
-                VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
-                    ZStack(alignment: .topLeading) {
-                        RemoteImage(url: thumbnailURL.flatMap(URL.init(string:)), targetSize: nil)
-                        if presentation == .legacy, let kindLabel, !kindLabel.isEmpty {
-                            SourceBadge(text: kindLabel)
-                                .padding(EnglobedDesign.space8)
-                        }
-                        if let badgeText {
-                            SourceBadge(text: badgeText, kind: isLive ? .live : .neutral)
-                                .padding(EnglobedDesign.space8)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: badgeAlignment)
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .aspectRatio(16 / 9, contentMode: .fit)
-                    .clipShape(.rect(cornerRadius: EnglobedDesign.thumbnailRadius))
-                    Text(title)
-                        .font(EnglobedDesign.font(.body, .medium))
-                        .foregroundStyle(EnglobedDesign.primaryText)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .topLeading)
-                    Text(subtitle ?? "")
-                        .font(EnglobedDesign.font(.caption1))
-                        .foregroundStyle(EnglobedDesign.tertiaryText)
-                        .lineLimit(presentation == .roadmap ? 2 : 1)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    PlaybackProgressBar(
-                        progress: (displayProgress ?? 0) * 100,
-                        height: 4,
-                        capsule: true
-                    )
-                    .opacity(displayProgress == nil ? 0 : 1)
-                    .accessibilityHidden(displayProgress == nil)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 4)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .buttonStyle(.card)
-            .accessibilityLabel(Text(accessibilityLabel))
-            .focusedValue(\.youTubeItem, focusItem)
-            .youTubeFocus(focus)
-            if presentation == .legacy, let onRemove {
-                Button(L("Remove from Watch later"), action: onRemove)
-                    .buttonStyle(MediaButtonStyle(kind: .secondary))
-            }
-        }
-        .containerRelativeFrame(
-            .horizontal,
-            count: 4,
-            spacing: YouTubeLayout.cardSpacing(for: presentation)
-        )
-    }
-
     private var displayProgress: Double? {
         if let progress { return progress }
-        guard presentation == .roadmap, let videoID = focusItem?.youtubeVideoID else {
-            return nil
-        }
+        guard let videoID = focusItem?.youtubeVideoID else { return nil }
         if let saved = localData.progress[videoID.rawValue] {
             return Self.ratio(for: saved)
         }
@@ -148,7 +74,6 @@ extension YouTubeCard {
     init(
         item: YouTubeDiscoveryItem,
         focus: YouTubeCardFocus? = nil,
-        presentation: YouTubePresentationMode = .legacy,
         onOpen: @escaping () -> Void
     ) {
         let badge: String?
@@ -167,7 +92,7 @@ extension YouTubeCard {
         case .playlist: kind = L("Playlist")
         }
         let subtitle: String?
-        if presentation == .roadmap, let video = item.video {
+        if let video = item.video {
             subtitle = Self.joinedMetadata([
                 video.channelName,
                 video.viewCountText,
@@ -176,26 +101,20 @@ extension YouTubeCard {
         } else {
             subtitle = item.subtitle
         }
-        let accessibility: String
-        if presentation == .roadmap, item.video != nil {
-            accessibility = L("Open YouTube video %@", item.title)
-        } else {
-            accessibility = L("%@: %@", kind, item.title)
-        }
+        let accessibility = item.video != nil
+            ? L("Open YouTube video %@", item.title)
+            : L("%@: %@", kind, item.title)
 
         self.init(
             thumbnailURL: item.thumbnailURL,
             title: item.title,
             subtitle: subtitle,
             badgeText: badge,
-            badgeAlignment: .bottomTrailing,
             progress: nil,
             focusItem: item.video.map { YouTubeItemBridge.item(for: $0) },
             focus: focus,
             onOpen: onOpen,
             accessibilityLabel: accessibility,
-            kindLabel: kind,
-            presentation: presentation,
             isLive: item.video?.isLive == true
         )
     }
@@ -204,37 +123,26 @@ extension YouTubeCard {
         metadata: YouTubeLocalVideoMetadata,
         progress: YouTubeProgress?,
         focus: YouTubeCardFocus? = nil,
-        presentation: YouTubePresentationMode = .legacy,
-        onOpen: @escaping () -> Void,
-        onRemove: (() -> Void)? = nil
+        onOpen: @escaping () -> Void
     ) {
         let progressValue = Self.ratio(for: progress)
         let badge: String?
-        if presentation == .roadmap {
-            if let duration = metadata.durationSeconds, duration > 0 {
-                badge = PlayButtonInfoBuilder.clock(Double(duration) * 1_000)
-            } else {
-                badge = nil
-            }
+        if let duration = metadata.durationSeconds, duration > 0 {
+            badge = PlayButtonInfoBuilder.clock(Double(duration) * 1_000)
         } else {
-            badge = metadata.origin == .music ? L("YouTube Music") : L("YouTube")
+            badge = nil
         }
-        let badgeAlignment: Alignment = presentation == .roadmap ? .bottomTrailing : .bottomLeading
 
         self.init(
             thumbnailURL: metadata.thumbnailURL,
             title: metadata.title ?? metadata.videoID.rawValue,
             subtitle: metadata.channelName,
             badgeText: badge,
-            badgeAlignment: badgeAlignment,
             progress: progressValue,
             focusItem: YouTubeLocalItemBridge.item(for: metadata),
             focus: focus,
             onOpen: onOpen,
-            onRemove: onRemove,
-            accessibilityLabel: L("Open YouTube video %@", metadata.title ?? metadata.videoID.rawValue),
-            kindLabel: nil,
-            presentation: presentation
+            accessibilityLabel: L("Open YouTube video %@", metadata.title ?? metadata.videoID.rawValue)
         )
     }
 

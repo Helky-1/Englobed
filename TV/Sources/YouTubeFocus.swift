@@ -72,21 +72,15 @@ extension View {
         }
     }
 
-    @ViewBuilder
-    func youTubeRoadmapRailFocus(
-        _ active: Bool,
+    func youTubeRailFocus(
         binding: FocusState<String?>.Binding,
         currentID: String?,
         restoredID: String?,
         cacheKey: String
     ) -> some View {
-        if active {
-            defaultFocus(binding, restoredID)
-                .onChange(of: currentID) { _, newValue in
-                    YouTubeFocusCache.remember(newValue, for: cacheKey)
-                }
-        } else {
-            self
-        }
+        defaultFocus(binding, restoredID)
+            .onChange(of: currentID) { _, newValue in
+                YouTubeFocusCache.remember(newValue, for: cacheKey)
+            }
     }
 }

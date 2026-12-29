@@ -15,32 +15,29 @@ struct YouTubeBrowserView: View {
 
     var body: some View {
         searchableContent {
-            VStack(alignment: .leading, spacing: YouTubeLayout.railSpacing(for: .roadmap)) {
+            VStack(alignment: .leading, spacing: YouTubeLayout.railSpacing) {
                 YouTubeHomeNavigationView(selection: store.section, onSelect: selectSection)
                 if store.section == .search {
                     YouTubeSearchFiltersView(
                         selection: store.searchFilter,
-                        onSelect: store.selectSearchFilter,
-                        presentation: .roadmap
+                        onSelect: store.selectSearchFilter
                     )
                 } else if store.section == .explore {
                     YouTubeExplorePicker(
                         selection: store.exploreCategory,
                         categories: YouTubeExploreCategory.allCases,
-                        onSelect: selectCategory,
-                        presentation: .roadmap
+                        onSelect: selectCategory
                     )
                 }
                 ScrollView {
-                    VStack(alignment: .leading, spacing: YouTubeLayout.railSpacing(for: .roadmap)) {
+                    VStack(alignment: .leading, spacing: YouTubeLayout.railSpacing) {
                         if store.section == .search {
                             YouTubeSearchAuxiliaryView(
                                 suggestions: store.suggestions,
                                 history: store.searchQuery.isEmpty ? localData.searchHistory : [],
                                 suggestionsUnavailable: store.suggestionsUnavailable,
                                 onSelect: selectSuggestion,
-                                onClearHistory: clearSearchHistory,
-                                presentation: .roadmap
+                                onClearHistory: clearSearchHistory
                             )
                         }
                         if store.section == .home {
@@ -58,7 +55,6 @@ struct YouTubeBrowserView: View {
                                 store: store,
                                 onOpen: open,
                                 onOpenItem: openItem,
-                                presentation: .roadmap,
                                 focusNamespace: scope
                             )
                         }
@@ -98,7 +94,7 @@ struct YouTubeBrowserView: View {
             .fullScreenCover(item: $collectionItem) { item in
                 YouTubeCollectionView(item: item)
             }
-            .youTubeRoadmapItemMenu(
+            .youTubeItemMenu(
                 play: play,
                 openChannel: openCollection,
                 showInfo: openInfo,
@@ -106,7 +102,6 @@ struct YouTubeBrowserView: View {
             )
             .playFlow($choice)
         }
-        .environment(\.youTubePresentationMode, .roadmap)
     }
 
     @ViewBuilder

@@ -38,6 +38,12 @@ struct YouTubeRoadmapHomeView: View {
                             )
                         }
                     }
+                } else if !visibleHistory.isEmpty {
+                    YouTubeRoadmapActionPill(
+                        title: L("View history"),
+                        id: "home-history",
+                        action: { showHistory = true }
+                    )
                 }
                 if shouldShowSubscriptionsRail {
                     YouTubeSubscriptionsSectionView(
@@ -45,7 +51,6 @@ struct YouTubeRoadmapHomeView: View {
                         subscriptions: visibleSubscriptions,
                         onOpen: onOpenItem,
                         onOpenCollection: onOpen,
-                        presentation: .roadmap,
                         showsChannelCards: false
                     )
                 }
@@ -62,9 +67,7 @@ struct YouTubeRoadmapHomeView: View {
             if localData.isLoaded, !localData.loadFailed, !visibleWatchLater.isEmpty {
                 YouTubeWatchLaterSectionView(
                     entries: visibleWatchLater,
-                    onOpen: onOpenItem,
-                    onRemove: removeWatchLater,
-                    presentation: .roadmap
+                    onOpen: onOpenItem
                 )
             }
         }
@@ -94,8 +97,7 @@ struct YouTubeRoadmapHomeView: View {
             YouTubeInlineErrorView(
                 message: L("Local data couldn't be loaded."),
                 onRetry: retryLocalData,
-                showsOfflineState: false,
-                presentation: .roadmap
+                showsOfflineState: false
             )
         } else if !localData.isLoaded {
             EnglobedSkeletonView(style: .hero)
@@ -121,8 +123,7 @@ struct YouTubeRoadmapHomeView: View {
                 VStack(alignment: .leading, spacing: EnglobedDesign.rowSpacing) {
                     YouTubeInlineErrorView(
                         message: message,
-                        onRetry: retry,
-                        presentation: .roadmap
+                        onRetry: retry
                     )
                     if shouldShowHomeActionsWithError {
                         emptyActions
@@ -145,7 +146,6 @@ struct YouTubeRoadmapHomeView: View {
             onOpen: onOpen,
             focusScopeID: "home-for-you",
             sectionTitle: L("For you"),
-            presentation: .roadmap,
             focusNamespace: focusNamespace
         )
     }
@@ -162,7 +162,6 @@ struct YouTubeRoadmapHomeView: View {
             onLoadMore: loadMore,
             onOpen: onOpen,
             focusScopeID: "home-for-you",
-            presentation: .roadmap,
             focusNamespace: focusNamespace
         )
     }
@@ -255,10 +254,6 @@ struct YouTubeRoadmapHomeView: View {
         Task { await localData.load() }
     }
 
-    private func removeWatchLater(_ videoID: YouTubeVideoID) {
-        _ = localData.removeWatchLater(videoID)
-    }
-
     private func retry() {
         Task { await store.retry() }
     }
@@ -272,7 +267,7 @@ struct YouTubeRoadmapHomeView: View {
         let urls = page.items.prefix(8).compactMap {
             $0.thumbnailURL.flatMap(URL.init(string:))
         }
-        let pixelSize = ImageMemoryCache.maxPixelSize(for: YouTubeCard.roadmapSize, scale: displayScale)
+        let pixelSize = ImageMemoryCache.maxPixelSize(for: YouTubeCard.size, scale: displayScale)
         await ImageMemoryCache.prefetch(urls, maxConcurrent: 4, maxPixelSize: pixelSize)
     }
 }
@@ -285,8 +280,7 @@ struct YouTubeRoadmapHomeEmptyView: View {
         VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
             YouTubeEmptyState(
                 systemImage: "play.rectangle",
-                title: L("No YouTube recommendations yet."),
-                presentation: .roadmap
+                title: L("No YouTube recommendations yet.")
             )
             SectionPills(
                 items: [

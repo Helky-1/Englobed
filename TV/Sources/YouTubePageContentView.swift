@@ -15,20 +15,11 @@ struct YouTubePageContentView: View {
     var focusScopeID = "youtube"
     var sectionTitle: String? = nil
     var emptyMessage = L("No YouTube recommendations yet.")
-    var presentation: YouTubePresentationMode = .legacy
     var focusNamespace: Namespace.ID? = nil
 
     @Bindable private var reachability = NetworkReachability.shared
 
     var body: some View {
-        if presentation == .roadmap {
-            roadmapContent
-        } else {
-            legacyContent
-        }
-    }
-
-    private var roadmapContent: some View {
         VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
             if !reachability.isOnline, page?.isEmpty == false {
                 EnglobedOfflineBanner(
@@ -41,12 +32,11 @@ struct YouTubePageContentView: View {
                 if let errorMessage {
                     YouTubeInlineErrorView(
                         message: errorMessage,
-                        onRetry: onRetry,
-                        presentation: .roadmap
+                        onRetry: onRetry
                     )
                 }
                 if showsHero, let first = page.items.first {
-                    YouTubeHeroView(item: first, presentation: .roadmap, focusNamespace: focusNamespace) {
+                    YouTubeHeroView(item: first, focusNamespace: focusNamespace) {
                         onOpen(first)
                     }
                 }
@@ -61,8 +51,7 @@ struct YouTubePageContentView: View {
                         items: page.items,
                         onOpen: onOpen,
                         onLoadMore: onLoadMore,
-                        focusScopeID: "\(focusScopeID):grid",
-                        presentation: presentation
+                        focusScopeID: "\(focusScopeID):grid"
                     )
                 } else {
                     ForEach(visibleShelves) { shelf in
@@ -70,8 +59,7 @@ struct YouTubePageContentView: View {
                             shelf: shelf,
                             onOpen: onOpen,
                             onLoadMore: shelf.id == visibleShelves.last?.id ? onLoadMore : nil,
-                            focusScopeID: "\(focusScopeID):shelf:\(shelf.id)",
-                            presentation: presentation
+                            focusScopeID: "\(focusScopeID):shelf:\(shelf.id)"
                         )
                     }
                 }
@@ -96,74 +84,8 @@ struct YouTubePageContentView: View {
             if let paginationError {
                 YouTubeInlineErrorView(
                     message: paginationError,
-                    onRetry: onLoadMore,
-                    presentation: .roadmap
+                    onRetry: onLoadMore
                 )
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .focusSection()
-    }
-
-    private var legacyContent: some View {
-        VStack(alignment: .leading, spacing: YouTubeLayout.sectionSpacing) {
-            if let page, !page.isEmpty {
-                if let errorMessage {
-                    YouTubeInlineErrorView(message: errorMessage, onRetry: onRetry)
-                }
-                if showsHero, let first = page.items.first {
-                    YouTubeHeroView(item: first, presentation: presentation, focusNamespace: focusNamespace) {
-                        onOpen(first)
-                    }
-                }
-                if let sectionTitle {
-                    Text(sectionTitle)
-                        .font(EnglobedDesign.font(.headline, .semibold))
-                        .foregroundStyle(EnglobedDesign.primaryText)
-                }
-                if usesGrid {
-                    YouTubeDiscoveryGrid(
-                        items: page.items,
-                        onOpen: onOpen,
-                        onLoadMore: onLoadMore,
-                        focusScopeID: "\(focusScopeID):grid",
-                        presentation: presentation
-                    )
-                } else {
-                    ForEach(visibleShelves) { shelf in
-                        YouTubeShelfRow(
-                            shelf: shelf,
-                            onOpen: onOpen,
-                            onLoadMore: shelf.id == visibleShelves.last?.id ? onLoadMore : nil,
-                            focusScopeID: "\(focusScopeID):shelf:\(shelf.id)",
-                            presentation: presentation
-                        )
-                    }
-                }
-            } else {
-                MediaContentStateView(
-                    phase: contentPhase,
-                    loadingKind: usesGrid ? .videoCard : .hero,
-                    emptySystemImage: "play.rectangle",
-                    emptyMessage: emptyMessage,
-                    errorMessage: errorMessage,
-                    onRetry: onRetry
-                ) {
-                    EmptyView()
-                }
-            }
-            if page?.nextContinuation != nil, !isLoadingMore {
-                Button(L("Load more"), action: onLoadMore)
-                    .buttonStyle(MediaButtonStyle(kind: .secondary))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            if isLoadingMore {
-                MediaLoadingView(kind: usesGrid ? .videoCard : .videoRow)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, EnglobedDesign.space16)
-            }
-            if let paginationError {
-                YouTubeInlineErrorView(message: paginationError, onRetry: onLoadMore)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -173,7 +95,7 @@ struct YouTubePageContentView: View {
     @ViewBuilder
     private var roadmapSkeleton: some View {
         if usesGrid {
-            RefonteSkeletonGrid(shape: .video169, width: YouTubeCard.roadmapSize.width)
+            RefonteSkeletonGrid(shape: .video169, width: YouTubeCard.size.width)
         } else if showsHero {
             VStack(alignment: .leading, spacing: EnglobedDesign.rowSpacing) {
                 EnglobedSkeletonView(style: .hero)
@@ -190,7 +112,7 @@ struct YouTubePageContentView: View {
             RefonteSkeletonGrid(
                 count: 4,
                 shape: .video169,
-                width: YouTubeCard.roadmapSize.width
+                width: YouTubeCard.size.width
             )
         } else {
             SkeletonRow(title: nil, wide: true)

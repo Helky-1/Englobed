@@ -7,7 +7,6 @@ extension FocusedValues {
 
 extension EnvironmentValues {
     @Entry var youTubeItemMenuPresented = false
-    @Entry var youTubePresentationMode: YouTubePresentationMode = .legacy
 }
 
 private enum YouTubeItemMenuAction {
@@ -24,6 +23,7 @@ struct YouTubeItemMenuModifier: ViewModifier {
     let play: (Item, Double?) -> Void
     let openChannel: (YouTubeDiscoveryItem) -> Void
     let showInfo: (Item) -> Void
+    let removeWatchLater: (YouTubeVideoID) -> Void
 
     func body(content: Content) -> some View {
         content
@@ -62,7 +62,11 @@ struct YouTubeItemMenuModifier: ViewModifier {
                         pendingAction = .info(item)
                         menuItem = nil
                     },
-                    cancel: { menuItem = nil }
+                    cancel: { menuItem = nil },
+                    removeWatchLater: { videoID in
+                        menuItem = nil
+                        self.removeWatchLater(videoID)
+                    }
                 )
             }
     }
@@ -82,12 +86,14 @@ extension View {
     func youTubeItemMenu(
         play: @escaping (Item, Double?) -> Void,
         openChannel: @escaping (YouTubeDiscoveryItem) -> Void,
-        showInfo: @escaping (Item) -> Void
+        showInfo: @escaping (Item) -> Void,
+        removeWatchLater: @escaping (YouTubeVideoID) -> Void
     ) -> some View {
         modifier(YouTubeItemMenuModifier(
             play: play,
             openChannel: openChannel,
-            showInfo: showInfo
+            showInfo: showInfo,
+            removeWatchLater: removeWatchLater
         ))
     }
 }

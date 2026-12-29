@@ -23,6 +23,7 @@ EnglobeD est une application **Apple TV native SwiftUI, tvOS 26.6+**, dont le p�
 | Domaine | Document |
 | --- | --- |
 | Navigateur YouTube invité, deep links, parsing et lecture | [YouTube — navigateur et link player](youtube-link-player.md) |
+| Analyse historique Legacy/Roadmap, convergence statique et recette restante | [Analyse du double chemin](youtube-dual-path-analysis.md) et [plan de convergence](audits/youtube-convergence-plan.md) |
 | YouTube Music, file, playlists, mini-lecteur, arrière-plan et paroles | [YouTube Music — mode invité](youtube-music.md) |
 | Snapshot local **schéma 9**, migrations, filtres de contenu, limites et confidentialité | [Données locales YouTube / YouTube Music](youtube-local-data.md) |
 | Clients de lecture, secours, qualité et diagnostic | [Lecture YouTube — clients et qualité](youtube-playback-clients.md) |

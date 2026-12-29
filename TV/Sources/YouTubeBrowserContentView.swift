@@ -3,63 +3,24 @@ import YouTubeKit
 
 struct YouTubeBrowserContentView: View {
     @Bindable var store: YouTubeStore
-    @Environment(\.displayScale) private var displayScale
-    @Environment(\.isShellPlaceActive) private var isActive
     let onOpen: (YouTubeDiscoveryItem) -> Void
     let onOpenItem: (Item) -> Void
-    var presentation: YouTubePresentationMode = .legacy
     var focusNamespace: Namespace.ID? = nil
 
     var body: some View {
         Group {
             if store.section == .home {
-                LazyVStack(alignment: .leading, spacing: YouTubeLayout.railSpacing(for: presentation)) {
-                    if let first = store.homePage?.items.first {
-                        YouTubeHeroView(
-                            item: first,
-                            presentation: presentation,
-                            focusNamespace: focusNamespace
-                        ) {
-                            onOpen(first)
-                        }
-                    }
-                    YouTubeLocalHomeView(
-                        onOpen: onOpenItem,
-                        onOpenCollection: onOpen,
-                        presentation: presentation
-                    ) {
-                        YouTubePageContentView(
-                            page: store.homePage,
-                            phase: store.homePhase,
-                            isLoadingMore: store.isLoadingMore,
-                            paginationError: store.paginationError,
-                            showsHero: false,
-                            usesGrid: false,
-                            onRetry: retry,
-                            onLoadMore: loadMore,
-                            onOpen: onOpen,
-                            focusScopeID: focusScopeID,
-                            sectionTitle: L("For you"),
-                            presentation: presentation,
-                            focusNamespace: focusNamespace
-                        )
-                    }
-                }
-                .task(id: "\(store.homePage?.items.map(\.id) ?? [])|\(isActive)") {
-                    await prefetchHomeImages()
-                }
+                EmptyView()
             } else if store.section == .subscriptions {
                 YouTubeSubscriptionsPageView(
                     onOpen: onOpenItem,
-                    onOpenCollection: onOpen,
-                    presentation: presentation
+                    onOpenCollection: onOpen
                 )
             } else if store.section == .library {
                 YouTubeLocalHomeView(
                     onOpen: onOpenItem,
                     onOpenCollection: onOpen,
-                    hidesEmptySections: false,
-                    presentation: presentation
+                    hidesEmptySections: false
                 ) {
                     EmptyView()
                 }
@@ -67,8 +28,7 @@ struct YouTubeBrowserContentView: View {
                 YouTubeEmptyState(
                     systemImage: "magnifyingglass",
                     title: L("Search YouTube"),
-                    message: L("Find videos, channels and playlists. Use the search field above or pick a suggestion."),
-                    presentation: presentation
+                    message: L("Find videos, channels and playlists. Use the search field above or pick a suggestion.")
                 )
             } else {
                 YouTubePageContentView(
@@ -85,7 +45,6 @@ struct YouTubeBrowserContentView: View {
                     emptyMessage: store.section == .search
                         ? L("No result for this search.")
                         : L("No YouTube recommendations yet."),
-                    presentation: presentation,
                     focusNamespace: focusNamespace
                 )
             }
@@ -101,18 +60,6 @@ struct YouTubeBrowserContentView: View {
         case .search: return "search-\(store.searchFilter.rawValue)"
         case .library: return "library"
         }
-    }
-
-    private func prefetchHomeImages() async {
-        guard isActive, let page = store.homePage else { return }
-        let urls = page.items.prefix(8).compactMap {
-            $0.thumbnailURL.flatMap(URL.init(string:))
-        }
-        let pixelSize = ImageMemoryCache.maxPixelSize(
-            for: presentation == .roadmap ? YouTubeCard.roadmapSize : YouTubeCard.size,
-            scale: displayScale
-        )
-        await ImageMemoryCache.prefetch(urls, maxConcurrent: 4, maxPixelSize: pixelSize)
     }
 
     private func retry() {

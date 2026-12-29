@@ -8,26 +8,12 @@ struct YouTubeFollowButtonView: View {
     let thumbnailURL: String?
 
     @State private var localData = YouTubeLocalDataCenter.shared
-    @Environment(\.youTubePresentationMode) private var presentation
 
     private var isAtLimit: Bool {
         !isFollowed && localData.subscriptions.count >= YouTubeLocalSubscriptionPolicy.limit
     }
 
     var body: some View {
-        Group {
-            if presentation == .roadmap {
-                roadmapContent
-            } else {
-                legacyContent
-            }
-        }
-        .task(id: channelID.rawValue) {
-            await localData.load()
-        }
-    }
-
-    private var roadmapContent: some View {
         VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
             SectionPills(
                 items: [
@@ -49,6 +35,9 @@ struct YouTubeFollowButtonView: View {
             }
         }
         .focusSection()
+        .task(id: channelID.rawValue) {
+            await localData.load()
+        }
     }
 
     private func message(_ text: String) -> some View {
@@ -57,27 +46,6 @@ struct YouTubeFollowButtonView: View {
             .foregroundStyle(EnglobedDesign.tertiaryText)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: 800, alignment: .leading)
-    }
-
-    private var legacyContent: some View {
-        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
-            Button(action: toggle) {
-                Label(isFollowed ? L("Unfollow") : L("Follow"), systemImage: isFollowed ? "checkmark" : "plus")
-            }
-            .buttonStyle(MediaButtonStyle(kind: .selection(isCurrent: isFollowed)))
-            .disabled(isAtLimit)
-            if isAtLimit {
-                Text(L("You can follow up to 500 channels on this Apple TV."))
-                    .font(EnglobedDesign.font(.caption1))
-                    .foregroundStyle(EnglobedDesign.tertiaryText)
-            }
-            if localData.lastOperationFailed {
-                Text(L("This local change couldn't be saved. Try again."))
-                    .font(EnglobedDesign.font(.caption1))
-                    .foregroundStyle(EnglobedDesign.tertiaryText)
-            }
-        }
-        .focusSection()
     }
 
     private var isFollowed: Bool {

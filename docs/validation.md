@@ -2,6 +2,15 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## Convergence YouTube Legacy/Roadmap — implémentation statique (29 décembre 2026)
+
+- **Base et état** : `7eca4f47477fd511936c1fd3f9d961812e5413b2` ; implémentation statique après « GO ». Trente-quatre fichiers Swift modifiés, deux supprimés, documents mis à jour. Les contrôles ci-dessous ont été effectués avant intégration, sans build ni test.
+- **Résultat statique** : `YouTubePresentationMode`, son environnement, les paramètres `presentation:` et les branches Legacy sont retirés. Home/Library restent distincts ; Collection/Detail/History et le menu unifié conservent leurs actions ; Watch Later garde confirmation et focus. `PlayFlow.swift` est inchangé au final.
+- **Contrôles effectués** : revue des diffs, appelants et initialiseurs ; zéro référence Swift aux API supprimées ; délimiteurs équilibrés sur 34 fichiers ; aucun fichier Swift modifié > 500 lignes ; `git -c core.whitespace=cr-at-eol diff --check` propre ; liens relatifs vérifiés sur les neuf documents modifiés, aucun lien cassé.
+- **Exclusions vérifiées par diff vide** : packages, `PlayFlow.swift`, ponts Stremio/YouTube, stockage et migrations locales, `YouTubePlaybackPolicy.swift` et fichiers orphelins de navigation. Aucun service InnerTube, modèle réseau, règle de recherche/lecture, deep link ou snapshot modifié.
+- **Non vérifié** : **aucune compilation, aucun type-checking Swift, aucun test automatisé, aucun build, aucune CI et aucune recette Apple TV**. Aucun test ajouté ou exécuté. Initialiseurs memberwise, inclusion Xcode, rendu, focus, VoiceOver et différences visuelles restent ouverts.
+- **Gate de sortie** : les conditions initiales du lot 5 ne sont pas levées. L’intégration sur `main` ne vaut pas validation. Ne pas déclarer la convergence validée ou sans régression avant compilation de toutes les cibles, suites et [recette Apple TV](audits/youtube-convergence-plan.md#6-recette-apple-tv-requise). Détails : [analyse, section 9](youtube-dual-path-analysis.md#9-état-de-la-révision-de-convergence-après-go).
+
 ## Phase 2A — stabilisation du Shell et de la navigation tvOS (29 décembre 2026)
 
 - **Base inspectée** : `main` à `e0e9df4`, arbre initial propre. Branche de travail : `vibe/phase-2a-shell-stabilization-4be794`.

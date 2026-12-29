@@ -4,25 +4,12 @@ import YouTubeKit
 
 struct YouTubeHeroView: View {
     let item: YouTubeDiscoveryItem
-    var presentation: YouTubePresentationMode = .legacy
     var focusNamespace: Namespace.ID? = nil
     let onOpen: () -> Void
 
     @Environment(\.youTubeItemMenuPresented) private var menuPresented
 
-    private static let aspectRatio: CGFloat = 1_000 / 300
-    private static let maxHeight: CGFloat = 360
-    private static let minHeight: CGFloat = 270
-
     var body: some View {
-        if presentation == .roadmap {
-            roadmapContent
-        } else {
-            legacyContent
-        }
-    }
-
-    private var roadmapContent: some View {
         HeroHeader(
             eyebrow: L("Featured on YouTube"),
             title: item.title,
@@ -45,61 +32,6 @@ struct YouTubeHeroView: View {
             }
         )
         .focusedValue(\.youTubeItem, focusItem)
-    }
-
-    private var legacyContent: some View {
-        GeometryReader { geo in
-            let width = geo.size.width
-            let height = min(max(width / Self.aspectRatio, Self.minHeight), Self.maxHeight)
-            let imageSize = CGSize(width: width, height: height)
-
-            Button(action: open) {
-                ZStack(alignment: .bottomLeading) {
-                    RemoteImage(url: item.thumbnailURL.flatMap(URL.init(string:)), targetSize: imageSize)
-                        .frame(width: width, height: height)
-                    LinearGradient(
-                        colors: [.clear, .black.opacity(0.88)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .allowsHitTesting(false)
-                    VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
-                        Text(L("Featured on YouTube"))
-                            .font(EnglobedDesign.font(.caption1, .medium))
-                            .foregroundStyle(EnglobedDesign.secondaryText)
-                        Text(item.title)
-                            .font(EnglobedDesign.font(.title1, .semibold))
-                            .foregroundStyle(EnglobedDesign.primaryText)
-                            .lineLimit(2)
-                        if let subtitle = item.subtitle, !subtitle.isEmpty {
-                            Text(subtitle)
-                                .font(EnglobedDesign.font(.body))
-                                .foregroundStyle(EnglobedDesign.secondaryText)
-                                .lineLimit(1)
-                        }
-                        if let metadata {
-                            Text(metadata)
-                                .font(EnglobedDesign.font(.caption1))
-                                .foregroundStyle(EnglobedDesign.secondaryText)
-                                .lineLimit(1)
-                        }
-                        Label(actionTitle, systemImage: actionSystemImage)
-                            .font(EnglobedDesign.font(.body, .semibold))
-                            .foregroundStyle(EnglobedDesign.primaryText)
-                    }
-                    .padding(EnglobedDesign.railSpacing)
-                    .frame(maxWidth: width * 0.60, alignment: .leading)
-                }
-                .frame(width: width, height: height)
-                .clipShape(.rect(cornerRadius: EnglobedDesign.thumbnailRadius))
-            }
-            .buttonStyle(.card)
-            .frame(width: width, height: height)
-            .accessibilityLabel(Text(item.title))
-            .focusedValue(\.youTubeItem, focusItem)
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: Self.maxHeight)
     }
 
     private var focusItem: Item? {

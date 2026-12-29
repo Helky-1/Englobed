@@ -7,7 +7,6 @@ struct YouTubeDetailView: View {
     let item: Item
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.youTubePresentationMode) private var presentation
     @State private var choice: VersionChoice?
     @State private var resumeMs: Double?
     @State private var upNext: [Item] = []
@@ -18,11 +17,7 @@ struct YouTubeDetailView: View {
     @State private var lastPlayAt: TimeInterval?
     @State private var localData = YouTubeLocalDataCenter.shared
     @State private var showWatchLaterConfirmation = false
-    @FocusState private var playFocused: Bool
     @Namespace private var detailScope
-
-    private static let thumbnailSize = CGSize(width: 720, height: 405)
-    private static let recommendationThumbnailSize = CGSize(width: 192, height: 108)
 
     private var videoID: YouTubeVideoID? {
         item.youtubeVideoID
@@ -54,21 +49,6 @@ struct YouTubeDetailView: View {
         YouTubeContentFilterBridge.visible(upNext, filters: localData.contentFilters)
     }
 
-    private var metadataText: String? {
-        var parts: [String] = []
-        if let duration = durationText(for: displayItem) { parts.append(duration) }
-        if let details = displayDetails, let viewCount = details.viewCount {
-            let formatted = viewCount.formatted(.number.grouping(.automatic).locale(AppLanguage.locale))
-            parts.append(L("%@ views", formatted))
-        }
-        if let publishedAt = displayDetails?.publishedAt {
-            parts.append(publishedAt.formatted(
-                .dateTime.year().month(.wide).day().locale(AppLanguage.locale)
-            ))
-        }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
-    }
-
     private var roadmapMetadataText: String {
         var parts: [String] = []
         if let channel = displayItem.overview, !channel.isEmpty { parts.append(channel) }
@@ -86,13 +66,26 @@ struct YouTubeDetailView: View {
     }
 
     var body: some View {
-        Group {
-            if presentation == .roadmap {
-                roadmapContent
-            } else {
-                legacyContent
-            }
-        }
+        YouTubeRoadmapDetailContent(
+            item: displayItem,
+            videoID: videoID,
+            detailsPhase: detailsPhase,
+            metadata: roadmapMetadataText,
+            description: displayDetails?.description,
+            recommendations: visibleUpNext,
+            resumeMs: resumeMs,
+            channelCollection: channelCollection,
+            showsWatchLater: watchLaterMetadata != nil,
+            isInWatchLater: isInWatchLater,
+            showsWatchLaterLimit: localData.watchLater.count >= YouTubeLocalWatchLaterPolicy.limit,
+            focusNamespace: detailScope,
+            onPlay: { open(startMs: resumeMs) },
+            onRestart: restart,
+            onOpenChannel: { selectedCollection = .channel($0) },
+            onToggleWatchLater: toggleWatchLater,
+            onRetry: retryDetails,
+            onOpenRecommendation: { open($0, startMs: nil, rememberRecent: false) }
+        )
         .focusScope(detailScope)
         .task(id: item.id) {
             await localData.load()
@@ -125,202 +118,9 @@ struct YouTubeDetailView: View {
         }
     }
 
-    private var roadmapContent: some View {
-        YouTubeRoadmapDetailContent(
-            item: displayItem,
-            videoID: videoID,
-            detailsPhase: detailsPhase,
-            metadata: roadmapMetadataText,
-            description: displayDetails?.description,
-            recommendations: visibleUpNext,
-            resumeMs: resumeMs,
-            channelCollection: channelCollection,
-            showsWatchLater: watchLaterMetadata != nil,
-            isInWatchLater: isInWatchLater,
-            showsWatchLaterLimit: localData.watchLater.count >= YouTubeLocalWatchLaterPolicy.limit,
-            focusNamespace: detailScope,
-            onPlay: { open(startMs: resumeMs) },
-            onRestart: restart,
-            onOpenChannel: { selectedCollection = .channel($0) },
-            onToggleWatchLater: toggleWatchLater,
-            onRetry: retryDetails,
-            onOpenRecommendation: { open($0, startMs: nil, rememberRecent: false) }
-        )
-    }
-
-    private var legacyContent: some View {
-        ZStack(alignment: .topLeading) {
-            ItemBackdrop(item: displayItem)
-            ScrollView {
-                VStack(alignment: .leading, spacing: EnglobedDesign.sectionSpacing) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Label(L("Back"), systemImage: "arrow.left")
-                    }
-                    .buttonStyle(MediaButtonStyle(kind: .secondary))
-
-                    HStack(alignment: .bottom, spacing: EnglobedDesign.sectionSpacing) {
-                        RemoteImage(url: ArtURL.poster(displayItem), targetSize: Self.thumbnailSize)
-                            .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
-                            .clipShape(.rect(cornerRadius: EnglobedDesign.thumbnailRadius))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: EnglobedDesign.thumbnailRadius)
-                                    .stroke(EnglobedDesign.border, lineWidth: 1)
-                            }
-                            .shadow(color: .black.opacity(0.6), radius: 36, y: 18)
-
-                        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
-                            Text(L("YouTube"))
-                                .font(EnglobedDesign.font(.caption1, .semibold))
-                                .foregroundStyle(EnglobedDesign.tertiaryText)
-                            Text(displayItem.name ?? videoID?.rawValue ?? "")
-                                .font(EnglobedDesign.font(.title2, .semibold))
-                                .foregroundStyle(EnglobedDesign.primaryText)
-                                .lineLimit(3)
-                            if let overview = displayItem.overview, !overview.isEmpty {
-                                Text(overview)
-                                    .font(EnglobedDesign.font(.body))
-                                    .foregroundStyle(EnglobedDesign.secondaryText)
-                                    .lineLimit(3)
-                            }
-                            if let metadata = metadataText {
-                                Text(metadata)
-                                    .font(EnglobedDesign.font(.caption1, .medium))
-                                    .foregroundStyle(EnglobedDesign.tertiaryText)
-                                    .monospacedDigit()
-                            }
-                            actions
-                            if !isInWatchLater, localData.watchLater.count >= YouTubeLocalWatchLaterPolicy.limit {
-                                Text(L("Watch later is full; the oldest entry will be removed."))
-                                    .font(EnglobedDesign.font(.caption1))
-                                    .foregroundStyle(EnglobedDesign.tertiaryText)
-                            }
-                        }
-                        .frame(maxWidth: 960, alignment: .leading)
-                    }
-
-                    if detailsPhase == .loading, displayDetails == nil {
-                        MediaLoadingView(kind: .videoRow)
-                            .frame(maxWidth: 960, alignment: .leading)
-                    }
-                    if case .failed(let message) = detailsPhase {
-                        YouTubeInlineErrorView(message: message, onRetry: retryDetails)
-                            .frame(maxWidth: 960, alignment: .leading)
-                    }
-                    if let description = displayDetails?.description, !description.isEmpty {
-                        YouTubeDescriptionView(description: description)
-                            .id(item.id)
-                    }
-
-                    if !visibleUpNext.isEmpty {
-                        upNextSection
-                    }
-                }
-                .youTubePagePadding()
-            }
-            .mediaEdgeToEdge()
-        }
-        .washed(by: displayItem)
-    }
-
-    private var upNextSection: some View {
-        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
-            Text(L("Up next"))
-                .font(EnglobedDesign.font(.headline, .semibold))
-                .foregroundStyle(EnglobedDesign.primaryText)
-            ForEach(visibleUpNext) { recommendation in
-                Button {
-                    open(recommendation, startMs: nil, rememberRecent: false)
-                } label: {
-                    HStack(spacing: EnglobedDesign.space16) {
-                        RemoteImage(
-                            url: ArtURL.poster(recommendation),
-                            targetSize: Self.recommendationThumbnailSize
-                        )
-                        .frame(
-                            width: Self.recommendationThumbnailSize.width,
-                            height: Self.recommendationThumbnailSize.height
-                        )
-                        .clipShape(.rect(cornerRadius: EnglobedDesign.badgeRadius))
-                        VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
-                            Text(recommendation.displayTitle)
-                                .font(EnglobedDesign.font(.body, .medium))
-                                .foregroundStyle(EnglobedDesign.primaryText)
-                                .lineLimit(2)
-                            if let channel = recommendation.overview, !channel.isEmpty {
-                                Text(channel)
-                                    .font(EnglobedDesign.font(.caption1))
-                                    .foregroundStyle(EnglobedDesign.tertiaryText)
-                                    .lineLimit(1)
-                            }
-                        }
-                        Spacer(minLength: EnglobedDesign.space16)
-                        if let duration = durationText(for: recommendation) {
-                            Text(duration)
-                                .font(EnglobedDesign.font(.caption1, .medium))
-                                .foregroundStyle(EnglobedDesign.tertiaryText)
-                                .monospacedDigit()
-                        }
-                        Image(systemName: "play.fill")
-                            .font(EnglobedDesign.icon(24))
-                            .foregroundStyle(EnglobedDesign.tertiaryText)
-                            .accessibilityHidden(true)
-                    }
-                    .padding(.horizontal, EnglobedDesign.space24)
-                    .padding(.vertical, 12)
-                    .frame(minHeight: 144)
-                }
-                .buttonStyle(MediaRowStyle())
-                .frame(maxWidth: .infinity)
-                .accessibilityLabel(Text(L("Open YouTube video %@", recommendation.displayTitle)))
-            }
-        }
-        .frame(maxWidth: 960, alignment: .leading)
-        .focusSection()
-    }
-
     private func durationText(for item: Item) -> String? {
         guard let ticks = item.runTimeTicks, ticks > 0 else { return nil }
         return PlayButtonInfoBuilder.clock(Double(ticks) / 10_000)
-    }
-
-    private var actions: some View {
-        HStack(spacing: EnglobedDesign.space16) {
-            Button {
-                open(startMs: resumeMs)
-            } label: {
-                Label(resumeMs == nil ? L("Play") : L("Resume"), systemImage: "play.fill")
-            }
-            .buttonStyle(MediaButtonStyle(kind: .primary))
-            .disabled(videoID == nil)
-            .focused($playFocused)
-            .defaultFocus($playFocused, true)
-            .prefersDefaultFocus(true, in: detailScope)
-
-            if resumeMs != nil {
-                Button(L("From the start")) {
-                    restart()
-                }
-                .buttonStyle(MediaButtonStyle(kind: .secondary))
-            }
-            if let channelCollection {
-                Button(L("Open channel %@", channelCollection.title)) {
-                    selectedCollection = .channel(channelCollection)
-                }
-                .buttonStyle(MediaButtonStyle(kind: .secondary))
-            }
-            if let watchLaterMetadata {
-                Button(action: toggleWatchLater) {
-                    Label(
-                        isInWatchLater ? L("Remove from Watch later") : L("Watch later"),
-                        systemImage: isInWatchLater ? "checkmark.circle" : "clock"
-                    )
-                }
-                .buttonStyle(MediaButtonStyle(kind: .selection(isCurrent: isInWatchLater)))
-            }
-        }
-        .focusSection()
     }
 
     private var channelCollection: YouTubeDiscoveryCollection? {

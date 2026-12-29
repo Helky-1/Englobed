@@ -3,6 +3,7 @@
 - **Date** : 29 décembre 2026
 - **Commit** : `e8a64b482f2e2568569c0e9799d6c465befcf3ff` (branche `main`)
 - **Méthode** : inventaire statique à partir de l'arborescence `TV/Sources`, des routes (`NavigationRoutes.swift`), de la sidebar (`Shell.swift` / `MainViewContent.swift`) et de la lecture des fichiers principaux. « État d'audit » indique le niveau d'inspection : **Lu** (fichier lu en tout ou partie), **Inventorié** (présence et rôle identifiés sans lecture complète).
+- **Révision YouTube du 29 décembre 2026** : lignes Y1–Y10, Y15 et R8 mises à jour sur la base `7eca4f4` puis dans la révision de convergence. Les autres lignes décrivent toujours le commit historique ci-dessus. Aucune compilation ni recette device.
 
 ---
 
@@ -34,21 +35,21 @@
 
 | # | Écran | Fichier principal | Composants importants | Store / source | Parcours | État | Problèmes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Y1 | Navigateur YouTube (conteneur) | `YouTubeBrowserView.swift` | `.searchable` conditionnel, `fullScreenCover` detail/collection, `youTubeRoadmapItemMenu` | `YouTubeStore`, `YouTubeLocalDataCenter` | Sidebar → Vidéos | Lu | Double chemin `.roadmap`/`.legacy` (`YouTubePresentationMode`, 46 occurrences) |
-| Y2 | Accueil YouTube | `YouTubeRoadmapHomeView.swift`, `YouTubeResumeSectionView.swift`, `YouTubeResumeHeroView.swift`, `YouTubeHeroView.swift` | Hero de reprise conditionnel, rails | `YouTubeStore` | Vidéos → Accueil | Inventorié | Coexistence hero/rail de reprise à recetter (R5) |
-| Y3 | Navigation interne YouTube | `YouTubeHomeNavigationView.swift`, `YouTubeTab.swift`, `YouTubeBrowserSection.swift` | `SectionPills` (Accueil/Abonnements/Explorer/Bibliothèque) | `YouTubeStore.section` | Vidéos | Inventorié | — |
-| Y4 | Abonnements | `YouTubeSubscriptionsPageView.swift`, `YouTubeSubscriptionsSectionView.swift`, `YouTubeSubscriptionsFeedStore.swift`, `YouTubeSubscriptionsRemoteView.swift` | Rails de nouveautés | `YouTubeLocalDataCenter` (abonnements locaux) | Vidéos → Abonnements | Inventorié | Mode invité : abonnements locaux uniquement |
-| Y5 | Explorer | `YouTubeExplorePicker.swift`, `YouTubeExploreCategory+Title.swift`, `YouTubeDiscoveryGrid.swift` | Catégories, grille | `YouTubeStore` | Vidéos → Explorer | Inventorié | Explore = recherches catégorielles + fallback Popular (pas de `FEtrending`) |
-| Y6 | Bibliothèque YouTube | `YouTubeLocalHomeView.swift`, `YouTubeHistoryView.swift`, `YouTubeWatchLaterSectionView.swift`, `YouTubeRelatedHistorySectionView.swift` | Rails Historique / Watch Later / Related | `YouTubeLocalDataCenter` | Videos → Bibliothèque | Inventorié | — |
-| Y7 | Recherche YouTube | `YouTubeSearchBar.swift`, `YouTubeSearchAuxiliaryView.swift`, `YouTubeSearchFiltersView.swift`, `YouTubeSearchFilter+Title.swift` | Suggestions, historique, filtres | `YouTubeStore`, `YouTubeLocalDataCenter` | Vidéos → Recherche | Inventorié | — |
-| Y8 | Fiche vidéo YouTube | `YouTubeDetailView.swift`, `YouTubeDescriptionView.swift`, `YouTubeDetails.swift` | `HeroHeader`, actions, Up next | `YouTubeStore` | Carte vidéo → info | Inventorié | Présenté en `fullScreenCover` |
-| Y9 | Collection YouTube (chaîne/playlist) | `YouTubeCollectionView.swift` (454 lignes) | En-tête, grille paginée | `YouTubeStore` | Carte collection | Inventorié | — |
-| Y10 | Menu contextuel YouTube | `YouTubeItemMenuModifier.swift`, `YouTubeItemMenuView.swift`, `YouTubeRoadmapItemMenuModifier.swift` | Menu long press | — | Appui long sur carte | Inventorié | **1 `.sheet` restant** (`YouTubeItemMenuModifier.swift:49`) — B6 |
+| Y1 | Navigateur YouTube (conteneur) | `YouTubeBrowserView.swift` | `.searchable` conditionnel, `fullScreenCover` detail/collection, `youTubeItemMenu` | `YouTubeStore`, `YouTubeLocalDataCenter` | Sidebar → Vidéos | Lu | Présentation unique dans la révision de convergence ; compilation et recette requises |
+| Y2 | Accueil YouTube | `YouTubeRoadmapHomeView.swift`, `YouTubeResumeHeroView.swift`, `YouTubeHeroView.swift`, `YouTubeRelatedHistorySectionView.swift`, `YouTubeWatchLaterSectionView.swift` | Hero de reprise conditionnel, View history même sans reprise, rails Related/Watch Later | `YouTubeStore`, `YouTubeLocalDataCenter` | Vidéos → Accueil | Lu | Ordre des rails, états vides et focus à recetter |
+| Y3 | Navigation interne YouTube | `YouTubeHomeNavigationView.swift`, `YouTubeBrowserSection.swift` | `SectionPills` (Accueil/Abonnements/Explorer/Bibliothèque/Recherche) | `YouTubeStore.section` | Vidéos | Lu | `YouTubeTab.swift` et `YouTubeSectionPicker.swift` sans chemin actif trouvé ; audit mort séparé |
+| Y4 | Abonnements | `YouTubeSubscriptionsPageView.swift`, `YouTubeSubscriptionsSectionView.swift`, `YouTubeSubscriptionsFeedStore.swift`, `YouTubeSubscriptionsRemoteView.swift` | Rails de nouveautés, cartes chaîne optionnelles | `YouTubeLocalDataCenter` (abonnements locaux) | Vidéos → Abonnements | Lu | Mode invité : abonnements locaux uniquement ; états et focus à recetter |
+| Y5 | Explorer | `YouTubeExplorePicker.swift`, `YouTubeExploreCategory+Title.swift`, `YouTubeDiscoveryGrid.swift` | Catégories, grille unifiée à quatre colonnes | `YouTubeStore` | Vidéos → Explorer | Lu | Explore = recherches catégorielles + fallback Popular (pas de `FEtrending`) |
+| Y6 | Bibliothèque YouTube | `YouTubeLocalHomeView.swift`, `YouTubeResumeSectionView.swift`, `YouTubeHistoryView.swift`, `YouTubeWatchLaterSectionView.swift`, `YouTubeSubscriptionsSectionView.swift` | Resume, Historique, Watch Later et abonnements avec cartes chaîne | `YouTubeLocalDataCenter` | Vidéos → Bibliothèque | Lu | Responsabilité distincte de Home conservée ; sections vides et focus à recetter |
+| Y7 | Recherche YouTube | `YouTubeBrowserView.swift` (`.searchable`), `YouTubeSearchAuxiliaryView.swift`, `YouTubeSearchFiltersView.swift`, `YouTubeSearchFilter+Title.swift` | Suggestions, historique, filtres | `YouTubeStore`, `YouTubeLocalDataCenter` | Vidéos → Recherche | Lu | `YouTubeSearchBar.swift` sans instanciation trouvée ; audit mort séparé |
+| Y8 | Fiche vidéo YouTube | `YouTubeDetailView.swift`, `YouTubeRoadmapDetailContent.swift`, `YouTubeDescriptionView.swift`, `YouTubeDetails.swift` | `HeroHeader`, actions, description, Up next | `YouTubeDetails`, `YouTubeUpNext`, données locales | Carte vidéo → info | Lu | Présenté en `fullScreenCover` ; actions et focus à recetter |
+| Y9 | Collection YouTube (chaîne/playlist) | `YouTubeCollectionView.swift` (325 lignes dans la révision de convergence) | `HeroHeader`, Play all, Follow, rows paginés | Fetch de collection, `YouTubeLocalDataCenter`, reachability | Carte collection ou Open channel externe | Lu | Routes externes, pagination, menus et focus à recetter |
+| Y10 | Menu contextuel YouTube | `YouTubeItemMenuModifier.swift`, `YouTubeItemMenuView.swift`, `DesignSystem/OptionsPanel.swift` | PressHold, `fullScreenCover`, `OptionsPanel`/`ListRow`, `onExitCommand` | — | Appui long sur carte | Lu | Modifier unifié ; plus de `.sheet` dans ce parcours, focus device encore ouvert (TVOS-03) |
 | Y11 | File Up next (lecteur) | `YouTubePlayerUpNextRail.swift`, `YouTubeUpNext.swift`, `YouTubeQueueCommand.swift`, `YouTubePlayChoice.swift` | Rail horizontal, Play next/Add to queue | `YouTubeStore` | Lecteur YouTube | Inventorié | — |
 | Y12 | SponsorBlock | `YouTubeSponsorBlock.swift`, `PlayerScreen+Skip.swift` | Bouton de saut manuel, skip auto | `SponsorBlockSettings` (Preferences) | Lecteur YouTube | Inventorié | 8 catégories Off/Manual/Automatic ; DeArrow bloqué R4 |
 | Y13 | Diagnostic YouTube | `YouTubeDiagnosticPanel.swift`, `YouTubeDiagnosticQRCode.swift`, `YouTubeDiagnosticsStore.swift` | Panneau, QR | `YouTubeDiagnosticsStore` | Réglages → YouTube | Inventorié | — |
 | Y14 | Transfert de données local | `YouTubeLocalDataTransferPanel.swift`, `YouTubeLocalDataTransferSettings.swift`, `LocalPairingServer+YouTubeData.swift` | Export/import QR (1 Mio max) | `YouTubeLocalDataCenter` | Réglages → Données | Inventorié | — |
-| Y15 | Ancien navigateur (legacy) | `YouTubeLegacySettingsReader.swift` (+ vues legacy) | Derrière réglage UserDefaults | `Preferences` | Réglage « Legacy YouTube navigation » | Inventorié | Double parcours à supprimer en R11 (non réalisé) |
+| Y15 | Ancien navigateur Legacy | Aucun fichier ou réglage correspondant trouvé | `YouTubeLegacyBrowserView` et « Legacy YouTube navigation » absents | Sans objet | Sans objet | Obsolète corrigé | Ne pas confondre avec `YouTubeLegacySettingsReader.swift`, réservé aux migrations locales |
 
 ## YouTube Music
 
@@ -120,7 +121,7 @@
 | R5 | Page Interface | `SettingsView+Interface.swift` | `ListRow` | Preferences | Réglages | Inventorié | Réglage Rail/Top bar « visible sans effet » depuis R3 (validation.md) — dette produit |
 | R6 | Page Addons | `SettingsView+Addons.swift`, `AddonLocalPrefs.swift` | Ordre/activation addons | Session Stremio | Réglages | Inventorié | R1 signalait 4 `.buttonStyle(.plain)` — à revérifier |
 | R7 | Page IPTV | `SettingsView+IPTV.swift`, `IPTVSettings.swift`, `TMDBSettings.swift` | Providers Xtream/M3U, TMDB | `IPTVProviderStore`, Keychain | Réglages | Inventorié | — |
-| R8 | Page YouTube | `SettingsView+YouTube.swift` | Filtres de contenu, SponsorBlock, legacy | Preferences, snapshot | Réglages | Inventorié | — |
+| R8 | Page YouTube | `SettingsView+YouTube.swift` | Lecture, SponsorBlock, filtres de contenu, historique et diagnostic ; aucun réglage de présentation Legacy | Preferences, snapshot | Réglages | Lu | — |
 | R9 | Page YouTube Music | `SettingsView+YouTubeMusic.swift` | Legacy Now Playing/header, radio, prefetch | Preferences | Réglages | Inventorié | — |
 | R10 | Page Compte | `SettingsView+Account.swift` | Connexion Stremio, Twitch, invité | Session | Réglages / Sidebar → You | Inventorié | — |
 | R11 | Page Données | `SettingsView+Data.swift` | Export/import, reset, caches | `YouTubeLocalDataCenter` | Réglages | Inventorié | — |

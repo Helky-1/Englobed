@@ -18,19 +18,10 @@ struct YouTubeRow: View {
     let accessibilityLabel: String
 
     @Environment(\.youTubeItemMenuPresented) private var menuPresented
-    @Environment(\.youTubePresentationMode) private var presentation
 
     static let thumbnailSize = CGSize(width: 240, height: 135)
 
     var body: some View {
-        if presentation == .roadmap {
-            roadmapContent
-        } else {
-            legacyContent
-        }
-    }
-
-    private var roadmapContent: some View {
         ListRow(
             title: title,
             subtitle: subtitle,
@@ -43,71 +34,6 @@ struct YouTubeRow: View {
             showsChevron: showsChevron,
             action: open
         )
-        .accessibilityLabel(Text(accessibilityLabel))
-        .focusedValue(\.youTubeItem, focusItem)
-        .youTubeFocus(focus)
-    }
-
-    private var legacyContent: some View {
-        Button(action: open) {
-            HStack(spacing: EnglobedDesign.space16) {
-                if let url = thumbnailURL.flatMap(URL.init(string:)) {
-                    RemoteImage(url: url, targetSize: Self.thumbnailSize)
-                        .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
-                        .clipShape(.rect(cornerRadius: EnglobedDesign.badgeRadius))
-                } else {
-                    Image(systemName: fallbackSystemImage)
-                        .font(EnglobedDesign.icon(48))
-                        .foregroundStyle(EnglobedDesign.tertiaryText)
-                        .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
-                        .background(EnglobedDesign.opaqueSurface)
-                        .clipShape(.rect(cornerRadius: EnglobedDesign.badgeRadius))
-                        .accessibilityHidden(true)
-                }
-                VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
-                    if let kindLabel {
-                        Text(kindLabel)
-                            .font(EnglobedDesign.font(.caption1, .semibold))
-                            .foregroundStyle(EnglobedDesign.tertiaryText)
-                    }
-                    Text(title)
-                        .font(EnglobedDesign.font(.body, .medium))
-                        .foregroundStyle(EnglobedDesign.primaryText)
-                        .lineLimit(2)
-                    if let subtitle, !subtitle.isEmpty {
-                        Text(subtitle)
-                            .font(EnglobedDesign.font(.caption1))
-                            .foregroundStyle(EnglobedDesign.tertiaryText)
-                            .lineLimit(1)
-                    }
-                    PlaybackProgressBar(
-                        progress: (progress ?? 0) * 100,
-                        height: 4,
-                        capsule: true
-                    )
-                    .opacity(progress == nil ? 0 : 1)
-                    .accessibilityHidden(progress == nil)
-                    .frame(maxWidth: 480, minHeight: 4, maxHeight: 4)
-                }
-                Spacer(minLength: EnglobedDesign.space16)
-                if let trailingText {
-                    Text(trailingText)
-                        .font(EnglobedDesign.font(.caption1, .medium))
-                        .foregroundStyle(EnglobedDesign.tertiaryText)
-                        .monospacedDigit()
-                }
-                if showsChevron {
-                    Image(systemName: "chevron.right")
-                        .font(EnglobedDesign.icon(24))
-                        .foregroundStyle(EnglobedDesign.tertiaryText)
-                        .accessibilityHidden(true)
-                }
-            }
-            .padding(.horizontal, EnglobedDesign.space24)
-            .frame(minHeight: 159)
-        }
-        .buttonStyle(MediaRowStyle())
-        .frame(maxWidth: .infinity)
         .accessibilityLabel(Text(accessibilityLabel))
         .focusedValue(\.youTubeItem, focusItem)
         .youTubeFocus(focus)

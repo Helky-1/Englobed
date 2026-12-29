@@ -37,8 +37,7 @@ struct YouTubePlayerInfoPanel: View {
             if case .failed(let message) = detailsPhase {
                 YouTubeInlineErrorView(
                     message: message,
-                    onRetry: retryDetails,
-                    presentation: .roadmap
+                    onRetry: retryDetails
                 )
             }
             if let description = displayDetails?.description, !description.isEmpty {
@@ -64,7 +63,6 @@ struct YouTubePlayerInfoPanel: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .environment(\.youTubePresentationMode, .roadmap)
         .task(id: "\(model.request.id)-info-\(detailsReloadToken)") {
             await loadDetails()
         }

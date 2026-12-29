@@ -73,8 +73,7 @@ struct YouTubeRoadmapDetailContent: View {
                 if case .failed(let message) = detailsPhase {
                     YouTubeInlineErrorView(
                         message: message,
-                        onRetry: onRetry,
-                        presentation: .roadmap
+                        onRetry: onRetry
                     )
                     .frame(maxWidth: 960, alignment: .leading)
                 }
@@ -86,7 +85,7 @@ struct YouTubeRoadmapDetailContent: View {
                     recommendationsContent
                 }
             }
-            .youTubePagePadding(for: .roadmap)
+            .youTubePagePadding()
         }
         .background(EnglobedDesign.background)
         .focusSection()

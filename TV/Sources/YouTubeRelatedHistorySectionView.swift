@@ -37,7 +37,6 @@ struct YouTubeRelatedHistorySectionView: View {
                         YouTubeCard(
                             item: item,
                             focus: YouTubeCardFocus(id: item.id, binding: $focusedItemID),
-                            presentation: .roadmap,
                             onOpen: { open(video) }
                         )
                     }
@@ -62,8 +61,7 @@ struct YouTubeRelatedHistorySectionView: View {
                     if case .failed(let message) = store.phase {
                         YouTubeInlineErrorView(
                             message: message,
-                            onRetry: retry,
-                            presentation: .roadmap
+                            onRetry: retry
                         )
                     }
                 }

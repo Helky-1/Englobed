@@ -3,51 +3,18 @@ import YouTubeMusicKit
 
 struct YouTubeLocalSubscriptionCardView: View {
     let subscription: YouTubeLocalSubscription
-    var presentation: YouTubePresentationMode = .legacy
     let onOpen: () -> Void
 
     var body: some View {
-        if presentation == .roadmap {
-            MediaCard(
-                title: subscription.title,
-                subtitle: L("Channel"),
-                systemImage: "person.crop.circle",
-                artworkURL: subscription.thumbnailURL.flatMap(URL.init(string:)),
-                shape: .artistCircle,
-                width: EnglobedDesign.gridWidth6,
-                accessibilityLabelText: L("Open channel %@", subscription.title),
-                action: onOpen
-            )
-        } else {
-            legacyContent
-        }
-    }
-
-    private var legacyContent: some View {
-        Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
-                RemoteImage(
-                    url: subscription.thumbnailURL.flatMap(URL.init(string:)),
-                    targetSize: nil
-                )
-                .frame(maxWidth: .infinity)
-                .aspectRatio(1, contentMode: .fit)
-                .clipShape(.circle)
-                Text(L("Channel"))
-                    .font(EnglobedDesign.font(.caption1, .medium))
-                    .foregroundStyle(EnglobedDesign.tertiaryText)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text(subscription.title)
-                    .font(EnglobedDesign.font(.body, .medium))
-                    .foregroundStyle(EnglobedDesign.primaryText)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .buttonStyle(.card)
-        .accessibilityLabel(Text(L("Open channel %@", subscription.title)))
-        .containerRelativeFrame(.horizontal, count: 6, spacing: EnglobedDesign.space24)
+        MediaCard(
+            title: subscription.title,
+            subtitle: L("Channel"),
+            systemImage: "person.crop.circle",
+            artworkURL: subscription.thumbnailURL.flatMap(URL.init(string:)),
+            shape: .artistCircle,
+            width: EnglobedDesign.gridWidth6,
+            accessibilityLabelText: L("Open channel %@", subscription.title),
+            action: onOpen
+        )
     }
 }

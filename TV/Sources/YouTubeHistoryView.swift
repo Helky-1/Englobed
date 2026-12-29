@@ -6,7 +6,6 @@ struct YouTubeHistoryView: View {
     let entries: [YouTubeLocalHistoryEntry]
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.youTubePresentationMode) private var presentation
     @State private var localData = YouTubeLocalDataCenter.shared
     @State private var detailItem: Item?
     @State private var collectionItem: YouTubeDiscoveryItem?
@@ -20,71 +19,10 @@ struct YouTubeHistoryView: View {
     }
 
     var body: some View {
-        Group {
-            if presentation == .roadmap {
-                roadmapContent
-            } else {
-                legacyContent
-            }
-        }
-        .onExitCommand { dismiss() }
-        .fullScreenCover(item: $detailItem) { item in
-            YouTubeDetailView(item: item)
-        }
-        .fullScreenCover(item: $collectionItem) { item in
-            YouTubeCollectionView(item: item)
-        }
-        .youTubeAdaptiveItemMenu(
-            play: play,
-            openChannel: openCollection,
-            showInfo: openInfo,
-            removeWatchLater: removeWatchLater
-        )
-        .playFlow($choice)
-    }
-
-    private var roadmapContent: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                 Text(L("History"))
                     .font(EnglobedDesign.font(.title2, .bold))
-                    .foregroundStyle(EnglobedDesign.primaryText)
-                if entries.isEmpty {
-                    YouTubeEmptyState(
-                        systemImage: "clock",
-                        title: L("No history yet"),
-                        message: L("Videos you watch on YouTube and YouTube Music will appear here."),
-                        presentation: .roadmap
-                    )
-                } else {
-                    ForEach(entries) { entry in
-                        YouTubeRow(
-                            entry: entry,
-                            focus: YouTubeCardFocus(id: entry.id, binding: $focusedItemID)
-                        ) {
-                            play(YouTubeLocalItemBridge.item(for: entry.metadata), startMs: nil)
-                        }
-                    }
-                }
-            }
-            .youTubePagePadding(for: .roadmap)
-            .defaultFocus($focusedItemID, restoredItemID ?? entries.first?.id)
-            .onChange(of: focusedItemID) { _, newValue in
-                YouTubeFocusCache.remember(newValue, for: "history")
-            }
-            .onChange(of: entries.map(\.id)) { _, ids in reconcile(ids) }
-        }
-        .background(EnglobedDesign.background)
-        .focusSection()
-    }
-
-    private var legacyContent: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: EnglobedDesign.space24) {
-                Button(L("Back")) { dismiss() }
-                    .buttonStyle(MediaButtonStyle(kind: .secondary))
-                Text(L("History"))
-                    .font(EnglobedDesign.font(.title2, .semibold))
                     .foregroundStyle(EnglobedDesign.primaryText)
                 if entries.isEmpty {
                     YouTubeEmptyState(
@@ -110,7 +48,22 @@ struct YouTubeHistoryView: View {
             }
             .onChange(of: entries.map(\.id)) { _, ids in reconcile(ids) }
         }
-        .mediaEdgeToEdge()
+        .background(EnglobedDesign.background)
+        .focusSection()
+        .onExitCommand { dismiss() }
+        .fullScreenCover(item: $detailItem) { item in
+            YouTubeDetailView(item: item)
+        }
+        .fullScreenCover(item: $collectionItem) { item in
+            YouTubeCollectionView(item: item)
+        }
+        .youTubeItemMenu(
+            play: play,
+            openChannel: openCollection,
+            showInfo: openInfo,
+            removeWatchLater: removeWatchLater
+        )
+        .playFlow($choice)
     }
 
     private func reconcile(_ ids: [String]) {

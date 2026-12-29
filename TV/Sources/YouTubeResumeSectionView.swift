@@ -7,7 +7,6 @@ struct YouTubeResumeSectionView: View {
     let onOpen: (Item) -> Void
     let onShowHistory: () -> Void
     let focusScopeID: String
-    let presentation: YouTubePresentationMode
     let focusNamespace: Namespace.ID?
 
     @FocusState private var focusedItemID: String?
@@ -19,7 +18,6 @@ struct YouTubeResumeSectionView: View {
         onOpen: @escaping (Item) -> Void,
         onShowHistory: @escaping () -> Void,
         focusScopeID: String = "resume",
-        presentation: YouTubePresentationMode = .legacy,
         focusNamespace: Namespace.ID? = nil
     ) {
         self.entries = entries
@@ -27,20 +25,11 @@ struct YouTubeResumeSectionView: View {
         self.onOpen = onOpen
         self.onShowHistory = onShowHistory
         self.focusScopeID = focusScopeID
-        self.presentation = presentation
         self.focusNamespace = focusNamespace
         _restoredItemID = State(initialValue: YouTubeFocusCache.id(for: focusScopeID))
     }
 
     var body: some View {
-        if presentation == .roadmap {
-            roadmapContent
-        } else {
-            legacyContent
-        }
-    }
-
-    private var roadmapContent: some View {
         Shelf(
             title: L("Resume"),
             isEmpty: entries.isEmpty,
@@ -59,55 +48,15 @@ struct YouTubeResumeSectionView: View {
         .focusSection()
     }
 
-    private var legacyContent: some View {
-        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
-            HStack(alignment: .center) {
-                Text(L("Resume"))
-                    .font(EnglobedDesign.font(.headline, .semibold))
-                    .foregroundStyle(EnglobedDesign.primaryText)
-                Spacer(minLength: EnglobedDesign.space16)
-                if hasHistory {
-                    Button(L("View history"), action: onShowHistory)
-                        .buttonStyle(MediaButtonStyle(kind: .secondary))
-                }
-            }
-            if entries.isEmpty {
-                YouTubeEmptyState(
-                    systemImage: "play.circle",
-                    title: L("Nothing to resume"),
-                    message: L("Start watching a video and it will appear here for quick resume.")
-                )
-            } else {
-                ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: YouTubeLayout.cardSpacing) {
-                        ForEach(entries) { entry in
-                            card(for: entry)
-                        }
-                    }
-                    .padding(.vertical, MediaTheme.focusReserve)
-                    .defaultFocus($focusedItemID, restoredItemID ?? entries.first?.id)
-                    .onChange(of: focusedItemID) { _, newValue in
-                        YouTubeFocusCache.remember(newValue, for: focusScopeID)
-                    }
-                    .onChange(of: entries.map(\.id)) { _, ids in reconcile(ids) }
-                }
-                .scrollIndicators(.hidden)
-                .scrollClipDisabled()
-            }
-        }
-        .focusSection()
-    }
-
     private func card(for entry: YouTubeLocalHistoryEntry) -> some View {
         YouTubeCard(
             metadata: entry.metadata,
             progress: entry.progress,
             focus: YouTubeCardFocus(id: entry.id, binding: $focusedItemID),
-            presentation: presentation,
             onOpen: { onOpen(YouTubeLocalItemBridge.item(for: entry.metadata)) }
         )
         .youTubeDefaultFocus(
-            presentation == .roadmap && entry.id == (restoredItemID ?? entries.first?.id),
+            entry.id == (restoredItemID ?? entries.first?.id),
             namespace: focusNamespace
         )
     }

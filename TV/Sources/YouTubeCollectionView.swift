@@ -7,7 +7,6 @@ struct YouTubeCollectionView: View {
     let item: YouTubeDiscoveryItem
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.youTubePresentationMode) private var presentation
     @State private var rawPage: YouTubeCollectionPage?
     @State private var localData = YouTubeLocalDataCenter.shared
     @State private var isLoading = true
@@ -30,7 +29,6 @@ struct YouTubeCollectionView: View {
         localeProvider: appYouTubeInnerTubeLocaleProvider,
         popularTitle: L("Popular")
     )
-    private static let thumbnailSize = EnglobedDesign.videoCardSize
 
     private var page: YouTubeCollectionPage? {
         rawPage.map {
@@ -39,66 +37,53 @@ struct YouTubeCollectionView: View {
     }
 
     var body: some View {
-        presentationEdgeToEdge {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: YouTubeLayout.sectionSpacing(for: presentation)) {
-                    if presentation == .roadmap {
-                        roadmapHeader
-                    } else {
-                        legacyHeaderContent
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: YouTubeLayout.sectionSpacing) {
+                header
+                if page == nil {
+                    collectionState
+                } else if let page {
+                    if !reachability.isOnline, !page.items.isEmpty {
+                        EnglobedOfflineBanner(
+                            message: L("You're offline. Check the network and try again."),
+                            actionTitle: L("Try again"),
+                            onAction: retryCollection
+                        )
                     }
-                    if page == nil {
+                    if page.items.isEmpty, !isLoading {
                         collectionState
-                    } else if let page {
-                        if presentation == .roadmap, !reachability.isOnline, !page.items.isEmpty {
-                            EnglobedOfflineBanner(
-                                message: L("You're offline. Check the network and try again."),
-                                actionTitle: L("Try again"),
-                                onAction: retryCollection
-                            )
-                        }
-                        if presentation != .roadmap {
-                            actions(for: page)
-                        }
-                        if page.items.isEmpty, !isLoading {
-                            collectionState
-                        }
-                        LazyVStack(
-                            alignment: .leading,
-                            spacing: presentation == .roadmap
-                                ? EnglobedDesign.space24
-                                : EnglobedDesign.space24
-                        ) {
-                            ForEach(page.items) { entry in
-                                YouTubeRow(
-                                    item: entry,
-                                    focus: YouTubeCardFocus(id: entry.id, binding: $focusedItemID)
-                                ) {
-                                    open(entry)
-                                }
-                                .onAppear {
-                                    loadMoreIfNeeded(for: entry)
-                                }
+                    }
+                    LazyVStack(alignment: .leading, spacing: EnglobedDesign.space24) {
+                        ForEach(page.items) { entry in
+                            YouTubeRow(
+                                item: entry,
+                                focus: YouTubeCardFocus(id: entry.id, binding: $focusedItemID)
+                            ) {
+                                open(entry)
+                            }
+                            .onAppear {
+                                loadMoreIfNeeded(for: entry)
                             }
                         }
-                        if page.nextContinuation != nil, !isLoadingMore {
-                            loadMoreButton
-                        }
-                        if isLoadingMore {
-                            loadingMoreView
-                        }
+                    }
+                    if page.nextContinuation != nil, !isLoadingMore {
+                        loadMoreButton
+                    }
+                    if isLoadingMore {
+                        loadingMoreView
                     }
                 }
-                .youTubePagePadding(for: presentation)
-                .defaultFocus($focusedItemID, restoredItemID ?? page?.items.first?.id)
-                .onChange(of: focusedItemID) { _, newValue in
-                    YouTubeFocusCache.remember(newValue, for: "collection-\(item.id)")
-                }
-                .onChange(of: page?.items.map(\.id) ?? []) { _, ids in
-                    reconcile(ids)
-                }
+            }
+            .youTubePagePadding()
+            .defaultFocus($focusedItemID, restoredItemID ?? page?.items.first?.id)
+            .onChange(of: focusedItemID) { _, newValue in
+                YouTubeFocusCache.remember(newValue, for: "collection-\(item.id)")
+            }
+            .onChange(of: page?.items.map(\.id) ?? []) { _, ids in
+                reconcile(ids)
             }
         }
+        .background(EnglobedDesign.background)
         .focusScope(collectionScope)
         .task(id: item.id) {
             await loadCollection()
@@ -112,7 +97,7 @@ struct YouTubeCollectionView: View {
         .fullScreenCover(item: $selectedCollection) { item in
             YouTubeCollectionView(item: item)
         }
-        .youTubeAdaptiveItemMenu(
+        .youTubeItemMenu(
             play: play,
             openChannel: openCollection,
             showInfo: openInfo,
@@ -121,38 +106,7 @@ struct YouTubeCollectionView: View {
         .playFlow($choice)
     }
 
-    @ViewBuilder
-    private func presentationEdgeToEdge<Content: View>(
-        @ViewBuilder _ content: () -> Content
-    ) -> some View {
-        if presentation == .roadmap {
-            content().background(EnglobedDesign.background)
-        } else {
-            content().mediaEdgeToEdge()
-        }
-    }
-
-    private var legacyHeaderContent: some View {
-        VStack(alignment: .leading, spacing: YouTubeLayout.sectionSpacing) {
-            Button {
-                dismiss()
-            } label: {
-                Label(L("Back"), systemImage: "arrow.left")
-            }
-            .buttonStyle(MediaButtonStyle(kind: .secondary))
-            .prefersDefaultFocus(page?.videos.isEmpty ?? true, in: collectionScope)
-            header
-            if let channelID {
-                YouTubeFollowButtonView(
-                    channelID: channelID,
-                    title: displayTitle,
-                    thumbnailURL: displayThumbnail
-                )
-            }
-        }
-    }
-
-    private var roadmapHeader: some View {
+    private var header: some View {
         HeroHeader(
             eyebrow: kindLabel,
             title: displayTitle,
@@ -178,24 +132,6 @@ struct YouTubeCollectionView: View {
 
     @ViewBuilder
     private var collectionState: some View {
-        if presentation == .roadmap {
-            roadmapCollectionState
-        } else {
-            MediaContentStateView(
-                phase: collectionPhase,
-                loadingKind: .videoRow,
-                emptySystemImage: "list.and.film",
-                emptyMessage: L("No videos are available in this collection yet."),
-                errorMessage: errorMessage,
-                onRetry: retryCollection
-            ) {
-                EmptyView()
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var roadmapCollectionState: some View {
         switch collectionPhase {
         case .content:
             EmptyView()
@@ -204,98 +140,33 @@ struct YouTubeCollectionView: View {
         case .empty:
             YouTubeEmptyState(
                 systemImage: "list.and.film",
-                title: L("No videos are available in this collection yet."),
-                presentation: .roadmap
+                title: L("No videos are available in this collection yet.")
             )
         case .error:
             YouTubeInlineErrorView(
                 message: errorMessage ?? L("Something went wrong."),
-                onRetry: retryCollection,
-                presentation: .roadmap
+                onRetry: retryCollection
             )
         case .offline:
             YouTubeInlineErrorView(
                 message: L("You're offline. Check the network and try again."),
-                onRetry: retryCollection,
-                presentation: .roadmap
+                onRetry: retryCollection
             )
         }
     }
 
     private var loadMoreButton: some View {
-        Group {
-            if presentation == .roadmap {
-                YouTubeRoadmapActionPill(
-                    title: L("Load more"),
-                    id: "load-more-\(item.id)",
-                    action: loadMoreFromButton
-                )
-            } else {
-                Button(L("Load more"), action: loadMoreFromButton)
-                    .buttonStyle(MediaButtonStyle(kind: .secondary))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
+        YouTubeRoadmapActionPill(
+            title: L("Load more"),
+            id: "load-more-\(item.id)",
+            action: loadMoreFromButton
+        )
     }
 
     private var loadingMoreView: some View {
-        Group {
-            if presentation == .roadmap {
-                EnglobedSkeletonView(style: .row)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, EnglobedDesign.space24)
-            } else {
-                MediaLoadingView(kind: .videoRow)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, EnglobedDesign.space16)
-            }
-        }
-    }
-
-    private var header: some View {
-        HStack(alignment: .bottom, spacing: EnglobedDesign.railSpacing) {
-            if let url = displayThumbnail.flatMap(URL.init(string:)) {
-                RemoteImage(url: url, targetSize: Self.thumbnailSize)
-                    .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
-                    .clipShape(.rect(cornerRadius: EnglobedDesign.thumbnailRadius))
-            } else {
-                Image(systemName: "list.and.film")
-                    .font(EnglobedDesign.icon(48))
-                    .foregroundStyle(EnglobedDesign.tertiaryText)
-                    .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
-                    .background(EnglobedDesign.opaqueSurface)
-                    .clipShape(.rect(cornerRadius: EnglobedDesign.thumbnailRadius))
-                    .accessibilityHidden(true)
-            }
-            VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
-                Text(kindLabel)
-                    .font(EnglobedDesign.font(.caption1, .semibold))
-                    .foregroundStyle(EnglobedDesign.tertiaryText)
-                Text(displayTitle)
-                    .font(EnglobedDesign.font(.title2, .semibold))
-                    .foregroundStyle(EnglobedDesign.primaryText)
-                    .lineLimit(3)
-                if let subtitle = displaySubtitle, !subtitle.isEmpty {
-                    Text(subtitle)
-                        .font(EnglobedDesign.font(.body))
-                        .foregroundStyle(EnglobedDesign.secondaryText)
-                        .lineLimit(3)
-                }
-            }
-            .frame(maxWidth: 960, alignment: .leading)
-        }
-    }
-
-    @ViewBuilder
-    private func actions(for page: YouTubeCollectionPage) -> some View {
-        if !page.videos.isEmpty {
-            Button(action: playAll) {
-                Label(L("Play all"), systemImage: "play.fill")
-            }
-            .buttonStyle(MediaButtonStyle(kind: .primary))
-            .prefersDefaultFocus(!page.videos.isEmpty, in: collectionScope)
-            .focusSection()
-        }
+        EnglobedSkeletonView(style: .row)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, EnglobedDesign.space24)
     }
 
     private var displayTitle: String {

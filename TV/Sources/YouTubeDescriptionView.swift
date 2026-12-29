@@ -3,17 +3,8 @@ import SwiftUI
 struct YouTubeDescriptionView: View {
     let description: String
     @State private var isExpanded = false
-    @Environment(\.youTubePresentationMode) private var presentation
 
     var body: some View {
-        if presentation == .roadmap {
-            roadmapContent
-        } else {
-            legacyContent
-        }
-    }
-
-    private var roadmapContent: some View {
         VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
             if isExpanded {
                 Text(description)
@@ -33,23 +24,6 @@ struct YouTubeDescriptionView: View {
                 onSelect: { _ in toggle() }
             )
             .accessibilityLabel(Text(isExpanded ? L("Show less") : L("Show more")))
-        }
-        .frame(maxWidth: 960, alignment: .leading)
-        .focusSection()
-    }
-
-    private var legacyContent: some View {
-        VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
-            Text(description)
-                .font(EnglobedDesign.font(.body))
-                .foregroundStyle(EnglobedDesign.secondaryText)
-                .lineLimit(isExpanded ? nil : 4)
-                .frame(maxWidth: 960, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .focusable()
-            Button(isExpanded ? L("Show less") : L("Show more"), action: toggle)
-                .buttonStyle(MediaButtonStyle(kind: .secondary))
-                .accessibilityLabel(Text(isExpanded ? L("Show less") : L("Show more")))
         }
         .frame(maxWidth: 960, alignment: .leading)
         .focusSection()
