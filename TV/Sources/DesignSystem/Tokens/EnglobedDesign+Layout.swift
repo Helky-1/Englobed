@@ -14,6 +14,7 @@ extension EnglobedDesign {
     static let thumbnailRadius: CGFloat = 20
     static let panelRadius: CGFloat = 32
     static let badgeRadius: CGFloat = 8
+    static let qualityBadgeHeight: CGFloat = 40
     static let badgeHorizontalPadding: CGFloat = 12
     static let badgeVerticalPadding: CGFloat = 6
     static let badgeIconSize: CGFloat = 24

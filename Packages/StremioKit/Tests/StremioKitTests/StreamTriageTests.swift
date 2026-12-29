@@ -137,6 +137,15 @@ private let streamCases = [
     }
 }
 
+@Test func badgeOrderIsCanonical() {
+    let meta = StreamTriage.parse(
+        "Movie.2160p.BluRay.REMUX.DV.HEVC.DD+.DTS-HD.TrueHD.Atmos.5.1.VOSTFR.MULTi.VF.VFQ.VFF-GROUP.mkv"
+    )
+    #expect(meta.badges == ["4K", "Dolby Vision", "REMUX", "HEVC"])
+    #expect(meta.audioBadges == ["Atmos", "TrueHD", "DTS-HD", "DD+"])
+    #expect(meta.languageBadges == ["VFF", "VFQ", "VF", "MULTi", "VOSTFR"])
+}
+
 @Test func metaReadsEveryFieldAndPrefersVideoSize() {
     let stream = StremioStream(
         url: "https://example.invalid/movie.mkv",

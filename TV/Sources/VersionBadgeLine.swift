@@ -6,7 +6,7 @@ struct VersionBadgeLine: View {
     var body: some View {
         HStack(spacing: EnglobedDesign.space8) {
             ForEach(badges.prefix(5), id: \.self) { badge in
-                SourceBadge(text: badge)
+                QualityBadge(text: badge)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

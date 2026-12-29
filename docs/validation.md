@@ -2,6 +2,26 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## Passe « Air avant densité » — fiches et sources (29 décembre 2026)
+
+- **Base et livraison** : `main` à `3e46d39`, branche `vibe/tvos-fiches-sources-bb9448`. Cinq commits, un par étape : en-têtes, sections, écran Versions, métadonnées StreamTriage puis QualityBadge et documentation. Aucun changement Twitch ni nouvelle dépendance.
+- **Interface** : headers Film 800 pt et Série 640 pt, colonne 860 pt, logo 700 × 200 pt, tokens 32/48/80, sections aérées, portraits 200 × 200 pt, Spéciaux en dernier, quatre épisodes entiers plus un aperçu. `VersionsView` est un écran plein opaque avec filtres verticaux de 480 pt, recommandation StreamTriage, groupes 4K/1080p/Autres et focus mémorisé. Les sources ont trois lignes et `QualityBadge` limite chaque rangée à cinq badges monochrome avec inversion au focus.
+- **Données** : `StreamTriage` et `isPlayableOnTV` sont dans `StremioKit`. Le parseur lit tous les champs texte même avec un filename, privilégie `behaviorHints.videoSize`, extrait audio/canaux/langues/taille/groupe et conserve les informations absentes comme absentes. Le cache exige une mention positive explicite ; « MULTi » n’est pas converti en français. Les noms TMDB non latins utilisent `original_name` latin et le cache TMDB passe à `v11`.
+- **Tests ajoutés** : `StreamTriageTests.swift` contient 20 noms de release variés, les cas sans information, les pièges « DV » et « 7.1.4 », l’ordre canonique, tous les champs texte, `videoSize`, le cache positif/négatif et le tri jouable/torrent. `TMDBCreditsTests.swift` couvre le nom latin et la version de cache. **Ces tests ne sont pas exécutés dans le sandbox** : `swift: command not found`.
+- **Contrôles statiques exécutés** : parité YouTube 364 clés / 15 catalogues, JSON valide, clés fr/en uniques, syntaxe des regex, modèle auxiliaire conforme aux 20 attendus, `git diff --check`, absence de marqueurs de conflit, fichiers modifiés sous 500 lignes et absence de changement Twitch/manifeste de dépendance. Ces contrôles ne constituent ni une compilation ni des tests Swift.
+- **Build tvOS non exécuté** : `xcodebuild` est absent. Le workflow manuel `Build IPA` doit être lancé sur le SHA exact de la branche pour compiler les six suites et l’IPA. **Aucun build tvOS, aucun type-checking SDK et aucun rendu validé ne sont déclarés.**
+- **Non vérifié** : compilation, initialiseurs memberwise, concurrence, signatures tvOS 26.6, formatage localisé des tailles, focus initial et restauration, navigation gauche/droite, défilement, clipping, contraste à trois mètres, VoiceOver, Dynamic Type, Reduce Transparency/Increase Contrast/Reduce Motion et réponses réelles des addons.
+
+### Checklist Apple TV requise — non exécutée
+
+- [ ] **Film** : bloc calé dans les 800 pt, résumé sur trois lignes, infos sur une ligne avec deux genres, seuls « Distribution » et le haut des portraits dépassent, titres similaires sur le même axe et focus sans plateau gris ni clipping.
+- [ ] **Série avec Spéciaux** : header de 640 pt, saisons et haut des épisodes visibles, « Spéciaux » en dernier sans coche, focus épisode plaçant les saisons en haut, quatre cartes entières plus un aperçu de la cinquième.
+- [ ] **40+ sources** : recommandation lisible et focus sur la dernière utilisée le cas échéant, groupes 4K/1080p/Autres, défilement paresseux, gauche/droite avec positions mémorisées et torrent grisé en bas avec sa raison.
+- [ ] **Addon au nom long** : compteur toujours visible dans le filtre vertical, nom tronqué sans déborder, groupe et fichier lisibles, fichier sur une ligne tronqué au milieu puis trois lignes au focus.
+- [ ] **Aucune source** : état vide explicite, Actualiser atteignable et focus initial cohérent, Menu ferme l’écran et rend le focus au bouton d’origine.
+- [ ] **Badges et métadonnées** : cinq maximum sans retour à la ligne, ordre stable, « 4K »/« Dolby Vision » blancs au repos et inversion au focus, lisibilité à trois mètres et annonces VoiceOver ; « MULTi » tel quel, cache uniquement explicite et `videoSize` prioritaire.
+- [ ] **Réglages d’accessibilité** : Dynamic Type, VoiceOver, Reduce Transparency, Increase Contrast et Reduce Motion sur film, série et Versions.
+
 ## Passe « Apple TV épuré » — TMDB, fiches et Accueil (29 décembre 2026)
 
 - **Base et livraison** : `main` à `4ff89fd`, branche `vibe/tv-tmdb-refonte-93f3db`. Cinq commits, un par étape : `946c48b` (données), `5bb46bb` (branchement), `4a71ba2` (header), `4dd9fd1` (bas de fiche), puis l’Accueil et cette documentation dans le cinquième.
