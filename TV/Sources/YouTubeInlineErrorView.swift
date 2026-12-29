@@ -25,7 +25,12 @@ struct YouTubeInlineErrorView: View {
                 action: onRetry
             )
         } else {
-            MediaErrorView(message: displayMessage, retryTitle: L("Try again"), onRetry: onRetry)
+            MediaErrorView(
+                message: displayMessage,
+                retryTitle: L("Try again"),
+                onRetry: onRetry,
+                systemImage: isOffline ? "wifi.slash" : "exclamationmark.triangle"
+            )
         }
     }
 }

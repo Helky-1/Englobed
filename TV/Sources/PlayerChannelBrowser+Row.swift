@@ -60,18 +60,18 @@ private struct BrowserChannelEPG: View {
         switch state {
         case .loading:
             RoundedRectangle(cornerRadius: EnglobedTheme.Design.badgeRadius)
-                .fill(EnglobedTheme.Design.opaqueSurface)
+                .fill(EnglobedDesign.skeletonSurface)
                 .frame(height: 25)
                 .accessibilityLabel(L("Chargement du guide"))
         case .unavailable(.noMatch):
             Text(L("Pas de guide pour cette chaîne"))
-                .font(EnglobedTheme.Design.font(.caption2))
+                .font(EnglobedTheme.Design.font(.caption1))
                 .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         case .unavailable(.downloadFailed(let minutes)):
             Text(L("Guide indisponible, nouvel essai dans %ld min", minutes))
-                .font(EnglobedTheme.Design.font(.caption2))
+                .font(EnglobedTheme.Design.font(.caption1))
                 .foregroundStyle(focused ? EnglobedTheme.Design.ink : EnglobedTheme.Design.tertiaryText)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)

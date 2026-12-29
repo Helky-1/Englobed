@@ -89,7 +89,7 @@ struct EnglobedSkeletonView: View {
 
     private func block(_ radius: CGFloat) -> some View {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
-            .fill(EnglobedTheme.Design.opaqueSurface)
+            .fill(EnglobedDesign.skeletonSurface)
     }
 
     private var textLines: some View {

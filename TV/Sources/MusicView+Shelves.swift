@@ -219,10 +219,11 @@ struct MusicLoadingNotice: View {
             HStack(spacing: EnglobedTheme.Design.space16) {
                 if showsProgress {
                     ProgressView()
+                        .tint(EnglobedDesign.accent)
                 }
                 Text(title)
-                    .font(EnglobedTheme.Design.font(.body))
-                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .font(EnglobedDesign.font(.body, .medium))
+                    .foregroundStyle(EnglobedDesign.primaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, EnglobedTheme.Design.space24)

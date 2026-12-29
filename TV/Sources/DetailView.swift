@@ -226,7 +226,7 @@ struct DetailView: View {
 
     func detailBlockSkeleton(height: CGFloat) -> some View {
         RoundedRectangle(cornerRadius: EnglobedTheme.Design.thumbnailRadius, style: .continuous)
-            .fill(EnglobedTheme.Design.opaqueSurface)
+            .fill(EnglobedDesign.skeletonSurface)
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .accessibilityHidden(true)

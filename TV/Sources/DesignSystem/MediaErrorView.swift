@@ -4,15 +4,20 @@ struct MediaErrorView: View {
     let message: String
     let retryTitle: String
     let onRetry: () -> Void
+    var systemImage = "exclamationmark.triangle"
 
     @FocusState private var retryFocused: Bool
     @Namespace private var scope
 
     var body: some View {
-        HStack(alignment: .center, spacing: EnglobedTheme.Design.space16) {
+        HStack(alignment: .center, spacing: EnglobedDesign.space16) {
+            Image(systemName: systemImage)
+                .font(EnglobedDesign.icon(32))
+                .foregroundStyle(EnglobedDesign.error)
+                .accessibilityHidden(true)
             Text(message)
-                .font(EnglobedTheme.Design.font(.body))
-                .foregroundStyle(EnglobedTheme.Design.error)
+                .font(EnglobedDesign.font(.body))
+                .foregroundStyle(EnglobedDesign.secondaryText)
                 .frame(maxWidth: 720, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
             Button(retryTitle, action: onRetry)
@@ -20,13 +25,40 @@ struct MediaErrorView: View {
                 .focused($retryFocused)
                 .prefersDefaultFocus(true, in: scope)
         }
-        .padding(EnglobedTheme.Design.space16)
+        .padding(EnglobedDesign.space16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            EnglobedTheme.Design.opaqueSurface,
-            in: .rect(cornerRadius: EnglobedTheme.Design.rowCornerRadius)
+            EnglobedDesign.opaqueSurface,
+            in: .rect(cornerRadius: EnglobedDesign.rowCornerRadius)
         )
+        .overlay {
+            RoundedRectangle(cornerRadius: EnglobedDesign.rowCornerRadius, style: .continuous)
+                .stroke(EnglobedDesign.border, lineWidth: 1)
+        }
         .focusScope(scope)
         .focusSection()
     }
 }
+
+#if DEBUG
+#Preview("Erreur") {
+    MediaErrorView(
+        message: RefonteDemoData.error,
+        retryTitle: RefonteDemoData.retry,
+        onRetry: {}
+    )
+    .padding()
+    .background(EnglobedDesign.background)
+}
+
+#Preview("Hors ligne") {
+    MediaErrorView(
+        message: RefonteDemoData.offline,
+        retryTitle: RefonteDemoData.retry,
+        onRetry: {},
+        systemImage: "wifi.slash"
+    )
+    .padding()
+    .background(EnglobedDesign.background)
+}
+#endif

@@ -226,7 +226,7 @@ struct GuideHeroBanner: View {
                         ChannelLogo(channel: item, targetSize: Self.logoSize)
                     } else {
                         RoundedRectangle(cornerRadius: EnglobedTheme.Design.thumbnailRadius, style: .continuous)
-                            .fill(EnglobedTheme.Design.opaqueSurface)
+                            .fill(EnglobedDesign.skeletonSurface)
                     }
                 }
                 .frame(width: Self.logoSize.width, height: Self.logoSize.height)

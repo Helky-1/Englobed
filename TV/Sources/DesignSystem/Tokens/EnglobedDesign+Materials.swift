@@ -2,6 +2,7 @@ import SwiftUI
 
 extension EnglobedDesign {
     static let opaqueSurface = Color(red: 28 / 255, green: 31 / 255, blue: 37 / 255)
+    static let skeletonSurface = opaqueSurface
     static let border = Color.white.opacity(0.21)
     static let selectionOpacity = 0.28
     static let selection = Color.white.opacity(selectionOpacity)

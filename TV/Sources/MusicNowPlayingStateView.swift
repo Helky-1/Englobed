@@ -34,12 +34,21 @@ struct MusicNowPlayingStateView: View {
                     .accessibilityHidden(true)
                 Text(message ?? L("This YouTube video didn't play."))
                     .font(EnglobedTheme.Design.font(.body))
-                    .foregroundStyle(EnglobedTheme.Design.primaryText)
+                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 720)
                     .fixedSize(horizontal: false, vertical: true)
                 Button(L("Retry"), action: retry)
-                    .buttonStyle(MediaButtonStyle(kind: .secondary))
+                    .font(EnglobedTheme.Design.font(.body, .semibold))
+                    .padding(.horizontal, EnglobedTheme.Design.space24)
+                    .padding(.vertical, EnglobedTheme.Design.space8)
+                    .buttonStyle(
+                        RefonteCommandButtonStyle(
+                            shape: .capsule,
+                            appearance: .prominent,
+                            showsBorder: false
+                        )
+                    )
                     .focused(focus, equals: .retry)
             }
         }

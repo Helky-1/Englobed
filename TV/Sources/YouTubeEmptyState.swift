@@ -8,13 +8,14 @@ struct YouTubeEmptyState: View {
 
     var body: some View {
         if presentation == .roadmap {
-            EnglobedMessageStateView(kind: .empty, message: combinedMessage)
+            EnglobedMessageStateView(
+                kind: .empty,
+                message: message ?? "",
+                title: title,
+                systemImage: systemImage
+            )
         } else {
             MediaEmptyStateView(systemImage: systemImage, title: title, message: message)
         }
-    }
-
-    private var combinedMessage: String {
-        [title, message].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n")
     }
 }

@@ -2,6 +2,14 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## Phase 1D — états d’interface (29 décembre 2026)
+
+- Les états pleins distinguent désormais l’action principale prominente de l’action secondaire ; les erreurs inline conservent une action secondaire compacte. Les icônes empty/error/offline, titres et messages sont alignés sans changer les callbacks ni le focus.
+- `MediaEmptyStateView`, `MediaErrorView`, `YouTubeEmptyState`, `YouTubeInlineErrorView` et l’état failed de Music Now Playing convergent vers ces règles. Les erreurs inline reçoivent une icône et une bordure communes.
+- Les skeletons partagent `skeletonSurface`, y compris les grilles legacy, headers, lignes EPG et placeholders de détail. Aucun shimmer ou délai de chargement n’a été ajouté ou modifié.
+- Des previews ont été ajoutées pour `MediaEmptyStateView`, `MediaErrorView` et `MediaLoadingView`.
+- Vérifications statiques uniquement : **cette phase n’a été ni compilée, ni testée, ni recettée sur Apple TV**. Les transitions de phase, le focus de retry, Dynamic Type, Reduce Motion et la lisibilité des états EPG doivent être recettés.
+
 ## Phase 1C — composants communs (29 décembre 2026)
 
 - `SectionHeader` factorise les titres de `Shelf`, les sections de recherche, abonnements et statistiques Music, ainsi que les en-têtes de réglages avec note. Les titres inline avec action et les variantes legacy spécialisées restent distincts.

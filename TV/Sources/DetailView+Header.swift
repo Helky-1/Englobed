@@ -99,7 +99,7 @@ extension DetailView {
         return HStack(alignment: .center, spacing: 20) {
             if full == nil {
                 Capsule()
-                    .fill(EnglobedTheme.Design.opaqueSurface)
+                    .fill(EnglobedDesign.skeletonSurface)
                     .frame(width: 280, height: 84)
                     .accessibilityHidden(true)
             } else if info.showsPlayButton, let target {

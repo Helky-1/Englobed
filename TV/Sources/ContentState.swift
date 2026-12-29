@@ -166,15 +166,24 @@ struct ContentStateView<Content: View, Skeleton: View>: View {
 
     @ViewBuilder
     private func statusMessage(_ text: String, showRetry: Bool) -> some View {
-        VStack(spacing: Theme.px(16)) {
+        VStack(spacing: EnglobedDesign.space24) {
             Text(text)
-                .font(Theme.font(Theme.base))
-                .foregroundStyle(Theme.gray400)
+                .font(EnglobedDesign.font(.body))
+                .foregroundStyle(EnglobedDesign.secondaryText)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: Theme.px(560))
+                .frame(maxWidth: 720)
             if showRetry, let onRetry {
                 Button(retryTitle, action: onRetry)
-                    .buttonStyle(SoftPillStyle())
+                    .font(EnglobedDesign.font(.body, .semibold))
+                    .padding(.horizontal, EnglobedDesign.space24)
+                    .padding(.vertical, EnglobedDesign.space8)
+                    .buttonStyle(
+                        RefonteCommandButtonStyle(
+                            shape: .capsule,
+                            appearance: .prominent,
+                            showsBorder: false
+                        )
+                    )
                     .focused($retryFocused)
                     .prefersDefaultFocus(true, in: scope)
             } else {
@@ -224,15 +233,15 @@ struct ContentSkeletonGrid: View {
         switch style {
         case .poster:
             RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous)
-                .fill(Theme.gray800)
+                .fill(EnglobedDesign.skeletonSurface)
                 .aspectRatio(2 / 3, contentMode: .fit)
         case .wide:
             RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous)
-                .fill(Theme.gray800)
+                .fill(EnglobedDesign.skeletonSurface)
                 .frame(height: Theme.px(140))
         case .channel:
             RoundedRectangle(cornerRadius: Theme.px(10), style: .continuous)
-                .fill(Theme.gray800)
+                .fill(EnglobedDesign.skeletonSurface)
                 .aspectRatio(16 / 10, contentMode: .fit)
         }
     }
@@ -292,14 +301,10 @@ struct SkeletonRow: View {
         VStack(alignment: .leading, spacing: titleSpacing) {
             Group {
                 if let title {
-                    Text(title)
-                        .font(EnglobedTheme.Design.font(.headline, .bold))
-                        .foregroundStyle(EnglobedTheme.Design.primaryText)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
+                    SectionHeader(title)
                 } else {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(EnglobedTheme.Design.opaqueSurface)
+                        .fill(EnglobedDesign.skeletonSurface)
                         .frame(width: 240, height: 38)
                 }
             }

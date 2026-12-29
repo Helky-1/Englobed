@@ -111,7 +111,7 @@ struct ChannelGridSkeletonCell: View {
         VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
             EnglobedSkeletonView(style: .videoCard, width: EnglobedTheme.Design.gridWidth4)
             RoundedRectangle(cornerRadius: EnglobedTheme.Design.badgeRadius)
-                .fill(EnglobedTheme.Design.opaqueSurface)
+                .fill(EnglobedDesign.skeletonSurface)
                 .frame(width: EnglobedTheme.Design.gridWidth4, height: 29)
         }
         .frame(width: EnglobedTheme.Design.gridWidth4, alignment: .leading)
@@ -253,10 +253,10 @@ struct EPGRowStatusView: View {
         case .loading:
             VStack(alignment: .leading, spacing: EnglobedTheme.Design.space8) {
                 RoundedRectangle(cornerRadius: EnglobedTheme.Design.badgeRadius)
-                    .fill(EnglobedTheme.Design.opaqueSurface)
+                    .fill(EnglobedDesign.skeletonSurface)
                     .frame(height: 25)
                 RoundedRectangle(cornerRadius: EnglobedTheme.Design.badgeRadius)
-                    .fill(EnglobedTheme.Design.opaqueSurface)
+                    .fill(EnglobedDesign.skeletonSurface)
                     .frame(width: 120, height: 23)
             }
             .accessibilityLabel(L("Chargement du guide"))

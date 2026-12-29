@@ -167,7 +167,7 @@ struct HeroHeader<Actions: View>: View {
 
     private func skeletonLine(width: CGFloat) -> some View {
         RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .fill(EnglobedTheme.Design.opaqueSurface)
+            .fill(EnglobedDesign.skeletonSurface)
             .frame(width: width, height: 25)
     }
 }

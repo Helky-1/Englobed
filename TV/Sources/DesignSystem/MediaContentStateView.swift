@@ -52,7 +52,12 @@ struct MediaContentStateView<Content: View>: View {
                     onRetry: onRetry
                 )
             case .offline:
-                MediaErrorView(message: offlineMessage, retryTitle: retryTitle, onRetry: onRetry)
+                MediaErrorView(
+                    message: offlineMessage,
+                    retryTitle: retryTitle,
+                    onRetry: onRetry,
+                    systemImage: "wifi.slash"
+                )
             }
         }
         .animation(Motion.placeCrossfade(reduceMotion: reduceMotion), value: phase)

@@ -15,7 +15,7 @@ struct MediaLoadingView: View {
         switch kind {
         case .hero:
             RoundedRectangle(cornerRadius: EnglobedTheme.Design.thumbnailRadius, style: .continuous)
-                .fill(EnglobedTheme.Design.opaqueSurface)
+                .fill(EnglobedDesign.skeletonSurface)
                 .frame(maxWidth: .infinity)
                 .containerRelativeFrame(.vertical, count: 100, span: 57, spacing: 0)
         case .videoCard:
@@ -65,21 +65,36 @@ struct MediaLoadingView: View {
 
     private func skeleton(_ size: CGSize, radius: CGFloat) -> some View {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
-            .fill(EnglobedTheme.Design.opaqueSurface)
+            .fill(EnglobedDesign.skeletonSurface)
             .frame(width: size.width, height: size.height)
     }
 
     private func flexibleArtwork(aspectRatio: CGFloat, radius: CGFloat) -> some View {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
-            .fill(EnglobedTheme.Design.opaqueSurface)
+            .fill(EnglobedDesign.skeletonSurface)
             .frame(maxWidth: .infinity)
             .aspectRatio(aspectRatio, contentMode: .fit)
     }
 
     private func flexibleSkeleton(height: CGFloat) -> some View {
         RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .fill(EnglobedTheme.Design.opaqueSurface)
+            .fill(EnglobedDesign.skeletonSurface)
             .frame(maxWidth: .infinity)
             .frame(height: height)
     }
 }
+
+#if DEBUG
+#Preview("Carte vidéo") {
+    MediaLoadingView(kind: .videoCard)
+        .frame(width: EnglobedDesign.gridWidth4)
+        .padding()
+        .background(EnglobedDesign.background)
+}
+
+#Preview("Ligne Music") {
+    MediaLoadingView(kind: .songRow)
+        .padding()
+        .background(EnglobedDesign.background)
+}
+#endif

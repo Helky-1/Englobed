@@ -6,26 +6,38 @@ struct MediaEmptyStateView: View {
     var message: String? = nil
 
     var body: some View {
-        VStack(spacing: EnglobedTheme.Design.space16) {
+        VStack(spacing: EnglobedDesign.space24) {
             Image(systemName: systemImage)
-                .font(EnglobedTheme.Design.icon(48))
-                .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                .font(EnglobedDesign.icon(48))
+                .foregroundStyle(EnglobedDesign.tertiaryText)
                 .accessibilityHidden(true)
             Text(title)
-                .font(EnglobedTheme.Design.font(.headline, .semibold))
-                .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                .font(EnglobedDesign.font(.title3, .bold))
+                .foregroundStyle(EnglobedDesign.primaryText)
                 .multilineTextAlignment(.center)
-            if let message {
+                .fixedSize(horizontal: false, vertical: true)
+            if let message, !message.isEmpty {
                 Text(message)
-                    .font(EnglobedTheme.Design.font(.body))
-                    .foregroundStyle(EnglobedTheme.Design.tertiaryText)
+                    .font(EnglobedDesign.font(.body))
+                    .foregroundStyle(EnglobedDesign.secondaryText)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 720)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 64)
-        .padding(.horizontal, 32)
+        .padding(.vertical, EnglobedDesign.space64)
+        .padding(.horizontal, EnglobedDesign.railSpacing)
     }
 }
+
+#if DEBUG
+#Preview("Vide") {
+    MediaEmptyStateView(
+        systemImage: "tray",
+        title: RefonteDemoData.empty,
+        message: RefonteDemoData.sampleSubtitle
+    )
+    .background(EnglobedDesign.background)
+}
+#endif

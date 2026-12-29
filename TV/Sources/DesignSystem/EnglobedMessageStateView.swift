@@ -13,9 +13,18 @@ struct EnglobedMessageStateView: View {
             case .offline: return "wifi.slash"
             }
         }
+
+        var iconSize: CGFloat {
+            switch self {
+            case .empty: return 48
+            case .error: return 34
+            case .offline: return 32
+            }
+        }
     }
 
     let kind: Kind
+    let systemImageOverride: String?
     let message: String
     let title: String?
     let actionTitle: String?
@@ -36,9 +45,11 @@ struct EnglobedMessageStateView: View {
         isActionEnabled: Bool = true,
         title: String? = nil,
         secondaryActionTitle: String? = nil,
-        onSecondaryAction: (() -> Void)? = nil
+        onSecondaryAction: (() -> Void)? = nil,
+        systemImage: String? = nil
     ) {
         self.kind = kind
+        self.systemImageOverride = systemImage
         self.message = message
         self.title = title
         self.actionTitle = actionTitle
@@ -50,8 +61,8 @@ struct EnglobedMessageStateView: View {
 
     var body: some View {
         VStack(spacing: EnglobedTheme.Design.space24) {
-            Image(systemName: kind.systemImage)
-                .font(EnglobedTheme.Design.icon(34, .regular))
+            Image(systemName: systemImageOverride ?? kind.systemImage)
+                .font(EnglobedTheme.Design.icon(kind.iconSize, .regular))
                 .foregroundStyle(kind == .error ? EnglobedTheme.Design.error : EnglobedTheme.Design.tertiaryText)
                 .accessibilityHidden(true)
             if let title {
@@ -61,12 +72,14 @@ struct EnglobedMessageStateView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text(message)
-                .font(EnglobedTheme.Design.font(.body))
-                .foregroundStyle(EnglobedTheme.Design.secondaryText)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 720)
-                .fixedSize(horizontal: false, vertical: true)
+            if !message.isEmpty {
+                Text(message)
+                    .font(EnglobedTheme.Design.font(.body))
+                    .foregroundStyle(EnglobedTheme.Design.secondaryText)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 720)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if (actionTitle != nil && onAction != nil) || (secondaryActionTitle != nil && onSecondaryAction != nil) {
                 HStack(spacing: EnglobedTheme.Design.space16) {
                     if let actionTitle, let onAction {
@@ -76,7 +89,7 @@ struct EnglobedMessageStateView: View {
                             .buttonStyle(
                                 RefonteCommandButtonStyle(
                                     shape: .capsule,
-                                    appearance: .glass,
+                                    appearance: .prominent,
                                     showsBorder: false
                                 )
                             )
