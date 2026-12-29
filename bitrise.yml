@@ -45,7 +45,9 @@ workflows:
             - content: |-
                 set -euo pipefail
                 bash scripts/make-ipa.sh
+                (cd build && zip -q EnglobeD-unsigned.zip EnglobeD.ipa)
 
       - deploy-to-bitrise-io:
           inputs:
-            - deploy_path: build/EnglobeD.ipa
+            - deploy_path: build/EnglobeD-unsigned.zip
+            - is_enable_public_page: false
