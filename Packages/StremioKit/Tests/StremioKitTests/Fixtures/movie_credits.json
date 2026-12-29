@@ -1,0 +1,85 @@
+{
+  "id": 550,
+  "title": "Film français",
+  "original_title": "Original Film",
+  "release_date": "2024-05-17",
+  "production_countries": [
+    { "name": "France" },
+    { "name": "USA" },
+    { "name": "France" }
+  ],
+  "credits": {
+    "cast": [
+      { "name": "Actor 01", "character": "Role 01", "profile_path": "/actor01.jpg" },
+      { "name": "Actor 02", "character": "Role 02", "profile_path": "/actor02.jpg" },
+      { "name": "Actor 03", "character": "Role 03", "profile_path": "/actor03.jpg" },
+      { "name": "Actor 04", "character": "Role 04", "profile_path": "/actor04.jpg" },
+      { "name": "Actor 05", "character": "Role 05", "profile_path": "/actor05.jpg" },
+      { "name": "Actor 06", "character": "Role 06", "profile_path": "/actor06.jpg" },
+      { "name": "Actor 07", "character": "Role 07", "profile_path": "/actor07.jpg" },
+      { "name": "Actor 08", "character": "Role 08", "profile_path": "/actor08.jpg" },
+      { "name": "Actor 09", "character": "Role 09", "profile_path": "/actor09.jpg" },
+      { "name": "Actor 10", "character": "Role 10", "profile_path": "/actor10.jpg" },
+      { "name": "Actor 11", "character": "Role 11", "profile_path": "/actor11.jpg" },
+      { "name": "Actor 12", "character": "Role 12", "profile_path": "/actor12.jpg" },
+      { "name": "Actor 13", "character": "Role 13", "profile_path": "/actor13.jpg" },
+      { "name": "Actor 14", "character": "Role 14", "profile_path": "/actor14.jpg" },
+      { "name": "Actor 15", "character": "Role 15", "profile_path": "/actor15.jpg" },
+      { "name": "Actor 16", "character": "Role 16", "profile_path": "/actor16.jpg" }
+    ],
+    "crew": [
+      { "name": "Director One", "job": "Director", "department": "Directing" },
+      { "name": "Director One", "job": "Director", "department": "Directing" },
+      { "name": "Writer One", "job": "Screenplay", "department": "Writing" },
+      { "name": "Writer Two", "job": "Story", "department": "Writing" },
+      { "name": "Producer One", "job": "Producer", "department": "Production" }
+    ]
+  },
+  "release_dates": {
+    "results": [
+      {
+        "iso_3166_1": "US",
+        "release_dates": [{ "certification": "PG-13", "type": 3 }]
+      },
+      {
+        "iso_3166_1": "FR",
+        "release_dates": [
+          { "certification": "", "type": 1 },
+          { "certification": "12", "type": 3 }
+        ]
+      }
+    ]
+  },
+  "recommendations": {
+    "results": [
+      {
+        "id": 101,
+        "media_type": "movie",
+        "title": "Recommendation 01",
+        "overview": "Overview 01",
+        "poster_path": "/rec01.jpg",
+        "backdrop_path": "/back01.jpg",
+        "release_date": "2023-01-01",
+        "vote_average": 8.1
+      },
+      {
+        "id": 102,
+        "media_type": "tv",
+        "name": "Recommendation 02",
+        "first_air_date": "2022-02-02",
+        "vote_average": 0
+      },
+      { "id": 103, "media_type": "movie", "title": "Recommendation 03" },
+      { "id": 104, "media_type": "movie", "title": "Recommendation 04" },
+      { "id": 105, "media_type": "movie", "title": "Recommendation 05" },
+      { "id": 106, "media_type": "movie", "title": "Recommendation 06" },
+      { "id": 107, "media_type": "movie", "title": "Recommendation 07" },
+      { "id": 108, "media_type": "movie", "title": "Recommendation 08" },
+      { "id": 109, "media_type": "movie", "title": "Recommendation 09" },
+      { "id": 110, "media_type": "movie", "title": "Recommendation 10" },
+      { "id": 111, "media_type": "movie", "title": "Recommendation 11" },
+      { "id": 112, "media_type": "movie", "title": "Recommendation 12" },
+      { "id": 113, "media_type": "movie", "title": "Recommendation 13" }
+    ]
+  }
+}

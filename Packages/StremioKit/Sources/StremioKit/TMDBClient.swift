@@ -9,7 +9,7 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
     /// Cartes saison ~112×168 pt — w342 suffit sur Apple TV 4K.
     public static let seasonPosterSize = "w342"
     static let language = "fr-FR"
-    static let enrichCachePrefix = "v9"
+    static let enrichCachePrefix = "v10"
     static let seasonCachePrefix = "seasonPosters:v1"
 
     let tokenProvider: @Sendable () -> String?
@@ -133,7 +133,7 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
             } else {
                 let detail: MovieDetail = try await get(
                     path: "/3/movie/\(resolvedID)",
-                    query: ["language": Self.language],
+                    query: Self.movieDetailQuery,
                     token: token
                 )
                 let images: ImagesResponse = try await get(
@@ -141,7 +141,7 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
                     query: Self.seriesImageQuery,
                     token: token
                 )
-                let display = TMDBDisplay(
+                var display = TMDBDisplay(
                     title: nonEmpty(detail.title),
                     overview: nonEmpty(detail.overview),
                     tagline: nonEmpty(detail.tagline),
@@ -156,6 +156,7 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
                     tmdbID: resolvedID,
                     originalLanguage: detail.original_language
                 )
+                applyMovieCredits(from: detail, to: &display)
                 storeDisplay(key, display)
                 clearError()
                 return display
@@ -381,6 +382,11 @@ public final class LiveTMDBService: TMDBService, @unchecked Sendable {
         var genres: [Genre]?
         var vote_average: Double?
         var original_language: String?
+        var original_title: String?
+        var production_countries: [ProductionCountry]?
+        var credits: CreditsResponse?
+        var release_dates: ReleaseDatesResponse?
+        var recommendations: RecommendationsResponse?
     }
 
     struct TVDetail: Decodable {

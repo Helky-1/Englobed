@@ -3,6 +3,52 @@
 import FoundationNetworking
 #endif
 
+public struct TMDBCreditPerson: Hashable, Sendable, Codable {
+    public var name: String
+    public var role: String?
+    public var imageURL: URL?
+
+    public init(name: String, role: String? = nil, imageURL: URL? = nil) {
+        self.name = name
+        self.role = role
+        self.imageURL = imageURL
+    }
+}
+
+public struct TMDBRecommendation: Hashable, Sendable, Codable, Identifiable {
+    public var id: String
+    public var tmdbID: Int
+    public var type: String
+    public var title: String
+    public var overview: String?
+    public var posterURL: URL?
+    public var backdropURL: URL?
+    public var year: Int?
+    public var rating: Double?
+
+    public init(
+        id: String,
+        tmdbID: Int,
+        type: String,
+        title: String,
+        overview: String? = nil,
+        posterURL: URL? = nil,
+        backdropURL: URL? = nil,
+        year: Int? = nil,
+        rating: Double? = nil
+    ) {
+        self.id = id
+        self.tmdbID = tmdbID
+        self.type = type
+        self.title = title
+        self.overview = overview
+        self.posterURL = posterURL
+        self.backdropURL = backdropURL
+        self.year = year
+        self.rating = rating
+    }
+}
+
 /// Enrichissement d’affichage FR via TMDB (annexe C). Les ids Stremio restent la référence.
 public struct TMDBDisplay: Hashable, Sendable, Codable {
     public var title: String?
@@ -22,6 +68,14 @@ public struct TMDBDisplay: Hashable, Sendable, Codable {
     /// Posters de saison (`season_number` → URL w342), issus du détail TV.
     public var seasonPosterURLs: [Int: URL]?
     public var originalLanguage: String?
+    public var directors: [String]?
+    public var writers: [String]?
+    public var actors: [TMDBCreditPerson]?
+    public var officialRating: String?
+    public var releaseDate: String?
+    public var country: String?
+    public var originalTitle: String?
+    public var recommendations: [TMDBRecommendation]?
 
     public init(
         title: String? = nil,
@@ -37,7 +91,15 @@ public struct TMDBDisplay: Hashable, Sendable, Codable {
         rating: Double? = nil,
         tmdbID: Int? = nil,
         seasonPosterURLs: [Int: URL]? = nil,
-        originalLanguage: String? = nil
+        originalLanguage: String? = nil,
+        directors: [String]? = nil,
+        writers: [String]? = nil,
+        actors: [TMDBCreditPerson]? = nil,
+        officialRating: String? = nil,
+        releaseDate: String? = nil,
+        country: String? = nil,
+        originalTitle: String? = nil,
+        recommendations: [TMDBRecommendation]? = nil
     ) {
         self.title = title
         self.overview = overview
@@ -53,6 +115,14 @@ public struct TMDBDisplay: Hashable, Sendable, Codable {
         self.tmdbID = tmdbID
         self.seasonPosterURLs = seasonPosterURLs
         self.originalLanguage = originalLanguage
+        self.directors = directors
+        self.writers = writers
+        self.actors = actors
+        self.officialRating = officialRating
+        self.releaseDate = releaseDate
+        self.country = country
+        self.originalTitle = originalTitle
+        self.recommendations = recommendations
     }
 }
 
@@ -81,6 +151,7 @@ public struct TMDBEpisodeDisplay: Hashable, Sendable, Codable {
 
 public protocol TMDBService: Sendable {
     func enrich(stremioID: String, type: String) async -> TMDBDisplay?
+    func recommendations(stremioID: String, type: String) async -> [TMDBRecommendation]
     func episodes(stremioID: String, season: Int) async -> [TMDBEpisodeDisplay]
     /// Posters de saison TMDB (`season_number` → URL) ; complète via `/images` si besoin.
     func seasonPosters(stremioID: String) async -> [Int: URL]

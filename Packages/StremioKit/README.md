@@ -6,7 +6,7 @@ Couche réseau / modèles **Stremio** pour EnglobeD (tvOS 26.6+).
 
 - Auth / session API Stremio, manifests d’addons, catalogues, meta, streams HTTP et sous-titres.
 - Bibliothèque / sync (`libraryItem`, watched bitfield).
-- Client TMDB optionnel pour les métadonnées d’affichage ; les ids Stremio restent la référence de lecture.
+- Client TMDB optionnel pour les métadonnées d’affichage ; les ids Stremio restent la référence de lecture. Le détail film enrichit crédits, classification FR/US et recommandations ; les identifiants IMDb des recommandations sont résolus séparément, par lots de 4, sans retarder le premier affichage.
 - Classification des streams et liens YouTube (`ytId`, `externalUrl` et URL placée dans `url`) via la dépendance locale **YouTubeKit**, sans dupliquer la validation des hôtes.
 
 ## Ne fait pas
