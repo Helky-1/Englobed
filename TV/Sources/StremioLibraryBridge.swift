@@ -81,12 +81,6 @@ enum StremioLibraryBridge {
         let preferredLibraryID: String
     }
 
-    /// Ids vidéo ordonnés (meta) pour écrire / lire la bitfield d’une série.
-    @MainActor
-    static func episodeIDs(for playable: Item, session: Session) async -> [String]? {
-        await episodeLibraryContext(for: playable, session: session)?.episodeIDs
-    }
-
     @MainActor
     static func episodeLibraryContext(for playable: Item, session: Session) async -> EpisodeLibraryContext? {
         guard playable.isEpisode || playable.isSeries else { return nil }

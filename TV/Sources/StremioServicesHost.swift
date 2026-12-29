@@ -41,7 +41,12 @@ final class StremioServicesHost {
         self.metas = LiveMetaService()
         self.streams = LiveStreamService()
         self.subtitles = LiveSubtitleService()
-        self.library = LiveLibrarySyncService(client: http, authKeyProvider: authKeyProvider)
+        let library = LiveLibrarySyncService(
+            client: http,
+            authKeyProvider: authKeyProvider,
+            diagnosticLog: { message in AppLog.warn("Library", message) }
+        )
+        self.library = library
         let tmdb = LiveTMDBService(tokenProvider: { TMDBAuth.resolvedToken() })
         tmdb.diagnosticLog = { message in AppLog.info("tmdb", message) }
         self.tmdb = tmdb

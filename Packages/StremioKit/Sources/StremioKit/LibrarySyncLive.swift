@@ -17,13 +17,23 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
     /// Évite de ré-encoder toute la bibliothèque à chaque tick de progression.
     private let diskSaveMinInterval: TimeInterval = 20
 
+    /// Logs diagnostic (branchés sur AppLog côté TV). Ne jamais y mettre le jeton.
+    public var diagnosticLog: (@Sendable (String) -> Void)?
+
+    private var lastSyncErrorMessage: String?
+    /// Dernière erreur de synchronisation cloud (pull/push), nil après un succès.
+    /// Une annulation ou l'absence d'authKey (aucune sync nécessaire) n'est pas une erreur.
+    public var lastSyncError: String? { lock.withLock { lastSyncErrorMessage } }
+
     public init(
         client: StremioHTTPClient = StremioHTTPClient(),
         authKeyProvider: @escaping @Sendable () -> String?,
-        cacheDirectory: URL? = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+        cacheDirectory: URL? = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first,
+        diagnosticLog: (@Sendable (String) -> Void)? = nil
     ) {
         self.client = client
         self.authKeyProvider = authKeyProvider
+        self.diagnosticLog = diagnosticLog
         if let cacheDirectory {
             let dir = cacheDirectory.appendingPathComponent("EnglobeD/library", isDirectory: true)
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -37,7 +47,11 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
     public func continueWatching() -> [LibraryItem] {
         lock.withLock {
             local.values
-                .filter { !$0.removed && !$0.state.isWatched && $0.state.timeOffset > 0 }
+                // Règle officielle `is_in_continue_watching` : `(!removed || temp)` + progression
+                // positive. Le garde `!isWatched` est conservé : EnglobeD garde `timeOffset =
+                // duration` en fin de lecture (le core officiel le remet à zéro via
+                // `mark_as_watched`), sans ce garde les titres terminés pollueraient le rail.
+                .filter { (!$0.removed || $0.temp) && !$0.state.isWatched && $0.state.timeOffset > 0 }
                 .sorted { ($0.state.lastWatched?.date ?? $0._mtime.date) > ($1.state.lastWatched?.date ?? $1._mtime.date) }
         }
     }
@@ -197,27 +211,34 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
     }
 
     public func push(_ changes: [LibraryItem]) async throws {
+        // Sans authKey : aucune synchronisation nécessaire — ce n'est pas une erreur.
         guard let authKey = authKeyProvider(), !changes.isEmpty else { return }
-        let encoded = try changes.map { try Self.encodeJSONObject($0) }
-        let result: DatastorePutResult = try await client.postEnvelope(
-            DatastorePutResult.self,
-            path: "api/datastorePut",
-            body: [
-                "authKey": authKey,
-                "collection": "libraryItem",
-                "changes": encoded,
-            ]
-        )
-        guard result.success else {
-            throw StremioAPIError(message: "Échec de synchronisation de la bibliothèque")
-        }
-        lock.withLock {
-            for item in changes {
-                local[item._id] = item
+        do {
+            let encoded = try changes.map { try Self.encodeJSONObject($0) }
+            let result: DatastorePutResult = try await client.postEnvelope(
+                DatastorePutResult.self,
+                path: "api/datastorePut",
+                body: [
+                    "authKey": authKey,
+                    "collection": "libraryItem",
+                    "changes": encoded,
+                ]
+            )
+            guard result.success else {
+                throw StremioAPIError(message: "Échec de synchronisation de la bibliothèque")
             }
-            diskDirty = true
+            lock.withLock {
+                for item in changes {
+                    local[item._id] = item
+                }
+                diskDirty = true
+                lastSyncErrorMessage = nil
+            }
+            saveDisk(force: true)
+        } catch {
+            recordSyncFailure(error, operation: "push")
+            throw error
         }
-        saveDisk(force: true)
     }
 
     public func recordProgress(item: LibraryItem, debounce: Bool) async {
@@ -275,10 +296,16 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
         await recordProgress(item: updated, debounce: false)
     }
 
+    /// « Remove from Continue Watching » officiel = `RewindLibraryItem` (stremio-core,
+    /// dispatché par stremio-web ContinueWatchingItem) : remet `state.timeOffset` à zéro
+    /// sans toucher `removed`, `temp`, ni l'historique (`timesWatched`, bitfield `watched`,
+    /// `flaggedWatched`, `video_id`, `duration`, `lastWatched`). La ligne reste dans la
+    /// bibliothèque, le favori (`isFavorite = !removed`) est préservé, et le rewind est
+    /// poussé tel quel au cloud — il n'est pas interprété comme une suppression.
     public func removeFromContinueWatching(_ item: LibraryItem) async {
         var updated = item
-        updated.removed = true
         updated._mtime = FlexibleDate(Date())
+        updated.state.timeOffset = 0
         await recordProgress(item: updated, debounce: false)
     }
 
@@ -286,23 +313,33 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
 
     private func performPull() async throws -> [LibraryItem] {
         guard let authKey = authKeyProvider() else { return continueWatching() }
-        let remote: [LibraryItem] = try await client.postEnvelope(
-            [LibraryItem].self,
-            path: "api/datastoreGet",
-            body: [
-                "authKey": authKey,
-                "collection": "libraryItem",
-                "ids": [String](),
-                "all": true,
-            ]
-        )
+        let remote: [LibraryItem]
+        do {
+            remote = try await client.postEnvelope(
+                [LibraryItem].self,
+                path: "api/datastoreGet",
+                body: [
+                    "authKey": authKey,
+                    "collection": "libraryItem",
+                    "ids": [String](),
+                    "all": true,
+                ]
+            )
+        } catch {
+            recordSyncFailure(error, operation: "pull")
+            throw error
+        }
+        lock.withLock { lastSyncErrorMessage = nil }
 
         var toPush: [LibraryItem] = []
         lock.withLock {
             for remoteItem in remote {
                 switch LibraryMerge.resolve(local: local[remoteItem._id], remote: remoteItem) {
                 case .takeRemote(let item):
-                    if item.removed {
+                    // `removed && temp` : entrée temporaire officielle qui conserve une
+                    // progression hors bibliothèque (règle `!removed || temp`) — ne pas la
+                    // supprimer. Seul un retrait de bibliothèque franc supprime la ligne locale.
+                    if item.removed && !item.temp {
                         local.removeValue(forKey: item._id)
                     } else {
                         local[item._id] = item
@@ -368,13 +405,18 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
     }
 
     private func loadDisk() {
-        guard let cacheURL, let data = try? Data(contentsOf: cacheURL),
-              let items = try? JSONDecoder().decode([LibraryItem].self, from: data)
-        else { return }
-        lock.withLock {
-            local = Dictionary(items.map { ($0._id, $0) }, uniquingKeysWith: { first, _ in first })
-            diskDirty = false
-            lastDiskSave = Date()
+        guard let cacheURL, FileManager.default.fileExists(atPath: cacheURL.path) else { return }
+        do {
+            let data = try Data(contentsOf: cacheURL)
+            let items = try JSONDecoder().decode([LibraryItem].self, from: data)
+            lock.withLock {
+                local = Dictionary(items.map { ($0._id, $0) }, uniquingKeysWith: { first, _ in first })
+                diskDirty = false
+                lastDiskSave = Date()
+            }
+        } catch {
+            // Fichier corrompu : la bibliothèque locale serait sinon ignorée sans trace.
+            diagnosticLog?("library disk load failed: \(error.localizedDescription)")
         }
     }
 
@@ -390,9 +432,31 @@ public final class LiveLibrarySyncService: LibrarySyncService, @unchecked Sendab
             return Array(local.values)
         }
         guard let snapshot, let cacheURL else { return }
-        if let data = try? JSONEncoder().encode(snapshot) {
-            try? data.write(to: cacheURL, options: .atomic)
+        do {
+            let data = try JSONEncoder().encode(snapshot)
+            try data.write(to: cacheURL, options: .atomic)
+        } catch {
+            // Ré-encoder au prochain save : ne pas perdre les modifications locales.
+            lock.withLock { diskDirty = true }
+            diagnosticLog?("library disk save failed: \(error.localizedDescription)")
         }
+    }
+
+    /// Rend un échec cloud visible sans changer les contrats : log + `lastSyncError`.
+    /// Annulation ≠ échec. Aucun retry ajouté ici : le pull suivant réconcilie déjà
+    /// les lignes locales plus récentes via `_mtime` (`.pushLocal`).
+    private func recordSyncFailure(_ error: Error, operation: String) {
+        if Task.isCancelled || error is CancellationError { return }
+        let message: String
+        if let api = error as? StremioAPIError {
+            let code = api.code ?? 0
+            let kind = (400..<500).contains(code) ? "définitif" : "temporaire"
+            message = "library \(operation) failed (\(kind)): \(api.message ?? "HTTP \(code)")"
+        } else {
+            message = "library \(operation) failed (temporaire): \(error.localizedDescription)"
+        }
+        lock.withLock { lastSyncErrorMessage = message }
+        diagnosticLog?(message)
     }
 
     private static func encodeJSONObject<T: Encodable>(_ value: T) throws -> Any {

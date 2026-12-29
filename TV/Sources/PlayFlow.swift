@@ -410,7 +410,12 @@ func playChoice(
         type: "series", id: item.stremioID, addons: addons
     ) else { return nil }
     guard !Task.isCancelled else { return nil }
-    let lib = session.services.library.item(id: item.stremioID)
+    // Crosswalk tt/tmdb/ancres (ST-011) : la ligne peut être stockée sous un alias
+    // de `item.stremioID` — même résolution que DetailView+Library.refreshUserData.
+    let lib = session.services.library.item(
+        matching: meta.libraryLookupIDs + [item.stremioID, meta.id],
+        nameHint: meta.name
+    )
     guard let episode = StremioLibraryBridge.nextUpEpisode(
         from: meta,
         library: lib,

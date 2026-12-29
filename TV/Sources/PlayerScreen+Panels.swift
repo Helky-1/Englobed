@@ -365,7 +365,10 @@ struct PlayerPanelView: View {
         episodes = StremioLibraryBridge.episodes(
             from: meta,
             season: season,
-            library: session.services.library.item(id: meta.id)
+            library: session.services.library.item(
+                matching: meta.libraryLookupIDs + [seriesID, meta.id],
+                nameHint: meta.name
+            )
         )
     }
 

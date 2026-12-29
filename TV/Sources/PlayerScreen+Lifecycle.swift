@@ -153,19 +153,29 @@ extension PlayerScreen {
             let item = request.item
             let library = session.services.library
             let markUnaired = prefs.markUnaired
-            // Ids d’épisodes pour écrire `state.watched` (coches fiche série).
-            let episodeIDs = await StremioLibraryBridge.episodeIDs(for: item, session: session)
+            // Ids d’épisodes pour écrire `state.watched` (coches fiche série), ids de
+            // lookup bibliothèque (crosswalk tt/tmdb/ancres, ST-011) et `_id` préféré.
+            let context = await StremioLibraryBridge.episodeLibraryContext(for: item, session: session)
+            let episodeIDs = context?.episodeIDs
+            let lookupIDs = context?.lookupIDs ?? []
+            let preferredLibraryID = context?.preferredLibraryID
             player.onProgress = { [weak player] position, duration, immediate in
                 let seriesKey = item.isEpisode
                     ? (item.seriesId ?? StremioMeta.seriesID(fromEpisodeID: item.stremioID))
                     : item.stremioID
-                let known = library.item(id: seriesKey)
+                // Crosswalk (ST-011) : réutilise la ligne existante quel que soit son alias,
+                // sinon le bridge crée un doublon sous `seriesKey` (progression/watched divisés).
+                let known = library.item(
+                    matching: lookupIDs + [seriesKey, item.stremioID],
+                    nameHint: item.seriesName ?? item.name
+                )
                 let row = StremioLibraryBridge.item(
                     from: item,
                     positionSeconds: position,
                     durationSeconds: duration,
                     existing: known,
-                    episodeIDs: episodeIDs
+                    episodeIDs: episodeIDs,
+                    preferredLibraryID: preferredLibraryID
                 )
                 if immediate {
                     // Sync mémoire/disque avant dismiss — sinon refresh fiche série lit l’ancienne bitfield.
