@@ -2,6 +2,15 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## Phase 2C — audit statique Stremio (29 décembre 2026)
+
+- **Base inspectée** : `main` à `70618dd403ce6947a7ac14fd09e6257df4b71aa1`, arbre initial propre. Mission documentaire en lecture seule pour le code : aucun fichier Swift modifié, aucune branche créée, aucun commit, push ou merge.
+- **Périmètre** : revue statique du Shell et de la navigation, de Home/Discover/Catalog/Search, de Detail et des épisodes, de Versions/PlayFlow/Player, des réglages, des bridges, de StremioKit, du Top Shelf, du Design System/Liquid Glass et de la frontière AetherEngine. Les composants enfants VOD, scrub, sous-titres et IntroDB ont également été inspectés.
+- **Livrables** : [audit Stremio Phase 2C](audits/stremio-phase-2c-audit.md) et [roadmap Stremio Phase 2C](audits/stremio-phase-2c-roadmap.md). Trente-cinq constats ST-001 à ST-035 distinguent défaut démontré statiquement, risque probable, hypothèse à recetter et arbitrage produit ; les changements structurants sont soumis à des gates explicites.
+- **Contrôles documentaires** : inspection des appelants et références actives, distinction des écrans dormants, revue des identifiants et des liens entre les deux livrables. Il ne s’agit pas de tests fonctionnels.
+- **Limites** : aucune validation des signatures du SDK tvOS 26.6, du rendu Liquid Glass, du focus engine, de VoiceOver, de Dynamic Type, des performances ou des réponses réelles des addons/Stremio cloud/TMDB. Le code interne d’AetherEngine n’a pas été audité. Les scénarios Apple TV restent à exécuter après une implémentation séparément validée.
+- **Non vérifié** : **aucune compilation, aucun type-checking Swift, aucun build, aucun test automatisé, aucune CI, aucun Instruments et aucune recette sur Apple TV n’ont été lancés**. Aucun changement n’est déclaré compilé, testé ou validé sur appareil.
+
 ## Convergence YouTube Legacy/Roadmap — implémentation statique (29 décembre 2026)
 
 - **Base et état** : `7eca4f47477fd511936c1fd3f9d961812e5413b2` ; implémentation statique après « GO ». Trente-quatre fichiers Swift modifiés, deux supprimés, documents mis à jour. Les contrôles ci-dessous ont été effectués avant intégration, sans build ni test.
