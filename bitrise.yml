@@ -1,0 +1,53 @@
+format_version: "11"
+default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
+project_type: ios
+
+workflows:
+  build_ipa:
+    envs:
+      - BUNDLE_ID: com.englobed.tv
+      - HEIGHT_CHANNELS: "off"
+    steps:
+      - activate-ssh-key: {}
+
+      - git-clone:
+          inputs:
+            - clone_depth: 0
+
+      - script:
+          title: Verify Xcode and install XcodeGen
+          inputs:
+            - content: |-
+                set -euo pipefail
+                xcodebuild -version
+                xcrun --sdk appletvos --show-sdk-version
+                brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+
+      - script:
+          title: Check localization
+          inputs:
+            - content: |-
+                set -euo pipefail
+                python3 scripts/localization/build.py --check-youtube
+                python3 -m json.tool scripts/localization/tv-strings.json > /dev/null
+
+      - script:
+          title: Run Swift package tests
+          inputs:
+            - content: |-
+                set -euo pipefail
+                for package in EnglobeDCore YouTubeKit YouTubeMusicKit StremioKit IPTVKit TwitchKit; do
+                  echo "==> Testing $package"
+                  swift test --package-path "Packages/$package"
+                done
+
+      - script:
+          title: Build unsigned tvOS IPA
+          inputs:
+            - content: |-
+                set -euo pipefail
+                bash scripts/make-ipa.sh
+
+      - deploy-to-bitrise-io:
+          inputs:
+            - deploy_path: build/EnglobeD.ipa
