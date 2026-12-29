@@ -8,8 +8,6 @@ workflows:
       - BUNDLE_ID: com.englobed.tv
       - HEIGHT_CHANNELS: "off"
     steps:
-      - activate-ssh-key: {}
-
       - git-clone:
           inputs:
             - clone_depth: 0
