@@ -6,6 +6,7 @@ import YouTubeKit
 import YouTubeMusicKit
 
 struct MainViewContent: View {
+    @State private var deepLinkGeneration = 0
     @Binding var place: Place
     @Binding var mountedPlaces: Set<Place>
     @Binding var paths: [Place: NavigationPath]
@@ -94,14 +95,23 @@ struct MainViewContent: View {
                 openMusic(playback)
             })
             .onChange(of: place) { _, new in
+                disarmExit()
                 mountedPlaces.insert(new)
                 persistShellState()
                 if new == .twitch {
                     NotificationCenter.default.post(name: .twitchBrowseBecameVisible, object: nil)
                 }
             }
+            .onChange(of: paths[place]?.count) { _, _ in
+                disarmExit()
+            }
+            .onChange(of: choice?.id) { _, id in
+                guard id != nil else { return }
+                disarmExit()
+            }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background || phase == .inactive {
+                    disarmExit()
                     persistShellState()
                     return
                 }
@@ -133,9 +143,10 @@ struct MainViewContent: View {
             NotificationCenter.default.post(name: .watchStateChanged, object: nil)
         }
         .onReceive(NotificationCenter.default.publisher(for: DeepLink.opened)) { _ in
-            Task { await followLink() }
+            disarmExit()
+            deepLinkGeneration &+= 1
         }
-        .task(id: "main-view-content") {
+        .task(id: deepLinkGeneration) {
             await followLink()
         }
         .onExitCommand(perform: exitAction)

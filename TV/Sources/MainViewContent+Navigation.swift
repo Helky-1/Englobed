@@ -6,6 +6,12 @@ import YouTubeKit
 import YouTubeMusicKit
 
 extension MainViewContent {
+    func disarmExit() {
+        exitHint?.cancel()
+        exitHint = nil
+        exitArmed = false
+    }
+
     func persistShellState() {
         ShellStateRestore.save(
             ShellStateSnapshot(
@@ -30,6 +36,7 @@ extension MainViewContent {
         let gate = InteractionGate.accepting(lastAcceptedAt: lastPlaceChangeAt, now: now)
         guard gate.accepted else { return }
         lastPlaceChangeAt = gate.nextStamp
+        disarmExit()
         if item == place {
             paths[item] = NavigationPath()
         }
@@ -124,8 +131,6 @@ extension MainViewContent {
             return
         }
 
-        place = .home
-        mountedPlaces.insert(.home)
         let id = target.id
         // Stremio : l’id Top Shelf est l’id meta / épisode.
         var item = Item(id: id, name: nil, type: id.contains(":") ? "Episode" : "Movie")
@@ -144,6 +149,7 @@ extension MainViewContent {
         if session.authKey != nil {
             if session.services.installed.isEmpty {
                 await session.refreshAddons()
+                if Task.isCancelled { return }
             }
             let addons = session.services.installed
             if !addons.isEmpty {
@@ -167,11 +173,17 @@ extension MainViewContent {
             if gate.accepted {
                 lastPlayOpenAt = gate.nextStamp
                 if let next = await playChoice(for: item, session: session) {
+                    if Task.isCancelled { return }
+                    place = .home
+                    mountedPlaces.insert(.home)
                     choice = next
                     return
                 }
             }
         }
+        if Task.isCancelled { return }
+        place = .home
+        mountedPlaces.insert(.home)
         paths[.home] = NavigationPath([Route.item(item)])
     }
 
