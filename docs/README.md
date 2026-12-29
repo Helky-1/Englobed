@@ -11,6 +11,7 @@ EnglobeD est une application **Apple TV native SwiftUI, tvOS 26.6+**, dont le p�
 | Preuves CI, commandes et critères de recette Apple TV | [Validation et critères de livraison](validation.md) |
 | Cible tvOS 26.6, tokens, palette et règles Liquid Glass courantes | [Design System — fondations](design-system-foundation.md) |
 | Composants, consommateurs, surfaces verre et dette restante | [Design System — cartographie](design-system-components.md) |
+| Correspondances DS-2, suppressions, arbitrages et recette différée | [Design System — convergence DS-2](audits/design-system-convergence.md) |
 | État par capacité et priorités YouTube / YouTube Music | [Roadmap YouTube](youtube-roadmap-status.md) |
 | Contraintes des agents | [Guide agent](../CLAUDE.md) et [règles Cursor](../.cursor/rules/) |
 

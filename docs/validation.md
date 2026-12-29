@@ -2,6 +2,40 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## Phase DS-2 — convergence partielle du Design System (29 décembre 2026)
+
+- **Base inspectée** : `main` à `053606a`, arbre initial propre. Branche de travail : `vibe/ds2-convergence-85915c`.
+- **Commits de code** : `b51e7ff` (typographie), `86ebb96` (tokens), `5c17f94` (focus), `864c510` (états orphelins), `9ef3394` (label orphelin). Les documents courants et l’audit DS-2 sont livrés sur la même branche.
+- **Périmètre** : `EnglobedDesign`, `EnglobedTheme`, `Theme`, `MediaTheme`, typographie, couleurs, dimensions, styles de boutons et de focus, états de contenu et surfaces Liquid Glass. Aucun modèle, store, service, appel réseau ou règle de lecture modifié.
+- **Résultat** : convergence **partielle**, pas finalisation du Design System. Les anciennes API typographiques inactives et plusieurs blocs orphelins sont retirés ; les tokens strictement équivalents sont migrés ; les systèmes actifs aux responsabilités ou métriques différentes sont conservés.
+- **Preuves détaillées** : [audit de convergence DS-2](audits/design-system-convergence.md), [fondations](design-system-foundation.md) et [cartographie des composants](design-system-components.md).
+
+### Contrôles statiques effectués
+
+- Recherche des symboles dans les **760 fichiers Swift** de l’arbre, y compris `TV/Shared`, le Top Shelf et les packages ; revue séparée des consommateurs pour distinguer usage actif et déclaration orpheline.
+- Aucune référence restante à `EnglobedTypography`, aux anciennes API `Theme`/`MediaTheme`/`EnglobedTheme` de fonte et de symbole, à `.custom(...)`, à `Inter-` dans Swift, à `TrailingIconLabel`, `ContentStateView`, `ContentSkeletonGrid`, `ContentSkeletonStyle`, `skeletonDelayMs`, `MediaTheme.focusRing` et aux anciens `ringWidth`/`ringOffset`.
+- État lexical courant : **334** appels `EnglobedDesign.font`, **15** `mono`, **31** `icon` ; **32** appels `Theme.px`, **7** `Theme.gray*` et **16** appels de métriques `MediaTheme` conservés volontairement.
+- Équivalences vérifiées : même calcul pour le fond et l’accent personnalisés ; `px(16) = 24 = space24` ; `px(32) = 48 = sectionSpacing` ; ancien et nouveau chemin de focus aboutissent au blanc.
+- Cinq styles `.card`, trois styles `.bordered`, cinq déclarations custom de `ButtonStyle` inventoriées. Les wrappers `Focused` retirés ne changeaient aucun rendu ; le type `Focused` reste utilisé ailleurs.
+- Liquid Glass : **12** appels directs de production à `englobedGlass`, **1** `GlassEffectContainer` local, **10** modificateurs `.materialize` directs, zéro `glassEffectID`/`glassEffectUnion`/`.interactive()`/style natif glass/`.regularMaterial`/`.sheet`. Aucun effet ajouté en DS-2.
+- `git -c core.whitespace=cr-at-eol diff --check` exécuté après chaque lot de code et après les mises à jour documentaires.
+
+### Non vérifié
+
+**Aucune compilation, aucun test automatisé, aucun build, aucune CI et aucune recette Apple TV n’ont été lancés**, conformément à la mission. Le type-checking Swift, les signatures du SDK tvOS 26.6, l’inclusion Xcode réelle, le rendu Liquid Glass, le focus Siri Remote, Dynamic Type, VoiceOver et les performances ne sont pas validés. Les suppressions reposent sur des recherches lexicales et doivent être confirmées par la compilation de toutes les cibles.
+
+### Recette manuelle requise après compilation
+
+1. Compiler avec Xcode 27.2/SDK tvOS 26.6 l’app, le Top Shelf, les sources partagées et les packages ; exécuter les six suites et les variants AetherEngine requis. Consigner SHA, chaîne d’outils, commandes et résultats.
+2. Parcourir tous les univers avec Dynamic Type extrême ; vérifier rôles, graisses, SF Symbols, temps monospace et QR. Les ressources Inter restent déclarées et leur retrait fait l’objet d’un arbitrage séparé.
+3. Vérifier les progressions YouTube avec accent par défaut/personnalisé, les dégradés de détail et de `WashBackground` avec fond par défaut/personnalisé, ainsi que les espacements Activity et deep-link.
+4. Recetter à la Siri Remote la recherche YouTube, les filtres, pickers, détails, collections, historiques, rows, menus YouTube/Music, le retry média et la notice deep-link : anneau blanc, sélection distincte, absence de clipping, focus initial, Menu et restauration.
+5. Provoquer chargement, vide, erreur et offline avec/sans cache sur Detail, Home, Direct et YouTube ; vérifier skeletons, actions, accessibilité et l’absence de régression après suppression du conteneur orphelin.
+6. Recetter transport du lecteur, mini-lecteur, Now Playing, `SectionPills`, panneaux Options/Settings, browser de chaînes, connexion Stremio, zapping et notice Music avec Reduce Transparency, Increase Contrast et Reduce Motion.
+7. Vérifier sidebar, deep links, Top Shelf, contenance des `fullScreenCover` et profilage Instruments sur une vraie Apple TV avant toute affirmation de performance.
+
+La checklist détaillée, les risques de régression et les arbitrages ouverts sont dans [l’audit DS-2](audits/design-system-convergence.md#10-recette-manuelle-différée).
+
 ## Audit statique des découpages W4 et PlayFlow (29 décembre 2026)
 
 - **Base inspectée** : `main`, HEAD et `origin/main` à `d8dfaf9eb305054e35fdec1ad429e505775e39c9` au démarrage, arbre initial propre. Commits audités : `8061e09`, `d674f34`, `d7c9675`. Les corrections et ce rapport sont **non commités** dans l’arbre de travail ; aucune branche, aucun commit, push ou merge n’a été créé.

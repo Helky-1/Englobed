@@ -1,16 +1,17 @@
 # Design System — fondations tvOS 26.6
 
-- **Phase** : 1A à 1F — migration, composants, surfaces et nettoyage.
+- **Phase** : DS-2 — convergence partielle de la dette résiduelle.
 - **Date du contrôle statique** : 29 décembre 2026.
 - **Statut** : modifications préparées statiquement, **non compilées, non testées et non recettées sur Apple TV**.
 - **Cible minimale** : **tvOS 26.6**, sans fallback visuel pour les versions antérieures.
+- **Détails et recette** : [audit de convergence DS-2](audits/design-system-convergence.md) et [validation](validation.md).
 
 ## 1. Migration de plateforme
 
 | Élément | Cible |
 | --- | --- |
 | Application EnglobeD | tvOS 26.6 via `project.yml` |
-| Top Shelf | tvOS 26.6 via le deployment target global |
+| Top Shelf et sources partagées | tvOS 26.6 via le deployment target global |
 | Huit packages locaux | `.tvOS("26.6")` |
 | Tools SPM | 6.1 conservés |
 | Langage de l’app | Swift 5 conservé |
@@ -18,9 +19,7 @@
 | AetherEngine | 7.85.0 conservé, sans changement de pin |
 | Xcode / CI | Configurations actuelles conservées ; le SDK doit permettre de cibler tvOS 26.6 |
 
-L’initialiseur SPM `.tvOS("26.6")` accepte une version personnalisée depuis PackageDescription 5.0. Il évite d’imposer les tools 6.2, nécessaires seulement pour la constante typée `.tvOS(.v26)`. Les cibles iOS et macOS des packages de test ne sont pas modifiées.
-
-Le seul guard de version OS présent avant cette phase, `#available(tvOS 26.0, *)` dans `RefonteGlassModifier.swift`, et son repli `.regularMaterial` ont été supprimés. Les directives `#if DEBUG` et `#if canImport(...)` restent nécessaires et ne sont pas des fallbacks tvOS.
+DS-2 ne change ni la cible, ni les packages, ni les modèles, les stores, les services, les appels réseau ou les règles de lecture.
 
 ## 2. Architecture des tokens
 
@@ -34,9 +33,22 @@ TV/Sources/DesignSystem/Tokens/
 └── EnglobedDesign+Motion.swift
 ```
 
-`EnglobedDesign` est le namespace courant. Les appels utilisent directement `EnglobedDesign` ; l’alias temporaire `EnglobedTheme.Design` a été supprimé en phase 1F après migration mécanique de ses références.
+`EnglobedDesign` est le namespace courant. Les anciens espaces ne sont pas supprimés tant que des appels actifs ou une identité de source le justifient.
 
-Les anciens espaces `Theme` et `MediaTheme` ne sont pas supprimés en phase 1F. Leur convergence et les renommages de composants restent subordonnés à un inventaire des usages, à une validation ergonomique et à une compilation. La cartographie des composants et de cette dette est dans [design-system-components.md](design-system-components.md).
+| Espace | Responsabilité courante | État après DS-2 |
+| --- | --- | --- |
+| `EnglobedDesign` | Rôles typographiques, couleurs, layout, matériaux et mouvement | Namespace privilégié ; 334 appels `font`, 15 `mono`, 31 `icon` |
+| `EnglobedTheme` | Personnalisation du fond/accent, métriques et couleurs legacy | Conservé ; anciennes API Inter et accesseurs de focus inutilisés retirés |
+| `Theme` | Alias legacy | Conservé pour 32 appels `px`, 7 gris, `apply` et `refreshNavigationInsets` |
+| `MediaTheme` | Alias de métriques média et de focus | Conservé pour 16 appels de focus ; tokens média dormants non fusionnés |
+
+### Typographie
+
+- Les rôles `EnglobedDesign.font` restent système et Dynamic Type. Les tailles custom et les SF Symbols n’ont pas été remplacés mécaniquement.
+- `EnglobedDesign.mono` reste réservé aux temps, codes QR et diagnostics ; `EnglobedDesign.icon` aux SF Symbols.
+- Les déclarations `EnglobedTypography`, `EnglobedTheme.Weight`, `fontName`, `font`, `symbol`, `mono` et `MediaTheme.FontRole`/`font`/`mediaSymbol` ont été retirées après recherche de références.
+- Aucun `.custom(...)` ni référence `Inter-` ne reste dans les fichiers Swift. Les ressources `TV/Fonts`, les entrées `UIAppFonts` et la licence Inter sont conservés pour un arbitrage séparé.
+- `TrailingIconLabel` a été supprimé comme style orphelin : son ancien appel `Theme.symbol` n’était pas un usage d’écran actif.
 
 ### Couleurs par défaut
 
@@ -49,94 +61,87 @@ Les anciens espaces `Theme` et `MediaTheme` ne sont pas supprimés en phase 1F. 
 | Texte tertiaire | `#AEB4BD` | 9,32:1 | 7,91:1 |
 | Accent | `#9F92FF` | 7,44:1 | 6,31:1 |
 | Live / erreur texte | `#FF7373` | 7,37:1 | 6,25:1 |
-| Live fill (fond de badge) | `#C93632` | — | — |
+| Live fill | `#C93632` | — | — |
 
-Ces ratios sont des calculs sRGB statiques, pas une validation de rendu sur téléviseur. Sur `liveFill`, le texte principal offre 4,78:1 et le blanc 5,18:1 ; le rendu translucide et les fonds personnalisés restent à recetter.
+Ces ratios sont des calculs sRGB statiques, pas une validation de rendu sur téléviseur. `EnglobedDesign.onAccent` choisit l’encre ou le texte principal selon le contraste avec l’accent courant. `live` sert aux textes et tracés ; `liveFill` aux fonds de badges. Le focus reste blanc et indépendant de l’accent.
 
-`EnglobedDesign.onAccent` compare le contraste de l’encre `#0B0D10` et du texte principal avec l’accent courant, puis retient le meilleur des deux. Ce mécanisme sert les coches, badges et pastilles, y compris avec un accent personnalisé.
+Les réglages personnalisés de fond et d’accent sont conservés. Les migrations `Theme.background` → `EnglobedDesign.background` et `Theme.brand500` → `EnglobedDesign.accent` sont des renommages vers le même calcul, pas un changement de palette.
 
-`live` sert aux textes, marqueurs et tracés ; `liveFill` sert aux fonds de badges qui portent du texte clair. Le token `focus` blanc reste utilisé par les styles custom encore actifs ; leur convergence est documentée comme dette dans la cartographie.
+La [table de correspondance DS-2](audits/design-system-convergence.md#4-correspondance-des-tokens-et-couleurs) détaille valeurs, usages, équivalence et risques. Les gris `#D1D1D1`, `#8F8F8F`, `#1C1C1C` et `#101010` ne sont notamment pas fusionnés avec des tokens proches mais différents.
 
-### Personnalisation
+### Layout, dimensions et mouvement
 
-Les réglages existants d’accent et de fond restent fonctionnels :
+- Les espacements 8, 16, 24, 40 et 64, les grilles, rayons et réserves de focus existants sont conservés.
+- Deux espacements `Theme.px(16)` sont migrés vers `space24` et un espacement de sections `Theme.px(32)` vers `sectionSpacing`, à valeur identique.
+- Les 32 appels `Theme.px` restants correspondent à des dimensions custom sans équivalence de rôle démontrée.
+- Les métriques `MediaTheme.focusReserve = 16`, `focusRingWidth = 4`, `focusRingOffset = 4` et ombres 21/12 ne sont pas remplacées par les valeurs différentes de `EnglobedDesign`.
+- Les durées, ressorts, Reduce Motion et le Mode Allégé sont inchangés. Le délai de skeleton de 180 ms a été supprimé avec le conteneur legacy qui était son seul consommateur.
 
-- `#9F92FF` et `#0B0D10` sont les nouveaux défauts ;
-- une valeur personnalisée remplace le défaut correspondant ;
-- le tint global de l’app n’a pas été remplacé par l’accent violet dans les phases 1A à 1F ;
-- chaque preset personnalisé doit être recetté, car un fond ou un accent arbitraire peut changer les contrastes réels.
+## 3. Composants, focus et états
 
-### Typographie, layout et mouvement
+Les composants communs et leurs consommateurs sont cartographiés dans [design-system-components.md](design-system-components.md).
 
-- Les rôles typographiques système et Dynamic Type sont conservés.
-- Les espacements, dimensions, rayons, réserves de focus et durées existantes sont conservés.
-- La phase 1A n’a introduit aucun changement de mise en page, de hiérarchie ou de comportement Siri Remote ; les évolutions ultérieures sont consignées dans [validation.md](validation.md).
+- Cinq composants conservent `.buttonStyle(.card)` ; les styles custom actifs ne sont pas remplacés par similarité.
+- `MediaFocusStyle` et `MediaTextFieldStyle` appellent directement `EnglobedDesign.focus` pour leur anneau blanc. Largeurs, offsets, scales, ombres et animations sont inchangés.
+- Les wrappers `Focused` sans effet de `MediaButtonStyle` et `MediaRowStyle` ont été retirés. Le type `Focused` reste utilisé ailleurs et n’a pas été supprimé.
+- `EnglobedContentStateView` et `MediaContentStateView` conservent des responsabilités différentes. Les états inline média, les skeletons flexibles et les rails `SkeletonRow` restent spécialisés.
+- `ContentStateView`, `ContentSkeletonGrid`, `ContentSkeletonStyle` et `Motion.skeletonDelayMs` ont été supprimés après absence de consommateur lexical.
 
-## 3. Liquid Glass
+## 4. Liquid Glass
 
-### État après les phases 1A à 1F
+### État courant
 
-`RefonteGlassModifier` appelle directement :
+`RefonteGlassModifier` reste le point d’entrée commun :
 
-- `.glassEffect(.regular, in:)` ;
-- `.glassEffect(.clear, in:)` pour le cas explicite au-dessus d’un contenu clair.
+- `.glassEffect(.regular, in:)` pour les surfaces fonctionnelles ;
+- `.glassEffect(.clear, in:)` pour le cas explicite au-dessus d’un contenu clair, actuellement utilisé seulement en preview DEBUG ;
+- surface opaque `#1C1F25` avec Reduce Transparency ;
+- bordure renforcée avec Increase Contrast.
 
-La branche Réduire la transparence conserve la surface opaque `#1C1F25`. La branche Augmenter le contraste conserve sa bordure renforcée. Il n’existe plus de branche de compatibilité système dans ce modificateur.
+Douze appels directs de production à `Color.clear.englobedGlass` sont inventoriés : commandes, transports Music/lecteur, mini-lecteur, notices, panneaux, sélecteurs, browser de chaînes, connexion Stremio et lien Twitch. Aucun n’est appliqué directement à `MediaCard`.
 
-Les deux utilisations directes de `.regularMaterial` dans `MusicMiniPlayerView.swift` et `MusicNowPlayingTransportView.swift` ont été remplacées en phase 1E par `englobedGlass` et `.materialize`. L’ancien `EnglobedGlassSurface`, sans appel restant, a été supprimé en phase 1F, comme les autres déclarations mortes confirmées listées dans la [cartographie](design-system-components.md).
-
-Les transitions `.materialize` sont locales aux surfaces et commandes qui en ont besoin. Le seul `GlassEffectContainer` est celui du transport du lecteur, avec un spacing de 20 pt. Aucun `glassEffectID`, `glassEffectUnion`, `.interactive()` ou usage actif de `.matchedGeometry` n’a été ajouté.
+Le seul `GlassEffectContainer` reste celui du transport du lecteur, avec un espacement de 20 pt identique au HStack. Dix modificateurs `.materialize` directs et les transitions paramétrables des contrôles restent locaux. Aucun `glassEffectID`, `glassEffectUnion`, `.interactive()`, `.buttonStyle(.glass)`, `.buttonStyle(.glassProminent)`, `.regularMaterial`, `.sheet` ou usage actif de `.matchedGeometry` n’a été ajouté.
 
 ### Règles communes
 
 | API / rôle | Usage prévu |
 | --- | --- |
-| `.regular` | Panels, commandes et overlays |
+| `.regular` | Panels, commandes et overlays fonctionnels |
 | `.clear` | Uniquement au-dessus d’une image ou d’une vidéo, après recette de lisibilité |
-| `.tint(...)` | Sélection et accent, pas de décor systématique |
 | `.interactive()` | Vue custom réellement interactive, jamais en double avec un style natif |
-| `.identity` | Pas une surface ; seulement si un besoin de transition le justifie |
 | `GlassEffectContainer` | Groupe local de commandes partageant leur échantillonnage |
-| `glassEffectID` | Morphing local compris, par exemple une sélection de pilules |
+| `glassEffectID` / `glassEffectUnion` | Morphing ou union locale justifiée par la compréhension de l’interface |
 | `.materialize` | Apparition/disparition locale des commandes |
-| `.matchedGeometry` | Proposition ergonomique séparée pour un grand panneau |
-| `glassEffectUnion` | Formes devant lire comme une seule surface, sans verre superposé |
-| `.glass` / `.glassProminent` | Petit nombre de commandes flottantes persistantes |
-| `.card`, `.bordered`, `.borderedProminent`, `.borderless` | Styles privilégiés pour les contenus et commandes dont le verre apparaît au focus |
+| `.glass` / `.glassProminent` | Seulement après comparaison avec le style custom et recette du focus |
+| `.card`, `.bordered`, `.borderedProminent` | Styles natifs privilégiés lorsque leur comportement tvOS est validé |
 
-La sidebar reste le `TabView(.sidebarAdaptable)` système. Aucune sidebar flottante custom n’a été introduite dans les phases 1A à 1F.
+La sidebar reste le `TabView(.sidebarAdaptable)` système. DS-2 n’ajoute aucun effet verre : les opportunités de morphing des sélecteurs ou d’union de commandes sont documentées comme arbitrages, pas comme travaux acquis.
 
-### Performance
+### Performance et SDK
 
-- Pas de `GlassEffectContainer` global ; celui du transport du lecteur est local et utilise un spacing de 20 pt.
-- Pas de verre persistant sur chaque carte d’un rail lazy.
-- Pas de badges verre statiques multipliés dans les grilles.
-- Pas de bouton verre dans un parent déjà verre.
-- Pas d’animation custom concurrente du focus natif.
-- Conservation de `CachedImage`, des paliers 512/256, du Mode Allégé et du fenêtrage IPTV.
+- Pas de container global, pas de verre persistant sur chaque carte et pas de badges verre multipliés dans les grilles.
+- Pas de bouton verre ajouté dans un parent déjà verre.
 - Toute affirmation de performance devra venir d’un profilage Instruments sur Apple TV.
+- La disponibilité et les signatures exactes des API dans le SDK Xcode 27.2/tvOS 26.6 ne sont pas validées dans l’environnement Linux de DS-2.
 
-## 4. Vérifications statiques effectuées
+## 5. Vérifications statiques effectuées
 
-- Deployment target `26.6` présent dans `project.yml` et les huit manifests.
-- Tools SPM 6.1 et pin AetherEngine 7.85.0 inchangés.
-- Absence de `#available` et de repli `.regularMaterial` dans `RefonteGlassModifier.swift`.
-- Namespace `EnglobedDesign` utilisé directement, sans alias `EnglobedTheme.Design` ni ancien `enum Design` dupliqué.
-- Aucun appel restant aux déclarations mortes supprimées en 1F ; les composants encore référencés sont conservés et cartographiés.
-- `git -c core.whitespace=cr-at-eol diff --check` exécuté après les modifications de code.
+- Recherche des symboles supprimés dans les 760 fichiers Swift de l’arbre, y compris `TV/Shared` et les packages.
+- Aucune référence restante aux anciennes API typographiques, à `.custom(...)`, à `Inter-`, à `TrailingIconLabel`, `ContentStateView`, `ContentSkeletonGrid`, `ContentSkeletonStyle` ou `skeletonDelayMs`.
+- Vérification des consommateurs des composants migrés et des états conservés, pas seulement de leurs déclarations.
+- Vérification arithmétique des équivalences `px(16) = 24`, `px(32) = 48` et de la couleur de focus blanc.
+- Inventaire lexical des styles de boutons, états, surfaces verre et API Liquid Glass.
+- `git -c core.whitespace=cr-at-eol diff --check` après chaque lot.
 
-Ces contrôles ne constituent ni une compilation ni des tests.
+Ces contrôles ne constituent ni une compilation, ni des tests, ni une validation du SDK ou du rendu.
 
-## 5. Recette de consolidation après la phase 1F
+## 6. Recette requise avant toute finalisation
 
-1. Générer le projet et vérifier tvOS 26.6 pour l’app et le Top Shelf.
-2. Compiler le variant AetherEngine par défaut et, si utilisé, `HEIGHT_CHANNELS=on`.
-3. Exécuter les six suites et la parité de localisation.
-4. Vérifier le lancement invité/connecté et un deep link Top Shelf.
-5. Parcourir tous les univers et les lectures VOD, direct, DVR, YouTube, Twitch et Music.
-6. Recetter focus, Menu, restauration des overlays et mini-lecteur.
-7. Vérifier Reduce Transparency, Increase Contrast, Reduce Motion, Dynamic Type et Mode Allégé.
-8. Recetter les presets d’accent et de fond, les coches sur accent et les badges Direct.
-9. Consigner les résultats dans [validation.md](validation.md).
+1. Compiler l’app, le Top Shelf, les sources partagées et les packages avec le SDK tvOS 26.6 ; exécuter les six suites et les variants requis.
+2. Recetter Dynamic Type, SF Symbols, accents/fonds personnalisés, progressions et dégradés.
+3. Parcourir les styles de focus YouTube/Music, les menus, le retry et la notice deep-link à la Siri Remote.
+4. Provoquer les états chargement/vide/erreur/offline avec et sans cache sur Detail, Home, Direct et YouTube.
+5. Recetter les surfaces verre, Reduce Transparency, Increase Contrast, Reduce Motion, VoiceOver et la contenance des overlays.
+6. Profiler les changements rapides de focus et les overlays sur une vraie Apple TV.
 
-La phase 1F est livrée avec des contrôles statiques uniquement. Toute phase ultérieure doit attendre votre validation explicite après compilation et recette ; aucune phase 2 n’est engagée par ce document.
+La recette détaillée et les risques sont dans [l’audit DS-2](audits/design-system-convergence.md#10-recette-manuelle-différée). Tant qu’ils ne sont pas consignés dans [validation.md](validation.md), le Design System n’est pas déclaré finalisé.

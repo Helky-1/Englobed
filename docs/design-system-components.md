@@ -1,27 +1,28 @@
 # Design System — cartographie des composants
 
-- **État** : photographie statique après la phase 1F, le 29 décembre 2026.
+- **État** : photographie statique après la convergence DS-2, le 29 décembre 2026.
 - **Cible** : tvOS 26.6, SwiftUI et Siri Remote.
 - **Limite** : ce document décrit les références présentes dans le code ; il ne constitue ni une compilation, ni des tests, ni une recette sur Apple TV.
-- **Règles associées** : [fondations et tokens](design-system-foundation.md), [règles graphiques](design-regles.md) et [validation](validation.md).
+- **Documents associés** : [fondations et tokens](design-system-foundation.md), [règles graphiques](design-regles.md), [audit de convergence](audits/design-system-convergence.md) et [validation](validation.md).
 
 ## 1. Tokens et namespaces
 
-| Espace | Responsabilité | État après 1F |
+| Espace | Responsabilité | État après DS-2 |
 | --- | --- | --- |
-| `EnglobedDesign` | Couleurs, typographie système, espacements, dimensions, rayons, matériaux et animations | Namespace unique pour les tokens de la refonte ; les appels utilisent directement `EnglobedDesign` |
-| `EnglobedTheme` | Personnalisation du fond et de l’accent, anciens metrics et couleurs legacy | Conservé pour ne pas changer les réglages ni migrer tout le legacy en 1F |
-| `Theme` / `MediaTheme` | Anciens accès aux metrics, couleurs, fontes Inter et reserves de focus | Encore actifs sur des chemins précis ; convergence non réalisée en 1F |
+| `EnglobedDesign` | Couleurs, typographie système, espacements, dimensions, rayons, matériaux et animations | Namespace privilégié pour les nouveaux appels |
+| `EnglobedTheme` | Personnalisation du fond et de l’accent, anciennes métriques et couleurs legacy | Conservé pour les réglages et les appels actifs ; chaîne Inter inactive retirée |
+| `Theme` | Alias de `EnglobedTheme` | Encore actif pour `px`, quelques gris et la navigation |
+| `MediaTheme` | Alias de `EnglobedTheme` | Encore actif pour les métriques de focus ; couleurs/dimensions média dormantes conservées |
 
-Les fichiers de tokens sont dans `TV/Sources/DesignSystem/Tokens/` :
+Les fichiers de tokens courants sont dans `TV/Sources/DesignSystem/Tokens/` :
 
 - `EnglobedDesign+Colors.swift` : texte, accent, direct/erreur et contraste sur accent ;
-- `EnglobedDesign+Typography.swift` : rôles de fontes système et monospace ;
+- `EnglobedDesign+Typography.swift` : rôles de fontes système, monospace et icônes ;
 - `EnglobedDesign+Layout.swift` : espacements, grilles, rayons, badges et focus ;
 - `EnglobedDesign+Materials.swift` : surfaces opaques, bordures, sélections et badges ;
 - `EnglobedDesign+Motion.swift` : durées de fondu et prise en compte de Reduce Motion.
 
-L’alias temporaire `EnglobedTheme.Design` a été supprimé. Les anciennes mentions dans les audits et fiches R0–R13 sont des archives datées, pas des API à réutiliser.
+La table de correspondance ancien token → nouveau token, avec valeurs et risques, est dans [l’audit DS-2](audits/design-system-convergence.md#4-correspondance-des-tokens-et-couleurs).
 
 ## 2. Composants communs et consommateurs
 
@@ -29,19 +30,19 @@ L’alias temporaire `EnglobedTheme.Design` a été supprimé. Les anciennes men
 | --- | --- | --- |
 | `MediaCard` | Carte de contenu, image dominante, progression et badges | Catalogues, accueil, Direct, Music, Twitch, YouTube et rails ; focus natif `.buttonStyle(.card)` |
 | `Shelf` | Rail avec titre et contenu | Accueil, détail, recherche, Music, YouTube et plusieurs écrans legacy |
-| `SectionHeader` | Titre de section, note et accessoire | `Shelf`, recherche, abonnements YouTube, statistiques Music, `SettingsSectionHeader` et squelettes |
+| `SectionHeader` | Titre de section, note et accessoire | `Shelf`, recherche, abonnements YouTube, statistiques Music, réglages et squelettes |
 | `SourceBadge` | Badge neutre, Direct ou accent | `MediaCard`, `YouTubeCard` et `WatchedBadge` |
 | `ListRow` | Ligne de liste, sélecteur ou action avec métadonnées | Files Music, panneaux, réglages, versions, browser de chaînes et menus YouTube |
 | `SectionPills` | Filtres et sélecteurs en pilules | Détail, Direct, Music, réglages IPTV, versions et navigation YouTube |
-| `HeroHeader` | En-tête de fiche avec illustration et actions | Détail Stremio, collections et plusieurs parcours YouTube ; pas de nouvel accueil transversal |
+| `HeroHeader` | En-tête de fiche avec illustration et actions | Détail Stremio, collections et plusieurs parcours YouTube |
 | `PrimaryPlayButton` | Action de lecture principale | Headers de détail, collections, Music et guides |
 | `CircleGlassButton` | Action circulaire secondaire ou contrôle de lecture | Headers, mini-lecteur, Music Now Playing, lecteur et panneaux |
 | `OptionsPanel` | Panneau d’options génériques | Music, lecteur, versions et menus YouTube |
-| `SettingsPanel` | Panneau de réglages contextuel | Réglages et commandes associées |
+| `SettingsPanel` | Panneau de réglages contextuel, verre ou opaque | Réglages et commandes associées |
 | `ActionMenu` | Menu d’actions avec modèle `Item` | `SectionPills`, actions de détail et démo DEBUG |
-| `TransportBar` | Barre de transport de démonstration | `RefonteDemoView` et previews ; ne pas le confondre avec les transports de production Music/lecteur |
+| `TransportBar` | Barre de transport de démonstration | `RefonteDemoView` et previews ; distinct des transports de production |
 
-Les cartes conservent leur image et leur texte comme contenu principal. Liquid Glass n’est pas appliqué systématiquement à toute l’affiche ; les badges et commandes flottantes sont traités séparément.
+Les cartes conservent leur image et leur texte comme contenu principal. Aucun `englobedGlass` direct n’est appliqué à `MediaCard`.
 
 ## 3. Boutons, focus et interactions
 
@@ -55,69 +56,82 @@ Cinq composants utilisent `.buttonStyle(.card)` :
 - `TV/Sources/YouTubeLocalSubscriptionCardView.swift` ;
 - `TV/Sources/SeasonPosterPicker.swift`.
 
-`RefonteCommandButtonStyle` couvre les commandes avec les apparences `glass`, `prominent`, `destructive`, `plain` et `surface`. L’ancienne apparence `card` et ses branches spécifiques ont été supprimées en 1F après vérification de l’absence d’appel.
+`ActionMenu`, `EnglobedOfflineBanner` et la démo DEBUG utilisent `.buttonStyle(.bordered)`. Aucun `.buttonStyle(.plain)`, `.buttonStyle(.glass)` ou `.buttonStyle(.glassProminent)` natif n’est actif dans les sources.
 
-### Dette de focus encore active
+### Styles custom encore actifs
 
-Le principe « focus natif d’abord » ne signifie pas que tout l’ancien système a déjà été retiré :
+| Style | Consommation | Décision |
+| --- | --- | --- |
+| `RefonteCommandButtonStyle` | Commandes glass, prominent, destructive, plain et surface | Conservé avec ses métriques de commande |
+| `MediaButtonStyle` | Actions YouTube et retry de `MediaErrorView` | Conservé ; wrapper `Focused` redondant retiré |
+| `MediaRowStyle` | Rows YouTube, recherche auxiliaire et détail | Conservé ; wrapper `Focused` redondant retiré |
+| `MediaMenuRowStyle` | `YouTubeItemMenuView` et alias `MusicSongMenuRowStyle` | Conservé pour distinguer sélection et focus |
+| `SoftPillStyle` | Notice deep-link de `MainViewContent` | Conservé avec `.focusLift` |
+| `MediaTextFieldStyle` | `YouTubeSearchBar` via `.mediaTextField` | Conservé ; anneau blanc direct |
 
-- `MediaButtonStyle`, `MediaMenuRowStyle` et `MediaRowStyle` utilisent encore `.mediaFocus` ;
-- `SoftPillStyle` et deux entrées de `Shell.swift` utilisent encore `.focusLift` ;
-- `MediaTextFieldStyle` reste utilisé par `YouTubeSearchBar` ;
-- `EnglobedFocusStyle`, `EnglobedFocusKind` et les alias de `Motion.swift` restent donc nécessaires.
+`.mediaFocus` reste appelé par `MediaButtonStyle`, `MediaRowStyle` et `MediaMenuRowStyle`. `.focusLift` reste appelé par `SoftPillLabel`. `EnglobedFocusStyle`, `EnglobedFocusKind`, `FocusRing` et les alias de `Motion.swift` restent donc nécessaires.
 
-Ces chemins sont documentés comme dette de convergence. Ils ne doivent pas être supprimés sans migration de leurs consommateurs et recette Siri Remote.
+`MediaFocusStyle` et `MediaTextFieldStyle` utilisent maintenant directement `EnglobedDesign.focus`. Leur anneau reste blanc, indépendant de l’accent, avec les mêmes largeurs, offsets, ombres et animations. Les anciennes propriétés `MediaTheme.focusRing`, `EnglobedTheme.ringWidth` et `ringOffset` ont été retirées après migration ou absence d’appel.
 
-Les overlays tvOS utilisent `.fullScreenCover`, pas `.sheet`. Le menu YouTube legacy conserve son panneau centré, son défilement, `.onExitCommand` et la restauration/exécution des actions différées.
+Les overlays tvOS utilisent `.fullScreenCover`, pas `.sheet`. La contenance du focus, le clipping, le focus initial et sa restauration restent à recetter à la Siri Remote.
 
 ## 4. États d’interface
 
-| Famille | Composants | Utilisation |
+| Famille | Composants | Responsabilité et utilisation |
 | --- | --- | --- |
-| États pleins communs | `EnglobedMessageStateView`, `EnglobedOfflineBanner` | Vide, erreur, hors ligne et cache hors ligne dans plusieurs univers |
-| États média | `MediaEmptyStateView`, `MediaErrorView`, `MediaLoadingView` | YouTube, Music Now Playing et `MediaContentStateView` |
-| Conteneurs de phase | `EnglobedContentStateView`, `ContentStateView`, `MediaContentStateView` | Chemins différents encore actifs ; pas de fusion structurelle en 1F |
-| Skeletons | `EnglobedSkeletonView`, `RefonteSkeletonGrid`, `ContentSkeletonGrid`, `SkeletonRow` | Chargement des rails, grilles et écrans legacy |
+| États pleins communs | `EnglobedMessageStateView`, `EnglobedOfflineBanner` | Vide, erreur, hors ligne, actions primaire/secondaire et cache hors ligne |
+| Conteneur générique | `EnglobedContentStateView` | Skeleton injecté, action empty et offline avec/sans cache ; Detail, Home, Direct, YouTube et démo |
+| Conteneur média | `MediaContentStateView` | `MediaLoadingView.Kind`, empty avec icône et erreur/offline inline ; collections et pages YouTube |
+| États média | `MediaEmptyStateView`, `MediaErrorView`, `MediaLoadingView` | Information média spécialisée, retry inline et skeletons flexibles |
+| Skeletons communs | `EnglobedSkeletonView`, `RefonteSkeletonGrid` | Formes unitaires et grilles de rails/catalogues |
+| Skeletons de rails | `SkeletonRow`, `HomeCatalogSkeletonList` | Titre, nombre de cartes et dimensions de shelf encore utilisés |
 
-Les fills de squelette utilisent `EnglobedDesign.skeletonSurface`. L’ancien `Shimmer` sans appel a été supprimé ; aucun délai de chargement, callback de retry ou règle métier n’a été changé en 1F.
+Les fills de squelette utilisent `EnglobedDesign.skeletonSurface`. Les conteneurs actifs ne sont pas fusionnés : leurs callbacks, leurs squelettes, leur gestion du cache et leurs informations utilisateur diffèrent.
+
+`ContentStateView`, `ContentSkeletonGrid`, `ContentSkeletonStyle` et `Motion.skeletonDelayMs` ont été supprimés dans `864c510`. Les références à ces symboles étaient limitées à leurs déclarations et au bloc orphelin. Le skeleton différé de 180 ms et le focus de retry de ce conteneur n’étaient donc pas des comportements actifs à porter ailleurs. `SkeletonRow` et `HomeCatalogSkeletonList` sont conservés.
 
 ## 5. Surfaces Liquid Glass
 
 Le point d’entrée commun est `Color.clear.englobedGlass(shape:variant:borderOpacity:)`, implémenté par `RefonteGlassModifier` :
 
 - `.regular` pour les surfaces fonctionnelles ;
-- `.clear(overLightContent:)` uniquement pour le cas explicite au-dessus d’un contenu clair ;
+- `.clear(overLightContent:)` seulement en preview DEBUG actuellement ;
 - surface opaque `#1C1F25` avec Reduce Transparency ;
 - bordure renforcée avec Increase Contrast.
 
-Les transitions `.materialize` sont locales aux contrôles du lecteur, au mini-lecteur, aux transports Music, à `TransportBar`, `SectionPills`, `OptionsPanel`, `SettingsPanel`, au browser de chaînes, à la connexion Stremio, au banner de zapping et à la notice Music. `CircleGlassButton` et `PlayerCapsuleButton` exposent une transition paramétrable, avec `.identity` par défaut pour ne pas changer les autres écrans.
+Les 12 appels directs de production sont :
 
-Un seul `GlassEffectContainer` existe : `GlassEffectContainer(spacing: 20)` autour des `transportControls` dans `TV/Sources/PlayerScreen+Controls.swift`. Il est local au lecteur et le `.focusSection()` reste à l’extérieur.
+- `RefonteCommandButtonBody` et `TransportBar` ;
+- `MusicNowPlayingTransportView`, `MusicMiniPlayerView`, `MusicView+Shelves` et `ZapBanner+Layout` ;
+- `OptionsPanel`, `SettingsPanel`, `SectionPills`, `PlayerChannelBrowser`, `StremioSignInView` et `TwitchLinkView`.
 
-Aucun `glassEffectID`, `glassEffectUnion`, `.interactive()` ou usage actif de `.matchedGeometry` n’a été ajouté. Le seul texte `matchedGeometry` restant dans les sources Swift est un commentaire de `Motion.swift` qui documente son absence. Il n’y a pas de container global ni de verre appliqué à chaque carte.
+Dix modificateurs `.glassEffectTransition(.materialize)` directs sont présents, auxquels s’ajoutent quatre appels paramétrés `.materialize` et deux modificateurs génériques `glassEffectTransition(glassTransition)`. `.identity` reste le défaut de `CircleGlassButton` et `PlayerControlButtons`.
 
-## 6. Nettoyage effectué en 1F
+Un seul `GlassEffectContainer(spacing: 20)` existe, autour des `transportControls` dans `TV/Sources/PlayerScreen+Controls.swift`. Son espacement correspond au HStack et le `.focusSection()` reste à l’extérieur.
 
-Les recherches statiques n’ont trouvé aucune référence hors déclaration pour les éléments suivants :
+Aucun `glassEffectID`, `glassEffectUnion`, `.interactive()`, style natif glass, `.regularMaterial`, `.sheet` ou usage actif de `.matchedGeometry` n’est présent. DS-2 n’ajoute aucune de ces API. La sidebar reste le `TabView(.sidebarAdaptable)` système.
 
-| Élément supprimé | Emplacement |
-| --- | --- |
-| `MediaCardStyle` | `TV/Sources/DesignSystem/MediaCardStyle.swift` |
-| `CardStyle` | `TV/Sources/Theme+Styles.swift` |
-| `EnglobedGlassSurface` et `englobedGlassSurface` | `TV/Sources/DesignSystem/EnglobedGlassSurface.swift` |
-| `MediaNoticeView` | `TV/Sources/DesignSystem/MediaNoticeView.swift` |
-| `EnglobedRailBackground` | `TV/Sources/DesignSystem/EnglobedRailBackground.swift` |
-| `IPTVProviderBadge` | `TV/Sources/Home+LiveRow.swift` |
-| `Shimmer` et `View.shimmer()` | `TV/Sources/ContentState.swift` |
-| `RefonteCommandButtonStyle.Appearance.card` | `RefonteCommandButtonStyle.swift` et `RefonteCommandButtonBody.swift` |
+## 6. Nettoyage effectué en DS-2
 
-Ces suppressions sont fondées sur des recherches lexicales dans les sources Swift et les packages, pas sur une analyse de compilation. Les composants encore référencés — notamment `MediaContentStateView`, `MediaLoadingView`, `ActionMenu`, `SoftPillStyle`, `EnglobedFocusStyle` et `TransportBar` — ont été conservés.
+| Élément supprimé ou simplifié | Preuve statique | Commit |
+| --- | --- | --- |
+| `EnglobedTypography` et anciennes API `font`/`fontName`/`Weight`/`symbol`/`mono` | Aucun consommateur externe ; zéro référence après suppression | `b51e7ff` |
+| `MediaTheme.FontRole`, `font` et `mediaSymbol` | Aucun appel lexical | `b51e7ff` |
+| `TrailingIconLabel` | Uniquement sa déclaration, aucun `.labelStyle` consommateur | `9ef3394` |
+| `ContentStateView`, `ContentSkeletonGrid`, `ContentSkeletonStyle` | Références limitées au bloc orphelin | `864c510` |
+| `Motion.skeletonDelayMs` | Seul consommateur dans le conteneur supprimé | `864c510` |
+| `MediaTheme.focusRing` | Deux consommateurs migrés vers le même blanc | `5c17f94` |
+| `EnglobedTheme.ringWidth` et `ringOffset` | Aucun appel lexical | `5c17f94` |
+| Wrappers `Focused` de `MediaButtonStyle` et `MediaRowStyle` | Valeur de focus sans effet sur le rendu | `5c17f94` |
+
+Ces suppressions reposent sur des recherches lexicales dans tous les fichiers Swift, pas sur une analyse de compilation. Les composants encore référencés sont conservés.
 
 ## 7. Dette et limites restantes
 
-- `Theme`, `MediaTheme` et une partie d’`EnglobedTheme` restent actifs ; la migration complète des anciennes fontes et metrics n’est pas faite.
-- Les styles de focus custom et les anciens parcours d’états restent à converger dans un lot séparé, avec validation ergonomique.
-- La sidebar reste le `TabView(.sidebarAdaptable)` système ; aucune sidebar flottante custom n’a été introduite.
-- Les réglages d’accent et de fond personnalisés sont conservés et doivent être recettés avec les contrastes réels.
-- Aucun profilage Instruments n’a été réalisé. Le nombre d’effets, le rendu des transitions et le comportement pendant les changements rapides de focus doivent être mesurés sur Apple TV.
-- Les six fichiers Twitch touchés en 1F le sont uniquement pour le renommage mécanique `EnglobedTheme.Design` → `EnglobedDesign`, explicitement autorisé ; aucune logique Twitch n’a été modifiée.
+- 32 appels `Theme.px`, 7 appels `Theme.gray*` et 16 appels de métriques `MediaTheme` restent actifs.
+- Les anciennes couleurs et dimensions sans équivalent exact ne sont pas fusionnées. Les tokens média dormants nécessitent un arbitrage d’identité de source.
+- Les styles de focus custom restent actifs sur YouTube, Music et la notice deep-link ; leur migration native exige une recette écran par écran.
+- Les ressources Inter sont toujours déclarées dans le projet bien qu’aucun appel Swift `.custom` ne subsiste.
+- Le focus initial des états, le clipping, Dynamic Type, VoiceOver et les contrastes personnalisés ne sont pas validés sur device.
+- Le rendu des surfaces verre, leur coût et leur comportement pendant les changements rapides de focus ne sont pas profilés.
+- Les arbitrages et la recette manuelle sont détaillés dans [l’audit de convergence DS-2](audits/design-system-convergence.md).
