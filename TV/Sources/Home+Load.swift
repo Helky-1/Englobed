@@ -164,6 +164,8 @@ extension HomeView {
                 let catalog = StremioCatalogRef(
                     id: row.id,
                     title: "\(row.title) · \(row.addonName)",
+                    addonID: row.addonID,
+                    addonName: row.addonName,
                     baseURL: row.baseURL,
                     catalogType: row.catalogType,
                     catalogID: row.catalogID
@@ -298,6 +300,8 @@ extension HomeView {
                 let ref = StremioCatalogRef(
                     id: "\(addon.id):\(catalog.catalogKey)",
                     title: "\(title) · \(addon.manifest.name)",
+                    addonID: addon.id,
+                    addonName: addon.manifest.name,
                     baseURL: addon.baseURL,
                     catalogType: catalog.type,
                     catalogID: catalog.id

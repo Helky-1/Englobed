@@ -49,26 +49,46 @@ public protocol CatalogService: Sendable {
     /// Charge les catalogues Home en parallèle ; yield dès qu’une rangée est prête (ordre = index stable addon/catalogue).
     /// Les émissions `empty` / `failed` signalent un slot terminé sans contenu.
     func homeRowsStream(addons: [InstalledAddon]) -> AsyncStream<HomeCatalogEmission>
-    func search(query: String, addons: [InstalledAddon]) async -> [StremioMeta]
+    /// Recherche multi-addons : résultats fusionnés + échecs partiels, sans confondre vide et erreur.
+    func search(query: String, addons: [InstalledAddon]) async -> CatalogSearchOutcome
     /// Page suivante d’un catalogue (`skip` = nombre déjà chargés).
+    /// Distingue un succès vide (fin réelle) d’un échec (à ne pas prendre pour une fin de pagination).
     func catalogPage(
+        addonID: String,
+        addonName: String,
         baseURL: String,
         type: String,
         catalogID: String,
         skip: Int,
         extras: [String: String]
-    ) async -> [StremioMeta]
+    ) async -> CatalogPageOutcome
 }
 
 public extension CatalogService {
-    func catalogPage(baseURL: String, type: String, catalogID: String, skip: Int) async -> [StremioMeta] {
-        await catalogPage(baseURL: baseURL, type: type, catalogID: catalogID, skip: skip, extras: [:])
+    func catalogPage(
+        addonID: String,
+        addonName: String,
+        baseURL: String,
+        type: String,
+        catalogID: String,
+        skip: Int
+    ) async -> CatalogPageOutcome {
+        await catalogPage(
+            addonID: addonID,
+            addonName: addonName,
+            baseURL: baseURL,
+            type: type,
+            catalogID: catalogID,
+            skip: skip,
+            extras: [:]
+        )
     }
 }
 
 public struct CatalogRow: Hashable, Sendable, Identifiable {
     public var id: String
     public var title: String
+    public var addonID: String
     public var addonName: String
     public var baseURL: String
     public var catalogType: String
@@ -78,6 +98,7 @@ public struct CatalogRow: Hashable, Sendable, Identifiable {
     public init(
         id: String,
         title: String,
+        addonID: String,
         addonName: String,
         baseURL: String,
         catalogType: String,
@@ -86,6 +107,7 @@ public struct CatalogRow: Hashable, Sendable, Identifiable {
     ) {
         self.id = id
         self.title = title
+        self.addonID = addonID
         self.addonName = addonName
         self.baseURL = baseURL
         self.catalogType = catalogType
@@ -100,12 +122,15 @@ public protocol MetaService: Sendable {
 }
 
 public protocol StreamService: Sendable {
-    /// Starts parallel fetches; yields options as they arrive (caller opens UI immediately).
-    func streams(type: String, id: String, addons: [InstalledAddon]) -> AsyncStream<StreamOption>
+    /// Starts parallel fetches; yields options progressively, then each addon's terminal state
+    /// (`.addonEmpty` / `.addonFailed`) and `.finished` when all addons are done.
+    /// Cancellation ends the stream without `.finished` — never a displayable error.
+    func streamEvents(type: String, id: String, addons: [InstalledAddon]) -> AsyncStream<StreamEvent>
 }
 
 public protocol SubtitleService: Sendable {
-    func subtitles(type: String, id: String, addons: [InstalledAddon]) async -> [StremioSubtitle]
+    /// Distingue aucun sous-titre (succès vide) d’une erreur réseau/HTTP/décodage.
+    func subtitles(type: String, id: String, addons: [InstalledAddon]) async -> SubtitleOutcome
 }
 
 public protocol LibrarySyncService: Sendable {

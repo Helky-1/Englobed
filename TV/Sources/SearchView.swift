@@ -76,20 +76,26 @@ struct SearchView: View {
         async let twitchTask = Self.twitchSearch(query: query)
         async let iptvTask = Self.iptvSearch(query: query)
 
-        let metas = await stremioTask
+        let stremioOutcome = await stremioTask
         let twitchItems = await twitchTask
         let iptvItems = await iptvTask
         guard !Task.isCancelled, term == query else { return }
 
         let stremioItems = StremioLibraryBridge.decorate(
-            metas.map { $0.asItem() }.filter { !$0.isChannel },
+            stremioOutcome.metas.map { $0.asItem() }.filter { !$0.isChannel },
             using: session.services.library
         )
         // IPTV (`TvChannel`) en tête : lookup store local, puis Stremio live / Twitch / catalogue.
         let merged = iptvItems + stremioItems + twitchItems
         if results != merged { results = merged }
-        if results.isEmpty && !reachability.isOnline && iptvItems.isEmpty {
-            searchError = L("You're offline. Check the network and try again.")
+        if results.isEmpty {
+            if !reachability.isOnline && iptvItems.isEmpty {
+                searchError = L("You're offline. Check the network and try again.")
+            } else if stremioOutcome.isTotalFailure && !stremioOutcome.displayableFailures.isEmpty {
+                // Échec total des addons Stremio, sans résultat d'aucune autre source :
+                // ne pas le présenter comme une recherche vide. Un succès partiel reste discret.
+                searchError = L("Couldn't load results from your addons. Try again.")
+            }
         }
         guard !Task.isCancelled, placeActive, !iptvItems.isEmpty else { return }
         let pixels = ImageMemoryCache.maxPixelSize(

@@ -289,7 +289,9 @@ struct DiscoverView: View {
         exhausted = false
         loading = true
         defer { if generation == loadGeneration { loading = false } }
-        let page = await session.services.catalogs.catalogPage(
+        let outcome = await session.services.catalogs.catalogPage(
+            addonID: context.catalog.addonID,
+            addonName: context.catalog.addonName,
             baseURL: context.catalog.baseURL,
             type: context.catalog.type,
             catalogID: context.catalog.catalogID,
@@ -297,17 +299,29 @@ struct DiscoverView: View {
             extras: context.extras
         )
         guard !Task.isCancelled, generation == loadGeneration, activeQueryContext == context else { return }
-        let mapped = StremioLibraryBridge.decorate(
-            page.map { $0.asItem() },
-            using: session.services.library
-        )
-        // Déduplication dans la page (première occurrence conservée) : les ForEach exigent des ids uniques.
-        var seen = Set<String>()
-        items = mapped.filter { seen.insert($0.id).inserted }
-        // L'offset avance du brut reçu, pas du nombre d'items uniques affichés.
-        rawOffset = page.count
-        // Pas de taille de page supposée : seul un catalogue sans `skip` déclaré s'arrête après la 1ʳᵉ page.
-        exhausted = page.isEmpty || !context.catalog.supportsSkip
+        switch outcome {
+        case .failure(let failure):
+            // Annulation jamais affichée ; un échec ne vaut pas catalogue vide. SWR : les items
+            // déjà à l'écran sont conservés et l'erreur ne s'affiche que si la grille est vide.
+            guard !failure.isCancellation else { return }
+            loadError = reachability.isOnline
+                ? L("This catalog couldn't be loaded. Try again.")
+                : L("You're offline. Check the network and try again.")
+            return
+        case .success(let page):
+            loadError = nil
+            let mapped = StremioLibraryBridge.decorate(
+                page.map { $0.asItem() },
+                using: session.services.library
+            )
+            // Déduplication dans la page (première occurrence conservée) : les ForEach exigent des ids uniques.
+            var seen = Set<String>()
+            items = mapped.filter { seen.insert($0.id).inserted }
+            // L'offset avance du brut reçu, pas du nombre d'items uniques affichés.
+            rawOffset = page.count
+            // Pas de taille de page supposée : seul un catalogue sans `skip` déclaré s'arrête après la 1ʳᵉ page.
+            exhausted = page.isEmpty || !context.catalog.supportsSkip
+        }
     }
 
     private func more() async {
@@ -318,7 +332,9 @@ struct DiscoverView: View {
         let skip = rawOffset
         loading = true
         defer { if generation == loadGeneration { loading = false } }
-        let page = await session.services.catalogs.catalogPage(
+        let outcome = await session.services.catalogs.catalogPage(
+            addonID: context.catalog.addonID,
+            addonName: context.catalog.addonName,
             baseURL: context.catalog.baseURL,
             type: context.catalog.type,
             catalogID: context.catalog.catalogID,
@@ -326,27 +342,39 @@ struct DiscoverView: View {
             extras: context.extras
         )
         guard !Task.isCancelled, generation == loadGeneration, activeQueryContext == context else { return }
-        if page.isEmpty {
-            exhausted = true
+        switch outcome {
+        case .failure(let failure):
+            // Une erreur de pagination ne vaut pas fin de catalogue : l'offset n'avance pas et
+            // les résultats déjà affichés sont conservés (erreur discrète, non bloquante).
+            guard !failure.isCancellation else { return }
+            loadError = reachability.isOnline
+                ? L("This catalog couldn't be loaded. Try again.")
+                : L("You're offline. Check the network and try again.")
             return
-        }
-        let mapped = StremioLibraryBridge.decorate(
-            page.map { $0.asItem() },
-            using: session.services.library
-        )
-        // Déduplication par id stable (identité propre à l'addon du catalogue, source unique de la requête) :
-        // dans la page et contre l'existant, en préservant la première occurrence.
-        var seen = Set(items.map(\.id))
-        var added = 0
-        for item in mapped where seen.insert(item.id).inserted {
-            items.append(item)
-            added += 1
-        }
-        rawOffset += page.count
-        // Page sans aucun nouvel item : garde-fou contre les boucles (addon qui ignore `skip`
-        // ou doublons complets), en plus de la fin réelle signalée par une page vide.
-        if added == 0 || !context.catalog.supportsSkip {
-            exhausted = true
+        case .success(let page):
+            loadError = nil
+            if page.isEmpty {
+                exhausted = true
+                return
+            }
+            let mapped = StremioLibraryBridge.decorate(
+                page.map { $0.asItem() },
+                using: session.services.library
+            )
+            // Déduplication par id stable (identité propre à l'addon du catalogue, source unique de la requête) :
+            // dans la page et contre l'existant, en préservant la première occurrence.
+            var seen = Set(items.map(\.id))
+            var added = 0
+            for item in mapped where seen.insert(item.id).inserted {
+                items.append(item)
+                added += 1
+            }
+            rawOffset += page.count
+            // Page sans aucun nouvel item : garde-fou contre les boucles (addon qui ignore `skip`
+            // ou doublons complets), en plus de la fin réelle signalée par une page vide.
+            if added == 0 || !context.catalog.supportsSkip {
+                exhausted = true
+            }
         }
     }
 

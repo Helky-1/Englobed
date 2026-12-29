@@ -298,7 +298,7 @@ public struct LiveCatalogService: CatalogService, Sendable {
                     continuation: continuation
                 )
                 return
-            case .failed(let reason):
+            case .failed(_, let reason):
                 // Échec réseau : reprise une fois en arrière-plan (ne retient plus la file).
                 if homePolicy.retryFailedOnce {
                     let retry = await gate.withPermit(host: host) {
@@ -317,7 +317,7 @@ public struct LiveCatalogService: CatalogService, Sendable {
                             continuation: continuation
                         )
                         return
-                    case .failed(let retryReason):
+                    case .failed(_, let retryReason):
                         emit(
                             order: order,
                             addon: addon,
@@ -356,6 +356,7 @@ public struct LiveCatalogService: CatalogService, Sendable {
         let row = CatalogRow(
             id: "\(addon.id):\(catalog.catalogKey)",
             title: catalog.name ?? catalog.id,
+            addonID: addon.id,
             addonName: addon.manifest.name,
             baseURL: addon.baseURL,
             catalogType: catalog.type,
@@ -366,12 +367,14 @@ public struct LiveCatalogService: CatalogService, Sendable {
     }
 
     public func catalogPage(
+        addonID: String,
+        addonName: String,
         baseURL: String,
         type: String,
         catalogID: String,
         skip: Int,
         extras: [String: String] = [:]
-    ) async -> [StremioMeta] {
+    ) async -> CatalogPageOutcome {
         guard let url = AddonURLBuilder.catalog(
             base: baseURL,
             type: type,
@@ -379,13 +382,45 @@ public struct LiveCatalogService: CatalogService, Sendable {
             search: nil,
             skip: skip > 0 ? skip : nil,
             extras: extras
-        ) else { return [] }
-        return await fetch(url: url)
+        ) else {
+            return .failure(AddonFailure(
+                addonID: addonID,
+                addonName: addonName,
+                kind: .invalidURL,
+                detail: "URL catalogue invalide"
+            ))
+        }
+        switch cache.get(url) {
+        case .fresh(let metas):
+            return .success(metas)
+        case .stale(let metas):
+            // Découvrir / navigation : attendre le réseau, repli sur le périmé si échec (SWR conservé).
+            switch await refreshNetworkDetailed(url: url, timeout: nil) {
+            case .ok(let refreshed):
+                return .success(refreshed)
+            case .failed:
+                return .success(metas)
+            }
+        case nil:
+            switch await refreshNetworkDetailed(url: url, timeout: nil) {
+            case .ok(let metas):
+                return .success(metas)
+            case .failed(let kind, let detail):
+                return .failure(AddonFailure(
+                    addonID: addonID,
+                    addonName: addonName,
+                    kind: kind,
+                    detail: detail
+                ))
+            }
+        }
     }
 
-    public func search(query: String, addons: [InstalledAddon]) async -> [StremioMeta] {
+    public func search(query: String, addons: [InstalledAddon]) async -> CatalogSearchOutcome {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return [] }
+        guard !trimmed.isEmpty else {
+            return CatalogSearchOutcome(metas: [], failures: [], queriedCount: 0, succeededCount: 0)
+        }
 
         struct Job: Sendable {
             let order: Int
@@ -400,118 +435,137 @@ public struct LiveCatalogService: CatalogService, Sendable {
                 order += 1
             }
         }
+        guard !jobs.isEmpty else {
+            return CatalogSearchOutcome(metas: [], failures: [], queriedCount: 0, succeededCount: 0)
+        }
 
         // Comme l'Accueil : le cache répond sans gate, seul le réseau prend un permis
         // (global + par hôte) avec une reprise après échec. Sans ça, les catalogues
         // d'un hôte saturé expirent silencieusement dans la file URLSession.
         let gate = HomeCatalogNetworkGate(policy: homePolicy)
-        var results: [(order: Int, metas: [StremioMeta])] = []
-        await withTaskGroup(of: (Int, [StremioMeta]).self) { group in
+        var successes: [(order: Int, metas: [StremioMeta])] = []
+        var failures: [AddonFailure] = []
+        var succeededCount = 0
+        await withTaskGroup(of: SearchJobResult.self) { group in
             for job in jobs {
                 group.addTask {
-                    let metas = await self.fetchSearchCatalog(
+                    await self.fetchSearchCatalog(
+                        order: job.order,
                         addon: job.addon,
                         catalog: job.catalog,
                         search: trimmed,
                         gate: gate
                     )
-                    return (job.order, metas)
                 }
             }
-            for await item in group {
-                results.append((item.0, item.1))
+            for await result in group {
+                switch result {
+                case .success(let order, let metas):
+                    successes.append((order: order, metas: metas))
+                    succeededCount += 1
+                case .failure(let failure):
+                    failures.append(failure)
+                }
             }
         }
 
         var seen = Set<String>()
         var merged: [StremioMeta] = []
-        for (_, metas) in results.sorted(by: { $0.order < $1.order }) {
+        for (_, metas) in successes.sorted(by: { $0.order < $1.order }) {
             for meta in metas where seen.insert(meta.id).inserted {
                 merged.append(meta)
             }
         }
-        return merged
+        return CatalogSearchOutcome(
+            metas: merged,
+            failures: failures,
+            queriedCount: jobs.count,
+            succeededCount: succeededCount
+        )
+    }
+
+    /// Résultat détaillé d'une page de recherche (un couplage addon/catalogue).
+    private enum SearchJobResult: Sendable {
+        case success(Int, [StremioMeta])
+        case failure(AddonFailure)
     }
 
     /// Page de recherche d'un catalogue : cache d'abord, réseau sous gate sinon.
+    /// Conserve le repli SWR sur le périmé ; sans cache, un échec reste un échec (jamais []).
     private func fetchSearchCatalog(
+        order: Int,
         addon: InstalledAddon,
         catalog: AddonCatalog,
         search: String,
         gate: HomeCatalogNetworkGate
-    ) async -> [StremioMeta] {
+    ) async -> SearchJobResult {
         guard let url = AddonURLBuilder.catalog(
             base: addon.baseURL,
             type: catalog.type,
             catalogID: catalog.id,
             search: search,
             skip: nil
-        ) else { return [] }
+        ) else {
+            return .failure(AddonFailure(
+                addonID: addon.id,
+                addonName: addon.manifest.name,
+                kind: .invalidURL,
+                detail: "URL catalogue invalide"
+            ))
+        }
         let host = addon.baseURL
         switch cache.get(url) {
         case .fresh(let metas):
-            return metas
+            return .success(order, metas)
         case .stale(let metas):
-            // Recherche : attendre le réseau (comme `fetch`), repli sur le périmé si échec.
-            return await refreshGated(url: url, host: host, gate: gate) ?? metas
+            // Recherche : attendre le réseau, repli sur le périmé si échec (SWR conservé).
+            switch await refreshGated(url: url, host: host, gate: gate) {
+            case .ok(let refreshed):
+                return .success(order, refreshed)
+            case .failed:
+                return .success(order, metas)
+            }
         case nil:
-            return await refreshGated(url: url, host: host, gate: gate) ?? []
+            switch await refreshGated(url: url, host: host, gate: gate) {
+            case .ok(let metas):
+                return .success(order, metas)
+            case .failed(let kind, let detail):
+                return .failure(AddonFailure(
+                    addonID: addon.id,
+                    addonName: addon.manifest.name,
+                    kind: kind,
+                    detail: detail
+                ))
+            }
         }
     }
 
     /// Réseau sous permis (global + par hôte), avec une reprise après échec comme l'Accueil.
-    /// `nil` = échec (ou annulation en file d'attente).
-    private func refreshGated(url: URL, host: String, gate: HomeCatalogNetworkGate) async -> [StremioMeta]? {
+    /// Une annulation en file d'attente est rendue comme `.failed(.cancelled, …)`.
+    private func refreshGated(url: URL, host: String, gate: HomeCatalogNetworkGate) async -> NetworkCatalogResult {
         let first = await gate.withPermit(host: host) {
             await self.refreshNetworkDetailed(url: url, timeout: self.timeout)
         }
-        guard let first else { return nil }
+        guard let first else { return .failed(.cancelled, "annulé") }
         switch first {
-        case .ok(let metas):
-            return metas
+        case .ok:
+            return first
         case .failed:
-            guard homePolicy.retryFailedOnce else { return nil }
+            guard homePolicy.retryFailedOnce else { return first }
             let retry = await gate.withPermit(host: host) {
                 await self.refreshNetworkDetailed(url: url, timeout: self.timeout)
             }
-            guard let retry else { return nil }
-            switch retry {
-            case .ok(let metas): return metas
-            case .failed: return nil
-            }
-        }
-    }
-
-    private func fetch(url: URL) async -> [StremioMeta] {
-        switch cache.get(url) {
-        case .fresh(let metas):
-            return metas
-        case .stale(let metas):
-            // Découvrir / recherche : attendre le réseau. L’Accueil émet le périmé
-            // tout de suite via `yieldHomeRow`, sans passer par ici.
-            if let refreshed = await refreshNetwork(url: url) {
-                return refreshed
-            }
-            return metas
-        case nil:
-            return await refreshNetwork(url: url) ?? []
-        }
-    }
-
-    /// `nil` = échec réseau / HTTP ; tableau vide = catalogue valide sans meta.
-    private func refreshNetwork(url: URL, timeout: TimeInterval? = nil) async -> [StremioMeta]? {
-        switch await refreshNetworkDetailed(url: url, timeout: timeout) {
-        case .ok(let metas): return metas
-        case .failed: return nil
+            guard let retry else { return .failed(.cancelled, "annulé") }
+            return retry
         }
     }
 
     private enum NetworkCatalogResult: Sendable {
         case ok([StremioMeta])
-        case failed(String)
+        case failed(AddonErrorKind, String)
     }
 
-    /// Même fetch que `refreshNetwork`, avec raison d’échec pour le diagnostic Accueil.
+    /// Fetch réseau avec catégorie d’échec typée pour les contrats (diagnostic Accueil inclus).
     private func refreshNetworkDetailed(url: URL, timeout: TimeInterval? = nil) async -> NetworkCatalogResult {
         var request = URLRequest(url: url)
         request.timeoutInterval = timeout ?? self.timeout
@@ -519,31 +573,24 @@ public struct LiveCatalogService: CatalogService, Sendable {
             let (data, response) = try await session.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard (200..<300).contains(status) else {
-                return .failed("HTTP \(status)")
+                return .failed(.http, "HTTP \(status)")
             }
             do {
                 let metas = try JSONDecoder().decode(CatalogResponse.self, from: data).metas
                 cache.set(url, metas: metas)
                 return .ok(metas)
             } catch {
-                return .failed("JSON invalide")
+                return .failed(.decoding, "JSON invalide")
             }
+        } catch is CancellationError {
+            return .failed(.cancelled, "annulé")
         } catch let error as URLError {
-            return .failed(urlErrorDetail(error))
+            if error.code == .cancelled {
+                return .failed(.cancelled, "annulé")
+            }
+            return .failed(.network, stremioURLErrorDetail(error))
         } catch {
-            return .failed("échec réseau")
-        }
-    }
-
-    private func urlErrorDetail(_ error: URLError) -> String {
-        switch error.code {
-        case .timedOut: return "timeout"
-        case .notConnectedToInternet: return "hors ligne"
-        case .cannotFindHost, .dnsLookupFailed: return "hôte introuvable"
-        case .cannotConnectToHost: return "connexion refusée"
-        case .networkConnectionLost: return "connexion perdue"
-        case .cancelled: return "annulé"
-        default: return "URLError \(error.code.rawValue)"
+            return .failed(.network, "échec réseau")
         }
     }
 }

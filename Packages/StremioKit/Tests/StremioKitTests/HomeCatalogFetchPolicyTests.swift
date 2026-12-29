@@ -195,6 +195,7 @@ import Testing
         row: CatalogRow(
             id: "com.report:movie:top",
             title: "Top",
+            addonID: "com.report",
             addonName: "ReportAddon",
             baseURL: "https://report.example",
             catalogType: "movie",
@@ -212,6 +213,7 @@ import Testing
         row: CatalogRow(
             id: "com.report:series:new",
             title: "New",
+            addonID: "com.report",
             addonName: "ReportAddon",
             baseURL: "https://report.example",
             catalogType: "series",

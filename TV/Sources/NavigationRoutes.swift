@@ -21,6 +21,8 @@ enum DetailArrival {
 struct StremioCatalogRef: Hashable, Identifiable {
     var id: String
     var title: String
+    var addonID: String
+    var addonName: String
     var baseURL: String
     var catalogType: String
     var catalogID: String

@@ -226,10 +226,15 @@ extension PlayerScreen {
     func loadStremioSubtitles(into player: PlayerModel, for item: Item) async {
         let type = item.isEpisode ? "series" : item.stremioType
         let id = item.stremioID
-        let subs = await session.services.subtitles.subtitles(
+        let outcome = await session.services.subtitles.subtitles(
             type: type, id: id, addons: session.services.installed
         )
-        player.addStremioSubtitles(subs)
+        // Une erreur de sous-titres ne doit jamais empêcher la lecture : on ajoute ceux qui ont
+        // répondu et on journalise les échecs (hors annulation) sans les afficher à l'utilisateur.
+        for failure in outcome.displayableFailures {
+            AppLog.warn("subtitles", "\(failure.addonName) (\(failure.addonID)): \(failure.kind.rawValue) — \(failure.detail ?? "")")
+        }
+        player.addStremioSubtitles(outcome.subtitles)
     }
 
     /// Plays the next episode here, in the version that carries on from this one: the same binge

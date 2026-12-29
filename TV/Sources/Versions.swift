@@ -133,12 +133,27 @@ struct VersionsView: View {
         for row in built {
             seen.insert(row.option.dedupeKey)
         }
-        for await option in service.streams(type: type, id: id, addons: installed) {
+        var loadFailures: [AddonFailure] = []
+        var emptyAddonCount = 0
+        var addonsWithOptions = Set<String>()
+        for await event in service.streamEvents(type: type, id: id, addons: installed) {
             guard isCurrentLoad(generation, choiceID: choiceID) else { return }
-            if seen.insert(option.dedupeKey).inserted {
-                built.append(VersionRow.make(option))
-                built.sort { StreamTriage.compare($0.option, $1.option) }
-                rows = built
+            switch event {
+            case .option(let option):
+                addonsWithOptions.insert(option.addonID)
+                if seen.insert(option.dedupeKey).inserted {
+                    built.append(VersionRow.make(option))
+                    built.sort { StreamTriage.compare($0.option, $1.option) }
+                    rows = built
+                }
+            case .addonEmpty:
+                emptyAddonCount += 1
+            case .addonFailed(let failure):
+                if !failure.isCancellation {
+                    loadFailures.append(failure)
+                }
+            case .finished:
+                break
             }
         }
         guard isCurrentLoad(generation, choiceID: choiceID) else { return }
@@ -149,15 +164,28 @@ struct VersionsView: View {
         }
         finished = true
 
-        if !refresh, choice.mode != .list {
-            let playable = rows.map(\.option).filter(\.isPlayableOnTV)
-            if playable.count == 1, let only = playable.first {
-                await open(
-                    only,
-                    expectedLoadGeneration: generation,
-                    expectedChoiceID: choiceID
-                )
+        let playable = rows.map(\.option).filter(\.isPlayableOnTV)
+        let willAutoOpen = !refresh && choice.mode != .list && playable.count == 1
+
+        // Distinguer échec total / succès partiel / vide réel : une annulation n'est jamais
+        // affichée, un succès partiel n'est pas un échec total, un échec n'est pas un succès vide.
+        if !loadFailures.isEmpty {
+            let succeededCount = emptyAddonCount + addonsWithOptions.count
+            if built.isEmpty || succeededCount == 0 {
+                error = L("Couldn't load versions. Check your addons and try again.")
+            } else if !willAutoOpen {
+                // Résultats partiels : bandeau discret, ne masque pas les versions déjà reçues.
+                // Pas de bandeau si l'auto-ouverture va lancer la lecture (évite un flash).
+                error = L("Some addons couldn't be reached.")
             }
+        }
+
+        if willAutoOpen, let only = playable.first {
+            await open(
+                only,
+                expectedLoadGeneration: generation,
+                expectedChoiceID: choiceID
+            )
         }
     }
 

@@ -62,8 +62,9 @@ private func searchFixture(host: String, catalogs: [AddonCatalog]) -> (addon: In
         HomeCatalogHTTPStub.remove(yearURL)
     }
 
-    let metas = await homeCatalogService(cache: cache).search(query: "the", addons: [addon])
-    #expect(metas.map(\.id) == ["tt1"])
+    let outcome = await homeCatalogService(cache: cache).search(query: "the", addons: [addon])
+    #expect(outcome.metas.map(\.id) == ["tt1"])
+    #expect(outcome.failures.isEmpty)
     #expect(HomeCatalogHTTPStub.hitCount(featuredURL) == 1)
     #expect(HomeCatalogHTTPStub.hitCount(yearURL) == 0)
 }
@@ -77,8 +78,12 @@ private func searchFixture(host: String, catalogs: [AddonCatalog]) -> (addon: In
     HomeCatalogHTTPStub.install(url, status: 500, body: Data())
     defer { HomeCatalogHTTPStub.remove(url) }
 
-    let metas = await homeCatalogService(cache: cache).search(query: "the", addons: [addon])
-    #expect(metas.isEmpty)
+    let outcome = await homeCatalogService(cache: cache).search(query: "the", addons: [addon])
+    // Échec HTTP persistant : un échec total n'est plus confondu avec un succès vide.
+    #expect(outcome.metas.isEmpty)
+    #expect(outcome.isTotalFailure)
+    #expect(outcome.failures.count == 1)
+    #expect(outcome.failures.first?.kind == .http)
     #expect(HomeCatalogHTTPStub.hitCount(url) == 2)
 }
 
@@ -106,10 +111,11 @@ private func searchFixture(host: String, catalogs: [AddonCatalog]) -> (addon: In
         HomeCatalogHTTPStub.remove(urlB)
     }
 
-    let metas = await homeCatalogService(cache: cache).search(query: "the", addons: [addonA, addonB])
-    #expect(metas.map(\.id) == ["tt1", "tt2", "tt3"])
+    let outcome = await homeCatalogService(cache: cache).search(query: "the", addons: [addonA, addonB])
+    #expect(outcome.metas.map(\.id) == ["tt1", "tt2", "tt3"])
+    #expect(outcome.failures.isEmpty)
     // Premier addon gagnant sur les ids dupliqués.
-    #expect(metas.map(\.name) == ["A", "B", "C"])
+    #expect(outcome.metas.map(\.name) == ["A", "B", "C"])
 }
 
 @Test func searchRespectsPerHostConcurrencyGate() async {
@@ -172,6 +178,6 @@ private func searchFixture(host: String, catalogs: [AddonCatalog]) -> (addon: In
     #expect(HomeCatalogHTTPStub.hitCount(other) == 0)
     holdA.release()
     holdB.release()
-    let metas = await finished.value
-    #expect(metas.map(\.id).sorted() == ["a", "b"])
+    let outcome = await finished.value
+    #expect(outcome.metas.map(\.id).sorted() == ["a", "b"])
 }
