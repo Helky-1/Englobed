@@ -13,8 +13,7 @@ struct MusicMiniPlayerView: View {
     var body: some View {
         if let model = playback.model {
             VStack(spacing: EnglobedDesign.space16) {
-                if playback.failureKind == .next || playback.failureKind == .radio,
-                   let message = playback.failureMessage {
+                if showsRetry, let message = playback.failureMessage {
                     ListRow(
                         title: message,
                         metadata: L("Retry"),
@@ -110,6 +109,10 @@ struct MusicMiniPlayerView: View {
             }
             .frame(maxWidth: .infinity, alignment: .center)
             .focusSection()
+            .onChange(of: showsRetry) { _, shows in
+                guard !shows, controlFocus == .retry, playback.model != nil else { return }
+                controlFocus = .play
+            }
             .onChange(of: playback.previousItem?.musicSong?.queueEntryID) { _, id in
                 restoreOpenFocusIfNeeded(id, control: .previous)
             }
@@ -125,6 +128,11 @@ struct MusicMiniPlayerView: View {
                 }
             }
         }
+    }
+
+    private var showsRetry: Bool {
+        (playback.failureKind == .next || playback.failureKind == .radio)
+            && playback.failureMessage != nil
     }
 
     private var hasFailure: Bool {
