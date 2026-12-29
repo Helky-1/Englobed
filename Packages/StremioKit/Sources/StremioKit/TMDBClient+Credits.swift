@@ -139,7 +139,7 @@ extension LiveTMDBService {
         _ recommendation: TMDBRecommendation,
         imdbID: String?
     ) -> TMDBRecommendation? {
-        guard let resolvedID = imdbID(from: imdbID ?? "") else { return nil }
+        guard let resolvedID = Self.imdbID(from: imdbID ?? "") else { return nil }
         var resolved = recommendation
         resolved.id = resolvedID
         return resolved
