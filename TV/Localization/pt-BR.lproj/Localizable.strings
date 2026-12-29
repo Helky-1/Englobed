@@ -183,6 +183,7 @@
 "Couldn't update content filters. Try again." = "Não foi possível atualizar os filtros de conteúdo. Tente novamente.";
 "Couldn't update the queue. Try again." = "Não foi possível atualizar a fila. Tente novamente.";
 "Countdown" = "Contagem regressiva";
+"Country" = "País";
 "Create" = "Criar";
 "Create playlist" = "Criar playlist";
 "Credits" = "Créditos";
@@ -207,6 +208,7 @@
 "Dialogue boost" = "Realce de diálogos";
 "Dictation: hold the Siri button while this field is active." = "Ditado: mantenha o botão da Siri pressionado enquanto este campo estiver ativo.";
 "Direct" = "Ao vivo";
+"Direction" = "Direção";
 "Disabled" = "Desativado";
 "Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "Categorias desativadas nunca são pedidas. Manual mostra um botão para saltar; Automático salta o segmento.";
 "Discover" = "Explorar";
@@ -438,6 +440,7 @@
 "Open channel %@" = "Abrir canal %@";
 "Orange" = "Laranja";
 "Original language" = "Idioma original";
+"Original title" = "Título original";
 "Other" = "Outro";
 "Other user" = "Outro usuário";
 "Others join with this code in Watch together, on %@." = "Os outros entram com este código em Assistir juntos, em %@.";
@@ -789,6 +792,7 @@
 "Who's watching?" = "Quem está assistindo?";
 "Will play next" = "Será reproduzido a seguir";
 "Without credits, offer it" = "Sem créditos, oferecer";
+"Writing" = "Roteiro";
 "Year" = "Ano";
 "Yellow" = "Amarelo";
 "Yesterday" = "Ontem";

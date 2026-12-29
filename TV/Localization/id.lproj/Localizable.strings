@@ -183,6 +183,7 @@
 "Couldn't update content filters. Try again." = "Filter konten tidak dapat diperbarui. Coba lagi.";
 "Couldn't update the queue. Try again." = "Tidak dapat memperbarui antrean. Coba lagi.";
 "Countdown" = "Hitung mundur";
+"Country" = "Negara";
 "Create" = "Buat";
 "Create playlist" = "Buat playlist";
 "Credits" = "Kredit";
@@ -207,6 +208,7 @@
 "Dialogue boost" = "Penguatan dialog";
 "Dictation: hold the Siri button while this field is active." = "Dikte: tahan tombol Siri saat kolom ini aktif.";
 "Direct" = "Langsung";
+"Direction" = "Penyutradaraan";
 "Disabled" = "Nonaktif";
 "Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "Kategori yang dinonaktifkan tidak pernah diminta. Manual menampilkan tombol lewati; Otomatis melewatinya.";
 "Discover" = "Jelajahi";
@@ -438,6 +440,7 @@
 "Open channel %@" = "Buka channel %@";
 "Orange" = "Oranye";
 "Original language" = "Bahasa asli";
+"Original title" = "Judul asli";
 "Other" = "Lainnya";
 "Other user" = "Pengguna lain";
 "Others join with this code in Watch together, on %@." = "Yang lain bergabung dengan kode ini di Nonton bareng, di %@.";
@@ -789,6 +792,7 @@
 "Who's watching?" = "Siapa yang sedang menonton?";
 "Will play next" = "Akan diputar berikutnya";
 "Without credits, offer it" = "Tanpa kredit, tawarkan";
+"Writing" = "Skenario";
 "Year" = "Tahun";
 "Yellow" = "Kuning";
 "Yesterday" = "Kemarin";

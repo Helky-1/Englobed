@@ -183,6 +183,7 @@
 "Couldn't update content filters. Try again." = "Δεν ήταν δυνατή η ενημέρωση των φίλτρων περιεχομένου. Δοκιμάστε ξανά.";
 "Couldn't update the queue. Try again." = "Δεν ήταν δυνατή η ενημέρωση της ουράς. Δοκιμάστε ξανά.";
 "Countdown" = "Αντίστροφη μέτρηση";
+"Country" = "Χώρα";
 "Create" = "Δημιουργία";
 "Create playlist" = "Δημιουργία λίστας αναπαραγωγής";
 "Credits" = "Συντελεστές";
@@ -207,6 +208,7 @@
 "Dialogue boost" = "Ενίσχυση διαλόγων";
 "Dictation: hold the Siri button while this field is active." = "Υπαγόρευση: κρατήστε πατημένο το κουμπί Siri ενώ αυτό το πεδίο είναι ενεργό.";
 "Direct" = "Ζωντανά";
+"Direction" = "Σκηνοθεσία";
 "Disabled" = "Απενεργοποιημένο";
 "Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "Οι απενεργοποιημένες κατηγορίες δεν ζητούνται ποτέ. Το χειροκίνητο δείχνει κουμπί παράλειψης· το αυτόματο παραλείπει το τμήμα.";
 "Discover" = "Ανακάλυψη";
@@ -438,6 +440,7 @@
 "Open channel %@" = "Άνοιγμα καναλιού %@";
 "Orange" = "Πορτοκαλί";
 "Original language" = "Πρωτότυπη γλώσσα";
+"Original title" = "Πρωτότυπος τίτλος";
 "Other" = "Άλλο";
 "Other user" = "Άλλος χρήστης";
 "Others join with this code in Watch together, on %@." = "Οι άλλοι μπαίνουν με αυτόν τον κωδικό στο «Δείτε μαζί», στο %@.";
@@ -789,6 +792,7 @@
 "Who's watching?" = "Ποιος παρακολουθεί;";
 "Will play next" = "Θα αναπαραχθεί επόμενο";
 "Without credits, offer it" = "Χωρίς τίτλους τέλους, πρότεινέ το";
+"Writing" = "Σενάριο";
 "Year" = "Έτος";
 "Yellow" = "Κίτρινο";
 "Yesterday" = "Χθες";

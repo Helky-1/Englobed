@@ -183,6 +183,7 @@
 "Couldn't update content filters. Try again." = "Penapis kandungan tidak dapat dikemas kini. Cuba lagi.";
 "Couldn't update the queue. Try again." = "Tidak dapat mengemas kini baris gilir. Cuba lagi.";
 "Countdown" = "Pemeriksaan/Masa Undur";
+"Country" = "Negara";
 "Create" = "Cipta";
 "Create playlist" = "Cipta senarai main";
 "Credits" = "Penghargaan";
@@ -207,6 +208,7 @@
 "Dialogue boost" = "Peningkatan Dialog";
 "Dictation: hold the Siri button while this field is active." = "Imlak: tahan butang Siri semasa medan ini aktif.";
 "Direct" = "Langsung";
+"Direction" = "Arahan";
 "Disabled" = "Dilumpuhkan";
 "Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "Kategori yang dilumpuhkan tidak pernah diminta. Manual menunjukkan butang langkau; Automatik melangkaunya.";
 "Discover" = "Teroka";
@@ -438,6 +440,7 @@
 "Open channel %@" = "Buka saluran %@";
 "Orange" = "Oren";
 "Original language" = "Bahasa asal";
+"Original title" = "Tajuk asal";
 "Other" = "Lain-lain";
 "Other user" = "Pengguna lain";
 "Others join with this code in Watch together, on %@." = "Orang lain menyertai dengan kod ini dalam Tonton bersama, di %@.";
@@ -789,6 +792,7 @@
 "Who's watching?" = "Siapa yang menonton?";
 "Will play next" = "Akan dimainkan seterusnya";
 "Without credits, offer it" = "Tanpa kredit, tawarkan";
+"Writing" = "Skrip";
 "Year" = "Tahun";
 "Yellow" = "Kuning";
 "Yesterday" = "Semalam";

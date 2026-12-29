@@ -183,6 +183,7 @@
 "Couldn't update content filters. Try again." = "无法更新内容筛选器。请重试。";
 "Couldn't update the queue. Try again." = "无法更新播放队列。请重试。";
 "Countdown" = "倒计时";
+"Country" = "国家";
 "Create" = "创建";
 "Create playlist" = "创建播放列表";
 "Credits" = "演职员表";
@@ -207,6 +208,7 @@
 "Dialogue boost" = "对白增强";
 "Dictation: hold the Siri button while this field is active." = "听写：在此字段处于活动状态时按住 Siri 按钮.";
 "Direct" = "直播";
+"Direction" = "导演";
 "Disabled" = "已停用";
 "Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "已停用的类别绝不会请求。手动模式显示跳过按钮；自动模式会跳过该片段。";
 "Discover" = "发现";
@@ -438,6 +440,7 @@
 "Open channel %@" = "打开频道 %@";
 "Orange" = "橙色";
 "Original language" = "原始语言";
+"Original title" = "原始标题";
 "Other" = "其他";
 "Other user" = "其他用户";
 "Others join with this code in Watch together, on %@." = "其他人在“一起观看”中用此代码加入，地址为 %@。";
@@ -789,6 +792,7 @@
 "Who's watching?" = "谁在观看？";
 "Will play next" = "将接下来播放";
 "Without credits, offer it" = "没有片尾时，提前提示";
+"Writing" = "编剧";
 "Year" = "年份";
 "Yellow" = "黄色";
 "Yesterday" = "昨天";

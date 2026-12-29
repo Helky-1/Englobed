@@ -216,6 +216,9 @@ struct DetailView: View {
                     if !similar.isEmpty {
                         ItemRow(row: HomeRow(id: "similar", title: L("More like this"), items: similar))
                     }
+                    if shown.isMovie {
+                        informationSection
+                    }
                 }
                 .padding(.bottom, EnglobedDesign.space24)
             }

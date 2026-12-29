@@ -74,6 +74,7 @@ enum MediaKind: String, Hashable {
 struct MediaItem: Decodable, Identifiable, Hashable {
     var id: String
     var name: String?
+    var originalTitle: String?
     /// Type d’affichage (`Movie`, `Series`, `Episode`, `TvChannel`, …).
     var type: String?
     var musicSong: MusicSong?

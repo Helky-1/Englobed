@@ -183,6 +183,7 @@
 "Couldn't update content filters. Try again." = "Filtrele de conținut nu au putut fi actualizate. Încearcă din nou.";
 "Couldn't update the queue. Try again." = "Nu s-a putut actualiza coada. Încearcă din nou.";
 "Countdown" = "Numărătoare inversă";
+"Country" = "Țară";
 "Create" = "Creează";
 "Create playlist" = "Creează playlist";
 "Credits" = "Distribuție";
@@ -207,6 +208,7 @@
 "Dialogue boost" = "Amplificare dialog";
 "Dictation: hold the Siri button while this field is active." = "Dictare: ține apăsat butonul Siri cât timp acest câmp este activ.";
 "Direct" = "Live";
+"Direction" = "Regie";
 "Disabled" = "Dezactivat";
 "Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "Categoriile dezactivate nu sunt niciodată solicitate. Manual afișează un buton de sărire; Automat sare peste segment.";
 "Discover" = "Descoperă";
@@ -438,6 +440,7 @@
 "Open channel %@" = "Deschide canalul %@";
 "Orange" = "Portocaliu";
 "Original language" = "Limba originală";
+"Original title" = "Titlu original";
 "Other" = "Altul";
 "Other user" = "Alt utilizator";
 "Others join with this code in Watch together, on %@." = "Ceilalți se alătură cu acest cod în Vizionează împreună, pe %@.";
@@ -789,6 +792,7 @@
 "Who's watching?" = "Cine vizionează?";
 "Will play next" = "Va fi redat în continuare";
 "Without credits, offer it" = "Fără generic, propune-l";
+"Writing" = "Scenariu";
 "Year" = "An";
 "Yellow" = "Galben";
 "Yesterday" = "Ieri";

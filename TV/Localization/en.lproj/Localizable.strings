@@ -77,6 +77,7 @@
 "Couldn't save the playlist." = "Couldn't save the playlist.";
 "Couldn't update content filters. Try again." = "Couldn't update content filters. Try again.";
 "Couldn't update the queue. Try again." = "Couldn't update the queue. Try again.";
+"Country" = "Country";
 "Create playlist" = "Create playlist";
 "Current track" = "Current track";
 "DVR" = "DVR";
@@ -88,6 +89,7 @@
 "Design system demo" = "Design system demo";
 "Dictation: hold the Siri button while this field is active." = "Dictation: hold the Siri button while this field is active.";
 "Direct" = "Direct";
+"Direction" = "Direction";
 "Disabled" = "Disabled";
 "Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "Disabled categories are never requested. Manual shows a skip button; Automatic skips it.";
 "Discover" = "Discover";
@@ -200,6 +202,7 @@
 "Open YouTube video %@" = "Open YouTube video %@";
 "Open a YouTube link" = "Open a YouTube link";
 "Open channel %@" = "Open channel %@";
+"Original title" = "Original title";
 "Other" = "Other";
 "Outro" = "Outro";
 "Paste a YouTube URL or enter an 11-character video ID." = "Paste a YouTube URL or enter an 11-character video ID.";
@@ -341,6 +344,7 @@
 "Watch later is empty" = "Watch later is empty";
 "Watch later is full; the oldest entry will be removed." = "Watch later is full; the oldest entry will be removed.";
 "Will play next" = "Will play next";
+"Writing" = "Writing";
 "You can follow up to 500 channels on this Apple TV." = "You can follow up to 500 channels on this Apple TV.";
 "You can save up to 50 collections of each type on this Apple TV." = "You can save up to 50 collections of each type on this Apple TV.";
 "You're offline. Check the network and try again." = "You're offline. Check the network and try again.";

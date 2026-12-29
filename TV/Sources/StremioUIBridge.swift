@@ -6,6 +6,7 @@ extension StremioMeta {
     /// Prefers non-empty TMDB FR fields (title, overview, genres, tagline, status).
     func asMediaItem(tmdb: TMDBDisplay? = nil) -> MediaItem {
         var item = MediaItem(id: id, name: nonEmpty(tmdb?.title) ?? name, type: mediaType)
+        item.originalTitle = nonEmpty(tmdb?.originalTitle)
         item.overview = nonEmpty(tmdb?.overview) ?? description
         item.genres = nonEmptyList(tmdb.flatMap { $0.genres }) ?? nonEmptyList(genres)
         item.tags = nonEmptyList(tags)

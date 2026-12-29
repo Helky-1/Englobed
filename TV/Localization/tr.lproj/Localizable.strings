@@ -183,6 +183,7 @@
 "Couldn't update content filters. Try again." = "İçerik filtreleri güncellenemedi. Tekrar dene.";
 "Couldn't update the queue. Try again." = "Sıra güncellenemedi. Tekrar dene.";
 "Countdown" = "Geri sayım";
+"Country" = "Ülke";
 "Create" = "Oluştur";
 "Create playlist" = "Oynatma listesi oluştur";
 "Credits" = "Emeği geçenler";
@@ -207,6 +208,7 @@
 "Dialogue boost" = "Diyalogları güçlendir";
 "Dictation: hold the Siri button while this field is active." = "Dikte: Bu alan etkinken Siri düğmesini basılı tutun.";
 "Direct" = "Canlı";
+"Direction" = "Yönetmenlik";
 "Disabled" = "Devre dışı";
 "Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "Devre dışı kategoriler asla istenmez. Manuel atlama düğmesi gösterir; Otomatik bölümü atlar.";
 "Discover" = "Keşfet";
@@ -438,6 +440,7 @@
 "Open channel %@" = "%@ kanalını aç";
 "Orange" = "Turuncu";
 "Original language" = "Özgün dil";
+"Original title" = "Özgün ad";
 "Other" = "Diğer";
 "Other user" = "Başka kullanıcı";
 "Others join with this code in Watch together, on %@." = "Diğerleri bu kodla Birlikte izle bölümünden %@ üzerinde katılır.";
@@ -789,6 +792,7 @@
 "Who's watching?" = "Kim izliyor?";
 "Will play next" = "Sıradaki oynatılacak";
 "Without credits, offer it" = "Jenerik yoksa öner";
+"Writing" = "Senaryo";
 "Year" = "Yıl";
 "Yellow" = "Sarı";
 "Yesterday" = "Dün";

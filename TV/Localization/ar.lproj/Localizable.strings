@@ -183,6 +183,7 @@
 "Couldn't update content filters. Try again." = "تعذر تحديث عوامل تصفية المحتوى. حاول مرة أخرى.";
 "Couldn't update the queue. Try again." = "تعذر تحديث قائمة الانتظار. حاول مرة أخرى.";
 "Countdown" = "العد التنازلي";
+"Country" = "البلد";
 "Create" = "إنشاء";
 "Create playlist" = "إنشاء قائمة تشغيل";
 "Credits" = "الشكر والتقدير";
@@ -207,6 +208,7 @@
 "Dialogue boost" = "تعزيز الحوار";
 "Dictation: hold the Siri button while this field is active." = "الإملاء: اضغط مطولاً على زر Siri أثناء نشاط هذا الحقل.";
 "Direct" = "مباشر";
+"Direction" = "الإخراج";
 "Disabled" = "معطل";
 "Disabled categories are never requested. Manual shows a skip button; Automatic skips it." = "لن تُطلب الفئات المعطلة أبدًا. يعرض الوضع اليدوي زر تخطٍ؛ ويتخطى الوضع التلقائي المقطع.";
 "Discover" = "استكشاف";
@@ -438,6 +440,7 @@
 "Open channel %@" = "فتح القناة %@";
 "Orange" = "برتقالي";
 "Original language" = "اللغة الأصلية";
+"Original title" = "العنوان الأصلي";
 "Other" = "أخرى";
 "Other user" = "مستخدم آخر";
 "Others join with this code in Watch together, on %@." = "ينضم الآخرون بهذا الرمز في «المشاهدة معًا» على %@.";
@@ -789,6 +792,7 @@
 "Who's watching?" = "من يشاهد؟";
 "Will play next" = "سيتم تشغيله التالي";
 "Without credits, offer it" = "دون شارة نهاية، اعرضها";
+"Writing" = "السيناريو";
 "Year" = "السنة";
 "Yellow" = "أصفر";
 "Yesterday" = "أمس";
