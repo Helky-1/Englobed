@@ -72,4 +72,12 @@ public enum IPTVChannelDisplayName {
         }
         return best
     }
+
+    /// Retire les jetons de qualité reconnus (mot entier, insensible à la casse).
+    /// Réservé aux **initiales** (`IPTVChannelInitials`) : le nom affiché, lui, est
+    /// toujours le nom brut intact (`make(raw:)`).
+    static func removingQualityTokens(_ raw: String) -> String {
+        let fullRange = NSRange(raw.startIndex..<raw.endIndex, in: raw)
+        return tokenRegex.stringByReplacingMatches(in: raw, range: fullRange, withTemplate: "")
+    }
 }

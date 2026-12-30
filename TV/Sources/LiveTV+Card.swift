@@ -57,22 +57,8 @@ struct LiveTVCardFocusStyle: ButtonStyle {
     }
 }
 
-/// Initiales de repli de la tuile logo (jamais d'icône TV générique).
-enum LiveTVInitials {
-    /// 2 ou 3 initiales : première lettre de chaque mot (3 mots max) ;
-    /// mot unique → ses 3 premières lettres.
-    static func forName(_ name: String) -> String {
-        let words = name.split(whereSeparator: { !$0.isLetter && !$0.isNumber })
-        if words.count >= 2 {
-            return words.prefix(3).map { $0.prefix(1).uppercased() }.joined()
-        }
-        guard let word = words.first else { return "" }
-        return word.prefix(3).uppercased()
-    }
-}
-
 /// Tuile logo 128 × 76 : dégradé à la teinte du nom, logo réel en `.fit` (marge 8 pt),
-/// sinon 2 ou 3 initiales en blanc bold.
+/// sinon 2 ou 3 initiales en blanc bold (IPTVChannelInitials, depuis le nom brut).
 struct LiveTVChannelLogoTile: View {
     let snapshot: ChannelNowTileSnapshot
 
@@ -105,7 +91,7 @@ struct LiveTVChannelLogoTile: View {
     }
 
     private var initials: some View {
-        Text(LiveTVInitials.forName(snapshot.displayName))
+        Text(IPTVChannelInitials.forName(snapshot.name))
             .font(EnglobedDesign.font(.headline, .bold))
             .foregroundStyle(LiveTVStyle.logoInitials)
             .accessibilityHidden(true)
