@@ -200,4 +200,62 @@ struct LiveTVViewportPrefetchTests {
         #expect(bounds?.offset == 8)
         #expect(bounds?.limit == 17)
     }
+
+    @Test("pageBounds nil si index hors catalogue")
+    func pageBoundsBeyondCatalogue() {
+        #expect(
+            LiveTVViewportPrefetch.pageBounds(
+                around: 150,
+                ahead: 10,
+                behind: 5,
+                totalCount: 100
+            ) == nil
+        )
+    }
+
+    @Test("pageBounds clamp les paramètres négatifs")
+    func pageBoundsNegativeParameters() {
+        let negativeBehind = LiveTVViewportPrefetch.pageBounds(
+            around: 10,
+            ahead: 5,
+            behind: -3,
+            totalCount: 100
+        )
+        #expect(negativeBehind?.offset == 10)
+        #expect(negativeBehind?.limit == 5)
+
+        let negativeAhead = LiveTVViewportPrefetch.pageBounds(
+            around: 10,
+            ahead: -5,
+            behind: 4,
+            totalCount: 100
+        )
+        #expect(negativeAhead?.offset == 6)
+        #expect(negativeAhead?.limit == 4)
+    }
+
+    @Test("pageBounds avec endIndex antérieur à index")
+    func pageBoundsEndIndexBeforeIndex() {
+        let bounds = LiveTVViewportPrefetch.pageBounds(
+            around: 10,
+            endIndex: 5,
+            ahead: 5,
+            behind: 2,
+            totalCount: 100
+        )
+        #expect(bounds?.offset == 8)
+        #expect(bounds?.limit == 7)
+    }
+
+    @Test("pageBounds nil si totalCount négatif")
+    func pageBoundsNegativeTotalCount() {
+        #expect(
+            LiveTVViewportPrefetch.pageBounds(
+                around: 0,
+                ahead: 10,
+                behind: 0,
+                totalCount: -5
+            ) == nil
+        )
+    }
 }

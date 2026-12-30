@@ -26,11 +26,11 @@ Les politiques pures résident dans `Packages/EnglobeDCore/Sources/EnglobeDCore/
 | `ZapProgress` | `ZapProgress.swift` | ✅ `ZapProgressTests.swift` |
 | `LiveTVChannelUIWindow` | `LiveTVChannelUIWindow.swift` | ✅ `LiveTVChannelUIWindowTests.swift` |
 | `SkipAccumulator`, `ChapterAtPosition`, `InteractionGate`, `PerformanceProfile`, `ProgrammeProgress`, `SeasonProgress`, `PlayButtonInfo`, `ConstantTime`, `ContrastRatio`… | fichiers dédiés | ✅ tests dédiés présents (inventaire LOT 0.1, 45 fichiers EnglobeDCore) |
-| **`LiveTVViewportPrefetch`** | `LiveTVViewportPrefetch.swift` (enum `Sendable`, `import Foundation`, `pageBounds(around:endIndex:ahead:behind:totalCount:)`) | ❌ **aucun fichier de test dédié** — lacune confirmée le 30/12/2026 |
-| **`VODPlaybackOptions` / `VODPlaybackPreferences`** | `VODPlaybackOptions.swift`, `VODPlaybackPreferences.swift` | ⚠️ pas de fichier dédié ; couverture partielle éventuelle dans `VODPlaybackPolicyTests.swift` — **à confirmer par lecture** |
-| **`LivePlaybackPhase`** | `LivePlaybackPhase.swift` | ⚠️ pas de fichier dédié identifié — **à confirmer par lecture** |
+| `LiveTVViewportPrefetch` | `LiveTVViewportPrefetch.swift` (enum `Sendable`, `import Foundation`, `pageBounds(around:endIndex:ahead:behind:totalCount:)`) | ✅ **tests existants** : `@Suite("LiveTVViewportPrefetch")` dans `LiveTVChannelUIWindowTests.swift:144` (4 cas) — le grep initial par nom de fichier l'avait manqué, **voir correctif §7** ; lacune résiduelle : cas limites (comblée §7) |
+| `VODPlaybackOptions` / `VODPlaybackPreferences` | `VODPlaybackOptions.swift`, `VODPlaybackPreferences.swift` | ✅ structs de données `Equatable` sans logique, instanciées et assertées dans `VODPlaybackPolicyTests.swift` — **pas de test dédié nécessaire** (justification §7) |
+| `LivePlaybackPhase` | `LivePlaybackPhase.swift` | ✅ enum sans logique ; les 9 cas exercés indirectement via `LivePlaybackPolicyTests.swift` (`isWaiting`) — **pas de test dédié nécessaire** (justification §7) |
 
-**Lacune nouvelle : RP-24** (registre) — politiques pures sans tests dédiés, au minimum `LiveTVViewportPrefetch`.
+**Note (RP-24)** : l'étude initiale annonçait une absence de tests pour `LiveTVViewportPrefetch` — **cette conclusion était erronée** et est corrigée en §7. La lacune réelle est une couverture partielle des cas limites.
 
 ## 2. Analyse de `makeLoadOptions()` et de ses dépendances
 
@@ -89,3 +89,26 @@ Les politiques pures résident dans `Packages/EnglobeDCore/Sources/EnglobeDCore/
 - **Option 3** : reporter entièrement le LOT 2.5 après la Phase 6.
 
 **Dans tous les cas : aucun test ne sera exécuté dans cet environnement ; tout reste `NOT_RUN` jusqu'à la Phase 6.**
+
+---
+
+## 7. Implémentation et correctif (30 décembre 2026)
+
+**Correctif sur l'étude initiale** : la vérification par nom de fichier (`ls | grep -i viewport`) avait conclu à tort que `LiveTVViewportPrefetch` n'avait aucun test. La recherche par **symbole** dans les tests a révélé une suite existante `@Suite("LiveTVViewportPrefetch")` dans `LiveTVChannelUIWindowTests.swift:144` (4 cas : nominal, clamp début/fin, total vide, `endIndex` postérieur). RP-24 est corrigée en conséquence : il ne s'agit pas d'une absence de tests mais d'une **couverture partielle des cas limites**.
+
+**Travail réalisé (approche 1 validée)** — ajout de 4 tests de cas limites dans la suite existante `LiveTVViewportPrefetchTests` (`Packages/EnglobeDCore/Tests/EnglobeDCoreTests/LiveTVChannelUIWindowTests.swift`), valeurs attendues recalculées manuellement depuis le code de `pageBounds` :
+
+| Test ajouté | Branche de code couverte | Valeur attendue |
+|---|---|---|
+| `pageBoundsBeyondCatalogue` | `guard lo < hi else { return nil }` (index 150, total 100) | `nil` |
+| `pageBoundsNegativeParameters` | `max(0, ahead)` / `max(0, behind)` | `behind: -3` → `(offset 10, limit 5)` ; `ahead: -5` → `(offset 6, limit 4)` |
+| `pageBoundsEndIndexBeforeIndex` | `max(endIndex ?? index, index)` avec `endIndex: 5 < index: 10` | `(offset 8, limit 7)` |
+| `pageBoundsNegativeTotalCount` | `guard totalCount > 0` avec `totalCount: -5` | `nil` |
+
+**Non retenu (justifié)** :
+- `VODPlaybackOptions` / `VODPlaybackPreferences` : structs de données `Equatable` sans logique, déjà instanciées et assertées dans `VODPlaybackPolicyTests.swift` (ex. `#expect(resolved == VODPlaybackOptions())`) ; un test dédié ne vérifierait que de l'affectation de propriétés.
+- `LivePlaybackPhase` : enum sans logique ; ses 9 cas sont exercés indirectement par `LivePlaybackPolicyTests.swift` (`isWaiting(phase:hasFirstFrame:)`).
+
+**Fichiers modifiés** : un seul fichier de test (`LiveTVChannelUIWindowTests.swift`, +58 lignes, **aucun test existant modifié ni supprimé**). Aucune modification de production, de `project.yml` ou de workflow CI.
+
+**Vérifications** : revue statique croisée code/tests, valeurs attendues recalculées manuellement, `git diff --check`. **Tests NON exécutés (`NOT_RUN`)** — pas de toolchain Swift dans cet environnement ; exécution reportée Phase 6 : `swift test --package-path Packages/EnglobeDCore`.
