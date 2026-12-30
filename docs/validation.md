@@ -2,6 +2,23 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## Migration AetherEngine 7.85.0 → 7.87.0 — 30 décembre 2026
+
+- **Base et livraison** : `main` à `27c4e5c`, branche `vibe/update-aetherengine-1be1b5`. Pin `exact` passé de `7.85.0` à `7.87.0` dans `Packages/AetherEngineFeatures/Package.swift` et `Packages/AetherEngineHeights/Package.swift` ; traits inchangés (`DolbyVisionFelCurves`, plus `TrueHDObjectAudio`/`DTSXObjectAudio` pour Heights). Aucun `Package.resolved` dans le dépôt : la résolution des dépendances indirectes se fait au build. Aucune autre dépendance modifiée, aucun changement de code applicatif.
+- **Compatibilité statique vérifiée sur les tags upstream** (diff `7.85.0...7.87.0`) : les 61 symboles `engine.*` et les 26 options `LoadOptions` utilisés par EnglobeD existent en 7.87.0 avec des déclarations identiques ; aucune API supprimée, aucune nouvelle dépréciation ; les traits utilisés existent toujours (le nouveau trait `BitstreamMediaClock` est sans objet pour EnglobeD, pas de bitstream) ; les bornes de `LiveStability.EngineBounds` (coupe 0,5 s / 4 s, holdback ≥ 18 s, coussin max 45 s) sont inchangées ; `NowPlayingArbiter` est identique, la grace pause Atmos est seulement étendue au bitstream.
+- **Changements de comportement amont à surveiller en recette** : sous-titres CEA-708 préférés par défaut sur les flux qui embarquent les deux formats (`LoadOptions.embeddedClosedCaptionPreference = .prefer608` redonne l’ancien comportement ; EnglobeD n’utilise pas les sous-titres embarqués) ; `maxSupportedRate` passe à 3,0 sur le chemin logiciel (non utilisé par EnglobeD) ; le flag `pictureInPictureActive` reste posé par le host depuis son delegate PiP (c’est déjà le pattern de `TVPictureInPicture`).
+- **Dépendances indirectes** (planchers `upToNextMinor` amont, résolues au build) : FFmpegBuild 4.2.2 → 4.4.0, LibDovi 2.2.0 → 2.3.0, LibTrueHD 3.2.1 → 3.3.0 ; SMBClient inchangé (0.3.1).
+- **Non vérifié** : compilation tvOS, tests et recette Apple TV — `swift`, `xcodebuild` et `xcodegen` absents du sandbox. Le build de référence 7.85.0 n’a pas pu être exécuté non plus. Requis avant livraison : `xcodegen generate` + build des deux variants (défaut et `HEIGHT_CHANNELS=on`), les six suites de tests, puis la recette device (démarrage, HLS/IPTV, zapping, seek, audio/Atmos, HDR/Dolby Vision, sous-titres, PiP, Now Playing, reprise sur erreur).
+
+### Checklist Apple TV requise — non exécutée
+
+- [ ] Build tvOS 26.6 des variants AetherEngineFeatures (défaut) et AetherEngineHeights (`HEIGHT_CHANNELS=on`) sur le SHA de la branche, sans nouvelle erreur ni warning.
+- [ ] Démarrage VOD et direct HLS, zapping IPTV, seek et reprise, changement de source.
+- [ ] Audio : sortie stéréo/multicanal, Atmos/DTS:X (variant Heights), delay et shaping, commandes Now Playing play/pause/next/previous.
+- [ ] HDR / Dolby Vision (dont FEL profile 7 via `DolbyVisionFelCurves`), changement de fréquence/mode d’affichage.
+- [ ] Sous-titres : pistes externes, sélection, YouTube live captions ; vérifier qu’aucun flux IPTV n’affiche des CEA-708 inattendus.
+- [ ] Picture-in-Picture et reprise de lecture après erreur/reconnexion live.
+
 ## Retrait du header d’Accueil — 29 décembre 2026
 
 - `HomeView` affiche directement `HomeRowsStack` ; `HomeHeroHeader.swift`, son environnement `ArtWash` local et `heroItem` sont supprimés. Les rangées, dont « Reprendre », et `WashBackground` sont inchangés.

@@ -9,7 +9,7 @@
 # Version from release tags (v0.1.0 → 0.1.0); build number = commit count.
 # APP_VERSION / BUILD_NUMBER override. RELEASE_TAG is set by the workflow on tag builds.
 #
-# Needs Xcode 27+ with an SDK supporting the tvOS 26.6 deployment target, and XcodeGen. AetherEngine 7.85.0 is pinned in Packages/AetherEngine*. No secrets in the repo.
+# Needs Xcode 27+ with an SDK supporting the tvOS 26.6 deployment target, and XcodeGen. AetherEngine 7.87.0 is pinned in Packages/AetherEngine*. No secrets in the repo.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
