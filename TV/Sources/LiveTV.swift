@@ -74,18 +74,12 @@ struct LiveTVView: View {
         return iptv.loading || !iptv.providerErrors.isEmpty
     }
 
-    private var liveStatusLine: String {
-        let channelCount = uiWindow.totalCount > 0 ? uiWindow.totalCount : iptv.channelCount
-        let count = max(channelCount, iptv.channelCount)
-        let catalogRefreshing = iptv.loading && uiWindow.totalCount > 0
-        var parts: [String] = [L("%ld chaînes", count)]
-        if let progress = iptv.loadProgress, progress.total > 0, !catalogRefreshing {
-            parts.append(L("Chargement IPTV %ld/%ld", progress.finished, progress.total))
-        }
-        if epgPrefetch.busy, epgPrefetch.targetCount > 0 {
-            parts.append(L("guide en cours (%ld/%ld)", epgPrefetch.coveredCount, epgPrefetch.targetCount))
-        }
-        return parts.joined(separator: " · ")
+    /// Sous-titre de l'en-tête : « Nom de la catégorie · N chaînes ».
+    /// Plus de texte « guide en cours (x/y) » — un indicateur d'activité suffit.
+    private var liveSubtitle: String {
+        let categoryName = categories.first { $0.id == group }?.name ?? L("All channels")
+        let count = uiWindow.totalCount > 0 ? uiWindow.totalCount : iptv.channelCount
+        return "\(categoryName) · \(L("%ld chaînes", count))"
     }
 
     var categories: [IPTVCategory] {
@@ -117,7 +111,7 @@ struct LiveTVView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .background(EnglobedDesign.background)
+        .background(LiveTVBackground())
         .edgeToEdge()
         .focusScope(liveScope)
         .prefersDefaultFocus(true, in: liveScope)
@@ -198,7 +192,7 @@ struct LiveTVView: View {
         } else {
             VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                 LiveTVHeaderBar(
-                    statusLine: liveStatusLine,
+                    subtitle: liveSubtitle,
                     guide: $guide,
                     guideHours: $guideHours,
                     guideDayOffset: $guideDayOffset,
@@ -257,6 +251,7 @@ struct LiveTVView: View {
                     indexById: channelIndexById,
                     preferredChannelId: preferredChannelId,
                     prefetchBusy: epgPrefetch.busy,
+                    columnCount: 4,
                     onPlay: play(id:),
                     onTileAppear: { index in
                         expandUIWindowIfNeeded(around: index)
@@ -270,10 +265,7 @@ struct LiveTVView: View {
                             around: index,
                             ahead: 32,
                             behind: 8,
-                            targetSize: CGSize(
-                                width: EnglobedDesign.gridWidth4,
-                                height: EnglobedDesign.gridWidth4 * 9 / 16
-                            )
+                            targetSize: LiveTVStyle.logoTileSize
                         )
                     },
                     onRetry: { Task { await refreshCatalogAndEPG() } },

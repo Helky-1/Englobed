@@ -10,6 +10,8 @@ struct LiveTVChannelGrid: View, Equatable {
     let indexById: [String: Int]
     let preferredChannelId: String?
     let prefetchBusy: Bool
+    /// 3 colonnes menu des catégories affiché, 4 menu masqué.
+    let columnCount: Int
     let onPlay: (String) -> Void
     let onTileAppear: (Int) -> Void
     let onRetry: () -> Void
@@ -24,15 +26,14 @@ struct LiveTVChannelGrid: View, Equatable {
             && lhs.errorMessage == rhs.errorMessage
             && lhs.preferredChannelId == rhs.preferredChannelId
             && lhs.prefetchBusy == rhs.prefetchBusy
+            && lhs.columnCount == rhs.columnCount
     }
 
+    /// Colonnes `.flexible()` — aucune largeur calculée sur 1920 en dur.
     private var columns: [GridItem] {
         Array(
-            repeating: GridItem(
-                .fixed(EnglobedDesign.gridWidth4),
-                spacing: EnglobedDesign.columnSpacing
-            ),
-            count: 4
+            repeating: GridItem(.flexible(), spacing: LiveTVStyle.gridSpacing),
+            count: max(1, columnCount)
         )
     }
 
@@ -55,7 +56,7 @@ struct LiveTVChannelGrid: View, Equatable {
             LazyVGrid(
                 columns: columns,
                 alignment: .leading,
-                spacing: EnglobedDesign.rowSpacing
+                spacing: LiveTVStyle.gridSpacing
             ) {
                 ForEach(0..<8, id: \.self) { _ in
                     ChannelGridSkeletonCell()
@@ -73,11 +74,11 @@ struct LiveTVChannelGrid: View, Equatable {
             LazyVGrid(
                 columns: columns,
                 alignment: .leading,
-                spacing: EnglobedDesign.rowSpacing
+                spacing: LiveTVStyle.gridSpacing
             ) {
                 ForEach(channelIds, id: \.self) { id in
                     let snapshot = ChannelNowTileSnapshot.make(channelId: id)
-                    ChannelNowTile(
+                    LiveTVChannelCard(
                         snapshot: snapshot,
                         prefetchBusy: prefetchBusy,
                         onRetryGuide: onRetryGuide,
@@ -108,90 +109,10 @@ struct LiveTVChannelGrid: View, Equatable {
 
 struct ChannelGridSkeletonCell: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
-            EnglobedSkeletonView(style: .videoCard, width: EnglobedDesign.gridWidth4)
-            RoundedRectangle(cornerRadius: EnglobedDesign.badgeRadius)
-                .fill(EnglobedDesign.skeletonSurface)
-                .frame(width: EnglobedDesign.gridWidth4, height: 29)
-        }
-        .frame(width: EnglobedDesign.gridWidth4, alignment: .leading)
-        .accessibilityHidden(true)
-    }
-}
-
-/// Tuile compacte — identité / logo via snapshot ; EPG via signal local.
-struct ChannelNowTile: View {
-    @Bindable private var epg = IPTVEPGSignal.shared
-    let snapshot: ChannelNowTileSnapshot
-    var prefetchBusy: Bool = false
-    var onRetryGuide: (() -> Void)? = nil
-    var focus: FocusState<String?>.Binding
-    let play: () -> Void
-
-    var body: some View {
-        let _ = epg.revision
-        let pair = IPTVStore.shared.nowAndNext(for: snapshot.id, at: Date())
-        let remaining = pair.now.map { ZapProgress.remainingMinutes(end: $0.end, now: Date()) }
-        VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
-            MediaCard(
-                title: snapshot.name,
-                subtitle: "",
-                systemImage: "tv",
-                artworkURL: ChannelArtwork.url(for: snapshot.item),
-                shape: .video169,
-                width: EnglobedDesign.gridWidth4,
-                progressColor: EnglobedDesign.accent,
-                progressAccessibilityLabel: remaining.map { L("reste %ld minutes", $0) },
-                topTrailingBadgeText: snapshot.badge,
-                artworkContentMode: .fit,
-                artworkPlaceholderColor: ChannelArtwork.placeholderColor(for: snapshot.name),
-                artworkImagePadding: EnglobedDesign.space16,
-                artworkOverlay: AnyView(ChannelNowTileProgress(channelId: snapshot.id)),
-                accessibilityLabelText: channelAccessibilityLabel(
-                    number: snapshot.item.channelNumber,
-                    name: snapshot.name,
-                    programme: pair.now?.title,
-                    remainingMinutes: remaining
-                ),
-                action: play
-            )
-            .focused(focus, equals: snapshot.id)
-            .accessibilityHint(pair.next.map { L("Next: %@", $0.title) } ?? "")
-            ChannelNowTileEPG(
-                channelId: snapshot.id,
-                prefetchBusy: prefetchBusy,
-                onRetryGuide: onRetryGuide
-            )
-        }
-        .frame(width: EnglobedDesign.gridWidth4, alignment: .leading)
-    }
-}
-
-private struct ChannelNowTileProgress: View {
-    let channelId: String
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 30)) { context in
-            let pair = IPTVStore.shared.nowAndNext(for: channelId, at: context.date)
-            let fraction = pair.now.map {
-                airedShare(from: $0.start, to: $0.end, now: context.date)
-            } ?? 0
-            RefonteProgressBar(
-                progress: fraction,
-                height: 7,
-                trackColor: reduceTransparency
-                    ? EnglobedDesign.opaqueSurface
-                    : EnglobedDesign.progressTrack,
-                fillColor: EnglobedDesign.accent
-            )
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, EnglobedDesign.space16)
-            .padding(.bottom, 10)
-            .opacity(pair.now == nil ? 0 : 1)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-        }
-        .accessibilityHidden(true)
+        RoundedRectangle(cornerRadius: LiveTVStyle.cardCornerRadius, style: .continuous)
+            .fill(EnglobedDesign.skeletonSurface)
+            .frame(maxWidth: .infinity, minHeight: LiveTVStyle.cardMinHeight)
+            .accessibilityHidden(true)
     }
 }
 
@@ -211,32 +132,6 @@ func channelAccessibilityLabel(
         parts.append(L("reste %ld minutes", remainingMinutes))
     }
     return parts.joined(separator: ", ")
-}
-
-/// Programme en cours + progression — `TimelineView` isolé sous la tuile.
-struct ChannelNowTileEPG: View {
-    let channelId: String
-    let prefetchBusy: Bool
-    var onRetryGuide: (() -> Void)? = nil
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 30)) { context in
-            let now = context.date
-            let state = IPTVStore.shared.epgRowState(
-                for: channelId,
-                minProgrammes: 1,
-                isPrefetching: prefetchBusy,
-                now: now
-            )
-            EPGRowStatusView(
-                state: state,
-                nowChannelId: channelId,
-                at: now,
-                onRetry: onRetryGuide,
-                showsProgress: false
-            )
-        }
-    }
 }
 
 /// Rendu des 3 états guide (squelette / message / programme).

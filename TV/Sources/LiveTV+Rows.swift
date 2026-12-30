@@ -23,8 +23,129 @@ struct LiveTVCategoryRail: View {
     }
 }
 
+/// Focus violet des contrôles Direct (pilules, boutons icône, menu d'heures) —
+/// exception aux styles de focus natifs, documentée dans `docs/design-regles.md`.
+struct LiveTVChromeButtonStyle: ButtonStyle {
+    enum Shape {
+        case capsule
+        case circle
+        case rounded(CGFloat)
+    }
+
+    let shape: Shape
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    private var shapeView: AnyShape {
+        switch shape {
+        case .capsule: AnyShape(Capsule())
+        case .circle: AnyShape(Circle())
+        case .rounded(let radius):
+            AnyShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        }
+    }
+
+    private var focusFill: AnyShapeStyle {
+        reduceTransparency
+            ? AnyShapeStyle(LiveTVStyle.focusSolid)
+            : AnyShapeStyle(LiveTVStyle.focusBackgroundGradient)
+    }
+
+    func makeBody(configuration: Configuration) -> some View {
+        let focused = configuration.isFocused
+        let scale: CGFloat = {
+            if configuration.isPressed { return LiveTVStyle.pressedScale }
+            if focused, !reduceMotion { return LiveTVStyle.focusScale }
+            return 1
+        }()
+        configuration.label
+            .background {
+                if focused {
+                    shapeView.fill(focusFill)
+                }
+            }
+            .overlay {
+                shapeView.strokeBorder(
+                    focused ? LiveTVStyle.focusBorder : Color.clear,
+                    lineWidth: LiveTVStyle.focusBorderWidth
+                )
+            }
+            .scaleEffect(scale)
+            .animation(reduceMotion ? nil : .easeOut(duration: Motion.fast), value: scale)
+    }
+}
+
+/// Bouton icône rond Direct (Actualiser, chevrons du guide) au focus violet.
+struct LiveTVIconButton: View {
+    let label: String
+    let systemImage: String
+    var isEnabled: Bool = true
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(EnglobedDesign.icon(30, .semibold))
+                .foregroundStyle(LiveTVStyle.textPrimary)
+                .frame(width: 64, height: 64)
+                .contentShape(Circle())
+        }
+        .buttonStyle(LiveTVChromeButtonStyle(shape: .circle))
+        .disabled(!isEnabled)
+        .accessibilityLabel(Text(label))
+    }
+}
+
+/// Pilules « Liste » / « Guide » : pilule active en dégradé violet, focus violet.
+struct LiveTVViewPills: View {
+    @Binding var guide: Bool
+
+    var body: some View {
+        HStack(spacing: EnglobedDesign.space8) {
+            pill(title: L("List"), systemImage: "list.bullet", active: !guide) { guide = false }
+            pill(title: L("Guide"), systemImage: "calendar", active: guide) { guide = true }
+        }
+        .focusSection()
+    }
+
+    private func pill(
+        title: String,
+        systemImage: String,
+        active: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Focused { focused in
+                let tint = (active || focused) ? LiveTVStyle.textPrimary : LiveTVStyle.textSecondary
+                return HStack(spacing: EnglobedDesign.space8) {
+                    Image(systemName: systemImage)
+                        .font(EnglobedDesign.icon(30, .semibold))
+                    Text(title)
+                        .font(EnglobedDesign.font(.caption1, .semibold))
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+                .foregroundStyle(tint)
+                .padding(.horizontal, 30)
+                .padding(.vertical, 13)
+                .background {
+                    if active {
+                        Capsule().fill(LiveTVStyle.activePillGradient)
+                    }
+                }
+                .contentShape(Capsule())
+            }
+        }
+        .buttonStyle(LiveTVChromeButtonStyle(shape: .capsule))
+        .accessibilityLabel(Text(title))
+        .accessibilityAddTraits(active ? [.isSelected] : [])
+    }
+}
+
 struct LiveTVHeaderBar: View {
-    let statusLine: String
+    /// « Nom de la catégorie · N chaînes ».
+    let subtitle: String
     @Binding var guide: Bool
     @Binding var guideHours: Int
     @Binding var guideDayOffset: Int
@@ -36,93 +157,34 @@ struct LiveTVHeaderBar: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: EnglobedDesign.space16) {
-            Text(L("Live TV"))
-                .font(EnglobedDesign.font(.title2, .bold))
-                .foregroundStyle(EnglobedDesign.primaryText)
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-                .layoutPriority(1)
-            Text(statusLine)
-                .font(EnglobedDesign.font(.caption1))
-                .foregroundStyle(EnglobedDesign.secondaryText)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .monospacedDigit()
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L("Direct"))
+                    .font(EnglobedDesign.font(.title2, .bold))
+                    .foregroundStyle(LiveTVStyle.textPrimary)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                Text(subtitle)
+                    .font(EnglobedDesign.font(.caption1))
+                    .foregroundStyle(LiveTVStyle.textSecondary)
+                    .lineLimit(1)
+            }
+            .layoutPriority(1)
             Spacer(minLength: 0)
             HStack(alignment: .center, spacing: EnglobedDesign.space16) {
                 if guide {
-                    Menu {
-                        ForEach(guideHourOptions, id: \.self) { hours in
-                            Button(L("%ld h", hours)) { guideHours = hours }
-                        }
-                    } label: {
-                        Label(L("%ld h", guideHours), systemImage: "clock")
-                            .font(EnglobedDesign.font(.body, .semibold))
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                            .padding(.horizontal, EnglobedDesign.space24)
-                            .padding(.vertical, EnglobedDesign.space16)
-                    }
-                    .buttonStyle(
-                        RefonteCommandButtonStyle(
-                            shape: .capsule,
-                            appearance: .glass,
-                            showsBorder: false
-                        )
-                    )
-
-                    CircleGlassButton(
-                        label: L("Previous day"),
-                        systemImage: "chevron.left",
-                        size: 64,
-                        isEnabled: guideDayOffset > 0,
-                        action: { guideDayOffset = max(0, guideDayOffset - 1) }
-                    )
-                    CircleGlassButton(
-                        label: L("Next day"),
-                        systemImage: "chevron.right",
-                        size: 64,
-                        action: { guideDayOffset += 1 }
-                    )
-
-                    if guideDayOffset > 0 {
-                        Text(guideDayCaption)
-                            .font(EnglobedDesign.font(.caption1))
-                            .foregroundStyle(EnglobedDesign.secondaryText)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
+                    guideWindowControls
                 }
-
-                SectionPills(
-                    items: [
-                        SectionPills.Item(
-                            id: "list",
-                            title: L("List"),
-                            accessorySystemImage: "list.bullet"
-                        ),
-                        SectionPills.Item(
-                            id: "guide",
-                            title: L("Guide"),
-                            accessorySystemImage: "calendar"
-                        ),
-                    ],
-                    selectedID: guide ? "guide" : "list",
-                    onSelect: { guide = $0 == "guide" }
-                )
-                .fixedSize(horizontal: true, vertical: false)
-
-                CircleGlassButton(
+                LiveTVViewPills(guide: $guide)
+                LiveTVIconButton(
                     label: L("Refresh"),
                     systemImage: "arrow.clockwise",
-                    size: 64,
                     isEnabled: !refreshDisabled,
                     action: onRefresh
                 )
-
+                // Indicateur d'activité simple — plus de texte « guide en cours (x/y) ».
                 if prefetchBusy {
                     ProgressView()
-                        .tint(EnglobedDesign.accent)
+                        .tint(LiveTVStyle.progress)
                 }
             }
             .fixedSize(horizontal: true, vertical: false)
@@ -131,6 +193,47 @@ struct LiveTVHeaderBar: View {
         .padding(.vertical, EnglobedDesign.space8)
         .frame(maxWidth: .infinity)
         .focusSection()
+    }
+
+    @ViewBuilder
+    private var guideWindowControls: some View {
+        Menu {
+            ForEach(guideHourOptions, id: \.self) { hours in
+                Button(L("%ld h", hours)) { guideHours = hours }
+            }
+        } label: {
+            Label(L("%ld h", guideHours), systemImage: "clock")
+                .font(EnglobedDesign.font(.body, .semibold))
+                .foregroundStyle(LiveTVStyle.textPrimary)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, EnglobedDesign.space24)
+                .padding(.vertical, EnglobedDesign.space16)
+                .contentShape(RoundedRectangle(cornerRadius: EnglobedDesign.controlCornerRadius, style: .continuous))
+        }
+        .buttonStyle(
+            LiveTVChromeButtonStyle(shape: .rounded(EnglobedDesign.controlCornerRadius))
+        )
+
+        LiveTVIconButton(
+            label: L("Previous day"),
+            systemImage: "chevron.left",
+            isEnabled: guideDayOffset > 0,
+            action: { guideDayOffset = max(0, guideDayOffset - 1) }
+        )
+        LiveTVIconButton(
+            label: L("Next day"),
+            systemImage: "chevron.right",
+            action: { guideDayOffset += 1 }
+        )
+
+        if guideDayOffset > 0 {
+            Text(guideDayCaption)
+                .font(EnglobedDesign.font(.caption1))
+                .foregroundStyle(LiveTVStyle.textSecondary)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+        }
     }
 }
 
@@ -161,13 +264,13 @@ struct LiveTVStatusHeader: View {
 }
 
 #if DEBUG
-#Preview("En-tête TV — allemand") {
+#Preview("En-tête Direct — guide") {
     @State var guide = true
     @State var guideHours = 12
     @State var guideDayOffset = 1
 
     LiveTVHeaderBar(
-        statusLine: "5.771 Sender · IPTV 10/20 · EPG (2/10)",
+        subtitle: "Sport · 12 chaînes",
         guide: $guide,
         guideHours: $guideHours,
         guideDayOffset: $guideDayOffset,
@@ -178,7 +281,7 @@ struct LiveTVStatusHeader: View {
         onRefresh: {}
     )
     .padding()
-    .background(EnglobedDesign.background)
+    .background(LiveTVStyle.backgroundSolid)
 }
 #endif
 

@@ -120,10 +120,7 @@ extension LiveTVView {
         let epgSlice = nonSeparatorChannelIds(from: ids, budget: budget)
         let logoSide = guide
             ? GuideUIKitTheme.logoSize
-            : CGSize(
-                width: EnglobedDesign.gridWidth4,
-                height: EnglobedDesign.gridWidth4 * 9 / 16
-            )
+            : LiveTVStyle.logoTileSize
         scheduleLogoPrefetch(iptv.logoURLs(for: logoSlice), targetSize: logoSide)
         guard !epgSlice.isEmpty else { return }
         if onlyIfUnderCovered, iptv.hasEPGCoverage(for: epgSlice, minProgrammes: limit) {
