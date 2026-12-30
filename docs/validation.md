@@ -2,6 +2,13 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## Correctif build tvOS — focus des styles Direct — 30 décembre 2026
+
+- **Constat CI** : build Bitrise `build_ipa` sur `main` à `5fa3b5c` — les suites de tests des packages passent, puis l’étape « Build unsigned tvOS IPA » échoue (exit 65) sur deux erreurs : `TV/Sources/LiveTV+Card.swift:16` et `TV/Sources/LiveTV+Rows.swift:30`, `value of type '…Configuration' (aka 'ButtonStyleConfiguration') has no member 'isFocused'`. `ButtonStyleConfiguration` n’expose pas `isFocused` ; le focus ne se lit que dans une vue via `@Environment(\.isFocused)`.
+- **Correctif** : `LiveTVCardFocusStyle` et `LiveTVChromeButtonStyle` lisent désormais le focus via le helper `Focused` (`TV/Sources/Motion.swift`), qui lit `@Environment(\.isFocused)` dans une vue — même mécanisme que `RefonteCommandButtonBody` et `QualityBadge`, et helper déjà utilisé dans ces deux fichiers. Seul le point de lecture du focus change : valeurs, modificateurs et animations strictement identiques (dégradé violet, bordure 3 pt, ombre, échelle via `LiveTVStyle.focusScaleValue`).
+- **Contrôles statiques exécutés** : `git diff --check` propre ; zéro occurrence `configuration.isFocused` restante dans `TV` et `Packages` ; fichiers modifiés sous 500 lignes ; `Focused` et les deux styles dans la même cible (`TV/Sources`, inclusion par dossier dans `project.yml`).
+- **Non vérifié** : compilation tvOS et recette Apple TV — `swift`, `xcodebuild` et `xcodegen` absents du sandbox. Un run Bitrise `build_ipa` sur le SHA de la branche est requis pour valider la compilation et l’IPA ; la recette du focus Direct (cartes, pilules, boutons icône, menu d’heures, guide) reste à faire sur device.
+
 ## Migration AetherEngine 7.85.0 → 7.87.0 — 30 décembre 2026
 
 - **Base et livraison** : `main` à `27c4e5c`, branche `vibe/update-aetherengine-1be1b5`. Pin `exact` passé de `7.85.0` à `7.87.0` dans `Packages/AetherEngineFeatures/Package.swift` et `Packages/AetherEngineHeights/Package.swift` ; traits inchangés (`DolbyVisionFelCurves`, plus `TrueHDObjectAudio`/`DTSXObjectAudio` pour Heights). Aucun `Package.resolved` dans le dépôt : la résolution des dépendances indirectes se fait au build. Aucune autre dépendance modifiée, aucun changement de code applicatif.

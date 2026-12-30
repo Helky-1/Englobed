@@ -27,26 +27,27 @@ struct LiveTVChromeButtonStyle: ButtonStyle {
     }
 
     func makeBody(configuration: Configuration) -> some View {
-        let focused = configuration.isFocused
-        let scale = LiveTVStyle.focusScaleValue(
-            isPressed: configuration.isPressed,
-            focused: focused,
-            reduceMotion: reduceMotion
-        )
-        configuration.label
-            .background {
-                if focused {
-                    shapeView.fill(LiveTVStyle.focusFill(reduceTransparency: reduceTransparency))
+        Focused { focused in
+            let scale = LiveTVStyle.focusScaleValue(
+                isPressed: configuration.isPressed,
+                focused: focused,
+                reduceMotion: reduceMotion
+            )
+            return configuration.label
+                .background {
+                    if focused {
+                        shapeView.fill(LiveTVStyle.focusFill(reduceTransparency: reduceTransparency))
+                    }
                 }
-            }
-            .overlay {
-                shapeView.strokeBorder(
-                    focused ? LiveTVStyle.focusBorder : Color.clear,
-                    lineWidth: LiveTVStyle.focusBorderWidth
-                )
-            }
-            .scaleEffect(scale)
-            .animation(reduceMotion ? nil : .easeOut(duration: Motion.fast), value: scale)
+                .overlay {
+                    shapeView.strokeBorder(
+                        focused ? LiveTVStyle.focusBorder : Color.clear,
+                        lineWidth: LiveTVStyle.focusBorderWidth
+                    )
+                }
+                .scaleEffect(scale)
+                .animation(reduceMotion ? nil : .easeOut(duration: Motion.fast), value: scale)
+        }
     }
 }
 

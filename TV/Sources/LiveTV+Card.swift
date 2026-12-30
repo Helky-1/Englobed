@@ -13,42 +13,43 @@ struct LiveTVCardFocusStyle: ButtonStyle {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func makeBody(configuration: Configuration) -> some View {
-        let focused = configuration.isFocused
-        let scale = LiveTVStyle.focusScaleValue(
-            isPressed: configuration.isPressed,
-            focused: focused,
-            reduceMotion: reduceMotion
-        )
-        configuration.label
-            .padding(LiveTVStyle.cardPadding)
-            .frame(
-                maxWidth: .infinity,
-                minHeight: LiveTVStyle.cardMinHeight,
-                maxHeight: .infinity,
-                alignment: .topLeading
+        Focused { focused in
+            let scale = LiveTVStyle.focusScaleValue(
+                isPressed: configuration.isPressed,
+                focused: focused,
+                reduceMotion: reduceMotion
             )
-            .background {
-                if focused {
-                    RoundedRectangle(cornerRadius: LiveTVStyle.cardCornerRadius, style: .continuous)
-                        .fill(LiveTVStyle.focusFill(reduceTransparency: reduceTransparency))
+            return configuration.label
+                .padding(LiveTVStyle.cardPadding)
+                .frame(
+                    maxWidth: .infinity,
+                    minHeight: LiveTVStyle.cardMinHeight,
+                    maxHeight: .infinity,
+                    alignment: .topLeading
+                )
+                .background {
+                    if focused {
+                        RoundedRectangle(cornerRadius: LiveTVStyle.cardCornerRadius, style: .continuous)
+                            .fill(LiveTVStyle.focusFill(reduceTransparency: reduceTransparency))
+                    }
                 }
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: LiveTVStyle.cardCornerRadius, style: .continuous)
-                    .strokeBorder(
-                        focused ? LiveTVStyle.focusBorder : Color.clear,
-                        lineWidth: LiveTVStyle.focusBorderWidth
-                    )
-            }
-            .shadow(
-                color: focused
-                    ? LiveTVStyle.focusBorder.opacity(LiveTVStyle.focusShadowOpacity)
-                    : Color.clear,
-                radius: LiveTVStyle.focusShadowRadius,
-                y: LiveTVStyle.focusShadowY
-            )
-            .scaleEffect(scale)
-            .animation(reduceMotion ? nil : .easeOut(duration: Motion.fast), value: scale)
+                .overlay {
+                    RoundedRectangle(cornerRadius: LiveTVStyle.cardCornerRadius, style: .continuous)
+                        .strokeBorder(
+                            focused ? LiveTVStyle.focusBorder : Color.clear,
+                            lineWidth: LiveTVStyle.focusBorderWidth
+                        )
+                }
+                .shadow(
+                    color: focused
+                        ? LiveTVStyle.focusBorder.opacity(LiveTVStyle.focusShadowOpacity)
+                        : Color.clear,
+                    radius: LiveTVStyle.focusShadowRadius,
+                    y: LiveTVStyle.focusShadowY
+                )
+                .scaleEffect(scale)
+                .animation(reduceMotion ? nil : .easeOut(duration: Motion.fast), value: scale)
+        }
     }
 }
 
