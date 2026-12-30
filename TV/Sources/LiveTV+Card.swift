@@ -12,18 +12,13 @@ struct LiveTVCardFocusStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    private var focusFill: AnyShapeStyle {
-        if reduceTransparency { return AnyShapeStyle(LiveTVStyle.focusSolid) }
-        return AnyShapeStyle(LiveTVStyle.focusBackgroundGradient)
-    }
-
     func makeBody(configuration: Configuration) -> some View {
         let focused = configuration.isFocused
-        let scale: CGFloat = {
-            if configuration.isPressed { return LiveTVStyle.pressedScale }
-            if focused, !reduceMotion { return LiveTVStyle.focusScale }
-            return 1
-        }()
+        let scale = LiveTVStyle.focusScaleValue(
+            isPressed: configuration.isPressed,
+            focused: focused,
+            reduceMotion: reduceMotion
+        )
         configuration.label
             .padding(LiveTVStyle.cardPadding)
             .frame(
@@ -35,7 +30,7 @@ struct LiveTVCardFocusStyle: ButtonStyle {
             .background {
                 if focused {
                     RoundedRectangle(cornerRadius: LiveTVStyle.cardCornerRadius, style: .continuous)
-                        .fill(focusFill)
+                        .fill(LiveTVStyle.focusFill(reduceTransparency: reduceTransparency))
                 }
             }
             .overlay {

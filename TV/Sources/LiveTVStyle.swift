@@ -84,6 +84,25 @@ enum LiveTVStyle {
         gradient(angleDegrees: 90, colors: [pillActiveStart, pillActiveEnd])
     }
 
+    // MARK: - Socle de focus partagé (LOT 3.4, arbitrage A9)
+    // Logique unique pour LiveTVChromeButtonStyle et LiveTVCardFocusStyle.
+    // Valeurs inchangées : pressedScale / focusScale / focusSolid / focusBackgroundGradient
+    // (les numériques délèguent à EnglobedMetrics.direct*, LOT 3.3).
+    // L'animation (.easeOut(Motion.fast) ou nil en Reduce Motion) reste posée
+    // par chaque style : ligne triviale, pas de dépendance LiveTVStyle -> Motion ajoutée.
+
+    static func focusFill(reduceTransparency: Bool) -> AnyShapeStyle {
+        reduceTransparency
+            ? AnyShapeStyle(focusSolid)
+            : AnyShapeStyle(focusBackgroundGradient)
+    }
+
+    static func focusScaleValue(isPressed: Bool, focused: Bool, reduceMotion: Bool) -> CGFloat {
+        if isPressed { return pressedScale }
+        if focused, !reduceMotion { return focusScale }
+        return 1
+    }
+
     /// Tuile logo : teinte du nom, saturation 0,55, luminosité 0,45 → 0,30.
     static func logoTileGradient(hue: Double) -> LinearGradient {
         LinearGradient(

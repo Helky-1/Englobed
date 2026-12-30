@@ -26,23 +26,17 @@ struct LiveTVChromeButtonStyle: ButtonStyle {
         }
     }
 
-    private var focusFill: AnyShapeStyle {
-        reduceTransparency
-            ? AnyShapeStyle(LiveTVStyle.focusSolid)
-            : AnyShapeStyle(LiveTVStyle.focusBackgroundGradient)
-    }
-
     func makeBody(configuration: Configuration) -> some View {
         let focused = configuration.isFocused
-        let scale: CGFloat = {
-            if configuration.isPressed { return LiveTVStyle.pressedScale }
-            if focused, !reduceMotion { return LiveTVStyle.focusScale }
-            return 1
-        }()
+        let scale = LiveTVStyle.focusScaleValue(
+            isPressed: configuration.isPressed,
+            focused: focused,
+            reduceMotion: reduceMotion
+        )
         configuration.label
             .background {
                 if focused {
-                    shapeView.fill(focusFill)
+                    shapeView.fill(LiveTVStyle.focusFill(reduceTransparency: reduceTransparency))
                 }
             }
             .overlay {
