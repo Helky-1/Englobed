@@ -198,12 +198,14 @@ private struct ChannelNowTileProgress: View {
 func channelAccessibilityLabel(
     number: String?,
     name: String?,
+    quality: String? = nil,
     programme: String?,
     remainingMinutes: Int?
 ) -> String {
     var parts: [String] = []
     if let number { parts.append(L("Chaîne %@", number)) }
     if let name, !name.isEmpty { parts.append(name) }
+    if let quality, !quality.isEmpty { parts.append(quality) }
     if let programme, !programme.isEmpty { parts.append(programme) }
     if let remainingMinutes, remainingMinutes > 0 {
         parts.append(L("reste %ld minutes", remainingMinutes))
