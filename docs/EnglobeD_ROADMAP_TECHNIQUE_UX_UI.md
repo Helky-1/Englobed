@@ -584,6 +584,10 @@ Critère : système prévisible et homogène, exceptions explicites.
 
 ### LOT 3.5 — Composants partagés
 
+**Statut (30 décembre 2026) : `IMPLEMENTED` (audit documentaire) + `STATICALLY_REVIEWED` + `NOT_RUN`** — audit livré : `docs/audits/design-system-components-lot-3-5.md`. **Aucun code Swift modifié** : les pistes C1/C2/C3 modifient des contrats de rendu/accessibilité et sont proposées comme arbitrages **A11/A12/A13** (recette visuelle Phase 6 requise).
+
+**Constats principaux :** architecture **déjà largement mutualisée** — cartes univers qui **composent `MediaCard`** (YouTubeCard, TwitchCard, MusicSongCard ; 16 consommateurs), rows via `ListRow` (30), états plein écran via `EnglobedMessageStateView` (19, `YouTubeEmptyState` en wrapper), badges via `SourceBadge` (`WatchedBadge` wrapper), skeletons via `EnglobedSkeletonView` (17), en-têtes via `SectionHeader` (`SettingsSectionHeader` wrapper) et `HeroHeader` à métriques injectées. Duplications résiduelles : **C1** `MediaEmptyStateView` ≈ `EnglobedMessageStateView(.empty)` sans actions (1 consommateur) ; **C2** 3 vues d'erreur inline dont 2 wrappers `ListRow` quasi identiques ; **C3** 2 barres de progression aux contrats divergents (`RefonteProgressBar` 0…1/GeometryReader/12 consommateurs vs `PlaybackProgressBar` 0…100/scaleEffect/1 consommateur, opacités en dur liées à A5) ; **C4–C6** mineurs (pattern skeleton Twitch sensible, icônes d'état en dur 32/34, responsabilités de `ContentState.swift` → LOT 2.2).
+
 Étudier notamment :
 - `MediaCard` ;
 - `PosterCard` ;
@@ -789,7 +793,7 @@ Depuis la stratégie de validation différée, **aucun lot de développement ne 
 | 3 | 2.2 Refactoring fichiers volumineux | 2.5 pour les fichiers testés ; découpe progressive, API publiques préservées |
 | 4 | 3.3 Focus tvOS | 3.1 + arbitrage A2 validé — **en cours** (centralisation sans changement visuel, volet A1 inclus) |
 | 5 | 3.2 Typographie (périmètre A6 recadré) | 3.1 + arbitrage A6 validé — **livré le 30 déc. 2026** (inventaire + documentation frontière) |
-| 6 | 3.4 Boutons (audit livré), 2.3 États UI, 3.5 Composants | 3.1 à 3.3 ; 3.4 : implémentation code conditionnée aux arbitrages A8/A9/A10 ; convergence partielle déjà documentée (phases 1C/1D/1F) — ne pas rouvrir |
+| 6 | 3.4 Boutons (livré, A8/A9 commités `83e8eb8`), 3.5 Composants (audit livré), 2.3 États UI | 3.1 à 3.3 ; 3.5 : évolutions conditionnées aux arbitrages A11/A12/A13 ; convergence partielle déjà documentée (phases 1C/1D/1F) — ne pas rouvrir |
 | 7 | 2.4 Dépendances | Décision utilisateur sur `Package.resolved` ; résolution effective en Phase 6 |
 | 8 | 2.1 Convergence YouTube | **Déjà `IMPLEMENTED` statiquement** (docs/validation.md) — ne pas rouvrir ; parité et suppression d'anciens chemins arbitrées en Phase 6 |
 | 9 | 4.1 à 4.8 UX/UI | 3.x stabilisé statiquement ; lots 4.1–4.4 et 4.7 déjà partiellement documentés — poursuivre sans rouvrir |
@@ -846,7 +850,7 @@ Un lot est considéré comme validé uniquement si :
 | 3.2 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/design-system-typography-lot-3-2.md` + `design-system-foundation.md` (30 déc. 2026, branche `vibe/lot-3-2-typographie-82a11d`, non commité) | Frontière SwiftUI/UIKit/sous-titres documentée ; inventaire : 2 tailles en dur Direct (RP-15 signalée), 1 UIKit justifiée, zéro contournement SwiftUI ; aucun code modifié ; rendu `NOT_RUN` → Phase 6 |
 | 3.3 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | Branche `vibe/lot-3-3-focus-tokens-82a11d` (30 déc. 2026, non commité) ; suivi détaillé dans la section LOT 3.3 | 5 fichiers Swift modifiés, aucun consommateur ; valeurs avant/après strictement identiques ; 30 dormants `MediaTheme` supprimés (A1) ; compilation et rendu `NOT_RUN` → Phase 6 |
 | 3.4 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/design-system-buttons-lot-3-4.md` ; commit documentaire `7b5e200` (30 déc. 2026) ; sous-lots A8/A9 dans l'arbre de travail (non commités) | Audit 7 styles + correction divergence doc (B3) ; A8 exécuté (3 fichiers dormants supprimés, zéro référence) ; A9 exécuté (socle focus Direct mutualisé à comportements identiques) ; A10 reporté à A5 ; B5 non mutualisé ; compilation/rendu `NOT_RUN` → Phase 6 |
-| 3.5 | `IN_PROGRESS` | `SectionHeader`, `SourceBadge`, états (phases 1C/1D) documentés | Ne pas rouvrir l'existant |
+| 3.5 | `IMPLEMENTED` (audit) + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/design-system-components-lot-3-5.md` (30 déc. 2026, branche `vibe/lot-3-5-composants-82a11d`, non commité) | Mutualisation existante confirmée (cartes→MediaCard, rows→ListRow, états→EnglobedMessageStateView) ; duplications résiduelles C1/C2/C3 → arbitrages A11/A12/A13 ; C4–C6 mineurs tracés (RP-19 à RP-22) ; aucun code modifié |
 | 3.6 | `IN_PROGRESS` | Docs DS existantes | Captures de référence manquantes (Phase 6) |
 | 4.1 | `IN_PROGRESS` | Phase 2A documentée (validation.md) | Non compilée sur le HEAD courant |
 | 4.2 | `IN_PROGRESS` | R13 + retrait du header documentés | Recette Phase 6 |
@@ -868,4 +872,4 @@ Un lot est considéré comme validé uniquement si :
 
 Cette roadmap est une proposition construite à partir d'un audit statique. Les constats, chemins, métriques, versions et noms de symboles doivent être revalidés dans le dépôt avant implémentation. En cas de divergence, le code et l'état Git actuels font foi.
 
-**Priorité immédiate (v1.1, ajustée le 30 décembre 2026) : arbitrages A8/A9/A10 (LOT 3.4, propositions prêtes à exécuter) puis A3/A4/A5 en suspens ; ensuite LOT 2.5 (tests lecteur) avant tout refactoring 2.2, ou LOT 3.5/3.6 pour achever la Phase 3. LOT 3.1, 3.2, 3.3 et l'audit 3.4 sont livrés statiquement. LOT 0.3 (CI/CD) est `BLOCKED` (accès CI indisponible) et ne bloque rien. Toute la validation d'exécution est regroupée en Phase 6. Registre central : `docs/audits/REGISTRE_RISQUES_VALIDATION_DIFFEREE.md`.**
+**Priorité immédiate (v1.1, ajustée le 30 décembre 2026) : arbitrages A11/A12/A13 (LOT 3.5) et A3/A4/A5 en suspens ; ensuite LOT 2.5 (tests lecteur) avant tout refactoring 2.2, ou LOT 3.6 pour clore la documentation du Design System. LOT 3.1 à 3.5 sont livrés statiquement (3.1/3.2/3.3/3.4 commités sur leurs branches). LOT 0.3 (CI/CD) est `BLOCKED` (accès CI indisponible) et ne bloque rien. Toute la validation d'exécution est regroupée en Phase 6. Registre central : `docs/audits/REGISTRE_RISQUES_VALIDATION_DIFFEREE.md`.**
