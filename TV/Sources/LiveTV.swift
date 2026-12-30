@@ -22,6 +22,9 @@ struct LiveTVView: View {
     @State var choice: VersionChoice?
     /// Menu des catégories masqué (PrefKey `.liveCategoryMenuHidden`, même hydratation).
     @State var categoryMenuHidden = false
+    /// Réouverture du menu : le menu défile jusqu'à la catégorie sélectionnée puis lui
+    /// donne le focus à son apparition. Jamais à `true` au premier affichage.
+    @State var categoryMenuFocusOnAppear = false
     /// Focus portés par le parent : le menu masquable rend le focus à la dernière chaîne.
     @FocusState var focusedChannelId: String?
     @FocusState var focusedCategoryId: String?
@@ -90,13 +93,15 @@ struct LiveTVView: View {
         focusedChannelId = lastFocusedChannelId ?? preferredChannelId ?? renderedChannelIds.first
     }
 
-    /// Poignée : réaffiche le menu et donne le focus à la catégorie sélectionnée.
+    /// Poignée : réaffiche le menu. Le focus est donné à la catégorie sélectionnée par
+    /// le menu lui-même, à son apparition et après défilement jusqu'à elle — la liste
+    /// paresseuse n'existe pas encore ici, demander le focus maintenant échouerait.
     func showCategoryMenu() {
         categoryMenuHidden = false
         Preferences.set(false, for: .liveCategoryMenuHidden)
         focusedChannelId = nil
         categoryMenuHandleFocused = false
-        focusedCategoryId = group
+        categoryMenuFocusOnAppear = true
     }
 
     var livePhase: ContentPhase {
@@ -262,6 +267,7 @@ struct LiveTVView: View {
                             categories: categories,
                             group: $group,
                             focusedCategoryId: $focusedCategoryId,
+                            focusOnAppear: $categoryMenuFocusOnAppear,
                             onHide: hideCategoryMenu
                         )
                     }
