@@ -89,8 +89,11 @@ struct HomeView: View {
     }
 
     private var presentationPhase: ContentPhase {
-        if !reachability.isOnline && home.hasContent { return .offline }
-        return phase
+        ContentPresentationResolver.resolve(
+            basePhase: phase,
+            isOffline: !reachability.isOnline,
+            hasContentForOfflinePresentation: home.hasContent
+        )
     }
 
     func play(_ item: Item) {

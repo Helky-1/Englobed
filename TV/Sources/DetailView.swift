@@ -116,8 +116,11 @@ struct DetailView: View {
     }
 
     private var presentationPhase: ContentPhase {
-        if !reachability.isOnline && (full != nil || hasHeaderSeed) { return .offline }
-        return detailPhase
+        ContentPresentationResolver.resolve(
+            basePhase: detailPhase,
+            isOffline: !reachability.isOnline,
+            hasContentForOfflinePresentation: full != nil || hasHeaderSeed
+        )
     }
 
     func openPlayback(_ item: Item, startMs: Double?) {

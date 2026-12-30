@@ -114,8 +114,11 @@ struct LiveTVView: View {
     }
 
     var livePresentationPhase: ContentPhase {
-        if !reachability.isOnline && uiWindow.totalCount > 0 { return .offline }
-        return livePhase
+        ContentPresentationResolver.resolve(
+            basePhase: livePhase,
+            isOffline: !reachability.isOnline,
+            hasContentForOfflinePresentation: uiWindow.totalCount > 0
+        )
     }
 
     private var hasLiveStatusMessages: Bool {
