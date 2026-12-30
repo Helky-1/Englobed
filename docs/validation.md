@@ -2,6 +2,13 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## Correctif build tvOS — bordure `AnyShape` Direct — 30 décembre 2026
+
+- **Constat CI** : build Bitrise `build_ipa` sur `main` à `ba823ee` — les erreurs `isFocused` sont résolues et les suites de tests des packages passent, puis l’étape « Build unsigned tvOS IPA » échoue (exit 65) sur une erreur précédemment masquée : `TV/Sources/LiveTV+Rows.swift:43`, `value of type 'AnyShape' has no member 'strokeBorder'`.
+- **Correctif** : l’overlay de `LiveTVChromeButtonStyle` utilise les formes concrètes `Capsule`, `Circle` et `RoundedRectangle`, qui exposent `strokeBorder`. `AnyShape` est conservé pour le fill ; la bordure reste intérieure et les couleurs/épaisseurs `LiveTVStyle` sont inchangés.
+- **Contrôles statiques exécutés** : `git diff --check` propre ; zéro occurrence `shapeView.strokeBorder` ou `configuration.isFocused` restante ; fichier modifié sous 500 lignes.
+- **Non vérifié** : compilation tvOS et recette Apple TV — `swift`, `xcodebuild` et `xcodegen` absents du sandbox. Un nouveau run Bitrise `build_ipa` est requis pour détecter d’éventuelles erreurs masquées supplémentaires et valider l’IPA.
+
 ## Correctif build tvOS — focus des styles Direct — 30 décembre 2026
 
 - **Constat CI** : build Bitrise `build_ipa` sur `main` à `5fa3b5c` — les suites de tests des packages passent, puis l’étape « Build unsigned tvOS IPA » échoue (exit 65) sur deux erreurs : `TV/Sources/LiveTV+Card.swift:16` et `TV/Sources/LiveTV+Rows.swift:30`, `value of type '…Configuration' (aka 'ButtonStyleConfiguration') has no member 'isFocused'`. `ButtonStyleConfiguration` n’expose pas `isFocused` ; le focus ne se lit que dans une vue via `@Environment(\.isFocused)`.

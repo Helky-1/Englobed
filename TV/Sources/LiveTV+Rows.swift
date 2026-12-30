@@ -40,10 +40,18 @@ struct LiveTVChromeButtonStyle: ButtonStyle {
                     }
                 }
                 .overlay {
-                    shapeView.strokeBorder(
-                        focused ? LiveTVStyle.focusBorder : Color.clear,
-                        lineWidth: LiveTVStyle.focusBorderWidth
-                    )
+                    let borderColor = focused ? LiveTVStyle.focusBorder : Color.clear
+                    switch shape {
+                    case .capsule:
+                        Capsule()
+                            .strokeBorder(borderColor, lineWidth: LiveTVStyle.focusBorderWidth)
+                    case .circle:
+                        Circle()
+                            .strokeBorder(borderColor, lineWidth: LiveTVStyle.focusBorderWidth)
+                    case .rounded(let radius):
+                        RoundedRectangle(cornerRadius: radius, style: .continuous)
+                            .strokeBorder(borderColor, lineWidth: LiveTVStyle.focusBorderWidth)
+                    }
                 }
                 .scaleEffect(scale)
                 .animation(reduceMotion ? nil : .easeOut(duration: Motion.fast), value: scale)
