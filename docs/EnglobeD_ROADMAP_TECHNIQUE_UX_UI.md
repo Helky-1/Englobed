@@ -567,6 +567,10 @@ Critère : système prévisible et homogène, exceptions explicites.
 
 ### LOT 3.4 — Boutons
 
+**Statut (30 décembre 2026) : `IMPLEMENTED` (audit documentaire) + `STATICALLY_REVIEWED` + `NOT_RUN`** — audit livré : `docs/audits/design-system-buttons-lot-3-4.md`. **Aucun code Swift modifié** : les suppressions de styles dormants (B1/B2), l'harmonisation des états (B6/B7) et la mutualisation Direct (B4) nécessitent les arbitrages **A8/A9/A10** proposés dans l'audit (A10 différé à A5). Action réalisée : correction de la divergence documentation/code B3 dans `design-system-components.md` §3.
+
+**Constats principaux :** 7 ButtonStyle custom inventoriés avec consommateurs vérifiés repo-wide ; `MediaRowStyle` et `MediaMenuRowStyle` (+ alias `MusicSongMenuRowStyle`) **dormants** ; `RefonteCommandButtonStyle` mutualise déjà la plupart des boutons (36 fichiers) ; styles natifs : `.borderless`+`hoverEffect` (3 fichiers), `.bordered` (3), `.card` absent ; focus 100 % résolu via `EnglobedMetrics` (LOT 3.3) ; états pressés hétérogènes (0.72/0.8/0.85/scale 0.98) et désactivé géré par un seul style — recette Phase 6.
+
 - inventorier les sept ButtonStyles ;
 - analyser les différences visuelles et fonctionnelles ;
 - définir les variantes utiles ;
@@ -781,7 +785,7 @@ Depuis la stratégie de validation différée, **aucun lot de développement ne 
 | 3 | 2.2 Refactoring fichiers volumineux | 2.5 pour les fichiers testés ; découpe progressive, API publiques préservées |
 | 4 | 3.3 Focus tvOS | 3.1 + arbitrage A2 validé — **en cours** (centralisation sans changement visuel, volet A1 inclus) |
 | 5 | 3.2 Typographie (périmètre A6 recadré) | 3.1 + arbitrage A6 validé — **livré le 30 déc. 2026** (inventaire + documentation frontière) |
-| 6 | 3.4 Boutons, 2.3 États UI, 3.5 Composants | 3.1 à 3.3 ; convergence partielle déjà documentée (phases 1C/1D/1F) — ne pas rouvrir |
+| 6 | 3.4 Boutons (audit livré), 2.3 États UI, 3.5 Composants | 3.1 à 3.3 ; 3.4 : implémentation code conditionnée aux arbitrages A8/A9/A10 ; convergence partielle déjà documentée (phases 1C/1D/1F) — ne pas rouvrir |
 | 7 | 2.4 Dépendances | Décision utilisateur sur `Package.resolved` ; résolution effective en Phase 6 |
 | 8 | 2.1 Convergence YouTube | **Déjà `IMPLEMENTED` statiquement** (docs/validation.md) — ne pas rouvrir ; parité et suppression d'anciens chemins arbitrées en Phase 6 |
 | 9 | 4.1 à 4.8 UX/UI | 3.x stabilisé statiquement ; lots 4.1–4.4 et 4.7 déjà partiellement documentés — poursuivre sans rouvrir |
@@ -837,7 +841,7 @@ Un lot est considéré comme validé uniquement si :
 | 3.1 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/design-system-tokens-lot-3-1.md` (30 déc. 2026) | Audit validé sur le plan documentaire ; A1/A2/A6 validés le 30 déc. 2026, A3/A4/A5 en attente |
 | 3.2 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/design-system-typography-lot-3-2.md` + `design-system-foundation.md` (30 déc. 2026, branche `vibe/lot-3-2-typographie-82a11d`, non commité) | Frontière SwiftUI/UIKit/sous-titres documentée ; inventaire : 2 tailles en dur Direct (RP-15 signalée), 1 UIKit justifiée, zéro contournement SwiftUI ; aucun code modifié ; rendu `NOT_RUN` → Phase 6 |
 | 3.3 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | Branche `vibe/lot-3-3-focus-tokens-82a11d` (30 déc. 2026, non commité) ; suivi détaillé dans la section LOT 3.3 | 5 fichiers Swift modifiés, aucun consommateur ; valeurs avant/après strictement identiques ; 30 dormants `MediaTheme` supprimés (A1) ; compilation et rendu `NOT_RUN` → Phase 6 |
-| 3.4 | `IN_PROGRESS` | Inventaire DS-2 documenté (styles `.card`, `.bordered`, 5 custom) | Convergence à finaliser |
+| 3.4 | `IMPLEMENTED` (audit) + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/design-system-buttons-lot-3-4.md` (30 déc. 2026, branche `vibe/lot-3-4-boutons-82a11d`, non commité) | 7 styles inventoriés, 2 styles dormants + divergence doc corrigée (B3) ; code conditionné aux arbitrages A8/A9/A10 ; état désactivé à recetter Phase 6 |
 | 3.5 | `IN_PROGRESS` | `SectionHeader`, `SourceBadge`, états (phases 1C/1D) documentés | Ne pas rouvrir l'existant |
 | 3.6 | `IN_PROGRESS` | Docs DS existantes | Captures de référence manquantes (Phase 6) |
 | 4.1 | `IN_PROGRESS` | Phase 2A documentée (validation.md) | Non compilée sur le HEAD courant |
@@ -860,4 +864,4 @@ Un lot est considéré comme validé uniquement si :
 
 Cette roadmap est une proposition construite à partir d'un audit statique. Les constats, chemins, métriques, versions et noms de symboles doivent être revalidés dans le dépôt avant implémentation. En cas de divergence, le code et l'état Git actuels font foi.
 
-**Priorité immédiate (v1.1, ajustée le 30 décembre 2026) : LOT 3.4 (boutons) pour achever la Phase 3, puis LOT 2.5 (tests lecteur) avant tout refactoring 2.2. LOT 3.1, 3.2 et 3.3 sont livrés statiquement. LOT 0.3 (CI/CD) est `BLOCKED` (accès CI indisponible) et ne bloque rien. Toute la validation d'exécution est regroupée en Phase 6. Registre central : `docs/audits/REGISTRE_RISQUES_VALIDATION_DIFFEREE.md`.**
+**Priorité immédiate (v1.1, ajustée le 30 décembre 2026) : arbitrages A8/A9/A10 (LOT 3.4, propositions prêtes à exécuter) puis A3/A4/A5 en suspens ; ensuite LOT 2.5 (tests lecteur) avant tout refactoring 2.2, ou LOT 3.5/3.6 pour achever la Phase 3. LOT 3.1, 3.2, 3.3 et l'audit 3.4 sont livrés statiquement. LOT 0.3 (CI/CD) est `BLOCKED` (accès CI indisponible) et ne bloque rien. Toute la validation d'exécution est regroupée en Phase 6. Registre central : `docs/audits/REGISTRE_RISQUES_VALIDATION_DIFFEREE.md`.**

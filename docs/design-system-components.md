@@ -63,12 +63,14 @@ Aucun composant n’utilise plus `.buttonStyle(.card)` (plateau gris). `MediaCar
 | --- | --- | --- |
 | `RefonteCommandButtonStyle` | Commandes glass, prominent, destructive, plain et surface | Conservé avec ses métriques de commande |
 | `MediaButtonStyle` | Actions YouTube et retry de `MediaErrorView` | Conservé ; wrapper `Focused` redondant retiré |
-| `MediaRowStyle` | Rows YouTube, recherche auxiliaire et détail | Conservé ; wrapper `Focused` redondant retiré |
-| `MediaMenuRowStyle` | `YouTubeItemMenuView` et alias `MusicSongMenuRowStyle` | Conservé pour distinguer sélection et focus |
+| `MediaRowStyle` | **Aucun consommateur** (vérifié repo-wide le 30/12/2026, LOT 3.4) | Dormant — suppression proposée (arbitrage A8), confirmation compilation Phase 6 |
+| `MediaMenuRowStyle` | **Aucun consommateur** ; alias `MusicSongMenuRowStyle` lui-même sans consommateur ; `YouTubeItemMenuView` utilise `ListRow` | Dormant — suppression proposée avec son alias (arbitrage A8) |
 | `SoftPillStyle` | Notice deep-link de `MainViewContent` | Conservé avec `.focusLift` |
+| `LiveTVChromeButtonStyle` | 7 appels Direct (pilules, icônes, menu d'heures, guide) | Exception Direct documentée ; valeurs via `EnglobedMetrics.direct*` (LOT 3.3) |
+| `LiveTVCardFocusStyle` | Carte de chaîne Direct (`LiveTV+Card.swift:133`) | Exception Direct documentée ; valeurs via `EnglobedMetrics.direct*` (LOT 3.3) |
 | `MediaTextFieldStyle` | `YouTubeSearchBar` via `.mediaTextField` | Conservé ; anneau blanc direct |
 
-`.mediaFocus` reste appelé par `MediaButtonStyle`, `MediaRowStyle` et `MediaMenuRowStyle`. `.focusLift` reste appelé par `SoftPillLabel`. `EnglobedFocusStyle`, `EnglobedFocusKind`, `FocusRing` et les alias de `Motion.swift` restent donc nécessaires.
+`.mediaFocus` n'est plus appelé que par `MediaButtonStyle` (les deux autres appelants, `MediaRowStyle` et `MediaMenuRowStyle`, sont dormants — voir le tableau ci-dessus). `.focusLift` reste appelé par `SoftPillLabel`. `EnglobedFocusStyle`, `EnglobedFocusKind`, `FocusRing` et les alias de `Motion.swift` restent donc nécessaires. Depuis le LOT 3.3, toutes les valeurs de focus des styles custom résolvent via `EnglobedMetrics` (variantes `media`/`commande`/`rail`/`direct` et champs carte/bouton existants). Audit complet des boutons, états pressé/désactivé/sélectionné et arbitrages A8/A9/A10 : [audit boutons LOT 3.4](audits/design-system-buttons-lot-3-4.md) (30 décembre 2026).
 
 La sélection est **blanche translucide** (`selectionColor` blanc par défaut dans `RefonteCommandButtonStyle`, `CircleGlassButton` et `SectionPills`, teinte à `EnglobedDesign.selectionOpacity`) ; le violet (accent) est réservé à la progression et aux badges « vu ». Le badge de sélection de `MediaCard` est un cercle blanc à coche encre.
 
