@@ -50,6 +50,18 @@ TV/Sources/DesignSystem/Tokens/
 - Aucun `.custom(...)` ni référence `Inter-` ne reste dans les fichiers Swift. Les ressources `TV/Fonts`, les entrées `UIAppFonts` et la licence Inter sont conservés pour un arbitrage séparé.
 - `TrailingIconLabel` a été supprimé comme style orphelin : son ancien appel `Theme.symbol` n’était pas un usage d’écran actif.
 
+### Frontière typographique SwiftUI / UIKit / sous-titres (LOT 3.2 — 30 décembre 2026)
+
+Trois contextes typographiques coexistent, documentés et **non migrant** (arbitrage A6) :
+
+| Contexte | API | Mécanisme | Usages (30/12/2026) |
+| --- | --- | --- | --- |
+| Vues SwiftUI | `EnglobedDesign.font` (8 `FontRole`), `mono`, `icon` | styles texte système `Font.system` | 317 `font` · 15 `mono` · 32 `icon` |
+| Guide EPG UIKit | `GuideUIKitTheme.font` | `UIFont.systemFont` + `UIFontMetrics.scaledFont` (tailles de base 76/57/48/38/31/25/23/29 pt) | 18 appels + affectations `label.font` dans les `GuideUIKit*` |
+| Rendu des sous-titres | helper privé `SubtitleOverlayView.font(size:bold:italic:)` | `UIFontDescriptor`, taille dynamique fournie par le flux, parité libass | 1 construction (`SubtitleOverlayView.swift:207`) |
+
+Règles actées : pas de migration UIKit↔SwiftUI (mécanismes non pontables sans perte) ; pas de partage de tokens entre contextes sans valeur **et** mécanisme identiques ; le contexte Direct SwiftUI conserve deux tailles en dur bornées (`LiveTV+CategoryMenu.swift:66`, `LiveTV+Card.swift:209`) tracées au registre (RP-15) pour un sous-lot ultérieur avec recette visuelle ; le pattern `.monospacedDigit()` au-dessus de `EnglobedDesign.mono` est accepté. Inventaire complet : [audit typographie LOT 3.2](audits/design-system-typography-lot-3-2.md). Les ressources Inter restent inchangées (arbitrage séparé DS-2). Validations de rendu : `NOT_RUN` jusqu'en Phase 6.
+
 ### Couleurs par défaut
 
 | Rôle | Valeur | Contraste sur `#0B0D10` | Contraste sur `#1C1F25` |

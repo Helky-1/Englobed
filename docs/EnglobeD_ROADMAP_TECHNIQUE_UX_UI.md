@@ -501,7 +501,9 @@ Pour chaque token : nom, valeur, usage, doublons et recommandation.
 
 ### LOT 3.2 — Typographie
 
-**Périmètre corrigé (arbitrage A6 validé le 30 décembre 2026) — `NOT_STARTED`, planifié après le LOT 3.3 :**
+**Statut (30 décembre 2026) : `IMPLEMENTED` (documentaire) + `STATICALLY_REVIEWED` + `NOT_RUN`** — périmètre A6 exécuté : frontière documentée dans `design-system-foundation.md`, inventaire exhaustif livré dans `docs/audits/design-system-typography-lot-3-2.md`. **Aucun code Swift modifié** (aucune anomalie incontestable ; l'incohérence `LiveTV+Card.swift:209` est signalée au registre RP-15 sans correction, sa cible de rendu nécessitant une recette).
+
+**Périmètre corrigé (arbitrage A6 validé le 30 décembre 2026) — exécuté :**
 - **Objectif :** documenter la frontière typographique SwiftUI (`EnglobedDesign.font` : 317 appels, 8 rôles système Dynamic Type, `mono` 15, `icon` 32 — source déjà unique et cohérente) / UIKit (`GuideUIKitTheme.font` : 18 appels, `UIFontMetrics`, guide EPG) ; inventorier les tailles de police codées en dur hors tokens ; identifier les véritables exceptions et proposer leur traitement au cas par cas.
 - **Exclusions :** aucune migration UIKit→SwiftUI ; aucune modification des ressources Inter (`TV/Fonts`, `UIAppFonts`) ; aucun renommage cosmétique ; ne pas refactoriser une architecture déjà cohérente pour uniformiser les noms.
 - **Fichiers concernés (prévisionnel) :** `docs/design-system-foundation.md` (documentation) ; lecture seule de `EnglobedDesign+Typography.swift` et `GuideUIKitTheme.swift` ; inventaire des vues contenant des `.font(.system(size:))` en dur (fichier:ligne).
@@ -510,6 +512,8 @@ Pour chaque token : nom, valeur, usage, doublons et recommandation.
 - **Risques :** faible (documentaire + inventaire) ; toute retouche de code deviendrait un sous-lot séparé.
 - **Vérification statique :** comptages lexicaux rejoués, `git diff --check`.
 - **Validations `NOT_RUN` jusqu'en Phase 6 :** rendu Dynamic Type réel, lisibilité à distance, recette Apple TV.
+
+**Résultats de l'inventaire (30 décembre 2026) :** 2 tailles en dur SwiftUI, toutes deux dans le contexte Direct borné (`LiveTV+CategoryMenu.swift:66` taille 27 ; `LiveTV+Card.swift:209` taille 20 — incohérence de namespace intra-ligne avec le token `.caption2` voisin, signalée RP-15 sans correction) ; 1 construction UIKit justifiée (sous-titres à taille dynamique, `SubtitleOverlayView.swift:207`) ; **zéro** `.font(.custom)`, **zéro** contournement de namespace SwiftUI, **zéro** `.font(.system(...))` sans taille. Recommandations R1–R5 dans l'audit (dont R2 : sous-lot ultérieur de tokenisation Direct avec recette visuelle Phase 6).
 
 **Ancien périmètre (audit initial, caduc depuis D15/A6) :** « examiner les 18 appels `Theme.font` » reposait sur un comptage erroné — ces 18 appels sont UIKit (`GuideUIKitTheme.font`) ; il n'existe aucun `Theme.font` SwiftUI. Conservé pour l'historique, ne plus utiliser pour le pilotage.
 
@@ -776,7 +780,7 @@ Depuis la stratégie de validation différée, **aucun lot de développement ne 
 | 2 | 2.5 Tests lecteur | Rédaction de tests (exécution reportée Phase 6) ; filet de sécurité avant refactorings |
 | 3 | 2.2 Refactoring fichiers volumineux | 2.5 pour les fichiers testés ; découpe progressive, API publiques préservées |
 | 4 | 3.3 Focus tvOS | 3.1 + arbitrage A2 validé — **en cours** (centralisation sans changement visuel, volet A1 inclus) |
-| 5 | 3.2 Typographie (périmètre A6 recadré) | 3.1 + arbitrage A6 validé ; après 3.3 pour ne pas mélanger les chantiers |
+| 5 | 3.2 Typographie (périmètre A6 recadré) | 3.1 + arbitrage A6 validé — **livré le 30 déc. 2026** (inventaire + documentation frontière) |
 | 6 | 3.4 Boutons, 2.3 États UI, 3.5 Composants | 3.1 à 3.3 ; convergence partielle déjà documentée (phases 1C/1D/1F) — ne pas rouvrir |
 | 7 | 2.4 Dépendances | Décision utilisateur sur `Package.resolved` ; résolution effective en Phase 6 |
 | 8 | 2.1 Convergence YouTube | **Déjà `IMPLEMENTED` statiquement** (docs/validation.md) — ne pas rouvrir ; parité et suppression d'anciens chemins arbitrées en Phase 6 |
@@ -831,7 +835,7 @@ Un lot est considéré comme validé uniquement si :
 | 2.4 | `NOT_STARTED` | Absence de `Package.resolved` confirmée (LOT 0.1) | Décision utilisateur requise |
 | 2.5 | `NOT_STARTED` | Tests `makeLoadOptions()` absents confirmés (LOT 0.1) | Rédaction possible immédiatement ; exécution Phase 6 |
 | 3.1 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/design-system-tokens-lot-3-1.md` (30 déc. 2026) | Audit validé sur le plan documentaire ; A1/A2/A6 validés le 30 déc. 2026, A3/A4/A5 en attente |
-| 3.2 | `NOT_STARTED` | Périmètre recadré par A6 (30 déc. 2026) ; D15 : les 18 appels sont UIKit `GuideUIKitTheme.font` | Documentation frontière SwiftUI/UIKit + inventaire des tailles en dur ; planifié après LOT 3.3 |
+| 3.2 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/design-system-typography-lot-3-2.md` + `design-system-foundation.md` (30 déc. 2026, branche `vibe/lot-3-2-typographie-82a11d`, non commité) | Frontière SwiftUI/UIKit/sous-titres documentée ; inventaire : 2 tailles en dur Direct (RP-15 signalée), 1 UIKit justifiée, zéro contournement SwiftUI ; aucun code modifié ; rendu `NOT_RUN` → Phase 6 |
 | 3.3 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | Branche `vibe/lot-3-3-focus-tokens-82a11d` (30 déc. 2026, non commité) ; suivi détaillé dans la section LOT 3.3 | 5 fichiers Swift modifiés, aucun consommateur ; valeurs avant/après strictement identiques ; 30 dormants `MediaTheme` supprimés (A1) ; compilation et rendu `NOT_RUN` → Phase 6 |
 | 3.4 | `IN_PROGRESS` | Inventaire DS-2 documenté (styles `.card`, `.bordered`, 5 custom) | Convergence à finaliser |
 | 3.5 | `IN_PROGRESS` | `SectionHeader`, `SourceBadge`, états (phases 1C/1D) documentés | Ne pas rouvrir l'existant |
@@ -856,4 +860,4 @@ Un lot est considéré comme validé uniquement si :
 
 Cette roadmap est une proposition construite à partir d'un audit statique. Les constats, chemins, métriques, versions et noms de symboles doivent être revalidés dans le dépôt avant implémentation. En cas de divergence, le code et l'état Git actuels font foi.
 
-**Priorité immédiate (v1.1, ajustée le 30 décembre 2026) : LOT 3.3 en cours (périmètre A1+A2 validé — centralisation des valeurs de focus sans changement visuel), puis LOT 3.2 recadré (A6). LOT 0.3 (CI/CD) est `BLOCKED` (accès CI indisponible) et ne bloque rien. Toute la validation d'exécution est regroupée en Phase 6. Registre central : `docs/audits/REGISTRE_RISQUES_VALIDATION_DIFFEREE.md`.**
+**Priorité immédiate (v1.1, ajustée le 30 décembre 2026) : LOT 3.4 (boutons) pour achever la Phase 3, puis LOT 2.5 (tests lecteur) avant tout refactoring 2.2. LOT 3.1, 3.2 et 3.3 sont livrés statiquement. LOT 0.3 (CI/CD) est `BLOCKED` (accès CI indisponible) et ne bloque rien. Toute la validation d'exécution est regroupée en Phase 6. Registre central : `docs/audits/REGISTRE_RISQUES_VALIDATION_DIFFEREE.md`.**
