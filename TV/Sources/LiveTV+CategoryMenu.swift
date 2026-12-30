@@ -83,7 +83,8 @@ struct LiveTVCategoryMenuHandle: View {
             Image(systemName: "sidebar.right")
                 .font(EnglobedDesign.icon(34, .semibold))
                 .foregroundStyle(LiveTVStyle.textSecondary)
-                .frame(width: LiveTVStyle.menuHandleWidth, maxHeight: .infinity)
+                .frame(width: LiveTVStyle.menuHandleWidth)
+                .frame(maxHeight: .infinity)
                 .contentShape(RoundedRectangle(cornerRadius: LiveTVStyle.menuRowRadius, style: .continuous))
         }
         .buttonStyle(LiveTVChromeButtonStyle(shape: .rounded(LiveTVStyle.menuRowRadius)))
