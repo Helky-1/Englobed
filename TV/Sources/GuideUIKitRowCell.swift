@@ -370,8 +370,10 @@ final class GuideUIKitRowCell: UICollectionViewCell {
         let start = max(entry.start, timeWindow.start)
         let end = min(entry.end, timeWindow.end)
         let x = xOffset(for: start)
+        // Largeur fidèle à la durée réelle : aucun plancher qui ferait recouvrir
+        // le voisin. Un programme très court donne une cellule étroite.
         let width = max(
-            EnglobedDesign.space64,
+            1,
             CGFloat(end.timeIntervalSince(start) / 3600) * hourWidth - EnglobedDesign.space8
         )
         let isLive = entry.isAiring(at: now)
@@ -404,7 +406,14 @@ final class GuideUIKitRowCell: UICollectionViewCell {
             return outgoing
         }
         let title = isLive ? "\(L("Now")) · \(entry.title)" : entry.title
-        config.title = title
+        // Titre visible seulement si la cellule reste lisible : le titre tient en
+        // entier, ou il reste assez de largeur pour un extrait tronqué lisible.
+        // Sinon cellule nue — le titre est conservé dans le label VoiceOver.
+        let font = GuideUIKitTheme.font(.caption2, .medium)
+        let availableTextWidth = width - EnglobedDesign.space16 * 2
+        let fullTitleWidth = (title as NSString).size(withAttributes: [.font: font]).width
+        let showsTitle = availableTextWidth >= min(fullTitleWidth, GuideUIKitTheme.minimumReadableTitleWidth)
+        config.title = showsTitle ? title : nil
         config.titleAlignment = .leading
         button.configuration = config
         button.accessibilityIdentifier = entry.id

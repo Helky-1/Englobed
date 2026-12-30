@@ -307,30 +307,38 @@ struct GuideChannelRow: View {
         let start = max(entry.start, window.start)
         let end = min(entry.end, window.end)
         let x = xOffset(for: start)
+        // Largeur fidèle à la durée réelle : aucun plancher qui ferait recouvrir
+        // le voisin. Sous le seuil de lisibilité, cellule sans texte (titre VoiceOver).
         let width = max(
-            EnglobedDesign.space64,
+            1,
             CGFloat(end.timeIntervalSince(start) / 3600) * hourWidth - EnglobedDesign.space8
         )
         let isLive = entry.isAiring(at: now)
         let title = isLive ? "\(L("Now")) · \(entry.title)" : entry.title
+        let showsTitle = width - EnglobedDesign.space16 * 2 >= GuideUIKitTheme.minimumReadableTitleWidth
         return Button {
             let name = IPTVStore.shared.channel(id: channelId)?.name ?? ""
             onOpenProgram(
                 GuideProgramSelection(channelId: channelId, channelName: name, entry: entry)
             )
         } label: {
-            Text(title)
-                .font(EnglobedDesign.font(.caption2, .medium))
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, EnglobedDesign.space16)
-                .frame(
-                    width: width,
-                    height: rowHeight - EnglobedDesign.space16,
-                    alignment: .leading
-                )
-                .modifier(GuideFocusReporter(onFocused: { onFocusProgram(entry) }))
+            Group {
+                if showsTitle {
+                    Text(title)
+                        .font(EnglobedDesign.font(.caption2, .medium))
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.horizontal, EnglobedDesign.space16)
+            .frame(
+                width: width,
+                height: rowHeight - EnglobedDesign.space16,
+                alignment: .leading
+            )
+            .modifier(GuideFocusReporter(onFocused: { onFocusProgram(entry) }))
         }
+        .accessibilityLabel(Text(title))
         .buttonStyle(
             RefonteCommandButtonStyle(
                 shape: .rounded(EnglobedDesign.thumbnailRadius),

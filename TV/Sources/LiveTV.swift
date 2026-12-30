@@ -17,7 +17,7 @@ struct LiveTVView: View {
     /// Hydratés hors `body` via `hydrateLivePrefsIfNeeded` (PrefKey / Preferences).
     @State var group = IPTVCatalogService.allCategoryId
     @State var guide = false
-    @State var guideHours = 12
+    @State var guideHours = 3
     @State var guideDayOffset = 0
     @State var choice: VersionChoice?
     /// Menu des catégories masqué (PrefKey `.liveCategoryMenuHidden`, même hydratation).
@@ -47,7 +47,7 @@ struct LiveTVView: View {
     /// Index demandé pendant le debounce d’apply fenêtre.
     @State var pendingWindowExpandIndex: Int?
 
-    static let guideHourOptions = [6, 12, 24]
+    static let guideHourOptions = [2, 3, 6]
 
     var preferredChannelId: String? {
         let last = preferredChannelSeed ?? RecentChannels.ids.first

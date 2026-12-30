@@ -291,8 +291,8 @@ extension LiveTVView {
     }
 
     static func clampedHours(_ raw: Int?) -> Int {
-        let value = raw ?? 6
-        return guideHourOptions.contains(value) ? value : 6
+        let value = raw ?? 3
+        return guideHourOptions.contains(value) ? value : 3
     }
 
     static let dayCaptionFormatter: DateFormatter = {

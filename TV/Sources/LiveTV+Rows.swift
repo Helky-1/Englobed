@@ -246,7 +246,7 @@ struct LiveTVStatusHeader: View {
 #if DEBUG
 #Preview("En-tête Direct — guide") {
     @State var guide = true
-    @State var guideHours = 12
+    @State var guideHours = 3
     @State var guideDayOffset = 1
 
     LiveTVHeaderBar(
@@ -254,7 +254,7 @@ struct LiveTVStatusHeader: View {
         guide: $guide,
         guideHours: $guideHours,
         guideDayOffset: $guideDayOffset,
-        guideHourOptions: [6, 12, 24],
+        guideHourOptions: [2, 3, 6],
         guideDayCaption: "übermorgen",
         refreshDisabled: false,
         prefetchBusy: true,

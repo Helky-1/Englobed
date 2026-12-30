@@ -10,6 +10,9 @@ enum GuideUIKitTheme {
     /// Logo des voisins du bandeau de zapping — taille historique préservée.
     static let logoSize = CGSize(width: 120, height: 68)
     static let gutter: CGFloat = 16
+    /// Largeur de texte minimale pour qu'un titre de programme reste lisible.
+    /// En dessous, la cellule est affichée sans texte (titre conservé en VoiceOver).
+    static let minimumReadableTitleWidth: CGFloat = 120
     static let contentBottom: CGFloat = 24
     static let headerHeight: CGFloat = 112
     static let headerLaneHeight: CGFloat = 96
