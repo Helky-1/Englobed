@@ -45,12 +45,14 @@ enum LiveTVStyle {
     static let logoTileRadius: CGFloat = 16
     static let logoTilePadding: CGFloat = 8
     static let progressHeight: CGFloat = 8
-    static let focusBorderWidth: CGFloat = 3
-    static let focusScale: CGFloat = 1.03
-    static let pressedScale: CGFloat = 0.98
-    static let focusShadowOpacity: Double = 0.40
-    static let focusShadowRadius: CGFloat = 30
-    static let focusShadowY: CGFloat = 18
+    // Métriques de focus — valeurs centralisées dans EnglobedMetrics, variante « Direct »
+    // (LOT 3.3, A2) : délégations à valeur strictement identique. Couleurs et layout Direct inchangés.
+    static var focusBorderWidth: CGFloat { EnglobedTheme.metrics.directFocusBorderWidth }
+    static var focusScale: CGFloat { EnglobedTheme.metrics.directFocusScale }
+    static var pressedScale: CGFloat { EnglobedTheme.metrics.directPressedScale }
+    static var focusShadowOpacity: Double { EnglobedTheme.metrics.directFocusShadowOpacity }
+    static var focusShadowRadius: CGFloat { EnglobedTheme.metrics.directFocusShadowRadius }
+    static var focusShadowY: CGFloat { EnglobedTheme.metrics.directFocusShadowY }
     static let menuWidth: CGFloat = 320
     static let menuHandleWidth: CGFloat = 72
     static let menuRowMinHeight: CGFloat = 64

@@ -164,3 +164,12 @@ Valeurs de focus fragmentées : scales metrics 1.06/1.05 vs `MediaFocusStyle` en
 ## 7. Limites
 
 Revue lexicale sans compilation : les statuts « dormant » sont des absences de consommateur lexical, à confirmer en Phase 6 avant suppression. Aucune valeur de rendu, de contraste réel ou de focus n'est validée sur appareil. Les ratios de contraste cités dans `design-system-foundation.md` sont des calculs sRGB statiques.
+
+---
+
+## 8. Addendum — préparation LOT 3.3 (30 décembre 2026)
+
+- **D10 reclassé** : les réserves 96 et 16 ne sont **pas une incohérence**. Rôles confirmés par lecture des consommateurs : `EnglobedDesign.focusReserve` (96) = `contentMargins(.trailing, …, for: .scrollContent)` du rail horizontal d'épisodes (`EpisodeRail.swift:27`, avec `.scrollClipDisabled()`) — réserve de défilement pour éviter le clipping de l'échelle et de l'ombre de la carte focalisée ; `MediaTheme.focusReserve` (16) = padding local (`YouTubeSectionPicker.swift:34` et helper `mediaFocusReserve()` sans consommateur). Deux mécanismes et deux contextes différents : différence fonctionnelle justifiée, à préserver (arbitrage A2).
+- **Rectificatif D1** : comptage précis de `MediaTheme.swift` = **35 tokens déclarés, dont 5 actifs (focus) et 30 dormants** (et non « ~35 dormants sur ~40 »). Les 30 dormants ont été revérifiés repo-wide (patterns `MediaTheme.`/`Theme.`/`EnglobedTheme.`, zéro référence ; aucune référence non-Swift ; aucune dépendance inter-tokens non qualifiée).
+- **Arbitrages validés par l'utilisateur (30 décembre 2026)** : A1 = option 2 (suppression des dormants `MediaTheme` dans le LOT 3.3, 5 tokens focus conservés à valeur identique, alias inchangé) ; A2 = option 2 (centralisation des valeurs de focus dans `EnglobedMetrics` avec variantes nommées par rôle, valeurs strictement identiques, pas de remplacement par le focus natif dans ce lot) ; A6 = option 1 (LOT 3.2 recadré : documentation frontière SwiftUI/UIKit + inventaire des tailles en dur, sans migration UIKit→SwiftUI ni touche aux ressources Inter).
+- **Limite inchangée** : toutes les suppressions et délégations restent à confirmer par compilation en Phase 6.

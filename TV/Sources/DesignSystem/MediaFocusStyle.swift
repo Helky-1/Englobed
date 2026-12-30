@@ -9,8 +9,8 @@ struct MediaFocusStyle: ViewModifier {
 
         var focusedScale: CGFloat {
             switch self {
-            case .card: return 1.06
-            case .row, .button: return 1.05
+            case .card: return EnglobedTheme.metrics.mediaCardFocusScale
+            case .row, .button: return EnglobedTheme.metrics.mediaRowButtonFocusScale
             case .ring: return 1
             }
         }
@@ -30,7 +30,7 @@ struct MediaFocusStyle: ViewModifier {
         content
             .scaleEffect(scale)
             .shadow(
-                color: .black.opacity(showsElevation ? 0.32 : 0),
+                color: .black.opacity(showsElevation ? EnglobedTheme.metrics.mediaFocusShadowOpacity : 0),
                 radius: showsElevation ? MediaTheme.focusShadowRadius : 0,
                 y: showsElevation ? MediaTheme.focusShadowOffset : 0
             )
@@ -41,7 +41,9 @@ struct MediaFocusStyle: ViewModifier {
                     .opacity(focused && showsRing ? 1 : 0)
             }
             .animation(
-                .easeOut(duration: reduceMotion ? 0.01 : 0.18),
+                .easeOut(duration: reduceMotion
+                    ? EnglobedTheme.metrics.mediaFocusReduceMotionDuration
+                    : EnglobedTheme.metrics.mediaFocusAnimationDuration),
                 value: focused
             )
     }

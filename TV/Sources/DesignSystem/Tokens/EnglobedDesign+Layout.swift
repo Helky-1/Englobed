@@ -41,10 +41,11 @@ extension EnglobedDesign {
     static let gridWidth4: CGFloat = 410
     static let gridWidth5: CGFloat = 320
     static let gridWidth6: CGFloat = 260
-    static let focusReserve: CGFloat = 96
-    static let commandFocusScale: CGFloat = 1.08
-    static let cardFocusScale: CGFloat = 1.06
-    static let focusShadowOpacity: Double = 0.6
-    static let focusShadowRadius: CGFloat = 50
-    static let focusShadowY: CGFloat = 24
+    // Jetons de focus — valeurs centralisées dans EnglobedMetrics (LOT 3.3, A2), délégations à valeur identique.
+    static var focusReserve: CGFloat { EnglobedTheme.metrics.railFocusReserve }
+    static var commandFocusScale: CGFloat { EnglobedTheme.metrics.commandFocusScale }
+    static var cardFocusScale: CGFloat { EnglobedTheme.metrics.cardFocusScale }
+    static var focusShadowOpacity: Double { EnglobedTheme.metrics.commandFocusShadowOpacity }
+    static var focusShadowRadius: CGFloat { EnglobedTheme.metrics.commandFocusShadowRadius }
+    static var focusShadowY: CGFloat { EnglobedTheme.metrics.commandFocusShadowY }
 }

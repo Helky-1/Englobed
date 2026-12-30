@@ -477,7 +477,13 @@ Priorité aux tests de :
 
 ### LOT 3.1 — Audit des tokens
 
-**Statut (30 décembre 2026) : `IMPLEMENTED` (documentaire) + `STATICALLY_REVIEWED` + `NOT_RUN`** — audit livré : `docs/audits/design-system-tokens-lot-3-1.md` (inventaire chiffré par catégorie, 18 constats D1–D18, architecture cible, 7 arbitrages A1–A7 en attente utilisateur). Aucun composant modifié, aucune compilation. Correction notable : les « 18 `Theme.font` » de l'audit initial sont en réalité des appels UIKit `GuideUIKitTheme.font` (D15) — recadrage du LOT 3.2 proposé (A6).
+**Statut (30 décembre 2026) : `IMPLEMENTED` (documentaire) + `STATICALLY_REVIEWED` + `NOT_RUN`** — audit livré : `docs/audits/design-system-tokens-lot-3-1.md` (inventaire chiffré par catégorie, 18 constats D1–D18, architecture cible, 7 arbitrages A1–A7). Aucun composant modifié, aucune compilation. Correction notable : les « 18 `Theme.font` » de l'audit initial sont en réalité des appels UIKit `GuideUIKitTheme.font` (D15) — recadrage du LOT 3.2 (A6).
+
+**Arbitrages validés par l'utilisateur le 30 décembre 2026 :**
+- **A1 = option 2** : supprimer uniquement les tokens dormants de `MediaTheme.swift` après vérification des usages, conserver les 5 tokens de focus actifs à valeur identique, ne pas modifier l'alias `MediaTheme`. En cas de doute : conserver le token et l'inscrire au registre pour la Phase 6. Exécuté dans le LOT 3.3.
+- **A2 = option 2** : centraliser les valeurs actuelles de focus dans `EnglobedMetrics` avec des variantes nommées par rôle réel (cartes, boutons, commandes, Direct…), **strictement sans changement visuel** ; ne pas uniformiser artificiellement ; documenter les réserves 96/16 avant de les qualifier ; ne pas remplacer les implémentations custom par le focus natif dans ce lot. Exécuté dans le LOT 3.3.
+- **A6 = option 1** : LOT 3.2 recadré sur la documentation de la frontière SwiftUI/UIKit et l'inventaire des tailles codées en dur, sans migration UIKit→SwiftUI et sans toucher aux ressources Inter. Définit le périmètre du LOT 3.2 ci-dessous.
+- Restent en attente : A3 (live/error), A4 (autres tokens dormants), A5 (priorité de tokenisation des opacités). A7 acté : l'exception violet Direct est préservée.
 
 Inventorier :
 - couleurs ;
@@ -495,16 +501,56 @@ Pour chaque token : nom, valeur, usage, doublons et recommandation.
 
 ### LOT 3.2 — Typographie
 
-- examiner les 18 appels `Theme.font` ;
-- comparer avec `Design.font` ;
-- vérifier tailles, poids, line height et lisibilité TV ;
-- préserver les usages spécifiques justifiés ;
-- contrôler le rendu sur plusieurs tailles de texte ;
-- éviter les changements globaux non mesurés.
+**Périmètre corrigé (arbitrage A6 validé le 30 décembre 2026) — `NOT_STARTED`, planifié après le LOT 3.3 :**
+- **Objectif :** documenter la frontière typographique SwiftUI (`EnglobedDesign.font` : 317 appels, 8 rôles système Dynamic Type, `mono` 15, `icon` 32 — source déjà unique et cohérente) / UIKit (`GuideUIKitTheme.font` : 18 appels, `UIFontMetrics`, guide EPG) ; inventorier les tailles de police codées en dur hors tokens ; identifier les véritables exceptions et proposer leur traitement au cas par cas.
+- **Exclusions :** aucune migration UIKit→SwiftUI ; aucune modification des ressources Inter (`TV/Fonts`, `UIAppFonts`) ; aucun renommage cosmétique ; ne pas refactoriser une architecture déjà cohérente pour uniformiser les noms.
+- **Fichiers concernés (prévisionnel) :** `docs/design-system-foundation.md` (documentation) ; lecture seule de `EnglobedDesign+Typography.swift` et `GuideUIKitTheme.swift` ; inventaire des vues contenant des `.font(.system(size:))` en dur (fichier:ligne).
+- **Critères d'acceptation :** frontière documentée ; inventaire des tailles en dur livrées ; exceptions listées avec traitement proposé ; aucun changement de rendu.
+- **Dépendances :** LOT 3.1 (livré) ; indépendant du LOT 3.3 — exécuté après pour ne pas mélanger les chantiers (décision utilisateur).
+- **Risques :** faible (documentaire + inventaire) ; toute retouche de code deviendrait un sous-lot séparé.
+- **Vérification statique :** comptages lexicaux rejoués, `git diff --check`.
+- **Validations `NOT_RUN` jusqu'en Phase 6 :** rendu Dynamic Type réel, lisibilité à distance, recette Apple TV.
 
-Critère : une source de vérité typographique, avec exceptions documentées.
+**Ancien périmètre (audit initial, caduc depuis D15/A6) :** « examiner les 18 appels `Theme.font` » reposait sur un comptage erroné — ces 18 appels sont UIKit (`GuideUIKitTheme.font`) ; il n'existe aucun `Theme.font` SwiftUI. Conservé pour l'historique, ne plus utiliser pour le pilotage.
+
+Critère inchangé : une source de vérité typographique par contexte (SwiftUI / UIKit), avec exceptions documentées.
 
 ### LOT 3.3 — Focus tvOS
+
+**Statut (30 décembre 2026) : `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN`** — centralisation exécutée statiquement, valeurs strictement identiques, aucun consommateur modifié. Compilation et rendu : `NOT_RUN` jusqu'en Phase 6.
+
+**Périmètre validé (arbitrages A1+A2 du 30 décembre 2026) :**
+- **Objectif :** centraliser les valeurs actuelles de focus dans `EnglobedMetrics` avec des variantes nommées par rôle réel (`media`, `commande`, `rail`, `direct`), **valeurs strictement identiques** ; déléguer les tokens existants vers cette source unique **sans modifier les consommateurs** ; documenter les rôles des réserves 96 (marge de défilement de rail, `EpisodeRail.swift:27`) et 16 (padding local, `YouTubeSectionPicker.swift:34`) — D10 reclassé en différence fonctionnelle justifiée.
+- **Volet A1 (validé) :** supprimer les 30 tokens dormants de `MediaTheme.swift` (vérification repo-wide : zéro référence sous les 3 patterns de qualification, aucune référence non-Swift) ; conserver les 5 tokens de focus actifs, délégués vers `EnglobedMetrics` à valeur identique ; alias `MediaTheme` inchangé.
+- **Fichiers concernés :** `DesignSystem/EnglobedMetrics.swift` (ajout des variantes — source unique des littéraux), `DesignSystem/MediaTheme.swift` (délégation + suppression des dormants), `DesignSystem/Tokens/EnglobedDesign+Layout.swift` (délégation des tokens focus), `DesignSystem/MediaFocusStyle.swift` (remplacement des valeurs en dur : scales, opacité 0.32, durées 0.18/0.01), `LiveTVStyle.swift` (délégation des 6 métriques numériques de focus — couleurs inchangées, exception Direct préservée). **Aucun fichier consommateur modifié.**
+- **Critères d'acceptation :** table de comparaison avant/après à valeurs strictement identiques ; aucun littéral de focus dupliqué hors `EnglobedMetrics.swift` ; `git diff --check` propre ; délimiteurs équilibrés ; aucun changement de rendu (par construction).
+- **Risques de régression :** faible — délégations mécaniques `let`→`var` à valeur identique ; risque résiduel = erreur de recopie, mitigé par la table de comparaison et la revue du diff ; confirmation par compilation en Phase 6.
+- **Stratégie de vérification statique :** grep repo-wide des valeurs et références avant/après chaque étape, revue du diff fichier par fichier, comptage des délimiteurs.
+- **Exclusions :** pas de remplacement par le focus natif dans ce lot ; pas d'unification artificielle des scales/anneaux/ombres/réserves ; D12 (échelles de durées Motion vs `EnglobedDesign+Motion`) hors périmètre — tracée au registre (RP-14).
+- **Validations `NOT_RUN` jusqu'en Phase 6 :** compilation, rendu du focus à la Siri Remote, animations et Reduce Motion, lisibilité à distance, recette Direct (exception violet).
+
+**Suivi — implémentation du 30 décembre 2026 (branche `vibe/lot-3-3-focus-tokens-82a11d`, non commité) :**
+
+Fichiers Swift modifiés (5, aucun consommateur) :
+- `DesignSystem/EnglobedMetrics.swift` : ajout des variantes `media*` (10 valeurs), `command*` (4), `railFocusReserve` (1), `direct*` (6) — source unique des littéraux de focus ;
+- `DesignSystem/MediaTheme.swift` : 30 tokens dormants supprimés (A1), 5 tokens focus conservés en délégation vers `metrics.media*` (A2) ; alias `MediaTheme` inchangé ;
+- `DesignSystem/Tokens/EnglobedDesign+Layout.swift` : 6 tokens focus délégués (`focusReserve`→rail, `commandFocusScale`/`focusShadow*`→command, `cardFocusScale`→champ existant) ;
+- `DesignSystem/MediaFocusStyle.swift` : valeurs en dur remplacées (scales 1.06/1.05, opacité 0.32, durées 0.18/0.01) par les références `metrics.media*` ;
+- `LiveTVStyle.swift` : 6 métriques numériques de focus déléguées vers `metrics.direct*` ; couleurs et layout Direct inchangés.
+
+Table de comparaison avant/après — **toutes valeurs strictement identiques** :
+
+| Variante | Valeurs | Ancienne source | Nouvelle source |
+|---|---|---|---|
+| media | anneau 4/4, ombre 0.32/21/12, scales 1.06/1.05, réserve 16, durées 0.18/0.01 | `MediaTheme.swift` + dur dans `MediaFocusStyle` | `EnglobedMetrics.media*` |
+| commande | scale 1.08, ombre 0.6/50/24 | `EnglobedDesign+Layout` | `EnglobedMetrics.command*` |
+| rail | réserve 96 | `EnglobedDesign+Layout.focusReserve` | `EnglobedMetrics.railFocusReserve` |
+| Direct | scale 1.03, pressé 0.98, ombre 0.40/30/18, bordure 3 | `LiveTVStyle.swift` | `EnglobedMetrics.direct*` |
+| carte/bouton | scales 1.06/1.05, ombre 0.32/21/12, anneau 4.5/3 | `EnglobedMetrics` (déjà centralisé) | inchangé |
+
+Vérifications statiques exécutées : zéro référence restante aux 30 tokens supprimés (repo-wide, 3 patterns + hors Swift) ; consommateurs des tokens conservés toujours résolus (`MediaFocusStyle`, `MediaTextFieldStyle.swift:21`, `YouTubeSectionPicker.swift:34`, `EpisodeRail.swift:27`, `RefonteCommandButtonBody.swift:23-25,68`, styles Direct) ; délimiteurs équilibrés sur les 5 fichiers ; `git diff --check` propre ; diff intégral relu. Seule valeur « 0.40 » restante hors `EnglobedMetrics` : l'opacité de la **couleur** `focusBackgroundStrong` (Direct), volontairement conservée dans `LiveTVStyle`.
+
+Limites : revue lexicale et diff uniquement — **aucune compilation, aucun type-check, aucun rendu validé**. Confirmation par compilation et recette en Phase 6. D12 (échelles de durées Motion vs `EnglobedDesign+Motion`) reste ouverte (RP-14).
 
 - inventorier `mediaFocus`, `focusLift` et styles natifs ;
 - examiner les 5 usages `mediaFocus` et 2 `focusLift` signalés ;
@@ -729,15 +775,16 @@ Depuis la stratégie de validation différée, **aucun lot de développement ne 
 | 1 | 3.1 Tokens | **Audit livré le 30 déc. 2026** (`docs/audits/design-system-tokens-lot-3-1.md`) ; arbitrages A1–A7 en attente |
 | 2 | 2.5 Tests lecteur | Rédaction de tests (exécution reportée Phase 6) ; filet de sécurité avant refactorings |
 | 3 | 2.2 Refactoring fichiers volumineux | 2.5 pour les fichiers testés ; découpe progressive, API publiques préservées |
-| 4 | 3.2 Typographie, 3.3 Focus, 3.4 Boutons | 3.1 |
-| 5 | 2.3 États UI, 3.5 Composants | 3.1 à 3.4 ; convergence partielle déjà documentée (phases 1C/1D/1F) — ne pas rouvrir |
-| 6 | 2.4 Dépendances | Décision utilisateur sur `Package.resolved` ; résolution effective en Phase 6 |
-| 7 | 2.1 Convergence YouTube | **Déjà `IMPLEMENTED` statiquement** (docs/validation.md) — ne pas rouvrir ; parité et suppression d'anciens chemins arbitrées en Phase 6 |
-| 8 | 4.1 à 4.8 UX/UI | 3.x stabilisé statiquement ; lots 4.1–4.4 et 4.7 déjà partiellement documentés — poursuivre sans rouvrir |
-| 9 | 1.1 à 1.6 Fiabilisation | Corrections statiques en continu ; recettes en Phase 6 |
-| 10 | 5.2 Évolutions AetherEngine | Prototypes isolés ; tests matériel en Phase 6 |
-| 11 | 5.1 Optimisations, 5.3 Observabilité, 5.4 Non-régression | 5.1 exige des mesures : reporté Phase 6 ; 5.3/5.4 préparables statiquement |
-| 12 | **6 Stabilisation globale** | Tous les lots de dev `IMPLEMENTED` + registre revu |
+| 4 | 3.3 Focus tvOS | 3.1 + arbitrage A2 validé — **en cours** (centralisation sans changement visuel, volet A1 inclus) |
+| 5 | 3.2 Typographie (périmètre A6 recadré) | 3.1 + arbitrage A6 validé ; après 3.3 pour ne pas mélanger les chantiers |
+| 6 | 3.4 Boutons, 2.3 États UI, 3.5 Composants | 3.1 à 3.3 ; convergence partielle déjà documentée (phases 1C/1D/1F) — ne pas rouvrir |
+| 7 | 2.4 Dépendances | Décision utilisateur sur `Package.resolved` ; résolution effective en Phase 6 |
+| 8 | 2.1 Convergence YouTube | **Déjà `IMPLEMENTED` statiquement** (docs/validation.md) — ne pas rouvrir ; parité et suppression d'anciens chemins arbitrées en Phase 6 |
+| 9 | 4.1 à 4.8 UX/UI | 3.x stabilisé statiquement ; lots 4.1–4.4 et 4.7 déjà partiellement documentés — poursuivre sans rouvrir |
+| 10 | 1.1 à 1.6 Fiabilisation | Corrections statiques en continu ; recettes en Phase 6 |
+| 11 | 5.2 Évolutions AetherEngine | Prototypes isolés ; tests matériel en Phase 6 |
+| 12 | 5.1 Optimisations, 5.3 Observabilité, 5.4 Non-régression | 5.1 exige des mesures : reporté Phase 6 ; 5.3/5.4 préparables statiquement |
+| 13 | **6 Stabilisation globale** | Tous les lots de dev `IMPLEMENTED` + registre revu |
 
 **LOT 0.3 (CI/CD)** : `BLOCKED` (accès CI indisponible, décision utilisateur du 30 déc. 2026) — à réévaluer ultérieurement ; ne bloque aucun développement et aucun workflow n'est modifié.
 
@@ -783,9 +830,9 @@ Un lot est considéré comme validé uniquement si :
 | 2.3 | `IN_PROGRESS` | Phases 1C/1D/1F documentées | Convergence partielle ; inventaire à finaliser |
 | 2.4 | `NOT_STARTED` | Absence de `Package.resolved` confirmée (LOT 0.1) | Décision utilisateur requise |
 | 2.5 | `NOT_STARTED` | Tests `makeLoadOptions()` absents confirmés (LOT 0.1) | Rédaction possible immédiatement ; exécution Phase 6 |
-| 3.1 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/design-system-tokens-lot-3-1.md` (30 déc. 2026) | Inventaire chiffré, 18 constats, architecture cible ; 7 arbitrages A1–A7 en attente utilisateur ; D15 recadre le LOT 3.2 |
-| 3.2 | `IN_PROGRESS` | DS-2 documentée ; 18 appels `Theme.font` re-confirmés (LOT 0.1) | Exceptions à documenter |
-| 3.3 | `IN_PROGRESS` | DS-2 documentée ; recomptage LOT 0.1 : 3 `mediaFocus` / 1 `focusLift` | Exception violette Live TV préservée |
+| 3.1 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/design-system-tokens-lot-3-1.md` (30 déc. 2026) | Audit validé sur le plan documentaire ; A1/A2/A6 validés le 30 déc. 2026, A3/A4/A5 en attente |
+| 3.2 | `NOT_STARTED` | Périmètre recadré par A6 (30 déc. 2026) ; D15 : les 18 appels sont UIKit `GuideUIKitTheme.font` | Documentation frontière SwiftUI/UIKit + inventaire des tailles en dur ; planifié après LOT 3.3 |
+| 3.3 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | Branche `vibe/lot-3-3-focus-tokens-82a11d` (30 déc. 2026, non commité) ; suivi détaillé dans la section LOT 3.3 | 5 fichiers Swift modifiés, aucun consommateur ; valeurs avant/après strictement identiques ; 30 dormants `MediaTheme` supprimés (A1) ; compilation et rendu `NOT_RUN` → Phase 6 |
 | 3.4 | `IN_PROGRESS` | Inventaire DS-2 documenté (styles `.card`, `.bordered`, 5 custom) | Convergence à finaliser |
 | 3.5 | `IN_PROGRESS` | `SectionHeader`, `SourceBadge`, états (phases 1C/1D) documentés | Ne pas rouvrir l'existant |
 | 3.6 | `IN_PROGRESS` | Docs DS existantes | Captures de référence manquantes (Phase 6) |
@@ -809,4 +856,4 @@ Un lot est considéré comme validé uniquement si :
 
 Cette roadmap est une proposition construite à partir d'un audit statique. Les constats, chemins, métriques, versions et noms de symboles doivent être revalidés dans le dépôt avant implémentation. En cas de divergence, le code et l'état Git actuels font foi.
 
-**Priorité immédiate (v1.1, ajustée le 30 décembre 2026) : arbitrages A1–A7 du LOT 3.1 (audit livré), puis LOT 3.3 (focus tvOS — fragmentation mesurée D8–D11) et LOT 2.5 (tests du lecteur). LOT 0.3 (CI/CD) est `BLOCKED` (accès CI indisponible) et ne bloque rien. Toute la validation d'exécution est regroupée en Phase 6. Registre central : `docs/audits/REGISTRE_RISQUES_VALIDATION_DIFFEREE.md`.**
+**Priorité immédiate (v1.1, ajustée le 30 décembre 2026) : LOT 3.3 en cours (périmètre A1+A2 validé — centralisation des valeurs de focus sans changement visuel), puis LOT 3.2 recadré (A6). LOT 0.3 (CI/CD) est `BLOCKED` (accès CI indisponible) et ne bloque rien. Toute la validation d'exécution est regroupée en Phase 6. Registre central : `docs/audits/REGISTRE_RISQUES_VALIDATION_DIFFEREE.md`.**
