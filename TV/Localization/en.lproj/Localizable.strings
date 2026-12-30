@@ -447,3 +447,6 @@
 "Other sources" = "Other";
 "Cached" = "Cached";
 "No playable link" = "No playable link";
+"Hide" = "Hide";
+"Show categories" = "Show categories";
+"%@ – %@ · still %ld min" = "%@ – %@ · still %ld min";

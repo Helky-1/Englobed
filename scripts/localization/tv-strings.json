@@ -9517,6 +9517,15 @@
       "ro": "Niciun catalog de afișat.",
       "tr": "Gösterilecek katalog yok.",
       "zh-Hans": "没有可显示的目录。"
+    },
+    "Hide": {
+      "fr": "Masquer"
+    },
+    "Show categories": {
+      "fr": "Afficher les catégories"
+    },
+    "%@ – %@ · still %ld min": {
+      "fr": "%@ – %@ · encore %ld min"
     }
   },
   "plurals": {

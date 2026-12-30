@@ -953,3 +953,6 @@
 "Other sources" = "Autres";
 "Cached" = "En cache";
 "No playable link" = "Lien de lecture absent";
+"Hide" = "Masquer";
+"Show categories" = "Afficher les catégories";
+"%@ – %@ · still %ld min" = "%@ – %@ · encore %ld min";

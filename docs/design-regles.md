@@ -39,3 +39,51 @@ Ces règles s’appliquent à toute modification d’interface dans `TV/Sources`
 - La première rangée d’Accueil est « Reprendre » en 16:9 ; les rangées de catalogues conservent leur format et les réglages de cartes existants.
 - Cette passe remplace la règle « distribution visible sans défiler » : sur Film, seuls le titre Distribution et le haut des portraits dépassent sous le header pour inviter à défiler. Sur Série, les saisons et le haut des épisodes restent visibles.
 - Statut : implémentation et contrôles statiques uniquement, sans build tvOS ni recette device.
+
+## Passe « Direct (IPTV) refondu » — exceptions locales à cet écran
+
+L'écran **Direct** (`LiveTVView` et ses extensions `LiveTV+*`, guide UIKit et pile
+SwiftUI compris) déroge à deux règles générales de ce document, sur décision produit.
+**Ces exceptions ne s'appliquent qu'à cet écran** :
+
+- **Le violet est la couleur de focus et de sélection** sur le Direct (bordure
+  `#7B68F5`, fond de focus dégradé `#7B68F5` de 40 % à 15 % à 100°, catégorie
+  sélectionnée `#8B7BFF` à 32 %, pilule active Liste/Guide `#8B7BFF` → `#6A55E8`,
+  progression `#9F92FF` sur piste blanche à 20 %). Partout ailleurs, la sélection
+  reste blanche translucide et le focus natif s'applique.
+- **Les cartes de chaîne utilisent un style de focus personnalisé**
+  (`LiveTVCardFocusStyle`, `LiveTVChromeButtonStyle` pour les contrôles) : ni `.card`,
+  ni `.borderless` + `hoverEffect`. Au repos, la carte n'a **aucun fond** ; au focus :
+  dégradé violet, bordure 3 pt `#7B68F5`, ombre violette (40 %, rayon 30, y 18),
+  échelle 1,03 (1,0 avec « Réduire les animations »), 0,98 pressé.
+
+Autres spécificités du Direct (jetons dans `TV/Sources/LiveTVStyle.swift`, seul
+fichier où ces couleurs sont écrites) :
+
+- Fond dégradé `#10132A` → `#0A0C16` + halo radial `#2A2358` (centre 85 % / -10 %,
+  rayon ≈ 1200 × 700). Avec « Réduire la transparence » : fond uni `#10132A`, focus
+  en aplat opaque `#3A3280`, aucun halo.
+- **Nom de chaîne affiché en entier, jamais coupé** : aucun `lineLimit`, aucun
+  `truncationMode`, aucun `minimumScaleFactor` sur le nom (carte et colonne chaîne du
+  guide, `numberOfLines = 0` côté UIKit) ; `.fixedSize(horizontal: false, vertical: true)`
+  et la carte / la ligne grandit (hauteur calculée et mise en cache par chaîne dans le
+  guide). Les cartes d'une même rangée partagent la hauteur de la plus grande.
+- Le nom affiché retire les seuls jetons de qualité reconnus mot entier
+  (`IPTVChannelDisplayName`, IPTVKit, regex statiques, calculé une fois par chaîne) ;
+  aucun jeton = pas de badge, jamais deviné, jamais détecté en ouvrant un flux. Le
+  badge réutilise `QualityBadge` avec `invertsOnFocus: false` (l'encre sombre au focus
+  serait illisible sur le violet). Le tri, la recherche, l'EPG, les identifiants et la
+  lecture utilisent toujours le nom brut ; `IPTVChannelNameNormalizer.normalize`
+  n'est pas modifié.
+- Menu des catégories vertical masquable (colonne 320 pt, poignée 72 pt
+  `sidebar.right`), état persisté via `PrefKey.liveCategoryMenuHidden` lu dans la même
+  hydratation que les autres préférences Direct ; grille 3 colonnes menu affiché /
+  4 colonnes masqué, colonnes `.flexible()` sans largeur calculée sur 1920 en dur.
+- Les autres écrans sont inchangés : `QualityBadge` garde `invertsOnFocus: true` par
+  défaut (écran Sources identique), `ChannelLogo`, `ChannelArtwork`, `MediaCard`,
+  `SectionPills` et les styles de focus natifs ne sont pas modifiés ; le logo voisin du
+  bandeau de zapping conserve sa taille via `GuideUIKitTheme.logoSize`.
+
+Statut : implémentation et contrôles statiques uniquement, sans build tvOS ni recette
+device. Tests IPTVKit écrits mais non exécutés (pas de toolchain Swift dans
+l'environnement de développement).
