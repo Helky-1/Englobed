@@ -133,13 +133,14 @@ Ces suppressions reposent sur des recherches lexicales dans tous les fichiers Sw
 
 ## 7. Dette et limites restantes
 
-- 32 appels `Theme.px`, 7 appels `Theme.gray*` et 16 appels de métriques `MediaTheme` restent actifs.
-- Les anciennes couleurs et dimensions sans équivalent exact ne sont pas fusionnées. Les tokens média dormants nécessitent un arbitrage d’identité de source.
+- 32 appels `Theme.px` et 7 appels `Theme.gray*` restent actifs ; les 5 jetons de focus `MediaTheme` (9 appels) **délèguent à `EnglobedMetrics`** depuis le LOT 3.3.
+- Les anciennes couleurs et dimensions sans équivalent exact ne sont pas fusionnées (arbitrages A3/A4 ouverts). Les 30 tokens média dormants ont été **supprimés** (LOT 3.3, A1) et les styles dormants `MediaRowStyle`/`MediaMenuRowStyle` + alias `MusicSongMenuRowStyle` (LOT 3.4, A8).
 - Les styles de focus custom restent actifs sur YouTube, Music et la notice deep-link ; leur migration native exige une recette écran par écran.
-- Les ressources Inter sont toujours déclarées dans le projet bien qu’aucun appel Swift `.custom` ne subsiste.
+- Les ressources Inter sont toujours déclarées dans le projet bien qu’aucun appel Swift `.custom` ne subsiste (arbitrage séparé DS-2, hors LOT 3.2/A6).
 - Le focus initial des états, le clipping, Dynamic Type, VoiceOver et les contrastes personnalisés ne sont pas validés sur device.
 - Le rendu des surfaces verre, leur coût et leur comportement pendant les changements rapides de focus ne sont pas profilés.
-- Les arbitrages et la recette manuelle sont détaillés dans [l’audit de convergence DS-2](audits/design-system-convergence.md).
+- **Sujets différés (30/12/2026)** : A3 (live/error), A4 (autres tokens dormants), A5 (opacités — porte A10/RP-17 et C3/RP-21), A10 **reporté**, A11/A12/A13 **documentées et conservées** (critères de décision + validations visuelles Phase 6 : audit LOT 3.5 §7), RP-14 (échelles de durées), RP-15 (tailles Direct), RP-22 (constats mineurs LOT 3.5), résidu case `.row` de `MediaFocusStyle.Kind` (RP-16). Détail : [registre des risques](audits/REGISTRE_RISQUES_VALIDATION_DIFFEREE.md).
+- Les arbitrages et la recette manuelle sont détaillés dans [l’audit de convergence DS-2](audits/design-system-convergence.md) et les audits [LOT 3.1](audits/design-system-tokens-lot-3-1.md) à [LOT 3.5](audits/design-system-components-lot-3-5.md).
 
 ## 8. Fiches enrichies et Accueil — passe du 29 décembre 2026
 

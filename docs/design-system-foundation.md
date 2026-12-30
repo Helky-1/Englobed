@@ -157,3 +157,50 @@ Ces contrôles ne constituent ni une compilation, ni des tests, ni une validatio
 6. Profiler les changements rapides de focus et les overlays sur une vraie Apple TV.
 
 La recette détaillée et les risques sont dans [l’audit DS-2](audits/design-system-convergence.md#10-recette-manuelle-différée). Tant qu’ils ne sont pas consignés dans [validation.md](validation.md), le Design System n’est pas déclaré finalisé.
+
+---
+
+## 9. État courant après les LOT 3.1–3.6 (30 décembre 2026)
+
+> Cette section **complète** les instantanés DS-2 ci-dessus (sections 1–8, conservés comme historique daté). Elle reflète le code réel vérifié repo-wide lors des LOT 3.1 à 3.6. Statuts : `STATICALLY_REVIEWED` ; compilation et rendu `NOT_RUN` jusqu'en Phase 6.
+
+### Namespaces et comptages actuels
+
+| Espace | État vérifié le 30/12/2026 |
+| --- | --- |
+| `EnglobedDesign` | Namespace unique SwiftUI : **317** appels `font`, **15** `mono`, **32** `icon` ; couleurs, espacements (8→80), rayons, matériaux, durées de fondu |
+| `EnglobedTheme` | Personnalisation accent/fond (`apply`), insets de navigation, gris actifs (`gray200/400/800/900`, 7 appels), `metrics` et `colors` |
+| `Theme` (alias) | 32 appels `px`, 7 appels gris, `apply`, `refreshNavigationInsets` |
+| `MediaTheme` (alias) | **5 jetons de focus actifs (9 appels), déléguant à `EnglobedMetrics`** (LOT 3.3) ; les 30 jetons dormants ont été supprimés (A1) |
+| `EnglobedMetrics` | **Source unique des littéraux de focus** : champs carte/bouton existants + variantes `media*`/`command*`/`railFocusReserve`/`direct*` (LOT 3.3, A2) |
+| `Motion` | Durées/ressorts et helpers d'animation ; `FocusRing`, `focusLift` |
+| `LiveTVStyle` | Exception Direct bornée (couleurs violet + layout) ; socle de focus partagé `focusFill`/`focusScaleValue` (LOT 3.4, A9) |
+| `GuideUIKitTheme` | Contexte UIKit du guide EPG (`UIFontMetrics`) — frontière typographique documentée (LOT 3.2, A6) |
+
+### Suppressions effectuées (traçabilité)
+
+- LOT 3.3 (A1) : 30 jetons dormants de `MediaTheme.swift`.
+- LOT 3.4 (A8) : `MediaRowStyle.swift`, `MediaMenuRowStyle.swift`, `MusicSongMenuRowStyle.swift` (alias) — zéro consommateur vérifié repo-wide.
+- DS-2 (historique) : `ContentStateView`, `ContentSkeletonGrid`, `ContentSkeletonStyle`, `Motion.skeletonDelayMs`, anciennes API typographiques.
+- Résidu tracé : case `.row` de `MediaFocusStyle.Kind` sans appelant (RP-16), conservé pour évaluation Phase 6.
+
+### Composants : mutualisés vs volontairement distincts
+
+- **Mutualisés** : cartes via `MediaCard` (les cartes univers le composent), rows via `ListRow`, états plein écran via `EnglobedMessageStateView`, badges via `SourceBadge`, skeletons via `EnglobedSkeletonView`, boutons de commande via `RefonteCommandButtonStyle`, en-têtes via `SectionHeader`/`HeroHeader`.
+- **Volontairement distincts** (décisions utilisateur 30/12/2026) : `MediaEmptyStateView` vs `EnglobedMessageStateView(.empty)` (A11), les 3 vues d'erreur inline (A12), les 2 barres de progression aux contrats divergents (A13) — différences, consommateurs, critères de décision et validations Phase 6 : [audit LOT 3.5 §7](audits/design-system-components-lot-3-5.md#7-addendum--décisions-a11a12a13-30-décembre-2026). Variantes métier (cartes univers, kinds de `MediaLoadingView`, rows Direct/UIKit, messages d'erreur métier) documentées dans [l'audit LOT 3.5](audits/design-system-components-lot-3-5.md).
+
+### Sujets différés (synthèse)
+
+| Sujet | État au 30/12/2026 |
+| --- | --- |
+| A3 (jetons `live`/`error` même valeur) | Ouvert |
+| A4 (autres tokens dormants : gris, `EnglobedDesign+Layout`, champs `colors`, `EnglobedMetrics`) | Ouvert |
+| A5 (tokenisation des opacités) | Ouvert — conditionne A10/RP-17 et le volet couleurs de A13/RP-21 |
+| A10 (états pressé/désactivé des boutons) | **Reporté** (A5 + Phase 6) |
+| A11/A12/A13 (états vide, erreurs inline, progressions) | **Documentés, implémentations conservées** ; critères + validations Phase 6 (audit LOT 3.5 §7) |
+| RP-14 (échelles de durées `Motion` vs `EnglobedDesign+Motion`) | Ouvert — lot dédié à planifier |
+| RP-15 (tailles de police en dur Direct) | Ouvert — sous-lot avec recette visuelle |
+| RP-22 (constats mineurs LOT 3.5 : Twitch, icônes, `ContentState.swift`) | Documenté — C6 territoire LOT 2.2 |
+| Inter / `UIAppFonts` | Arbitrage séparé DS-2, hors LOT 3.2 |
+
+Audits de référence : [LOT 3.1 tokens](audits/design-system-tokens-lot-3-1.md), [LOT 3.2 typographie](audits/design-system-typography-lot-3-2.md), [LOT 3.4 boutons](audits/design-system-buttons-lot-3-4.md), [LOT 3.5 composants](audits/design-system-components-lot-3-5.md), [LOT 3.6 documentation](audits/design-system-documentation-lot-3-6.md). Registre central : [REGISTRE_RISQUES_VALIDATION_DIFFEREE.md](audits/REGISTRE_RISQUES_VALIDATION_DIFFEREE.md).

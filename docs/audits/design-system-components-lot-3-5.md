@@ -53,3 +53,28 @@ L'architecture est **déjà largement mutualisée** (cartes via `MediaCard`, row
 - **Critères (audit) :** inventaire par famille avec consommateurs vérifiés ✓ ; duplications réelles distinguées des variantes justifiées ✓ ; cohérence tokens/focus LOT 3.1/3.3 vérifiée ✓ ; proposals d'arbitrages argumentées ✓.
 - **Risques de régression :** nuls pour le livrable documentaire ; A11/A12/A13 modifieraient le rendu → recette visuelle obligatoire en Phase 6 avant/après.
 - **Validations `NOT_RUN` jusqu'en Phase 6 :** compilation, rendu des états vides/erreur/chargement, focus des actions d'état, accessibilité (VoiceOver des états et progressions), recette des univers concernés (Music, Search, YouTube, SeasonPosterPicker, Twitch).
+
+---
+
+## 7. Addendum — décisions A11/A12/A13 (30 décembre 2026)
+
+L'utilisateur **ne valide pas les mutualisations** proposées. Décision pour les trois sujets : **conserver les implémentations actuelles**, documenter les différences et les consommateurs (§1–§3 du présent audit), et définir ci-dessous les **critères de décision** et les **validations visuelles de Phase 6** qui permettraient de réévaluer une évolution. C4–C6 restent documentaires ; territoire Twitch et `ContentState.swift` **non touchés**. Risques maintenus au registre (RP-19/RP-20/RP-21, RP-22).
+
+### A11 — `MediaEmptyStateView` vs `EnglobedMessageStateView(.empty)` : conservation
+
+- **Différences documentées** (§3 C1) : padding horizontal `railSpacing` (32) vs `space64` (64), `frame(maxWidth:)` seul vs `maxWidth/maxHeight`, absence de `focusScope`/`focusSection`/`accessibilityElement(children: .contain)`, pas de support d'actions. Consommateur : `MusicNowPlayingStateView.swift:26`.
+- **Critères de décision pour une éventuelle consolidation future** : (a) les différences de rendu sont mesurées indiscernables à 3 m sur Apple TV ; (b) le focus Siri Remote et VoiceOver de l'écran Now Playing sont entièrement couverts par le socle `EnglobedMessageStateView` ; (c) aucune régression de layout en Dynamic Type extrême et Reduce Transparency.
+- **Validations Phase 6** : captures avant/après de `MusicNowPlayingStateView` (état vide) ; parcours focus complet à la Siri Remote ; VoiceOver (traversal et annonces) ; Dynamic Type extrême ; Reduce Transparency/Increase Contrast. Tant que ces validations ne sont pas consignées dans `docs/validation.md`, les deux implémentations restent.
+
+### A12 — vues d'erreur inline : conservation
+
+- **Différences documentées** (§3 C2) : `MediaErrorView` = carte opaque + bouton `MediaButtonStyle` + `focusScope`/`prefersDefaultFocus` (consommateur `SearchView+Results.swift:56`) ; `YouTubeInlineErrorView` = `ListRow` + message offline piloté par `NetworkReachability` (10 consommateurs) ; `MusicQueueErrorView` = `ListRow` + binding de focus de la file. Accessibilité et gestion du focus différentes.
+- **Critères de décision** : une unification n'est envisageable que si un composant unique reproduit **sans régression** les trois comportements : focus initial du retry, message offline contextuel, binding de focus de la file Music.
+- **Validations Phase 6** : recette Search (erreur inline + retry au focus), YouTube (erreur inline online/offline), file Music (erreur + focus retry) ; VoiceOver des trois présentations ; captures comparées. En l'état, les différences fonctionnelles et d'accessibilité sont **préservées**.
+
+### A13 — barres de progression : conservation des deux contrats
+
+- **Différences documentées** (§3 C3) : échelle 0…1 vs 0…100, `GeometryReader` vs `scaleEffect` (choix performance cellules), `accessibilityHidden` vs `accessibilityValue` %, couleurs tokens vs blanc 0.15/0.25 en dur, hauteurs 7 vs `Theme.px(4)`. Consommateurs : 12 vs 1 (`SeasonPosterPicker.swift:45`).
+- **Interdiction actée** : ne pas modifier échelles, opacités, animations ou rendus dans ce lot. A5 (opacités) reste ouvert et traité séparément.
+- **Critères de décision pour une éventuelle unification future** : arbitrage explicite de l'échelle, de la technique de remplissage (avec mesures Instruments sur cellules), de l'accessibilité (annonce de la valeur % ou non) et des couleurs ; seulement ensuite une migration du consommateur unique.
+- **Validations Phase 6** : recette `SeasonPosterPicker` (progression de visionnage) et des 12 consommateurs de `RefonteProgressBar` (cartes, lecteur, `PrimaryPlayButton`) ; mesures Instruments du coût `GeometryReader` par cellule vs `scaleEffect` ; VoiceOver (annonce ou non de la valeur %) ; Reduce Motion.
