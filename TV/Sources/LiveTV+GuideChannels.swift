@@ -165,17 +165,17 @@ struct GuideTimelineHeader: View {
         return VStack(spacing: EnglobedDesign.space8) {
             Text(L("Now"))
                 .font(EnglobedDesign.font(.caption2, .semibold))
-                .foregroundStyle(reduceTransparency ? EnglobedDesign.primaryText : EnglobedDesign.live)
+                .foregroundStyle(reduceTransparency ? LiveTVStyle.textPrimary : LiveTVStyle.progress)
                 .padding(.horizontal, EnglobedDesign.space8)
                 .padding(.vertical, 4)
                 .background(
                     reduceTransparency
                         ? EnglobedDesign.opaqueSurface
-                        : EnglobedDesign.live.opacity(0.18),
+                        : LiveTVStyle.progress.opacity(0.18),
                     in: .rect(cornerRadius: EnglobedDesign.badgeRadius)
                 )
             Rectangle()
-                .fill(EnglobedDesign.live)
+                .fill(LiveTVStyle.progress)
                 .frame(width: 2, height: 10)
         }
         .offset(x: max(0, x - EnglobedDesign.space24))
@@ -228,7 +228,7 @@ struct GuideChannelRow: View {
                     guideLane(at: now)
                     if nowInWindow {
                         Rectangle()
-                            .fill(EnglobedDesign.live)
+                            .fill(LiveTVStyle.progress)
                             .frame(width: 2, height: rowHeight)
                             .offset(x: xOffset(for: now))
                             .allowsHitTesting(false)
@@ -244,28 +244,26 @@ struct GuideChannelRow: View {
         if let channel = IPTVStore.shared.channel(id: channelId) {
             let pair = IPTVStore.shared.nowAndNext(for: channelId, at: now)
             let item = channel.asItem(now: pair.now)
+            let display = IPTVChannelDisplayName.make(raw: channel.name)
             Button { playId(channelId) } label: {
                 HStack(spacing: EnglobedDesign.space16) {
-                    ChannelLogo(channel: item, targetSize: GuideUIKitTheme.logoSize)
+                    ChannelLogo(channel: item, targetSize: GuideUIKitTheme.channelLogoSize)
                         .frame(
-                            width: GuideUIKitTheme.logoSize.width,
-                            height: GuideUIKitTheme.logoSize.height
+                            width: GuideUIKitTheme.channelLogoSize.width,
+                            height: GuideUIKitTheme.channelLogoSize.height
                         )
                     GuideStationText(
-                        name: channel.name,
+                        name: display.name,
+                        quality: display.quality,
                         nowTitle: pair.now?.title ?? L("Live")
                     )
                 }
                 .padding(.horizontal, EnglobedDesign.space8)
-                .frame(width: labelWidth, height: rowHeight, alignment: .leading)
+                .frame(width: labelWidth, alignment: .leading)
                 .modifier(GuideFocusReporter(onFocused: onFocusChannel))
             }
             .buttonStyle(
-                RefonteCommandButtonStyle(
-                    shape: .rounded(EnglobedDesign.thumbnailRadius),
-                    appearance: .surface,
-                    showsBorder: false
-                )
+                LiveTVChromeButtonStyle(shape: .rounded(EnglobedDesign.thumbnailRadius))
             )
         } else {
             Color.clear.frame(width: labelWidth, height: rowHeight)
@@ -352,24 +350,27 @@ struct GuideChannelRow: View {
 
 private struct GuideStationText: View {
     let name: String
+    let quality: IPTVChannelDisplayQuality?
     let nowTitle: String
     @Environment(\.isFocused) private var focused
 
     var body: some View {
         VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
+            // Nom en entier : aucune troncature, la rangée grandit si besoin.
             Text(name)
                 .font(EnglobedDesign.font(.body, .semibold))
-                .foregroundStyle(focused ? EnglobedDesign.ink : EnglobedDesign.primaryText)
-                .lineLimit(1)
-                .truncationMode(.tail)
+                .foregroundStyle(LiveTVStyle.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text(L("Now: %@", nowTitle))
-                .font(EnglobedDesign.font(.caption2))
-                .foregroundStyle(focused ? EnglobedDesign.ink : EnglobedDesign.tertiaryText)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: EnglobedDesign.space8) {
+                if let quality {
+                    QualityBadge(text: quality.rawValue, invertsOnFocus: false)
+                }
+                Text(L("Now: %@", nowTitle))
+                    .font(EnglobedDesign.font(.caption2))
+                    .foregroundStyle(focused ? LiveTVStyle.textSecondaryFocused : LiveTVStyle.textSecondary)
+                    .lineLimit(1)
+            }
         }
     }
 }

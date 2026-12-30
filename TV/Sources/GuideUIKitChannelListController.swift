@@ -40,6 +40,10 @@ final class GuideUIKitChannelListController: UIViewController,
     private var pageLoadTasks: [Int: Task<Void, Never>] = [:]
     private var lastEPGRevision: UInt64 = 0
     private var lastNowTickBucket: Int = -1
+    /// Hauteur calculée par chaîne (nom en entier → la ligne grandit), mise en cache.
+    private var rowHeightCache: [String: CGFloat] = [:]
+    /// Nom affiché + qualité calculés une fois par chaîne (regex statiques IPTVKit).
+    private var displayNameCache: [String: (name: String, quality: IPTVChannelDisplayQuality?)] = [:]
 
     var totalCount: Int = 0
     var categoryId: String?
@@ -99,6 +103,7 @@ final class GuideUIKitChannelListController: UIViewController,
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         rowHeight = GuideUIKitTheme.rowHeight(for: traitCollection)
+        rowHeightCache.removeAll()
         if isViewLoaded {
             collectionView.collectionViewLayout.invalidateLayout()
             collectionView.reloadData()
@@ -136,10 +141,13 @@ final class GuideUIKitChannelListController: UIViewController,
 
         if countChanged || categoryChanged {
             pageCache.invalidate()
+            rowHeightCache.removeAll()
+            displayNameCache.removeAll()
             cancelPageLoads()
             collectionView.reloadData()
             seedPreferredPage()
         } else if windowChanged || metricsChanged {
+            rowHeightCache.removeAll()
             collectionView.reloadData()
         } else if isViewLoaded {
             for cell in collectionView.visibleCells {
@@ -220,7 +228,13 @@ final class GuideUIKitChannelListController: UIViewController,
             1,
             collectionView.bounds.width - contentInsets.leading - contentInsets.trailing
         )
-        return CGSize(width: width, height: rowHeight)
+        let height: CGFloat
+        if let id = pageCache.id(at: indexPath.item) {
+            height = rowHeight(forChannelId: id)
+        } else {
+            height = rowHeight
+        }
+        return CGSize(width: width, height: height)
     }
 
     func collectionView(
@@ -301,15 +315,54 @@ final class GuideUIKitChannelListController: UIViewController,
         row.onFocusProgram = { entry in
             bridge?.focusProgram(channelId: id, entry: entry)
         }
+        let display = displayName(forChannelId: id)
         row.configure(
             channelId: id,
+            displayName: display.name,
+            quality: display.quality,
             timeWindow: timeWindow,
-            rowHeight: rowHeight,
+            rowHeight: rowHeight(forChannelId: id),
             labelWidth: labelWidth,
             hourWidth: hourWidth,
             totalWidth: totalWidth,
             prefetchBusy: prefetchBusy
         )
+    }
+
+    /// Nom affiché + qualité, calculés une fois par chaîne puis mis en cache.
+    private func displayName(forChannelId id: String) -> (name: String, quality: IPTVChannelDisplayQuality?) {
+        if let cached = displayNameCache[id] { return cached }
+        let raw = IPTVStore.shared.channel(id: id)?.name ?? ""
+        let display = IPTVChannelDisplayName.make(raw: raw)
+        displayNameCache[id] = display
+        return display
+    }
+
+    /// Hauteur de la rangée : le nom en entier peut la faire grandir au-delà de la
+    /// hauteur de base. Calculé une fois par chaîne puis mis en cache.
+    private func rowHeight(forChannelId id: String) -> CGFloat {
+        if let cached = rowHeightCache[id] { return cached }
+        let display = displayName(forChannelId: id)
+        let font = GuideUIKitTheme.font(.body, .semibold)
+        let textWidth = max(
+            1,
+            labelWidth
+                - GuideUIKitTheme.channelLogoSize.width
+                - EnglobedDesign.space16
+                - EnglobedDesign.space8 * 2
+        )
+        let bounding = (display.name as NSString).boundingRect(
+            with: CGSize(width: textWidth, height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            attributes: [.font: font],
+            context: nil
+        )
+        let nameHeight = ceil(bounding.height)
+        let nowRowHeight = GuideUIKitTheme.font(.caption2, .bold).lineHeight + EnglobedDesign.space8
+        let needed = nameHeight + EnglobedDesign.space8 + nowRowHeight + EnglobedDesign.space16
+        let height = max(rowHeight, ceil(needed))
+        rowHeightCache[id] = height
+        return height
     }
 
     private func requestPage(containing absoluteIndex: Int, reloadVisible: Bool) {

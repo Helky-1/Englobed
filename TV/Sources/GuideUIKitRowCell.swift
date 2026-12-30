@@ -8,21 +8,23 @@ import UIKit
 final class GuideUIKitRowCell: UICollectionViewCell {
     static let reuseId = "GuideUIKitRowCell"
 
-    private static let logoSize = GuideUIKitTheme.logoSize
+    static let logoSize = GuideUIKitTheme.channelLogoSize
 
-    private let stationButton = UIButton(type: .system)
-    private let logoContainer = UIView()
-    private let logoFallback = UILabel()
-    private let logoView = UIImageView()
-    private let nameLabel = UILabel()
-    private let nowLabel = UILabel()
+    let stationButton = UIButton(type: .system)
+    let logoContainer = UIView()
+    let logoFallback = UILabel()
+    let logoView = UIImageView()
+    let nameLabel = UILabel()
+    private let qualityBadgeContainer = UIView()
+    private let qualityLabel = UILabel()
+    let nowLabel = UILabel()
     private let laneView = UIView()
     private let laneBackground = UIView()
     private let emptyLabel = UILabel()
     private let nowMarker = UIView()
-    private var programmeButtons: [UIButton] = []
-    private var logoTask: Task<Void, Never>?
-    private var logoURL: URL?
+    var programmeButtons: [UIButton] = []
+    var logoTask: Task<Void, Never>?
+    var logoURL: URL?
 
     private var channelId: String = ""
     private var timeWindow: (start: Date, end: Date) = (.now, .now)
@@ -31,7 +33,7 @@ final class GuideUIKitRowCell: UICollectionViewCell {
     private var hourWidth: CGFloat = 0
     private var totalWidth: CGFloat = 0
     private var prefetchBusy = false
-    private var reduceTransparency: Bool { UIAccessibility.isReduceTransparencyEnabled }
+    var reduceTransparency: Bool { UIAccessibility.isReduceTransparencyEnabled }
 
     var playId: (String) -> Void = { _ in }
     var onOpenProgram: (GuideProgramSelection) -> Void = { _ in }
@@ -68,11 +70,29 @@ final class GuideUIKitRowCell: UICollectionViewCell {
         logoView.clipsToBounds = true
         logoContainer.addSubview(logoView)
 
+        // Nom en entier : aucune troncature — la ligne grandit si le nom déborde.
         nameLabel.font = GuideUIKitTheme.font(.body, .semibold)
         nameLabel.textColor = GuideUIKitTheme.primaryText
-        nameLabel.numberOfLines = 1
-        nameLabel.lineBreakMode = .byTruncatingTail
+        nameLabel.numberOfLines = 0
+        nameLabel.lineBreakMode = .byWordWrapping
         nameLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        qualityBadgeContainer.translatesAutoresizingMaskIntoConstraints = false
+        qualityBadgeContainer.layer.cornerRadius = EnglobedDesign.badgeRadius
+        qualityBadgeContainer.layer.borderWidth = 1
+        qualityBadgeContainer.clipsToBounds = true
+        qualityBadgeContainer.isHidden = true
+
+        qualityLabel.translatesAutoresizingMaskIntoConstraints = false
+        qualityLabel.font = GuideUIKitTheme.font(.caption2, .bold)
+        qualityLabel.textAlignment = .center
+        qualityBadgeContainer.addSubview(qualityLabel)
+        NSLayoutConstraint.activate([
+            qualityLabel.topAnchor.constraint(equalTo: qualityBadgeContainer.topAnchor, constant: 2),
+            qualityLabel.bottomAnchor.constraint(equalTo: qualityBadgeContainer.bottomAnchor, constant: -2),
+            qualityLabel.leadingAnchor.constraint(equalTo: qualityBadgeContainer.leadingAnchor, constant: 8),
+            qualityLabel.trailingAnchor.constraint(equalTo: qualityBadgeContainer.trailingAnchor, constant: -8),
+        ])
 
         nowLabel.font = GuideUIKitTheme.font(.caption2)
         nowLabel.textColor = GuideUIKitTheme.tertiaryText
@@ -80,7 +100,14 @@ final class GuideUIKitRowCell: UICollectionViewCell {
         nowLabel.lineBreakMode = .byTruncatingTail
         nowLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        let textStack = UIStackView(arrangedSubviews: [nameLabel, nowLabel])
+        // Sous le nom : badge qualité puis programme en cours sur 1 ligne.
+        let nowRow = UIStackView(arrangedSubviews: [qualityBadgeContainer, nowLabel])
+        nowRow.axis = .horizontal
+        nowRow.alignment = .center
+        nowRow.spacing = EnglobedDesign.space8
+        nowRow.translatesAutoresizingMaskIntoConstraints = false
+
+        let textStack = UIStackView(arrangedSubviews: [nameLabel, nowRow])
         textStack.axis = .vertical
         textStack.spacing = EnglobedDesign.space8
         textStack.translatesAutoresizingMaskIntoConstraints = false
@@ -197,6 +224,8 @@ final class GuideUIKitRowCell: UICollectionViewCell {
         cancelLogoLoad()
         clearProgrammeButtons()
         nameLabel.text = nil
+        qualityLabel.text = nil
+        qualityBadgeContainer.isHidden = true
         nowLabel.text = nil
         emptyLabel.isHidden = true
         nowMarker.isHidden = true
@@ -234,6 +263,8 @@ final class GuideUIKitRowCell: UICollectionViewCell {
 
     func configure(
         channelId: String,
+        displayName: String,
+        quality: IPTVChannelDisplayQuality?,
         timeWindow: (start: Date, end: Date),
         rowHeight: CGFloat,
         labelWidth: CGFloat,
@@ -260,15 +291,18 @@ final class GuideUIKitRowCell: UICollectionViewCell {
         stationButton.layer.cornerRadius = EnglobedDesign.thumbnailRadius
 
         let channel = IPTVStore.shared.channel(id: channelId)
-        let name = channel?.name ?? " "
-        nameLabel.text = name
+        let rawName = channel?.name ?? " "
+        nameLabel.text = displayName
+        applyQualityBadge(quality)
         let pair = IPTVStore.shared.nowAndNext(for: channelId, at: now)
         let nowTitle = pair.now?.title ?? L("Live")
         nowLabel.text = L("Now: %@", nowTitle)
-        stationButton.accessibilityLabel = name
+        var accessibilityParts = [displayName]
+        if let quality { accessibilityParts.append(quality.rawValue) }
+        stationButton.accessibilityLabel = accessibilityParts.joined(separator: ", ")
         stationButton.accessibilityHint = L("Now: %@", nowTitle)
 
-        applyLogoFallback(name: name)
+        applyLogoFallback(name: rawName)
         loadLogo(url: channel?.logoURL)
 
         rebuildProgrammes(now: now)
@@ -278,50 +312,22 @@ final class GuideUIKitRowCell: UICollectionViewCell {
         }
     }
 
-    // MARK: - Logo
-
-    private func applyLogoFallback(name: String) {
-        logoContainer.backgroundColor = UIColor(ChannelArtwork.placeholderColor(for: name))
-        logoFallback.text = nil
-        logoFallback.isHidden = true
-        logoView.isHidden = true
-        logoView.image = nil
-    }
-
-    private func loadLogo(url: URL?) {
-        cancelLogoLoad()
-        logoURL = url
-        guard let url else { return }
-
-        let pixels = ImageMemoryCache.maxPixelSize(
-            for: Self.logoSize,
-            scale: traitCollection.displayScale
-        )
-        if let cached = ImageMemoryCache.image(for: url, maxPixelSize: pixels) {
-            applyLogoImage(cached, for: url)
+    /// Badge qualité sous le nom — miroir du rendu de repos de `QualityBadge`
+    /// (pas d'inversion au focus sur le violet).
+    private func applyQualityBadge(_ quality: IPTVChannelDisplayQuality?) {
+        guard let quality else {
+            qualityBadgeContainer.isHidden = true
+            qualityLabel.text = nil
             return
         }
-
-        let expected = url
-        logoTask = Task { [weak self] in
-            let image = await ImageMemoryCache.load(url, maxPixelSize: pixels)
-            guard let self, !Task.isCancelled, self.logoURL == expected else { return }
-            if let image {
-                self.applyLogoImage(image, for: expected)
-            }
-        }
-    }
-
-    private func applyLogoImage(_ image: UIImage, for url: URL) {
-        guard logoURL == url else { return }
-        logoView.image = image
-        logoView.isHidden = false
-        logoFallback.isHidden = true
-    }
-
-    private func cancelLogoLoad() {
-        logoTask?.cancel()
-        logoTask = nil
+        let prominent = quality == .fourK
+        qualityLabel.text = quality.rawValue
+        qualityLabel.textColor = prominent ? GuideUIKitTheme.ink : GuideUIKitTheme.primaryText
+        qualityBadgeContainer.backgroundColor = prominent ? UIColor.white : .clear
+        qualityBadgeContainer.layer.borderColor = (
+            prominent ? UIColor.white : UIColor.white.withAlphaComponent(0.38)
+        ).cgColor
+        qualityBadgeContainer.isHidden = false
     }
 
     // MARK: - Programmes
@@ -430,42 +436,13 @@ final class GuideUIKitRowCell: UICollectionViewCell {
         }
     }
 
-    private func applyFocusChrome(to button: UIButton, focused: Bool) {
-        let scale = focused && !GuideUIKitTheme.reduceMotion
-            ? EnglobedDesign.commandFocusScale
-            : 1
-        button.transform = CGAffineTransform(scaleX: scale, y: scale)
-        button.layer.borderWidth = 0
-        button.layer.borderColor = nil
-        button.layer.shadowOpacity = focused ? Float(EnglobedDesign.focusShadowOpacity) : 0
-        button.layer.shadowRadius = focused ? EnglobedDesign.focusShadowRadius : 0
-        button.layer.shadowOffset = focused
-            ? CGSize(width: 0, height: EnglobedDesign.focusShadowY)
-            : .zero
-        button.layer.shadowColor = UIColor.black.cgColor
-
-        if button === stationButton {
-            button.backgroundColor = focused ? .white : GuideUIKitTheme.surface(alpha: 0.55)
-            nameLabel.textColor = focused ? GuideUIKitTheme.ink : GuideUIKitTheme.primaryText
-            nowLabel.textColor = focused ? GuideUIKitTheme.ink : GuideUIKitTheme.tertiaryText
-            logoFallback.textColor = focused ? GuideUIKitTheme.ink : GuideUIKitTheme.secondaryText
-            return
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        for button in [stationButton] + programmeButtons {
+            guard let gradient = focusGradientLayer(for: button) else { continue }
+            gradient.frame = button.bounds
+            gradient.cornerRadius = button.layer.cornerRadius
         }
-
-        let isLive = button.tag == 1
-        button.backgroundColor = focused
-            ? .white
-            : (isLive && !reduceTransparency
-                ? GuideUIKitTheme.accent.withAlphaComponent(0.35)
-                : GuideUIKitTheme.surface)
-        var config = button.configuration ?? UIButton.Configuration.plain()
-        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
-            var outgoing = incoming
-            outgoing.font = GuideUIKitTheme.font(.caption2, .medium)
-            outgoing.foregroundColor = focused ? GuideUIKitTheme.ink : GuideUIKitTheme.primaryText
-            return outgoing
-        }
-        button.configuration = config
     }
 
     @objc private func stationTapped() {

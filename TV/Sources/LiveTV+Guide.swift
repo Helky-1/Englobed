@@ -181,7 +181,6 @@ struct GuideHeroBanner: View {
     @Bindable var focus: GuideFocusBridge
     @Bindable private var epg = IPTVEPGSignal.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let fallbackChannelId: String?
 
     private var channelId: String? { focus.channelId ?? fallbackChannelId }
@@ -234,35 +233,33 @@ struct GuideHeroBanner: View {
                 VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
                     Text(channel?.name ?? " ")
                         .font(EnglobedDesign.font(.headline, .semibold))
-                        .foregroundStyle(EnglobedDesign.primaryText)
+                        .foregroundStyle(LiveTVStyle.textPrimary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Text(focused == nil ? L("Now: %@", programmeTitle) : programmeTitle)
                         .font(EnglobedDesign.font(.body))
-                        .foregroundStyle(EnglobedDesign.secondaryText)
+                        .foregroundStyle(LiveTVStyle.textSecondary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Text(timeCaption)
                         .font(EnglobedDesign.font(.caption1))
-                        .foregroundStyle(EnglobedDesign.tertiaryText)
+                        .foregroundStyle(LiveTVStyle.textSecondary)
                         .opacity(showTimes ? 1 : 0)
 
                     RefonteProgressBar(
                         progress: airedShare(from: progressStart, to: progressEnd, now: now),
                         height: 7,
-                        trackColor: reduceTransparency
-                            ? EnglobedDesign.opaqueSurface
-                            : EnglobedDesign.progressTrack,
-                        fillColor: EnglobedDesign.accent
+                        trackColor: LiveTVStyle.progressTrack,
+                        fillColor: LiveTVStyle.progress
                     )
                     .frame(maxWidth: 420)
                     .opacity(showTimes ? 1 : 0.35)
 
                     Text(footer)
                         .font(EnglobedDesign.font(.caption1))
-                        .foregroundStyle(EnglobedDesign.tertiaryText)
+                        .foregroundStyle(LiveTVStyle.textSecondary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                         .opacity(footerVisible ? 1 : 0)

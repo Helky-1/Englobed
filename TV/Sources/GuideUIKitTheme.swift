@@ -2,9 +2,12 @@ import SwiftUI
 import UIKit
 
 enum GuideUIKitTheme {
-    static let rowHeight: CGFloat = 120
-    static let labelWidth: CGFloat = 300
+    static let rowHeight: CGFloat = 144
+    static let labelWidth: CGFloat = 480
     static let preferredHourWidth: CGFloat = 330
+    /// Logo de la colonne chaîne du guide (96 × 56).
+    static let channelLogoSize = CGSize(width: 96, height: 56)
+    /// Logo des voisins du bandeau de zapping — taille historique préservée.
     static let logoSize = CGSize(width: 120, height: 68)
     static let gutter: CGFloat = 16
     static let contentBottom: CGFloat = 24
@@ -20,32 +23,54 @@ enum GuideUIKitTheme {
         UIAccessibility.isDarkerSystemColorsEnabled
     }
 
+    /// Surfaces des lanes — token applicatif existant, inchangé.
     static var surface: UIColor {
         UIColor(EnglobedDesign.opaqueSurface)
     }
 
+    // MARK: Palette Direct (LiveTVStyle) — focus violet, texte clair
+
     static var primaryText: UIColor {
-        increaseContrast ? .white : UIColor(EnglobedDesign.primaryText)
+        increaseContrast ? .white : UIColor(LiveTVStyle.textPrimary)
     }
 
     static var secondaryText: UIColor {
-        increaseContrast ? .white : UIColor(EnglobedDesign.secondaryText)
+        increaseContrast ? .white : UIColor(LiveTVStyle.textSecondary)
     }
 
     static var tertiaryText: UIColor {
-        increaseContrast ? secondaryText : UIColor(EnglobedDesign.tertiaryText)
+        increaseContrast ? secondaryText : UIColor(LiveTVStyle.textSecondary)
     }
 
+    /// Encre sur fond blanc (badge 4K) — token applicatif existant.
     static var ink: UIColor {
         UIColor(EnglobedDesign.ink)
     }
 
+    /// Cellules « en cours » et ligne « maintenant » : violet clair.
     static var accent: UIColor {
-        UIColor(EnglobedDesign.accent)
+        UIColor(LiveTVStyle.progress)
     }
 
     static var live: UIColor {
-        UIColor(EnglobedDesign.live)
+        UIColor(LiveTVStyle.progress)
+    }
+
+    static var focusBorder: UIColor {
+        UIColor(LiveTVStyle.focusBorder)
+    }
+
+    /// Focus en aplat opaque avec « Réduire la transparence ».
+    static var focusSolid: UIColor {
+        UIColor(LiveTVStyle.focusSolid)
+    }
+
+    /// Dégradé de focus violet (40 % → 15 %) hors « Réduire la transparence ».
+    static var focusGradientColors: [UIColor] {
+        [
+            UIColor(LiveTVStyle.focusBackgroundStrong),
+            UIColor(LiveTVStyle.focusBackgroundSoft),
+        ]
     }
 
     static func surface(alpha: CGFloat) -> UIColor {
