@@ -7,9 +7,6 @@ workflows:
     envs:
       - BUNDLE_ID: com.englobed.tv
       - HEIGHT_CHANNELS: "off"
-      - package: EnglobeDCore
-        opts:
-          is_expand: false
     steps:
       - git-clone:
           inputs:
