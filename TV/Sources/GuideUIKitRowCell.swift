@@ -71,13 +71,13 @@ final class GuideUIKitRowCell: UICollectionViewCell {
         logoContainer.addSubview(logoView)
 
         // Nom en entier : aucune troncature — la ligne grandit si le nom déborde.
-        // Césure par caractère : un mot insécable plus large que le label passe à la
-        // ligne au lieu de déborder horizontalement sur la lane (les points d'arrêt
-        // invisibles d'IPTVChannelDisplayName offrent en plus des coupures propres).
+        // Césure par mot : un mot qui ne tient pas en fin de ligne passe entier à la
+        // suivante. Seul un mot plus large que toute la ligne est scindé (aucun
+        // débordement, pas de « … » car numberOfLines = 0 sans troncature).
         nameLabel.font = GuideUIKitTheme.font(.body, .semibold)
         nameLabel.textColor = GuideUIKitTheme.primaryText
         nameLabel.numberOfLines = 0
-        nameLabel.lineBreakMode = .byCharWrapping
+        nameLabel.lineBreakMode = .byWordWrapping
         nameLabel.translatesAutoresizingMaskIntoConstraints = false
 
         qualityBadgeContainer.translatesAutoresizingMaskIntoConstraints = false

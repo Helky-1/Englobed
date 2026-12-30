@@ -46,15 +46,12 @@ public enum IPTVChannelDisplayName {
     }()
 
     /// `(name:quality:)` — `name` est le nom brut, intact ; `quality` à `nil` quand aucun
-    /// jeton n'est reconnu (pas de badge, jamais deviné).
-    ///
-    /// Le nom renvoyé est **display-only** : des points d'arrêt invisibles (zero-width
-    /// space) y sont insérés dans les mots trop longs pour garantir le retour à la
-    /// ligne dans les conteneurs les plus étroits (menu 320 pt, carte, colonne du
-    /// guide) — un mot insécable plus large que son conteneur déborderait
-    /// horizontalement et chevaucherait l'interface. Le nom brut n'est jamais modifié.
+    /// jeton n'est reconnu (pas de badge, jamais deviné). Aucun point de coupure
+    /// invisible n'est inséré : le retour à la ligne est garanti par le conteneur
+    /// (`.byWordWrapping` côté guide UIKit, wrap par mot côté SwiftUI) — un mot plus
+    /// large que toute la ligne est le seul cas scindé, jamais un mot ordinaire.
     public static func make(raw: String) -> (name: String, quality: IPTVChannelDisplayQuality?) {
-        (softBreakingLongWords(raw), quality(from: raw))
+        (raw, quality(from: raw))
     }
 
     /// Qualité du jeton reconnu le plus élevé (mot entier, insensible à la casse) ;
@@ -74,53 +71,5 @@ public enum IPTVChannelDisplayName {
             best = quality
         }
         return best
-    }
-
-    // MARK: - Points d'arrêt invisibles (mots trop longs)
-
-    /// Zero-width space (U+200B) — invisible, inaudible pour VoiceOver, mais offre
-    /// une opportunité de retour à la ligne (UAX #14) à SwiftUI comme à UIKit.
-    public static let softBreakCharacter: Character = "\u{200B}"
-
-    /// Longueur maximale d'un segment insécable du nom affiché. 10 graphèmes
-    /// tiennent dans le conteneur le plus étroit (menu : ~288 pt de texte à 27 pt,
-    /// même avec des capitales larges ~1 em), donc chaque segment passe à la ligne
-    /// au lieu de déborder. En deçà, les mots usuels ne sont jamais touchés.
-    public static let maxUnbreakableSegmentLength = 10
-
-    /// Insère des points d'arrêt invisibles dans les mots plus longs que
-    /// `maxUnbreakableSegmentLength`, **par graphème** (jamais au milieu d'un
-    /// emoji à plusieurs scalaires). Idempotent : un point d'arrêt déjà présent
-    /// est conservé et réinitialise le compteur.
-    public static func softBreakingLongWords(_ text: String) -> String {
-        guard text.count > maxUnbreakableSegmentLength else { return text }
-        var result = ""
-        result.reserveCapacity(text.count + text.count / maxUnbreakableSegmentLength)
-        var segmentLength = 0
-        for character in text {
-            if character == softBreakCharacter {
-                result.append(character)
-                segmentLength = 0
-                continue
-            }
-            if character.isWhitespace {
-                result.append(character)
-                segmentLength = 0
-                continue
-            }
-            if segmentLength == maxUnbreakableSegmentLength {
-                result.append(softBreakCharacter)
-                segmentLength = 0
-            }
-            result.append(character)
-            segmentLength += 1
-        }
-        return result
-    }
-
-    /// Retire les points d'arrêt invisibles — initiales, comparaisons, logs.
-    /// `removingSoftBreaks(softBreakingLongWords(text)) == text`.
-    public static func removingSoftBreaks(_ text: String) -> String {
-        text.replacingOccurrences(of: String(softBreakCharacter), with: "")
     }
 }

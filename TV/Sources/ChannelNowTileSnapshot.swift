@@ -8,7 +8,7 @@ struct ChannelNowTileSnapshot: Equatable {
     let id: String
     /// Nom brut de la playlist (jointure EPG, tri, recherche, teinte du logo).
     let name: String
-    /// Nom affiché : jetons de qualité retirés (jamais tronqué à l’affichage).
+    /// Nom affiché : nom brut de la playlist, intact (jamais tronqué à l’affichage).
     let displayName: String
     /// Qualité déduite des jetons du nom — `nil` = pas de badge, jamais devinée.
     let quality: IPTVChannelDisplayQuality?

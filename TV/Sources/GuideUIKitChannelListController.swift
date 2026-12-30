@@ -45,12 +45,12 @@ final class GuideUIKitChannelListController: UIViewController,
     /// Nom affiché + qualité calculés une fois par chaîne (regex statiques IPTVKit).
     private var displayNameCache: [String: (name: String, quality: IPTVChannelDisplayQuality?)] = [:]
     /// Label de mesure configuré **identiquement** à celui de la cellule (même fonte,
-    /// même césure) : la hauteur calculée correspond au rendu réel, sans débordement
-    /// ni espace mort. Reconfiguré à chaque mesure (fonte scaled à jour).
+    /// même césure par mot) : la hauteur calculée correspond au rendu réel, sans
+    /// débordement ni espace mort. Reconfiguré à chaque mesure (fonte scaled à jour).
     private let nameMeasurementLabel: UILabel = {
         let label = UILabel()
         label.numberOfLines = 0
-        label.lineBreakMode = .byCharWrapping
+        label.lineBreakMode = .byWordWrapping
         return label
     }()
 
