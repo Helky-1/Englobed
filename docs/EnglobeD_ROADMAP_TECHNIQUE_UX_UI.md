@@ -421,6 +421,11 @@ Critères :
 
 ### LOT 2.2 — Refactoring des fichiers volumineux
 
+**Statut (30 décembre 2026) : `IN_PROGRESS` — 2 increments statiques livrés (non commités)** sur `vibe/lot-2-2-refactoring-82a11d`, détails et preuves dans `docs/audits/lot-2-2-refactoring-fichiers-volumineux.md` :
+- **Increment 1** : `StremioKitTests.swift` 737 → 395 lignes ; helpers partagés extraits dans `HomeCatalogTestSupport.swift` (181) et tests home dans `HomeRowsStreamTests.swift` (171) ; intégrité prouvée (657 lignes de contenu identiques, 24 `@Test` preserved, symboles uniques, scopes `private` respectés).
+- **Increment 2** : `YouTubeResolverTests.swift` 542 → 282 lignes ; support partagé `YouTubeResolverTestSupport.swift` (120, `MockHTTP` utilisé par 8 autres fichiers), `YouTubeResolverProgressiveTests.swift` (73), `YouTubeResolverReportingTests.swift` (89) ; intégrité prouvée (471 lignes identiques, 18 `@Test` preserved).
+- Restants : 4 fichiers de **production** (`CatalogServiceLive`, `XMLTVParser`, `YouTubeResolver`, `XtreamClient`) — analyse préalable requise, un incrément à la fois. Déplacements purs, aucun comportement modifié ; compilation et tests `NOT_RUN` (Phase 6, risque RS-05 ouvert).
+
 Fichiers signalés :
 - `CatalogServiceLive.swift` (~739 lignes) ;
 - `StremioKitTests.swift` (~737 lignes) ;
@@ -846,7 +851,7 @@ Un lot est considéré comme validé uniquement si :
 | 1.5 | `NOT_RUN` | R9 mergée (PR #82), non compilée sur le HEAD courant | Recette reportée Phase 6 |
 | 1.6 | `NOT_STARTED` | — | Corrections statiques possibles en continu |
 | 2.1 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | Convergence YouTube documentée (validation.md, 29 déc.) | Gate de sortie non levé ; ne pas rouvrir ; arbitrage final en Phase 6 |
-| 2.2 | `NOT_STARTED` | 6 fichiers > 500 lignes re-confirmés (LOT 0.1) | Préparer après 2.5 ; découpe progressive |
+| 2.2 | `IN_PROGRESS` | `docs/audits/lot-2-2-refactoring-fichiers-volumineux.md` (30 déc. 2026, branche `vibe/lot-2-2-refactoring-82a11d`, non commité) | 2/6 fichiers découpés statiquement (StremioKitTests, YouTubeResolverTests) avec preuves d'intégrité ; 4 fichiers production restants ; `NOT_RUN` |
 | 2.3 | `IN_PROGRESS` | Phases 1C/1D/1F documentées | Convergence partielle ; inventaire à finaliser |
 | 2.4 | `NOT_STARTED` | Absence de `Package.resolved` confirmée (LOT 0.1) | Décision utilisateur requise |
 | 2.5 | `IN_PROGRESS` | `docs/audits/lot-2-5-etude-tests-lecteur.md` (30 déc. 2026, branche `vibe/lot-2-5-tests-lecteur-82a11d`) | Étude + implémentation statique livrées (non commitées) : correctif RP-24 + 4 tests de cas limites `LiveTVViewportPrefetch` ; **approche 1 validée** ; tests `NOT_RUN` |
@@ -876,4 +881,4 @@ Un lot est considéré comme validé uniquement si :
 
 Cette roadmap est une proposition construite à partir d'un audit statique. Les constats, chemins, métriques, versions et noms de symboles doivent être revalidés dans le dépôt avant implémentation. En cas de divergence, le code et l'état Git actuels font foi.
 
-**Priorité immédiate (v1.1, ajustée le 30 décembre 2026) : LOT 3.6 (documentation du Design System) livré et commité (`58fa148`, branche `vibe/lot-3-6-documentation-ds-82a11d`) — **Phase 3 terminée statiquement** ; LOT 2.5 (tests lecteur) ouvert sur `vibe/lot-2-5-tests-lecteur-82a11d`, **approche 1 validée** (politiques pures SPM + lacunes documentées), implémentation statique livrée non commitée (correctif RP-24 + 4 tests de cas limites). Restent ouverts A3/A4/A5, RP-14, RP-15, RP-22, RP-24, Inter, résidu `.row`. A11/A12/A13 documentées et conservées (pas de mutualisation). LOT 3.1 à 3.5 livrés et commités sur leurs branches. LOT 0.3 (CI/CD) est `BLOCKED` (accès CI indisponible) et ne bloque rien. Toute la validation d'exécution est regroupée en Phase 6. Registre central : `docs/audits/REGISTRE_RISQUES_VALIDATION_DIFFEREE.md`.**
+**Priorité immédiate (v1.1, ajustée le 30 décembre 2026) : LOT 3.6 (documentation du Design System) livré et commité (`58fa148`, branche `vibe/lot-3-6-documentation-ds-82a11d`) — **Phase 3 terminée statiquement** ; LOT 2.5 (tests lecteur) livré et commité (`806e649`, branche `vibe/lot-2-5-tests-lecteur-82a11d`, approche 1 validée : correctif RP-24 + 4 tests de cas limites `LiveTVViewportPrefetch`, `NOT_RUN`) ; LOT 2.2 (fichiers volumineux) ouvert sur `vibe/lot-2-2-refactoring-82a11d`, **2 increments statiques livrés non commités** (StremioKitTests et YouTubeResolverTests découpés avec preuves d'intégrité), 4 fichiers production restants. Restent ouverts A3/A4/A5, RP-14, RP-15, RP-22, RP-24, Inter, résidu `.row`. A11/A12/A13 documentées et conservées (pas de mutualisation). LOT 3.1 à 3.5 livrés et commités sur leurs branches. LOT 0.3 (CI/CD) est `BLOCKED` (accès CI indisponible) et ne bloque rien. Toute la validation d'exécution est regroupée en Phase 6. Registre central : `docs/audits/REGISTRE_RISQUES_VALIDATION_DIFFEREE.md`.**
