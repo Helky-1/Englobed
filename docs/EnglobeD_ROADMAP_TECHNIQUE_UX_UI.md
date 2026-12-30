@@ -6,7 +6,7 @@
 > **Branche auditée :** `main`<br>
 > **HEAD audité :** `0e477c7` — `build(deps): met a jour AetherEngine 7.85.0 -> 7.87.0`<br>
 > **État Git rapporté :** working tree propre, synchronisé avec `origin/main`<br>
-> **Synchronisation après push :** 30 décembre 2026 — LOT 2.2, LOT 2.5 et LOT 3.1 à 3.6 poussés sur `origin/main` ; HEAD courant `bf49d00`<br>
+> **Synchronisation après push :** 30 décembre 2026 — LOT 2.2, LOT 2.5 et LOT 3.1 à 3.6 poussés sur `origin/main` ; HEAD de code de référence `bf49d00`<br>
 > **Statut de validation initial :** migration AetherEngine 7.87.0 non compilée et non testée sur ce HEAD.
 
 ---
@@ -841,7 +841,7 @@ Un lot est considéré comme validé uniquement si :
 
 ## 7. Journal de suivi
 
-**Avertissement commun :** sauf mention `PASSED`, aucun statut ci-dessous ne vaut compilation, test exécuté ni recette sur le HEAD courant (`bf49d00`, poussé sur `origin/main` le 30 décembre 2026). Les mentions « documenté » renvoient à `docs/validation.md`, qui consigne des travaux réalisées statiquement sans compilation. Statuts au 30 décembre 2026 (v1.1).
+**Avertissement commun :** sauf mention `PASSED`, aucun statut ci-dessous ne vaut compilation, test exécuté ni recette sur le HEAD de code de référence (`bf49d00`, poussé sur `origin/main` le 30 décembre 2026 ; les commits documentaires ultérieurs ne modifient pas ce périmètre de validation). Les mentions « documenté » renvoient à `docs/validation.md`, qui consigne des travaux réalisées statiquement sans compilation. Statuts au 30 décembre 2026 (v1.1).
 
 | Lot | Statut | Référence / preuves | Notes |
 |---|---|---|---|
