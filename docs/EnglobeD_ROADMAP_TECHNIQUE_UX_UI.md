@@ -452,6 +452,15 @@ Ne pas découper si le bénéfice est faible.
 
 ### LOT 2.3 — Mutualisation des états UI
 
+**Statut (30 décembre 2026) : `IN_PROGRESS` — découpage en sous-lots C1–C4 documenté.**
+
+| Sous-lot | Statut | Preuves / notes |
+|---|---|---|
+| **C1 — ContentPresentationResolver** | `IMPLEMENTED` (statique) + `NOT_RUN` | Helper présent : `Packages/EnglobeDCore/Sources/EnglobeDCore/ContentPresentationResolver.swift` ; trois appelants migrés : `TV/Sources/Home.swift:92`, `TV/Sources/DetailView.swift:119`, `TV/Sources/LiveTV.swift:117` ; sept annotations `@Test` présentes : `Packages/EnglobeDCore/Tests/EnglobeDCoreTests/ContentPresentationResolverTests.swift`. Commits `5fa3b5c` (helper + tests) et `6e4593e` (migration des appelants) sur `main`. Résultats individuels des tests non confirmés ; build Bitrise rapporté par l'utilisateur, logs non vérifiés ; recette Apple TV `NOT_RUN`. |
+| **C2 — MusicNowPlayingState** | `IMPLEMENTED` (statique, revue indépendante acceptée) + `NOT_RUN` | Fichier créé : `TV/Sources/MusicNowPlayingState.swift` (enum module-level, 3 cas `loading`/`empty`/`failed`, visibilité `internal`) ; trois consommateurs migrés : `TV/Sources/MusicNowPlayingStateView.swift:4`, `TV/Sources/MusicRoadmapStateView.swift:4`, `TV/Sources/MusicNowPlayingView.swift:73` ; ancien enum imbriqué `MusicNowPlayingStateView.State` supprimé (zéro référence résiduelle repo-wide) ; mapping `MusicPlaybackSession.Phase` strictement inchangé ; body SwiftUI inchangé (focus, accessibilité, Retry, rendu préservés). **Revue indépendante : ACCEPTÉ STATIQUEMENT.** Compilation tvOS `NOT_RUN` ; tests SPM `NOT_RUN` ; recette Apple TV `NOT_RUN`. |
+| **C3 — Matrice accessibilité** | `NOT_STARTED` | Matrice d'accessibilité des états UI mutualisés à définir. |
+| **C4 — Découpage ContentState.swift** | `DEFERRED` | Découpage de `ContentState.swift` reporté (lien RP-22/C6). |
+
 - inventorier les vues de contenu ;
 - comparer les skeletons ;
 - comparer les états vides et erreurs ;
@@ -857,7 +866,7 @@ Un lot est considéré comme validé uniquement si :
 | 1.6 | `NOT_STARTED` | — | Corrections statiques possibles en continu |
 | 2.1 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | Convergence YouTube documentée (validation.md, 29 déc.) | Gate de sortie non levé ; ne pas rouvrir ; arbitrage final en Phase 6 |
 | 2.2 | `IMPLEMENTED` (statique) + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/lot-2-2-refactoring-fichiers-volumineux.md` ; commits `150ffc2`, `82cc63b`, `8035f8b`, `bf49d00` poussés sur `main` | 6/6 traités : 5 découpes avec preuves d'intégrité + 1 statu quo documenté (`YouTubeResolver`, option B validée) ; résiduel `ContentState.swift` (RP-22) ; compilation Phase 6 |
-| 2.3 | `IN_PROGRESS` | Phases 1C/1D/1F documentées | Convergence partielle ; inventaire à finaliser |
+| 2.3 | `IN_PROGRESS` | Découpage C1–C4 documenté (section LOT 2.3) ; commits C1 `5fa3b5c`, `6e4593e` sur `main` | C1 `IMPLEMENTED` (statique) : helper + 3 appelants migrés + 7 `@Test`, tests `NOT_RUN` ; **C2 `IMPLEMENTED` (statique, revue indépendante acceptée)** : enum `MusicNowPlayingState` extrait, 3 consommateurs migrés, mapping/body inchangés, compilation `NOT_RUN` ; C3 `NOT_STARTED` ; C4 `DEFERRED` ; compilation Phase 6 (RS-05 ouvert) |
 | 2.4 | `NOT_STARTED` | Absence de `Package.resolved` confirmée (LOT 0.1) | Décision utilisateur requise |
 | 2.5 | `IMPLEMENTED` (approche 1) + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/lot-2-5-etude-tests-lecteur.md` ; commits `a4a6030` et `806e649` poussés sur `main` | Correctif RP-24 + 4 tests de cas limites `LiveTVViewportPrefetch` ; **RP-09 reste ouverte** pour `makeLoadOptions()` ; approche 2 réévaluée après Phase 6 + accès CI ; tests `NOT_RUN` |
 | 3.1 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/design-system-tokens-lot-3-1.md` ; commit `badc8ec` poussé sur `main` | Audit validé sur le plan documentaire ; A1/A2/A6 exécutés, A3/A4/A5 en attente, A7 acté |

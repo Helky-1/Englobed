@@ -1,13 +1,7 @@
 import SwiftUI
 
 struct MusicNowPlayingStateView: View {
-    enum State {
-        case loading
-        case empty
-        case failed
-    }
-
-    let state: State
+    let state: MusicNowPlayingState
     let focus: FocusState<MusicNowPlayingFocus?>.Binding
     let retry: () -> Void
     var message: String? = nil

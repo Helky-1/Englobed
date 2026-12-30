@@ -70,7 +70,7 @@ struct MusicNowPlayingView: View {
         playback.model?.request.item ?? playback.pendingItem ?? initialRequest.item
     }
 
-    private var state: MusicNowPlayingStateView.State {
+    private var state: MusicNowPlayingState {
         switch playback.phase {
         case .failed: return .failed
         case .loading: return .loading

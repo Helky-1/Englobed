@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct MusicRoadmapStateView: View {
-    let state: MusicNowPlayingStateView.State
+    let state: MusicNowPlayingState
     let focus: FocusState<MusicNowPlayingFocus?>.Binding
     let retry: () -> Void
     let message: String?
