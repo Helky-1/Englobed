@@ -3,26 +3,6 @@ import IPTVKit
 import SwiftUI
 // MARK: - Rows / chrome page
 
-struct LiveTVCategoryRail: View {
-    let categories: [IPTVCategory]
-    @Binding var group: String
-
-    var body: some View {
-        SectionPills(
-            items: categories.map { category in
-                SectionPills.Item(id: category.id, title: category.name)
-            },
-            selectedID: group,
-            prefersSelectedFocus: true,
-            onSelect: { group = $0 }
-        )
-        .padding(.vertical, EnglobedDesign.space16)
-        .padding(.leading, EnglobedDesign.space24)
-        .frame(maxWidth: .infinity)
-        .focusSection()
-    }
-}
-
 /// Focus violet des contrôles Direct (pilules, boutons icône, menu d'heures) —
 /// exception aux styles de focus natifs, documentée dans `docs/design-regles.md`.
 struct LiveTVChromeButtonStyle: ButtonStyle {

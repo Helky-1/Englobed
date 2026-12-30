@@ -8,23 +8,25 @@ struct LiveTVChannelGrid: View, Equatable {
     let channelIds: [String]
     let errorMessage: String?
     let indexById: [String: Int]
-    let preferredChannelId: String?
+    /// Chaîne focalisée à l'entrée dans la grille : dernière chaîne focalisée,
+    /// sinon dernière regardée, sinon première.
+    let focusSeedChannelId: String?
     let prefetchBusy: Bool
     /// 3 colonnes menu des catégories affiché, 4 menu masqué.
     let columnCount: Int
+    /// Porté par le parent : le menu masquable doit rendre le focus à la dernière chaîne.
+    let focusedChannelId: FocusState<String?>.Binding
     let onPlay: (String) -> Void
     let onTileAppear: (Int) -> Void
     let onRetry: () -> Void
     let onRetryGuide: () -> Void
 
-    @FocusState private var focusedChannelId: String?
-
-    /// Pas de `indexById` : dictionnaire O(n) à chaque invalidation Equatable parent.
+    /// Pas de `indexById` ni de binding de focus : dictionnaire O(n) et binding non Equatable.
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.phase == rhs.phase
             && lhs.channelIds == rhs.channelIds
             && lhs.errorMessage == rhs.errorMessage
-            && lhs.preferredChannelId == rhs.preferredChannelId
+            && lhs.focusSeedChannelId == rhs.focusSeedChannelId
             && lhs.prefetchBusy == rhs.prefetchBusy
             && lhs.columnCount == rhs.columnCount
     }
@@ -82,7 +84,7 @@ struct LiveTVChannelGrid: View, Equatable {
                         snapshot: snapshot,
                         prefetchBusy: prefetchBusy,
                         onRetryGuide: onRetryGuide,
-                        focus: $focusedChannelId
+                        focus: focusedChannelId
                     ) {
                         onPlay(id)
                     }
@@ -96,14 +98,24 @@ struct LiveTVChannelGrid: View, Equatable {
         }
         .scrollClipDisabled()
         .focusSection()
-        .defaultFocus($focusedChannelId, preferredChannelId ?? channelIds.first)
-        .onAppear { restoreFocus() }
-        .onChange(of: channelIds) { _, _ in restoreFocus() }
-        .onChange(of: preferredChannelId) { _, _ in restoreFocus() }
+        .defaultFocus(focusedChannelId, focusSeedChannelId ?? channelIds.first)
+        .onAppear { seedInitialFocus() }
+        .onChange(of: channelIds) { _, _ in restoreFocusAfterWindowSlide() }
     }
 
-    private func restoreFocus() {
-        focusedChannelId = preferredChannelId ?? channelIds.first
+    /// À l'arrivée : dernière chaîne regardée, sinon première.
+    private func seedInitialFocus() {
+        guard focusedChannelId.wrappedValue == nil else { return }
+        focusedChannelId.wrappedValue = focusSeedChannelId ?? channelIds.first
+    }
+
+    /// Glissement de la fenêtre (`channelIds`) : la chaîne focalisée reste la même
+    /// si elle est toujours rendue — le focus ne revient **pas** à la chaîne préférée.
+    /// Ne vole jamais le focus à un autre composant (menu, en-tête).
+    private func restoreFocusAfterWindowSlide() {
+        guard let current = focusedChannelId.wrappedValue else { return }
+        guard !channelIds.contains(current) else { return }
+        focusedChannelId.wrappedValue = focusSeedChannelId ?? channelIds.first
     }
 }
 

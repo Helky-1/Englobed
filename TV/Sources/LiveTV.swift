@@ -11,6 +11,8 @@ struct LiveTVView: View {
     @Environment(\.scenePhase) var scenePhase
     @Environment(\.isShellPlaceActive) var isActive
     @Environment(\.displayScale) var displayScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cardChrome) private var cardChrome
 
     /// Hydratés hors `body` via `hydrateLivePrefsIfNeeded` (PrefKey / Preferences).
     @State var group = IPTVCatalogService.allCategoryId
@@ -18,6 +20,14 @@ struct LiveTVView: View {
     @State var guideHours = 12
     @State var guideDayOffset = 0
     @State var choice: VersionChoice?
+    /// Menu des catégories masqué (PrefKey `.liveCategoryMenuHidden`, même hydratation).
+    @State var categoryMenuHidden = false
+    /// Focus portés par le parent : le menu masquable rend le focus à la dernière chaîne.
+    @FocusState var focusedChannelId: String?
+    @FocusState var focusedCategoryId: String?
+    @FocusState var categoryMenuHandleFocused: Bool
+    /// Dernière chaîne focalisée dans la grille (écrite à la sortie de la grille seulement).
+    @State var lastFocusedChannelId: String?
     /// Index O(1) **absolu** dans la catégorie — uniquement pour la slice rendue.
     @State var channelIndexById: [String: Int] = [:]
     /// Ids passés à `ForEach` (fenêtre UI si catégorie > softCap).
@@ -53,6 +63,40 @@ struct LiveTVView: View {
         guide = Preferences.string(.liveView) == "guide"
         guideHours = Self.clampedHours(Preferences.object(.liveGuideHours) as? Int)
         preferredChannelSeed = Preferences.string(.liveLastChannel)
+        categoryMenuHidden = Preferences.bool(.liveCategoryMenuHidden)
+    }
+
+    /// Ouverture / fermeture du menu : 0,25 s, désactivée avec « Réduire les animations »
+    /// et en Mode Allégé.
+    private var menuAnimated: Bool { !reduceMotion && !cardChrome.lightMode }
+
+    /// Chaîne focalisée à l'entrée dans la grille : dernière focalisée, sinon dernière
+    /// regardée, sinon première.
+    private var gridFocusSeedChannelId: String? {
+        if let last = lastFocusedChannelId, renderedChannelIds.contains(last) { return last }
+        if let preferred = preferredChannelId, renderedChannelIds.contains(preferred) { return preferred }
+        return renderedChannelIds.first
+    }
+
+    /// « Masquer » : replie le menu et rend le focus à la dernière chaîne focalisée.
+    func hideCategoryMenu() {
+        categoryMenuHidden = true
+        Preferences.set(true, for: .liveCategoryMenuHidden)
+        focusedCategoryId = nil
+        categoryMenuHandleFocused = false
+        // En mode Guide, le focus vit dans la liste UIKit (moteur de focus natif) :
+        // le binding SwiftUI des tuiles ne pilote pas ce focus.
+        guard !guide else { return }
+        focusedChannelId = lastFocusedChannelId ?? preferredChannelId ?? renderedChannelIds.first
+    }
+
+    /// Poignée : réaffiche le menu et donne le focus à la catégorie sélectionnée.
+    func showCategoryMenu() {
+        categoryMenuHidden = false
+        Preferences.set(false, for: .liveCategoryMenuHidden)
+        focusedChannelId = nil
+        categoryMenuHandleFocused = false
+        focusedCategoryId = group
     }
 
     var livePhase: ContentPhase {
@@ -82,13 +126,13 @@ struct LiveTVView: View {
         return "\(categoryName) · \(L("%ld chaînes", count))"
     }
 
+    /// Ordre du menu : Récentes (si non vide), Toutes les chaînes, puis les catégories.
     var categories: [IPTVCategory] {
-        var list: [IPTVCategory] = [
-            IPTVCategory(id: IPTVCatalogService.allCategoryId, name: L("All channels")),
-        ]
+        var list: [IPTVCategory] = []
         if !RecentChannels.ids.isEmpty {
             list.append(IPTVCategory(id: IPTVCatalogService.recentCategoryId, name: L("Recent")))
         }
+        list.append(IPTVCategory(id: IPTVCatalogService.allCategoryId, name: L("All channels")))
         list.append(contentsOf: iptv.categories)
         return list
     }
@@ -163,6 +207,13 @@ struct LiveTVView: View {
         .onChange(of: isActive) { _, active in
             if !active { cancelLiveTasks() }
         }
+        // Mémorise la dernière chaîne focalisée à la **sortie** de la grille seulement
+        // (une écriture par sortie — pas de re-rendu de la grille à chaque déplacement).
+        .onChange(of: focusedChannelId) { oldValue, newValue in
+            if newValue == nil, let old = oldValue {
+                lastFocusedChannelId = old
+            }
+        }
         .onDisappear { cancelLiveTasks() }
         .refreshable {
             await refreshCatalogAndEPG()
@@ -202,10 +253,28 @@ struct LiveTVView: View {
                     prefetchBusy: epgPrefetch.busy,
                     onRefresh: { Task { await refreshCatalogAndEPG() } }
                 )
-                LiveTVCategoryRail(categories: categories, group: $group)
-                liveTVMainPanel
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .layoutPriority(1)
+                HStack(alignment: .top, spacing: LiveTVStyle.gridSpacing) {
+                    if categoryMenuHidden {
+                        LiveTVCategoryMenuHandle(action: showCategoryMenu)
+                            .focused($categoryMenuHandleFocused)
+                    } else {
+                        LiveTVCategoryMenu(
+                            categories: categories,
+                            group: $group,
+                            focusedCategoryId: $focusedCategoryId,
+                            onHide: hideCategoryMenu
+                        )
+                    }
+                    liveTVMainPanel
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .layoutPriority(1)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .layoutPriority(1)
+                .animation(
+                    menuAnimated ? .easeOut(duration: LiveTVStyle.menuAnimationDuration) : nil,
+                    value: categoryMenuHidden
+                )
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
@@ -249,9 +318,10 @@ struct LiveTVView: View {
                     channelIds: renderedChannelIds,
                     errorMessage: iptv.error,
                     indexById: channelIndexById,
-                    preferredChannelId: preferredChannelId,
+                    focusSeedChannelId: gridFocusSeedChannelId,
                     prefetchBusy: epgPrefetch.busy,
-                    columnCount: 4,
+                    columnCount: categoryMenuHidden ? 4 : 3,
+                    focusedChannelId: $focusedChannelId,
                     onPlay: play(id:),
                     onTileAppear: { index in
                         expandUIWindowIfNeeded(around: index)

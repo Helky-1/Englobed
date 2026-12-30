@@ -52,6 +52,7 @@ enum PrefKey: String, Sendable {
     case liveLastChannel = "live.lastChannel"
     case liveRecent = "live.recent"
     case liveZapHistory = "live.zapHistory"
+    case liveCategoryMenuHidden = "live.categoryMenuHidden"
     case shellRailFocus = "shell.railFocus"
     case shellCurrentPlace = "shell.currentPlace"
 
