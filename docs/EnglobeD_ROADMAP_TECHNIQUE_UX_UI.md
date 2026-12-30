@@ -1,7 +1,8 @@
 # EnglobeD — Roadmap technique & UX/UI
 
-> **Document de pilotage** — version 1.0<br>
+> **Document de pilotage** — version 1.1 (stratégie « validation différée »)<br>
 > **Date de référence de l'audit :** 30 décembre 2026<br>
+> **Révision de stratégie :** 30 décembre 2026 — développement intégral des phases 1 à 5 sans attendre la compilation ; toutes les validations d'exécution sont regroupées en Phase 6 (voir §3.5)<br>
 > **Branche auditée :** `main`<br>
 > **HEAD audité :** `0e477c7` — `build(deps): met a jour AetherEngine 7.85.0 -> 7.87.0`<br>
 > **État Git rapporté :** working tree propre, synchronisé avec `origin/main`<br>
@@ -127,21 +128,25 @@ Pour chaque lot :
 8. **Documentation** : mise à jour des résultats et limitations.
 9. **Compte rendu** : changements, preuves, risques restants et statut.
 
-### 3.2 Statuts de validation
+### 3.2 Statuts de validation (système v1.1)
 
 Utiliser exclusivement des statuts explicites :
 
-- `À faire`
-- `En analyse`
-- `Prêt à implémenter`
-- `Implémenté — non compilé`
-- `Compilé — tests non exécutés`
-- `Tests exécutés — recette appareil requise`
-- `Validé`
-- `Bloqué`
-- `Abandonné` (avec justification)
+- `NOT_STARTED` : pas commencé.
+- `IN_PROGRESS` : en cours.
+- `IMPLEMENTED` : modifications réalisées.
+- `STATICALLY_REVIEWED` : vérification statique effectuée.
+- `NOT_RUN` : tests/validations non exécutés.
+- `BLOCKED` : blocage réel (dépendance, environnement, décision).
+- `PASSED` : validation réellement exécutée et réussie.
+- `FAILED` : validation exécutée et échouée.
 
-Ne jamais employer « terminé » ou « validé » si les preuves correspondantes n'existent pas.
+Règles :
+
+- **Une tâche peut cumuler plusieurs statuts** : `IMPLEMENTED` + `NOT_RUN` est le cas nominal de la validation différée.
+- **Ne jamais transformer automatiquement `IMPLEMENTED` en `PASSED`** : seul un résultat d'exécution consigné fait passer à `PASSED`.
+- `STATICALLY_REVIEWED` ne vaut ni compilation ni recette.
+- Tout lot modifié consigne dans son compte rendu : fichiers modifiés, dépendances impactées, risques de compilation, risques fonctionnels, tests nécessaires, vérifications reportées à la Phase 6 (alimentation du registre §3.5).
 
 ### 3.3 Preuves minimales
 
@@ -168,7 +173,21 @@ Pour un changement UX/UI :
 - Ne jamais écraser des changements locaux.
 - Avant toute opération Git destructive, demander confirmation.
 - Ne pas créer de commit ni pousser sans autorisation explicite.
+- Ne jamais pousser sur `main` sans demande explicite.
 - Un lot doit être facilement revertable.
+
+### 3.5 Stratégie de validation différée (v1.1 — 30 décembre 2026)
+
+**Décision :** poursuivre l'intégralité des phases 1 à 5 sans disposer d'un environnement macOS/Xcode, puis exécuter une campagne globale de compilation, tests, correction et non-régression en **Phase 6**. L'absence de Xcode est une contrainte de validation, pas un motif d'arrêt du développement.
+
+Conséquences :
+
+- **Le code Swift peut être modifié** (vues, services, packages, tests) lorsque le lot le demande, dans le respect des principes non négociables (§1).
+- **Les tests continuent d'être écrits et maintenus**, mais tout test non exécuté reste `NOT_RUN` — jamais considéré comme réussi. Aucun test n'est supprimé pour faciliter l'environnement.
+- **Les validations d'exécution sont reportées à la Phase 6** : compilation de toutes les variantes, six suites de tests, tests fonctionnels, recette Apple TV, vérifications UX/UI.
+- **Registre central obligatoire** : `docs/audits/REGISTRE_RISQUES_VALIDATION_DIFFEREE.md` recense les problèmes potentiels, les validations reportées, leur priorité et leurs conditions de résolution. Il est alimenté à chaque lot et revu avant d'entrer en Phase 6.
+- **Aucun déploiement final** n'est autorisé tant que les problèmes critiques (P0/P1 du registre) ne sont pas résolus.
+- Les refactorings restent **progressifs et réversibles** : sans filet de compilation, les lots volumineux sont découpés en sous-étapes relues statiquement.
 
 ---
 
@@ -176,8 +195,8 @@ Pour un changement UX/UI :
 
 ## PHASE 0 — Baseline et stabilisation AetherEngine 7.87.0
 
-**Priorité : P0 — Bloquant**<br>
-**But :** obtenir une baseline fiable avant les refactorings et évolutions UX/UI.
+**Priorité : P0 — Bloquant pour la livraison, non bloquant pour le développement (v1.1)**<br>
+**But :** obtenir une baseline fiable. Depuis la révision v1.1, les LOT 0.2 et 0.4 sont **reportés à la Phase 6** et le LOT 0.3 est **non bloquant** : les phases 1 à 5 poursuivent sans attendre la baseline.
 
 ### LOT 0.1 — Préparation de la validation de la migration
 
@@ -212,9 +231,12 @@ Critères d'acceptation :
 
 #### Suivi — session du 30 décembre 2026
 
-**Statut : `Implémenté — non compilé`** (lot documentaire : compilation non applicable ; en attente de validation utilisateur pour passer à `Validé`).
+**Statuts (correction du 30 décembre 2026, à la demande de l'utilisateur) :**
+- **Préparation documentaire : `IMPLEMENTED`** — livrables produits et poussés sur `main` (commits `c8fb55c`, `5dff32e`) ;
+- **Contrôles statiques : `STATICALLY_REVIEWED`** — exécutés et réussis (parité localisation 364 clés / 15 catalogues, JSON valide, `git diff --check` propre, présence lexicale 61/61 symboles et 25/25 options dans le tag upstream 7.87.0) ;
+- **Validations nécessitant Xcode : `NOT_RUN`** — aucune compilation, aucun test Swift, aucune recette ; **les validations techniques de l'application ne sont pas réussies**.
 
-Résultats réellement obtenus (preuves : `docs/validation/LOT-0.1-PREPARATION.md` et `docs/validation/LOT-0.1-TEST-MATRIX.md`, branche `vibe/lot-0-1-preparation-82a11d`, non commités) :
+Résultats réellement obtenus (preuves : `docs/validation/LOT-0.1-PREPARATION.md` et `docs/validation/LOT-0.1-TEST-MATRIX.md`, poussés sur `main` — commits `c8fb55c` et `5dff32e`) :
 - état Git vérifié : HEAD `0e477c7` identique à `main`/`origin/main`, working tree propre au démarrage ;
 - wrappers inspectés : pin `exact: "7.87.0"` confirmé dans les deux, traits confirmés, mécanisme de swap Heights documenté ;
 - usages recensés : 36 fichiers importateurs, 61 symboles `engine.*`, 25 options `LoadOptions` ;
@@ -230,14 +252,16 @@ Risques nouveaux ou confirmés :
 - **P2** : `README.md:9` référence un commit obsolète (`c2d2045`) ;
 - **P2** : absence de `Package.resolved` confirmée (dépendances transitives flottantes) ;
 - **P3** : comptages focus de §2.5 périmés (3 appels `mediaFocus` / 1 `focusLift` constatés vs 5 / 2 annoncés) ;
-- **P3** : divergence de pilotage — le présent journal marquait tout « À faire » alors que `docs/validation.md` documente des travaux mergés (convergence YouTube, DS-2, phases 1A–1F, R9/R10/R13) ; arbitrage utilisateur requis, hors périmètre de ce lot ;
-- **Contradiction Git** : le présent fichier n'existe pas sur `main` (introduit par `2449505` sur `vibe/add-roadmap-ux-ui-a8faa7`) ; restauré à l'identique dans l'arbre de travail pour ce suivi.
+- **P3** : divergence de pilotage — le présent journal marquait tout « À faire » alors que `docs/validation.md` documente des travaux mergés (convergence YouTube, DS-2, phases 1A–1F, R9/R10/R13) ; **traité en v1.1** par le journal par lot (§7) fondé sur ces preuves;
+- **Contradiction Git résolue** : le présent fichier existait hors de `main` (introduit par `2449505` sur `vibe/add-roadmap-ux-ui-a8faa7`) ; restauré à l'identique puis poussé sur `main` (commit `c8fb55c`, 30 décembre 2026).
 
 Dépendances identifiées : LOT 0.2 requiert un Mac avec Xcode 27+ et SDK tvOS 26.6, un clone complet (ou `BUILD_NUMBER` fixé) et le réseau pour la résolution SPM ; les suites StremioKit et YouTubeMusicKit résolvent `YouTubeKit` en local.
 
-Conditions de passage au LOT 0.2 : validation utilisateur du présent suivi ; environnement Mac vérifié (`xcodebuild -version`, SDK tvOS 26.6) ; exécution consignée dans `docs/validation.md` (SHA, versions, commandes, logs) — voir les commandes préparées en `docs/validation/LOT-0.1-PREPARATION.md` §7.
+Conditions d'exécution du LOT 0.2 (désormais intégré à la Phase 6, stratégie v1.1) : environnement Mac vérifié (`xcodebuild -version`, SDK tvOS 26.6) ; exécution consignée dans `docs/validation.md` (SHA, versions, commandes, logs) — voir les commandes préparées en `docs/validation/LOT-0.1-PREPARATION.md` §7.
 
 ### LOT 0.2 — Build et tests sur environnement compatible
+
+**Statut (v1.1) : `BLOCKED` — reporté à la Phase 6** (aucun environnement macOS/Xcode disponible ; commandes préparées en `docs/validation/LOT-0.1-PREPARATION.md` §7).
 
 **Objectif :** établir la première preuve de compilation et de tests sur `0e477c7` ou le HEAD alors confirmé.
 
@@ -259,6 +283,8 @@ Critères d'acceptation :
 
 ### LOT 0.3 — Alignement CI/CD
 
+**Statut (v1.1, ajusté le 30 décembre 2026) : `BLOCKED` — accès CI indisponible** : ne pas lancer ce lot ni modifier les workflows Codemagic, GitHub Actions ou Bitrise. À réévaluer ultérieurement ; **ne bloque pas les développements**.
+
 **Objectif :** éviter qu'une plateforme omette des suites ou valide un périmètre différent.
 
 Travaux :
@@ -276,6 +302,8 @@ Critères d'acceptation :
 - aucun secret n'est exposé dans les logs.
 
 ### LOT 0.4 — Recette AetherEngine sur Apple TV
+
+**Statut (v1.1) : `BLOCKED` — reporté à la Phase 6** (checklist prête en `docs/validation/LOT-0.1-PREPARATION.md` §9).
 
 **Objectif :** vérifier les comportements du moteur sur appareil réel.
 
@@ -303,7 +331,8 @@ Critères d'acceptation :
 
 ## PHASE 1 — Fiabilisation fonctionnelle
 
-**Priorité : P1 — Haute**
+**Priorité : P1 — Haute**<br>
+**Mode v1.1 :** les corrections et fiabilisations statiques poursuivent ; les **recettes sur appareil sont reportées à la Phase 6** (statut `NOT_RUN` tant qu'elles ne sont pas exécutées).
 
 ### LOT 1.1 — Recette Stremio
 
@@ -447,6 +476,8 @@ Priorité aux tests de :
 **Priorité : P2 — Haute valeur UX**
 
 ### LOT 3.1 — Audit des tokens
+
+**Statut (30 décembre 2026) : `IMPLEMENTED` (documentaire) + `STATICALLY_REVIEWED` + `NOT_RUN`** — audit livré : `docs/audits/design-system-tokens-lot-3-1.md` (inventaire chiffré par catégorie, 18 constats D1–D18, architecture cible, 7 arbitrages A1–A7 en attente utilisateur). Aucun composant modifié, aucune compilation. Correction notable : les « 18 `Theme.font` » de l'audit initial sont en réalité des appels UIKit `GuideUIKitTheme.font` (D15) — recadrage du LOT 3.2 proposé (A6).
 
 Inventorier :
 - couleurs ;
@@ -664,36 +695,57 @@ Pour chaque API :
 
 ---
 
-# 5. Dépendances et ordre recommandé
+## PHASE 6 — Stabilisation globale (v1.1)
 
-| Ordre | Lot | Dépendance principale |
+**Priorité : P0 — Condition de toute livraison**<br>
+**Statut : `NOT_STARTED`** — planifiée.
+
+**Condition d'entrée :** les lots de développement des phases 1 à 5 sont `IMPLEMENTED` (ou arbitrés comme abandonnés), et le registre `docs/audits/REGISTRE_RISQUES_VALIDATION_DIFFEREE.md` a été revu.
+
+**Contenu :** cette phase absorbe les LOT 0.2 et 0.4 ainsi que toutes les validations reportées des phases 1 à 5.
+
+1. **Vérification de l'environnement Xcode** : macOS, Xcode 27+, SDK tvOS 26.6, XcodeGen, simulateurs (commandes : `docs/validation/LOT-0.1-PREPARATION.md` §7.1).
+2. **Résolution des dépendances** : pins AetherEngine 7.87.0, dépendances transitives ; arbitrage `Package.resolved` (LOT 2.4).
+3. **Compilation de toutes les variantes** : variant AetherEngine par défaut et `HEIGHT_CHANNELS=on`, app + Top Shelf.
+4. **Exécution des six suites de tests** + parité de localisation.
+5. **Correction des erreurs de compilation**, par lots réversibles.
+6. **Correction des tests en échec** — aucun test désactivé pour faire passer la campagne.
+7. **Analyse des régressions** : comparaison aux comportements documentés dans `docs/validation.md`.
+8. **Tests fonctionnels** : lots 1.1 à 1.6.
+9. **Recette complète Apple TV** : LOT 0.4 + checklists UX/UI (§9 de `LOT-0.1-PREPARATION.md`).
+10. **Vérification UX/UI** : focus Siri Remote, lisibilité à distance, accessibilité, captures avant/après.
+11. **Génération et vérification de l'application finale** : IPA, versioning, secrets injectés hors dépôt.
+
+**Règle de sortie :** aucun déploiement final n'est autorisé tant que les problèmes critiques (P0/P1 du registre des risques) ne sont pas résolus. Chaque correction de la Phase 6 est consignée dans `docs/validation.md` (SHA, commandes, résultats).
+
+---
+
+# 5. Dépendances et ordre recommandé (v1.1)
+
+Depuis la stratégie de validation différée, **aucun lot de développement ne dépend de la baseline de compilation** (reportée en Phase 6). L'ordre ci-dessous privilégie les lots réalisables sans Xcode et évite les refactorings prématurés : les lots déjà documentés comme implémentés statiquement dans `docs/validation.md` ne sont pas rouverts.
+
+| Ordre | Lot | Dépendance principale / remarque |
 |---:|---|---|
-| 1 | 0.1 Préparation validation | Aucune |
-| 2 | 0.2 Build et tests | 0.1 |
-| 3 | 0.3 CI/CD | 0.1, idéalement 0.2 |
-| 4 | 0.4 Recette Apple TV | 0.2 |
-| 5 | 1.1 à 1.6 Fiabilisation | Baseline 0 |
-| 6 | 2.1 Convergence YouTube | 1.3 |
-| 7 | 2.2 Refactoring | Tests et baseline |
-| 8 | 2.3 États UI | Inventaire UI |
-| 9 | 2.4 Dépendances | Audit SPM |
-| 10 | 2.5 Tests lecteur | 0.2 |
-| 11 | 3.1 Tokens | Inventaire DS |
-| 12 | 3.2 Typographie | 3.1 |
-| 13 | 3.3 Focus | 3.1 |
-| 14 | 3.4 Boutons | 3.1, 3.3 |
-| 15 | 3.5 Composants | 3.1 à 3.4 |
-| 16 | 4.1 Shell | DS stabilisé |
-| 17 | 4.2 à 4.4 Contenus | DS stabilisé |
-| 18 | 4.5 Lecteur | Recette lecteur |
-| 19 | 4.6 Recherche | Audit des moteurs |
-| 20 | 4.7 Music | DS stabilisé |
-| 21 | 4.8 Accessibilité | Parcours stabilisés |
-| 22 | 5.1 à 5.4 Optimisations | Mesures et baseline |
+| 1 | 3.1 Tokens | **Audit livré le 30 déc. 2026** (`docs/audits/design-system-tokens-lot-3-1.md`) ; arbitrages A1–A7 en attente |
+| 2 | 2.5 Tests lecteur | Rédaction de tests (exécution reportée Phase 6) ; filet de sécurité avant refactorings |
+| 3 | 2.2 Refactoring fichiers volumineux | 2.5 pour les fichiers testés ; découpe progressive, API publiques préservées |
+| 4 | 3.2 Typographie, 3.3 Focus, 3.4 Boutons | 3.1 |
+| 5 | 2.3 États UI, 3.5 Composants | 3.1 à 3.4 ; convergence partielle déjà documentée (phases 1C/1D/1F) — ne pas rouvrir |
+| 6 | 2.4 Dépendances | Décision utilisateur sur `Package.resolved` ; résolution effective en Phase 6 |
+| 7 | 2.1 Convergence YouTube | **Déjà `IMPLEMENTED` statiquement** (docs/validation.md) — ne pas rouvrir ; parité et suppression d'anciens chemins arbitrées en Phase 6 |
+| 8 | 4.1 à 4.8 UX/UI | 3.x stabilisé statiquement ; lots 4.1–4.4 et 4.7 déjà partiellement documentés — poursuivre sans rouvrir |
+| 9 | 1.1 à 1.6 Fiabilisation | Corrections statiques en continu ; recettes en Phase 6 |
+| 10 | 5.2 Évolutions AetherEngine | Prototypes isolés ; tests matériel en Phase 6 |
+| 11 | 5.1 Optimisations, 5.3 Observabilité, 5.4 Non-régression | 5.1 exige des mesures : reporté Phase 6 ; 5.3/5.4 préparables statiquement |
+| 12 | **6 Stabilisation globale** | Tous les lots de dev `IMPLEMENTED` + registre revu |
+
+**LOT 0.3 (CI/CD)** : `BLOCKED` (accès CI indisponible, décision utilisateur du 30 déc. 2026) — à réévaluer ultérieurement ; ne bloque aucun développement et aucun workflow n'est modifié.
 
 ---
 
 # 6. Définition de terminé (DoD)
+
+**Mode v1.1 (validation différée) :** pendant les phases 1 à 5, un lot plafonne à `IMPLEMENTED` / `STATICALLY_REVIEWED` avec `NOT_RUN` ; il ne peut atteindre `PASSED` qu'en Phase 6, sur preuves d'exécution consignées. La présente DoD s'applique pleinement à la Phase 6.
 
 Un lot est considéré comme validé uniquement si :
 
@@ -712,17 +764,44 @@ Un lot est considéré comme validé uniquement si :
 
 ## 7. Journal de suivi
 
-| Lot | Statut | Date | Référence commit/PR | Notes |
-|---|---|---|---|---|
-| 0.1 | Implémenté — non compilé | 30 déc. 2026 | `docs/validation/LOT-0.1-PREPARATION.md`, `docs/validation/LOT-0.1-TEST-MATRIX.md` (branche `vibe/lot-0-1-preparation-82a11d`, non commité) | Lot documentaire : livrables produits, contrôles statiques exécutés ; compilation non applicable ; en attente de validation utilisateur |
-| 0.2 | À faire | — | — | Build/tests sur environnement Xcode |
-| 0.3 | À faire | — | — | Alignement CI |
-| 0.4 | À faire | — | — | Recette Apple TV |
-| 1.x | À faire | — | — | Fiabilisation fonctionnelle |
-| 2.x | À faire | — | — | Architecture |
-| 3.x | À faire | — | — | Design System |
-| 4.x | À faire | — | — | UX/UI |
-| 5.x | À faire | — | — | Optimisations |
+**Avertissement commun :** sauf mention `PASSED`, aucun statut ci-dessous ne vaut compilation, test exécuté ni recette sur le HEAD courant (`5dff32e`). Les mentions « documenté » renvoient à `docs/validation.md`, qui consigne des travaux réalisées statiquement sans compilation. Statuts au 30 décembre 2026 (v1.1).
+
+| Lot | Statut | Référence / preuves | Notes |
+|---|---|---|---|
+| 0.1 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | Commits `c8fb55c`, `5dff32e` (main) ; `docs/validation/LOT-0.1-*.md` | Préparation documentaire réalisée ; contrôles statiques exécutés ; validations Xcode `NOT_RUN` — aucune validation technique de l'application réussie |
+| 0.2 | `BLOCKED` | Commandes : `LOT-0.1-PREPARATION.md` §7 | Reporté Phase 6 (pas de macOS/Xcode) |
+| 0.3 | `BLOCKED` | Constats : `codemagic.yaml` (4/6 suites), `build-ipa.yml` (manuel) | Accès CI indisponible (décision utilisateur 30 déc. 2026) : ne pas modifier les workflows ; à réévaluer ultérieurement, **non bloquant** |
+| 0.4 | `BLOCKED` | Checklist : `LOT-0.1-PREPARATION.md` §9 | Reporté Phase 6 |
+| 1.1 | `NOT_RUN` | Corrections Stremio 2C documentées (validation.md) | Recette reportée Phase 6 |
+| 1.2 | `NOT_RUN` | Refonte Direct documentée (commits `fix(direct)` sur main) | Recette reportée Phase 6 |
+| 1.3 | `NOT_RUN` | Voir 2.1 | Recette reportée Phase 6 |
+| 1.4 | `NOT_RUN` | — | Recette reportée Phase 6 |
+| 1.5 | `NOT_RUN` | R9 mergée (PR #82), non compilée sur le HEAD courant | Recette reportée Phase 6 |
+| 1.6 | `NOT_STARTED` | — | Corrections statiques possibles en continu |
+| 2.1 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | Convergence YouTube documentée (validation.md, 29 déc.) | Gate de sortie non levé ; ne pas rouvrir ; arbitrage final en Phase 6 |
+| 2.2 | `NOT_STARTED` | 6 fichiers > 500 lignes re-confirmés (LOT 0.1) | Préparer après 2.5 ; découpe progressive |
+| 2.3 | `IN_PROGRESS` | Phases 1C/1D/1F documentées | Convergence partielle ; inventaire à finaliser |
+| 2.4 | `NOT_STARTED` | Absence de `Package.resolved` confirmée (LOT 0.1) | Décision utilisateur requise |
+| 2.5 | `NOT_STARTED` | Tests `makeLoadOptions()` absents confirmés (LOT 0.1) | Rédaction possible immédiatement ; exécution Phase 6 |
+| 3.1 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/design-system-tokens-lot-3-1.md` (30 déc. 2026) | Inventaire chiffré, 18 constats, architecture cible ; 7 arbitrages A1–A7 en attente utilisateur ; D15 recadre le LOT 3.2 |
+| 3.2 | `IN_PROGRESS` | DS-2 documentée ; 18 appels `Theme.font` re-confirmés (LOT 0.1) | Exceptions à documenter |
+| 3.3 | `IN_PROGRESS` | DS-2 documentée ; recomptage LOT 0.1 : 3 `mediaFocus` / 1 `focusLift` | Exception violette Live TV préservée |
+| 3.4 | `IN_PROGRESS` | Inventaire DS-2 documenté (styles `.card`, `.bordered`, 5 custom) | Convergence à finaliser |
+| 3.5 | `IN_PROGRESS` | `SectionHeader`, `SourceBadge`, états (phases 1C/1D) documentés | Ne pas rouvrir l'existant |
+| 3.6 | `IN_PROGRESS` | Docs DS existantes | Captures de référence manquantes (Phase 6) |
+| 4.1 | `IN_PROGRESS` | Phase 2A documentée (validation.md) | Non compilée sur le HEAD courant |
+| 4.2 | `IN_PROGRESS` | R13 + retrait du header documentés | Recette Phase 6 |
+| 4.3 | `IN_PROGRESS` | Passes « Air avant densité » + R13 documentées | Recette Phase 6 |
+| 4.4 | `IN_PROGRESS` | Refonte Direct documentée (`design-regles.md` aligné) | Recette Phase 6 |
+| 4.5 | `NOT_STARTED` | — | Pas de refonte lecteur documentée |
+| 4.6 | `NOT_STARTED` | Correctifs G1 Search documentés | Refonte transverse non faite |
+| 4.7 | `IN_PROGRESS` | R13 Media/Music documentée | Recette Phase 6 |
+| 4.8 | `NOT_STARTED` | Points dispersés dans les recettes existantes | Lot dédié à planifier |
+| 5.1 | `NOT_STARTED` | Aucune mesure documentée | Exige des mesures : Phase 6 |
+| 5.2 | `NOT_STARTED` | Inventaire LOT 0.1 : 4 API présentes en 7.87.0, aucune utilisée | Prototypes isolés possibles |
+| 5.3 | `NOT_STARTED` | `AppLog` avec redaction existe | Logs structurés à définir |
+| 5.4 | `IN_PROGRESS` | 141 fichiers de tests inventoriés (LOT 0.1) | Jamais exécutés sur le HEAD courant |
+| 6 | `NOT_STARTED` | § PHASE 6 ci-dessus | Absorbe 0.2, 0.4 et toutes les validations reportées |
 
 ---
 
@@ -730,4 +809,4 @@ Un lot est considéré comme validé uniquement si :
 
 Cette roadmap est une proposition construite à partir d'un audit statique. Les constats, chemins, métriques, versions et noms de symboles doivent être revalidés dans le dépôt avant implémentation. En cas de divergence, le code et l'état Git actuels font foi.
 
-**Priorité immédiate : LOT 0.1 — préparer proprement la validation AetherEngine 7.87.0 sans prétendre effectuer un build avant qu'un environnement Xcode soit disponible.**
+**Priorité immédiate (v1.1, ajustée le 30 décembre 2026) : arbitrages A1–A7 du LOT 3.1 (audit livré), puis LOT 3.3 (focus tvOS — fragmentation mesurée D8–D11) et LOT 2.5 (tests du lecteur). LOT 0.3 (CI/CD) est `BLOCKED` (accès CI indisponible) et ne bloque rien. Toute la validation d'exécution est regroupée en Phase 6. Registre central : `docs/audits/REGISTRE_RISQUES_VALIDATION_DIFFEREE.md`.**
