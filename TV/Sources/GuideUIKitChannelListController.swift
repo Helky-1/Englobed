@@ -44,6 +44,15 @@ final class GuideUIKitChannelListController: UIViewController,
     private var rowHeightCache: [String: CGFloat] = [:]
     /// Nom affiché + qualité calculés une fois par chaîne (regex statiques IPTVKit).
     private var displayNameCache: [String: (name: String, quality: IPTVChannelDisplayQuality?)] = [:]
+    /// Label de mesure configuré **identiquement** à celui de la cellule (même fonte,
+    /// même césure) : la hauteur calculée correspond au rendu réel, sans débordement
+    /// ni espace mort. Reconfiguré à chaque mesure (fonte scaled à jour).
+    private let nameMeasurementLabel: UILabel = {
+        let label = UILabel()
+        label.numberOfLines = 0
+        label.lineBreakMode = .byCharWrapping
+        return label
+    }()
 
     var totalCount: Int = 0
     var categoryId: String?
@@ -339,11 +348,11 @@ final class GuideUIKitChannelListController: UIViewController,
     }
 
     /// Hauteur de la rangée : le nom en entier peut la faire grandir au-delà de la
-    /// hauteur de base. Calculé une fois par chaîne puis mis en cache.
+    /// hauteur de base. Mesurée avec un label configuré comme celui de la cellule
+    /// (`sizeThatFits`), puis mise en cache par chaîne.
     private func rowHeight(forChannelId id: String) -> CGFloat {
         if let cached = rowHeightCache[id] { return cached }
         let display = displayName(forChannelId: id)
-        let font = GuideUIKitTheme.font(.body, .semibold)
         let textWidth = max(
             1,
             labelWidth
@@ -351,13 +360,12 @@ final class GuideUIKitChannelListController: UIViewController,
                 - EnglobedDesign.space16
                 - EnglobedDesign.space8 * 2
         )
-        let bounding = (display.name as NSString).boundingRect(
-            with: CGSize(width: textWidth, height: .greatestFiniteMagnitude),
-            options: [.usesLineFragmentOrigin, .usesFontLeading],
-            attributes: [.font: font],
-            context: nil
+        nameMeasurementLabel.font = GuideUIKitTheme.font(.body, .semibold)
+        nameMeasurementLabel.text = display.name
+        let fitting = nameMeasurementLabel.sizeThatFits(
+            CGSize(width: textWidth, height: .greatestFiniteMagnitude)
         )
-        let nameHeight = ceil(bounding.height)
+        let nameHeight = ceil(fitting.height)
         let nowRowHeight = GuideUIKitTheme.font(.caption2, .bold).lineHeight + EnglobedDesign.space8
         let needed = nameHeight + EnglobedDesign.space8 + nowRowHeight + EnglobedDesign.space16
         let height = max(rowHeight, ceil(needed))
