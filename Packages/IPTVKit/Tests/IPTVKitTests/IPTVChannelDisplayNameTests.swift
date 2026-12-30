@@ -2,49 +2,49 @@ import Foundation
 import Testing
 @testable import IPTVKit
 
-/// Vérifie la table de correspondance jeton → badge et le retrait du nom affiché.
-/// Règle absolue : aucun jeton collé à un mot n'est détecté, aucun autre jeton n'est retiré.
+/// Vérifie la table de correspondance jeton → badge. Le nom affiché est désormais le
+/// nom brut, intact : seuls la qualité est détectée, plus rien n'est retiré du nom.
 @Test func displayNameRecognizesEachQualityToken() {
-    let cases: [(String, String, IPTVChannelDisplayQuality)] = [
-        ("TF1 4K", "TF1", .fourK),
-        ("TF1 UHD", "TF1", .fourK),
-        ("TF1 2160p", "TF1", .fourK),
-        ("TF1 FHD", "TF1", .fhd),
-        ("TF1 Full HD", "TF1", .fhd),
-        ("TF1 1080p", "TF1", .fhd),
-        ("TF1 HD", "TF1", .hd),
-        ("TF1 720p", "TF1", .hd),
-        ("TF1 SD", "TF1", .sd),
-        ("TF1 576p", "TF1", .sd),
-        ("TF1 480p", "TF1", .sd),
+    let cases: [(String, IPTVChannelDisplayQuality)] = [
+        ("TF1 4K", .fourK),
+        ("TF1 UHD", .fourK),
+        ("TF1 2160p", .fourK),
+        ("TF1 FHD", .fhd),
+        ("TF1 Full HD", .fhd),
+        ("TF1 1080p", .fhd),
+        ("TF1 HD", .hd),
+        ("TF1 720p", .hd),
+        ("TF1 SD", .sd),
+        ("TF1 576p", .sd),
+        ("TF1 480p", .sd),
     ]
-    for (raw, expectedName, expectedQuality) in cases {
+    for (raw, expectedQuality) in cases {
         let result = IPTVChannelDisplayName.make(raw: raw)
-        #expect(result.name == expectedName, "raw: \(raw)")
+        #expect(result.name == raw, "raw: \(raw)")
         #expect(result.quality == expectedQuality, "raw: \(raw)")
     }
 }
 
 @Test func displayNameKeepsHighestQualityWhenSeveralTokens() {
     let high = IPTVChannelDisplayName.make(raw: "TF1 HD FHD 4K")
-    #expect(high.name == "TF1")
+    #expect(high.name == "TF1 HD FHD 4K")
     #expect(high.quality == .fourK)
 
     let mid = IPTVChannelDisplayName.make(raw: "TF1 HD FHD")
-    #expect(mid.name == "TF1")
+    #expect(mid.name == "TF1 HD FHD")
     #expect(mid.quality == .fhd)
 
     let low = IPTVChannelDisplayName.make(raw: "TF1 SD HD")
-    #expect(low.name == "TF1")
+    #expect(low.name == "TF1 SD HD")
     #expect(low.quality == .hd)
 }
 
 @Test func displayNameIsCaseInsensitive() {
     let result = IPTVChannelDisplayName.make(raw: "tf1 fHd")
-    #expect(result.name == "tf1")
+    #expect(result.name == "tf1 fHd")
     #expect(result.quality == .fhd)
     let full = IPTVChannelDisplayName.make(raw: "TF1 full hd")
-    #expect(full.name == "TF1")
+    #expect(full.name == "TF1 full hd")
     #expect(full.quality == .fhd)
 }
 
@@ -66,47 +66,40 @@ import Testing
     #expect(hevcOnly.quality == nil)
 }
 
-@Test func displayNameRemovesEmptiedBracketsOnly() {
+@Test func displayNameKeepsBracketsAndPrefixesInRawName() {
+    // Le nom brut est conservé : crochets, parenthèses et préfixes pays inclus.
     let bracketed = IPTVChannelDisplayName.make(raw: "TF1 [HD]")
-    #expect(bracketed.name == "TF1")
+    #expect(bracketed.name == "TF1 [HD]")
     #expect(bracketed.quality == .hd)
 
     let parenthesized = IPTVChannelDisplayName.make(raw: "TF1 (FHD)")
-    #expect(parenthesized.name == "TF1")
+    #expect(parenthesized.name == "TF1 (FHD)")
     #expect(parenthesized.quality == .fhd)
 
-    let nested = IPTVChannelDisplayName.make(raw: "TF1 ([HD])")
-    #expect(nested.name == "TF1")
-    #expect(nested.quality == .hd)
+    let country = IPTVChannelDisplayName.make(raw: "FR: TF1 HD")
+    #expect(country.name == "FR: TF1 HD")
+    #expect(country.quality == .hd)
 
-    let kept = IPTVChannelDisplayName.make(raw: "TF1 [HD] HEVC")
-    #expect(kept.name == "TF1 HEVC")
-    #expect(kept.quality == .hd)
-
-    let nonEmpty = IPTVChannelDisplayName.make(raw: "TF1 [HEVC HD]")
-    #expect(nonEmpty.name == "TF1 [HEVC]")
-    #expect(nonEmpty.quality == .hd)
+    let pipe = IPTVChannelDisplayName.make(raw: "FR| TF1 HD +1")
+    #expect(pipe.name == "FR| TF1 HD +1")
+    #expect(pipe.quality == .hd)
 }
 
 @Test func displayNameKeepsEverythingElse() {
-    let country = IPTVChannelDisplayName.make(raw: "FR| TF1 HD +1")
-    #expect(country.name == "FR| TF1 +1")
-    #expect(country.quality == .hd)
-
     let tech = IPTVChannelDisplayName.make(raw: "TF1 HD HEVC 50FPS")
-    #expect(tech.name == "TF1 HEVC 50FPS")
+    #expect(tech.name == "TF1 HD HEVC 50FPS")
     #expect(tech.quality == .hd)
 
     let accents = IPTVChannelDisplayName.make(raw: "TF1 SÉRIE HD")
-    #expect(accents.name == "TF1 SÉRIE")
+    #expect(accents.name == "TF1 SÉRIE HD")
     #expect(accents.quality == .hd)
 
     let punctuation = IPTVChannelDisplayName.make(raw: "Canal+ Sport 360 FHD")
-    #expect(punctuation.name == "Canal+ Sport 360")
+    #expect(punctuation.name == "Canal+ Sport 360 FHD")
     #expect(punctuation.quality == .fhd)
 }
 
-@Test func displayNameFallsBackToRawWhenNothingRemains() {
+@Test func displayNameDetectsQualityWhenNameIsOnlyAToken() {
     let result = IPTVChannelDisplayName.make(raw: "HD")
     #expect(result.name == "HD")
     #expect(result.quality == .hd)
@@ -118,7 +111,7 @@ import Testing
 @Test func displayNameHandlesLongMultiplexName() {
     let raw = "FR| CANAL+ SPORT 360 MULTIPLEX ÉVÉNEMENT EXCLUSIF DU SOIR FHD"
     let result = IPTVChannelDisplayName.make(raw: raw)
-    #expect(result.name == "FR| CANAL+ SPORT 360 MULTIPLEX ÉVÉNEMENT EXCLUSIF DU SOIR")
+    #expect(IPTVChannelDisplayName.removingSoftBreaks(result.name) == raw)
     #expect(result.quality == .fhd)
 }
 
@@ -159,7 +152,7 @@ import Testing
 @Test func displayNameSoftBreakPreservesQualityAndShortWords() {
     let result = IPTVChannelDisplayName.make(raw: "FR| ABCDEFGHIJKLMNOP HD")
     #expect(result.quality == .hd)
-    #expect(IPTVChannelDisplayName.removingSoftBreaks(result.name) == "FR| ABCDEFGHIJKLMNOP")
+    #expect(IPTVChannelDisplayName.removingSoftBreaks(result.name) == "FR| ABCDEFGHIJKLMNOP HD")
     // Le préfixe pays et les mots courts ne sont pas touchés.
     #expect(result.name.hasPrefix("FR| ABCDEFGHIJ"))
     assertMaxSegmentLength(result.name)
@@ -198,8 +191,9 @@ private func assertMaxSegmentLength(_ name: String) {
     }
 }
 
-@Test func displayNameCollapsesLeftoverWhitespace() {
+@Test func displayNamePreservesRawWhitespace() {
+    // Le nom brut est conservé tel quel, espaces inclus.
     let result = IPTVChannelDisplayName.make(raw: "TF1   HD   HEVC")
-    #expect(result.name == "TF1 HEVC")
+    #expect(result.name == "TF1   HD   HEVC")
     #expect(result.quality == .hd)
 }

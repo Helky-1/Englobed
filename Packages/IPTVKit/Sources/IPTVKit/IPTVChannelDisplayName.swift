@@ -18,11 +18,12 @@ public enum IPTVChannelDisplayQuality: String, Sendable, Equatable, Hashable, Ca
     }
 }
 
-/// Nom affiché d'une chaîne : nom brut dont on retire les seuls jetons de qualité
-/// reconnus (mot entier, insensible à la casse), plus la qualité du jeton le plus élevé.
+/// Nom affiché d'une chaîne : **nom brut de la playlist, intact** — préfixe (`FR:`),
+/// jetons de qualité (`HD`, `FHD`, `4K`, `SD`) et ponctuation sont conservés. Seule la
+/// qualité du jeton le plus élevé est détectée, pour le badge ; le nom n'est plus modifié.
 ///
-/// Le tri, la recherche, l'EPG, les identifiants et la lecture continuent d'utiliser
-/// le nom brut — cette fonction ne sert qu'à l'affichage (carte Direct, guide).
+/// Le tri, la recherche, l'EPG, les identifiants et la lecture utilisent le nom brut —
+/// cette fonction ne sert qu'à l'affichage (carte Direct, guide) et au badge.
 /// Ne pas confondre avec `IPTVChannelNameNormalizer.normalize` (jointure EPG).
 public enum IPTVChannelDisplayName {
     /// Jeton normalisé (majuscules, espaces collapsés) → qualité.
@@ -44,18 +45,8 @@ public enum IPTVChannelDisplayName {
         return try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
     }()
 
-    /// Crochets / parenthèses / accolades devenus vides après retrait des jetons.
-    private static let emptyBracketsRegex: NSRegularExpression = {
-        try! NSRegularExpression(pattern: #"\(\s*\)|\[\s*\]|\{\s*\}"#)
-    }()
-
-    /// Espaces collés aux crochets après un retrait (`[HEVC ]` → `[HEVC]`).
-    private static let bracketSpacingRegex: NSRegularExpression = {
-        try! NSRegularExpression(pattern: #"([\(\[\{])\s+|\s+([\)\]\}])"#)
-    }()
-
-    /// `(name:quality:)` — `quality` à `nil` quand aucun jeton n'est reconnu (pas de badge).
-    /// Si le retrait vide le nom, on renvoie le nom brut (le badge reste : il était détecté).
+    /// `(name:quality:)` — `name` est le nom brut, intact ; `quality` à `nil` quand aucun
+    /// jeton n'est reconnu (pas de badge, jamais deviné).
     ///
     /// Le nom renvoyé est **display-only** : des points d'arrêt invisibles (zero-width
     /// space) y sont insérés dans les mots trop longs pour garantir le retour à la
@@ -63,15 +54,14 @@ public enum IPTVChannelDisplayName {
     /// guide) — un mot insécable plus large que son conteneur déborderait
     /// horizontalement et chevaucherait l'interface. Le nom brut n'est jamais modifié.
     public static func make(raw: String) -> (name: String, quality: IPTVChannelDisplayQuality?) {
-        let (name, quality) = displayNameAndQuality(raw: raw)
-        return (softBreakingLongWords(name), quality)
+        (softBreakingLongWords(raw), quality(from: raw))
     }
 
-    private static func displayNameAndQuality(raw: String) -> (name: String, quality: IPTVChannelDisplayQuality?) {
+    /// Qualité du jeton reconnu le plus élevé (mot entier, insensible à la casse) ;
+    /// `nil` si aucun jeton.
+    static func quality(from raw: String) -> IPTVChannelDisplayQuality? {
         let fullRange = NSRange(raw.startIndex..<raw.endIndex, in: raw)
         let matches = tokenRegex.matches(in: raw, range: fullRange)
-        guard !matches.isEmpty else { return (raw, nil) }
-
         var best: IPTVChannelDisplayQuality?
         for match in matches {
             guard let range = Range(match.range, in: raw) else { continue }
@@ -83,35 +73,7 @@ public enum IPTVChannelDisplayName {
             if let current = best, quality.rank <= current.rank { continue }
             best = quality
         }
-        guard let quality = best else { return (raw, nil) }
-
-        var name = tokenRegex.stringByReplacingMatches(
-            in: raw,
-            range: fullRange,
-            withTemplate: ""
-        )
-        // Crochets vides par le retrait — répété jusqu’à point fixe (imbrication).
-        while true {
-            let range = NSRange(name.startIndex..<name.endIndex, in: name)
-            let cleaned = emptyBracketsRegex.stringByReplacingMatches(
-                in: name,
-                range: range,
-                withTemplate: ""
-            )
-            if cleaned == name { break }
-            name = cleaned
-        }
-        let spacingRange = NSRange(name.startIndex..<name.endIndex, in: name)
-        name = bracketSpacingRegex.stringByReplacingMatches(
-            in: name,
-            range: spacingRange,
-            withTemplate: "$1$2"
-        )
-        name = name
-            .split(whereSeparator: { $0.isWhitespace })
-            .joined(separator: " ")
-        if name.isEmpty { return (raw, quality) }
-        return (name, quality)
+        return best
     }
 
     // MARK: - Points d'arrêt invisibles (mots trop longs)
