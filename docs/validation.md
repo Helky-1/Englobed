@@ -2,6 +2,14 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## LOT 2.3 C1/C2 — validation CI Bitrise — 30 décembre 2026
+
+- **Preuve d’exécution** : [build Bitrise `build_ipa`](https://app.bitrise.io/app/d4e41604-d346-46ed-9fd1-382ead3c3ea7/build/8dcd73ff-10c4-4259-aacb-323d2d63322d) sur `main` au commit `7690411`, avec Xcode 27.3 (27C47) et le variant par défaut `HEIGHT_CHANNELS=off`. Le workflow est terminé avec `ExitCode: 0` en 7,2 min.
+- **Localisation** : parité YouTube validée (364 clés, 15 catalogues) et JSON de localisation valide.
+- **Tests SPM** : les six suites passent — EnglobeDCore : 214 tests Swift Testing, dont les 7 tests C1 `ContentPresentationResolver` explicitement verts ; YouTubeKit : 162 ; YouTubeMusicKit : 193 ; StremioKit : 96 ; IPTVKit : 122 tests Swift Testing + 4 tests XCTest ; TwitchKit : 30.
+- **Compilation tvOS** : `BUILD SUCCEEDED` pour l’app et Top Shelf. L’IPA non signée `EnglobeD.ipa` est générée, puis archivée dans `EnglobeD-unsigned.zip` (18,93 MiB) et déployée comme artifact Bitrise.
+- **Portée et non vérifié** : cette preuve vaut uniquement pour le SHA `7690411` et le variant par défaut. La recette Apple TV de C1/C2 (rendu, focus et accessibilité) reste `NOT_RUN` ; le variant `HEIGHT_CHANNELS=on` ainsi que la signature et la vérification de l’IPA finale ne sont pas validés par ce run.
+
 ## Correctif build tvOS — bordure `AnyShape` Direct — 30 décembre 2026
 
 - **Constat CI** : build Bitrise `build_ipa` sur `main` à `ba823ee` — les erreurs `isFocused` sont résolues et les suites de tests des packages passent, puis l’étape « Build unsigned tvOS IPA » échoue (exit 65) sur une erreur précédemment masquée : `TV/Sources/LiveTV+Rows.swift:43`, `value of type 'AnyShape' has no member 'strokeBorder'`.
