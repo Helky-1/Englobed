@@ -6,6 +6,7 @@
 > **Branche auditée :** `main`<br>
 > **HEAD audité :** `0e477c7` — `build(deps): met a jour AetherEngine 7.85.0 -> 7.87.0`<br>
 > **État Git rapporté :** working tree propre, synchronisé avec `origin/main`<br>
+> **Synchronisation après push :** 30 décembre 2026 — LOT 2.2, LOT 2.5 et LOT 3.1 à 3.6 poussés sur `origin/main` ; HEAD courant `bf49d00`<br>
 > **Statut de validation initial :** migration AetherEngine 7.87.0 non compilée et non testée sur ce HEAD.
 
 ---
@@ -421,7 +422,7 @@ Critères :
 
 ### LOT 2.2 — Refactoring des fichiers volumineux
 
-**Statut (30 décembre 2026) : `IMPLEMENTED` (statique) + `STATICALLY_REVIEWED` + `NOT_RUN` — les 6 fichiers de la liste sont traités (5 découpes + 1 statu quo documenté)** sur `vibe/lot-2-2-refactoring-82a11d` (increments 1–2 commités `150ffc2`, 3 commité `82cc63b`, 4 commité `8035f8b`, 5–6 non commités), détails, preuves et bilan dans `docs/audits/lot-2-2-refactoring-fichiers-volumineux.md` :
+**Statut (30 décembre 2026) : `IMPLEMENTED` (statique) + `STATICALLY_REVIEWED` + `NOT_RUN` — les 6 fichiers de la liste sont traités (5 découpes + 1 statu quo documenté)**. Increments 1–2 commités `150ffc2`, 3 commité `82cc63b`, 4 commité `8035f8b`, 5–6 commités `bf49d00`, tous poussés sur `origin/main`. Détails, preuves et bilan dans `docs/audits/lot-2-2-refactoring-fichiers-volumineux.md` :
 - **Increment 1** : `StremioKitTests.swift` 737 → 395 lignes ; helpers partagés extraits dans `HomeCatalogTestSupport.swift` (181) et tests home dans `HomeRowsStreamTests.swift` (171) ; intégrité prouvée (657 lignes de contenu identiques, 24 `@Test` preserved, symboles uniques, scopes `private` respectés).
 - **Increment 2** : `YouTubeResolverTests.swift` 542 → 282 lignes ; support partagé `YouTubeResolverTestSupport.swift` (120, `MockHTTP` utilisé par 8 autres fichiers), `YouTubeResolverProgressiveTests.swift` (73), `YouTubeResolverReportingTests.swift` (89) ; intégrité prouvée (471 lignes identiques, 18 `@Test` preserved).
 - **Increment 3** : `CatalogServiceLive.swift` (**production**) découpé en 3 fichiers — `CatalogPageCache.swift` (104 lignes), `LiveCatalogService.swift` (496), `LiveMetaService.swift` (147) ; option A validée par l'utilisateur ; intégrité prouvée (687 lignes de contenu identiques, types définis une fois, consommateurs inchangés, aucun `fileprivate`).
@@ -469,7 +470,7 @@ Ne pas découper si le bénéfice est faible.
 
 ### LOT 2.5 — Tests du lecteur
 
-**Statut (30 décembre 2026) : `IN_PROGRESS` — étude technique statique livrée** : `docs/audits/lot-2-5-etude-tests-lecteur.md` (inventaire des politiques pures et de leurs tests, lacune `LiveTVViewportPrefetch` confirmée → RP-24, analyse de `makeLoadOptions()`/`PlayerModel` et de `project.yml` — 2 targets, aucune target de tests, comparaison approches 1/2). **Arbitrage utilisateur (30 décembre 2026) : approche 1 validée** — rédaction des tests des politiques pures manquantes (RP-24) dans `Packages/EnglobeDCore/Tests` et documentation des lacunes `makeLoadOptions()` (RP-09 maintenue ouverte) ; approche 2 réévaluée après Phase 6 + rétablissement de l'accès CI. Implémentation statique livrée (non commitée) : **correctif de l'étude** — une suite `LiveTVViewportPrefetch` existait déjà (`LiveTVChannelUIWindowTests.swift:144`, manquée par le grep initial par nom de fichier) ; la lacune réelle était les cas limites → **4 tests ajoutés** dans cette suite (valeurs recalculées manuellement), aucun test existant modifié. `VODPlaybackOptions`/`VODPlaybackPreferences`/`LivePlaybackPhase` : pas de test dédié justifié. Détails : §7 de l'étude. Aucun test exécuté (`NOT_RUN`).
+**Statut (30 décembre 2026) : `IMPLEMENTED` (périmètre de l'approche 1) + `STATICALLY_REVIEWED` + `NOT_RUN`** — étude commitée `a4a6030` et implémentation commitée `806e649`, toutes deux poussées sur `origin/main` (`bf49d00`) ; preuves : `docs/audits/lot-2-5-etude-tests-lecteur.md`. **Arbitrage utilisateur : approche 1 validée.** L'implémentation corrige le constat initial sur `LiveTVViewportPrefetch` — une suite existait déjà (`LiveTVChannelUIWindowTests.swift:144`) — et ajoute **4 tests de cas limites** dans cette suite, sans modifier les tests existants. `VODPlaybackOptions`/`VODPlaybackPreferences`/`LivePlaybackPhase` ne nécessitent pas de test dédié justifié. **RP-09 reste ouverte** pour `makeLoadOptions()` ; l'approche 2 sera réévaluée après la Phase 6 et le rétablissement de l'accès CI. RP-24 documente les tests ajoutés, toujours `NOT_RUN`. Aucun test exécuté.
 
 Priorité aux tests de :
 - `makeLoadOptions()` ;
@@ -488,7 +489,7 @@ Priorité aux tests de :
 
 ### LOT 3.1 — Audit des tokens
 
-**Statut (30 décembre 2026) : `IMPLEMENTED` (documentaire) + `STATICALLY_REVIEWED` + `NOT_RUN`** — audit livré : `docs/audits/design-system-tokens-lot-3-1.md` (inventaire chiffré par catégorie, 18 constats D1–D18, architecture cible, 7 arbitrages A1–A7). Aucun composant modifié, aucune compilation. Correction notable : les « 18 `Theme.font` » de l'audit initial sont en réalité des appels UIKit `GuideUIKitTheme.font` (D15) — recadrage du LOT 3.2 (A6).
+**Statut (30 décembre 2026) : `IMPLEMENTED` (documentaire) + `STATICALLY_REVIEWED` + `NOT_RUN`** — audit livré : `docs/audits/design-system-tokens-lot-3-1.md` (inventaire chiffré par catégorie, 18 constats D1–D18, architecture cible, 7 arbitrages A1–A7). Commit `badc8ec`, poussé sur `origin/main` (`bf49d00`). Aucun composant modifié, aucune compilation. Correction notable : les « 18 `Theme.font` » de l'audit initial sont en réalité des appels UIKit `GuideUIKitTheme.font` (D15) — recadrage du LOT 3.2 (A6).
 
 **Arbitrages validés par l'utilisateur le 30 décembre 2026 :**
 - **A1 = option 2** : supprimer uniquement les tokens dormants de `MediaTheme.swift` après vérification des usages, conserver les 5 tokens de focus actifs à valeur identique, ne pas modifier l'alias `MediaTheme`. En cas de doute : conserver le token et l'inscrire au registre pour la Phase 6. Exécuté dans le LOT 3.3.
@@ -512,7 +513,7 @@ Pour chaque token : nom, valeur, usage, doublons et recommandation.
 
 ### LOT 3.2 — Typographie
 
-**Statut (30 décembre 2026) : `IMPLEMENTED` (documentaire) + `STATICALLY_REVIEWED` + `NOT_RUN`** — périmètre A6 exécuté : frontière documentée dans `design-system-foundation.md`, inventaire exhaustif livré dans `docs/audits/design-system-typography-lot-3-2.md`. **Aucun code Swift modifié** (aucune anomalie incontestable ; l'incohérence `LiveTV+Card.swift:209` est signalée au registre RP-15 sans correction, sa cible de rendu nécessitant une recette).
+**Statut (30 décembre 2026) : `IMPLEMENTED` (documentaire) + `STATICALLY_REVIEWED` + `NOT_RUN`** — périmètre A6 exécuté : frontière documentée dans `design-system-foundation.md`, inventaire exhaustif livré dans `docs/audits/design-system-typography-lot-3-2.md`. Commit `47aeb1a`, poussé sur `origin/main` (`bf49d00`). **Aucun code Swift modifié** (aucune anomalie incontestable ; l'incohérence `LiveTV+Card.swift:209` est signalée au registre RP-15 sans correction, sa cible de rendu nécessitant une recette).
 
 **Périmètre corrigé (arbitrage A6 validé le 30 décembre 2026) — exécuté :**
 - **Objectif :** documenter la frontière typographique SwiftUI (`EnglobedDesign.font` : 317 appels, 8 rôles système Dynamic Type, `mono` 15, `icon` 32 — source déjà unique et cohérente) / UIKit (`GuideUIKitTheme.font` : 18 appels, `UIFontMetrics`, guide EPG) ; inventorier les tailles de police codées en dur hors tokens ; identifier les véritables exceptions et proposer leur traitement au cas par cas.
@@ -532,7 +533,7 @@ Critère inchangé : une source de vérité typographique par contexte (SwiftUI 
 
 ### LOT 3.3 — Focus tvOS
 
-**Statut (30 décembre 2026) : `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN`** — centralisation exécutée statiquement, valeurs strictement identiques, aucun consommateur modifié. Compilation et rendu : `NOT_RUN` jusqu'en Phase 6.
+**Statut (30 décembre 2026) : `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN`** — centralisation exécutée statiquement (commit `47ef15c`, poussé sur `origin/main` `bf49d00`), valeurs strictement identiques, aucun consommateur modifié. Compilation et rendu : `NOT_RUN` jusqu'en Phase 6.
 
 **Périmètre validé (arbitrages A1+A2 du 30 décembre 2026) :**
 - **Objectif :** centraliser les valeurs actuelles de focus dans `EnglobedMetrics` avec des variantes nommées par rôle réel (`media`, `commande`, `rail`, `direct`), **valeurs strictement identiques** ; déléguer les tokens existants vers cette source unique **sans modifier les consommateurs** ; documenter les rôles des réserves 96 (marge de défilement de rail, `EpisodeRail.swift:27`) et 16 (padding local, `YouTubeSectionPicker.swift:34`) — D10 reclassé en différence fonctionnelle justifiée.
@@ -544,7 +545,7 @@ Critère inchangé : une source de vérité typographique par contexte (SwiftUI 
 - **Exclusions :** pas de remplacement par le focus natif dans ce lot ; pas d'unification artificielle des scales/anneaux/ombres/réserves ; D12 (échelles de durées Motion vs `EnglobedDesign+Motion`) hors périmètre — tracée au registre (RP-14).
 - **Validations `NOT_RUN` jusqu'en Phase 6 :** compilation, rendu du focus à la Siri Remote, animations et Reduce Motion, lisibilité à distance, recette Direct (exception violet).
 
-**Suivi — implémentation du 30 décembre 2026 (branche `vibe/lot-3-3-focus-tokens-82a11d`, non commité) :**
+**Suivi — implémentation du 30 décembre 2026 (commit `47ef15c`, poussé sur `origin/main` `bf49d00`) :**
 
 Fichiers Swift modifiés (5, aucun consommateur) :
 - `DesignSystem/EnglobedMetrics.swift` : ajout des variantes `media*` (10 valeurs), `command*` (4), `railFocusReserve` (1), `direct*` (6) — source unique des littéraux de focus ;
@@ -578,11 +579,11 @@ Critère : système prévisible et homogène, exceptions explicites.
 
 ### LOT 3.4 — Boutons
 
-**Statut (30 décembre 2026) : `IMPLEMENTED` (audit documentaire) + `STATICALLY_REVIEWED` + `NOT_RUN`** — audit livré : `docs/audits/design-system-buttons-lot-3-4.md`. **Aucun code Swift modifié** : les suppressions de styles dormants (B1/B2), l'harmonisation des états (B6/B7) et la mutualisation Direct (B4) nécessitent les arbitrages **A8/A9/A10** proposés dans l'audit (A10 différé à A5). Action réalisée : correction de la divergence documentation/code B3 dans `design-system-components.md` §3.
+**Statut (30 décembre 2026) : `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN`** — audit livré dans `docs/audits/design-system-buttons-lot-3-4.md` (commit `7b5e200`), sous-lots A8/A9 livrés dans le commit `83e8eb8`, tous poussés sur `origin/main` (`bf49d00`). L'audit initial était documentaire ; A8/A9 ont ensuite modifié du code Swift selon les arbitrages validés. **A10 reste reporté** à A5 + Phase 6. Action documentaire B3 : divergence documentation/code corrigée dans `design-system-components.md` §3. Compilation et rendu `NOT_RUN`.
 
 **Constats principaux :** 7 ButtonStyle custom inventoriés avec consommateurs vérifiés repo-wide ; `MediaRowStyle` et `MediaMenuRowStyle` (+ alias `MusicSongMenuRowStyle`) **dormants** ; `RefonteCommandButtonStyle` mutualise déjà la plupart des boutons (36 fichiers) ; styles natifs : `.borderless`+`hoverEffect` (3 fichiers), `.bordered` (3), `.card` absent ; focus 100 % résolu via `EnglobedMetrics` (LOT 3.3) ; états pressés hétérogènes (0.72/0.8/0.85/scale 0.98) et désactivé géré par un seul style — recette Phase 6.
 
-**Suivi — sous-lots exécutés le 30 décembre 2026 (arbre de travail, non commité) :**
+**Suivi — sous-lots exécutés le 30 décembre 2026 (commit `83e8eb8`, poussé sur `origin/main` `bf49d00`) :**
 - **A8 (validé sous conditions) — `IMPLEMENTED` + `STATICALLY_REVIEWED`, compilation/rendu `NOT_RUN` :** suppression de `MediaRowStyle.swift`, `MediaMenuRowStyle.swift`, `MusicSongMenuRowStyle.swift`. Vérifications préalables concluantes : zéro consommateur Swift repo-wide, aucun alias/extension/metatype, types `internal` (aucune API inter-modules), zéro référence dans `Packages`, inclusion Xcode par dossier (`project.yml` sans edit). Post-vérification : zéro référence Swift restante ; `.mediaFocus` appelé uniquement par `MediaButtonStyle.swift:33`. Archives historiques `docs/refonte-*` volontairement inchangées (convention du dépôt). Résidu tracé au registre : case `.row` de `MediaFocusStyle.Kind` sans appelant, conservé par précaution. Impact rendu : nul par construction (code mort) ; confirmation compilation Phase 6.
 - **A9 (validé sous conditions) — `IMPLEMENTED` + `STATICALLY_REVIEWED`, recette Direct `NOT_RUN` :** helpers partagés `LiveTVStyle.focusFill(reduceTransparency:)` et `LiveTVStyle.focusScaleValue(isPressed:focused:reduceMotion:)` ajoutés dans `LiveTVStyle.swift` ; `LiveTVChromeButtonStyle` (`LiveTV+Rows.swift`) et `LiveTVCardFocusStyle` (`LiveTV+Card.swift`) les consomment. Expressions strictement identiques aux implémentations retirées ; valeurs inchangées (`pressedScale`/`focusScale` délèguent toujours à `EnglobedMetrics.direct*`, LOT 3.3) ; couleurs et layout Direct séparés dans chaque style ; animations laissées aux call sites (pas de nouvelle dépendance `LiveTVStyle`→`Motion`). B5 (enum `Shape`) : **non mutualisé**, recommandation validée. A10 : **reporté** (déféré à A5 + Phase 6), aucun état visuel modifié.
 
@@ -595,7 +596,7 @@ Critère : système prévisible et homogène, exceptions explicites.
 
 ### LOT 3.5 — Composants partagés
 
-**Statut (30 décembre 2026) : `IMPLEMENTED` (audit documentaire) + `STATICALLY_REVIEWED` + `NOT_RUN`** — audit livré : `docs/audits/design-system-components-lot-3-5.md` (commit `57c2e3d`). **Aucun code Swift modifié.** Décisions utilisateur du 30/12/2026 : **A11/A12/A13 = mutualisations NON validées** — implémentations conservées, différences et consommateurs documentés, critères de décision et validations visuelles Phase 6 définis (addendum §7 de l'audit) ; C4–C6 documentaires, territoire Twitch et `ContentState.swift` non touchés.
+**Statut (30 décembre 2026) : `IMPLEMENTED` (audit documentaire) + `STATICALLY_REVIEWED` + `NOT_RUN`** — audit livré : `docs/audits/design-system-components-lot-3-5.md` (commit `57c2e3d` pour l'audit initial, `58fa148` pour les décisions A11/A12/A13), tous deux poussés sur `origin/main` (`bf49d00`). **Aucun code Swift modifié.** Décisions utilisateur du 30/12/2026 : **A11/A12/A13 = mutualisations NON validées** — implémentations conservées, différences et consommateurs documentés, critères de décision et validations visuelles Phase 6 définis (addendum §7 de l'audit) ; C4–C6 documentaires, territoire Twitch et `ContentState.swift` non touchés.
 
 **Constats principaux :** architecture **déjà largement mutualisée** — cartes univers qui **composent `MediaCard`** (YouTubeCard, TwitchCard, MusicSongCard ; 16 consommateurs), rows via `ListRow` (30), états plein écran via `EnglobedMessageStateView` (19, `YouTubeEmptyState` en wrapper), badges via `SourceBadge` (`WatchedBadge` wrapper), skeletons via `EnglobedSkeletonView` (17), en-têtes via `SectionHeader` (`SettingsSectionHeader` wrapper) et `HeroHeader` à métriques injectées. Duplications résiduelles : **C1** `MediaEmptyStateView` ≈ `EnglobedMessageStateView(.empty)` sans actions (1 consommateur) ; **C2** 3 vues d'erreur inline dont 2 wrappers `ListRow` quasi identiques ; **C3** 2 barres de progression aux contrats divergents (`RefonteProgressBar` 0…1/GeometryReader/12 consommateurs vs `PlaybackProgressBar` 0…100/scaleEffect/1 consommateur, opacités en dur liées à A5) ; **C4–C6** mineurs (pattern skeleton Twitch sensible, icônes d'état en dur 32/34, responsabilités de `ContentState.swift` → LOT 2.2).
 
@@ -614,7 +615,7 @@ Les noms sont des propositions, pas des exigences : réutiliser les conventions 
 
 ### LOT 3.6 — Documentation du Design System
 
-**Statut (30 décembre 2026) : `IMPLEMENTED` (documentaire) + `STATICALLY_REVIEWED` + `NOT_RUN`** — rapport livré : `docs/audits/design-system-documentation-lot-3-6.md`. **Aucun code Swift modifié.** Corrections appliquées : références obsolètes de `recette-phase2.md` (styles supprimés A8, `.card`), `components.md` §7 (MediaTheme délégué, dormants supprimés, synthèse des sujets différés), nouvelle section 9 d'état courant dans `foundation.md` (instantanés DS-2 conservés comme historique), règle de centralisation du focus ajoutée à `design-regles.md`. **Bilan Phase 3** : lots 3.1–3.5 livrés et commités, documentation synchronisée avec le code ; restent à arbitrer A3/A4/A5, RP-14, RP-15, RP-22, Inter, résidu `.row` ; rendu `NOT_RUN` Phase 6 — la Phase 3 n'est pas déclarée validée visuellement.
+**Statut (30 décembre 2026) : `IMPLEMENTED` (documentaire) + `STATICALLY_REVIEWED` + `NOT_RUN`** — rapport livré : `docs/audits/design-system-documentation-lot-3-6.md` (commit `58fa148`, poussé sur `origin/main` `bf49d00`). **Aucun code Swift modifié.** Corrections appliquées : références obsolètes de `recette-phase2.md` (styles supprimés A8, `.card`), `components.md` §7 (MediaTheme délégué, dormants supprimés, synthèse des sujets différés), nouvelle section 9 d'état courant dans `foundation.md` (instantanés DS-2 conservés comme historique), règle de centralisation du focus ajoutée à `design-regles.md`. **Bilan Phase 3** : lots 3.1–3.5 livrés et commités, documentation synchronisée avec le code ; restent à arbitrer A3/A4/A5, RP-14, RP-15, RP-22, Inter, résidu `.row` ; rendu `NOT_RUN` Phase 6 — la Phase 3 n'est pas déclarée validée visuellement.
 
 - documenter les tokens ;
 - documenter les composants et variantes ;
@@ -801,12 +802,12 @@ Depuis la stratégie de validation différée, **aucun lot de développement ne 
 
 | Ordre | Lot | Dépendance principale / remarque |
 |---:|---|---|
-| 1 | 3.1 Tokens | **Audit livré le 30 déc. 2026** (`docs/audits/design-system-tokens-lot-3-1.md`) ; arbitrages A1–A7 en attente |
-| 2 | 2.5 Tests lecteur | Rédaction de tests (exécution reportée Phase 6) ; filet de sécurité avant refactorings |
-| 3 | 2.2 Refactoring fichiers volumineux | 2.5 pour les fichiers testés ; découpe progressive, API publiques préservées |
-| 4 | 3.3 Focus tvOS | 3.1 + arbitrage A2 validé — **en cours** (centralisation sans changement visuel, volet A1 inclus) |
-| 5 | 3.2 Typographie (périmètre A6 recadré) | 3.1 + arbitrage A6 validé — **livré le 30 déc. 2026** (inventaire + documentation frontière) |
-| 6 | 3.4 Boutons (livré, A8/A9 commités `83e8eb8`), 3.5 Composants (audit livré `57c2e3d`, A11/A12/A13 conservées documentées), 2.3 États UI | 3.1 à 3.3 ; 3.5 : aucune évolution de code sans nouvelles validations Phase 6 ; convergence partielle déjà documentée (phases 1C/1D/1F) — ne pas rouvrir |
+| 1 | 3.1 Tokens | **Livré et poussé sur `main`** (`badc8ec`) ; A1/A2/A6 exécutés, A3/A4/A5 ouverts, A7 acté |
+| 2 | 2.5 Tests lecteur | **Approche 1 livrée et poussée** (`a4a6030`, `806e649`) ; RP-09 ouverte ; tests `NOT_RUN` |
+| 3 | 2.2 Refactoring fichiers volumineux | **6/6 traités et poussés** (`150ffc2`, `82cc63b`, `8035f8b`, `bf49d00`) ; compilation Phase 6 |
+| 4 | 3.3 Focus tvOS | **Livré et poussé** (`47ef15c`) ; valeurs strictement identiques ; compilation/rendu `NOT_RUN` |
+| 5 | 3.2 Typographie (périmètre A6 recadré) | **Livré et poussé** (`47aeb1a`) ; inventaire et frontière documentés ; rendu `NOT_RUN` |
+| 6 | 3.4 Boutons, 3.5 Composants, 2.3 États UI | 3.4 poussé (`7b5e200`, `83e8eb8`), 3.5 poussé (`57c2e3d`, `58fa148`) ; **2.3 = prochain lot recommandé** ; A11/A12/A13 conservées et convergence partielle documentée — ne pas rouvrir |
 | 7 | 2.4 Dépendances | Décision utilisateur sur `Package.resolved` ; résolution effective en Phase 6 |
 | 8 | 2.1 Convergence YouTube | **Déjà `IMPLEMENTED` statiquement** (docs/validation.md) — ne pas rouvrir ; parité et suppression d'anciens chemins arbitrées en Phase 6 |
 | 9 | 4.1 à 4.8 UX/UI | 3.x stabilisé statiquement ; lots 4.1–4.4 et 4.7 déjà partiellement documentés — poursuivre sans rouvrir |
@@ -840,7 +841,7 @@ Un lot est considéré comme validé uniquement si :
 
 ## 7. Journal de suivi
 
-**Avertissement commun :** sauf mention `PASSED`, aucun statut ci-dessous ne vaut compilation, test exécuté ni recette sur le HEAD courant (`5dff32e`). Les mentions « documenté » renvoient à `docs/validation.md`, qui consigne des travaux réalisées statiquement sans compilation. Statuts au 30 décembre 2026 (v1.1).
+**Avertissement commun :** sauf mention `PASSED`, aucun statut ci-dessous ne vaut compilation, test exécuté ni recette sur le HEAD courant (`bf49d00`, poussé sur `origin/main` le 30 décembre 2026). Les mentions « documenté » renvoient à `docs/validation.md`, qui consigne des travaux réalisées statiquement sans compilation. Statuts au 30 décembre 2026 (v1.1).
 
 | Lot | Statut | Référence / preuves | Notes |
 |---|---|---|---|
@@ -855,16 +856,16 @@ Un lot est considéré comme validé uniquement si :
 | 1.5 | `NOT_RUN` | R9 mergée (PR #82), non compilée sur le HEAD courant | Recette reportée Phase 6 |
 | 1.6 | `NOT_STARTED` | — | Corrections statiques possibles en continu |
 | 2.1 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | Convergence YouTube documentée (validation.md, 29 déc.) | Gate de sortie non levé ; ne pas rouvrir ; arbitrage final en Phase 6 |
-| 2.2 | `IMPLEMENTED` (statique) + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/lot-2-2-refactoring-fichiers-volumineux.md` (30 déc. 2026, branche `vibe/lot-2-2-refactoring-82a11d` ; commits `150ffc2`, `82cc63b`, `8035f8b` ; inc. 5–6 non commités) | 6/6 traités : 5 découpes avec preuves d'intégrité + 1 statu quo documenté (`YouTubeResolver`, option B validée) ; résiduel `ContentState.swift` (RP-22) ; compilation Phase 6 |
+| 2.2 | `IMPLEMENTED` (statique) + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/lot-2-2-refactoring-fichiers-volumineux.md` ; commits `150ffc2`, `82cc63b`, `8035f8b`, `bf49d00` poussés sur `main` | 6/6 traités : 5 découpes avec preuves d'intégrité + 1 statu quo documenté (`YouTubeResolver`, option B validée) ; résiduel `ContentState.swift` (RP-22) ; compilation Phase 6 |
 | 2.3 | `IN_PROGRESS` | Phases 1C/1D/1F documentées | Convergence partielle ; inventaire à finaliser |
 | 2.4 | `NOT_STARTED` | Absence de `Package.resolved` confirmée (LOT 0.1) | Décision utilisateur requise |
-| 2.5 | `IN_PROGRESS` | `docs/audits/lot-2-5-etude-tests-lecteur.md` (30 déc. 2026, branche `vibe/lot-2-5-tests-lecteur-82a11d`) | Étude + implémentation statique livrées (non commitées) : correctif RP-24 + 4 tests de cas limites `LiveTVViewportPrefetch` ; **approche 1 validée** ; tests `NOT_RUN` |
-| 3.1 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/design-system-tokens-lot-3-1.md` (30 déc. 2026) | Audit validé sur le plan documentaire ; A1/A2/A6 validés le 30 déc. 2026, A3/A4/A5 en attente |
-| 3.2 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/design-system-typography-lot-3-2.md` + `design-system-foundation.md` (30 déc. 2026, branche `vibe/lot-3-2-typographie-82a11d`, non commité) | Frontière SwiftUI/UIKit/sous-titres documentée ; inventaire : 2 tailles en dur Direct (RP-15 signalée), 1 UIKit justifiée, zéro contournement SwiftUI ; aucun code modifié ; rendu `NOT_RUN` → Phase 6 |
-| 3.3 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | Branche `vibe/lot-3-3-focus-tokens-82a11d` (30 déc. 2026, non commité) ; suivi détaillé dans la section LOT 3.3 | 5 fichiers Swift modifiés, aucun consommateur ; valeurs avant/après strictement identiques ; 30 dormants `MediaTheme` supprimés (A1) ; compilation et rendu `NOT_RUN` → Phase 6 |
-| 3.4 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/design-system-buttons-lot-3-4.md` ; commit documentaire `7b5e200` (30 déc. 2026) ; sous-lots A8/A9 dans l'arbre de travail (non commités) | Audit 7 styles + correction divergence doc (B3) ; A8 exécuté (3 fichiers dormants supprimés, zéro référence) ; A9 exécuté (socle focus Direct mutualisé à comportements identiques) ; A10 reporté à A5 ; B5 non mutualisé ; compilation/rendu `NOT_RUN` → Phase 6 |
-| 3.5 | `IMPLEMENTED` (audit) + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/design-system-components-lot-3-5.md` ; commit `57c2e3d` (30 déc. 2026) | Mutualisation existante confirmée ; C1/C2/C3 documentés avec critères de décision + validations Phase 6 (addendum §7) ; **A11/A12/A13 non validées : implémentations conservées** ; C4–C6 documentaires (RP-19 à RP-22) ; aucun code modifié |
-| 3.6 | `IMPLEMENTED` (documentaire) + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/design-system-documentation-lot-3-6.md` (30 déc. 2026, branche `vibe/lot-3-6-documentation-ds-82a11d`, non commité) | Références obsolètes corrigées (recette-phase2, components §7) ; état courant documenté (foundation §9) ; règle focus centralisée (design-regles) ; bilan Phase 3 : reste A3/A4/A5, RP-14/15/22, Inter, résidu `.row` ; captures de référence Phase 6 |
+| 2.5 | `IMPLEMENTED` (approche 1) + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/lot-2-5-etude-tests-lecteur.md` ; commits `a4a6030` et `806e649` poussés sur `main` | Correctif RP-24 + 4 tests de cas limites `LiveTVViewportPrefetch` ; **RP-09 reste ouverte** pour `makeLoadOptions()` ; approche 2 réévaluée après Phase 6 + accès CI ; tests `NOT_RUN` |
+| 3.1 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/design-system-tokens-lot-3-1.md` ; commit `badc8ec` poussé sur `main` | Audit validé sur le plan documentaire ; A1/A2/A6 exécutés, A3/A4/A5 en attente, A7 acté |
+| 3.2 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/design-system-typography-lot-3-2.md` + `design-system-foundation.md` ; commit `47aeb1a` poussé sur `main` | Frontière SwiftUI/UIKit/sous-titres documentée ; inventaire : 2 tailles en dur Direct (RP-15 signalée), 1 UIKit justifiée, zéro contournement SwiftUI ; aucun code modifié ; rendu `NOT_RUN` → Phase 6 |
+| 3.3 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | Commit `47ef15c` poussé sur `main` ; suivi détaillé dans la section LOT 3.3 | 5 fichiers Swift modifiés, aucun consommateur ; valeurs avant/après strictement identiques ; 30 dormants `MediaTheme` supprimés (A1) ; compilation et rendu `NOT_RUN` → Phase 6 |
+| 3.4 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/design-system-buttons-lot-3-4.md` ; commits `7b5e200` (audit) et `83e8eb8` (A8/A9) poussés sur `main` | Audit 7 styles + correction divergence doc (B3) ; A8 exécuté (3 fichiers dormants supprimés, zéro référence) ; A9 exécuté (socle focus Direct mutualisé à comportements identiques) ; A10 reporté à A5 ; B5 non mutualisé ; compilation/rendu `NOT_RUN` → Phase 6 |
+| 3.5 | `IMPLEMENTED` (audit) + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/design-system-components-lot-3-5.md` ; commits `57c2e3d` (audit) et `58fa148` (décisions A11/A12/A13) poussés sur `main` | Mutualisation existante confirmée ; C1/C2/C3 documentés avec critères de décision + validations Phase 6 (addendum §7) ; **A11/A12/A13 non validées : implémentations conservées** ; C4–C6 documentaires (RP-19 à RP-22) ; aucun code modifié |
+| 3.6 | `IMPLEMENTED` (documentaire) + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/design-system-documentation-lot-3-6.md` ; commit `58fa148` poussé sur `main` | Références obsolètes corrigées (recette-phase2, components §7) ; état courant documenté (foundation §9) ; règle focus centralisée (design-regles) ; bilan Phase 3 : reste A3/A4/A5, RP-14/15/22, Inter, résidu `.row` ; captures de référence Phase 6 |
 | 4.1 | `IN_PROGRESS` | Phase 2A documentée (validation.md) | Non compilée sur le HEAD courant |
 | 4.2 | `IN_PROGRESS` | R13 + retrait du header documentés | Recette Phase 6 |
 | 4.3 | `IN_PROGRESS` | Passes « Air avant densité » + R13 documentées | Recette Phase 6 |
@@ -885,4 +886,4 @@ Un lot est considéré comme validé uniquement si :
 
 Cette roadmap est une proposition construite à partir d'un audit statique. Les constats, chemins, métriques, versions et noms de symboles doivent être revalidés dans le dépôt avant implémentation. En cas de divergence, le code et l'état Git actuels font foi.
 
-**Priorité immédiate (v1.1, ajustée le 30 décembre 2026) : LOT 3.6 (documentation du Design System) livré et commité (`58fa148`, branche `vibe/lot-3-6-documentation-ds-82a11d`) — **Phase 3 terminée statiquement** ; LOT 2.5 (tests lecteur) livré et commité (`806e649`, branche `vibe/lot-2-5-tests-lecteur-82a11d`, approche 1 validée : correctif RP-24 + 4 tests de cas limites `LiveTVViewportPrefetch`, `NOT_RUN`) ; LOT 2.2 (fichiers volumineux) **terminé statiquement** sur `vibe/lot-2-2-refactoring-82a11d` (6/6 traités : 5 découpes avec preuves d'intégrité + 1 statu quo documenté `YouTubeResolver` option B ; commits `150ffc2`, `82cc63b`, `8035f8b`, inc. 5–6 non commités) ; **prochain lot recommandé : LOT 2.3 (États UI)**. Restent ouverts A3/A4/A5, RP-14, RP-15, RP-22, RP-24, Inter, résidu `.row`. A11/A12/A13 documentées et conservées (pas de mutualisation). LOT 3.1 à 3.5 livrés et commités sur leurs branches. LOT 0.3 (CI/CD) est `BLOCKED` (accès CI indisponible) et ne bloque rien. Toute la validation d'exécution est regroupée en Phase 6. Registre central : `docs/audits/REGISTRE_RISQUES_VALIDATION_DIFFEREE.md`.**
+**Priorité immédiate (v1.1, synchronisée après push le 30 décembre 2026) : `origin/main` est à `bf49d00` et contient les LOT 2.2, 2.5 et 3.1 à 3.6. Phase 3 terminée statiquement ; LOT 2.5 livré selon l'approche 1 avec RP-09 ouverte ; LOT 2.2 terminé statiquement (6/6). Prochain lot recommandé : LOT 2.3 (États UI), en attente de votre arbitrage. Restent ouverts A3/A4/A5, RP-14, RP-15, RP-22, RP-24, Inter et le résidu `.row`. A11/A12/A13 sont documentées et conservées. LOT 0.3 (CI/CD) est `BLOCKED` (accès CI indisponible) et ne bloque rien. Toutes les validations d'exécution restent `NOT_RUN` et sont regroupées en Phase 6. Registre central : `docs/audits/REGISTRE_RISQUES_VALIDATION_DIFFEREE.md`.**
