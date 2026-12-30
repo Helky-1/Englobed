@@ -68,28 +68,46 @@ fichier où ces couleurs sont écrites) :
   guide, `numberOfLines = 0` côté UIKit) ; `.fixedSize(horizontal: false, vertical: true)`
   et la carte / la ligne grandit (hauteur calculée et mise en cache par chaîne dans le
   guide). Les cartes d'une même rangée partagent la hauteur de la plus grande.
-- **Mots insécables trop longs** (ex. 50 caractères sans espace) : des points d'arrêt
-  invisibles (zero-width space) sont insérés tous les 10 graphèmes dans les mots plus
-  longs, dans `IPTVChannelDisplayName` (display-only, nom brut intact) — sans cela un
-  mot plus large que son conteneur déborderait horizontalement. Côté guide UIKit, le
-  nom est en `.byCharWrapping` (garantie de non-débordement) et la hauteur de rangée
-  est mesurée avec un label configuré identiquement (`sizeThatFits`).
-- Le nom affiché retire les seuls jetons de qualité reconnus mot entier
-  (`IPTVChannelDisplayName`, IPTVKit, regex statiques, calculé une fois par chaîne) ;
-  aucun jeton = pas de badge, jamais deviné, jamais détecté en ouvrant un flux. Le
-  badge réutilise `QualityBadge` avec `invertsOnFocus: false` (l'encre sombre au focus
-  serait illisible sur le violet). Le tri, la recherche, l'EPG, les identifiants et la
-  lecture utilisent toujours le nom brut ; `IPTVChannelNameNormalizer.normalize`
-  n'est pas modifié.
+- **Nom affiché = nom brut de la playlist, intact** : préfixe (`FR:`), jetons de
+  qualité (`HD`, `FHD`, `4K`, `SD`) et ponctuation sont conservés à l’affichage —
+  `FR: TF1 HD` s’affiche tel quel, **avec** le badge `HD`. `IPTVChannelDisplayName`
+  (IPTVKit, regex statiques, calculé une fois par chaîne) ne fait que **détecter** la
+  qualité pour le badge ; aucun jeton = pas de badge, jamais deviné, jamais détecté en
+  ouvrant un flux. Le badge réutilise `QualityBadge` avec `invertsOnFocus: false`
+  (l’encre sombre au focus serait illisible sur le violet). Le tri, la recherche,
+  l’EPG, les identifiants et la lecture utilisent toujours le nom brut ;
+  `IPTVChannelNameNormalizer.normalize` n’est pas modifié.
+- **Aucun mot coupé au milieu** : fini les points d’arrêt invisibles (zero-width
+  space), qui pouvaient scinder un mot ordinaire. Le retour à la ligne se fait **par
+  mot** : guide UIKit en `.byWordWrapping` (label de mesure configuré identiquement,
+  `sizeThatFits`), wrap par mot côté SwiftUI. Un mot qui ne tient pas en fin de ligne
+  passe entier à la suivante ; **seul un mot plus large que toute la ligne** (ex. 50
+  caractères sans espace) est scindé, sans débordement ni « … ».
+- **Initiales sans logo** (`IPTVChannelInitials`, IPTVKit, fonction pure testée) :
+  calculées depuis le nom brut, jamais depuis le préfixe. Texte après le premier `:`,
+  sinon retrait d’un préfixe de 2–3 lettres suivi de `|` (`FR|`, `|FR|`), retrait des
+  jetons de qualité (initiales seulement), repli sur le nom brut s’il ne reste rien,
+  puis première lettre de chaque mot (3 max) ou 3 premières lettres d’un mot unique.
+- **Guide — fenêtre 2 / 3 / 6 h (défaut 3)** : `guideHourOptions = [2, 3, 6]` ; une
+  ancienne valeur 12/24 persistée retombe sur 3 (`clampedHours`). Assez large pour que
+  les programmes de 30 min ne se chevauchent plus.
+- **Cellules programme sans chevauchement** : la largeur suit la durée réelle (plus de
+  plancher de 64 pt) ; sous le seuil de lisibilité
+  (`GuideUIKitTheme.minimumReadableTitleWidth`) la cellule s’affiche sans texte, le
+  titre restant dans le label VoiceOver.
 - Menu des catégories vertical masquable (colonne 320 pt, poignée 72 pt
   `sidebar.right`), état persisté via `PrefKey.liveCategoryMenuHidden` lu dans la même
   hydratation que les autres préférences Direct ; grille 3 colonnes menu affiché /
   4 colonnes masqué, colonnes `.flexible()` sans largeur calculée sur 1920 en dur.
+  **Réouverture** : `ScrollViewReader` — à l’apparition le menu défile jusqu’à la
+  catégorie sélectionnée **puis** lui donne le focus (la `LazyVStack` ne l’a pas
+  forcément créée) ; au premier affichage de l’écran, le focus reste sur la chaîne.
 - Les autres écrans sont inchangés : `QualityBadge` garde `invertsOnFocus: true` par
   défaut (écran Sources identique), `ChannelLogo`, `ChannelArtwork`, `MediaCard`,
   `SectionPills` et les styles de focus natifs ne sont pas modifiés ; le logo voisin du
   bandeau de zapping conserve sa taille via `GuideUIKitTheme.logoSize`.
 
-Statut : implémentation et contrôles statiques uniquement, sans build tvOS ni recette
-device. Tests IPTVKit écrits mais non exécutés (pas de toolchain Swift dans
-l'environnement de développement).
+Statut : implémentation et contrôles statiques, sans build tvOS ni recette device.
+Tests IPTVKit (noms affichés, initiales) exécutés et verts sous Swift 6.1 (fichiers
+Foundation-only, toolchain Linux) ; suite complète et build IPA via la CI macOS
+(`build-ipa`).
