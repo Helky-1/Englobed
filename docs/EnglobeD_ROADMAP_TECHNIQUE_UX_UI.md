@@ -421,11 +421,12 @@ Critères :
 
 ### LOT 2.2 — Refactoring des fichiers volumineux
 
-**Statut (30 décembre 2026) : `IN_PROGRESS` — 3 increments statiques livrés** sur `vibe/lot-2-2-refactoring-82a11d` (increments 1–2 commités `150ffc2`, increment 3 non commité), détails et preuves dans `docs/audits/lot-2-2-refactoring-fichiers-volumineux.md` :
+**Statut (30 décembre 2026) : `IN_PROGRESS` — 4 increments statiques livrés** sur `vibe/lot-2-2-refactoring-82a11d` (increments 1–2 commités `150ffc2`, 3 commité `82cc63b`, 4 non commité), détails et preuves dans `docs/audits/lot-2-2-refactoring-fichiers-volumineux.md` :
 - **Increment 1** : `StremioKitTests.swift` 737 → 395 lignes ; helpers partagés extraits dans `HomeCatalogTestSupport.swift` (181) et tests home dans `HomeRowsStreamTests.swift` (171) ; intégrité prouvée (657 lignes de contenu identiques, 24 `@Test` preserved, symboles uniques, scopes `private` respectés).
 - **Increment 2** : `YouTubeResolverTests.swift` 542 → 282 lignes ; support partagé `YouTubeResolverTestSupport.swift` (120, `MockHTTP` utilisé par 8 autres fichiers), `YouTubeResolverProgressiveTests.swift` (73), `YouTubeResolverReportingTests.swift` (89) ; intégrité prouvée (471 lignes identiques, 18 `@Test` preserved).
 - **Increment 3** : `CatalogServiceLive.swift` (**production**) découpé en 3 fichiers — `CatalogPageCache.swift` (104 lignes), `LiveCatalogService.swift` (496), `LiveMetaService.swift` (147) ; option A validée par l'utilisateur ; intégrité prouvée (687 lignes de contenu identiques, types définis une fois, consommateurs inchangés, aucun `fileprivate`).
-- Restants : 3 fichiers de **production** (`XMLTVParser`, `YouTubeResolver`, `XtreamClient`) — analyse préalable requise, un incrément à la fois. Déplacements purs, aucun comportement modifié ; compilation et tests `NOT_RUN` (Phase 6, risque RS-05 ouvert).
+- **Increment 4** : `XMLTVParser.swift` (**production**) découpé en 2 fichiers — `XMLTVParser.swift` conservé (262 lignes, extension `String` déplacée en restant `private`) + `XMLTVDelegate.swift` (398, delegate + `XMLTVDate`) ; option A validée : **unique changement = visibilité `XMLTVDelegate`** (private→interne au module), prouvé par comparateur exhaustif (615 lignes de contenu, seules les 2 variantes de la déclaration diffèrent) ; API publique et consommateurs inchangés.
+- Restants : 2 fichiers de **production** (`YouTubeResolver`, `XtreamClient`) — analyse préalable requise, un incrément à la fois. Déplacements purs, aucun comportement modifié ; compilation et tests `NOT_RUN` (Phase 6, risque RS-05 ouvert).
 
 Fichiers signalés :
 - `CatalogServiceLive.swift` (~739 lignes) ;
@@ -852,7 +853,7 @@ Un lot est considéré comme validé uniquement si :
 | 1.5 | `NOT_RUN` | R9 mergée (PR #82), non compilée sur le HEAD courant | Recette reportée Phase 6 |
 | 1.6 | `NOT_STARTED` | — | Corrections statiques possibles en continu |
 | 2.1 | `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` | Convergence YouTube documentée (validation.md, 29 déc.) | Gate de sortie non levé ; ne pas rouvrir ; arbitrage final en Phase 6 |
-| 2.2 | `IN_PROGRESS` | `docs/audits/lot-2-2-refactoring-fichiers-volumineux.md` (30 déc. 2026, branche `vibe/lot-2-2-refactoring-82a11d` ; increments 1–2 commités `150ffc2`) | 3/6 fichiers découpés statiquement (StremioKitTests, YouTubeResolverTests, CatalogServiceLive) avec preuves d'intégrité ; 3 fichiers production restants ; `NOT_RUN` |
+| 2.2 | `IN_PROGRESS` | `docs/audits/lot-2-2-refactoring-fichiers-volumineux.md` (30 déc. 2026, branche `vibe/lot-2-2-refactoring-82a11d` ; increments 1–2 commités `150ffc2`, 3 commité `82cc63b`) | 4/6 fichiers découpés statiquement (StremioKitTests, YouTubeResolverTests, CatalogServiceLive, XMLTVParser) avec preuves d'intégrité ; 2 fichiers production restants ; `NOT_RUN` |
 | 2.3 | `IN_PROGRESS` | Phases 1C/1D/1F documentées | Convergence partielle ; inventaire à finaliser |
 | 2.4 | `NOT_STARTED` | Absence de `Package.resolved` confirmée (LOT 0.1) | Décision utilisateur requise |
 | 2.5 | `IN_PROGRESS` | `docs/audits/lot-2-5-etude-tests-lecteur.md` (30 déc. 2026, branche `vibe/lot-2-5-tests-lecteur-82a11d`) | Étude + implémentation statique livrées (non commitées) : correctif RP-24 + 4 tests de cas limites `LiveTVViewportPrefetch` ; **approche 1 validée** ; tests `NOT_RUN` |

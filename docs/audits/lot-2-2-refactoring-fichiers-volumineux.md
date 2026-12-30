@@ -1,7 +1,7 @@
 # LOT 2.2 — Refactoring des fichiers volumineux
 
 **Date : 30 décembre 2026 — Branche `vibe/lot-2-2-refactoring-82a11d` (base `806e649`).**
-**Statut : `IN_PROGRESS` — 3 increments statiques livrés (1–2 commités `150ffc2`, 3 non commité), 3 fichiers de production restants. Aucun test exécuté (`NOT_RUN`).**
+**Statut : `IN_PROGRESS` — 4 increments statiques livrés (1–2 commités `150ffc2`, 3 commité `82cc63b`, 4 non commité), 2 fichiers de production restants. Aucun test exécuté (`NOT_RUN`).**
 
 Périmètre roadmap : 6 fichiers > 500 lignes. Méthode imposée par l'absence de compilation (risque RS-05, P1) : découpages **ancrés sur le contenu** (jamais sur des numéros de ligne supposés), assertions de frontières, puis **preuve d'intégrité exhaustive** par comparaison du multiset des lignes de contenu avant/après (toute perte, duplication ou modification y serait détectée), unicité des définitions top-level dans le target, et respect des scopes `private`.
 
@@ -88,12 +88,49 @@ Périmètre roadmap : 6 fichiers > 500 lignes. Méthode imposée par l'absence d
 - Cible `StremioKit` sans restriction `sources:` → nouveaux fichiers inclus automatiquement ;
 - `git diff --check` OK. **Compilation et tests `NOT_RUN`** (Phase 6).
 
+## Increment 4 — `XMLTVParser.swift` découpé en 2 fichiers ✅ statique
+
+**Fichier** : `Packages/IPTVKit/Sources/IPTVKit/XMLTVParser.swift` (659 lignes, **production**). **Option A validée par l'utilisateur le 30/12/2026** ; implémentation réalisée statiquement (non commitée). Cas plus délicat que l'increment 3 : des déclarations `private` top-level étaient partagées dans le fichier.
+
+**Structure constatée** :
+
+| Déclaration | Lignes | Visibilité | Utilisée par |
+|---|---|---|---|
+| `XMLTVParseOptions` | 4–30 | `public` | parser + `IPTVCatalog+XMLTV.swift` + tests |
+| `XMLTVIndexedParse` / `XMLTVEPGMatchKind` | 31–46 | internes | parser uniquement |
+| `XMLTVParser` | 47–253 | `public enum` | `IPTVCatalog+XMLTV.swift`, tests |
+| `XMLTVDelegate` | 254–508 | **`private` top-level** | **`XMLTVParser` (lignes 49, 77)** + membres lus : `entries`, `filteredIndex`, `sawError` (`private(set)`), `builtDirectory` |
+| `XMLTVDate` | 509–650 | interne | delegate (320–321) + `ParserAndURLTests.swift` (@testable) |
+| `extension String.strippingDuplicateSuffix` | 651–659 | **`private`** | **parser uniquement (lignes 123, 130)** |
+
+**Contraindre identifié** : une découpe entre le parser (47–253) et le delegate (254–508) casse deux scopes `private` de fichier — la classe `XMLTVDelegate` (instanciée par le parser) et l'extension `String` (appelée par le parser). Aucun `fileprivate` dans le fichier ; les getters `private(set)` du delegate sont internes en lecture (les setters restent dans la classe) ; cible IPTVKit sans restriction `sources:`.
+
+**Option A (recommandée) — 2 fichiers, UN changement de visibilité explicite** :
+- `XMLTVParser.swift` conservé : lignes 1–253 **+** le bloc `private extension String` déplacé depuis 651–659 (utilisé uniquement côté parser) → ~262 lignes, **aucun changement de visibilité de ce côté** ;
+- `XMLTVDelegate.swift` (nouveau) : lignes 254–650 (`XMLTVDelegate` + `XMLTVDate`) → ~397 lignes, avec **un seul changement** : `private final class XMLTVDelegate` → `final class XMLTVDelegate` (interne au module). Les lectures du parser restent valides (getters internes), `XMLTVDate` reste interne (tests @testable préservés), API publique inchangée, comportement identique ;
+- Preuves statiques applicables : multiset de lignes identique **à l'exception assumée de la ligne de déclaration du delegate** (mot-clé `private` retiré), unicité des symboles, scopes vérifiés.
+
+**Option B — ne pas découper** : le couplage private parser↔delegate est peut-être intentionnel (delegate = détail d'implémentation SAX) ; la règle roadmap « ne pas découper si le bénéfice est faible » s'appliquerait ; risque zéro mais le fichier reste à 659 lignes.
+
+**Option C — extraction minimale** : sortir uniquement `XMLTVParseOptions`/`XMLTVIndexedParse`/`XMLTVEPGMatchKind` (4–46), déplacement pur mais 659→~616 lignes, bénéfice faible — non recommandée.
+
+**Arbitrage demandé** : A (bénéfice réel, une visibilité interne élargie non vérifiable par compilation avant Phase 6) ou B (statu quo documenté) ?
+
+**Implémentation réalisée (option A validée)** et **vérifications statiques exécutées** :
+- `XMLTVParser.swift` conservé : **262 lignes** (lignes 1–253 + `private extension String` déplacée, **restée `private`**, appelée uniquement lignes 123/130) ;
+- `XMLTVDelegate.swift` (nouveau) : **398 lignes** (`XMLTVDelegate` + `XMLTVDate`), avec **UN seul changement** : `private final class XMLTVDelegate` → `final class XMLTVDelegate` (interne au module) ;
+- Intégrité : **615 lignes de contenu avant = 615 après**, et le comparateur exhausted ne relève **que les 2 variantes de la ligne de déclaration du delegate** (preuve « CONFORME — unique changement = visibilité XMLTVDelegate") ; aucun autre changement de contenu ;
+- Symboles définis une fois chacun : `XMLTVParseOptions`/`XMLTVParser`/`extension String` côté parser, `XMLTVDelegate`/`XMLTVDate` côté delegate ; `strippingDuplicateSuffix` défini et appelé uniquement dans le fichier parser ;
+- `XMLTVDelegate` interne instancié par le parser (lignes 49/77) : accès inter-fichiers de même module valide ; getters `private(set)` internes en lecture, setters inchangés dans la classe ;
+- Consommateurs non modifiés : `IPTVCatalog+XMLTV.swift`, `ParserAndURLTests.swift` (`XMLTVDate` reste interne, @testable préservé) ; cible IPTVKit sans restriction `sources:` ;
+- `git diff --check` OK. **Compilation et tests `NOT_RUN`** (Phase 6).
+
 ## Reste à faire (increments suivants)
 
 | Fichier | Lignes | Analyse requise avant découpe |
 |---|---|---|
 | ~~`CatalogServiceLive.swift`~~ | 739 → 3 fichiers | ✅ **Traité statiquement (increment 3)** : `CatalogPageCache.swift` 104, `LiveCatalogService.swift` 496, `LiveMetaService.swift` 147 ; intégrité prouvée (687 lignes identiques) |
-| `XMLTVParser.swift` | ~659 | **Production** : parser XMLTV, frontières par entités |
+| ~~`XMLTVParser.swift`~~ | 659 → 2 fichiers | ✅ **Traité statiquement (increment 4)** : `XMLTVParser.swift` 262 + `XMLTVDelegate.swift` 398 ; unique changement = visibilité `XMLTVDelegate` (private→interne), prouvé par comparateur |
 | `YouTubeResolver.swift` | ~538 | **Production** : resolver, fortement couplé aux tests ci-dessus |
 | `XtreamClient.swift` | ~516 | **Production** : client Xtream |
 
