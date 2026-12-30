@@ -51,7 +51,8 @@ import Testing
 @Test func displayNameNeverMatchesTokenGluedToAWord() {
     for raw in ["M6HD", "HD1", "TF1HD", "UHD1", "Canal+SportFHD", "SD50"] {
         let result = IPTVChannelDisplayName.make(raw: raw)
-        #expect(result.name == raw, "raw: \(raw)")
+        // Aux points d'arrêt invisibles près (mots > 10 graphèmes), le nom est intact.
+        #expect(IPTVChannelDisplayName.removingSoftBreaks(result.name) == raw, "raw: \(raw)")
         #expect(result.quality == nil, "raw: \(raw)")
     }
 }
@@ -125,13 +126,76 @@ import Testing
     let raw = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
     #expect(raw.count == 50)
     let result = IPTVChannelDisplayName.make(raw: raw)
-    #expect(result.name == raw)
+    // Nom intégral (aux points d'arrêt invisibles près), toujours sans badge.
+    #expect(IPTVChannelDisplayName.removingSoftBreaks(result.name) == raw)
     #expect(result.quality == nil)
+    // Aucun segment insécable ne dépasse la limite : le retour à la ligne est
+    // garanti dans tous les conteneurs (carte, menu, colonne du guide).
+    assertMaxSegmentLength(result.name)
 
     let glued = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnHDqrstuvwx"
     let gluedResult = IPTVChannelDisplayName.make(raw: glued)
-    #expect(gluedResult.name == glued)
+    #expect(IPTVChannelDisplayName.removingSoftBreaks(gluedResult.name) == glued)
     #expect(gluedResult.quality == nil)
+    assertMaxSegmentLength(gluedResult.name)
+}
+
+// MARK: - Points d'arrêt invisibles (mots trop longs)
+
+@Test func displayNameSoftBreaksOnlyWordsLongerThanTheLimit() {
+    // 10 graphèmes : mot intact, aucun point d'arrêt.
+    let exact = IPTVChannelDisplayName.make(raw: "TF1 ABCDEFGHIJ")
+    #expect(exact.name == "TF1 ABCDEFGHIJ")
+
+    // 11 graphèmes : un point d'arrêt après le 10e, nom intégral sinon.
+    let long = IPTVChannelDisplayName.make(raw: "TF1 ABCDEFGHIJK")
+    #expect(long.name != "TF1 ABCDEFGHIJK")
+    #expect(long.name.contains(IPTVChannelDisplayName.softBreakCharacter))
+    #expect(IPTVChannelDisplayName.removingSoftBreaks(long.name) == "TF1 ABCDEFGHIJK")
+    #expect(long.name.hasPrefix("TF1 ABCDEFGHIJ"))
+    assertMaxSegmentLength(long.name)
+}
+
+@Test func displayNameSoftBreakPreservesQualityAndShortWords() {
+    let result = IPTVChannelDisplayName.make(raw: "FR| ABCDEFGHIJKLMNOP HD")
+    #expect(result.quality == .hd)
+    #expect(IPTVChannelDisplayName.removingSoftBreaks(result.name) == "FR| ABCDEFGHIJKLMNOP")
+    // Le préfixe pays et les mots courts ne sont pas touchés.
+    #expect(result.name.hasPrefix("FR| ABCDEFGHIJ"))
+    assertMaxSegmentLength(result.name)
+}
+
+@Test func displayNameSoftBreakNeverSplitsAGraphemeCluster() {
+    // Emoji à plusieurs scalaires (séquence ZWJ) : un seul graphème étendu.
+    let emoji = "👨‍👩‍👧‍👦"
+    let raw = String(repeating: emoji, count: 12)
+    let result = IPTVChannelDisplayName.make(raw: raw)
+    #expect(IPTVChannelDisplayName.removingSoftBreaks(result.name) == raw)
+    // Chaque segment reste une suite de graphèmes entiers, jamais coupée.
+    for segment in result.name.split(separator: IPTVChannelDisplayName.softBreakCharacter) {
+        #expect(segment.count <= IPTVChannelDisplayName.maxUnbreakableSegmentLength)
+        #expect(segment.allSatisfy { String($0) == emoji })
+    }
+}
+
+@Test func displayNameSoftBreakIsIdempotent() {
+    let raw = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx"
+    let once = IPTVChannelDisplayName.softBreakingLongWords(raw)
+    let twice = IPTVChannelDisplayName.softBreakingLongWords(once)
+    #expect(twice == once)
+    #expect(IPTVChannelDisplayName.removingSoftBreaks(once) == raw)
+}
+
+/// Vérifie qu'aucun segment entre deux points d'arrêt (ou espaces) ne dépasse la limite.
+private func assertMaxSegmentLength(_ name: String) {
+    for word in name.split(whereSeparator: { $0.isWhitespace }) {
+        for segment in word.split(separator: IPTVChannelDisplayName.softBreakCharacter) {
+            #expect(
+                segment.count <= IPTVChannelDisplayName.maxUnbreakableSegmentLength,
+                "segment de \(segment.count) graphèmes : \(segment)"
+            )
+        }
+    }
 }
 
 @Test func displayNameCollapsesLeftoverWhitespace() {

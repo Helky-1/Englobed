@@ -60,9 +60,11 @@ struct LiveTVCardFocusStyle: ButtonStyle {
 /// Initiales de repli de la tuile logo (jamais d'icône TV générique).
 enum LiveTVInitials {
     /// 2 ou 3 initiales : première lettre de chaque mot (3 mots max) ;
-    /// mot unique → ses 3 premières lettres.
+    /// mot unique → ses 3 premières lettres. Les points d'arrêt invisibles du nom
+    /// affiché sont retirés avant découpage (sinon ils compteraient comme des mots).
     static func forName(_ name: String) -> String {
-        let words = name.split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+        let cleaned = IPTVChannelDisplayName.removingSoftBreaks(name)
+        let words = cleaned.split(whereSeparator: { !$0.isLetter && !$0.isNumber })
         if words.count >= 2 {
             return words.prefix(3).map { $0.prefix(1).uppercased() }.joined()
         }

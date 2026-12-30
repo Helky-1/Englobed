@@ -68,6 +68,12 @@ fichier où ces couleurs sont écrites) :
   guide, `numberOfLines = 0` côté UIKit) ; `.fixedSize(horizontal: false, vertical: true)`
   et la carte / la ligne grandit (hauteur calculée et mise en cache par chaîne dans le
   guide). Les cartes d'une même rangée partagent la hauteur de la plus grande.
+- **Mots insécables trop longs** (ex. 50 caractères sans espace) : des points d'arrêt
+  invisibles (zero-width space) sont insérés tous les 10 graphèmes dans les mots plus
+  longs, dans `IPTVChannelDisplayName` (display-only, nom brut intact) — sans cela un
+  mot plus large que son conteneur déborderait horizontalement. Côté guide UIKit, le
+  nom est en `.byCharWrapping` (garantie de non-débordement) et la hauteur de rangée
+  est mesurée avec un label configuré identiquement (`sizeThatFits`).
 - Le nom affiché retire les seuls jetons de qualité reconnus mot entier
   (`IPTVChannelDisplayName`, IPTVKit, regex statiques, calculé une fois par chaîne) ;
   aucun jeton = pas de badge, jamais deviné, jamais détecté en ouvrant un flux. Le
