@@ -1,7 +1,7 @@
 # LOT 2.2 — Refactoring des fichiers volumineux
 
 **Date : 30 décembre 2026 — Branche `vibe/lot-2-2-refactoring-82a11d` (base `806e649`).**
-**Statut : `IN_PROGRESS` — 4 increments statiques livrés (1–2 commités `150ffc2`, 3 commité `82cc63b`, 4 non commité), 2 fichiers de production restants. Aucun test exécuté (`NOT_RUN`).**
+**Statut : `IMPLEMENTED` (statique) + `STATICALLY_REVIEWED` + `NOT_RUN` — les 6 fichiers de la liste sont traités (5 découpes + 1 statu quo documenté, option B validée) ; increments 1–2 commités `150ffc2`, 3 commité `82cc63b`, 4 commité `8035f8b`, 5–6 et présente mise à jour non commités. Aucun test exécuté.**
 
 Périmètre roadmap : 6 fichiers > 500 lignes. Méthode imposée par l'absence de compilation (risque RS-05, P1) : découpages **ancrés sur le contenu** (jamais sur des numéros de ligne supposés), assertions de frontières, puis **preuve d'intégrité exhaustive** par comparaison du multiset des lignes de contenu avant/après (toute perte, duplication ou modification y serait détectée), unicité des définitions top-level dans le target, et respect des scopes `private`.
 
@@ -125,14 +125,75 @@ Périmètre roadmap : 6 fichiers > 500 lignes. Méthode imposée par l'absence d
 - Consommateurs non modifiés : `IPTVCatalog+XMLTV.swift`, `ParserAndURLTests.swift` (`XMLTVDate` reste interne, @testable préservé) ; cible IPTVKit sans restriction `sources:` ;
 - `git diff --check` OK. **Compilation et tests `NOT_RUN`** (Phase 6).
 
-## Reste à faire (increments suivants)
+## Increment 5 — Analyse de `YouTubeResolver.swift` (recommandation : ne pas découper le cœur)
+
+**Fichier** : `Packages/YouTubeKit/Sources/YouTubeKit/YouTubeResolver.swift` (538 lignes, **production**). **Décision utilisateur (30/12/2026) : option B validée — statu quo documenté, aucune modification de code.** Le couplage `private` est acté comme justifié ; une réduction de `stream` (~215 lignes) relèverait d'une refactorisation algorithmique à arbitrer séparément avec tests en Phase 6.
+
+**Structure constatée** : un **type unique** — `public protocol YouTubeResolving` (6–9) + son `public extension` (11–16, autonome) + `public struct YouTubeResolver` (17–538, ~522 lignes). Aucun `fileprivate`, aucun autre type top-level.
+
+**Membres de la struct** : 4 propriétés stockées `private` (`http`, `clients`, `manifestDirectory`, `localeProvider`), 2 internes (`reporter`, `resolutionID`), `public init`, `public resolve` (49–137), `public details` (138–159), et **5 méthodes `private` inter-appelées** (`playerAnswer`, `playableJSON`, `stream` ~215 lignes, `fetchManifest`, `player`) — **9 membres privés au total**.
+
+**Pourquoi la découpe du cœur est déconseillée** :
+1. Seuil des 500 lignes dépassé de **7,6 % seulement** (538) — bénéfice marginal ;
+2. Couplage `private` dense : `private` n'est accessible que dans le fichier de déclaration (et ses extensions du même fichier) ; toute découpe par extensions exigerait d'élargir **~9 déclarations** private→interne (contre **1** pour XMLTVParser) — risque nettement supérieur sans compilation (RS-05) ;
+3. Le pattern d'extension séparée **existe déjà** pour ce type : `YouTubeResolver+Diagnostics.swift` (153 lignes, types `YouTubePlayerAnswer`/`YouTubePlayerHTTPResponse` + extension n'utilisant que des membres internes) — c'est le choix d'architecture du projet ; découper le cœur irait à son encontre ;
+4. La complexité réelle est concentrée dans `stream` (~215 lignes, privée) : la réduire relèverait d'une **refactorisation algorithmique fonctionnelle**, pas d'un déplacement de déclarations — hors périmètre « découpage de fichiers », à arbitrer séparément avec tests (NOT_RUN).
+
+**Options** :
+- **B (recommandée)** : ne pas découper le cœur ; documenter le couplage private comme justifié (règle roadmap « ne pas découper si le bénéfice est faible ») ;
+- **C (micro-extraction optionnelle)** : sortir `YouTubeResolving` + son extension (6–16) dans `YouTubeResolving.swift` — déplacement pur quasi sans risque (protocole public autonome) mais 538→~522 lignes, ne résout pas le dépassement de seuil ; convention « un protocole par fichier » seulement ;
+- **A (déconseillée)** : découpe par extensions avec élargissement de ~9 visibilités private→interne.
+
+## Increment 6 — `XtreamClient.swift` découpé en 2 fichiers ✅ statique
+
+**Fichier** : `Packages/IPTVKit/Sources/IPTVKit/XtreamClient.swift` (516 lignes, **production**). **Option A validée par l'utilisateur le 30/12/2026** ; implémentation réalisée statiquement (non commitée).
+
+**Structure constatée** : `public actor XtreamClient` (4–405, ~402 lignes) + `// MARK: - DTOs` (406) + 6 DTOs (408–509 : `XtreamAuthPayload` **public**, `XtreamCategoryDTO`, `XtreamLiveDTO`, `FlexString`, `FlexInt`, `XtreamEPGDTO` internes) + `private func parseXtreamDate` (510–516). Aucun `fileprivate`.
+
+**Vérifications de faisabilité (toutes vertes)** :
+- `parseXtreamDate` (privée top-level) n'est appelée **que dans le bloc DTOs** (lignes 501 et 506, dans `XtreamEPGDTO`) → elle **se déplace avec les DTOs en restant `private`** ;
+- les DTOs utilisés par l'acteur (`XtreamAuthPayload`, `XtreamCategoryDTO`, `XtreamLiveDTO`, `XtreamEPGDTO`) sont publics ou **internes** → accès inter-fichiers de même module préservé ;
+- seul consommateur externe des DTOs : `ParserAndURLTests.swift` utilise `XtreamAuthPayload.ServerInfo` (**public**) → préservé ;
+- cible IPTVKit sans restriction `sources:` ; membres privés de l'acteur (`session`, `rateLimiter`, `breaker`) inchangés dans leur fichier.
+
+**Option A (recommandée) — déplacements purs, AUCUN changement de visibilité** :
+- `XtreamClient.swift` conservé : lignes 1–405 (imports + acteur) → ~405 lignes ;
+- `XtreamDTOs.swift` (nouveau) : lignes 406–516 (MARK + 6 DTOs + `parseXtreamDate` privée) avec en-tête `import Foundation` → ~111 lignes ;
+- preuves applicables : multiset de lignes strictement identique, unicité des symboles, scope `private` de `parseXtreamDate` préservé (définition + 2 appels dans le même fichier), API publique inchangée.
+
+**Option B** : ne pas découper (516 lignes, seuil dépassé de 3 % seulement ; bénéfice réel mais modeste — séparation DTOs/acteur). Les deux options sont défendables ; A est à risque très faible car sans aucun changement de visibilité.
+
+**Implémentation réalisée (option A validée)** et **vérifications statiques exécutées** :
+- `XtreamClient.swift` conservé : **404 lignes** (imports + `public actor XtreamClient` intact) ;
+- `XtreamDTOs.swift` (nouveau) : **113 lignes** (`import Foundation` + MARK + 6 DTOs + `private func parseXtreamDate`) ;
+- Intégrité : **475 lignes de contenu avant = 475 après, STRICTEMENT IDENTIQUES** (aucun changement de visibilité, contrairement à l'increment 4) ;
+- 8 symboles définis une fois chacun dans les fichiers attendus ; `parseXtreamDate` : définition + 2 appels (lignes 98/103) **uniquement dans `XtreamDTOs.swift`** — scope `private` préservé ;
+- Consommateurs non modifiés : acteur (DTOs internes, même module), `ParserAndURLTests.swift` (`XtreamAuthPayload.ServerInfo` public) ; cible IPTVKit sans restriction `sources:` ;
+- `git diff --check` OK. **Compilation et tests `NOT_RUN`** (Phase 6).
+
+## Bilan final du LOT 2.2 (30 décembre 2026)
+
+**Les 6 fichiers de la liste roadmap sont traités statiquement : 5 découpes + 1 statu quo documenté.**
+
+| Fichier | Décision | Résultat | Preuve |
+|---|---|---|---|
+| `StremioKitTests.swift` (737) | Découpé (inc. 1, commité `150ffc2`) | 395 + `HomeCatalogTestSupport.swift` 181 + `HomeRowsStreamTests.swift` 171 | 657 lignes identiques, 24 `@Test` |
+| `YouTubeResolverTests.swift` (542) | Découpé (inc. 2, commité `150ffc2`) | 282 + 3 fichiers (support 120, progressive 73, reporting 89) | 471 lignes identiques, 18 `@Test` |
+| `CatalogServiceLive.swift` (739) | Découpé (inc. 3, commité `82cc63b`) | `CatalogPageCache.swift` 104 + `LiveCatalogService.swift` 496 + `LiveMetaService.swift` 147 | 687 lignes identiques |
+| `XMLTVParser.swift` (659) | Découpé (inc. 4, commité `8035f8b`) | `XMLTVParser.swift` 262 + `XMLTVDelegate.swift` 398 ; **1 changement de visibilité assumé** (`XMLTVDelegate` private→interne, option A validée) | comparateur : seules les 2 variantes de la déclaration diffèrent |
+| `YouTubeResolver.swift` (538) | **Statu quo documenté** (inc. 5, **option B validée**) | aucun changement ; couplage private justifié (9 membres), pattern `+Diagnostics` existant | analyse documentée |
+| `XtreamClient.swift` (516) | Découpé (inc. 6, non commité) | `XtreamClient.swift` 404 + `XtreamDTOs.swift` 113, **zéro changement de visibilité** | 475 lignes strictement identiques |
+
+**État des validations** : toutes les découpes sont des déplacements de déclarations (sauf la visibilité assumée de l'increment 4) ; **aucune compilation ni aucun test exécuté — tout reste `NOT_RUN`** ; RS-05 (P1) reste ouvert jusqu'à la compilation Phase 6 (`swift test --package-path Packages/StremioKit`, `Packages/YouTubeKit`, `Packages/IPTVKit`) ; RP-08 à clore sur preuve Phase 6. Point résiduel hors liste : `ContentState.swift` (RP-22/C6) documenté pour un traitement ultérieur.
+
+**Prochain lot recommandé** : LOT 2.3 (États UI), en respectant les décisions de conservation A11/A12/A13, la restriction Twitch et sans rouvrir les convergences déjà documentées ; puis LOT 2.4 (décision `Package.resolved` requise) et Phase 4.
 
 | Fichier | Lignes | Analyse requise avant découpe |
 |---|---|---|
 | ~~`CatalogServiceLive.swift`~~ | 739 → 3 fichiers | ✅ **Traité statiquement (increment 3)** : `CatalogPageCache.swift` 104, `LiveCatalogService.swift` 496, `LiveMetaService.swift` 147 ; intégrité prouvée (687 lignes identiques) |
 | ~~`XMLTVParser.swift`~~ | 659 → 2 fichiers | ✅ **Traité statiquement (increment 4)** : `XMLTVParser.swift` 262 + `XMLTVDelegate.swift` 398 ; unique changement = visibilité `XMLTVDelegate` (private→interne), prouvé par comparateur |
-| `YouTubeResolver.swift` | ~538 | **Production** : resolver, fortement couplé aux tests ci-dessus |
-| `XtreamClient.swift` | ~516 | **Production** : client Xtream |
+| `YouTubeResolver.swift` | 538 | ✅ **Arbitré « ne pas découper » (option B validée 30/12/2026)** : couplage private documenté comme justifié ; refactorisation algorithmique de `stream` éventuelle, à arbitrer séparément en Phase 6 |
+| ~~`XtreamClient.swift`~~ | 516 → 2 fichiers | ✅ **Traité statiquement (increment 6, option A validée)** : `XtreamClient.swift` 404 + `XtreamDTOs.swift` 113 ; zéro changement de visibilité ; intégrité stricte (475 lignes identiques) |
 
 Recommandation : traiter ces 4 fichiers **un par un**, chacun avec sa propre revue statique d'intégrité, en commençant par celui dont les frontières sont les plus nettes après analyse. Ne pas découper si le bénéfice est faible (règle roadmap).
 
