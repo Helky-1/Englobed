@@ -30,6 +30,12 @@ struct YouTubeBrowserContentView: View {
                     title: L("Search YouTube"),
                     message: L("Find videos, channels and playlists. Use the search field above or pick a suggestion.")
                 )
+            } else if store.section == .search, store.searchPhase == .idle {
+                YouTubeEmptyState(
+                    systemImage: "magnifyingglass",
+                    title: L("Search YouTube"),
+                    message: L("The YouTube request was cancelled.")
+                )
             } else {
                 YouTubePageContentView(
                     page: store.currentPage,

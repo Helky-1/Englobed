@@ -1,3 +1,4 @@
+import EnglobeDCore
 import Foundation
 import Observation
 import YouTubeKit
@@ -52,8 +53,7 @@ final class MusicStore {
     private(set) var searchFilter: MusicSearchFilter = .all
     private(set) var searchPage: MusicSearchPage?
     private(set) var searchPhase: Phase = .idle
-    private var searchTask: Task<Void, Never>?
-    private var searchGeneration = 0
+    private let searchDebouncer = SearchDebouncer()
 
     // MARK: Collection ouverte (album / playlist / artiste / mix)
 
@@ -192,20 +192,17 @@ final class MusicStore {
     func search(_ query: String) {
         guard !isPreview else { return }
         searchQuery = query
-        searchTask?.cancel()
-        searchGeneration += 1
-        let generation = searchGeneration
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let filter = searchFilter
         guard !trimmed.isEmpty else {
+            searchDebouncer.cancel()
             searchPage = nil
             searchPhase = .idle
             return
         }
         searchPhase = .loading
-        searchTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(350))
-            guard !Task.isCancelled else { return }
-            await self?.runSearch(trimmed, generation: generation)
+        searchDebouncer.schedule(after: .milliseconds(350)) { [weak self] token in
+            await self?.runSearch(trimmed, filter: filter, token: token)
         }
     }
 
@@ -213,30 +210,52 @@ final class MusicStore {
         guard !isPreview else { return }
         searchFilter = filter
         let trimmed = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        searchTask?.cancel()
-        searchGeneration += 1
-        let generation = searchGeneration
-        searchTask = Task { [weak self] in
-            await self?.runSearch(trimmed, generation: generation)
+        guard !trimmed.isEmpty else {
+            searchDebouncer.cancel()
+            return
+        }
+        searchDebouncer.schedule(after: .zero) { [weak self] token in
+            await self?.runSearch(trimmed, filter: filter, token: token)
         }
     }
 
-    private func runSearch(_ query: String, generation: Int) async {
-        guard generation == searchGeneration else { return }
+    func cancelSearch() {
+        searchDebouncer.cancel()
+        searchPhase = .idle
+    }
+
+    private func runSearch(
+        _ query: String,
+        filter: MusicSearchFilter,
+        token: SearchDebounceToken
+    ) async {
+        guard isCurrentSearch(token, query: query, filter: filter) else { return }
         searchPhase = .loading
         do {
-            let page = try await client.search(query, filter: searchFilter)
-            guard generation == searchGeneration, !Task.isCancelled else { return }
+            let page = try await client.search(query, filter: filter)
+            guard isCurrentSearch(token, query: query, filter: filter), !Task.isCancelled else { return }
             searchPage = page
             searchPhase = .loaded
         } catch is CancellationError {
-            guard generation == searchGeneration else { return }
+            guard isCurrentSearch(token, query: query, filter: filter) else { return }
+            searchPhase = .idle
+        } catch let error as MusicError where error == .cancelled {
+            guard isCurrentSearch(token, query: query, filter: filter) else { return }
             searchPhase = .idle
         } catch {
-            guard generation == searchGeneration, !Task.isCancelled else { return }
+            guard isCurrentSearch(token, query: query, filter: filter), !Task.isCancelled else { return }
             searchPhase = .failed(MusicErrorMessage.text(for: error))
         }
+    }
+
+    private func isCurrentSearch(
+        _ token: SearchDebounceToken,
+        query: String,
+        filter: MusicSearchFilter
+    ) -> Bool {
+        searchDebouncer.isCurrent(token)
+            && searchQuery.trimmingCharacters(in: .whitespacesAndNewlines) == query
+            && searchFilter == filter
     }
 
     func openCollection(_ ref: MusicCollectionRef) async {

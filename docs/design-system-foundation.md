@@ -94,7 +94,7 @@ La [table de correspondance DS-2](audits/design-system-convergence.md#4-correspo
 Les composants communs et leurs consommateurs sont cartographiés dans [design-system-components.md](design-system-components.md).
 
 - Cinq composants conservent `.buttonStyle(.card)` ; les styles custom actifs ne sont pas remplacés par similarité.
-- `MediaFocusStyle` et `MediaTextFieldStyle` appellent directement `EnglobedDesign.focus` pour leur anneau blanc. Largeurs, offsets, scales, ombres et animations sont inchangés.
+- `MediaFocusStyle` appelle directement `EnglobedDesign.focus` pour son anneau blanc. Largeurs, offsets, scales, ombres et animations sont inchangés. `MediaTextFieldStyle` et `YouTubeSearchBar`, sans consommateur, ont été supprimés dans le LOT 4.6 A1 ; les trois recherches utilisent `.searchable`.
 - Les wrappers `Focused` sans effet de `MediaButtonStyle` et `MediaRowStyle` ont été retirés. Le type `Focused` reste utilisé ailleurs et n’a pas été supprimé.
 - `EnglobedContentStateView` et `MediaContentStateView` conservent des responsabilités différentes. Les états inline média, les skeletons flexibles et les rails `SkeletonRow` restent spécialisés.
 - `ContentStateView`, `ContentSkeletonGrid`, `ContentSkeletonStyle` et `Motion.skeletonDelayMs` ont été supprimés après absence de consommateur lexical.

@@ -79,8 +79,11 @@ struct YouTubeBrowserView: View {
                 await store.loadExplore()
             }
             .task(id: "\(searchText)-\(isActive)") {
-                guard isActive, store.section == .search else { return }
-                await store.updateSuggestions(for: searchText)
+                guard isActive, store.section == .search else {
+                    if !isActive { store.cancelSuggestions() }
+                    return
+                }
+                store.updateSuggestions(for: searchText)
             }
             .onChange(of: searchText) { _, newValue in
                 if newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
@@ -94,6 +97,7 @@ struct YouTubeBrowserView: View {
             .fullScreenCover(item: $collectionItem) { item in
                 YouTubeCollectionView(item: item)
             }
+            .onDisappear { store.cancelSuggestions() }
             .youTubeItemMenu(
                 play: play,
                 openChannel: openCollection,

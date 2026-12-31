@@ -68,13 +68,12 @@ Aucun composant n’utilise plus `.buttonStyle(.card)` (plateau gris). `MediaCar
 | `SoftPillStyle` | Notice deep-link de `MainViewContent` | Conservé avec `.focusLift` |
 | `LiveTVChromeButtonStyle` | 7 appels Direct (pilules, icônes, menu d'heures, guide) | Exception Direct documentée ; valeurs via `EnglobedMetrics.direct*` (LOT 3.3) |
 | `LiveTVCardFocusStyle` | Carte de chaîne Direct (`LiveTV+Card.swift:133`) | Exception Direct documentée ; valeurs via `EnglobedMetrics.direct*` (LOT 3.3) |
-| `MediaTextFieldStyle` | `YouTubeSearchBar` via `.mediaTextField` | Conservé ; anneau blanc direct |
 
 `.mediaFocus` n'est appelé que par `MediaButtonStyle` (`MediaButtonStyle.swift:33`) depuis la suppression des styles dormants `MediaRowStyle`/`MediaMenuRowStyle` (sous-lot A8 du LOT 3.4, 30/12/2026) ; le case `.row` de `MediaFocusStyle.Kind`, désormais sans appelant, est conservé par précaution et à évaluer en Phase 6. `.focusLift` reste appelé par `SoftPillLabel`. `EnglobedFocusStyle`, `EnglobedFocusKind`, `FocusRing` et les alias de `Motion.swift` restent donc nécessaires. Depuis le LOT 3.3, toutes les valeurs de focus des styles custom résolvent via `EnglobedMetrics` (variantes `media`/`commande`/`rail`/`direct` et champs carte/bouton existants) ; le socle de focus Direct (`focusFill`/`focusScaleValue`) est mutualisé dans `LiveTVStyle` (sous-lot A9 du LOT 3.4) à comportements strictement identiques. Audit complet des boutons, états pressé/désactivé/sélectionné et arbitrages : [audit boutons LOT 3.4](audits/design-system-buttons-lot-3-4.md) (30 décembre 2026).
 
 La sélection est **blanche translucide** (`selectionColor` blanc par défaut dans `RefonteCommandButtonStyle`, `CircleGlassButton` et `SectionPills`, teinte à `EnglobedDesign.selectionOpacity`) ; le violet (accent) est réservé à la progression et aux badges « vu ». Le badge de sélection de `MediaCard` est un cercle blanc à coche encre.
 
-`MediaFocusStyle` et `MediaTextFieldStyle` utilisent maintenant directement `EnglobedDesign.focus`. Leur anneau reste blanc, indépendant de l’accent, avec les mêmes largeurs, offsets, ombres et animations. Les anciennes propriétés `MediaTheme.focusRing`, `EnglobedTheme.ringWidth` et `ringOffset` ont été retirées après migration ou absence d’appel.
+`MediaFocusStyle` utilise directement `EnglobedDesign.focus`. Son anneau reste blanc, indépendant de l’accent, avec les mêmes largeurs, offsets, ombres et animations. Les anciennes propriétés `MediaTheme.focusRing`, `EnglobedTheme.ringWidth` et `ringOffset` ont été retirées après migration ou absence d’appel. `MediaTextFieldStyle` et `YouTubeSearchBar` ont été supprimés dans le LOT 4.6 A1 après vérification de l’absence de consommateurs ; les champs de recherche utilisent `.searchable`.
 
 Les overlays tvOS utilisent `.fullScreenCover`, pas `.sheet`. La contenance du focus, le clipping, le focus initial et sa restauration restent à recetter à la Siri Remote.
 

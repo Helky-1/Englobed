@@ -45,6 +45,10 @@ struct YouTubeSearchAuxiliaryView: View {
                     )
                 }
             }
+            Text(L("Dictation: hold the Siri button while this field is active."))
+                .font(EnglobedDesign.font(.caption1))
+                .foregroundStyle(EnglobedDesign.tertiaryText)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .focusSection()
     }

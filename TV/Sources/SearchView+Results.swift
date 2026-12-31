@@ -8,33 +8,43 @@ struct SearchResultsGrid: View {
     let searching: Bool
     let term: String
     let isOffline: Bool
-    let searchError: String?
-    let searchWarning: String?
+    let searchErrors: [String]
+    let searchWarnings: [String]
     let noSearchSourceMessage: String?
     let onPlayLive: (Item) -> Void
     let onRetry: () -> Void
 
     private var gridWidth: CGFloat { HomeCompactLayout.posterWidth(for: chrome.posterSize) }
     private var noResultsMessage: String { L("No results for “%@”.", "\(term)") }
+    private var searchError: String? {
+        searchErrors.isEmpty ? nil : searchErrors.joined(separator: "\n")
+    }
+    private var searchWarning: String? {
+        searchWarnings.isEmpty ? nil : searchWarnings.joined(separator: "\n")
+    }
 
     private var emptyStateMessage: String {
-        if let noSearchSourceMessage { return noSearchSourceMessage }
-        if isOffline { return L("You're offline. Check the network and try again.") }
-        if let searchError { return searchError }
-        if let searchWarning { return "\(noResultsMessage) \(searchWarning)" }
+        var messages: [String] = []
+        if isOffline { messages.append(L("You're offline. Check the network and try again.")) }
+        if let searchError { messages.append(searchError) }
+        if let noSearchSourceMessage { messages.append(noSearchSourceMessage) }
+        if let searchWarning {
+            if messages.isEmpty { messages.append(noResultsMessage) }
+            messages.append(searchWarning)
+        }
+        if !messages.isEmpty { return messages.joined(separator: "\n") }
         return noResultsMessage
     }
 
     private var inlineNotice: String? {
-        if let noSearchSourceMessage { return noSearchSourceMessage }
-        if isOffline { return nil }
-        return searchWarning
+        let notices = [noSearchSourceMessage, searchWarning].compactMap { $0 }
+        return notices.isEmpty ? nil : notices.joined(separator: "\n")
     }
 
     private var emptyStateKind: EnglobedMessageStateView.Kind {
-        if noSearchSourceMessage != nil { return .empty }
+        if searchError != nil { return .error }
         if isOffline { return .offline }
-        return searchError == nil ? .empty : .error
+        return .empty
     }
 
     var body: some View {
@@ -44,7 +54,7 @@ struct SearchResultsGrid: View {
         let catalog = results.filter { !$0.isStremioLive && !$0.isTwitchStream && !$0.isChannel }
 
         ScrollView {
-            if isOffline && !results.isEmpty && noSearchSourceMessage == nil {
+            if isOffline && !results.isEmpty {
                 EnglobedOfflineBanner(
                     message: L("You're offline. Check the network and try again."),
                     actionTitle: L("Try again"),
@@ -52,7 +62,7 @@ struct SearchResultsGrid: View {
                 )
                 .padding(.bottom, EnglobedDesign.space24)
             }
-            if let searchError, !results.isEmpty, !isOffline {
+            if let searchError, !results.isEmpty {
                 MediaErrorView(
                     message: searchError,
                     retryTitle: L("Try again"),

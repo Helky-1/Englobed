@@ -1,4 +1,5 @@
 import EnglobeDCore
+import Foundation
 import IPTVKit
 import StremioKit
 import SwiftUI
@@ -13,10 +14,10 @@ struct SearchView: View {
     @State private var term = ""
     @State private var results: [Item] = []
     @State private var searching = false
-    @State private var searchError: String?
-    @State private var searchWarning: String?
+    @State private var searchErrors: [String] = []
+    @State private var searchWarnings: [String] = []
     @State private var noSearchSourceMessage: String?
-    @State private var searchGeneration: UInt64 = 0
+    @State private var searchDebouncer = SearchDebouncer()
     @Namespace private var searchScope
     @Environment(\.displayScale) private var displayScale
     @Environment(\.isShellPlaceActive) private var placeActive
@@ -29,8 +30,8 @@ struct SearchView: View {
             searching: searching,
             term: term,
             isOffline: !reachability.isOnline,
-            searchError: searchError,
-            searchWarning: searchWarning,
+            searchErrors: searchErrors,
+            searchWarnings: searchWarnings,
             noSearchSourceMessage: noSearchSourceMessage,
             onPlayLive: { item in
                 choice = VersionChoice(item: item, startMs: nil, mode: .straight)
@@ -41,12 +42,12 @@ struct SearchView: View {
         .focusScope(searchScope)
         .prefersDefaultFocus(true, in: searchScope)
         .playFlow($choice)
-        .task(id: term) { await search() }
+        .task(id: term) { search() }
         .onChange(of: placeActive) { _, active in
             if !active { cancelLogoPrefetch() }
         }
         .onDisappear {
-            searchGeneration &+= 1
+            searchDebouncer.cancel()
             searching = false
             cancelLogoPrefetch()
         }
@@ -58,41 +59,50 @@ struct SearchView: View {
     }
 
     private func retrySearch() {
-        searchGeneration &+= 1
-        let generation = searchGeneration
         let query = term
-        Task { await performSearch(generation: generation, query: query) }
+        searchDebouncer.schedule(after: .zero) { token in
+            await self.performSearch(token: token, query: query)
+        }
     }
 
-    private func search() async {
-        searchGeneration &+= 1
-        await performSearch(generation: searchGeneration, query: term)
-    }
-
-    private func performSearch(generation: UInt64, query: String) async {
-        guard !Task.isCancelled, generation == searchGeneration, query == term else { return }
+    private func search() {
+        let query = term
         cancelLogoPrefetch()
         guard query.count >= 2 else {
-            searching = false
-            if !results.isEmpty { results = [] }
-            searchError = nil
-            searchWarning = nil
-            noSearchSourceMessage = nil
+            searchDebouncer.cancel()
+            resetSearchState()
             return
         }
-        // Waits for typing to pause.
-        try? await Task.sleep(for: .milliseconds(500))
-        guard isCurrentSearch(generation, query: query) else { return }
+        searchDebouncer.schedule(after: .milliseconds(500)) { token in
+            await self.performSearch(token: token, query: query)
+        }
+    }
+
+    private func resetSearchState() {
+        searching = false
+        if !results.isEmpty { results = [] }
+        searchErrors = []
+        searchWarnings = []
+        noSearchSourceMessage = nil
+    }
+
+    private func performSearch(token: SearchDebounceToken, query: String) async {
+        guard isCurrentSearch(token, query: query) else { return }
+        cancelLogoPrefetch()
+        guard query.count >= 2 else {
+            resetSearchState()
+            return
+        }
         // SWR : ne vide pas les résultats précédents pendant la frappe.
         searching = true
-        searchError = nil
-        searchWarning = nil
+        searchErrors = []
+        searchWarnings = []
         noSearchSourceMessage = nil
-        defer { if searchGeneration == generation && term == query { searching = false } }
+        defer { if isCurrentSearch(token, query: query) { searching = false } }
         if session.services.installed.isEmpty {
             await session.refreshAddons()
         }
-        guard isCurrentSearch(generation, query: query) else { return }
+        guard isCurrentSearch(token, query: query) else { return }
 
         async let stremioTask = session.services.catalogs.search(
             query: query,
@@ -102,29 +112,50 @@ struct SearchView: View {
         async let iptvTask = Self.iptvSearch(query: query)
 
         let stremioOutcome = await stremioTask
-        let twitchItems = await twitchTask
-        let iptvItems = await iptvTask
-        guard isCurrentSearch(generation, query: query) else { return }
+        let twitchOutcome = await twitchTask
+        let iptvOutcome = await iptvTask
+        guard isCurrentSearch(token, query: query) else { return }
 
         let stremioItems = StremioLibraryBridge.decorate(
             stremioOutcome.metas.map { $0.asItem() }.filter { !$0.isChannel },
             using: session.services.library
         )
+        let twitchItems = twitchOutcome.items
+        let iptvItems = iptvOutcome.items
         // IPTV (`TvChannel`) en tête : lookup store local, puis Stremio live / Twitch / catalogue.
         let merged = iptvItems + stremioItems + twitchItems
         if results != merged { results = merged }
+        var errors: [String] = []
+        var warnings: [String] = []
         if stremioOutcome.hasNoSource {
             noSearchSourceMessage = L("Aucun catalogue d'addon ne permet cette recherche.")
-        } else if !reachability.isOnline {
-            if results.isEmpty && iptvItems.isEmpty {
-                searchError = L("You're offline. Check the network and try again.")
-            }
         } else if stremioOutcome.isTotalFailure && !stremioOutcome.displayableFailures.isEmpty {
-            searchError = L("Couldn't load results from your addons. Try again.")
+            errors.append(L("Couldn't load results from your addons. Try again."))
         } else if stremioOutcome.succeededCount > 0 && !stremioOutcome.displayableFailures.isEmpty {
-            searchWarning = L("Some addons couldn't be reached.")
+            warnings.append(L("Some addons couldn't be reached."))
         }
-        guard isCurrentSearch(generation, query: query), placeActive, !iptvItems.isEmpty else { return }
+        for notice in iptvOutcome.notices {
+            if merged.isEmpty && !iptvOutcome.isLoading {
+                errors.append(notice)
+            } else {
+                warnings.append(notice)
+            }
+        }
+        if let failure = twitchOutcome.failure {
+            switch failure {
+            case .cancelled:
+                break
+            case .network(let message), .provider(let message):
+                if merged.isEmpty {
+                    errors.append(message)
+                } else {
+                    warnings.append(message)
+                }
+            }
+        }
+        searchErrors = errors
+        searchWarnings = warnings
+        guard isCurrentSearch(token, query: query), placeActive, !iptvItems.isEmpty else { return }
         let pixels = ImageMemoryCache.maxPixelSize(
             for: CGSize(
                 width: EnglobedDesign.gridWidth4,
@@ -138,24 +169,94 @@ struct SearchView: View {
         }
     }
 
-    private func isCurrentSearch(_ generation: UInt64, query: String) -> Bool {
-        !Task.isCancelled && searchGeneration == generation && term == query
+    private func isCurrentSearch(_ token: SearchDebounceToken, query: String) -> Bool {
+        !Task.isCancelled && searchDebouncer.isCurrent(token) && term == query
     }
 
     /// Catalogue IPTV déjà en mémoire (chargé via Live TV) — pas de fetch réseau ici.
-    private static func iptvSearch(query: String) async -> [Item] {
+    private static func iptvSearch(query: String) async -> IPTVSearchOutcome {
         let store = IPTVStore.shared
-        guard store.isReady else { return [] }
-        return store.searchChannels(matching: query, limit: 40)
+        let items = store.isReady ? store.searchChannels(matching: query, limit: 40) : []
+        var notices: [String] = []
+        if store.configured {
+            if store.loading {
+                notices.append([L("Live TV"), L("Loading local data…")].joined(separator: "\n"))
+            }
+            if store.channelsById.isEmpty {
+                if let error = store.error { notices.append(error) }
+            } else {
+                for (providerID, message) in store.providerErrors.sorted(by: { $0.key < $1.key }) {
+                    let providerName = IPTVProviderStore.provider(id: providerID)?.name ?? L("Live TV")
+                    notices.append([providerName, message].joined(separator: "\n"))
+                }
+            }
+        }
+        return IPTVSearchOutcome(
+            items: items,
+            notices: notices,
+            isLoading: store.configured && store.loading
+        )
     }
 
-    /// Helix search si compte lié ; sinon [] (ne bloque pas la recherche addons).
-    private static func twitchSearch(query: String) async -> [Item] {
+    private static func twitchSearch(query: String) async -> TwitchSearchOutcome {
         do {
             let streams = try await TwitchService.shared.search(query: query, limit: 20, liveOnly: false)
-            return streams.map(TwitchItemBridge.streamItem)
+            return TwitchSearchOutcome(
+                items: streams.map(TwitchItemBridge.streamItem),
+                failure: nil
+            )
+        } catch is CancellationError {
+            return TwitchSearchOutcome(items: [], failure: .cancelled)
+        } catch let error as TwitchError where error == .cancelled {
+            return TwitchSearchOutcome(items: [], failure: .cancelled)
+        } catch let error as URLError {
+            if error.code == .cancelled {
+                return TwitchSearchOutcome(items: [], failure: .cancelled)
+            }
+            let message = [L("Couldn't load Twitch"), error.localizedDescription]
+                .joined(separator: "\n")
+            return TwitchSearchOutcome(items: [], failure: .network(message))
+        } catch let error as TwitchError {
+            return TwitchSearchOutcome(
+                items: [],
+                failure: .provider(twitchErrorMessage(for: error))
+            )
         } catch {
-            return []
+            let message = [L("Couldn't load Twitch"), error.localizedDescription]
+                .joined(separator: "\n")
+            return TwitchSearchOutcome(items: [], failure: .provider(message))
         }
     }
+
+    private static func twitchErrorMessage(for error: TwitchError) -> String {
+        switch error {
+        case .unauthorized, .expired:
+            return L("Session Twitch expirée. Reconnecte ton compte.")
+        case .rateLimited:
+            return L("Trop de requêtes Twitch. Réessaie dans un instant.")
+        case .notConfigured:
+            return L("Twitch n’est pas configuré sur cette Apple TV.")
+        case .cancelled:
+            return L("Annulé.")
+        case .notFound, .decoding, .httpStatus, .proxyUnavailable, .proxyPassthrough, .message:
+            return L("Couldn't load Twitch")
+        }
+    }
+}
+
+private struct IPTVSearchOutcome {
+    let items: [Item]
+    let notices: [String]
+    let isLoading: Bool
+}
+
+private enum TwitchSearchFailure {
+    case network(String)
+    case provider(String)
+    case cancelled
+}
+
+private struct TwitchSearchOutcome {
+    let items: [Item]
+    let failure: TwitchSearchFailure?
 }

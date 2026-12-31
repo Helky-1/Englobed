@@ -1,130 +1,215 @@
-# LOT 4.6 — Recherche : audit statique et architecture transverse
+# LOT 4.6 — Recherche : corrections A1–A5 et architecture transverse
 
 > **Date :** 31 décembre 2026<br>
-> **Base :** `main` @ `41829ab2572d06e6fc0589df75602afc86e5253b` (LOT 4.5 intégré et poussé)<br>
-> **Statut :** `IMPLEMENTED` (documentaire — inventaire, architecture cible et propositions) + `STATICALLY_REVIEWED` + `NOT_RUN` (compilation, tests, recette Apple TV).<br>
-> **Code Swift modifié :** aucun. Toute correction issue des constats ci-dessous nécessite un arbitrage utilisateur (roadmap §3.1, étape 5) puis une recette Phase 6.
+> **Base de l’audit initial :** `main` @ `41829ab2572d06e6fc0589df75602afc86e5253b`<br>
+> **Base des corrections :** `1cd563d5cc031daea539f04714e3dc7761756952` (audit documentaire LOT 4.6 déjà intégré)<br>
+> **Branche de travail :** `vibe/lot-4-6-search-4960dd`, sans commit ni push<br>
+> **Statut :** `IMPLEMENTED` (corrections A1–A5) + `STATICALLY_REVIEWED` + `NOT_RUN` (compilation, tests Swift, CI et recette Apple TV).<br>
+> **Preuves d’exécution locales :** contrôles de localisation, JSON et contrôles statiques listés §7. Elles ne valent ni compilation ni validation fonctionnelle.
 
-## 0. État Git initial
+## 1. État Git initial et précontrôles
 
-- Branche `main`, HEAD `41829ab` identique à `origin/main` après fetch (LOT 4.5 poussé dans cette session, commit `41829ab`).
-- Working tree propre au démarrage du lot ; aucune modification existante écrasée.
-- Pas d'`AGENTS.md` dans le dépôt ; consignes lues dans `CLAUDE.md` ; roadmap canonique `docs/EnglobeD_ROADMAP_TECHNIQUE_UX_UI.md` relue intégralement ; registre des risques et `docs/validation.md` relus ; audit précédent lié à la recherche lu : `docs/audits/stremio-phase-2c-g1-followup.md` (correctif G1 Search/Versions du 29/12/2026).
-- Aucune seconde roadmap créée ; la source de vérité reste `docs/EnglobeD_ROADMAP_TECHNIQUE_UX_UI.md`.
+- Au démarrage des corrections, la branche était `main`, HEAD et `origin/main` étaient identiques après fetch à `1cd563d5cc031daea539f04714e3dc7761756952`, et le working tree était propre.
+- La mission indiquait que le LOT 4.6 documentaire était non commité et non poussé. L’état réel était différent : ce documentaire était déjà dans le commit poussé `1cd563d`. Le LOT 4.5 est dans le commit parent `41829ab`. Aucun changement local n’existait donc à préserver ou à écraser ; cet écart est consigné plutôt que de réécrire l’historique.
+- Les corrections sont présentes sans commit sur `vibe/lot-4-6-search-4960dd`, créée depuis le même HEAD. Aucun push, merge ou commit n’a été effectué.
+- Ont été lus intégralement : `CLAUDE.md`, les règles Cursor applicables, `README.md`, `docs/design-regles.md`, la roadmap canonique, le présent audit initial, `docs/audits/REGISTRE_RISQUES_VALIDATION_DIFFEREE.md` et `docs/validation.md`. Aucun `AGENTS.md` n’existe dans le dépôt.
+- L’état du LOT 4.5 a été vérifié par `git show 41829ab`. Aucun fichier du LOT 4.5, lecteur ou playback n’apparaît dans le diff de ce lot.
 
-## 1. Périmètre audité
+## 2. Périmètre et constats initiaux
 
-Fichiers lus intégralement ou par extraits ciblé avec revérification lexicale repo-wide :
+L’audit initial a inventorié **5 moteurs** — Stremio, IPTV local, Twitch, YouTube et YouTube Music — et **3 écrans** — `SearchView`, `YouTubeBrowserView` et `MusicView`. Les constats ci-dessous sont les constats **avant corrections**, et non l’état final.
 
-- **Écran transversal (shell)** : `TV/Sources/SearchView.swift` (161 l.), `TV/Sources/SearchView+Results.swift` (186 l.), point d'entrée `TV/Sources/MainViewContent+Navigation.swift:83`.
-- **Univers YouTube** : `TV/Sources/YouTubeBrowserView.swift`, `TV/Sources/YouTubeStore.swift`, `TV/Sources/YouTubeBrowserContentView.swift`, `TV/Sources/YouTubeSearchBar.swift`, `TV/Sources/YouTubeSearchFiltersView.swift`, `TV/Sources/YouTubeSearchAuxiliaryView.swift`, `TV/Sources/YouTubeSearchFilter+Title.swift` ; package `Packages/YouTubeKit/Sources/YouTubeKit/YouTubeSearchClient.swift`, `YouTubeSearchParser.swift`, `YouTubeSearchQuery.swift`, `YouTubeSearchFilter.swift`, `YouTubeSearchSuggestionClient.swift`, `YouTubeSearchSuggestionParser.swift`, `YouTubeDiscoveryClient.swift`.
-- **Univers YouTube Music** : `TV/Sources/MusicView.swift` (§ recherche), `TV/Sources/MusicStore.swift` ; package `Packages/YouTubeMusicKit/Sources/YouTubeMusicKit/YouTubeMusicClient.swift`, `YouTubeMusicModels.swift` (`MusicSearchFilter`, `MusicSearchPage`), `YouTubeLocalSearchHistory.swift`, `YouTubeLocalSnapshot.swift`, `YouTubeLocalSnapshot+Updates.swift` ; `TV/Sources/YouTubeLocalDataCenter.swift`.
-- **Moteurs Stremio / IPTV / Twitch** : `Packages/StremioKit/Sources/StremioKit/LiveCatalogService.swift` (§ search), `Packages/StremioKit/Sources/StremioKit/AddonResult.swift` (`CatalogSearchOutcome`), `TV/Sources/IPTVStore+Catalog.swift` (§ searchChannels), `Packages/TwitchKit/Sources/TwitchKit/TwitchService.swift` (§ search).
-- **Design System et réglages** : `TV/Sources/DesignSystem/SectionPills.swift`, `TV/Sources/DesignSystem/MediaTextFieldStyle.swift`, `TV/Sources/Preferences.swift` (`combineSearch`), `TV/Sources/SettingsView+Interface.swift`.
+| ID | Constat initial | Traitement final |
+|---|---|---|
+| C1 | `YouTubeSearchBar`, `MediaTextFieldStyle`, `YouTubeSearchClient` et `YouTubeSearchParser` sans consommateur de production ; tests du client ancien orphelins | **A1 corrigé** : suppressions après recherches repo-wide et réécriture des tests sur `searchPage` |
+| C2 | Debounce dupliqué à 500/300/350 ms | **A2 corrigé** : mécanisme partagé, délais fonctionnels conservés |
+| C3 | Annulation par génération dupliquée avec `UInt64`/`Int` | **A2/A5 corrigé** : jeton commun et annulation de la tâche précédente |
+| C4 | Seuil minimal de 2 caractères au shell/IPTV contre 1 pour YouTube/Music | **Exception conservée et documentée** : les contrats de saisie propres aux moteurs ne sont pas uniformisés artificiellement |
+| C5 | `.searchable` au shell/YouTube contre `TextField` inline dans Music ; submit YouTube contre frappe shell/Music | **A3 corrigé pour la saisie** : trois champs `.searchable` ; les déclenchements spécifiques sont conservés |
+| C6 | Modèles de résultats métier distincts | **Statu quo volontaire** : aucun modèle de résultat unique imposé |
+| C7 | Erreurs Twitch avalées en `[]`, sémantiques et présentations divergentes | **A4 corrigé sur les pertes démontrées** : erreurs IPTV/Twitch remontées, annulations distinguées, partiels conservés |
+| C8 | Titres de filtres YouTube/Music dupliqués | **Statu quo volontaire** : types de filtres distincts ; `SectionPills` est déjà partagé et une abstraction supplémentaire n’apporte pas de bénéfice démontré |
+| C9 | Skeletons de chargement adaptés à des grilles/rails différents | **Exceptions documentées** : les présentations restent spécifiques au layout ; les états pleins d’erreur réutilisent les composants communs |
 
-Hors périmètre : modification de code, recette device, univers Twitch (restriction du dépôt — lecture seule pour l'inventaire), autres lots.
+Les points déjà conformes sont conservés : `YouTubeSearchQuery`, `CatalogSearchOutcome`, `SectionPills`, `EnglobedMessageStateView`, pagination YouTube par continuation, historique borné, SWR du shell, filtrage local IPTV et ponts de résultats existants.
 
-## 2. Inventaire des moteurs de recherche (5 moteurs, 3 écrans)
+## 3. Corrections réalisées
 
-| # | Moteur | Implémentation (preuve) | Source de données | Écran consommateur |
-|---|---|---|---|---|
-| M1 | **Catalogues Stremio (addons)** | `LiveCatalogService.search(query:addons:)` (`LiveCatalogService.swift:319`) → `CatalogSearchOutcome` (`AddonResult.swift:104-129`) | Distante, addons installés, couplages addon/catalogue | Shell `SearchView` (`SearchView.swift:98-100`) |
-| M2 | **IPTV local** | `IPTVStore.searchChannels(matching:limit:)` (`IPTVStore+Catalog.swift:64-77`) | **Locale** : catalogue déjà en mémoire, zéro fetch réseau (`SearchView.swift:145-146`), sous-chaîne insensible à la casse, minimum 2 caractères (`:66`), plafond 40 | Shell `SearchView` (`SearchView.swift:100,146-151`) |
-| M3 | **Twitch Helix** | `TwitchService.search(query:limit:liveOnly:)` (`TwitchService.swift:89-101`) | Distante Helix ; **compte lié requis** (`:91`), erreur avalée silencieusement → `[]` (`SearchView.swift:153-160`) | Shell `SearchView` (`SearchView.swift:100`) |
-| M4 | **YouTube InnerTube** | `YouTubeDiscoveryClient.searchPage(_:continuation:limit:filter:)` (`YouTubeDiscoveryClient.swift:63-83`) | Distante InnerTube ; **pagination par continuation** (`:73-75`) ; filtres `YouTubeSearchFilter` all/videos/channels/playlists (`YouTubeSearchFilter.swift`) ; suggestions distantes `suggestqueries.google.com` (`YouTubeSearchSuggestionClient.swift`) ; historique local 50 requêtes (`YouTubeLocalSearchHistory.swift:5`) | `YouTubeBrowserView` section `.search` via `YouTubeStore.search` (`YouTubeStore.swift:158-186`) |
-| M5 | **YouTube Music InnerTube** | `YouTubeMusicClient.search(_:filter:)` (`YouTubeMusicClient.swift:135-142`) → `MusicSearchPage(shelves:)` (`YouTubeMusicModels.swift:308-318`) | Distante InnerTube ; filtres `MusicSearchFilter` all/songs/videos/albums/artists/playlists (`YouTubeMusicModels.swift:286-302`) ; **sans pagination, sans suggestions, sans historique** | `MusicView` section `.search` via `MusicStore.search` (`MusicStore.swift:192-210`) |
+### 3.1 A1 — Nettoyage du code mort
 
-### Écrans et mécanismes transverses
+Recherches effectuées dans tous les fichiers puis dans toutes les sources Swift pour les noms, appels, modificateurs, métatypes et références de tests. Les patterns de réflexion/injection (`NSClassFromString`, `Mirror`, selectors, résolution par nom, KVC) ont été examinés : aucune référence indirecte à ces composants n’a été trouvée. `project.yml` inclut les sources par dossier et les packages SPM incluent automatiquement leurs sources/tests ; aucun manifeste n’a besoin d’être modifié.
 
-- **Shell `SearchView`** (onglet `.search`, `MainViewContent+Navigation.swift:83`) : champ natif `.searchable` (`SearchView.swift:40`), recherche **au fil de la frappe** (`.task(id: term)`, `:44`), debounce **500 ms** (`:84`), minimum **2 caractères** (`:75`), annulation par génération `UInt64` (`:19`), SWR (les résultats précédents restent affichés pendant la frappe, `:86-88`), fusion des 3 moteurs dans `[Item]` normalisé (`:114` : IPTV en tête, puis Stremio décoré par la bibliothèque, puis Twitch), préfetch des logos IPTV (`:126-140`), gestion riche des échecs partiels Stremio (`:116-124`, contrats G1).
-- **YouTube `YouTubeBrowserView`** : champ natif `.searchable` posé par `searchableContent` (`YouTubeBrowserView.swift:108-118`), recherche **au submit** (`.onSubmit(of: .search)`, `:114,128-130`), suggestions **au fil de la frappe** avec debounce **300 ms** (`YouTubeStore.swift:188-210`, sleep `:196`), filtres par `SectionPills` (`YouTubeSearchFiltersView.swift:8-19`), suggestions + historique dans `YouTubeSearchAuxiliaryView`, résultats rendus par le composant mutualisé `YouTubePageContentView` avec pagination (`YouTubeBrowserContentView.swift:34-49`, `loadMore`/`continuation` dans `YouTubeStore`). État vide dédié (`:27-33`).
-- **Music `MusicView`** : `TextField` **inline** (pas `.searchable`) avec `.textFieldStyle(.automatic)` (`MusicView.swift:239-246`), recherche **au fil de la frappe**, debounce **350 ms** (`MusicStore.swift:192-210`, sleep `:206`), annulation par génération `Int` (`:56,196-197`), filtres par `SectionPills` (`MusicView.swift:248-258`), résultats en étagères `MusicShelfRow` (`:283-291`), états via `EnglobedMessageStateView`/`EnglobedSkeletonView`/`MusicErrorRow` (`:264-281`).
+Fichiers supprimés :
 
-## 3. Constats (preuves fichier:ligne)
+- `TV/Sources/YouTubeSearchBar.swift` ;
+- `TV/Sources/DesignSystem/MediaTextFieldStyle.swift` ;
+- `Packages/YouTubeKit/Sources/YouTubeKit/YouTubeSearchClient.swift` ;
+- `Packages/YouTubeKit/Sources/YouTubeKit/YouTubeSearchParser.swift`.
 
-| ID | Constat | Preuve | Gravité proposée |
-|---|---|---|---|
-| **C1** | **Code mort en chaîne** : `YouTubeSearchBar` (42 l.) n'a **aucun consommateur** repo-wide (définition seule, `YouTubeSearchBar.swift:3`) ; la saisie YouTube réelle est le `.searchable` natif (`YouTubeBrowserView.swift:113`). `MediaTextFieldStyle` + modificateur `.mediaTextField` (`MediaTextFieldStyle.swift:3,28-29`) n'ont pour **unique** consommateur ce `YouTubeSearchBar` mort (`:18`) → mort transitivement. `YouTubeSearchClient` (`YouTubeSearchClient.swift:3`) et `YouTubeSearchParser` n'ont **aucun consommateur de production** : seuls `YouTubeSearchTests.swift:94-125` et le client mort (`:25`) les référencent ; la production passe par `YouTubeDiscoveryClient.searchPage`. | greps repo-wide exhaustifs (définition + tous patterns d'appel, y compris `textFieldStyle`) | P3 — dette, précédent de suppression A8 du LOT 3.4 |
-| **C2** | **Debounce dupliqué à 3 valeurs** : 500 ms (`SearchView.swift:84`), 300 ms (`YouTubeStore.swift:196`), 350 ms (`MusicStore.swift:206`) — trois constantes sans source commune. | lecture des 3 fichiers | P3 |
-| **C3** | **Pattern d'annulation par génération dupliqué 3 fois** avec types différents : `UInt64` (`SearchView.swift:19`), `Int` (`YouTubeStore.swift:29`, `MusicStore.swift:56`) ; même logique de garde `generation == searchGeneration` répétée dans chaque `performSearch`/`runSearch`. | lecture des 3 stores/vues | P3 |
-| **C4** | **Seuil minimal de requête incohérent** : 2 caractères pour le shell (`SearchView.swift:75`) et l'IPTV (`IPTVStore+Catalog.swift:66`), 1 caractère (non vide) pour YouTube (`YouTubeSearchQuery.normalized`, `YouTubeSearchQuery.swift`) et Music (`MusicStore.swift:199-203`). | lecture croisée | P3 — UX |
-| **C5** | **Mécanismes de saisie et de déclenchement hétérogènes** : `.searchable` natif (shell `:40`, YouTube `YouTubeBrowserView.swift:113`) vs `TextField` inline (Music `MusicView.swift:239`) ; déclenchement au fil de la frappe (shell, Music) vs au submit (YouTube, suggestions exceptées). Le point Music était déjà signalé roadmap §2.5 (« comparer son UX au composant système avant toute migration »). | lecture croisée | P2 — coherence UX, recette requise |
-| **C6** | **Modèles de résultats non unifiés entre univers** : le shell normalise en `[Item]` via des ponts (`StremioLibraryBridge.decorate`, `TwitchItemBridge.streamItem`, `SearchView.swift:106-114`) ; YouTube utilise `YouTubeDiscoveryItem`/`YouTubeDiscoveryPage` ; Music utilise `MusicSong`/`MusicCollection`/`MusicSearchPage`. Pas de protocole commun de résultat de recherche. | lecture croisée | P3 — structurel, ne pas forcer l'abstraction |
-| **C7** | **Gestion d'erreurs aux sémantiques différentes** : `CatalogSearchOutcome` riche (échec total/partiel/vide, annulations exclues, `AddonResult.swift:121-129`) vs `YouTubeLoadPhase` + `YouTubeDiscoveryErrorMessage` vs `Phase` Music + `MusicErrorMessage` ; Twitch avale toute erreur en `[]` silencieux (`SearchView.swift:153-160`) — un échec Twitch est indistinguable d'un « aucun résultat ». | lecture croisée | P2 — observabilité (lien LOT 5.3) |
-| **C8** | **Titres de filtres dupliqués** : mapping `YouTubeSearchFilter` → titre dans `YouTubeSearchFilter+Title.swift` vs fonction locale `filterTitle` dans `MusicView.swift:295-300` pour `MusicSearchFilter` ; le composant de pilules `SectionPills` (`SectionPills.swift:3`) est en revanche bien mutualisé. | lecture croisée | P3 |
-| **C9** | **États de chargement non homogènes** : `RefonteSkeletonGrid` (shell, `SearchView+Results.swift:89`) vs phases de `YouTubePageContentView` (YouTube) vs `EnglobedSkeletonView(style: .row)` (Music, `MusicView.swift:271-272`). Les états vides utilisent en revanche tous `EnglobedMessageStateView` (mutualisé). | lecture croisée | P3 — lien RP-21/A5 |
+Les trois tests qui dépendaient du client/parser supprimé sont réécrits contre `YouTubeDiscoveryClient.searchPage` : ordre/déduplication/limites, requête trimmée et absence de réseau pour une requête vide. Les tests de filtre/continuation et d’append sans doublon sont conservés. La couverture de recherche n’a pas été supprimée.
 
-**Points vérifiés conformes (sans correction)** : normalisation de requête mutualisée `YouTubeSearchQuery.normalized` utilisée par 5 fichiers de production (`YouTubeStore.swift:159`, `YouTubeDiscoveryClient.swift:69`, `YouTubeSearchSuggestionClient.swift`, `YouTubeSearchSuggestionParser.swift`, `YouTubeLocalSearchHistory.swift`) ; historique local borné à 50 avec déduplication (`YouTubeLocalSearchHistory.swift:5-25`) persisté dans le snapshot (`YouTubeLocalSnapshot.swift:21`, `YouTubeLocalSnapshot+Updates.swift:93`, `YouTubeLocalDataCenter.swift:212-216`) ; pagination YouTube par continuation avec garde de génération (`YouTubeStore.loadMore`) ; rendu de résultats YouTube mutualisé via `YouTubePageContentView` ; filtrage de résultats du shell par rails typés (`SearchView+Results.swift:41-44`) avec option `combineSearch` (`Preferences.swift:195`, réglage `SettingsView+Interface.swift:29`) ; contrats d'échecs partiels Stremio documentés et corrigés au G1 (`docs/audits/stremio-phase-2c-g1-followup.md`) ; labels d'accessibilité présents sur les trois champs de saisie ; `focusScope`/`focusSection` présents sur les trois écrans.
+L’aide de dictée portée par la vue morte est replacée dans `YouTubeSearchAuxiliaryView`, donc dans le parcours réel. Les catalogues de localisation sont inchangés et l’ensemble des clés `L(` littérales reste identique à la base : **928 avant / 928 après**.
 
-## 4. Analyse architecturale — cible proposée
+**Réserve :** `YouTubeSearchClient` et `YouTubeSearchParser` étaient `public`, contrairement à la mention « internal » de l’audit initial. Leur inutilité est démontrée dans ce dépôt applicatif, pas pour un hypothétique consommateur externe à celui-ci. Si `YouTubeKit` doit devenir un SDK publié indépendamment, leur suppression nécessite un arbitrage d’API supplémentaire.
 
-**Principe directeur : réutiliser l'existant, ne pas créer d'abstraction sans bénéfice concret** (roadmap LOT 4.6 : « proposer une architecture sans couplage artificiel »).
+### 3.2 A2 — Debounce et annulation mutualisés
 
-### 4.1 Ce qui existe déjà et doit être réutilisé
+Nouveau socle `EnglobeDCore.SearchDebouncer`, `@MainActor`, sans dépendance SwiftUI :
 
-- `YouTubeSearchQuery` (normalisation + clé de déduplication) : helper pur déjà mutualisé → **source unique à conserver** pour toute normalisation de requête.
-- `SectionPills` : composant de filtres déjà mutualisé.
-- `EnglobedMessageStateView` / skeletons : états vides/chargement déjà mutualisés (à homogénéiser, C9).
-- Ponts de normalisation vers `Item` (`StremioLibraryBridge`, `TwitchItemBridge`, `IPTVStore.asMediaItem`) : pattern de normalisation déjà éprouvé au shell.
-- `CatalogSearchOutcome` : sémantique d'échecs partiels la plus aboutie → **référence pour les autres moteurs**.
+- une seule tâche possédée par instance ;
+- annulation de la tâche précédente à chaque `schedule` et sur `cancel()` ;
+- `SearchDebounceToken` pour refuser les publications obsolètes après chaque suspension ;
+- nettoyage de la tâche terminée sans effacer une tâche plus récente ;
+- rappel faible du debouncer dans sa tâche, closures faibles vers les stores et annulation explicite aux transitions de cycle de vie.
 
-### 4.2 Architecture cible proposée (sans couplage artificiel)
+| Écran / opération | Délai final | Déclenchement et seuil |
+|---|---:|---|
+| Shell `SearchView` | 500 ms | Au fil de la frappe, 2 caractères ; Retry immédiat (`.zero`) |
+| YouTube, recherche | `.zero` | Au submit, requête normalisée non vide ; pas de debounce ajouté |
+| YouTube, suggestions | 300 ms | Au fil de la frappe, canal indépendant de la recherche |
+| Music, recherche | 350 ms | Au fil de la frappe, requête trimmée non vide |
+| Music, changement de filtre | `.zero` | Nouvelle recherche immédiate qui supplante la précédente |
 
-1. **Socle de recherche partagé léger** (package `EnglobeDCore`, logique pure testable) : normalisation de requête (réutiliser `YouTubeSearchQuery` ou en extraire l'équivalent neutre), **debounce + annulation par génération mutualisés** (C2/C3 — un seul utilitaire `@MainActor` de type « recherche débouncée » consommé par les trois stores), seuil minimal de requête en constante nommée (C4). Bénéfice concret : supprime 3 duplications avérées, testable sans UI.
-2. **Contrat de résultat de recherche minimal** (protocole ou enum de phase commun : `idle/loading/loaded/empty/partialFailure/totalFailure`) inspiré de `CatalogSearchOutcome`, **sans** forcer l'unification des modèles métier (`Item` vs `YouTubeDiscoveryItem` vs `MusicSong` restent distincts — C6 : l'abstraction complète n'apporterait pas de bénéfice démontré).
-3. **Moteurs enfichables** : chaque moteur conserve son client (`LiveCatalogService`, `IPTVStore`, `TwitchService`, `YouTubeDiscoveryClient`, `YouTubeMusicClient`) derrière une signature commune `search(query:filter:) async -> RecherchePage` ; l'ajout d'une source = nouveau conforme, sans modifier les écrans.
-4. **UI** : conserver les trois écrans actuels (chaque univers garde son identité, principe non négociable de la roadmap) ; harmoniser uniquement les mécanismes transverses (saisie, états, filtres) via les arbitrages A3–A5.
-5. **Recherche transverse multi-univers dans le shell** (étendre `SearchView` à YouTube/Music) : **hors proposition** — décision produit lourde nécessitant un arbitrage explicite ; non recommandée dans ce lot.
+Le shell annule à la disparition. Music annule à la disparition et lorsque la place devient inactive. Les suggestions YouTube sont annulées à la disparition, à l’inactivation, au changement de section et au submit. La recherche YouTube et sa pagination partagent le même jeton ; les suggestions ont leur propre instance pour ne pas annuler la recherche.
 
-### 4.3 Ce qu'il ne faut pas faire
+### 3.3 A3 — Harmonisation de la saisie
 
-- Ne pas créer de « SearchManager » global monolithique.
-- Ne pas unifier les modèles de résultats métier (C6) sans besoin démontré.
-- Ne pas toucher au client Twitch (restriction du dépôt) ; C7 volet Twitch = simple constat documenté.
+- `SearchView` et `YouTubeBrowserView` conservent leur `.searchable` natif et leur focus existant.
+- `MusicView` remplace le `TextField` inline par `.searchable`, avec `.searchFocused` et `.defaultFocus` pour le focus initial.
+- La recherche Music reste **au fil de la frappe** ; YouTube reste **au submit**. Cette exception évite un double déclenchement submit+frappe et préserve suggestions, historique et pagination.
+- Les filtres, l’historique, les suggestions, les seuils et les layouts de résultats sont conservés. L’aide de dictée est visible dans le parcours YouTube réel.
 
-## 5. Analyse UX/UI
+Le comportement effectif du focus initial, du retour de focus, du clavier, de la Siri Remote et de VoiceOver n’est pas observable dans ce sandbox : recette device obligatoire, statut `NOT_RUN`.
 
-- **Cohérence** : trois paradigmes de saisie/déclenchement coexistent (C5) ; l'utilisateur passe d'un « au fil de la frappe » (shell, Music) à un « submit » (YouTube) sans signal visuel de la différence.
-- **Lisibilité/présentation** : résultats en rails typés + grille (shell), grille paginée (YouTube), étagères (Music) — adaptés à chaque univers, à préserver.
-- **États** : vides mutualisés (conforme) ; chargement hétérogène (C9) ; erreur Twitch silencieuse (C7) → risque de « faux vide ».
-- **Clavier/télécommande** : `focusScope` + `prefersDefaultFocus` sur les trois écrans ; dictée Siri documentée dans le `YouTubeSearchBar` mort (C1 — la note de dictée n'apparaît donc **nulle part** dans l'UI réelle, à vérifier en recette).
-- **Accessibilité** : labels présents ; comportement VoiceOver des champs `.searchable` vs `TextField` à recetter Phase 6 (VD-08) ; squelettes de chargement soumis aux corrections LOT 4.8 (RP-26).
-- **Design System** : `SectionPills`, `EnglobedMessageStateView`, tokens `EnglobedDesign` utilisés partout ; pas de littéral de focus détecté dans les fichiers de recherche.
-- **Régressions potentielles à surveiller** lors de toute harmonisation : perte du SWR du shell (résultats conservés pendant la frappe), perte de la pagination YouTube, double déclenchement submit+frappe.
+### 3.4 A4 — Harmonisation des erreurs sans fusion des contrats
 
-## 6. Corrections réalisées
+**Shell :**
 
-**Aucune modification Swift.** Lot documentaire conforme à la fiche roadmap (verbes d'inventaire et de proposition). Les corrections nécessaires sont listées en arbitrages §7 — leur exécution sans accord utilisateur violerait la roadmap §3.1 (étape 5) et le précédent RP-15/A8.
+- les erreurs et avertissements sont des collections, donc un échec Stremio ne masque plus un échec IPTV/Twitch et inversement ;
+- `CatalogSearchOutcome` reste le contrat Stremio : absence de source, vide réel, échec total, succès partiel et annulations non affichables ;
+- IPTV expose désormais dans la recherche ses `loading`, `error` et `providerErrors` existants : chargement local signalé, erreur de catalogue affichée et erreurs de fournisseurs visibles comme partiels ;
+- Twitch ne retourne plus silencieusement `[]` sur erreur : le shell distingue réseau, fournisseur et annulation, et conserve les messages typés existants (session, rate limit, configuration) ;
+- un échec sans résultat produit une erreur ; un échec avec résultats d’autres sources produit une notice partielle ; une annulation n’est pas présentée comme une panne.
 
-## 7. Arbitrages en attente (propositions A1–A5)
+**YouTube :** les erreurs transport/HTTP/réponse invalide restent distinctes. Une recherche interrompue affiche le message d’annulation existant au lieu d’un skeleton indéfini. Les erreurs de pagination restent inline avec les résultats déjà présents.
 
-- **A1 (C1)** : supprimer le code mort en chaîne — `YouTubeSearchBar.swift`, `MediaTextFieldStyle.swift` (et son modificateur), `YouTubeSearchClient.swift`, `YouTubeSearchParser.swift` — après revérification repo-wide des zéro-références (protocole identique à A8 du LOT 3.4 : types `internal`, inclusion Xcode par dossier, archives `docs/refonte-*` inchangées). **Sort à trancher pour `YouTubeSearchTests.swift`** : supprimer les tests du client mort ou les réécrire contre `YouTubeDiscoveryClient.searchPage` (recommandé : réécrire, la couverture de parsing reste utile). Conserver une note de dictée Siri quelque part si elle est jugé utile (actuellement portée par la vue morte).
-- **A2 (C2/C3/C4)** : extraire dans `EnglobeDCore` un utilitaire de recherche débouncée (normalisation + debounce + génération + seuil minimal en constantes nommées) consommé par `SearchView`, `YouTubeStore`, `MusicStore` ; valeurs cibles à arbitrer (500/300/350 ms → valeur unique ? seuil 2 caractères partout ?). Tests unitaires purs ajoutés ; exécution Phase 6.
-- **A3 (C5)** : arbitrer le paradigme cible de saisie — `.searchable` natif partout (recommandé, cohérent tvOS) vs conserver le `TextField` Music ; toute migration Music nécessite la comparaison UX déjà prescrite roadmap §2.5 et une recette.
-- **A4 (C7/C9)** : aligner la sémantique d'erreurs sur le modèle `CatalogSearchOutcome` (distinguer échec / vide / partiel) et homogénéiser les états de chargement ; volet Twitch = documenter le silently-`[]` sans modifier `TwitchKit` (restriction).
-- **A5 (architecture §4.2)** : arbitrer la création du socle partagé léger (point 1) et du contrat de phase commun (point 2) ; les points 3–5 restent des principes directeurs sans implémentation tant qu'un besoin concret n'est pas démontré.
+**Music :** `MusicError.cancelled` rejoint `CancellationError` et ne devient plus un échec. L’état idle distingue saisie initiale et recherche interrompue avec les messages existants. Une erreur de recherche utilise `EnglobedMessageStateView` avec Retry ; les erreurs partielles d’Explorer et les autres contrats Music sont inchangés.
 
-## 8. Contrôles réellement exécutés (31/12/2026, sandbox)
+**Présentation :** les états pleins réutilisent `EnglobedMessageStateView`, les erreurs inline du shell `MediaErrorView`, et les variantes YouTube/Music déjà spécialisées sont conservées lorsque leur contrat ou layout diffère. Aucun échec n’est volontairement converti en liste vide sans information.
 
-- Greps repo-wide exhaustifs de consommateurs pour `YouTubeSearchBar`, `MediaTextFieldStyle`/`mediaTextField` (tous patterns), `YouTubeSearchClient`, `YouTubeSearchParser`, `YouTubeSearchQuery`, `YouTubeSearchSuggestionParser` — résultats consignés §3.
-- Lecture intégrale des fichiers listés §1 ; revérification de chaque référence fichier:ligne citée.
-- Recomptage : 5 moteurs, 3 écrans, 3 valeurs de debounce, 2 types de compteurs de génération.
-- `git diff --check` : propre (aucun changement de code à contrôler — lot documentaire).
-- Parité localisation et JSON : non affectés (aucune chaîne modifiée) — contrôles non relancés car sans objet ici.
+### 3.5 A5 — Socle architectural partagé
 
-**Non exécutés (`NOT_RUN`)** : compilation tvOS, type-check, six suites SPM (dont `YouTubeSearchTests`), recette Apple TV (clavier Siri Remote, focus, VoiceOver des trois champs), validation Bitrise. `swift`, `xcodegen`, `xcodebuild` absents du sandbox. Rien déclaré `PASSED`.
+L’architecture finale ajoute uniquement le debounce/jeton dont la duplication et la testabilité démontraient le besoin. Elle réutilise :
 
-## 9. Validations différées
+- `YouTubeSearchQuery` pour la normalisation YouTube ;
+- `CatalogSearchOutcome` pour Stremio ;
+- les phases `YouTubeLoadPhase` et `MusicStore.Phase` pour leurs univers ;
+- `EnglobedMessageStateView`, `MediaErrorView`, `YouTubeInlineErrorView`, `MusicErrorRow` et les skeletons existants selon le contexte ;
+- les modèles `Item`, `YouTubeDiscoveryPage` et `MusicSearchPage`, qui restent distincts.
 
-Inchangées et toujours reportées Phase 6 : génération `Package.resolved` racine (VD-11), compilation des deux variants, six suites SPM, build IPA, Bitrise, recette device (VD-05 à VD-10). S'y ajoute pour ce lot : recette UX comparée des trois paradigmes de saisie (A3) et recette VoiceOver des champs de recherche (VD-08).
+Aucun `SearchManager` monolithique, aucun protocole de résultat métier commun, aucune signature de moteur imposée et aucune couche de plugins n’ont été ajoutés.
 
-## 10. Risques restants
+## 4. Fichiers Swift modifiés
 
-- **RP-28 (créé, P2)** : constats C1–C9 du présent audit — dette de code mort en chaîne, duplications de mécanismes, hétérogénéité UX et d'erreurs ; corrections suspendues aux arbitrages A1–A5.
-- RS-02/RS-04/RS-06 inchangés : aucune compilation ni recette sur le HEAD courant ; constats lexicaux uniquement.
-- RS-08 (dérive documentaire) : la note roadmap §2.5 sur le « TextField custom » Music est confirmée mais précisée (C5) — à synchroniser lors de l'arbitrage A3.
-- Risque de régression si A1 est exécuté sans réécriture des tests orphelins (`YouTubeSearchTests.swift`).
+**Créés (2) :**
 
-## 11. Prochaine étape de la roadmap
+- `Packages/EnglobeDCore/Sources/EnglobeDCore/SearchDebouncer.swift` ;
+- `Packages/EnglobeDCore/Tests/EnglobeDCoreTests/SearchDebouncerTests.swift`.
 
-Arbitrage utilisateur A1–A5 (ce lot), puis dans l'ordre roadmap §5 : lots Phase 4 restants (`4.8` en attente de l'arbitrage « skeletons silencieux »), Phase 5 préparables statiquement (`5.3` observabilité — C7 y est rattaché ; `5.4` non-régression), puis Phase 6. **Ne pas enchaîner le lot suivant sans OK utilisateur** (CLAUDE.md « Un prompt à la fois »).
+**Modifiés (9) :**
+
+- `TV/Sources/SearchView.swift` ;
+- `TV/Sources/SearchView+Results.swift` ;
+- `TV/Sources/MusicStore.swift` ;
+- `TV/Sources/MusicView.swift` ;
+- `TV/Sources/YouTubeStore.swift` ;
+- `TV/Sources/YouTubeBrowserView.swift` ;
+- `TV/Sources/YouTubeBrowserContentView.swift` ;
+- `TV/Sources/YouTubeSearchAuxiliaryView.swift` ;
+- `Packages/YouTubeKit/Tests/YouTubeKitTests/YouTubeSearchTests.swift`.
+
+**Supprimés (4) :** listés §3.1.
+
+Documents mis à jour : les quatre documents obligatoires (`docs/audits/lot-4-6-recherche.md`, roadmap, registre des risques, `docs/validation.md`) et les références courantes au composant supprimé dans `docs/design-system-components.md`, `docs/design-system-foundation.md` et `docs/recette-phase2.md`. Les archives historiques `docs/refonte-*` et les audits datés ne sont pas réécrits.
+
+## 5. Tests ajoutés ou adaptés
+
+### Ajoutés dans `SearchDebouncerTests.swift` — 3 tests, `NOT_RUN`
+
+1. `searchDebouncerRunsOnlyLatestScheduledOperation` : seule la dernière opération planifiée s’exécute et son jeton reste valide après achèvement.
+2. `searchDebouncerCancelPreventsPendingOperation` : `cancel()` invalide le jeton et empêche le déclenchement.
+3. `searchDebouncerRejectsStaleResultAfterNewSchedule` : une opération déjà commencée ne publie pas son résultat obsolète après une nouvelle planification. Les continuations MainActor synchronisent le test au lieu de supposer un ordre de démarrage.
+
+### Réécrits dans `YouTubeSearchTests.swift` — 3 tests, `NOT_RUN`
+
+1. `discoverySearchPreservesOrderDeduplicatesAndLimits` ;
+2. `discoverySearchPostsTrimmedQueryAndAppliesLimit` ;
+3. `discoverySearchDoesNotCallNetworkForEmptyQuery`.
+
+Les tests existants `discoverySearchAddsTypeFilterOnlyToInitialPage` et `searchPagesAppendWithoutDuplicateIdentity` sont conservés. Les suites Stremio couvrent déjà vide/échec total/partiel/annulation ; YouTubeMusicKit couvre déjà filtres, erreurs transport/HTTP, succès vide et succès partiel d’Explorer. Ces suites existantes n’ont pas été exécutées ici.
+
+Les stores et vues tvOS (agrégation IPTV/Twitch, focus `.searchable`, messages d’annulation et présentation des erreurs) n’ont pas de cible de tests applicatif exécutable dans cet environnement : leurs scénarios restent à exécuter en Phase 6, sans simulation de résultat.
+
+## 6. Architecture finale retenue
+
+```text
+SwiftUI SearchView / YouTubeBrowserView / MusicView
+    │ saisie .searchable et cycle de vie
+    ▼
+Stores ou état local des écrans
+    │ SearchDebouncer + SearchDebounceToken (EnglobeDCore)
+    ▼
+Clients et contrats métier existants
+    ├── CatalogSearchOutcome (Stremio)
+    ├── IPTVStore loading/error/providerErrors + recherche locale
+    ├── TwitchService.search throws + outcome UI réseau/fournisseur/annulation
+    ├── YouTubeDiscoveryClient.searchPage + YouTubeLoadPhase
+    └── YouTubeMusicClient.search + MusicStore.Phase
+    │
+    ▼
+Présentation spécialisée des résultats + composants d’états existants
+```
+
+La séparation interface/logique est renforcée sans unifier les modèles métier. L’ajout futur d’un moteur devra réutiliser le debounce et les composants d’état seulement lorsque ses contrats le permettent.
+
+## 7. Contrôles réellement exécutés
+
+- `python3 scripts/localization/build.py --check-youtube` : **réussi, 364 clés / 15 catalogues**.
+- `python3 -m json.tool scripts/localization/tv-strings.json` : **réussi**.
+- Comparaison des clés `L(` littérales entre HEAD et working tree : **928 / 928**, aucun ajout ni disparition.
+- `git diff --check` et `git diff --cached --check` : **propres**.
+- Recherches repo-wide : zéro référence Swift restante aux quatre symboles supprimés et aux anciens `searchGeneration`/`searchTask` du périmètre.
+- Vérification des délais : 500/300/350 ms et `.zero` aux emplacements documentés §3.2.
+- Contrôle lexical des délimiteurs sur les fichiers Swift modifiés/créés : équilibres `{}`, `()` et `[]` constatés ; **ce contrôle n’est pas un type-check**.
+- Scan des lignes ajoutées : aucun motif de credential, clé privée, cookie, `visitorData`, URL signée ou marqueur de conflit détecté.
+- Revue du diff par parcours et vérification des consommateurs de `SearchResultsGrid`, des appels de stores et des références documentaires courantes.
+- Aucun fichier LOT 4.5/lecteur/playback dans le diff ; aucun changement de manifeste de dépendance, de `project.yml`, de TwitchKit ou de catalogue de localisation.
+
+## 8. Tests et validations `NOT_RUN`
+
+- `swift test --package-path Packages/EnglobeDCore` ;
+- `swift test --package-path Packages/YouTubeKit` ;
+- `swift test --package-path Packages/YouTubeMusicKit` ;
+- `swift test --package-path Packages/StremioKit` ;
+- `swift test --package-path Packages/IPTVKit` ;
+- `swift test --package-path Packages/TwitchKit` ;
+- type-check Swift, concurrence stricte et compilation app/Top Shelf des deux variants ;
+- `xcodegen generate`, build IPA et CI Bitrise/GitHub Actions ;
+- tests des stores/vues tvOS et scénarios réseau réels ;
+- recette Apple TV : focus initial/retour, filtres, clavier, Siri Remote, VoiceOver, Dynamic Type, chargement/vide/erreur/partiel/annulation et lisibilité de l’aide de dictée.
+
+`swift`, `xcodebuild` et `xcodegen` sont absents du sandbox. Aucun de ces éléments n’est déclaré `PASSED`.
+
+## 9. Risques résiduels et limitations
+
+- **RS-02/RS-04/RS-05** : les signatures SDK, l’isolation MainActor, les initialiseurs et les nouveaux tests ne sont pas confirmés par compilation/exécution.
+- **RS-06/VD-07/VD-08** : `.searchable` Music, `.defaultFocus`, retour de focus et VoiceOver doivent être recettés sur Apple TV ; un conflit de focus avec `SectionPills` n’est pas exclu statiquement.
+- Le shell signale le chargement IPTV présent au moment de la requête mais ne s’abonne pas à une fin de chargement ultérieure ; un Retry reste nécessaire pour actualiser cette source dans ce parcours.
+- Les messages réseau Twitch utilisent `URLError.localizedDescription`, déjà localisée par le système ; leur contenu exact dépend de l’erreur et doit être recetté sans journaliser d’URL ou de credential.
+- La visibilité `public` des deux types YouTube supprimés laisse un risque d’API externe non mesurable, décrit §3.1.
+- Les délais et seuils différents, les skeletons spécialisés et les titres de filtres distincts sont des choix assumés, pas des corrections oubliées.
+- RP-28 reste ouvert jusqu’aux preuves de compilation, tests et recette ; aucun statut historique n’est transformé en `PASSED` sans exécution.
+
+## 10. Prochaine étape
+
+Faire relire le diff non commité, puis exécuter en Phase 6 les six suites, la compilation des deux variants et la recette des trois recherches. Ne pas commencer le LOT 5.3 dans cette mission. Tout arbitrage supplémentaire sur la publication externe de `YouTubeKit` ou sur le focus Music doit être tranché avant de modifier davantage le périmètre.

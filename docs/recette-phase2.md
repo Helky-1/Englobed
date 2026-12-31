@@ -43,13 +43,13 @@
 
 ## 2. Focus — anneau blanc systématique (commit `768b4eb`)
 
-> Note LOT 3.6 (30/12/2026) : le descriptif historique ci-dessous cite `MediaMenuRowStyle`/`MediaRowStyle`, supprimés depuis (LOT 3.4, sous-lot A8) ; les cases actives ont été mises à jour en conséquence. `.card` natif n'est plus utilisé (cartes nues `.borderless` + `.hoverEffect`).
+> Notes LOT 3.6 (30/12/2026) et LOT 4.6 (31/12/2026) : le descriptif historique ci-dessous cite `MediaMenuRowStyle`/`MediaRowStyle`, supprimés depuis (LOT 3.4, sous-lot A8), ainsi que `MediaTextFieldStyle`/`YouTubeSearchBar`, supprimés sans consommateur dans le LOT 4.6 A1 ; les cases actives ont été mises à jour en conséquence. `.card` natif n'est plus utilisé (cartes nues `.borderless` + `.hoverEffect`).
 
 **Changement** : `EnglobedTheme.ring` retourne désormais du blanc au lieu de suivre l accent personnalisé. Tous les anneaux de focus custom (MediaButtonStyle, MediaMenuRowStyle, MediaRowStyle, MediaTextFieldStyle, SoftPillStyle/focusLift) sont blancs.
 
 - [ ] **Focus uniforme** : parcourir chaque univers. L anneau de focus doit être **blanc partout** — plus d anneau violet.
 - [ ] **YouTube** : boutons (`MediaButtonStyle`) — focus blanc. Lignes de menu et de liste (`ListRow` ; ex-`MediaMenuRowStyle`/`MediaRowStyle`, supprimés le 30/12/2026 — LOT 3.4 A8) — focus blanc.
-- [ ] **Champ de recherche YouTube** (YouTubeSearchBar, MediaTextFieldStyle) : bordure de focus **blanche** (avant : violet/accent).
+- [ ] **Champs de recherche** (`SearchView`, `YouTubeBrowserView`, `MusicView` via `.searchable`) : focus initial et retour au clavier/Siri Remote, navigation et annonces VoiceOver ; aucun anneau custom `MediaTextFieldStyle` n’est attendu.
 - [ ] **Accent personnalisé** : Settings → Interface → changer l accent (ex. rouge, vert). Vérifier que :
   - [ ] Les **boutons, badges, barres de progression** prennent la couleur de l accent (inchangé).
   - [ ] L **anneau de focus reste blanc** (ne suit plus l accent).

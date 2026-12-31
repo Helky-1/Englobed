@@ -88,27 +88,34 @@ private let searchResultsJSON = #"""
 }
 """#
 
-@Test func searchParserPreservesOrderDeduplicatesAndLimits() throws {
-    let answer = try JSONSerialization.jsonObject(with: searchJSONData(searchResultsJSON)) as! [String: Any]
+@Test func discoverySearchPreservesOrderDeduplicatesAndLimits() async throws {
+    let http = SearchMockHTTP([
+        .json(searchJSONData(searchResultsJSON)),
+        .json(searchJSONData(searchResultsJSON)),
+        .json(searchJSONData(searchResultsJSON)),
+    ])
+    let client = YouTubeDiscoveryClient(http: http, clientVersion: "2.20250101.00.00")
 
-    let items = YouTubeSearchParser.items(from: answer, limit: 5)
-    let limited = YouTubeSearchParser.items(from: answer, limit: 2)
+    let page = try await client.searchPage("daft punk", limit: 5)
+    let limited = try await client.searchPage("daft punk", limit: 2)
+    let zero = try await client.searchPage("daft punk", limit: 0)
+    let items = page.items
 
-    #expect(items.map(\.videoID.rawValue) == ["abcdefghijk", "IVT3FcNtH1A", "G_ubF-FALIw"])
+    #expect(items.map(\.id) == ["video:abcdefghijk", "video:IVT3FcNtH1A", "video:G_ubF-FALIw"])
     #expect(items[0].title == "First result")
-    #expect(items[0].channelName == "First channel")
-    #expect(items[0].durationSeconds == 225)
-    #expect(limited.map(\.videoID.rawValue) == ["abcdefghijk", "IVT3FcNtH1A"])
-    #expect(YouTubeSearchParser.items(from: answer, limit: 0).isEmpty)
+    #expect(items[0].subtitle == "First channel")
+    #expect(items[0].video?.durationSeconds == 225)
+    #expect(limited.items.map(\.id) == ["video:abcdefghijk", "video:IVT3FcNtH1A"])
+    #expect(zero.isEmpty)
 }
 
-@Test func searchClientPostsTrimmedQueryAndAppliesLimit() async throws {
+@Test func discoverySearchPostsTrimmedQueryAndAppliesLimit() async throws {
     let http = SearchMockHTTP([.json(searchJSONData(searchResultsJSON))])
-    let client = YouTubeSearchClient(http: http, clientVersion: "2.20250101.00.00")
+    let client = YouTubeDiscoveryClient(http: http, clientVersion: "2.20250101.00.00")
 
-    let items = try await client.search("  daft punk  ", limit: 2)
+    let page = try await client.searchPage("  daft punk  ", limit: 2)
 
-    #expect(items.count == 2)
+    #expect(page.items.count == 2)
     let requests = await http.recordedRequests()
     #expect(requests.count == 1)
     let request = requests[0]
@@ -120,13 +127,14 @@ private let searchResultsJSON = #"""
     #expect(context?["clientName"] as? String == "WEB")
 }
 
-@Test func searchClientDoesNotCallNetworkForEmptyQuery() async throws {
+@Test func discoverySearchDoesNotCallNetworkForEmptyQuery() async throws {
     let http = SearchMockHTTP([])
-    let client = YouTubeSearchClient(http: http)
+    let client = YouTubeDiscoveryClient(http: http)
 
-    let items = try await client.search("   ")
+    let page = try await client.searchPage("   ")
 
-    #expect(items.isEmpty)
+    #expect(page.isEmpty)
+    #expect(page.source == .search)
     let requests = await http.recordedRequests()
     #expect(requests.isEmpty)
 }
