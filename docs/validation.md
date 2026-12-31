@@ -2,6 +2,15 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## LOT 4.5 — Lecteur vidéo : audit statique — 31 décembre 2026
+
+- **Base :** `main` @ `f81a61e759c033d31c8a6e3eae9015fc4c889536` (LOT 2.4 intégré). **Code Swift modifié : aucun** — lot documentaire, toute correction issue des constats nécessite un arbitrage utilisateur puis une recette Phase 6.
+- **Contenu :** audit de l'existant livré dans [audit LOT 4.5](audits/lot-4-5-lecteur.md) — architecture du lecteur (7 248 lignes, 37 fichiers, max 490 lignes), overlay à couches, timeline/seek (VOD `ProgressTrack` + aperçu, scrub accéléré, DVR `YouTubeDVRTrack`, live `LivePlaybackBar`), contrôles, menus audio/sous-titres (`PlayerPanelView`), focus et masquage automatique (5 s fixes, `PlayerScreen+Gestures.swift:33`).
+- **Constats conformes sans correction :** distinction commandes fréquentes/réglages avancés déjà structurelle ; vue d'informations techniques déjà existante (`StatsOverlay` `PlayerExtras.swift:11` + `YouTubePlayerInfoPanel`) ; informations absentes déjà non affichées ; retour de focus des panneaux conforme à `design-regles.md`.
+- **Constats C1–C5 consignés au registre (RP-27) :** valeurs en dur hors tokens dans le chrome (preuves fichier:ligne dans l'audit §3), opacités de piste en dur (territoire A5/RP-21), contrats de progression spécialisés, masquage 5 s non configurable avec repli VoiceOver à recetter, `UnattendedPlays` statique global. Arbitrages A1–A4 **proposés, non exécutés**.
+- **Contrôles exécutés :** lecture intégrale des fichiers du périmètre ; relevés lexicaux repo-wide avec preuves fichier:ligne ; recomptage `PlayerFocus` (27 cas) / `PlayerPanel` (10 cas) ; mesure des tailles de fichiers ; inventaire des réglages lecteur (`SettingsView+Playback.swift`, `Preferences.swift`).
+- **Non exécuté (`NOT_RUN`) :** compilation tvOS, type-check, six suites SPM, recette Apple TV (focus Siri Remote, VoiceOver, lisibilité à distance) — `swift`, `xcodegen`, `xcodebuild` absents du sandbox. RS-02, RS-03, RS-06, VD-05, VD-07, VD-08 inchangés. Rien déclaré `PASSED`.
+
 ## LOT 2.4 — Reproductibilité des dépendances — 31 décembre 2026
 
 - **Base et branche :** `main` @ `fdd69589f594da67969216ddd79560e53c9bab25`, branche `vibe/lot-2-4-e8e10b` (travail **non commité**, en attente d'autorisation). **Arbitrage utilisateur du 31/12/2026 : versionner `Package.resolved` à la racine (Option A).**
