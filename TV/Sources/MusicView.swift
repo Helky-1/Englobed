@@ -14,7 +14,6 @@ struct MusicView: View {
 
     @State private var showingPlaylistPicker = false
     @State private var refreshGeneration = 0
-    @FocusState private var searchFocused: Bool
     @FocusState private var queueButtonFocused: Bool
     @Namespace private var scope
 
@@ -112,8 +111,6 @@ struct MusicView: View {
         if store.section == .search {
             content()
                 .searchable(text: $searchText, placement: .automatic, prompt: L("Search YouTube Music"))
-                .searchFocused($searchFocused)
-                .defaultFocus($searchFocused, true)
         } else {
             content()
         }
