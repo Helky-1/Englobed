@@ -2,6 +2,15 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## LOT 2.4 — Reproductibilité des dépendances — 31 décembre 2026
+
+- **Base et branche :** `main` @ `fdd69589f594da67969216ddd79560e53c9bab25`, branche `vibe/lot-2-4-e8e10b` (travail **non commité**, en attente d'autorisation). **Arbitrage utilisateur du 31/12/2026 : versionner `Package.resolved` à la racine (Option A).**
+- **Constats vérifiés statiquement :** aucun `Package.resolved` dans le dépôt ni dans l'historique Git, non exclu par `.gitignore` ; une seule dépendance distante (AetherEngine `exact: "7.87.0"`, `Packages/AetherEngineFeatures/Package.swift` et `Packages/AetherEngineHeights/Package.swift`) ; transitives FFmpegBuild/LibDovi/LibTrueHD/SMBClient flottantes (dérive 4.2.2→4.4.0, 2.2.0→2.3.0, 3.2.1→3.3.0 déjà consignée ci-dessous au 30/12/2026) ; les six packages testés n'ont aucune dépendance distante (tests déjà reproductibles) ; projet Xcode généré par XcodeGen et `*.xcodeproj/` gitignored, d'où l'injection nécessaire.
+- **Correction appliquée :** `scripts/make-ipa.sh` injecte le `Package.resolved` racine dans `EnglobeD.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved` après `xcodegen generate` (avertissement stderr s'il est absent). `.gitignore`, `project.yml`, `Packages/*/Package.swift` et les trois CI inchangés (justification : audit §4). **Aucune version de dépendance modifiée.**
+- **Contrôles exécutés :** `bash -n scripts/make-ipa.sh` OK ; `git diff --check` propre ; contrôles lexicaux d'inventaire (find, `git log --all`, grep des dépendances). `shellcheck` absent : non exécuté.
+- **Non exécuté (`NOT_RUN`) :** génération du `Package.resolved` racine (toolchain Swift absente du sandbox, pas de réseau — **aucun pin ni révision fabriqué**) ; `xcodegen generate` ; compilation des deux variants ; six suites `swift test` ; consignation des versions liées (VD-11, Phase 6 étape 2). RP-05 et RS-07 restent **ouverts** jusqu'à la génération sur Mac et une preuve de build.
+- **Action restante et stratégie de mise à jour :** procédure de génération initiale sur Mac et règles de renouvellement volontaire dans [audit LOT 2.4](audits/lot-2-4-dependances.md) §5–§6.
+
 ## LOT 4.8 — corrections sémantiques SwiftUI / tvOS — 31 décembre 2026
 
 - **Base et branche :** `027b985ad7096572a2523c84b128313d53c8e7a0`, branche `vibe/lot-4-8-accessibility-35bf2b`. Corrections F1 à F4 écrites et relues statiquement. Statut : `IMPLEMENTATION_PARTIAL` ; les preuves ci-dessous sont limitées aux contrôles réellement exécutés avant intégration.

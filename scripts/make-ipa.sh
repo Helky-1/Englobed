@@ -74,6 +74,17 @@ sed \
 xcodegen generate --spec project.gen.yml
 rm -f project.gen.yml
 
+# LOT 2.4: pin transitive resolution by injecting the committed root Package.resolved
+# into the generated workspace. Generate/refresh it on a Mac: docs/audits/lot-2-4-dependances.md.
+workspace_resolved="$here/EnglobeD.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+if [ -f "$here/Package.resolved" ]; then
+  mkdir -p "$(dirname "$workspace_resolved")"
+  cp "$here/Package.resolved" "$workspace_resolved"
+  echo "root Package.resolved injected into generated workspace"
+else
+  echo "warning: root Package.resolved missing — transitive dependencies resolve floating (LOT 2.4)" >&2
+fi
+
 derived="$here/build/DerivedData"
 scheme="EnglobeD"
 platform="tvOS"
