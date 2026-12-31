@@ -147,7 +147,8 @@ private func endLease(
 
     #expect(lease.value.begin(owner: first, providerId: "a") == .needsOpen)
     #expect(lease.value.begin(owner: second, providerId: "a") == .replace(previousProviderId: nil))
-    #expect(!lease.value.didOpen(owner: first, providerId: "a"))
+    let didOpen = lease.value.didOpen(owner: first, providerId: "a")
+    #expect(!didOpen)
     #expect(openLease(lease, recorder: recorder, owner: second, providerId: "a", now: now))
     #expect(recorder.openCalls == 1)
     #expect(recorder.barrier.activeStreams == 1)
@@ -211,7 +212,8 @@ private func endLease(
     #expect(lease.value.begin(owner: second, providerId: "a") == .transfer)
 
     #expect(lease.value.begin(owner: first, providerId: "a") == .superseded)
-    #expect(!lease.value.didOpen(owner: first, providerId: "a"))
+    let didOpen = lease.value.didOpen(owner: first, providerId: "a")
+    #expect(!didOpen)
     #expect(recorder.openCalls == 1)
     #expect(recorder.barrier.activeStreams == 1)
     #expect(lease.value.isCurrentOwner(second))
@@ -226,7 +228,8 @@ private func endLease(
     #expect(openLease(lease, recorder: recorder, owner: owner, providerId: "a", now: now))
 
     #expect(lease.value.begin(owner: owner, providerId: "a") == .alreadyHeld)
-    #expect(!lease.value.didOpen(owner: owner, providerId: "a"))
+    let didOpen = lease.value.didOpen(owner: owner, providerId: "a")
+    #expect(!didOpen)
     #expect(recorder.openCalls == 1)
     #expect(recorder.barrier.activeStreams == 1)
 }
