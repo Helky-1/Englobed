@@ -66,7 +66,8 @@ final class IPTVStore {
     @ObservationIgnored var xmltvGuideBootstrapDone = false
     @ObservationIgnored var barriers: [String: IPTVConnectionBarrier] = [:]
     /// Coupe-circuit lecture / ban (429, 509, 403, max connections). Jamais alimenté par l’EPG.
-    @ObservationIgnored var circuitBreakers: [String: IPTVCircuitBreaker] = [:]
+    /// Confine au MainActor : aucun verrou synchrone, aucune Task interne, enregistrement synchrone.
+    @ObservationIgnored var playbackBreakers: [String: IPTVPlaybackCircuitBreaker] = [:]
     /// Coupe-circuit catalogue + EPG. Un échec ici ne bloque pas le zapping.
     @ObservationIgnored var epgBreakers: [String: IPTVCircuitBreaker] = [:]
     /// Créneau tenu par la lecture courante. `beginPlayback` / `endPlayback` sont appariés.

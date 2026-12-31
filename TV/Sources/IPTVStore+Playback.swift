@@ -171,8 +171,7 @@ extension IPTVStore {
             ZapPhaseModel.shared.set(.idle)
         }
 
-        let breaker = circuitBreaker(for: providerId)
-        let allowed = await breaker.allowRequest()
+        let allowed = playbackCircuitBreaker(for: providerId).allowRequest()
         guard isCurrentOwner(owner) else { return false }
         if Task.isCancelled {
             endPlayback(owner: owner)
@@ -288,7 +287,7 @@ extension IPTVStore {
         if kind == .xtream {
             IPTVStreamFormatPreference.remember(liveFormat, providerId: providerId)
         }
-        enqueueBreakerEvent(
+        recordBreakerEvent(
             .success,
             providerId: providerId,
             owner: owner,
@@ -309,7 +308,7 @@ extension IPTVStore {
                 technical: message
             )
             if let providerId {
-                enqueueBreakerEvent(
+                recordBreakerEvent(
                     .failure(
                         statusCode: signal.statusCode,
                         retryAfter: signal.retryAfter,

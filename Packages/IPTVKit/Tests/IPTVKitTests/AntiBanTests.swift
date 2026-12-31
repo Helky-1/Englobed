@@ -236,31 +236,31 @@ private final class TestClock: @unchecked Sendable {
 
 @Test func circuitBreakerRespectsRetryAfter() async {
     let clock = TestClock(Date(timeIntervalSince1970: 5_000))
-    let breaker = IPTVCircuitBreaker(failureThreshold: 1, defaultCooldown: 60, now: { clock.now })
-    await breaker.recordFailure(statusCode: 429, retryAfter: 0.2)
-    #expect(await breaker.allowRequest() == false)
+    let breaker = IPTVCircuitBreaker(failureThreshold: 1, defaultCooldown: 60)
+    await breaker.recordFailure(statusCode: 429, retryAfter: 0.2, now: clock.now)
+    #expect(await breaker.allowRequest(now: clock.now) == false)
     clock.now = clock.now.addingTimeInterval(0.25)
-    #expect(await breaker.allowRequest() == true)
+    #expect(await breaker.allowRequest(now: clock.now) == true)
 }
 
 @Test func circuitBreakerTripsOnBanStatusesAndRearmsOnSuccess() async {
     let clock = TestClock(Date(timeIntervalSince1970: 6_000))
-    let breaker = IPTVCircuitBreaker(failureThreshold: 5, defaultCooldown: 60, now: { clock.now })
+    let breaker = IPTVCircuitBreaker(failureThreshold: 5, defaultCooldown: 60)
 
-    await breaker.recordFailure(statusCode: 403, retryAfter: 30)
-    #expect(await breaker.allowRequest() == false)
+    await breaker.recordFailure(statusCode: 403, retryAfter: 30, now: clock.now)
+    #expect(await breaker.allowRequest(now: clock.now) == false)
     clock.now = clock.now.addingTimeInterval(30)
-    #expect(await breaker.allowRequest() == true)
+    #expect(await breaker.allowRequest(now: clock.now) == true)
 
-    await breaker.recordFailure(statusCode: 509, retryAfter: 10)
-    #expect(await breaker.allowRequest() == false)
+    await breaker.recordFailure(statusCode: 509, retryAfter: 10, now: clock.now)
+    #expect(await breaker.allowRequest(now: clock.now) == false)
     clock.now = clock.now.addingTimeInterval(10)
-    #expect(await breaker.allowRequest() == true)
+    #expect(await breaker.allowRequest(now: clock.now) == true)
 
-    await breaker.recordFailure(statusCode: nil, retryAfter: 15, forceOpen: true)
-    #expect(await breaker.allowRequest() == false)
+    await breaker.recordFailure(statusCode: nil, retryAfter: 15, forceOpen: true, now: clock.now)
+    #expect(await breaker.allowRequest(now: clock.now) == false)
     await breaker.recordSuccess()
-    #expect(await breaker.allowRequest() == true)
+    #expect(await breaker.allowRequest(now: clock.now) == true)
 }
 
 @Test func streamBanSignalClassifiesStatusesAndMaxConnections() {

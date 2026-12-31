@@ -274,8 +274,9 @@ extension IPTVStore {
             endCurrentPlayback()
             invalidatePlaybackOwners()
             barriers = [:]
-            circuitBreakers = [:]
+            playbackBreakers = [:]
             epgBreakers = [:]
+            breakerEventValidity.updateGeneration(UUID())
             lease = IPTVPlaybackLease()
             activePlaybackProviderId = nil
             isChangingChannel = false
@@ -284,14 +285,14 @@ extension IPTVStore {
         catalogRevision &+= 1
     }
 
-    func circuitBreaker(for providerId: String) -> IPTVCircuitBreaker {
-        if let existing = circuitBreakers[providerId] { return existing }
-        let created = IPTVCircuitBreaker(eventValidity: breakerEventValidity)
-        circuitBreakers[providerId] = created
+    func playbackCircuitBreaker(for providerId: String) -> IPTVPlaybackCircuitBreaker {
+        if let existing = playbackBreakers[providerId] { return existing }
+        let created = IPTVPlaybackCircuitBreaker(validity: breakerEventValidity)
+        playbackBreakers[providerId] = created
         return created
     }
 
-    /// Breaker catalogue / EPG. Instance distincte de `circuitBreaker(for:)`.
+    /// Breaker catalogue / EPG. Instance distincte de `playbackCircuitBreaker(for:)`.
     func epgBreaker(for providerId: String) -> IPTVCircuitBreaker {
         if let existing = epgBreakers[providerId] { return existing }
         let created = IPTVCircuitBreaker()

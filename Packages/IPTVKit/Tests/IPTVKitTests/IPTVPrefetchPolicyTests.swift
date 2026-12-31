@@ -7,6 +7,24 @@ private struct MessageError: Error, LocalizedError {
     var errorDescription: String? { message }
 }
 
+private func applyBreakerEvent(
+    _ event: IPTVCircuitBreakerEvent,
+    to breaker: IPTVCircuitBreaker
+) async {
+    switch event {
+    case .success:
+        await breaker.recordSuccess()
+    case .failure(let statusCode, let retryAfter, let forceOpen):
+        await breaker.recordFailure(
+            statusCode: statusCode,
+            retryAfter: retryAfter,
+            forceOpen: forceOpen
+        )
+    case .skip:
+        break
+    }
+}
+
 private func expectPrefetchStatusIsRecorded(_ code: Int) async throws {
     let resolutionID = UUID()
     let event = try #require(IPTVPrefetchPolicy.breakerEvent(
@@ -18,7 +36,7 @@ private func expectPrefetchStatusIsRecorded(_ code: Int) async throws {
     #expect(event == .failure(statusCode: code, retryAfter: nil, forceOpen: true))
 
     let breaker = IPTVCircuitBreaker(failureThreshold: 3, defaultCooldown: 60)
-    await breaker.record(sequencedEvent: event, sequence: 1)
+    await applyBreakerEvent(event, to: breaker)
     #expect(await breaker.allowRequest() == false)
 }
 
@@ -46,7 +64,7 @@ private func expectPrefetchStatusIsRecorded(_ code: Int) async throws {
     #expect(event == .failure(statusCode: nil, retryAfter: nil, forceOpen: true))
 
     let breaker = IPTVCircuitBreaker(failureThreshold: 3, defaultCooldown: 60)
-    await breaker.record(sequencedEvent: event, sequence: 1)
+    await applyBreakerEvent(event, to: breaker)
     #expect(await breaker.allowRequest() == false)
 }
 
