@@ -2,6 +2,17 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## LOT 4.6 — Recherche : audit statique et architecture transverse — 31 décembre 2026
+
+- **Base :** `main` @ `41829ab2572d06e6fc0589df75602afc86e5253b` (LOT 4.5 intégré). **Code Swift modifié : aucun** — lot documentaire, toute correction issue des constats nécessite un arbitrage utilisateur puis une recette Phase 6.
+- **Contenu :** audit livré dans [audit LOT 4.6](audits/lot-4-6-recherche.md) — inventaire vérifié de **5 moteurs** (catalogues Stremio `LiveCatalogService.swift:319` avec `CatalogSearchOutcome` riche, IPTV local en mémoire `IPTVStore+Catalog.swift:64-77`, Twitch Helix `TwitchService.swift:89-101`, YouTube InnerTube `YouTubeDiscoveryClient.swift:63-83` avec pagination/suggestions/historique 50, YouTube Music InnerTube `YouTubeMusicClient.swift:135-142`) et **3 écrans** (shell `SearchView`, YouTube `YouTubeBrowserView`, Music `MusicView`).
+- **Constats C1–C9 consignés au registre (RP-28)** : code mort en chaîne (`YouTubeSearchBar` sans consommateur `YouTubeSearchBar.swift:3`, `MediaTextFieldStyle` mort transitivement, `YouTubeSearchClient`/`YouTubeSearchParser` sans consommateur de production — seuls les tests les référencent), debounce dupliqué 500/300/350 ms, annulation par génération ×3, seuil minimal 2 vs 1 caractères, paradigmes de saisie hétérogènes (`.searchable` vs `TextField` inline `MusicView.swift:239`, frappe vs submit), sémantiques d'erreurs divergentes dont échec Twitch silencieux, titres de filtres dupliqués, chargements non homogènes.
+- **Points conformes vérifiés :** normalisation `YouTubeSearchQuery` mutualisée (5 fichiers de production), `SectionPills` et `EnglobedMessageStateView` mutualisés, historique borné dédupliqué persisté, pagination YouTube par continuation, rendu YouTube mutualisé via `YouTubePageContentView`, contrats G1 d'échecs partiels Stremio, labels d'accessibilité et focusScope présents.
+- **Architecture cible proposée** (audit §4) : réutiliser l'existant, socle léger de recherche débouncée dans `EnglobeDCore`, contrat de phase commun inspiré de `CatalogSearchOutcome`, moteurs enfichables sans unifier les modèles métier ; pas de « SearchManager » monolithique ni de recherche transverse multi-univers sans arbitrage produit.
+- **Arbitrages A1–A5 proposés, non exécutés** (audit §7) : suppression du code mort (sort des tests orphelins `YouTubeSearchTests.swift` à trancher), socle débouncé mutualisé, paradigme de saisie cible, alignement sémantique d'erreurs, socle partagé léger.
+- **Contrôles exécutés :** greps repo-wide exhaustifs de consommateurs (tous patterns d'appel), lecture intégrale du périmètre, revérification de chaque référence fichier:ligne citée, `git diff --check` propre. Localisation non affectée (aucune chaîne modifiée).
+- **Non exécuté (`NOT_RUN`) :** compilation tvOS, type-check, six suites SPM (dont `YouTubeSearchTests`), recette Apple TV (clavier Siri Remote, focus, VoiceOver des trois champs) — `swift`, `xcodegen`, `xcodebuild` absents du sandbox. RS-02, RS-04, RS-06, VD-08 inchangés. Rien déclaré `PASSED`.
+
 ## LOT 4.5 — Lecteur vidéo : audit statique — 31 décembre 2026
 
 - **Base :** `main` @ `f81a61e759c033d31c8a6e3eae9015fc4c889536` (LOT 2.4 intégré). **Code Swift modifié : aucun** — lot documentaire, toute correction issue des constats nécessite un arbitrage utilisateur puis une recette Phase 6.
