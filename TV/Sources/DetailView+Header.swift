@@ -156,7 +156,7 @@ extension DetailView {
                 in: detailScope
             )
             .accessibilityValue(
-                info.progress.map { Text("\(Int(($0 * 100).rounded())) %") } ?? Text("")
+                Text(PlayButtonInfoBuilder.accessibilityPercentText(info.progress) ?? "")
             )
         }
     }

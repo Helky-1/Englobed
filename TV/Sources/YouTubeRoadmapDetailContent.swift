@@ -95,7 +95,9 @@ struct YouTubeRoadmapDetailContent: View {
         HStack(spacing: 20) {
             PrimaryPlayButton(
                 label: playLabel,
-                accessibilityLabel: "\(playLabel), \(item.displayTitle)",
+                accessibilityLabel: ["\(playLabel), \(item.displayTitle)", remainingTime]
+                    .compactMap { $0 }
+                    .joined(separator: ", "),
                 progress: progress,
                 remainingTime: remainingTime,
                 isEnabled: videoID != nil,

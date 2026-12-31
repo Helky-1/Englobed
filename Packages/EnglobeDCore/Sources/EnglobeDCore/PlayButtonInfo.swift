@@ -113,6 +113,19 @@ public enum PlayButtonInfoBuilder: Sendable {
         return min(max(resume / total, 0), 1)
     }
 
+    public static func accessibilityLabel(base: String, remainingTime: String?) -> String {
+        guard let remainingTime, !remainingTime.isEmpty, !base.contains(remainingTime) else {
+            return base
+        }
+        return "\(base), \(remainingTime)"
+    }
+
+    public static func accessibilityPercentText(_ fraction: Double?) -> String? {
+        guard let fraction, fraction.isFinite else { return nil }
+        let clamped = min(1, max(0, fraction))
+        return "\(Int((clamped * 100).rounded())) %"
+    }
+
     public static func clock(_ ms: Double) -> String {
         let seconds = Int(ms / 1000)
         return seconds >= 3600

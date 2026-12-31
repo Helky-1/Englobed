@@ -133,13 +133,15 @@ func channelAccessibilityLabel(
     name: String?,
     quality: String? = nil,
     programme: String?,
-    remainingMinutes: Int?
+    remainingMinutes: Int?,
+    isGuideLoading: Bool = false
 ) -> String {
     var parts: [String] = []
     if let number { parts.append(L("Chaîne %@", number)) }
     if let name, !name.isEmpty { parts.append(name) }
     if let quality, !quality.isEmpty { parts.append(quality) }
     if let programme, !programme.isEmpty { parts.append(programme) }
+    if isGuideLoading { parts.append(L("Chargement du guide")) }
     if let remainingMinutes, remainingMinutes > 0 {
         parts.append(L("reste %ld minutes", remainingMinutes))
     }
@@ -166,7 +168,7 @@ struct EPGRowStatusView: View {
                     .fill(EnglobedDesign.skeletonSurface)
                     .frame(width: 120, height: 23)
             }
-            .accessibilityLabel(L("Chargement du guide"))
+            .englobedLoadingAccessibility(Text(L("Chargement du guide")))
         case .unavailable(.noMatch):
             Text(L("Pas de guide pour cette chaîne"))
                 .font(EnglobedDesign.font(.caption1))

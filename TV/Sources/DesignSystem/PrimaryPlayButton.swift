@@ -1,3 +1,4 @@
+import EnglobeDCore
 import SwiftUI
 
 struct PrimaryPlayButton: View {
@@ -8,6 +9,10 @@ struct PrimaryPlayButton: View {
     var isEnabled = true
     var onFocusChange: ((Bool) -> Void)? = nil
     let action: () -> Void
+
+    private var resolvedAccessibilityLabel: String {
+        PlayButtonInfoBuilder.accessibilityLabel(base: accessibilityLabel, remainingTime: remainingTime)
+    }
 
     var body: some View {
         Button(action: action) {
@@ -41,8 +46,8 @@ struct PrimaryPlayButton: View {
         }
         .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .glass, showsBorder: false))
         .disabled(!isEnabled)
-        .accessibilityLabel(accessibilityLabel)
-        .accessibilityValue(remainingTime ?? "")
+        .accessibilityLabel(resolvedAccessibilityLabel)
+        .accessibilityValue(Text(PlayButtonInfoBuilder.accessibilityPercentText(progress) ?? ""))
     }
 }
 

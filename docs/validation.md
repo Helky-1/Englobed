@@ -2,6 +2,14 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## LOT 4.8 — corrections sémantiques SwiftUI / tvOS — 31 décembre 2026
+
+- **Base et branche :** `027b985ad7096572a2523c84b128313d53c8e7a0`, branche `vibe/lot-4-8-accessibility-35bf2b`. Corrections F1 à F4 écrites et relues statiquement. Statut : `IMPLEMENTATION_PARTIAL` ; les preuves ci-dessous sont limitées aux contrôles réellement exécutés avant intégration.
+- **Contrôles exécutés :** parité YouTube OK (364 clés, 15 catalogues), JSON de localisation valide, `git diff --check` et `git diff --cached --check` sans erreur, contrôle lexical ciblé des sept appels du modificateur de chargement, de l’override Stremio et de l’unique texte de temps restant. Ces contrôles ne sont ni des tests Swift ni une inspection de l’arbre SwiftUI.
+- **Tests ajoutés :** quatre tests Swift Testing des formateurs de pourcentage et de label dans `Packages/EnglobeDCore/Tests/EnglobeDCoreTests/PlayButtonInfoTests.swift`. Ils sont `NOT_RUN`, `swift` étant absent du sandbox. Les six suites SPM sont également `NOT_RUN`.
+- **Build et recette :** génération Xcode et build tvOS `NOT_RUN` (`xcodegen` et `xcodebuild` absents). VoiceOver, arbre d’accessibilité et focus Siri Remote `NOT_RUN` sur Apple TV ; RS-06 et VD-08 restent ouverts.
+- **Commandes et périmètre détaillé :** [audit LOT 4.8](audits/lot-4-8-accessibilite.md). Les skeletons silencieux hors liste initiale n’ont pas été modifiés et nécessitent un arbitrage séparé.
+
 ## LOT 2.3 C1/C2 — validation CI Bitrise — 30 décembre 2026
 
 - **Preuve d’exécution** : [build Bitrise `build_ipa`](https://app.bitrise.io/app/d4e41604-d346-46ed-9fd1-382ead3c3ea7/build/8dcd73ff-10c4-4259-aacb-323d2d63322d) sur `main` au commit `7690411`, avec Xcode 27.3 (27C47) et le variant par défaut `HEIGHT_CHANNELS=off`. Le workflow est terminé avec `ExitCode: 0` en 7,2 min.

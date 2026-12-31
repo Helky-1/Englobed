@@ -20,7 +20,7 @@ struct YouTubeSubscriptionsPageView: View {
                 )
             } else if !localData.isLoaded {
                 EnglobedSkeletonView(style: .row)
-                    .accessibilityLabel(Text(L("Loading local data…")))
+                    .englobedLoadingAccessibility(Text(L("Loading local data…")))
             } else {
                 YouTubeSubscriptionsSectionView(
                     store: subscriptionsStore,

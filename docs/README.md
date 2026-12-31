@@ -13,6 +13,7 @@ EnglobeD est une application **Apple TV native SwiftUI, tvOS 26.6+**, dont le p�
 | Composants, consommateurs, surfaces verre et dette restante | [Design System — cartographie](design-system-components.md) |
 | Correspondances DS-2, suppressions, arbitrages et recette différée | [Design System — convergence DS-2](audits/design-system-convergence.md) |
 | Audit statique du Shell, corrections par lot et recette Apple TV | [Phase 2A — stabilisation du Shell](audits/phase-2a-shell-stabilization.md) |
+| Corrections VoiceOver ciblées, preuves statiques et validations restantes | [LOT 4.8 — accessibilité](audits/lot-4-8-accessibilite.md) — `IMPLEMENTATION_PARTIAL`, les preuves d’exécution restant dans [validation](validation.md) |
 | Nettoyage fonctionnel Stremio ST-014 et fiabilisation du cache IntroDB ST-035 | [Phase 2C lot 2C-3](audits/stremio-phase-2c-lot-cleanup.md) |
 | État par capacité et priorités YouTube / YouTube Music | [Roadmap YouTube](youtube-roadmap-status.md) |
 | Contraintes des agents | [Guide agent](../CLAUDE.md) et [règles Cursor](../.cursor/rules/) |

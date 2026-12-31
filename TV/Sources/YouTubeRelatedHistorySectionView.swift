@@ -54,7 +54,7 @@ struct YouTubeRelatedHistorySectionView: View {
                 .focusSection()
             } else if isLoading {
                 SkeletonRow(title: L("Related to your history"), wide: true)
-                    .accessibilityLabel(Text(L("Loading new videos…")))
+                    .englobedLoadingAccessibility(Text(L("Loading new videos…")))
             } else {
                 VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                     sectionTitle

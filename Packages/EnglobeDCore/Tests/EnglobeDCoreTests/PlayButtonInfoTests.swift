@@ -203,3 +203,48 @@ import Testing
     #expect(!info.showsPlayButton)
     #expect(info.secondary == .upcoming(code: "S02E03", airDate: air))
 }
+
+@Test func playButtonAccessibilityPercentIsRoundedAndClamped() {
+    #expect(PlayButtonInfoBuilder.accessibilityPercentText(0.564) == "56 %")
+    #expect(PlayButtonInfoBuilder.accessibilityPercentText(0.556) == "56 %")
+    #expect(PlayButtonInfoBuilder.accessibilityPercentText(-0.1) == "0 %")
+    #expect(PlayButtonInfoBuilder.accessibilityPercentText(1.1) == "100 %")
+}
+
+@Test func playButtonAccessibilityPercentRejectsInvalidValues() {
+    #expect(PlayButtonInfoBuilder.accessibilityPercentText(nil) == nil)
+    #expect(PlayButtonInfoBuilder.accessibilityPercentText(Double.nan) == nil)
+    #expect(PlayButtonInfoBuilder.accessibilityPercentText(Double.infinity) == nil)
+    #expect(PlayButtonInfoBuilder.accessibilityPercentText(-Double.infinity) == nil)
+}
+
+@Test func playButtonAccessibilityPercentIsIndependentFromRemainingTime() {
+    let info = PlayButtonInfo(
+        kind: .resume,
+        primary: .resumeFrom(clock: "1:12:00"),
+        secondary: .timeLeft(minutes: 56),
+        progress: 72.0 / 128.0,
+        showsPlayButton: true
+    )
+
+    #expect(PlayButtonInfoBuilder.accessibilityPercentText(info.progress) == "56 %")
+    #expect(info.secondary == .timeLeft(minutes: 56))
+}
+
+@Test func playButtonAccessibilityLabelIncludesRemainingTimeOnce() {
+    let base = "Resume, Example"
+    let remaining = "56 min left"
+
+    #expect(
+        PlayButtonInfoBuilder.accessibilityLabel(base: base, remainingTime: remaining)
+            == "Resume, Example, 56 min left"
+    )
+    #expect(
+        PlayButtonInfoBuilder.accessibilityLabel(
+            base: "Resume, Example, 56 min left",
+            remainingTime: remaining
+        ) == "Resume, Example, 56 min left"
+    )
+    #expect(PlayButtonInfoBuilder.accessibilityLabel(base: base, remainingTime: nil) == base)
+    #expect(PlayButtonInfoBuilder.accessibilityLabel(base: base, remainingTime: "") == base)
+}

@@ -62,7 +62,7 @@ private struct BrowserChannelEPG: View {
             RoundedRectangle(cornerRadius: EnglobedDesign.badgeRadius)
                 .fill(EnglobedDesign.skeletonSurface)
                 .frame(height: 25)
-                .accessibilityLabel(L("Chargement du guide"))
+                .englobedLoadingAccessibility(Text(L("Chargement du guide")))
         case .unavailable(.noMatch):
             Text(L("Pas de guide pour cette chaîne"))
                 .font(EnglobedDesign.font(.caption1))

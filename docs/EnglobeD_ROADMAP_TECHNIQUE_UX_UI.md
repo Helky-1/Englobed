@@ -713,6 +713,8 @@ Les noms sont des propositions, pas des exigences : réutiliser les conventions 
 
 ### LOT 4.8 — Accessibilité et confort
 
+**Statut (31 décembre 2026) : `IN_PROGRESS` + `STATICALLY_REVIEWED` + `NOT_RUN`** — corrections ciblées F1 à F4 écrites sur `vibe/lot-4-8-accessibility-35bf2b` depuis `027b985` : parents accessibles pour les chargements listés, annonce EPG y compris dans le label parent des cartes Direct, pourcentage dans la valeur de `PrimaryPlayButton` avec override Stremio conservé, et suppression de la double annonce du temps restant dans `LivePlaybackBar`. Quatre tests Swift Testing des formateurs d’accessibilité sont ajoutés mais non exécutés ; build tvOS et recette VoiceOver `NOT_RUN`. Statut global : `IMPLEMENTATION_PARTIAL`. Détails et commandes : `docs/audits/lot-4-8-accessibilite.md` et `docs/validation.md`. Les skeletons silencieux hors liste initiale nécessitent un arbitrage séparé.
+
 - contraste ;
 - lisibilité à distance ;
 - tailles de texte ;
@@ -882,7 +884,7 @@ Un lot est considéré comme validé uniquement si :
 | 4.5 | `NOT_STARTED` | — | Pas de refonte lecteur documentée |
 | 4.6 | `NOT_STARTED` | Correctifs G1 Search documentés | Refonte transverse non faite |
 | 4.7 | `IN_PROGRESS` | R13 Media/Music documentée | Recette Phase 6 |
-| 4.8 | `NOT_STARTED` | Points dispersés dans les recettes existantes | Lot dédié à planifier |
+| 4.8 | `IN_PROGRESS` + `STATICALLY_REVIEWED` + `NOT_RUN` | `docs/audits/lot-4-8-accessibilite.md` ; branche `vibe/lot-4-8-accessibility-35bf2b` depuis `027b985` | Corrections F1 à F4 et quatre tests ajoutés ; tests Swift, build tvOS et recette VoiceOver `NOT_RUN` ; `IMPLEMENTATION_PARTIAL` ; validations à associer au SHA intégré ; skeletons hors liste à arbitrer |
 | 5.1 | `NOT_STARTED` | Aucune mesure documentée | Exige des mesures : Phase 6 |
 | 5.2 | `NOT_STARTED` | Inventaire LOT 0.1 : 4 API présentes en 7.87.0, aucune utilisée | Prototypes isolés possibles |
 | 5.3 | `NOT_STARTED` | `AppLog` avec redaction existe | Logs structurés à définir |

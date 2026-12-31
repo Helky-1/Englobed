@@ -35,7 +35,7 @@ struct YouTubeLocalHomeView<Content: View>: View {
                 )
             } else if !localData.isLoaded {
                 EnglobedSkeletonView(style: .row)
-                    .accessibilityLabel(Text(L("Loading local data…")))
+                    .englobedLoadingAccessibility(Text(L("Loading local data…")))
             } else if !resumableEntries.isEmpty || (!hidesEmptySections && !visibleHistory.isEmpty) {
                 YouTubeResumeSectionView(
                     entries: resumableEntries,

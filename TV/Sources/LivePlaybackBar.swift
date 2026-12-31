@@ -113,8 +113,6 @@ private struct LivePlaybackBarLayout: View {
                     fillColor: EnglobedDesign.primaryText
                 )
                 .frame(maxWidth: .infinity)
-                .accessibilityHidden(false)
-                .accessibilityLabel(Text(L("Reste %ld min", ZapBannerFormat.remainingMinutes(end: end, now: now))))
                 Text(L("Reste %ld min", ZapBannerFormat.remainingMinutes(end: end, now: now)))
                     .font(EnglobedDesign.font(.caption1))
                     .foregroundStyle(EnglobedDesign.secondaryText)

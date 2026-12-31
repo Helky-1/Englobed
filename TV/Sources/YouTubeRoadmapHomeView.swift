@@ -101,7 +101,7 @@ struct YouTubeRoadmapHomeView: View {
             )
         } else if !localData.isLoaded {
             EnglobedSkeletonView(style: .hero)
-                .accessibilityLabel(Text(L("Loading local data…")))
+                .englobedLoadingAccessibility(Text(L("Loading local data…")))
         } else {
             EmptyView()
         }

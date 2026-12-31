@@ -10,7 +10,7 @@ struct YouTubeSubscriptionsRemoteView: View {
             switch store.phase {
             case .idle, .loading:
                 SkeletonRow(title: L("New from your channels"), wide: true)
-                    .accessibilityLabel(Text(L("Loading new videos…")))
+                    .englobedLoadingAccessibility(Text(L("Loading new videos…")))
             case .failed(let message):
                 VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                     sectionTitle

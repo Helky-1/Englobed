@@ -97,9 +97,6 @@ struct YouTubeResumeHeroView: View {
 
     private var playAccessibilityLabel: String {
         var parts = [L("Resume"), entry.metadata.title ?? entry.videoID.rawValue]
-        if let progress {
-            parts.append(String(format: "%.0f %%", progress * 100))
-        }
         if let remainingText {
             parts.append(remainingText)
         }

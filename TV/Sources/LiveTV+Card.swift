@@ -129,7 +129,7 @@ struct LiveTVChannelCard: View {
             .buttonStyle(LiveTVCardFocusStyle())
             .focused(focus, equals: snapshot.id)
             .accessibilityElement(children: .combine)
-            .accessibilityLabel(Text(accessibilityLabel(pair: pair, now: now)))
+            .accessibilityLabel(Text(accessibilityLabel(pair: pair, now: now, state: state)))
             .accessibilityHint(pair.next.map { L("Next: %@", $0.title) } ?? "")
         }
     }
@@ -229,14 +229,16 @@ struct LiveTVChannelCard: View {
 
     private func accessibilityLabel(
         pair: (now: IPTVEPGEntry?, next: IPTVEPGEntry?),
-        now: Date
+        now: Date,
+        state: EPGRowState
     ) -> String {
         channelAccessibilityLabel(
             number: snapshot.item.channelNumber,
             name: snapshot.displayName,
             quality: snapshot.quality?.rawValue,
             programme: pair.now?.title,
-            remainingMinutes: pair.now.map { ZapProgress.remainingMinutes(end: $0.end, now: now) }
+            remainingMinutes: pair.now.map { ZapProgress.remainingMinutes(end: $0.end, now: now) },
+            isGuideLoading: state == .loading
         )
     }
 
