@@ -28,7 +28,7 @@ Un provider peut exposer des milliers à dizaines de milliers de chaînes. Mémo
 - EPG à la demande (visible + fenêtre viewport)
 - Caches bornés + backpressure prefetch ; concurrency EPG via `PerformanceProfile.epgPrefetchConcurrency`
 - Zapping sur sous-ensembles bornés seulement (catégorie courante, récents, résultats affichés)
-- Barrier : `beginPlayback` / `endPlayback` appariés — libérer le créneau même si le player n’a pas démarré (échec engine / Back erreur)
+- Barrier : `beginPlayback(owner:)` / `endPlayback(owner:)` appariés — libérer uniquement le créneau de l’owner, même si le player n’a pas démarré (échec engine / Back erreur) ; transfert explicite sans double open pour fallback/reconnexion
 - Parse M3U en flux (`parse(contentsOf:)`) / download → fichier temp
 - Images : `ImageFetchPolicy` (paliers, négatif, gate hôte) — plafond 512 ; Mode Allégé → 256
 
@@ -56,6 +56,6 @@ Un provider peut exposer des milliers à dizaines de milliers de chaînes. Mémo
 
 ## Live / zapping
 
-- Reconnexion mid-stream : `LiveReconnectPolicy` (sans `endPlayback` tant que `.retry`)
+- Reconnexion mid-stream : `LiveReconnectPolicy` (sans `endPlayback(owner:)` tant que `.retry`, même owner et revalidation après chaque await)
 - Stabilité : `LiveStabilityProfile` → `liveJoinProfile` / `liveEdgeCushionSeconds`
 - Phase bandeau : `ZapPhase` (dont `.reconnecting`)

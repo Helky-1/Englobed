@@ -31,6 +31,8 @@ struct PlayerScreen: View {
     @State var finding: Item?
     /// Debounce zapping : seule la dernière sélection ouvre un flux.
     @State var zapTurn = IPTVZapTurn()
+    @State var iptvPlaybackOwner: IPTVPlaybackLease.Owner?
+    @State var zapSlotOwner: IPTVPlaybackLease.Owner?
     @State var zapDebounceTask: Task<Void, Never>?
     @State var pendingZapItem: Item?
     /// URL résolue pendant le debounce (sans créneau) — prête au commit.
@@ -199,7 +201,9 @@ struct PlayerScreen: View {
                 model.stop()
             } else if request.item.isChannel || zapAnchorId != nil {
                 // makePlayRequest a pris le créneau avant start() ; sans modèle, stop() ne court pas.
-                IPTVStore.shared.endPlayback()
+                IPTVStore.shared.endPlayback(
+                    owner: iptvPlaybackOwner ?? request.iptvPlaybackOwner
+                )
             }
         }
     }

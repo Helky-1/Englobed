@@ -218,9 +218,9 @@ extension IPTVStore {
     /// Réserve un créneau anti-ban. Si le plafond est tenu par la **grâce** post-`close`,
     /// attend (sommeils bornés, annulables) jusqu’à `barrierWaitLimit` plutôt que d’échouer.
     ///
-    /// Invariants (`IPTVPlaybackLease`) : `beginPlayback` et `endPlayback` sont appariés.
-    /// `holdsSlot` n’est vrai qu’après un `open` réussi, jusqu’au `endPlayback` qui `close`.
-    /// Un second `beginPlayback` pour le **même** provider pendant que le créneau est tenu
+    /// Invariants (`IPTVPlaybackLease`) : `beginPlayback` et `endPlayback(owner:)` sont appariés.
+    /// `holdsSlot` n’est vrai qu’après un `open` réussi, jusqu’au `endPlayback(owner:)` qui `close`.
+    /// Un second `beginPlayback` pour le **même owner et provider** pendant que le créneau est tenu
     /// retourne `true` sans second `open` (repli HLS, retry sur le flux courant).
     func epgEntries(for channelId: String) -> [IPTVEPGEntry] {
         epgByChannel[channelId] ?? []

@@ -3,6 +3,7 @@ import AVKit
 import Combine
 import Observation
 import EnglobeDCore
+import IPTVKit
 import StremioKit
 import SwiftUI
 import TwitchKit
@@ -11,6 +12,8 @@ import YouTubeKit
 import YouTubeMusicKit
 
 typealias PlayerSeekOperation = @MainActor (AetherEngine) async -> Void
+typealias PlayerPlaybackEventGate = PlaybackSessionEventGate<UUID, IPTVPlaybackLease.Owner>
+typealias PlayerPlaybackEventContext = PlaybackSessionEventContext<UUID, IPTVPlaybackLease.Owner>
 
 struct IntroDBOfferLifecycle: Equatable {
     var offerKey: String?
@@ -190,6 +193,8 @@ final class PlayerModel {
     @ObservationIgnored
     var bag = Set<AnyCancellable>()
     @ObservationIgnored
+    var playbackBag = Set<AnyCancellable>()
+    @ObservationIgnored
     var durationCancellable: AnyCancellable?
     @ObservationIgnored
     var ignoreInitialDuration = true
@@ -213,11 +218,6 @@ final class PlayerModel {
     /// Génération dont le `load` a abouti : seule elle accepte un état terminal.
     @ObservationIgnored
     var committedGeneration: UInt64 = 0
-    /// Premier événement de `engine.$state` : valeur rejouée à l’abonnement (flux précédent).
-    @ObservationIgnored
-    var ignoreInitialState = true
-    @ObservationIgnored
-    var ignoreInitialPlaybackPhase = true
     @ObservationIgnored
     var lastPlaybackPhase: PlaybackPhase?
     /// Dernière génération déjà prise en charge par `failOrRecoverLive` (évite sink + catch).

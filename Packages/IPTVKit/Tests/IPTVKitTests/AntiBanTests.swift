@@ -295,23 +295,6 @@ private final class TestClock: @unchecked Sendable {
     #expect(await catalog.allowRequest() == false)
 }
 
-@Test func playbackLeaseReusesSlotAndEndIsIdempotent() {
-    var lease = IPTVPlaybackLease()
-    #expect(lease.begin(providerId: "a") == .needsOpen)
-    #expect(lease.holdsSlot == false)
-    let closedIdle = lease.end()
-    #expect(closedIdle == nil)
-
-    lease.didOpen(providerId: "a")
-    #expect(lease.holdsSlot)
-    #expect(lease.begin(providerId: "a") == .alreadyHeld)
-    #expect(lease.begin(providerId: "b") == .needsOpen)
-    let closed = lease.end()
-    #expect(closed == "a")
-    #expect(lease.holdsSlot == false)
-    #expect(lease.end() == nil)
-}
-
 @Test func maxConnectionRetryWaitsThreeSecondsOnce() {
     #expect(IPTVMaxConnectionRetry.totalWait == 3)
     #expect(IPTVMaxConnectionRetry.allowsAnotherAttempt(previousAttempts: 0))

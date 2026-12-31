@@ -1,4 +1,5 @@
 import Foundation
+import IPTVKit
 import TwitchKit
 import YouTubeKit
 import YouTubeMusicKit
@@ -45,6 +46,8 @@ struct PlayRequest: Identifiable {
     var youtubeResolutionID: UUID? = nil
     var youtubeStreamKind: YouTubeStreamKind? = nil
     var youtubeUsesLocalManifest = false
+    var iptvPlaybackOwner: IPTVPlaybackLease.Owner? = nil
+    var iptvLiveFormat: IPTVStreamFormat? = nil
 
     var resolvedYouTubeVideoID: YouTubeVideoID? { youtubeVideoID ?? item.youtubeVideoID }
     var isYouTubePlayback: Bool { resolvedYouTubeVideoID != nil }

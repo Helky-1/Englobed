@@ -10,6 +10,10 @@ import YouTubeMusicKit
 
 extension PlayerScreen {
     func start(_ originalRequest: PlayRequest) async {
+        if let owner = originalRequest.iptvPlaybackOwner,
+           !IPTVStore.shared.isCurrentOwner(owner) {
+            return
+        }
         if originalRequest.isYouTubePlayback {
             await YouTubeLocalDataCenter.shared.load()
             guard YouTubeLocalDataCenter.shared.isLoaded else {
@@ -98,6 +102,10 @@ extension PlayerScreen {
             return
         }
         if Task.isCancelled { return }
+        if let owner = request.iptvPlaybackOwner,
+           !IPTVStore.shared.isCurrentOwner(owner) {
+            return
+        }
         let plan = LiveStartupPlan.make(
             isChannel: request.item.isChannel,
             isTrailer: request.isTrailer,
@@ -204,6 +212,11 @@ extension PlayerScreen {
                 )
             }
         }
+        if let owner = request.iptvPlaybackOwner,
+           !IPTVStore.shared.isCurrentOwner(owner) {
+            return
+        }
+        iptvPlaybackOwner = request.iptvPlaybackOwner
         model = player
         startupFailure = nil
         zapAnchorId = request.item.isChannel ? request.item.id : nil
@@ -293,7 +306,9 @@ extension PlayerScreen {
             model.stop()
         } else if request.item.isChannel || zapAnchorId != nil {
             // Échec avant PlayerModel : le créneau anti-ban reste ouvert jusqu’ici.
-            IPTVStore.shared.endPlayback()
+            IPTVStore.shared.endPlayback(
+                owner: iptvPlaybackOwner ?? request.iptvPlaybackOwner
+            )
         }
         close()
     }

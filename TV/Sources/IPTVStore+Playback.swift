@@ -6,37 +6,211 @@ import SwiftUI
 // MARK: - Playback / barrier
 
 extension IPTVStore {
-    func beginPlayback(trigger: IPTVPlayTrigger = .confirmedSelection, providerId: String) async -> Bool {
-        guard trigger == .confirmedSelection else { return false }
-        if lease.begin(providerId: providerId) == .alreadyHeld {
+    func makePlaybackOwner() -> IPTVPlaybackLease.Owner {
+        let owner = playbackOwnerGenerator.next()
+        latestPlaybackOwner = owner
+        breakerEventValidity.updatePlayback(owner: owner, providerId: nil)
+        return owner
+    }
+
+    func invalidatePlaybackOwners() {
+        _ = makePlaybackOwner()
+    }
+
+    func isLatestPlaybackOwner(_ owner: IPTVPlaybackLease.Owner?) -> Bool {
+        guard let owner else { return false }
+        return latestPlaybackOwner == owner
+    }
+
+    func isCurrentOwner(_ owner: IPTVPlaybackLease.Owner?) -> Bool {
+        guard let owner, isLatestPlaybackOwner(owner) else { return false }
+        return lease.isCurrentOwner(owner)
+    }
+
+    func canReopenPlayback(owner: IPTVPlaybackLease.Owner?) -> Bool {
+        guard let owner else { return false }
+        return lease.canReopen(owner: owner, latestOwner: latestPlaybackOwner)
+    }
+
+    func isCurrentAcquisition(_ acquisition: IPTVPlaybackAcquisition?) -> Bool {
+        guard let acquisition else { return false }
+        return lease.isCurrent(
+            acquisition: acquisition,
+            latestOwner: latestPlaybackOwner
+        )
+    }
+
+    func isCurrentReopenResult(_ result: IPTVPlaybackReopenResult) -> Bool {
+        result.isAcquisitionCurrent(
+            lease: lease,
+            latestOwner: latestPlaybackOwner
+        )
+    }
+
+    func canDisplayReopenFailure(
+        _ result: IPTVPlaybackReopenResult,
+        previousOwner: IPTVPlaybackLease.Owner?
+    ) -> Bool {
+        result.isFailureCurrent(
+            lease: lease,
+            latestOwner: latestPlaybackOwner,
+            previousOwner: previousOwner
+        )
+    }
+
+    func makePlayRequestResolutionID() -> UUID {
+        let id = UUID()
+        latestPlayRequestResolutionID = id
+        breakerEventValidity.updatePlayRequest(resolutionID: id)
+        return id
+    }
+
+    func isCurrentPlayRequest(_ id: UUID) -> Bool {
+        latestPlayRequestResolutionID == id
+    }
+
+    func makePlayRequestPrefetchResolutionID() -> UUID {
+        let id = UUID()
+        latestPlayRequestPrefetchResolutionID = id
+        breakerEventValidity.updatePrefetch(resolutionID: id)
+        return id
+    }
+
+    func isCurrentPlayRequestPrefetch(_ id: UUID) -> Bool {
+        IPTVPrefetchPolicy.isCurrent(
+            resolutionID: id,
+            latestResolutionID: latestPlayRequestPrefetchResolutionID,
+            cancelled: false
+        )
+    }
+
+    func invalidatePlayRequestPrefetch() {
+        latestPlayRequestPrefetchResolutionID = nil
+        breakerEventValidity.updatePrefetch(resolutionID: nil)
+    }
+
+    func isCurrentResolution(
+        _ id: UUID,
+        owner: IPTVPlaybackLease.Owner?
+    ) -> Bool {
+        if let owner {
+            return isCurrentPlayRequest(id) && isLatestPlaybackOwner(owner)
+        }
+        return isCurrentPlayRequestPrefetch(id)
+    }
+
+    private func closeBarrier(providerId: String) {
+        guard var barrier = barriers[providerId] else { return }
+        barrier.close()
+        barriers[providerId] = barrier
+    }
+
+    private func releasePlayback(owner: IPTVPlaybackLease.Owner) {
+        guard lease.isCurrentOwner(owner) else { return }
+        let releasing = isChangingChannel
+        let previousProviderId = lease.providerId
+        let releasedProviderId = lease.end(owner: owner)
+        if let releasedProviderId {
+            closeBarrier(providerId: releasedProviderId)
+        }
+        if previousProviderId == nil || activePlaybackProviderId == previousProviderId {
+            activePlaybackProviderId = nil
+        }
+        isChangingChannel = false
+        if !releasing { ZapPhaseModel.shared.set(.idle) }
+        if releasedProviderId != nil { logZap("release") }
+    }
+
+    func endCurrentPlayback() {
+        guard let owner = lease.owner else { return }
+        releasePlayback(owner: owner)
+    }
+
+    func endPlayback(owner: IPTVPlaybackLease.Owner?) {
+        guard let owner, isLatestPlaybackOwner(owner) else { return }
+        releasePlayback(owner: owner)
+    }
+
+    private func denyPlayback(
+        owner: IPTVPlaybackLease.Owner,
+        message: String,
+        logField: String,
+        entered: Date
+    ) -> Bool {
+        guard isCurrentOwner(owner) else { return false }
+        releasePlayback(owner: owner)
+        isChangingChannel = false
+        ZapPhaseModel.shared.set(.idle)
+        lastPlayError = message
+        let waitMs = Int(Date().timeIntervalSince(entered) * 1000)
+        logZap("begin", fields: "wait=\(waitMs)ms \(logField)")
+        return false
+    }
+
+    func beginPlayback(
+        trigger: IPTVPlayTrigger = .confirmedSelection,
+        owner: IPTVPlaybackLease.Owner,
+        providerId: String
+    ) async -> Bool {
+        guard trigger == .confirmedSelection, isLatestPlaybackOwner(owner) else { return false }
+        breakerEventValidity.updatePlayback(owner: owner, providerId: providerId)
+        switch lease.begin(owner: owner, providerId: providerId) {
+        case .needsOpen:
+            break
+        case .alreadyHeld, .transfer:
+            activePlaybackProviderId = providerId
+            isChangingChannel = false
             logZap("begin", fields: "wait=0ms reuse=1")
             return true
-        }
-        let breaker = circuitBreaker(for: providerId)
-        guard await breaker.allowRequest() else {
-            lastPlayError = IPTVPlayFailureDisplay.compose(
-                friendly: L("Too many requests. Try again shortly."),
-                error: .circuitOpen
-            )
+        case .alreadyOpening, .providerMismatch, .superseded:
+            return false
+        case .replace(let previousProviderId):
+            if let previousProviderId { closeBarrier(providerId: previousProviderId) }
+            activePlaybackProviderId = nil
             isChangingChannel = false
             ZapPhaseModel.shared.set(.idle)
-            logZap("begin", fields: "wait=0ms denied=breaker")
+        }
+
+        let breaker = circuitBreaker(for: providerId)
+        let allowed = await breaker.allowRequest()
+        guard isCurrentOwner(owner) else { return false }
+        if Task.isCancelled {
+            endPlayback(owner: owner)
             return false
+        }
+        let entered = Date()
+        guard allowed else {
+            return denyPlayback(
+                owner: owner,
+                message: IPTVPlayFailureDisplay.compose(
+                    friendly: L("Too many requests. Try again shortly."),
+                    error: .circuitOpen
+                ),
+                logField: "denied=breaker",
+                entered: entered
+            )
         }
 
         let maxConn = maxConnectionsByProvider[providerId]
             ?? barriers[providerId]?.maxConnections
             ?? 1
         let deadline = Date().addingTimeInterval(Self.barrierWaitLimit)
-        let entered = Date()
         var waited = false
 
         while true {
+            guard isCurrentOwner(owner) else { return false }
+            if Task.isCancelled {
+                endPlayback(owner: owner)
+                return false
+            }
             var barrier = barriers[providerId] ?? IPTVConnectionBarrier(maxConnections: maxConn)
             barrier.maxConnections = maxConn
             if barrier.open(trigger: trigger) {
                 barriers[providerId] = barrier
-                lease.didOpen(providerId: providerId)
+                guard lease.didOpen(owner: owner, providerId: providerId) else {
+                    closeBarrier(providerId: providerId)
+                    return false
+                }
                 activePlaybackProviderId = providerId
                 if waited { isChangingChannel = false }
                 let waitMs = Int(Date().timeIntervalSince(entered) * 1000)
@@ -46,23 +220,23 @@ extension IPTVStore {
 
             guard let wait = barrier.secondsUntilAvailable(), wait > 0 else {
                 barriers[providerId] = barrier
-                isChangingChannel = false
-                ZapPhaseModel.shared.set(.idle)
-                lastPlayError = L("Live TV is busy. Try again in a moment.")
-                let waitMs = Int(Date().timeIntervalSince(entered) * 1000)
-                logZap("begin", fields: "wait=\(waitMs)ms denied=busy")
-                return false
+                return denyPlayback(
+                    owner: owner,
+                    message: L("Live TV is busy. Try again in a moment."),
+                    logField: "denied=busy",
+                    entered: entered
+                )
             }
 
             let remaining = deadline.timeIntervalSince(Date())
             if remaining <= 0 {
                 barriers[providerId] = barrier
-                isChangingChannel = false
-                ZapPhaseModel.shared.set(.idle)
-                lastPlayError = L("Live TV is busy. Try again in a moment.")
-                let waitMs = Int(Date().timeIntervalSince(entered) * 1000)
-                logZap("begin", fields: "wait=\(waitMs)ms denied=busy")
-                return false
+                return denyPlayback(
+                    owner: owner,
+                    message: L("Live TV is busy. Try again in a moment."),
+                    logField: "denied=busy",
+                    entered: entered
+                )
             }
 
             waited = true
@@ -72,97 +246,79 @@ extension IPTVStore {
             ZapPhaseModel.shared.set(.releasing(secondsLeft: Int(ceil(sleepFor))))
             try? await Task.sleep(for: .seconds(sleepFor))
             if Task.isCancelled {
-                isChangingChannel = false
-                ZapPhaseModel.shared.set(.idle)
+                endPlayback(owner: owner)
                 return false
             }
+            guard isCurrentOwner(owner) else { return false }
         }
     }
 
-    /// Compat mono-source (utilise le provider de la lecture active ou le premier).
-    func beginPlayback(trigger: IPTVPlayTrigger = .confirmedSelection) async -> Bool {
-        if let active = activePlaybackProviderId {
-            return await beginPlayback(trigger: trigger, providerId: active)
-        }
-        guard let first = IPTVProviderStore.enabledProviders.first else { return false }
-        return await beginPlayback(trigger: trigger, providerId: first.id)
-    }
-
-    /// Idempotent : sans créneau tenu, no-op (pas de second `close`, même après un timeout).
-    func endPlayback() {
-        let releasing = isChangingChannel
-        guard let providerId = lease.end() else {
-            activePlaybackProviderId = nil
-            isChangingChannel = false
-            if !releasing { ZapPhaseModel.shared.set(.idle) }
-            return
-        }
-        if var barrier = barriers[providerId] {
-            barrier.close()
-            barriers[providerId] = barrier
-        }
-        activePlaybackProviderId = nil
-        isChangingChannel = false
-        // Grâce en cours : la phase `releasing` reste jusqu’au tour suivant ou à l’annulation.
-        if !releasing { ZapPhaseModel.shared.set(.idle) }
-        logZap("release")
-    }
-
-    /// Ré-acquiert un créneau après erreur / retry (même provider que la chaîne).
-    /// Si le créneau courant est déjà celui de ce provider, ne l’ouvre pas une seconde fois.
-    func reopenPlayback(channelId: String) async -> Bool {
+    func reopenPlayback(channelId: String) async -> IPTVPlaybackReopenResult {
         let providerId = channel(id: channelId)?.providerId
             ?? activePlaybackProviderId
+            ?? lease.providerId
             ?? IPTVProviderStore.enabledProviders.first?.id
         guard let providerId, !providerId.isEmpty else {
             lastPlayError = L("This channel isn't available.")
-            return false
+            return IPTVPlaybackReopenResult(owner: nil, acquisition: nil)
         }
-        if lease.begin(providerId: providerId) == .needsOpen {
-            // Nouveau essai utilisateur : le budget « max connections » et le repli HLS repartent.
-            maxConnectionRecoveries = 0
-            liveDidFallback = false
-            liveFallbackClaimed = false
+        let owner = makePlaybackOwner()
+        maxConnectionRecoveries = 0
+        liveDidFallback = false
+        liveFallbackClaimed = false
+        let opened = await beginPlayback(
+            trigger: .confirmedSelection,
+            owner: owner,
+            providerId: providerId
+        )
+        let acquisition = IPTVPlaybackAcquisition(owner: owner, providerId: providerId)
+        guard opened, isCurrentAcquisition(acquisition), !Task.isCancelled else {
+            if opened { endPlayback(owner: owner) }
+            return IPTVPlaybackReopenResult(owner: owner, acquisition: nil)
         }
-        let opened = await beginPlayback(trigger: .confirmedSelection, providerId: providerId)
-        if opened { ZapPhaseModel.shared.set(.connecting) }
-        return opened
+        ZapPhaseModel.shared.set(.connecting)
+        return IPTVPlaybackReopenResult(owner: owner, acquisition: acquisition)
     }
 
-    /// Succès lecture → réarme le coupe-circuit **lecture** et mémorise le format qui a démarré.
-    func notePlaybackSuccess(channelId: String? = nil) {
-        let providerId = channelId.flatMap { channel(id: $0)?.providerId }
-            ?? activePlaybackProviderId
-        guard let providerId else { return }
+    func notePlaybackSuccess(channelId: String?, owner: IPTVPlaybackLease.Owner?) {
+        guard let owner, isCurrentOwner(owner), lease.holdsSlot else { return }
+        let providerId = channelId.flatMap { channel(id: $0)?.providerId } ?? lease.providerId
+        guard let providerId, providerId == lease.providerId else { return }
         let kind = providerKinds[providerId] ?? IPTVProviderStore.provider(id: providerId)?.credentials.kind
         if kind == .xtream {
             IPTVStreamFormatPreference.remember(liveFormat, providerId: providerId)
         }
-        let breaker = circuitBreaker(for: providerId)
-        Task { await breaker.recordSuccess() }
+        enqueueBreakerEvent(
+            .success,
+            providerId: providerId,
+            owner: owner,
+            resolutionID: nil
+        )
     }
 
-    /// Échec d’ouverture de flux : trip breaker si 429/509/403 / max connections, puis libère le créneau.
-    /// Pose toujours `lastPlayError` avec le code (HTTP / moteur) pour l’UI player.
-    func handleStreamOpenFailure(channelId: String, message: String) {
-        let providerId = channel(id: channelId)?.providerId ?? activePlaybackProviderId
+    func handleStreamOpenFailure(
+        channelId: String,
+        owner: IPTVPlaybackLease.Owner?,
+        message: String
+    ) {
+        guard let owner, isCurrentOwner(owner) else { return }
+        let providerId = channel(id: channelId)?.providerId ?? lease.providerId
         if let signal = IPTVStreamBanSignal.classify(message: message) {
             lastPlayError = IPTVPlayFailureDisplay.compose(
                 friendly: L("Too many requests. Try again shortly."),
                 technical: message
             )
             if let providerId {
-                let breaker = circuitBreaker(for: providerId)
-                let status = signal.statusCode
-                let retry = signal.retryAfter
-                let force = signal.isMaxConnections
-                Task {
-                    await breaker.recordFailure(
-                        statusCode: status,
-                        retryAfter: retry,
-                        forceOpen: force || status != nil
-                    )
-                }
+                enqueueBreakerEvent(
+                    .failure(
+                        statusCode: signal.statusCode,
+                        retryAfter: signal.retryAfter,
+                        forceOpen: signal.isMaxConnections || signal.statusCode != nil
+                    ),
+                    providerId: providerId,
+                    owner: owner,
+                    resolutionID: nil
+                )
             }
         } else {
             lastPlayError = IPTVPlayFailureDisplay.compose(
@@ -170,55 +326,80 @@ extension IPTVStore {
                 technical: message
             )
         }
-        endPlayback()
+        endPlayback(owner: owner)
         endZapTrace()
         ZapPhaseModel.shared.set(.idle)
     }
 
-    /// Première erreur « max connections » à l’ouverture : libère, attend 3 s au total, reprend une fois.
-    /// Ne trippe pas le breaker lecture — seulement si l’appelant constate un second échec.
-    func retryAfterMaxConnectionsIfNeeded(channelId: String, message: String) async -> Bool {
-        guard IPTVStreamBanSignal.classify(message: message)?.isMaxConnections == true else { return false }
+    func retryAfterMaxConnectionsIfNeeded(
+        channelId: String,
+        owner: IPTVPlaybackLease.Owner?,
+        message: String
+    ) async -> IPTVPlaybackAcquisition? {
+        guard let owner, isCurrentOwner(owner), lease.holdsSlot else { return nil }
+        guard IPTVStreamBanSignal.classify(message: message)?.isMaxConnections == true else { return nil }
         guard IPTVMaxConnectionRetry.allowsAnotherAttempt(previousAttempts: maxConnectionRecoveries) else {
-            return false
+            return nil
         }
-        let providerId = channel(id: channelId)?.providerId ?? activePlaybackProviderId ?? ""
-        guard !providerId.isEmpty else { return false }
+        let providerId = channel(id: channelId)?.providerId ?? lease.providerId ?? ""
+        guard !providerId.isEmpty, providerId == lease.providerId else { return nil }
         maxConnectionRecoveries += 1
         let releasedAt = Date()
-        endPlayback()
+        releasePlayback(owner: owner)
         let wait = IPTVMaxConnectionRetry.remainingWait(
             elapsedSinceRelease: Date().timeIntervalSince(releasedAt)
         )
         if wait > 0 {
+            guard isLatestPlaybackOwner(owner) else { return nil }
             isChangingChannel = true
             ZapPhaseModel.shared.set(.releasing(secondsLeft: Int(ceil(wait))))
             AppLog.info("iptv", "zap max-connections-retry wait=\(Int(wait * 1000))ms")
             try? await Task.sleep(for: .seconds(wait))
-            if Task.isCancelled {
-                isChangingChannel = false
-                ZapPhaseModel.shared.set(.idle)
-                return false
+            if Task.isCancelled || !isLatestPlaybackOwner(owner) {
+                if isLatestPlaybackOwner(owner) {
+                    isChangingChannel = false
+                    ZapPhaseModel.shared.set(.idle)
+                }
+                return nil
             }
         }
-        let ok = await beginPlayback(trigger: .confirmedSelection, providerId: providerId)
-        if ok {
+        guard isLatestPlaybackOwner(owner), !Task.isCancelled else {
+            if isLatestPlaybackOwner(owner) {
+                isChangingChannel = false
+                ZapPhaseModel.shared.set(.idle)
+            }
+            return nil
+        }
+        let newOwner = makePlaybackOwner()
+        let opened = await beginPlayback(
+            trigger: .confirmedSelection,
+            owner: newOwner,
+            providerId: providerId
+        )
+        if opened, isCurrentOwner(newOwner), !Task.isCancelled {
             ZapPhaseModel.shared.set(.connecting)
-        } else {
+            return IPTVPlaybackAcquisition(owner: newOwner, providerId: providerId)
+        }
+        if opened { endPlayback(owner: newOwner) }
+        if isLatestPlaybackOwner(newOwner) {
             endZapTrace()
             ZapPhaseModel.shared.set(.idle)
         }
-        return ok
+        return nil
     }
 
-    /// Sonde 8 s uniquement pour un TS Xtream en mode auto, créneau déjà tenu, pas encore replié.
-    func shouldProbeTS(channelId: String) -> Bool {
+    func shouldProbeTS(channelId: String, owner: IPTVPlaybackLease.Owner?) -> Bool {
         _ = channelId
-        return lease.holdsSlot && liveAllowsHLSFallback && liveFormat == .ts && !liveDidFallback
+        guard let owner, isCurrentOwner(owner), lease.holdsSlot else { return false }
+        return liveAllowsHLSFallback && liveFormat == .ts && !liveDidFallback
     }
 
-    /// URL HLS sur le créneau déjà tenu. `nil` si ban, M3U, format forcé, ou repli déjà fait.
-    func hlsFallbackURL(channelId: String, failureMessage: String?) async -> URL? {
+    func hlsFallbackURL(
+        channelId: String,
+        owner: IPTVPlaybackLease.Owner?,
+        failureMessage: String?
+    ) async -> URL? {
+        guard let owner, isCurrentOwner(owner), lease.holdsSlot else { return nil }
         let ban = failureMessage.flatMap { IPTVStreamBanSignal.classify(message: $0) } != nil
         let preference: IPTVFormatFallback.Preference = liveAllowsHLSFallback ? .auto : (liveFormat == .hls ? .hls : .ts)
         let step = IPTVFormatFallback.decide(
@@ -228,36 +409,43 @@ extension IPTVStore {
             failureIsBan: ban
         )
         guard case .retryHLS = step else { return nil }
-        guard lease.holdsSlot, !liveDidFallback, !liveFallbackClaimed else { return nil }
+        guard !liveDidFallback, !liveFallbackClaimed else { return nil }
         guard let channel = channel(id: channelId) else { return nil }
-        let providerId = channel.providerId.isEmpty ? (activePlaybackProviderId ?? "") : channel.providerId
-        guard !providerId.isEmpty, let service = services[providerId] else { return nil }
+        let providerId = channel.providerId.isEmpty ? (lease.providerId ?? "") : channel.providerId
+        guard !providerId.isEmpty, providerId == lease.providerId, let service = services[providerId] else {
+            return nil
+        }
         let kind = providerKinds[providerId] ?? IPTVProviderStore.provider(id: providerId)?.credentials.kind
         guard kind == .xtream else { return nil }
         liveFallbackClaimed = true
         do {
             let url = try await service.playbackURL(for: channel, format: .hls)
+            guard isCurrentOwner(owner), lease.holdsSlot else { return nil }
+            if Task.isCancelled {
+                liveFallbackClaimed = false
+                return nil
+            }
             logZap("url", fields: "host=\(url.host ?? "?") format=hls fallback=1")
             return url
         } catch {
-            liveFallbackClaimed = false
+            if isCurrentOwner(owner) { liveFallbackClaimed = false }
             AppLog.warn("iptv", "hls fallback URL failed: \(error.localizedDescription)")
             return nil
         }
     }
 
-    /// L’appelant a vraiment relancé l’URL HLS (même créneau).
-    func commitLiveFormatHLS() {
+    func commitLiveFormatHLS(owner: IPTVPlaybackLease.Owner?) -> Bool {
+        guard let owner, isCurrentOwner(owner), lease.holdsSlot else { return false }
         liveDidFallback = true
         liveFormat = .hls
+        return true
     }
 
-    /// L’URL HLS a été calculée puis jetée (zap, annulation). Le repli reste disponible.
-    func releaseLiveFormatClaim() {
+    func releaseLiveFormatClaim(owner: IPTVPlaybackLease.Owner?) {
+        guard let owner, isCurrentOwner(owner) else { return }
         if !liveDidFallback { liveFallbackClaimed = false }
     }
 
-    /// Préférence format live (pour `LiveReconnectPolicy`) — pas de secret.
     var liveReconnectPreference: LiveReconnectPolicy.Format {
         switch IPTVStreamFormatPreference.current {
         case .auto: return .auto
@@ -266,22 +454,25 @@ extension IPTVStore {
         }
     }
 
-    /// Ban / max-connections (429, 509, 403…) — pas de reprise mid-stream.
     func isStreamBanSignal(_ message: String) -> Bool {
         IPTVStreamBanSignal.classify(message: message) != nil
     }
 
-    /// URL de reprise sur le **créneau déjà tenu** (pas de second `open` / `beginPlayback`).
-    func reconnectPlaybackURL(channelId: String, format: LiveReconnectPolicy.Format) async -> URL? {
-        guard lease.holdsSlot else { return nil }
+    func reconnectPlaybackURL(
+        channelId: String,
+        owner: IPTVPlaybackLease.Owner?,
+        format: LiveReconnectPolicy.Format
+    ) async -> URL? {
+        guard let owner, isCurrentOwner(owner), lease.holdsSlot else { return nil }
         guard let channel = channel(id: channelId) else { return nil }
-        let providerId = channel.providerId.isEmpty
-            ? (activePlaybackProviderId ?? "")
-            : channel.providerId
-        guard !providerId.isEmpty, let service = services[providerId] else { return nil }
+        let providerId = channel.providerId.isEmpty ? (lease.providerId ?? "") : channel.providerId
+        guard !providerId.isEmpty, providerId == lease.providerId, let service = services[providerId] else {
+            return nil
+        }
         let concrete: IPTVStreamFormat = (format == .hls) ? .hls : .ts
         do {
             let url = try await service.playbackURL(for: channel, format: concrete)
+            guard isCurrentOwner(owner), lease.holdsSlot, !Task.isCancelled else { return nil }
             liveFormat = concrete
             if concrete == .hls {
                 liveDidFallback = true
@@ -294,5 +485,4 @@ extension IPTVStore {
             return nil
         }
     }
-
 }

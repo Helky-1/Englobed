@@ -80,51 +80,6 @@ public struct IPTVConnectionBarrier: @unchecked Sendable {
     }
 }
 
-/// Créneau de lecture apparié à la barrière.
-///
-/// Invariants :
-/// - `begin` / `didOpen` et `end` sont appariés. `holdsSlot` n’est vrai qu’entre un `didOpen` et le `end` qui libère.
-/// - Si `holdsSlot` et le provider est déjà celui demandé, `begin` renvoie `.alreadyHeld` :
-///   l’appelant ne doit pas ouvrir un second créneau (repli HLS, retry sur le flux courant).
-/// - `end` sans créneau tenu retourne `nil` (pas de second `close`).
-public struct IPTVPlaybackLease: Equatable, Sendable {
-    public private(set) var providerId: String?
-    public private(set) var holdsSlot: Bool
-
-    public init() {
-        providerId = nil
-        holdsSlot = false
-    }
-
-    public enum Begin: Equatable, Sendable {
-        case needsOpen
-        case alreadyHeld
-    }
-
-    public func begin(providerId: String) -> Begin {
-        if holdsSlot, self.providerId == providerId { return .alreadyHeld }
-        return .needsOpen
-    }
-
-    /// À appeler seulement après un `open` barrière réussi.
-    public mutating func didOpen(providerId: String) {
-        self.providerId = providerId
-        holdsSlot = true
-    }
-
-    /// Provider à `close`, ou `nil` si aucun créneau n’était tenu.
-    public mutating func end() -> String? {
-        guard holdsSlot, let providerId else {
-            holdsSlot = false
-            self.providerId = nil
-            return nil
-        }
-        holdsSlot = false
-        self.providerId = nil
-        return providerId
-    }
-}
-
 /// Une seule reprise quand l’ouverture répond « max connections » alors que la grâce (1 s)
 /// n’a pas suffi au panel. L’attente est de 3 s au total depuis le `close`.
 public enum IPTVMaxConnectionRetry: Sendable {
@@ -269,40 +224,201 @@ public actor IPTVEPGFetchGate {
     }
 }
 
-public actor IPTVCircuitBreaker {
-    public var failureThreshold: Int
-    public var defaultCooldown: TimeInterval
+private struct IPTVCircuitBreakerSubmission {
+    let event: IPTVCircuitBreakerEvent
+    let origin: IPTVCircuitBreakerEventOrigin?
+}
+
+private enum IPTVCircuitBreakerPendingEvent {
+    case reserved
+    case cancelled
+    case submitted(IPTVCircuitBreakerSubmission)
+}
+
+private final class IPTVCircuitBreakerState: @unchecked Sendable {
+    private let lock = NSLock()
+    private let clock: @Sendable () -> Date
+    private let eventValidity: IPTVCircuitBreakerEventValidity
+    private var failureThreshold: Int
+    private var defaultCooldown: TimeInterval
     private var failures = 0
     private var openUntil: Date?
-    private let clock: @Sendable () -> Date
+    private var lastReservedSequence: UInt64 = 0
+    private var nextSequence: UInt64 = 1
+    private var pending: [UInt64: IPTVCircuitBreakerPendingEvent] = [:]
 
-    public init(
-        failureThreshold: Int = 3,
-        defaultCooldown: TimeInterval = 60,
-        now: @escaping @Sendable () -> Date = { Date() }
+    init(
+        failureThreshold: Int,
+        defaultCooldown: TimeInterval,
+        now: @escaping @Sendable () -> Date,
+        eventValidity: IPTVCircuitBreakerEventValidity
     ) {
         self.failureThreshold = failureThreshold
         self.defaultCooldown = defaultCooldown
-        self.clock = now
+        clock = now
+        self.eventValidity = eventValidity
     }
 
-    public func allowRequest() -> Bool {
-        let t = clock()
-        if let openUntil, t < openUntil { return false }
-        openUntil = nil
-        return true
+    var failureThresholdValue: Int {
+        get { lock.withLock { failureThreshold } }
+        set { lock.withLock { failureThreshold = newValue } }
     }
 
-    public func recordSuccess() {
+    var defaultCooldownValue: TimeInterval {
+        get { lock.withLock { defaultCooldown } }
+        set { lock.withLock { defaultCooldown = newValue } }
+    }
+
+    func reserve() -> UInt64 {
+        lock.withLock {
+            lastReservedSequence += 1
+            let sequence = lastReservedSequence
+            pending[sequence] = .reserved
+            return sequence
+        }
+    }
+
+    func cancel(sequence: UInt64) {
+        lock.withLock {
+            guard sequence >= nextSequence,
+                  let current = pending[sequence]
+            else {
+                return
+            }
+            switch current {
+            case .reserved:
+                pending[sequence] = .cancelled
+            case .cancelled:
+                break
+            case .submitted:
+                pending[sequence] = .submitted(
+                    IPTVCircuitBreakerSubmission(event: .skip, origin: nil)
+                )
+            }
+        }
+    }
+
+    func allowRequest() -> Bool {
+        lock.withLock {
+            if !pending.isEmpty { return false }
+            let now = clock()
+            if let openUntil, now < openUntil { return false }
+            openUntil = nil
+            return true
+        }
+    }
+
+    func recordSuccess() {
+        lock.withLock {
+            recordSuccessLocked()
+        }
+    }
+
+    func recordFailure(
+        statusCode: Int?,
+        retryAfter: TimeInterval?,
+        forceOpen: Bool
+    ) {
+        lock.withLock {
+            recordFailureLocked(
+                statusCode: statusCode,
+                retryAfter: retryAfter,
+                forceOpen: forceOpen
+            )
+        }
+    }
+
+    func record(
+        _ event: IPTVCircuitBreakerEvent,
+        origin: IPTVCircuitBreakerEventOrigin?,
+        sequence: UInt64
+    ) {
+        lock.withLock {
+            submitLocked(event, origin: origin, sequence: sequence)
+            drainLocked()
+        }
+    }
+
+    func abandon(sequence: UInt64) {
+        lock.withLock {
+            guard sequence >= nextSequence,
+                  let current = pending[sequence]
+            else {
+                return
+            }
+            switch current {
+            case .reserved, .cancelled:
+                pending[sequence] = .submitted(
+                    IPTVCircuitBreakerSubmission(event: .skip, origin: nil)
+                )
+            case .submitted:
+                break
+            }
+            drainLocked()
+        }
+    }
+
+    private func submitLocked(
+        _ event: IPTVCircuitBreakerEvent,
+        origin: IPTVCircuitBreakerEventOrigin?,
+        sequence: UInt64
+    ) {
+        guard sequence >= nextSequence else { return }
+        if let current = pending[sequence] {
+            if case .submitted = current { return }
+        } else {
+            lastReservedSequence = max(lastReservedSequence, sequence)
+        }
+        if case .cancelled = pending[sequence] {
+            pending[sequence] = .submitted(
+                IPTVCircuitBreakerSubmission(event: .skip, origin: nil)
+            )
+        } else {
+            pending[sequence] = .submitted(
+                IPTVCircuitBreakerSubmission(event: event, origin: origin)
+            )
+        }
+    }
+
+    private func drainLocked() {
+        while let current = pending[nextSequence] {
+            guard case .submitted(let submission) = current else { break }
+            if let origin = submission.origin {
+                eventValidity.withValidity(for: origin) { isCurrent in
+                    applyLocked(isCurrent ? submission.event : .skip)
+                }
+            } else {
+                applyLocked(submission.event)
+            }
+            pending.removeValue(forKey: nextSequence)
+            nextSequence += 1
+        }
+    }
+
+    private func applyLocked(_ event: IPTVCircuitBreakerEvent) {
+        switch event {
+        case .success:
+            recordSuccessLocked()
+        case .failure(let statusCode, let retryAfter, let forceOpen):
+            recordFailureLocked(
+                statusCode: statusCode,
+                retryAfter: retryAfter,
+                forceOpen: forceOpen
+            )
+        case .skip:
+            break
+        }
+    }
+
+    private func recordSuccessLocked() {
         failures = 0
         openUntil = nil
     }
 
-    /// `forceOpen` : message « max connections » sans code HTTP, ou trip explicite lecture.
-    public func recordFailure(
+    private func recordFailureLocked(
         statusCode: Int?,
         retryAfter: TimeInterval?,
-        forceOpen: Bool = false
+        forceOpen: Bool
     ) {
         let cooldown = retryAfter ?? defaultCooldown
         let tripNow = forceOpen
@@ -316,6 +432,105 @@ public actor IPTVCircuitBreaker {
         if failures >= failureThreshold {
             openUntil = clock().addingTimeInterval(cooldown)
         }
+    }
+}
+
+public actor IPTVCircuitBreaker {
+    private let state: IPTVCircuitBreakerState
+
+    public var failureThreshold: Int {
+        get { state.failureThresholdValue }
+        set { state.failureThresholdValue = newValue }
+    }
+
+    public var defaultCooldown: TimeInterval {
+        get { state.defaultCooldownValue }
+        set { state.defaultCooldownValue = newValue }
+    }
+
+    public init(
+        failureThreshold: Int = 3,
+        defaultCooldown: TimeInterval = 60,
+        now: @escaping @Sendable () -> Date = { Date() },
+        eventValidity: IPTVCircuitBreakerEventValidity = IPTVCircuitBreakerEventValidity()
+    ) {
+        state = IPTVCircuitBreakerState(
+            failureThreshold: failureThreshold,
+            defaultCooldown: defaultCooldown,
+            now: now,
+            eventValidity: eventValidity
+        )
+    }
+
+    nonisolated public func reserveEvent() -> UInt64 {
+        state.reserve()
+    }
+
+    nonisolated private func cancelEvent(sequence: UInt64) {
+        state.cancel(sequence: sequence)
+    }
+
+    public func allowRequest() -> Bool {
+        state.allowRequest()
+    }
+
+    public func recordSuccess() {
+        state.recordSuccess()
+    }
+
+    public func record(sequencedEvent event: IPTVCircuitBreakerEvent, sequence: UInt64) {
+        state.record(event, origin: nil, sequence: sequence)
+    }
+
+    public func record(
+        sequencedEvent event: IPTVCircuitBreakerEvent,
+        sequence: UInt64,
+        origin: IPTVCircuitBreakerEventOrigin
+    ) {
+        state.record(event, origin: origin, sequence: sequence)
+    }
+
+    public func abandonEvent(sequence: UInt64) {
+        state.abandon(sequence: sequence)
+    }
+
+    nonisolated public func enqueue(
+        _ event: IPTVCircuitBreakerEvent,
+        origin: IPTVCircuitBreakerEventOrigin
+    ) -> Task<Void, Never> {
+        enqueue(event, origin: origin, beforeSubmit: nil)
+    }
+
+    nonisolated func enqueue(
+        _ event: IPTVCircuitBreakerEvent,
+        origin: IPTVCircuitBreakerEventOrigin,
+        beforeSubmit: (@Sendable () async -> Void)?
+    ) -> Task<Void, Never> {
+        let sequence = reserveEvent()
+        return Task { [self] in
+            await withTaskCancellationHandler {
+                if let beforeSubmit { await beforeSubmit() }
+                await record(sequencedEvent: event, sequence: sequence, origin: origin)
+            } onCancel: { [self] in
+                cancelEvent(sequence: sequence)
+                Task { [self] in
+                    await abandonEvent(sequence: sequence)
+                }
+            }
+        }
+    }
+
+    /// `forceOpen` : message « max connections » sans code HTTP, ou trip explicite lecture.
+    public func recordFailure(
+        statusCode: Int?,
+        retryAfter: TimeInterval?,
+        forceOpen: Bool = false
+    ) {
+        state.recordFailure(
+            statusCode: statusCode,
+            retryAfter: retryAfter,
+            forceOpen: forceOpen
+        )
     }
 }
 

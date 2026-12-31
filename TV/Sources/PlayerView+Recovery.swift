@@ -16,7 +16,13 @@ extension PlayerModel {
         started = false
         startupWatch?.cancel()
         let generation = loadGeneration
-        let probe = isLive && request.item.isChannel && IPTVStore.shared.shouldProbeTS(channelId: request.item.id)
+        let channelID = request.item.id
+        let owner = request.iptvPlaybackOwner
+        if request.item.isChannel, !IPTVStore.shared.isCurrentOwner(owner) { return }
+        let probe = isLive && request.item.isChannel && IPTVStore.shared.shouldProbeTS(
+            channelId: channelID,
+            owner: owner
+        )
         startupWatch = Task { [weak self] in
             if probe {
                 try? await Task.sleep(for: .seconds(PlaybackStartup.formatProbeSeconds))
@@ -30,15 +36,18 @@ extension PlayerModel {
                     timeout: PlaybackStartup.formatProbeSeconds
                 ) {
                     if let url = await IPTVStore.shared.hlsFallbackURL(
-                        channelId: self.request.item.id,
+                        channelId: channelID,
+                        owner: owner,
                         failureMessage: nil
                     ) {
                         guard !Task.isCancelled, generation == self.loadGeneration,
+                              self.request.iptvPlaybackOwner == owner,
+                              IPTVStore.shared.isCurrentOwner(owner),
                               !self.started, self.failure == nil else {
-                            IPTVStore.shared.releaseLiveFormatClaim()
+                            IPTVStore.shared.releaseLiveFormatClaim(owner: owner)
                             return
                         }
-                        IPTVStore.shared.commitLiveFormatHLS()
+                        guard IPTVStore.shared.commitLiveFormatHLS(owner: owner) else { return }
                         self.switchLiveURL(url)
                         return
                     }
@@ -50,6 +59,10 @@ extension PlayerModel {
                 try? await Task.sleep(for: .seconds(rest))
             }
             guard let self, !Task.isCancelled, generation == self.loadGeneration else { return }
+            if self.request.item.isChannel {
+                guard self.request.iptvPlaybackOwner == owner,
+                      IPTVStore.shared.isCurrentOwner(owner) else { return }
+            }
             let began = self.loadBeganAt ?? Date().timeIntervalSince1970
             if PlaybackStartup.didTimeOut(
                 loadBeganAt: began,
@@ -63,7 +76,7 @@ extension PlayerModel {
         }
     }
 
-    /// Timeout 20 s : stop moteur + libération du créneau. Back rappellera `endPlayback()`, no-op.
+    /// Timeout 20 s : stop moteur + libération du créneau. Back rappellera `endPlayback(owner:)`, no-op.
     func failStartupTimeout() {
         AppLog.warn("player", "startup timeout \(Int(PlaybackStartup.timeoutSeconds))s")
         if request.isYouTubePlayback,
@@ -94,6 +107,7 @@ extension PlayerModel {
             // « startup timeout » n’est pas un ban : `classify` → nil, le breaker lecture reste fermé.
             IPTVStore.shared.handleStreamOpenFailure(
                 channelId: request.item.id,
+                owner: request.iptvPlaybackOwner,
                 message: "startup timeout"
             )
         }
@@ -192,6 +206,10 @@ extension PlayerModel {
     /// Le timeout a déjà libéré le créneau : `reopenPlayback` en reprend un, sans second `close`.
     func retryLiveLoad() {
         guard isLive, !stopped else { return }
+        if request.item.isChannel,
+           !IPTVStore.shared.canReopenPlayback(owner: request.iptvPlaybackOwner) {
+            return
+        }
         let url = activeLiveURL ?? request.source.path.flatMap(URL.init(string:))
         guard let url,
               let scheme = url.scheme?.lowercased(),
@@ -209,8 +227,11 @@ extension PlayerModel {
         liveStableBeganAt = nil
         stallWatch?.cancel()
         stallWatch = nil
-        // Abandonne la génération courante avant `stop` : le `.ended` ne ferme pas l’écran.
         _ = advanceLoadGeneration()
+        let generation = loadGeneration
+        let channelID = request.item.id
+        let requestID = request.id
+        let previousOwner = request.iptvPlaybackOwner
         loadTask?.cancel()
         startupWatch?.cancel()
         startupWatch = nil
@@ -219,15 +240,41 @@ extension PlayerModel {
         let options = liveLoadOptions ?? makeLoadOptions()
         liveLoadOptions = options
         loadTask = Task { [weak self] in
-            guard let self else { return }
-            let ok = await IPTVStore.shared.reopenPlayback(channelId: self.request.item.id)
-            guard !Task.isCancelled else { return }
-            guard ok else {
-                self.failure = IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
+            let result = await IPTVStore.shared.reopenPlayback(channelId: channelID)
+            guard let self else {
+                if let acquisition = result.acquisition {
+                    IPTVStore.shared.endPlayback(owner: acquisition.owner)
+                }
                 return
             }
-            // `beginLoad` remplace `loadTask` par la tâche de chargement moteur.
-            self.beginLoad(url: url, options: options, reportStart: false)
+            guard !Task.isCancelled,
+                  generation == self.loadGeneration,
+                  !self.stopped,
+                  self.request.id == requestID,
+                  self.request.item.id == channelID,
+                  self.request.iptvPlaybackOwner == previousOwner
+            else {
+                if let acquisition = result.acquisition {
+                    IPTVStore.shared.endPlayback(owner: acquisition.owner)
+                }
+                return
+            }
+            if let acquisition = result.acquisition {
+                guard IPTVStore.shared.isCurrentReopenResult(result) else {
+                    IPTVStore.shared.endPlayback(owner: acquisition.owner)
+                    return
+                }
+                self.request.iptvPlaybackOwner = acquisition.owner
+                self.beginLoad(url: url, options: options, reportStart: false)
+                return
+            }
+            guard IPTVStore.shared.canDisplayReopenFailure(
+                result,
+                previousOwner: previousOwner
+            ) else {
+                return
+            }
+            self.failure = IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
         }
     }
 }

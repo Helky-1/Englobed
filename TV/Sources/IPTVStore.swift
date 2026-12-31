@@ -71,6 +71,11 @@ final class IPTVStore {
     @ObservationIgnored var epgBreakers: [String: IPTVCircuitBreaker] = [:]
     /// Créneau tenu par la lecture courante. `beginPlayback` / `endPlayback` sont appariés.
     @ObservationIgnored var lease = IPTVPlaybackLease()
+    @ObservationIgnored var playbackOwnerGenerator = IPTVPlaybackOwnerGenerator()
+    @ObservationIgnored var latestPlaybackOwner: IPTVPlaybackLease.Owner?
+    @ObservationIgnored var latestPlayRequestResolutionID = UUID()
+    @ObservationIgnored var latestPlayRequestPrefetchResolutionID: UUID?
+    @ObservationIgnored let breakerEventValidity = IPTVCircuitBreakerEventValidity()
     @ObservationIgnored var providerKinds: [String: IPTVSourceKind] = [:]
     @ObservationIgnored var maxConnectionsByProvider: [String: Int] = [:]
     /// Compte Xtream par provider (expiry / status) — pas de secrets.

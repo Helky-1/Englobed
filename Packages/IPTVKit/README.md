@@ -16,7 +16,7 @@ Couche **IPTV** (Xtream + M3U + XMLTV) pour EnglobeD — catalogues volumineux s
 - **Ids** : le service / SQLite garde les ids **locaux** ; l’app préfixe via `namespaced(forProvider:)` → `providerId:local`. Pont UI : `IPTVNamespacedID` (`local` / `global` / `localCategory`)
 - **Multi-provider** : le paging SQLite ne s’applique que si **un seul** provider est enabled ; sinon `IPTVStore` reste sur la mémoire fusionnée namespacée (pas de merge SQL cross-providers)
 - EPG XMLTV à la demande, caches bornés (`maxCachedEPGChannels`, `maxProgrammesPerChannel`), backoff retry ; repli Xtream `get_short_epg` si index XMLTV pas prêt
-- Anti-ban : `IPTVConnectionBarrier` (sélection confirmée, grâce ~3 s après `close`, attente côté store), rate-limit hôte, gate EPG, circuit breaker
+- Anti-ban : `IPTVConnectionBarrier` (sélection confirmée, grâce après `close`, attente côté store), `IPTVPlaybackLease.Owner` monotone pour acquisition/transfert/libération idempotente, rate-limit hôte, gate EPG, circuit breaker
 - Images : `ImageFetchPolicy` (paliers 64/128/256/512, négatif 10 min, max 4/hôte, disque 7 j) — appliqué par `ImageMemoryCache` (TV) ; `IPTVLogoURL` pour normaliser
 - Observabilité : `IPTVSignpost` (Instruments `app.englobed.iptv` / `catalog` —
   `launch`, `catalog.load`/`apply`, `epg.firstProgramme`, `indexed.replace`/`page`, `ui.window`)
@@ -37,6 +37,6 @@ Aucune dépendance SPM externe.
 swift test --package-path Packages/IPTVKit
 ```
 
-Couvre parsers (dont flux M3U), index / fingerprint / cache SWR, catalogue SQLite indexé, `IPTVNamespacedID`, `ImageFetchPolicy`, URLs Xtream/M3U et invariants anti-ban (`AntiBanTests`).
+Couvre parsers (dont flux M3U), index / fingerprint / cache SWR, catalogue SQLite indexé, `IPTVNamespacedID`, `ImageFetchPolicy`, URLs Xtream/M3U et invariants anti-ban (`AntiBanTests`). `IPTVPlaybackLeaseTests` ajoute 19 transitions owner/pending/open avec vrais appels barrière et dates injectées ; résultats et contrôles non exécutés consignés dans `docs/validation.md`.
 
 Les résultats datés, les six suites requises et le gate Apple TV sont centralisés dans [docs/validation.md](../../docs/validation.md).

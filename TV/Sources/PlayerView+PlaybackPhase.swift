@@ -3,7 +3,12 @@ import EnglobeDCore
 import Foundation
 
 extension PlayerModel {
-    func handle(playbackPhase: PlaybackPhase, hasFirstFrame: Bool) {
+    func handle(
+        playbackPhase: PlaybackPhase,
+        hasFirstFrame: Bool,
+        gate: PlayerPlaybackEventGate
+    ) {
+        guard gate.accepts(playbackEventContext(for: gate)) else { return }
         let phase = livePlaybackPhase(playbackPhase)
         let phaseChanged = lastPlaybackPhase != playbackPhase
         lastPlaybackPhase = playbackPhase
@@ -11,13 +16,14 @@ extension PlayerModel {
         if phaseChanged {
             switch phase {
             case .playing:
-                handleActualPlaybackStart()
+                handleActualPlaybackStart(gate: gate)
             case .paused:
                 setPaused(true)
             default:
                 break
             }
         }
+        guard gate.accepts(playbackEventContext(for: gate)) else { return }
 
         let nextWaiting = LivePlaybackPolicy.isWaiting(phase: phase, hasFirstFrame: hasFirstFrame)
         let becameWaiting = nextWaiting && !waiting
@@ -54,10 +60,12 @@ extension PlayerModel {
         }
     }
 
-    private func handleActualPlaybackStart() {
+    private func handleActualPlaybackStart(gate: PlayerPlaybackEventGate) {
+        guard gate.accepts(playbackEventContext(for: gate)) else { return }
         let firstPlayback = !started
         started = true
         if firstPlayback { onPlaybackStart?() }
+        guard gate.accepts(playbackEventContext(for: gate)) else { return }
         setPaused(false)
         reloadingQuality = false
         startupWatch?.cancel()
@@ -68,7 +76,10 @@ extension PlayerModel {
         livePlaybackEstablished = true
         liveStableBeganAt = Date.now
         ZapPhaseModel.shared.set(.idle)
-        IPTVStore.shared.notePlaybackSuccess(channelId: request.item.id)
+        IPTVStore.shared.notePlaybackSuccess(
+            channelId: request.item.id,
+            owner: request.iptvPlaybackOwner
+        )
         IPTVStore.shared.logZap(
             "playing",
             fields: "pipeline=\(engine.videoRoute.rawValue)"

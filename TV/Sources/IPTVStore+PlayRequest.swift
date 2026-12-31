@@ -14,83 +14,154 @@ extension IPTVStore {
         return try await service.playbackURL(for: channel, format: format)
     }
 
-    /// Résout l’URL live **sans** prendre le créneau — prefetch pendant le debounce zap.
-    /// Ne pas ouvrir de flux avec le résultat tant que `beginPlayback` / `makePlayRequest` n’a pas suivi.
     func resolvePlayRequest(for item: MediaItem) async -> PlayRequest? {
-        lastPlayError = nil
-        guard item.isChannel, let channel = channel(id: item.id) else {
-            lastPlayError = L("This channel isn't available.")
-            return nil
-        }
+        let resolutionID = makePlayRequestPrefetchResolutionID()
+        guard item.isChannel, let channel = channel(id: item.id) else { return nil }
         let providerId = channel.providerId.isEmpty
             ? (IPTVProviderStore.enabledProviders.first?.id ?? "")
             : channel.providerId
-        prepareLiveFormat(providerId: providerId)
+        let preparation = resolvedLiveFormat(providerId: providerId)
         do {
-            return try await buildPlayRequest(item: item, channel: channel)
+            return try await buildPlayRequest(
+                item: item,
+                channel: channel,
+                format: preparation.format,
+                resolutionID: resolutionID,
+                owner: nil
+            )
         } catch let error as IPTVError {
-            applyPlayURLError(error, providerId: providerId, releaseLease: false)
+            applyPlayURLError(
+                error,
+                providerId: providerId,
+                resolutionID: resolutionID,
+                owner: nil,
+                releaseLease: false
+            )
             return nil
         } catch {
-            applyPlayURLFailure(error, providerId: providerId, releaseLease: false)
+            applyPlayURLFailure(
+                error,
+                providerId: providerId,
+                resolutionID: resolutionID,
+                owner: nil,
+                releaseLease: false
+            )
             return nil
         }
     }
 
-    /// Prend le créneau puis renvoie une `PlayRequest`. Si `prefetched` cible le même id, réutilise son URL.
     func makePlayRequest(for item: MediaItem, prefetched: PlayRequest? = nil) async -> PlayRequest? {
+        invalidatePlayRequestPrefetch()
+        let resolutionID = makePlayRequestResolutionID()
         lastPlayError = nil
         if zapEpoch == nil { markZapStart() }
         guard item.isChannel, let channel = channel(id: item.id) else {
-            lastPlayError = L("This channel isn't available.")
-            endZapTrace()
-            ZapPhaseModel.shared.set(.idle)
+            if isCurrentPlayRequest(resolutionID) {
+                lastPlayError = L("This channel isn't available.")
+                endZapTrace()
+                ZapPhaseModel.shared.set(.idle)
+            }
             return nil
         }
         let providerId = channel.providerId.isEmpty
             ? (IPTVProviderStore.enabledProviders.first?.id ?? "")
             : channel.providerId
+        let owner = makePlaybackOwner()
         prepareLiveFormat(providerId: providerId)
-        guard await beginPlayback(trigger: .confirmedSelection, providerId: providerId) else {
-            // `lastPlayError` déjà posé (breaker / barrière / timeout 8 s).
-            endZapTrace()
-            ZapPhaseModel.shared.set(.idle)
+        let opened = await beginPlayback(
+            trigger: .confirmedSelection,
+            owner: owner,
+            providerId: providerId
+        )
+        guard opened else {
+            if isCurrentPlayRequest(resolutionID), isLatestPlaybackOwner(owner) {
+                endZapTrace()
+                ZapPhaseModel.shared.set(.idle)
+            }
+            endPlayback(owner: owner)
+            return nil
+        }
+        guard isCurrentPlayRequest(resolutionID), isCurrentOwner(owner), !Task.isCancelled else {
+            endPlayback(owner: owner)
             return nil
         }
         ZapPhaseModel.shared.set(.connecting)
         if let prefetched,
            prefetched.item.id == item.id,
+           prefetched.iptvLiveFormat == liveFormat,
            let path = prefetched.source.path,
            !path.isEmpty {
             logZap("url", fields: "host=\(URL(string: path)?.host ?? "?") format=\(liveFormat.rawValue) prefetched=1")
             RecentChannels.note(channel.id)
             ZapHistory.note(channel.id)
             ensureZapWorkspace(containing: channel.id)
-            return prefetched
+            var request = prefetched
+            request.iptvPlaybackOwner = owner
+            request.iptvLiveFormat = liveFormat
+            return request
         }
         do {
-            return try await buildPlayRequest(item: item, channel: channel)
+            let request = try await buildPlayRequest(
+                item: item,
+                channel: channel,
+                format: liveFormat,
+                resolutionID: resolutionID,
+                owner: owner
+            )
+            guard isCurrentPlayRequest(resolutionID), isCurrentOwner(owner), !Task.isCancelled else {
+                endPlayback(owner: owner)
+                return nil
+            }
+            return request
         } catch let error as IPTVError {
-            applyPlayURLError(error, providerId: providerId, releaseLease: true)
+            applyPlayURLError(
+                error,
+                providerId: providerId,
+                resolutionID: resolutionID,
+                owner: owner,
+                releaseLease: true
+            )
             return nil
         } catch {
-            applyPlayURLFailure(error, providerId: providerId, releaseLease: true)
+            applyPlayURLFailure(
+                error,
+                providerId: providerId,
+                resolutionID: resolutionID,
+                owner: owner,
+                releaseLease: true
+            )
             return nil
         }
     }
 
     func buildPlayRequest(
         item: MediaItem,
-        channel: IPTVChannel
+        channel: IPTVChannel,
+        format: IPTVStreamFormat,
+        resolutionID: UUID,
+        owner: IPTVPlaybackLease.Owner?
     ) async throws -> PlayRequest {
-        let url = try await playbackURL(for: channel, format: liveFormat)
-        logZap("url", fields: "host=\(url.host ?? "?") format=\(liveFormat.rawValue)")
+        let url = try await playbackURL(for: channel, format: format)
+        guard !Task.isCancelled else { throw CancellationError() }
+        if let owner {
+            guard isCurrentPlayRequest(resolutionID), isCurrentOwner(owner), lease.holdsSlot else {
+                throw CancellationError()
+            }
+        } else {
+            guard IPTVPrefetchPolicy.shouldApplySuccess(
+                resolutionID: resolutionID,
+                latestResolutionID: latestPlayRequestPrefetchResolutionID,
+                cancelled: Task.isCancelled
+            ) else {
+                throw CancellationError()
+            }
+        }
+        logZap("url", fields: "host=\(url.host ?? "?") format=\(format.rawValue)")
         var enriched = item
         if enriched.name == nil { enriched.name = channel.name }
         if let logo = channel.logoURL?.absoluteString {
             enriched.imageTags = ["primary": logo]
         }
-        // EPG ponctuel (now) déjà en cache si prefetché — pas de fetch bloquant ici.
         if let now = nowAndNext(for: channel.id).now {
             enriched.currentProgram = Programme(
                 id: now.id,
@@ -110,55 +181,93 @@ extension IPTVStore {
         RecentChannels.note(channel.id)
         ZapHistory.note(channel.id)
         ensureZapWorkspace(containing: channel.id)
-        return PlayRequest(item: enriched, source: source, playSessionId: nil, startMs: nil)
+        var request = PlayRequest(item: enriched, source: source, playSessionId: nil, startMs: nil)
+        request.iptvPlaybackOwner = owner
+        request.iptvLiveFormat = format
+        return request
     }
 
-    func applyPlayURLError(_ error: IPTVError, providerId: String, releaseLease: Bool) {
-        if releaseLease { endPlayback() }
+    func applyPlayURLError(
+        _ error: IPTVError,
+        providerId: String,
+        resolutionID: UUID,
+        owner: IPTVPlaybackLease.Owner?,
+        releaseLease: Bool
+    ) {
+        if releaseLease { endPlayback(owner: owner) }
+        guard isCurrentResolution(resolutionID, owner: owner), !Task.isCancelled else { return }
         switch error {
         case .circuitOpen:
-            lastPlayError = IPTVPlayFailureDisplay.compose(
-                friendly: L("Too many requests. Try again shortly."),
-                error: error
-            )
+            if releaseLease {
+                lastPlayError = IPTVPlayFailureDisplay.compose(
+                    friendly: L("Too many requests. Try again shortly."),
+                    error: error
+                )
+            }
         case .httpStatus(let code) where IPTVStreamBanSignal.isImmediateTripStatus(code):
-            lastPlayError = IPTVPlayFailureDisplay.compose(
-                friendly: L("Too many requests. Try again shortly."),
-                error: error
-            )
-            let breaker = circuitBreaker(for: providerId)
-            Task { await breaker.recordFailure(statusCode: code, retryAfter: nil, forceOpen: true) }
+            if releaseLease {
+                lastPlayError = IPTVPlayFailureDisplay.compose(
+                    friendly: L("Too many requests. Try again shortly."),
+                    error: error
+                )
+            }
+            if let event = breakerEvent(
+                for: error,
+                resolutionID: resolutionID,
+                owner: owner
+            ) {
+                enqueueBreakerEvent(
+                    event,
+                    providerId: providerId,
+                    owner: owner,
+                    resolutionID: resolutionID
+                )
+            }
         default:
-            lastPlayError = IPTVPlayFailureDisplay.compose(
-                friendly: L("This channel didn't play."),
-                error: error
-            )
+            if releaseLease {
+                lastPlayError = IPTVPlayFailureDisplay.compose(
+                    friendly: L("This channel didn't play."),
+                    error: error
+                )
+            }
         }
         AppLog.warn("iptv", "play URL failed: \(error.localizedDescription)")
-        // Prefetch (`releaseLease == false`) : ne pas clôturer la trace / phase zap.
         if releaseLease {
             endZapTrace()
             ZapPhaseModel.shared.set(.idle)
         }
     }
 
-    func applyPlayURLFailure(_ error: Error, providerId: String, releaseLease: Bool) {
-        if releaseLease { endPlayback() }
+    func applyPlayURLFailure(
+        _ error: Error,
+        providerId: String,
+        resolutionID: UUID,
+        owner: IPTVPlaybackLease.Owner?,
+        releaseLease: Bool
+    ) {
+        if releaseLease { endPlayback(owner: owner) }
+        guard isCurrentResolution(resolutionID, owner: owner), !Task.isCancelled else { return }
         let detail = error.localizedDescription
-        if let signal = IPTVStreamBanSignal.classify(message: detail) {
-            lastPlayError = IPTVPlayFailureDisplay.compose(
-                friendly: L("Too many requests. Try again shortly."),
-                technical: detail
-            )
-            let breaker = circuitBreaker(for: providerId)
-            Task {
-                await breaker.recordFailure(
-                    statusCode: signal.statusCode,
-                    retryAfter: signal.retryAfter,
-                    forceOpen: true
+        if IPTVStreamBanSignal.classify(message: detail) != nil {
+            if releaseLease {
+                lastPlayError = IPTVPlayFailureDisplay.compose(
+                    friendly: L("Too many requests. Try again shortly."),
+                    technical: detail
                 )
             }
-        } else {
+            if let event = breakerEvent(
+                for: error,
+                resolutionID: resolutionID,
+                owner: owner
+            ) {
+                enqueueBreakerEvent(
+                    event,
+                    providerId: providerId,
+                    owner: owner,
+                    resolutionID: resolutionID
+                )
+            }
+        } else if releaseLease {
             lastPlayError = IPTVPlayFailureDisplay.compose(
                 friendly: L("This channel didn't play."),
                 technical: detail
@@ -171,10 +280,9 @@ extension IPTVStore {
         }
     }
 
-    func prepareLiveFormat(providerId: String) {
-        maxConnectionRecoveries = 0
-        liveDidFallback = false
-        liveFallbackClaimed = false
+    private func resolvedLiveFormat(
+        providerId: String
+    ) -> (format: IPTVStreamFormat, allowsHLSFallback: Bool) {
         let pref = IPTVStreamFormatPreference.current
         let remembered = IPTVStreamFormatPreference.remembered(providerId: providerId)
         let preference: IPTVFormatFallback.Preference = switch pref {
@@ -187,16 +295,26 @@ extension IPTVStore {
         case .ts: .ts
         case .auto, nil: nil
         }
+        let format: IPTVStreamFormat
         switch IPTVFormatFallback.decide(
             preference: preference,
             remembered: rememberedResolved,
             attempt: 0,
             failureIsBan: false
         ) {
-        case .open(.hls): liveFormat = .hls
-        case .open(.ts), .retryHLS, .stop: liveFormat = .ts
+        case .open(.hls): format = .hls
+        case .open(.ts), .retryHLS, .stop: format = .ts
         }
         let kind = providerKinds[providerId] ?? IPTVProviderStore.provider(id: providerId)?.credentials.kind
-        liveAllowsHLSFallback = pref == .auto && kind == .xtream && liveFormat == .ts
+        return (format: format, allowsHLSFallback: pref == .auto && kind == .xtream && format == .ts)
+    }
+
+    func prepareLiveFormat(providerId: String) {
+        maxConnectionRecoveries = 0
+        liveDidFallback = false
+        liveFallbackClaimed = false
+        let preparation = resolvedLiveFormat(providerId: providerId)
+        liveFormat = preparation.format
+        liveAllowsHLSFallback = preparation.allowsHLSFallback
     }
 }

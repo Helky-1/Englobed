@@ -11,45 +11,79 @@ import YouTubeKit
 // MARK: - Lifecycle
 
 extension PlayerModel {
-    func observe() {
+    func makePlaybackEventGate(
+        generation: UInt64,
+        requiresCommit: Bool
+    ) -> PlayerPlaybackEventGate {
+        PlayerPlaybackEventGate(
+            generation: generation,
+            requestID: request.id,
+            owner: request.iptvPlaybackOwner,
+            requiresCommit: requiresCommit
+        )
+    }
+
+    func playbackEventContext(for gate: PlayerPlaybackEventGate) -> PlayerPlaybackEventContext {
+        let owner = request.iptvPlaybackOwner
+        let ownerIsValid = request.item.isChannel
+            ? owner == gate.owner && IPTVStore.shared.isCurrentOwner(owner)
+            : true
+        return PlayerPlaybackEventContext(
+            generation: loadGeneration,
+            requestID: request.id,
+            owner: owner,
+            committedGeneration: committedGeneration,
+            stopped: stopped,
+            ownerIsValid: ownerIsValid
+        )
+    }
+
+    func observePlayback(generation: UInt64) {
+        playbackBag.removeAll()
+        let stateGate = makePlaybackEventGate(generation: generation, requiresCommit: false)
+        let terminalGate = makePlaybackEventGate(generation: generation, requiresCommit: true)
         engine.$state
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .playbackSessionEvents(
+                gate: stateGate,
+                context: { [weak self] in self?.playbackEventContext(for: stateGate) }
+            )
             .sink { [weak self] state in
-                guard let self else { return }
-                self.updateYouTubeAudioSelectionAvailability()
-                // Équivalent `.dropFirst()` : CurrentValue rejoue l’état du flux précédent.
-                if self.ignoreInitialState {
-                    self.ignoreInitialState = false
+                guard let self,
+                      stateGate.accepts(self.playbackEventContext(for: stateGate))
+                else {
                     return
                 }
+                self.updateYouTubeAudioSelectionAvailability()
                 switch state {
                 case .ended:
-                    // Génération antérieure (stop / zap / repli) ou load pas encore commis.
-                    guard self.committedGeneration > 0,
-                          self.loadGeneration == self.committedGeneration else { return }
+                    guard terminalGate.accepts(self.playbackEventContext(for: terminalGate)) else { return }
                     if self.reloadingQuality || self.switchingLiveChannel { return }
-                    // Coupure mid-stream : reconnexion (créneau conservé) plutôt que fermer le lecteur.
                     if self.request.item.isChannel, self.isLive,
                        self.started || self.livePlaybackEstablished {
-                        let generation = self.loadGeneration
                         self.recoveryTask?.cancel()
                         self.recoveryTask = Task { @MainActor in
-                            await self.failOrRecoverLive(message: "stream ended", generation: generation)
+                            await self.failOrRecoverLive(
+                                message: "stream ended",
+                                generation: stateGate.generation
+                            )
                         }
                         return
                     }
-                    // VOD / live non IPTV : `finished` → close → `stop()` → `endPlayback()`.
                     self.finished = true
                     self.onFinished?()
                 case .error(let message):
-                    guard self.committedGeneration > 0,
-                          self.loadGeneration == self.committedGeneration else { return }
+                    guard terminalGate.accepts(self.playbackEventContext(for: terminalGate)) else { return }
                     if self.reloadingQuality { break }
                     AppLog.warn("player", "error: \(message)")
                     if self.request.item.isChannel {
-                        let generation = self.loadGeneration
                         self.recoveryTask?.cancel()
                         self.recoveryTask = Task { @MainActor in
-                            await self.failOrRecoverLive(message: message, generation: generation)
+                            await self.failOrRecoverLive(
+                                message: message,
+                                generation: stateGate.generation
+                            )
                         }
                     } else {
                         self.failure = AppLog.redact(message)
@@ -57,17 +91,23 @@ extension PlayerModel {
                 default: break
                 }
             }
-            .store(in: &bag)
+            .store(in: &playbackBag)
+        let phaseGate = makePlaybackEventGate(generation: generation, requiresCommit: false)
         Publishers.CombineLatest(engine.$playbackPhase, engine.$hasFirstFrameReadyForDisplay)
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .playbackSessionEvents(
+                gate: phaseGate,
+                context: { [weak self] in self?.playbackEventContext(for: phaseGate) }
+            )
             .sink { [weak self] phase, ready in
                 guard let self else { return }
-                if self.ignoreInitialPlaybackPhase {
-                    self.ignoreInitialPlaybackPhase = false
-                    return
-                }
-                self.handle(playbackPhase: phase, hasFirstFrame: ready)
+                self.handle(playbackPhase: phase, hasFirstFrame: ready, gate: phaseGate)
             }
-            .store(in: &bag)
+            .store(in: &playbackBag)
+    }
+
+    func observe() {
         engine.liveResumeClamped
             .sink { [weak self] clamp in
                 guard let self, self.request.item.isChannel, self.isLive else { return }
@@ -216,7 +256,9 @@ extension PlayerModel {
         liveReconnectAttempt = 0
         liveStableBeganAt = nil
         // Une seule libération de créneau (y compris si une reconnexion était en cours).
-        if isLive, !request.isYouTubePlayback { IPTVStore.shared.endPlayback() }
+        if let owner = request.iptvPlaybackOwner {
+            IPTVStore.shared.endPlayback(owner: owner)
+        }
         if wroteCriteria {
             Self.window?.avDisplayManager.preferredDisplayCriteria = nil
             wroteCriteria = false
@@ -237,6 +279,7 @@ extension PlayerModel {
         }
         durationCancellable?.cancel()
         durationCancellable = nil
+        playbackBag.removeAll()
         bag.removeAll()
         overlay.clear()
         if request.isMusicPlayback {

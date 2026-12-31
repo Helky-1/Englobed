@@ -115,8 +115,8 @@ Packages/AetherEngineHeights  → même module + TrueHD / DTS:X si HEIGHT_CHANNE
 
 Implémenté dans `Packages/IPTVKit` et orchestré par `IPTVStore` / `PlayerScreen` :
 
-- barrière de flux (`max_connections` Xtream, sinon 1), grâce d’environ 3 s après fermeture et attente bornée à l’ouverture ;
-- appariement `beginPlayback` / `endPlayback`, y compris si le moteur n’a jamais démarré ;
+- barrière de flux (`max_connections` Xtream, sinon 1), grâce de 1 s par défaut après fermeture, reprise max-connections après 3 s et attente bornée à l’ouverture ;
+- appariement `beginPlayback(owner:)` / `endPlayback(owner:)` avec owner monotone, y compris si le moteur n’a jamais démarré ; transfert explicite sans double open pour fallback/reconnexion ;
 - ouverture sur sélection confirmée seulement, jamais sur simple focus ;
 - coupe-circuit provider sur 429 / 509 / 403 ou « max connections », avec `Retry-After` ou cooldown de 60 s ;
 - zapping avec debounce de 400 ms et fermeture du flux courant avant le suivant ;

@@ -309,7 +309,7 @@ struct PlayFlow: ViewModifier {
         if choice.item.isChannel {
             if let request = await IPTVStore.shared.makePlayRequest(for: choice.item) {
                 guard playGeneration == token, !Task.isCancelled else {
-                    IPTVStore.shared.endPlayback()
+                    IPTVStore.shared.endPlayback(owner: request.iptvPlaybackOwner)
                     return
                 }
                 present(request)

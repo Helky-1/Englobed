@@ -97,6 +97,28 @@ extension PlayerModel {
         beginLoad(url: url, options: options, reportStart: false)
     }
 
+    func cleanupEngine(afterStaleLoad gate: PlayerPlaybackEventGate, cancelled: Bool) {
+        let context = playbackEventContext(for: gate)
+        let hasActiveReplacementLease = request.item.isChannel && IPTVStore.shared.lease.owner != nil
+        guard allowsPlaybackStaleLoadEngineCleanup(
+            gate: gate,
+            context: context,
+            cancelled: cancelled,
+            hasActiveReplacementLease: hasActiveReplacementLease
+        ) else {
+            return
+        }
+        _ = advanceLoadGeneration()
+        playbackBag.removeAll()
+        durationCancellable?.cancel()
+        durationCancellable = nil
+        startupWatch?.cancel()
+        startupWatch = nil
+        recoveryTask?.cancel()
+        recoveryTask = nil
+        engine.stop(resetDisplayCriteria: false)
+    }
+
     func beginLoad(url: URL, options: LoadOptions, reportStart: Bool) {
         resetYouTubeLiveCaptions()
         liveState.reset()
@@ -112,6 +134,8 @@ extension PlayerModel {
             youTubeSubtitleTrackFallbackMessage = nil
         }
         let generation = advanceLoadGeneration()
+        let loadGate = makePlaybackEventGate(generation: generation, requiresCommit: false)
+        observePlayback(generation: generation)
         observeDuration(generation: generation)
         didLogFirstFrame = false
         if isLive { activeLiveURL = url }
@@ -129,6 +153,12 @@ extension PlayerModel {
             guard let self else { return }
             var loadOptions = options
             let engineLoadStartedAt = Date()
+            guard loadGate.accepts(
+                self.playbackEventContext(for: loadGate),
+                cancelled: Task.isCancelled
+            ) else {
+                return
+            }
             if self.request.isYouTubePlayback {
                 YouTubeDiagnosticsStore.shared.record(
                     stage: "engine.load.start",
@@ -146,7 +176,12 @@ extension PlayerModel {
                     loadOptions.upscaleScaler = .lineArt
                     AppLog.info("player", "anime upscaling on")
                 }
-                guard !Task.isCancelled, generation == self.loadGeneration else { return }
+                guard loadGate.accepts(
+                    self.playbackEventContext(for: loadGate),
+                    cancelled: Task.isCancelled
+                ) else {
+                    return
+                }
                 if self.request.item.isChannel {
                     IPTVStore.shared.logZap(
                         "engine-load",
@@ -156,6 +191,13 @@ extension PlayerModel {
                 let start = self.isLive ? nil : self.request.startMs.map { $0 / 1000 }
                 try await self.engine.load(url: url, startPosition: start, options: loadOptions,
                                            audioSourceStreamIndex: self.audioStreamIndex)
+                guard loadGate.accepts(
+                    self.playbackEventContext(for: loadGate),
+                    cancelled: Task.isCancelled
+                ) else {
+                    self.cleanupEngine(afterStaleLoad: loadGate, cancelled: Task.isCancelled)
+                    return
+                }
                 if self.request.isYouTubePlayback {
                     YouTubeDiagnosticsStore.shared.record(
                         stage: "engine.loaded",
@@ -166,7 +208,6 @@ extension PlayerModel {
                         message: "loadSucceeded"
                     )
                 }
-                guard !Task.isCancelled, generation == self.loadGeneration else { return }
                 self.committedGeneration = generation
                 self.adoptPublishedYouTubeTracks()
                 self.updateYouTubeAudioSelectionAvailability()
@@ -178,21 +219,52 @@ extension PlayerModel {
                 if self.isLive, self.liveDisplay.rate || self.liveDisplay.range {
                     self.matchLiveDisplay()
                 }
+                guard loadGate.accepts(
+                    self.playbackEventContext(for: loadGate),
+                    cancelled: Task.isCancelled
+                ) else {
+                    self.cleanupEngine(afterStaleLoad: loadGate, cancelled: Task.isCancelled)
+                    return
+                }
                 if loadOptions.autoplay {
                     self.engine.play()
                 } else {
                     self.engine.pause()
+                }
+                guard loadGate.accepts(
+                    self.playbackEventContext(for: loadGate),
+                    cancelled: Task.isCancelled
+                ) else {
+                    return
                 }
                 if self.isYouTubeAdvancedPlayback {
                     self.restoreYouTubeAudioTrack()
                 } else {
                     self.preferFrenchAudioIfAvailable()
                 }
+                guard loadGate.accepts(
+                    self.playbackEventContext(for: loadGate),
+                    cancelled: Task.isCancelled
+                ) else {
+                    return
+                }
                 self.emitProgress(immediate: false)
+                guard loadGate.accepts(
+                    self.playbackEventContext(for: loadGate),
+                    cancelled: Task.isCancelled
+                ) else {
+                    return
+                }
                 self.armProgressTicks()
                 self.configureTwitchAdProtectionAfterLoad()
             } catch is CancellationError {
             } catch {
+                guard loadGate.accepts(
+                    self.playbackEventContext(for: loadGate),
+                    cancelled: Task.isCancelled
+                ) else {
+                    return
+                }
                 if self.request.isYouTubePlayback {
                     YouTubeDiagnosticsStore.shared.record(
                         stage: "engine.load.failure",

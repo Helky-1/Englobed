@@ -2,6 +2,7 @@ import AetherEngineFeatures
 import AVKit
 import Combine
 import EnglobeDCore
+import IPTVKit
 import StremioKit
 import SwiftUI
 import TwitchKit
@@ -30,7 +31,9 @@ extension PlayerModel {
         // Handoff : ferme la session/réseau, garde HDMI + host/vue liés pour le prochain `load`.
         // (`finalTeardown` reste false — défaut = `resetDisplayCriteria` — pour ne pas détruire la surface.)
         engine.stop(resetDisplayCriteria: false)
-        IPTVStore.shared.endPlayback()
+        if let owner = request.iptvPlaybackOwner {
+            IPTVStore.shared.endPlayback(owner: owner)
+        }
         IPTVStore.shared.logZap("closed", fields: "soft=1")
         failure = nil
         finished = false
@@ -57,7 +60,8 @@ extension PlayerModel {
         }
         captureViewHierarchyZapFreezeFrame()
         let captured = await engine.captureDisplayedFrame()
-        guard captureID == zapFreezeCaptureID, let captured, generation == loadGeneration, !stopped else {
+        guard !Task.isCancelled, captureID == zapFreezeCaptureID, let captured,
+              generation == loadGeneration, !stopped else {
             return
         }
         let image = UIImage(cgImage: captured.image)
@@ -95,15 +99,15 @@ extension PlayerModel {
     }
 
     /// Reprend sur une nouvelle chaîne en réutilisant moteur, vue et `bag` (créneau déjà tenu).
-    func switchLiveChannel(to request: PlayRequest) {
+    func switchLiveChannel(to request: PlayRequest) -> Bool {
         guard !stopped, request.item.isChannel else {
             switchingLiveChannel = false
-            return
+            return false
         }
         let resolved = request.source.path.flatMap(URL.init(string:))
         guard let url = resolved, isPlayablePlaybackURL(url) else {
             markChannelSwitchFailed(L("This channel didn't play."))
-            return
+            return false
         }
         self.request = request
         overview = request.item.overview
@@ -116,6 +120,7 @@ extension PlayerModel {
         liveLoadOptions = options
         switchingLiveChannel = false
         beginLoad(url: url, options: options, reportStart: false)
+        return true
     }
 
     /// Échec après `prepareLiveChannelSwitch` (URL / barrière) — garde le modèle pour un prochain zap.
@@ -217,45 +222,69 @@ extension PlayerModel {
         stallWatch?.cancel()
         stallWatch = nil
         guard failure == nil else { return }
+        guard let owner = request.iptvPlaybackOwner,
+              IPTVStore.shared.isCurrentOwner(owner) else { return }
+        let channelID = request.item.id
 
         // Session live déjà établie : reconnexion (créneau conservé), y compris après un `switchLiveURL`.
         if livePlaybackEstablished {
-            await reconnectLiveAfterCutoff(issue: message, generation: generation)
+            await reconnectLiveAfterCutoff(
+                issue: message,
+                generation: generation,
+                owner: owner,
+                channelID: channelID
+            )
             return
         }
 
-        // `&&` prend un autoclosure : `await` ne peut pas y figurer.
-        let reopened = await IPTVStore.shared.retryAfterMaxConnectionsIfNeeded(
-            channelId: request.item.id,
+        var currentOwner = owner
+        let acquisition = await IPTVStore.shared.retryAfterMaxConnectionsIfNeeded(
+            channelId: channelID,
+            owner: currentOwner,
             message: message
         )
-        if Task.isCancelled || stopped {
-            // `retry` a pu reprendre un créneau après le `endPlayback` de Back.
-            if reopened { IPTVStore.shared.endPlayback() }
-            return
-        }
-        if reopened {
+        if let acquisition {
+            guard generation == loadGeneration, !stopped, !Task.isCancelled,
+                  request.iptvPlaybackOwner == currentOwner,
+                  IPTVStore.shared.isCurrentAcquisition(acquisition) else {
+                IPTVStore.shared.endPlayback(owner: acquisition.owner)
+                return
+            }
+            currentOwner = acquisition.owner
+            request.iptvPlaybackOwner = currentOwner
             let url = activeLiveURL ?? request.source.path.flatMap(URL.init(string:))
             if let url {
+                guard IPTVStore.shared.isCurrentOwner(currentOwner) else { return }
                 switchLiveURL(url)
                 return
             }
         }
+        guard !Task.isCancelled, !stopped, generation == loadGeneration,
+              request.iptvPlaybackOwner == currentOwner else { return }
         let fallback = await IPTVStore.shared.hlsFallbackURL(
-            channelId: request.item.id,
+            channelId: channelID,
+            owner: currentOwner,
             failureMessage: message
         )
-        if Task.isCancelled || stopped {
-            if fallback != nil { IPTVStore.shared.releaseLiveFormatClaim() }
+        if Task.isCancelled || stopped || generation != loadGeneration ||
+           request.iptvPlaybackOwner != currentOwner {
+            if fallback != nil {
+                IPTVStore.shared.releaseLiveFormatClaim(owner: currentOwner)
+            }
             return
         }
         if let fallback {
-            IPTVStore.shared.commitLiveFormatHLS()
+            guard IPTVStore.shared.commitLiveFormatHLS(owner: currentOwner) else { return }
             switchLiveURL(fallback)
             return
         }
-        guard !Task.isCancelled, !stopped else { return }
-        IPTVStore.shared.handleStreamOpenFailure(channelId: request.item.id, message: message)
+        guard !Task.isCancelled, !stopped, generation == loadGeneration,
+              request.iptvPlaybackOwner == currentOwner else { return }
+        IPTVStore.shared.handleStreamOpenFailure(
+            channelId: channelID,
+            owner: currentOwner,
+            message: message
+        )
         failure = IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
     }
 
@@ -298,15 +327,30 @@ extension PlayerModel {
         }
     }
 
+    func isCurrentLiveRecovery(
+        generation: UInt64,
+        owner: IPTVPlaybackLease.Owner
+    ) -> Bool {
+        generation == loadGeneration && !stopped && !Task.isCancelled
+            && request.iptvPlaybackOwner == owner
+            && IPTVStore.shared.isCurrentOwner(owner)
+    }
+
     /// Reprise mid-stream : freeze + phase reconnecting, **sans** `endPlayback` tant que `.retry`.
-    func reconnectLiveAfterCutoff(issue: String, generation: UInt64) async {
+    func reconnectLiveAfterCutoff(
+        issue: String,
+        generation: UInt64,
+        owner: IPTVPlaybackLease.Owner,
+        channelID: String
+    ) async {
         finished = false
         await captureZapFreezeFrame(generation: generation)
+        guard isCurrentLiveRecovery(generation: generation, owner: owner) else { return }
 
         let ban = IPTVStore.shared.isStreamBanSignal(issue)
         let preference = IPTVStore.shared.liveReconnectPreference
 
-        while generation == loadGeneration, !stopped, !Task.isCancelled, failure == nil {
+        while isCurrentLiveRecovery(generation: generation, owner: owner), failure == nil {
             let online = NetworkReachability.shared.isOnline
             let stable = liveStableBeganAt.map { Date().timeIntervalSince($0) } ?? 0
             if stable >= LiveReconnectPolicy.stableResetSeconds {
@@ -332,7 +376,11 @@ extension PlayerModel {
                 liveStableBeganAt = nil
                 ZapPhaseModel.shared.set(.idle)
                 clearZapFreezeFrame()
-                IPTVStore.shared.handleStreamOpenFailure(channelId: request.item.id, message: issue)
+                IPTVStore.shared.handleStreamOpenFailure(
+                    channelId: channelID,
+                    owner: owner,
+                    message: issue
+                )
                 failure = IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
                 return
 
@@ -348,11 +396,16 @@ extension PlayerModel {
 
                 // Hors ligne : attendre le réseau sans consommer l’essai, puis tentative immédiate.
                 if !online {
-                    await waitUntilNetworkOnline(generation: generation)
-                    guard generation == loadGeneration, !stopped, !Task.isCancelled else { return }
+                    await waitUntilNetworkOnline(generation: generation, owner: owner)
+                    guard isCurrentLiveRecovery(generation: generation, owner: owner) else { return }
                     liveReconnectAttempt = displayAttempt
                     liveStableBeganAt = nil
-                    guard await switchLiveURLForReconnect(format: format, generation: generation) else {
+                    guard await switchLiveURLForReconnect(
+                        format: format,
+                        generation: generation,
+                        owner: owner,
+                        channelID: channelID
+                    ) else {
                         return
                     }
                     return
@@ -363,15 +416,20 @@ extension PlayerModel {
                 if delay > 0 {
                     try? await Task.sleep(for: .seconds(delay))
                 }
-                guard generation == loadGeneration, !stopped, !Task.isCancelled else { return }
+                guard isCurrentLiveRecovery(generation: generation, owner: owner) else { return }
 
                 // Coupure réseau pendant le backoff → retour en ligne = enchaîner sans nouveau délai.
                 if !NetworkReachability.shared.isOnline {
-                    await waitUntilNetworkOnline(generation: generation)
-                    guard generation == loadGeneration, !stopped, !Task.isCancelled else { return }
+                    await waitUntilNetworkOnline(generation: generation, owner: owner)
+                    guard isCurrentLiveRecovery(generation: generation, owner: owner) else { return }
                 }
 
-                guard await switchLiveURLForReconnect(format: format, generation: generation) else {
+                guard await switchLiveURLForReconnect(
+                    format: format,
+                    generation: generation,
+                    owner: owner,
+                    channelID: channelID
+                ) else {
                     return
                 }
                 return
@@ -381,33 +439,41 @@ extension PlayerModel {
 
     func switchLiveURLForReconnect(
         format: LiveReconnectPolicy.Format,
-        generation: UInt64
+        generation: UInt64,
+        owner: IPTVPlaybackLease.Owner,
+        channelID: String
     ) async -> Bool {
-        guard let url = await IPTVStore.shared.reconnectPlaybackURL(
-            channelId: request.item.id,
+        let url = await IPTVStore.shared.reconnectPlaybackURL(
+            channelId: channelID,
+            owner: owner,
             format: format
-        ) else {
+        )
+        guard isCurrentLiveRecovery(generation: generation, owner: owner) else { return false }
+        guard let url else {
             AppLog.warn("player", "live reconnect URL missing format=\(format.rawValue)")
             livePlaybackEstablished = false
             liveReconnectAttempt = 0
             ZapPhaseModel.shared.set(.idle)
             clearZapFreezeFrame()
             IPTVStore.shared.handleStreamOpenFailure(
-                channelId: request.item.id,
+                channelId: channelID,
+                owner: owner,
                 message: "reconnect url failed"
             )
             failure = IPTVStore.shared.lastPlayError ?? L("This channel didn't play.")
             return false
         }
-        guard generation == loadGeneration, !stopped, !Task.isCancelled else { return false }
         switchLiveURL(url)
         return true
     }
 
-    func waitUntilNetworkOnline(generation: UInt64) async {
+    func waitUntilNetworkOnline(
+        generation: UInt64,
+        owner: IPTVPlaybackLease.Owner
+    ) async {
         while !NetworkReachability.shared.isOnline {
             try? await Task.sleep(for: .milliseconds(250))
-            if Task.isCancelled || stopped || generation != loadGeneration { return }
+            if !isCurrentLiveRecovery(generation: generation, owner: owner) { return }
         }
     }
 

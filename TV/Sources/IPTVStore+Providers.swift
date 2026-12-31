@@ -249,6 +249,7 @@ extension IPTVStore {
 
     func tearDownCatalog(keepBarriersIfPlaying: Bool = false) {
         cancelRevalidation()
+        invalidatePlayRequestPrefetch()
         channelsById = [:]
         orderedIds = []
         orderedIndexById = [:]
@@ -266,19 +267,26 @@ extension IPTVStore {
         xmltvGuideBootstrapDone = false
         zapWorkspace = nil
         providerContentFingerprints = [:]
-        if !keepBarriersIfPlaying || activePlaybackProviderId == nil {
+        if !IPTVPlaybackResetPolicy.preservesLease(
+            keepBarriersIfPlaying: keepBarriersIfPlaying,
+            lease: lease
+        ) {
+            endCurrentPlayback()
+            invalidatePlaybackOwners()
             barriers = [:]
             circuitBreakers = [:]
             epgBreakers = [:]
             lease = IPTVPlaybackLease()
             activePlaybackProviderId = nil
+            isChangingChannel = false
+            ZapPhaseModel.shared.set(.idle)
         }
         catalogRevision &+= 1
     }
 
     func circuitBreaker(for providerId: String) -> IPTVCircuitBreaker {
         if let existing = circuitBreakers[providerId] { return existing }
-        let created = IPTVCircuitBreaker()
+        let created = IPTVCircuitBreaker(eventValidity: breakerEventValidity)
         circuitBreakers[providerId] = created
         return created
     }
@@ -383,7 +391,11 @@ extension IPTVStore {
         } else {
             accountStatusByProvider.removeValue(forKey: provider.id)
         }
-        if resetBarrier, activePlaybackProviderId != provider.id {
+        if IPTVPlaybackResetPolicy.shouldResetBarrier(
+            resetBarrier: resetBarrier,
+            leaseProviderId: lease.providerId,
+            providerId: provider.id
+        ) {
             barriers[provider.id] = IPTVConnectionBarrier(maxConnections: maxConn)
         } else if var existing = barriers[provider.id] {
             existing.maxConnections = maxConn

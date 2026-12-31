@@ -62,8 +62,9 @@ extension PlayerScreen {
         let pressed = zapTurn.press()
         if pressed.endPlayback {
             // Commit précédent avait déjà pris le créneau : le libérer avant le suivant.
-            IPTVStore.shared.endPlayback()
+            IPTVStore.shared.endPlayback(owner: zapSlotOwner)
         }
+        zapSlotOwner = nil
         zapTurn = pressed.next
         let token = zapTurn.token
         cancelZapWork()
@@ -93,6 +94,7 @@ extension PlayerScreen {
     }
 
     func cancelZapWork() {
+        IPTVStore.shared.invalidatePlayRequestPrefetch()
         zapDebounceTask?.cancel()
         zapDebounceTask = nil
         zapPrefetchTask?.cancel()
@@ -124,9 +126,9 @@ extension PlayerScreen {
         if let live = model, live.canSwitchLiveChannel {
             // Masque la surface noire pendant le trou stop → 1ʳᵉ frame.
             await live.captureZapFreezeFrame(generation: live.loadGeneration)
-            guard zapTurn.isCurrent(token) else { return }
+            guard !Task.isCancelled, zapTurn.isCurrent(token) else { return }
             live.prepareLiveChannelSwitch()
-            guard zapTurn.isCurrent(token) else { return }
+            guard !Task.isCancelled, zapTurn.isCurrent(token) else { return }
             guard let request = await IPTVStore.shared.makePlayRequest(for: next, prefetched: reuse) else {
                 dismissZapBanner(animated: false)
                 if zapTurn.isCurrent(token) {
@@ -136,8 +138,12 @@ extension PlayerScreen {
                 }
                 return
             }
-            guard noteZapSlot(token) else { return }
-            live.switchLiveChannel(to: request)
+            guard noteZapSlot(token, owner: request.iptvPlaybackOwner) else { return }
+            guard live.switchLiveChannel(to: request) else {
+                IPTVStore.shared.endPlayback(owner: request.iptvPlaybackOwner)
+                finishZapCommit(token)
+                return
+            }
             finishZapCommit(token)
             return
         }
@@ -152,35 +158,40 @@ extension PlayerScreen {
             }
             return
         }
-        guard noteZapSlot(token) else { return }
+        guard noteZapSlot(token, owner: request.iptvPlaybackOwner) else { return }
         await start(request)
-        guard zapTurn.isCurrent(token), !Task.isCancelled else {
-            model?.stop()
-            IPTVStore.shared.endPlayback()
+        guard zapTurn.isCurrent(token), !Task.isCancelled,
+              IPTVStore.shared.isCurrentOwner(request.iptvPlaybackOwner) else {
+            if model?.request.id == request.id { model?.stop() }
+            IPTVStore.shared.endPlayback(owner: request.iptvPlaybackOwner)
             return
         }
         finishZapCommit(token)
     }
 
     /// `beginPlayback` a réussi : une pression plus récente doit libérer ce créneau.
-    func noteZapSlot(_ token: UInt64) -> Bool {
-        guard zapTurn.isCurrent(token), !Task.isCancelled else {
-            IPTVStore.shared.endPlayback()
+    func noteZapSlot(_ token: UInt64, owner: IPTVPlaybackLease.Owner?) -> Bool {
+        guard let owner, zapTurn.isCurrent(token), !Task.isCancelled,
+              IPTVStore.shared.isCurrentOwner(owner) else {
+            IPTVStore.shared.endPlayback(owner: owner)
             return false
         }
         if let marked = zapTurn.markSlotOpened(token: token) {
             zapTurn = marked
         }
-        guard zapTurn.isCurrent(token) else {
-            IPTVStore.shared.endPlayback()
+        guard zapTurn.isCurrent(token), IPTVStore.shared.isCurrentOwner(owner) else {
+            IPTVStore.shared.endPlayback(owner: owner)
             return false
         }
+        zapSlotOwner = owner
+        iptvPlaybackOwner = owner
         return true
     }
 
     func finishZapCommit(_ token: UInt64) {
         guard let steady = zapTurn.finishCommit(token: token) else { return }
         zapTurn = steady
+        zapSlotOwner = nil
     }
 
     /// Visible tout de suite (pas d’animation d’entrée) : le contenu est là avant 100 ms.
