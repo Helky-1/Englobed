@@ -303,6 +303,7 @@ extension PlayerModel {
     }
 
     func resetSkipConsumption() {
+        introDBOfferLifecycle = IntroDBOfferLifecycle()
         consumedSegmentIDs = []
         activeSkipSegment = nil
         upNextEligible = false

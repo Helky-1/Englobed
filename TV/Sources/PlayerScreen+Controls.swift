@@ -30,12 +30,24 @@ extension PlayerChrome {
     }
 
     func flashChannelHUD() {
-        channelHUD = true
         channelHUDTask?.cancel()
+        channelHUDTask = nil
+        guard let activation = chromeActivation else {
+            channelHUD = false
+            channelHUDDeadline = nil
+            return
+        }
+        let channelID = model.request.item.id
+        let deadline = Date().addingTimeInterval(3.5)
+        channelHUD = true
+        channelHUDDeadline = deadline
         channelHUDTask = Task {
             try? await Task.sleep(for: .seconds(3.5))
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, activation == chromeActivation, channelHUDDeadline == deadline,
+                  model.request.item.id == channelID else { return }
             channelHUD = false
+            channelHUDDeadline = nil
+            channelHUDTask = nil
         }
     }
 
@@ -67,6 +79,7 @@ extension PlayerChrome {
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.frame(in: .global).minY
         } action: { top in
+            guard chromeActivation != nil else { return }
             controlsTop = top
             if shown { model.liftSubtitles(liftShare) }
         }

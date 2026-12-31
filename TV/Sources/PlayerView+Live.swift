@@ -22,7 +22,7 @@ extension PlayerModel {
         extrasTask?.cancel()
         stopTwitchAdMonitor(restoreVolume: true)
         // Invalide la génération courante avant `stop` : le `.ended` ne ferme pas l’écran.
-        loadGeneration &+= 1
+        _ = advanceLoadGeneration()
         committedGeneration = 0
         started = false
         livePlaybackEstablished = false

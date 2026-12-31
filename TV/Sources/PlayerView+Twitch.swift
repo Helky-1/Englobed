@@ -48,20 +48,22 @@ extension PlayerModel {
             stopTwitchAdMonitor(restoreVolume: true)
             didSeekTwitchVodDelay = false
             adBlock.setDelayMode(enabled: true, seconds: Int(delay.rounded()))
-            seekTwitchVodDelayIfNeeded(duration: duration)
+            seekTwitchVodDelayIfNeeded(duration: duration, generation: loadGeneration)
             return
         }
         adBlock.setDelayMode(enabled: false)
         startTwitchAdMonitorIfNeeded()
     }
 
-    func seekTwitchVodDelayIfNeeded(duration: Double) {
-        guard let delay = request.twitchVodDelaySeconds, delay > 0, !didSeekTwitchVodDelay, !stopped else { return }
+    func seekTwitchVodDelayIfNeeded(duration: Double, generation: UInt64) {
+        guard generation > 0, generation == loadGeneration, committedGeneration == generation,
+              !isCancellingGestures, let delay = request.twitchVodDelaySeconds, delay > 0,
+              !didSeekTwitchVodDelay, !stopped else { return }
         guard duration >= TwitchLiveVodResolver.minimumVodDurationSeconds else { return }
         let target = max(0, duration - delay)
         didSeekTwitchVodDelay = true
         AppLog.info("player", "twitch vod-delay seek target=\(Int(target))s delay=\(Int(delay))s")
-        seek(to: target)
+        seek(to: target, generation: generation)
     }
 
     func startTwitchAdMonitorIfNeeded() {

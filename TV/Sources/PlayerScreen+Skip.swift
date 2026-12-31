@@ -1,6 +1,7 @@
 import AetherEngineFeatures
 import EnglobeDCore
 import IPTVKit
+import Observation
 import StremioKit
 import SwiftUI
 import TwitchKit
@@ -11,7 +12,10 @@ extension PlayerChrome {
     // MARK: Skipping and the next episode
 
     /// Someone's there: the run of episodes played on by themselves starts over.
-    func input() { UnattendedPlays.count = 0 }
+    func input() {
+        guard isChromeActive else { return }
+        UnattendedPlays.count = 0
+    }
 
     /// Pas de skip pendant pubs/chargement, live IPTV / Twitch.
     var skipAllowed: Bool {
@@ -25,6 +29,10 @@ extension PlayerChrome {
 
     func introID(_ segment: MediaSegment) -> String {
         IntroDBSegment(type: segment.type, start: segment.start, end: segment.end).id
+    }
+
+    func offerKey(_ segment: MediaSegment) -> String {
+        "\(model.request.id):\(model.loadGeneration):\(introID(segment))"
     }
 
     /// Credits that end the episode, which the next episode's offer takes over from.
@@ -60,6 +68,11 @@ extension PlayerChrome {
         upNextShown && autoplayNext && !model.paused && hasAutomaticNextItem
     }
 
+    var countdownTaskID: String? {
+        guard counting, let activation = chromeActivation else { return nil }
+        return String(activation)
+    }
+
     var isUpNextFocused: Bool {
         guard let focus else { return false }
         switch focus {
@@ -70,6 +83,7 @@ extension PlayerChrome {
 
     var skipShown: Bool {
         guard skipAllowed, let offer, model.activeSkipSegment?.id == offer.id else { return false }
+        guard model.introDBOfferLifecycle.dismissedOfferKey != offerKey(offer) else { return false }
         // The next episode's offer stands in for skipping the credits.
         if offer.type == "Outro" && endsEpisode(offer) && upNextDue && !upNextDismissed { return false }
         // Visible tant que offerFresh (max 10 s) ou contrôles affichés.
@@ -83,6 +97,7 @@ extension PlayerChrome {
     }
 
     func skipSponsorBlock(_ segment: SponsorBlockSegment) {
+        guard isChromeActive else { return }
         input()
         sponsorBlockOfferFresh = false
         model.skipSponsorBlock(segment)
@@ -99,14 +114,25 @@ extension PlayerChrome {
 
     /// A segment starting: skipped where the settings say, else offered as a button.
     func enter(_ segment: MediaSegment?) {
+        guard isChromeActive else { return }
+        let transitionKey = "\(model.request.id):\(model.loadGeneration):\(segment.map(introID) ?? "nil")"
+        guard reconciliation.introKey != transitionKey else { return }
+        reconciliation.introKey = transitionKey
+        if model.introDBOfferLifecycle.offerKey != transitionKey {
+            model.introDBOfferLifecycle = IntroDBOfferLifecycle()
+        }
         freshTask?.cancel()
+        freshTask = nil
         offerFresh = false
         // Segment quitté sans skip → consommé (ne réapparaît pas en avançant).
         if let previous = offer, segment.map(introID) != introID(previous) {
             model.consumeSkipSegment(introID(previous))
         }
         offer = nil
-        guard skipAllowed, let segment else { return }
+        guard skipAllowed, let segment else {
+            model.introDBOfferLifecycle = IntroDBOfferLifecycle()
+            return
+        }
         let sid = introID(segment)
         switch prefs.segmentAction(segment.type) {
         case "skip":
@@ -118,9 +144,11 @@ extension PlayerChrome {
             // Credits before the next episode's offer are left to it (pas de double déclenchement).
             if segment.type == "Outro" && endsEpisode(segment),
                model.nextEpisode != nil, model.upNextPromptEnabled {
+                model.introDBOfferLifecycle = IntroDBOfferLifecycle()
                 model.consumeSkipSegment(sid)
                 return
             }
+            model.introDBOfferLifecycle = IntroDBOfferLifecycle()
             model.consumeSkipSegment(sid)
             let target = IntroDBSkipLogic.seekTarget(end: segment.end, duration: model.duration)
             model.seek(to: target)
@@ -134,30 +162,93 @@ extension PlayerChrome {
             presentOffer(segment)
         default:
             // "none" : marque consommé pour ne pas réévaluer en boucle.
+            model.introDBOfferLifecycle = IntroDBOfferLifecycle()
             model.consumeSkipSegment(sid)
         }
     }
 
     func presentOffer(_ segment: MediaSegment) {
+        guard isChromeActive else { return }
+        let key = offerKey(segment)
+        if model.introDBOfferLifecycle.offerKey != key {
+            model.introDBOfferLifecycle.offerKey = key
+            model.introDBOfferLifecycle.deadline = Date().addingTimeInterval(IntroDBSkipLogic.offerTimeoutSeconds)
+            model.introDBOfferLifecycle.dismissedOfferKey = nil
+        }
+        guard let deadline = model.introDBOfferLifecycle.deadline else { return }
         offer = segment
-        offerFresh = true
-        let sid = introID(segment)
-        freshTask = Task {
-            try? await Task.sleep(for: .seconds(IntroDBSkipLogic.offerTimeoutSeconds))
-            guard !Task.isCancelled else { return }
+        armOfferFreshness(
+            for: introID(segment), requestID: model.request.id,
+            generation: model.loadGeneration, deadline: deadline,
+            visible: model.introDBOfferLifecycle.dismissedOfferKey != key
+        )
+    }
+
+    func restoreOfferFreshness() {
+        freshTask?.cancel()
+        freshTask = nil
+        offerFresh = false
+        guard let current = offer, let deadline = model.introDBOfferLifecycle.deadline else { return }
+        guard skipAllowed, model.activeSkipSegment?.id == current.id else {
+            offer = nil
+            model.introDBOfferLifecycle = IntroDBOfferLifecycle()
+            return
+        }
+        let key = offerKey(current)
+        armOfferFreshness(
+            for: introID(current), requestID: model.request.id,
+            generation: model.loadGeneration, deadline: deadline,
+            visible: model.introDBOfferLifecycle.dismissedOfferKey != key
+        )
+    }
+
+    func armOfferFreshness(
+        for sid: String, requestID: UUID, generation: UInt64, deadline: Date, visible: Bool = true
+    ) {
+        freshTask?.cancel()
+        freshTask = nil
+        let key = "\(requestID):\(generation):\(sid)"
+        let remaining = deadline.timeIntervalSinceNow
+        guard remaining > 0 else {
             offerFresh = false
-            // Timeout 10 s sans usage → consommé (ne réapparaît pas).
+            if model.introDBOfferLifecycle.offerKey == key {
+                model.introDBOfferLifecycle = IntroDBOfferLifecycle()
+            }
             if offer.map(introID) == sid {
                 model.consumeSkipSegment(sid)
                 offer = nil
             }
+            return
+        }
+        guard let activation = chromeActivation else {
+            offerFresh = false
+            return
+        }
+        offerFresh = visible
+        freshTask = Task {
+            try? await Task.sleep(for: .seconds(remaining))
+            guard !Task.isCancelled, activation == chromeActivation,
+                  model.introDBOfferLifecycle.offerKey == key,
+                  model.introDBOfferLifecycle.deadline == deadline,
+                  model.request.id == requestID, model.loadGeneration == generation,
+                  offer.map(introID) == sid else { return }
+            offerFresh = false
+            freshTask = nil
+            // Timeout 10 s sans usage → consommé (ne réapparaît pas).
+            model.consumeSkipSegment(sid)
+            offer = nil
+            model.introDBOfferLifecycle = IntroDBOfferLifecycle()
         }
     }
 
     func skip(_ segment: MediaSegment) {
+        guard isChromeActive else { return }
         input()
         offer = nil
+        model.introDBOfferLifecycle = IntroDBOfferLifecycle()
+        offerFresh = false
         freshTask?.cancel()
+        freshTask = nil
         model.consumeSkipSegment(introID(segment))
         let target = IntroDBSkipLogic.seekTarget(end: segment.end, duration: model.duration)
         model.seek(to: target)
@@ -169,11 +260,19 @@ extension PlayerChrome {
     }
 
     func show(_ text: String) {
+        guard let activation = chromeActivation else { return }
+        let requestID = model.request.id
+        let deadline = Date().addingTimeInterval(3)
         notice = text
+        noticeDeadline = deadline
         noticeTask?.cancel()
         noticeTask = Task {
             try? await Task.sleep(for: .seconds(3))
-            if !Task.isCancelled { notice = nil }
+            guard !Task.isCancelled, activation == chromeActivation, noticeDeadline == deadline,
+                  model.request.id == requestID else { return }
+            notice = nil
+            noticeDeadline = nil
+            noticeTask = nil
         }
     }
 
@@ -199,17 +298,24 @@ extension PlayerChrome {
 
     /// Moves on to the next episode; by itself, after a run of them, it asks first.
     func playOn(auto: Bool, item: Item? = nil) {
-        guard !playingOn else { return }
+        _ = playOnOutcome(auto: auto, item: item)
+    }
+
+    @discardableResult
+    private func playOnOutcome(auto: Bool, item: Item? = nil) -> PlayerPlaybackFinishOutcome {
+        guard isChromeActive else { return .stay }
+        guard !playingOn else { return .replacingMedia }
         guard let next = item ?? automaticNextItem else {
             returnToSeriesDetail()
-            return close()
+            close()
+            return .closed
         }
         if auto, !model.request.isYouTubePlayback {
             let limit = prefs.stillWatching
             if limit > 0 && UnattendedPlays.count + 1 >= limit {
                 askingStill = true
                 if !model.paused && !model.finished { model.togglePause() }
-                return
+                return .stay
             }
             UnattendedPlays.count += 1
         } else {
@@ -217,10 +323,19 @@ extension PlayerChrome {
         }
         playingOn = true
         playNext(next)
+        return .replacingMedia
     }
 
-    func handlePlaybackFinished(_ done: Bool) {
-        guard done else { return }
+    @discardableResult
+    func handlePlaybackFinished(_ done: Bool) -> PlayerPlaybackFinishOutcome {
+        guard isChromeActive, done else { return .stay }
+        let finishedKey = "\(model.request.id):\(model.loadGeneration)"
+        if reconciliation.finishedKey == finishedKey {
+            return reconciliation.finishedOutcome ?? .stay
+        }
+        reconciliation.finishedKey = finishedKey
+        reconciliation.finishedOutcome = nil
+        let outcome: PlayerPlaybackFinishOutcome
         if model.usesYouTubeUpNext, !model.isLive, !model.request.isTrailer {
             switch YouTubePlaybackPolicy.finishAction(
                 autoplayEnabled: autoplayNext,
@@ -229,21 +344,25 @@ extension PlayerChrome {
                 cancelled: upNextDismissed
             ) {
             case .playNext:
-                playOn(auto: true)
-            case .waitForCountdown, .stay:
-                break
+                outcome = playOnOutcome(auto: true)
+            case .waitForCountdown:
+                outcome = .countdown
+            case .stay:
+                outcome = .stay
             case .close:
                 returnToSeriesDetail()
                 close()
+                outcome = .closed
             }
-            return
+        } else if autoplayNext, model.nextEpisode != nil {
+            outcome = playOnOutcome(auto: true)
+        } else {
+            returnToSeriesDetail()
+            close()
+            outcome = .closed
         }
-        if autoplayNext, model.nextEpisode != nil {
-            playOn(auto: true)
-            return
-        }
-        returnToSeriesDetail()
-        close()
+        reconciliation.finishedOutcome = outcome
+        return outcome
     }
 
     func upNextCard(_ next: Item) -> some View {
@@ -307,6 +426,7 @@ extension PlayerChrome {
     }
 
     func cancelAutoplay() {
+        guard isChromeActive else { return }
         upNextDismissed = true
         countdownLeft = prefs.nextCountdown
         if !hasOpenPanel && (isUpNextFocused || !shown) {
@@ -328,6 +448,7 @@ extension PlayerChrome {
     }
 
     func enqueueYouTubeItem(_ item: Item, insertion: YouTubeQueueInsertion) {
+        guard isChromeActive else { return }
         input()
         guard model.enqueueYouTube(item, insertion: insertion) else { return }
         show(model.youTubeQueueNotice(for: insertion))
@@ -360,4 +481,20 @@ extension PlayerChrome {
         }
         .transition(.opacity)
     }
+}
+
+enum PlayerPlaybackFinishOutcome {
+    case stay
+    case countdown
+    case closed
+    case replacingMedia
+}
+
+@Observable
+@MainActor
+final class PlayerChromeReconciliation {
+    var finishedKey: String?
+    var finishedOutcome: PlayerPlaybackFinishOutcome?
+    var introKey: String?
+    var itemKey: String?
 }

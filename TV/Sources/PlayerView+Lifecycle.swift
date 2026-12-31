@@ -101,15 +101,6 @@ extension PlayerModel {
                 self.maybePrefetchNextIntro()
             }
             .store(in: &bag)
-        engine.$duration.sink { [weak self] value in
-            guard let self else { return }
-            self.updateYouTubeAudioSelectionAvailability()
-            self.clock.setDuration(value)
-            // The last chapter runs to the end, which a later duration moves.
-            self.combineSegments()
-            self.refreshSkipCursor()
-            self.seekTwitchVodDelayIfNeeded(duration: value)
-        }.store(in: &bag)
         engine.$mediaChapters.sink { [weak self] in
             self?.fileChapters = $0
             self?.mergeChapters()
@@ -167,6 +158,24 @@ extension PlayerModel {
             .store(in: &bag)
     }
 
+    func observeDuration(generation: UInt64) {
+        durationCancellable?.cancel()
+        ignoreInitialDuration = true
+        durationCancellable = engine.$duration.sink { [weak self] value in
+            guard let self, generation == self.loadGeneration else { return }
+            if self.ignoreInitialDuration {
+                self.ignoreInitialDuration = false
+                return
+            }
+            self.updateYouTubeAudioSelectionAvailability()
+            self.clock.setDuration(value)
+            // The last chapter runs to the end, which a later duration moves.
+            self.combineSegments()
+            self.refreshSkipCursor()
+            self.seekTwitchVodDelayIfNeeded(duration: value, generation: generation)
+        }
+    }
+
     func start() {
         guard loadTask == nil else { return }
         nativeHLSFallbackActive = false
@@ -193,6 +202,9 @@ extension PlayerModel {
     func stop() {
         guard !stopped else { return }
         stopped = true
+        _ = advanceLoadGeneration()
+        liftTask?.cancel()
+        liftTask = nil
         switchingLiveChannel = false
         // Avant `endPlayback` : sleep reconnexion / max-connections ne doit pas rouvrir après Back.
         recoveryTask?.cancel()
@@ -223,6 +235,8 @@ extension PlayerModel {
         if !request.isYouTubePlayback {
             IntroDB.cancelInFlight()
         }
+        durationCancellable?.cancel()
+        durationCancellable = nil
         bag.removeAll()
         overlay.clear()
         if request.isMusicPlayback {

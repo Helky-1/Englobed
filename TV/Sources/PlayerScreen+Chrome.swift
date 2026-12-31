@@ -26,6 +26,10 @@ struct PlayerChrome: View {
     @State var stats = false
     /// Select was held for faster playback, so its letting go isn't a press.
     @State var heldSelect = false
+    @State var activeSelectHoldGestureID: UInt64?
+    @State var chromeActivation: UInt64?
+    @State var chromeActivationCounter: UInt64 = 0
+    @State var reconciliation = PlayerChromeReconciliation()
 
     @Environment(Session.self) var session
     @Environment(Preferences.self) var prefs
@@ -40,6 +44,7 @@ struct PlayerChrome: View {
     /// "Skipped intro", after a skip the settings made.
     @State var notice: String?
     @State var noticeTask: Task<Void, Never>?
+    @State var noticeDeadline: Date?
     /// Back hid the up next offer; seeking back before it brings it back.
     @State var upNextDismissed = false
     @State var askingStill = false
@@ -50,12 +55,14 @@ struct PlayerChrome: View {
     @State var panel: PlayerPanel?
     @State var panelReturnFocus: PlayerFocus?
     @State var hideTask: Task<Void, Never>?
+    @State var hideDeadline: Date?
     @State var controlsTop: CGFloat?
     /// Hauteur du chrome (mesurée) — remplace `UIScreen.main` pour le lift sous-titres.
     @State var viewportHeight: CGFloat = 0
     /// HUD canal après zapping (contrôles cachés) — léger, auto-masqué.
     @State var channelHUD = false
     @State var channelHUDTask: Task<Void, Never>?
+    @State var channelHUDDeadline: Date?
     /// Browser chaînes in-player (pad gauche) — ↑↓ naviguent la liste, pas le zap.
     @State var channelBrowserOpen = false
     @StateObject var twitchChat = TwitchChatClient()
@@ -70,12 +77,15 @@ struct PlayerChrome: View {
     @Namespace var playerScope
     /// A hold the press watcher reported, which only its letting go ends.
     @State var pressHeld = false
+    @State var activeScrubGestureID: UInt64?
     /// The last few left or right moves, which come quickly over and over while a direction is held.
     @State var lastMove: (direction: Int, at: Date, count: Int)?
     @State var moveHoldEnd: Task<Void, Never>?
     /// A swipe along the bar in progress, or just finished.
     @State var swiping = false
+    @State var activeSwipeGestureID: UInt64?
     @State var swipeSettled: Task<Void, Never>?
+    @State var swipeSettlementID: UInt64 = 0
     /// Cumul des sauts ±step pour le badge (logique pure dans `SkipAccumulator`).
     @State var skipAcc: SkipAccumulator?
     @State var skipBadgeVisible = false
@@ -86,12 +96,14 @@ struct PlayerChrome: View {
     }
 
     var canScrub: Bool {
-        !model.isLive && !hasOpenPanel && model.failure == nil && (!shown || focus == .bar || focus == .surface)
+        chromeActivation != nil && !model.isLive && !hasOpenPanel && model.failure == nil
+            && (!shown || focus == .bar || focus == .surface)
     }
 
     /// A move left or right, which reads as a hold once it repeats quickly, for remotes and
     /// directions that repeat their move while held. Returns whether it went to a scrub.
     func moved(_ direction: Int) -> Bool {
+        guard let activation = chromeActivation else { return false }
         if pressHeld || swiping { return true }
         let now = Date()
         var count = 1
@@ -100,14 +112,17 @@ struct PlayerChrome: View {
         }
         lastMove = (direction, now, count)
         guard model.scrubbing || count >= 3, canScrub else { return false }
-        model.startScrub(direction)
+        let gestureID = model.nextGestureID()
+        model.startScrub(direction, gestureID: gestureID)
+        let generation = model.loadGeneration
+        guard model.scrubGeneration == generation, model.scrubGestureID == gestureID else { return false }
+        activeScrubGestureID = gestureID
         moveHoldEnd?.cancel()
         moveHoldEnd = Task {
             try? await Task.sleep(for: .milliseconds(450))
-            guard !Task.isCancelled, !pressHeld else { return }
-            model.endScrub()
-            lastMove = nil
-            wake()
+            guard !Task.isCancelled, activation == chromeActivation, lastMove?.at == now,
+                  activeScrubGestureID == gestureID else { return }
+            endScrubHold(activation: activation, generation: generation, gestureID: gestureID)
         }
         return true
     }
@@ -155,31 +170,6 @@ struct PlayerChrome: View {
     }
 
     @ViewBuilder
-    private var chromeGestureLayer: some View {
-        // Holding left or right scrubs, while the controls are hidden or the bar has focus.
-        PressHold(begin: beginScrubHold, end: endScrubHold)
-            .frame(width: 0, height: 0)
-
-        // Holding Select on the video plays faster (Held speed) until it's let go.
-        PressHold(presses: [.select], begin: beginSelectHold, end: endSelectHold)
-            .frame(width: 0, height: 0)
-
-        // Swiping across the remote while paused, with the bar focused, slides along it.
-        SwipeScrub(begin: beginSwipeScrub, change: changeSwipeScrub, end: endSwipeScrub)
-            .frame(width: 0, height: 0)
-
-        // Takes the remote while the controls are hidden.
-        Color.clear
-            .contentShape(Rectangle())
-            .focusable(!shown && !hasOpenPanel)
-            .focused($focus, equals: .surface)
-            .onMoveCommand(perform: handleSurfaceMove)
-            .onTapGesture(perform: handleSurfaceTap)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityLabel(Text(L("Play")))
-    }
-
-    @ViewBuilder
     private var chromeChannelLayer: some View {
         if let bannerId = zapBannerChannelId {
             EngineZapBannerSlot(
@@ -205,7 +195,12 @@ struct PlayerChrome: View {
     private var chromeStatusLayer: some View {
         skipBadgeOverlay
         if !hasOpenPanel {
-            SponsorBlockOfferLifetime(model: model, fresh: $sponsorBlockOfferFresh, allowed: skipAllowed)
+            SponsorBlockOfferLifetime(
+                model: model,
+                fresh: $sponsorBlockOfferFresh,
+                allowed: skipAllowed,
+                activation: chromeActivation
+            )
         }
         if let rate = model.heldRate {
             Label(L("%@×", rate.formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale))),
@@ -321,6 +316,7 @@ struct PlayerChrome: View {
             .onGeometryChange(for: CGFloat.self) { proxy in
                 proxy.size.height
             } action: { height in
+                guard chromeActivation != nil else { return }
                 viewportHeight = height
                 if shown { model.liftSubtitles(liftShare) }
             }
@@ -336,6 +332,19 @@ struct PlayerChrome: View {
             .onExitCommand(perform: handleExitCommand)
             .animation(EnglobedDesign.animation(reduceMotion: reduceMotion), value: channelBrowserOpen)
             .onAppear {
+                activateChrome()
+                reconcileItemChange()
+                if model.finished {
+                    switch handlePlaybackFinished(true) {
+                    case .closed, .replacingMedia:
+                        return
+                    case .stay, .countdown:
+                        break
+                    }
+                } else {
+                    enter(model.activeSkipSegment)
+                    restoreOfferFreshness()
+                }
                 showTwitchChat = prefs.flag("twitchChat", false)
                 if isTwitchPlayback, showTwitchChat, let login = model.request.item.twitchLogin {
                     twitchChat.connect(channel: login)
@@ -343,6 +352,8 @@ struct PlayerChrome: View {
                 if model.request.item.isChannel {
                     // Contrôles masqués d’emblée → pad gauche ouvre le browser sans Menu préalable.
                     hideTask?.cancel()
+                    hideTask = nil
+                    hideDeadline = nil
                     shown = false
                     focus = .surface
                     flashChannelHUD()
@@ -351,28 +362,27 @@ struct PlayerChrome: View {
                     focus = .play
                     wake()
                 }
+                model.liftSubtitles(shown ? liftShare : 0)
             }
-            .onChange(of: model.request.item.id) { _, _ in
-                guard model.request.item.isChannel else { return }
-                // Panneaux liés au flux précédent (pistes / stats) — reset à chaque zap.
-                if panel != nil { closePanel() }
-                panelReturnFocus = nil
-                panel = nil
-                stats = false
-                flashChannelHUD()
-            }
+            .onChange(of: model.request.item.id) { _, _ in reconcileItemChange() }
             .onDisappear {
+                deactivateChrome()
                 twitchChat.disconnect()
             }
             .onChange(of: focus) { _, _ in if shown { wake() } }
             // The subtitles rise over the controls while they show, and settle back as they hide.
-            .onChange(of: shown) { _, shown in model.liftSubtitles(shown ? liftShare : 0) }
+            .onChange(of: shown) { _, shown in
+                guard isChromeActive else { return }
+                model.liftSubtitles(shown ? liftShare : 0)
+            }
     }
 
     private var chromeFinishedModifiers: some View {
         chromeCommandModifiers
             // Fin d’épisode : retour fiche série (pas d’auto-next — spécif. EnglobeD).
-            .onChange(of: model.finished) { _, done in handlePlaybackFinished(done) }
+            .onChange(of: model.finished) { _, done in
+                _ = handlePlaybackFinished(done)
+            }
     }
 
     private var chromeSkipModifiers: some View {
@@ -383,28 +393,23 @@ struct PlayerChrome: View {
                 guard identifier != nil else { return }
                 showSponsorBlockSkipNotice()
             }
-            .onChange(of: model.request.item.id) { _, _ in
-                model.resetSkipConsumption()
-                offer = nil
-                offerFresh = false
-                freshTask?.cancel()
-            }
+            .onChange(of: model.request.item.id) { _, _ in reconcileItemChange() }
     }
 
     private var chromePlaybackModifiers: some View {
         chromeSkipModifiers
             .onChange(of: skipShown) { _, showing in
-                guard !hasOpenPanel else { return }
+                guard isChromeActive, !hasOpenPanel else { return }
                 if showing && !shown { focus = .skip }
                 if !showing && focus == .skip { focus = shown ? .play : .surface }
             }
             .onChange(of: sponsorBlockSkipShown) { _, showing in
-                guard !hasOpenPanel else { return }
+                guard isChromeActive, !hasOpenPanel else { return }
                 if showing && !shown { focus = .sponsorBlockSkip }
                 if !showing && focus == .sponsorBlockSkip { focus = shown ? .play : .surface }
             }
             .onChange(of: youTubeUpNextRailIDs) { _, ids in
-                guard !hasOpenPanel else { return }
+                guard isChromeActive, !hasOpenPanel else { return }
                 guard let currentFocus = focus, case let .nextItem(id) = currentFocus, !ids.contains(id) else { return }
                 focus = ids.first.map { PlayerFocus.nextItem($0) } ?? (shown ? .play : .surface)
             }
@@ -413,6 +418,7 @@ struct PlayerChrome: View {
     private var chromeStateModifiers: some View {
         chromePlaybackModifiers
             .onChange(of: upNextShown) { _, showing in
+                guard isChromeActive else { return }
                 if !hasOpenPanel, showing && !shown {
                     if usesRoadmapYouTubeUpNext {
                         if let first = model.youTubeUpNextRail.first {
@@ -429,22 +435,27 @@ struct PlayerChrome: View {
                     if !hasOpenPanel, isUpNextFocused { focus = shown ? .play : .surface }
                 }
             }
-            .onChange(of: upNextDue) { _, due in if !due { upNextDismissed = false } }
+            .onChange(of: upNextDue) { _, due in
+                guard isChromeActive else { return }
+                if !due { upNextDismissed = false }
+            }
             .onChange(of: askingStill) { _, asking in
+                guard isChromeActive else { return }
                 if asking && !hasOpenPanel { focus = .keepWatching }
             }
             .onAppear { countdownLeft = prefs.nextCountdown }
             // Counts down while the offer shows and the video plays, then plays on.
-            .task(id: counting) {
-                guard counting else { return }
+            .task(id: countdownTaskID) {
+                guard counting, let activation = chromeActivation else { return }
                 while countdownLeft > 0 {
                     try? await Task.sleep(for: .milliseconds(250))
-                    if Task.isCancelled { return }
+                    if Task.isCancelled || activation != chromeActivation { return }
                     countdownLeft = max(0, countdownLeft - 0.25)
                 }
                 playOn(auto: true)
             }
             .onChange(of: model.paused) { _, paused in
+                guard isChromeActive else { return }
                 if paused { if prefs.showOnPauseAndSkip || shown { reveal(nil) } } else { wake() }
             }
     }

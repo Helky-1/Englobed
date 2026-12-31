@@ -36,19 +36,15 @@ extension PlayerModel {
               let target = YouTubeDVRPolicy.seekTarget(position: seconds, range: liveState.range) else {
             return
         }
-        let generation = loadGeneration
-        Task { [weak self] in
-            guard let self, generation == self.loadGeneration, !self.stopped else { return }
-            await self.engine.seek(to: target)
+        scheduleSeek(generation: loadGeneration) { engine in
+            await engine.seek(to: target)
         }
     }
 
     func returnToYouTubeLive() {
         guard isYouTubeDVRPlayback else { return }
-        let generation = loadGeneration
-        Task { [weak self] in
-            guard let self, generation == self.loadGeneration, !self.stopped else { return }
-            await self.engine.seekToLiveEdge()
+        scheduleSeek(generation: loadGeneration) { engine in
+            await engine.seekToLiveEdge()
         }
     }
 }

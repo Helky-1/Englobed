@@ -10,6 +10,14 @@ import UIKit
 import YouTubeKit
 import YouTubeMusicKit
 
+typealias PlayerSeekOperation = @MainActor (AetherEngine) async -> Void
+
+struct IntroDBOfferLifecycle: Equatable {
+    var offerKey: String?
+    var deadline: Date?
+    var dismissedOfferKey: String?
+}
+
 /// Plays one request and reports it to the server as the web app's `PlaybackReporter` does.
 ///
 /// AetherEngine 7.87.0 : `LoadOptions` live = `isLive`, `dvrWindowSeconds`, `liveJoinProfile`,
@@ -94,18 +102,26 @@ final class PlayerModel {
     }
     /// Segment skip visible (milestone) — change seulement à l’entrée / sortie de zone.
     var activeSkipSegment: MediaSegment?
+    var introDBOfferLifecycle = IntroDBOfferLifecycle()
     /// Seuil « up next » atteint — booléen stable, pas un tick d’horloge.
     var upNextEligible = false
     /// Scrub en cours (début/fin seulement) — la chrome s’en sert sans suivre chaque `target`.
     var isScrubbing = false {
-        didSet { if isScrubbing != oldValue { refreshSkipCursor() } }
+        didSet { if isScrubbing != oldValue, !isCancellingGestures { refreshSkipCursor() } }
     }
     /// The episode after this one, which the up next offer plays.
     var nextEpisode: Item? {
         didSet { refreshSkipCursor() }
     }
     var youTubeUpNext: [Item] = []
-    var sponsorBlockOffer: SponsorBlockSegment?
+    @ObservationIgnored
+    let sponsorBlockOfferLifecycle = SponsorBlockOfferLifecycle()
+    var sponsorBlockOffer: SponsorBlockSegment? {
+        didSet {
+            guard oldValue != sponsorBlockOffer else { return }
+            sponsorBlockOfferLifecycle.update(offer: sponsorBlockOffer, requestID: request.id)
+        }
+    }
     var sponsorBlockSkipNoticeID: UUID?
     var sponsorBlockSkipNoticeCategory: SponsorBlockCategory?
     /// What the pause screen says about the title, read where the item came without it.
@@ -173,6 +189,10 @@ final class PlayerModel {
     let isLive: Bool
     @ObservationIgnored
     var bag = Set<AnyCancellable>()
+    @ObservationIgnored
+    var durationCancellable: AnyCancellable?
+    @ObservationIgnored
+    var ignoreInitialDuration = true
     @ObservationIgnored
     var loadTask: Task<Void, Never>?
     @ObservationIgnored
@@ -397,15 +417,49 @@ final class PlayerModel {
 
     // Scrub / swipe / subtitle lift (stockés ici : pas d'extension avec stored props).
     @ObservationIgnored
-    var previewBusy = false
-    @ObservationIgnored
     var previewWanted: Double?
+    @ObservationIgnored
+    var previewWantedGeneration: UInt64?
+    @ObservationIgnored
+    var previewRequestID: UInt64 = 0
+    @ObservationIgnored
+    var previewWorkerID: UInt64 = 0
+    @ObservationIgnored
+    var previewReleaseRequested = false
+    @ObservationIgnored
+    var previewTask: Task<Void, Never>?
+    @ObservationIgnored
+    var seekTask: Task<Void, Never>?
+    @ObservationIgnored
+    var seekRequestID: UInt64 = 0
+    @ObservationIgnored
+    var seekWorkerID: UInt64 = 0
+    @ObservationIgnored
+    var engagedSeekRequestID: UInt64?
+    @ObservationIgnored
+    var pendingSeekGeneration: UInt64?
+    @ObservationIgnored
+    var pendingSeekOperation: PlayerSeekOperation?
     @ObservationIgnored
     var scrubTask: Task<Void, Never>?
     @ObservationIgnored
     var scrubDirection = 0
     @ObservationIgnored
+    var gestureIDCounter: UInt64 = 0
+    @ObservationIgnored
+    var scrubGestureID: UInt64?
+    @ObservationIgnored
+    var swipeGestureID: UInt64?
+    @ObservationIgnored
+    var selectHoldGestureID: UInt64?
+    @ObservationIgnored
     var swipeFrom: Double?
+    @ObservationIgnored
+    var scrubGeneration: UInt64?
+    @ObservationIgnored
+    var swipeGeneration: UInt64?
+    @ObservationIgnored
+    var isCancellingGestures = false
     var heldRate: Double?
     @ObservationIgnored
     var scrubPreviews = true

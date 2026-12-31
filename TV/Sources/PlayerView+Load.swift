@@ -111,9 +111,9 @@ extension PlayerModel {
             youTubeAudioTrackFallbackMessage = nil
             youTubeSubtitleTrackFallbackMessage = nil
         }
-        loadGeneration &+= 1
+        let generation = advanceLoadGeneration()
+        observeDuration(generation: generation)
         didLogFirstFrame = false
-        let generation = loadGeneration
         if isLive { activeLiveURL = url }
         let logItemID = request.isYouTubePlayback ? "youtube" : request.item.id
         let logSourceID = request.isYouTubePlayback ? "youtube" : request.source.ownId
@@ -235,7 +235,7 @@ extension PlayerModel {
 
     /// Remplace l’URL live sans second créneau. Le `.ended` du `stop` vise la génération abandonnée.
     func switchLiveURL(_ url: URL) {
-        loadGeneration &+= 1
+        _ = advanceLoadGeneration()
         loadTask?.cancel()
         engine.stop()
         failure = nil

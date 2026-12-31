@@ -35,7 +35,7 @@ extension PlayerModel {
         if !youtubeEngineFailedClientNames.contains(request.youtubeClientName) {
             youtubeEngineFailedClientNames.append(request.youtubeClientName)
         }
-        loadGeneration &+= 1
+        _ = advanceLoadGeneration()
         loadTask?.cancel()
         startupWatch?.cancel()
         startupWatch = nil
@@ -89,8 +89,7 @@ extension PlayerModel {
               let videoID = request.resolvedYouTubeVideoID else { return }
 
         youtubeEngineFailedClientNames = []
-        let generation = loadGeneration &+ 1
-        loadGeneration = generation
+        let generation = advanceLoadGeneration()
         let startMs: Double
         if started {
             startMs = rawPosition * 1_000

@@ -3,23 +3,26 @@ import SwiftUI
 
 extension PlayerChrome {
     func performSkip(_ delta: Double) {
+        guard let activation = chromeActivation else { return }
         model.skip(delta)
         guard !model.isLive else { return }
         let now = Date()
-        skipAcc = SkipAccumulator.accumulating(current: skipAcc, delta: delta, now: now)
-        skipBadgeVisible = skipAcc.map { $0.totalSeconds != 0 } ?? false
+        let accumulated = SkipAccumulator.accumulating(current: skipAcc, delta: delta, now: now)
+        skipAcc = accumulated
+        skipBadgeVisible = accumulated.totalSeconds != 0
         skipBadgeHideTask?.cancel()
         skipBadgeHideTask = Task {
             try? await Task.sleep(for: .seconds(SkipAccumulator.window))
-            guard !Task.isCancelled else { return }
-            guard let latest = skipAcc, !latest.isVisible(at: Date()) else { return }
+            guard !Task.isCancelled, activation == chromeActivation, skipAcc == accumulated,
+                  !accumulated.isVisible(at: Date()) else { return }
             withAnimation(EnglobedDesign.animation(reduceMotion: reduceMotion)) {
                 skipBadgeVisible = false
             }
             try? await Task.sleep(for: .milliseconds(320))
-            guard !Task.isCancelled else { return }
-            if !(skipAcc?.isVisible(at: Date()) ?? false) {
+            guard !Task.isCancelled, activation == chromeActivation, skipAcc == accumulated else { return }
+            if !accumulated.isVisible(at: Date()) {
                 skipAcc = nil
+                skipBadgeHideTask = nil
             }
         }
     }

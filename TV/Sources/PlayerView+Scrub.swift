@@ -13,105 +13,305 @@ extension PlayerModel {
 
     var scrubbing: Bool { scrubTask != nil || isScrubbing }
 
-    func updateScrubTarget(_ value: Double?) {
+    func updateScrubTarget(_ value: Double?, generation: UInt64? = nil) {
         let previous = scrubState.target
         scrubState.setTarget(value)
         if let value {
-            wantPreview(value)
+            wantPreview(value, generation: generation)
         } else if previous != nil {
             endPreviews()
         }
     }
 
+    func invalidatePreviewRequests() {
+        previewRequestID &+= 1
+        previewWanted = nil
+        previewWantedGeneration = nil
+    }
+
     /// The scrub is over: its frame goes, and the engine closes the decoders that made the frames,
     /// which on a 4K title cost 100 to 160 MB each.
     func endPreviews() {
+        invalidatePreviewRequests()
         scrubState.setPreview(nil)
-        let engine = engine
-        Task { await engine.releaseScrubPreviewDecoders() }
+        guard !stopped else {
+            previewReleaseRequested = false
+            previewTask?.cancel()
+            previewTask = nil
+            previewWorkerID &+= 1
+            return
+        }
+        previewReleaseRequested = true
+        startPreviewWorkerIfNeeded()
     }
 
     /// Asks the engine for a frame at `seconds`; while one is being made, only the latest ask waits.
-    func wantPreview(_ seconds: Double) {
+    func wantPreview(_ seconds: Double, generation: UInt64? = nil) {
+        let expectedGeneration = generation ?? loadGeneration
         // From the engine where it holds the bytes, else the server's trickplay; else the time alone.
-        guard scrubPreviews, engine.supportsCacheBackedStills || trickplay != nil else { return }
+        guard !stopped, !isCancellingGestures, expectedGeneration == loadGeneration,
+              scrubPreviews, engine.supportsCacheBackedStills || trickplay != nil else { return }
+        previewRequestID &+= 1
         previewWanted = seconds
-        guard !previewBusy else { return }
-        previewBusy = true
-        Task { [weak self] in
+        previewWantedGeneration = expectedGeneration
+        startPreviewWorkerIfNeeded()
+    }
+
+    func startPreviewWorkerIfNeeded() {
+        guard !stopped, previewTask == nil else { return }
+        previewWorkerID &+= 1
+        let workerID = previewWorkerID
+        previewTask = Task { @MainActor [weak self] in
             guard let self else { return }
-            let image = await self.picture(at: seconds)
-            self.previewBusy = false
-            guard self.scrubState.target != nil else { return }
-            if let image { self.scrubState.setPreview(image) }
-            if let wanted = self.previewWanted, wanted != seconds { self.wantPreview(wanted) }
+            while !Task.isCancelled, self.isPreviewWorkerCurrent(workerID) {
+                if self.previewReleaseRequested {
+                    self.previewReleaseRequested = false
+                    await self.engine.releaseScrubPreviewDecoders()
+                    continue
+                }
+                guard let seconds = self.previewWanted, let generation = self.previewWantedGeneration else {
+                    self.previewTask = nil
+                    return
+                }
+                let requestID = self.previewRequestID
+                self.previewWanted = nil
+                self.previewWantedGeneration = nil
+                let image = await self.picture(at: seconds)
+                guard self.isPreviewWorkerCurrent(workerID) else { return }
+                if requestID == self.previewRequestID, generation == self.loadGeneration,
+                   !self.stopped, !self.isCancellingGestures, self.scrubState.target != nil,
+                   let image {
+                    self.scrubState.setPreview(image)
+                }
+            }
         }
+    }
+
+    func isPreviewWorkerCurrent(_ workerID: UInt64) -> Bool {
+        previewTask != nil && previewWorkerID == workerID
+    }
+
+    func nextGestureID() -> UInt64 {
+        gestureIDCounter &+= 1
+        return gestureIDCounter
     }
 
     /// Scrubs while left or right is held, faster the longer it's held: 10x, then 30x after
     /// 1.5 s, 60x after 3 s and 120x from 5 s. Letting go seeks there once.
     /// Asking again in the same direction carries on; the other way turns round from where it got to.
-    func startScrub(_ direction: Int) {
-        if scrubTask != nil && scrubDirection == direction { return }
+    func startScrub(_ direction: Int, gestureID: UInt64) {
+        guard !stopped, !isCancellingGestures else { return }
+        if scrubTask != nil && scrubDirection == direction {
+            scrubGestureID = gestureID
+            return
+        }
         scrubTask?.cancel()
         scrubDirection = direction
+        let generation = loadGeneration
+        scrubGeneration = generation
+        scrubGestureID = gestureID
         isScrubbing = true
-        updateScrubTarget(scrubState.target ?? position)
+        invalidatePreviewRequests()
+        updateScrubTarget(scrubState.target ?? position, generation: generation)
         let tick = 0.2
         scrubTask = Task { [weak self] in
             var held = 0.0
             while !Task.isCancelled {
-                guard let self else { return }
+                guard let self, !self.stopped, !self.isCancellingGestures,
+                      generation == self.loadGeneration, self.scrubGeneration == generation,
+                      self.scrubGestureID != nil else { return }
                 let rate: Double = held < 1.5 ? 10 : held < 3 ? 30 : held < 5 ? 60 : 120
                 self.scrubState.setSpeed(direction * Int(rate))
                 let next = (self.scrubState.target ?? self.position) + Double(direction) * rate * tick
-                self.updateScrubTarget(min(max(next, 0), max(self.duration - 1, 0)))
+                self.updateScrubTarget(min(max(next, 0), max(self.duration - 1, 0)), generation: generation)
                 held += tick
                 try? await Task.sleep(for: .milliseconds(Int(tick * 1000)))
             }
         }
     }
 
-    func endScrub() {
+    func endScrub(gestureID: UInt64) {
+        guard scrubGestureID == gestureID else { return }
         scrubTask?.cancel()
         scrubTask = nil
         scrubDirection = 0
-        if let target = scrubState.target { seek(to: target) }
-        updateScrubTarget(nil)
+        let target = scrubState.target
+        let generation = scrubGeneration
+        scrubGeneration = nil
+        scrubGestureID = nil
+        if let target, let generation { seek(to: target, generation: generation) }
+        if swipeGestureID == nil { updateScrubTarget(nil) }
         scrubState.setSpeed(0)
-        isScrubbing = false
+        isScrubbing = swipeGestureID != nil
     }
 
     // MARK: Swiping while paused
 
     /// A swipe across the remote while paused: the whole surface is a quarter of the video,
     /// and never less than two minutes, so a few quick swipes cross any of it.
-    func startSwipe() {
+    func startSwipe(gestureID: UInt64) {
+        guard !stopped, !isCancellingGestures else { return }
         isScrubbing = true
+        let generation = loadGeneration
+        swipeGeneration = generation
+        swipeGestureID = gestureID
         swipeFrom = scrubState.target ?? position
-        updateScrubTarget(swipeFrom)
+        invalidatePreviewRequests()
+        updateScrubTarget(swipeFrom, generation: generation)
     }
 
-    func swipe(_ share: Double) {
-        guard let swipeFrom else { return }
+    func swipe(_ share: Double, gestureID: UInt64) {
+        guard !stopped, !isCancellingGestures, swipeGestureID == gestureID,
+              let generation = swipeGeneration, generation == loadGeneration, let swipeFrom else { return }
         let span = max(duration / 4, 120)
-        updateScrubTarget(min(max(swipeFrom + share * span, 0), max(duration - 1, 0)))
+        updateScrubTarget(min(max(swipeFrom + share * span, 0), max(duration - 1, 0)), generation: generation)
     }
 
     /// Lifting the finger seeks there once; playback stays paused.
-    func endSwipe() {
+    func endSwipe(gestureID: UInt64) {
+        guard swipeGestureID == gestureID else { return }
+        let target = scrubState.target
+        let generation = swipeGeneration
         swipeFrom = nil
-        if let target = scrubState.target { seek(to: target) }
-        updateScrubTarget(nil)
+        swipeGeneration = nil
+        swipeGestureID = nil
+        if let target, let generation { seek(to: target, generation: generation) }
+        if scrubGestureID == nil { updateScrubTarget(nil) }
+        isScrubbing = scrubGestureID != nil
+    }
+
+    @discardableResult
+    func advanceLoadGeneration() -> UInt64 {
+        loadGeneration &+= 1
+        invalidateSeek()
+        cancelScrubAndSwipe(refreshSkip: false)
+        return loadGeneration
+    }
+
+    func cancelScrub(gestureID: UInt64, refreshSkip: Bool = true) {
+        guard scrubGestureID == gestureID else { return }
+        let wasCancellingGestures = isCancellingGestures
+        isCancellingGestures = true
+        defer { isCancellingGestures = wasCancellingGestures }
+        scrubTask?.cancel()
+        scrubTask = nil
+        scrubDirection = 0
+        scrubGeneration = nil
+        scrubGestureID = nil
+        scrubState.setSpeed(0)
+        clearSharedGestureStateIfNeeded()
+        if refreshSkip { refreshSkipCursor() }
+    }
+
+    func cancelSwipe(gestureID: UInt64, refreshSkip: Bool = true) {
+        guard swipeGestureID == gestureID else { return }
+        let wasCancellingGestures = isCancellingGestures
+        isCancellingGestures = true
+        defer { isCancellingGestures = wasCancellingGestures }
+        swipeGeneration = nil
+        swipeGestureID = nil
+        swipeFrom = nil
+        clearSharedGestureStateIfNeeded()
+        if refreshSkip { refreshSkipCursor() }
+    }
+
+    private func clearSharedGestureStateIfNeeded() {
+        guard scrubGestureID == nil, swipeGestureID == nil else {
+            isScrubbing = true
+            return
+        }
+        let hadPreview = scrubState.target != nil || scrubState.preview != nil || previewTask != nil
+        invalidatePreviewRequests()
+        scrubState.clear()
+        if hadPreview { endPreviews() }
         isScrubbing = false
     }
 
+    func cancelScrubAndSwipe(refreshSkip: Bool = true) {
+        isCancellingGestures = true
+        defer { isCancellingGestures = false }
+        scrubTask?.cancel()
+        scrubTask = nil
+        scrubDirection = 0
+        scrubGeneration = nil
+        scrubGestureID = nil
+        swipeGeneration = nil
+        swipeGestureID = nil
+        swipeFrom = nil
+        let hadPreview = scrubState.target != nil || scrubState.preview != nil || previewTask != nil
+        invalidatePreviewRequests()
+        scrubState.clear()
+        if hadPreview { endPreviews() }
+        isScrubbing = false
+        if heldRate != nil { hold(nil) }
+        if refreshSkip { refreshSkipCursor() }
+    }
+
     func seek(to seconds: Double) {
+        seek(to: seconds, generation: loadGeneration)
+    }
+
+    func seek(to seconds: Double, generation: UInt64) {
+        guard !stopped, !isCancellingGestures, generation == loadGeneration else { return }
         let target = min(max(seconds, 0), max(duration - 1, 0))
+        scheduleSeek(generation: generation) { engine in
+            await engine.seek(to: target)
+        }
         rawPosition = target
         clock.setPosition(target, force: true)
         refreshSkipCursor()
-        Task { await engine.seek(to: target) }
+    }
+
+    func scheduleSeek(generation: UInt64, operation: @escaping PlayerSeekOperation) {
+        guard !stopped, !isCancellingGestures, generation == loadGeneration else { return }
+        seekRequestID &+= 1
+        pendingSeekGeneration = generation
+        pendingSeekOperation = operation
+        startSeekWorkerIfNeeded()
+    }
+
+    func startSeekWorkerIfNeeded() {
+        guard seekTask == nil else { return }
+        seekWorkerID &+= 1
+        let workerID = seekWorkerID
+        seekTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            while !Task.isCancelled, self.isSeekWorkerCurrent(workerID) {
+                guard let operation = self.pendingSeekOperation,
+                      let generation = self.pendingSeekGeneration else {
+                    self.seekTask = nil
+                    self.engagedSeekRequestID = nil
+                    return
+                }
+                let requestID = self.seekRequestID
+                self.pendingSeekOperation = nil
+                self.pendingSeekGeneration = nil
+                guard !Task.isCancelled,
+                      self.isCurrentSeekRequest(requestID, generation: generation) else { continue }
+                self.engagedSeekRequestID = requestID
+                await operation(self.engine)
+                guard self.isSeekWorkerCurrent(workerID) else { return }
+                self.engagedSeekRequestID = nil
+            }
+        }
+    }
+
+    func isSeekWorkerCurrent(_ workerID: UInt64) -> Bool {
+        seekTask != nil && seekWorkerID == workerID
+    }
+
+    func isCurrentSeekRequest(_ requestID: UInt64, generation: UInt64) -> Bool {
+        seekRequestID == requestID && generation == loadGeneration && !stopped && !isCancellingGestures
+    }
+
+    func invalidateSeek() {
+        seekRequestID &+= 1
+        pendingSeekOperation = nil
+        pendingSeekGeneration = nil
+        guard engagedSeekRequestID == nil else { return }
+        seekTask?.cancel()
+        seekTask = nil
+        seekWorkerID &+= 1
     }
 
     func setSpeed(_ value: Double) {
@@ -119,7 +319,19 @@ extension PlayerModel {
         engine.setRate(Float(heldRate ?? value))
     }
 
+    func beginHold(_ rate: Double, gestureID: UInt64) {
+        selectHoldGestureID = gestureID
+        hold(rate)
+    }
+
+    func endHold(gestureID: UInt64) {
+        guard selectHoldGestureID == gestureID else { return }
+        selectHoldGestureID = nil
+        hold(nil)
+    }
+
     func hold(_ rate: Double?) {
+        if rate == nil { selectHoldGestureID = nil }
         heldRate = rate
         engine.setRate(Float(rate ?? speed))
     }

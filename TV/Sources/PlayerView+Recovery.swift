@@ -79,7 +79,7 @@ extension PlayerModel {
             return
         }
         // Invalide la génération avant `stop`, pour qu’un `.ended` ne ferme pas l’écran.
-        loadGeneration &+= 1
+        _ = advanceLoadGeneration()
         loadTask?.cancel()
         stallWatch?.cancel()
         stallWatch = nil
@@ -130,8 +130,7 @@ extension PlayerModel {
             waiting = false
             return
         }
-        let generation = loadGeneration &+ 1
-        loadGeneration = generation
+        let generation = advanceLoadGeneration()
         loadTask?.cancel()
         failure = nil
         finished = false
@@ -211,7 +210,7 @@ extension PlayerModel {
         stallWatch?.cancel()
         stallWatch = nil
         // Abandonne la génération courante avant `stop` : le `.ended` ne ferme pas l’écran.
-        loadGeneration &+= 1
+        _ = advanceLoadGeneration()
         loadTask?.cancel()
         startupWatch?.cancel()
         startupWatch = nil
