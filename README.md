@@ -162,6 +162,9 @@ swift test --package-path Packages/StremioKit
 swift test --package-path Packages/IPTVKit
 swift test --package-path Packages/TwitchKit
 
+# Mêmes six suites que les trois CI, avec logs dans build/test-reports/
+bash scripts/test-packages.sh
+
 python3 scripts/localization/build.py --check-youtube
 python3 -m json.tool scripts/localization/tv-strings.json >/dev/null
 git -c core.whitespace=cr-at-eol diff --check
@@ -172,9 +175,10 @@ git -c core.whitespace=cr-at-eol diff --check
 | Voie | Couverture réelle |
 | --- | --- |
 | Local | `xcodegen generate` puis `bash scripts/make-ipa.sh` → `build/EnglobeD.ipa` |
-| **GitHub Actions** | Workflow manuel `Build IPA` (`workflow_dispatch`) : parité de localisation, **six suites Swift**, IPA non signée et artefact `EnglobeD-tvOS-ipa` ; attachement à une release sur tag `v*` |
-| **Codemagic** | Workflow `englobed-tvos`, Xcode 27.2, groupe de secrets `englobed` ; tests EnglobeDCore, YouTubeKit, StremioKit et IPTVKit uniquement, puis IPA — **ne remplace pas les six suites** |
-| Signature | Signulous ou équivalent hors CI ; aucun certificat dans le dépôt |
+| **GitHub Actions** | Workflow manuel `Build IPA` (`workflow_dispatch`) sur runner `xcode-27` : parité de localisation, **six suites Swift**, IPA, SHA-256, manifeste toolchain et rapports de tests ; attachement à une release sur tag `v*` |
+| **Bitrise** | Workflow manuel `build_ipa` : parité de localisation, **six suites Swift**, puis ZIP `EnglobeD-unsigned.zip` contenant l’IPA, son SHA-256, le manifeste toolchain et les rapports de tests |
+| **Codemagic** | Workflow manuel `englobed-tvos`, Xcode 27.2, groupe de secrets `englobed` : parité de localisation, **six suites Swift**, puis IPA, SHA-256, manifeste toolchain et rapports de tests |
+| Signature | Signulous ou équivalent hors CI ; compilation sans certificat Apple et signature ad hoc technique conservée pour les entitlements ; aucun certificat ou provisioning profile dans le dépôt |
 
 Le dernier succès CI et sa portée exacte sont consignés dans [docs/validation.md](docs/validation.md). Un succès sur un ancien SHA ne valide pas les commits postérieurs.
 

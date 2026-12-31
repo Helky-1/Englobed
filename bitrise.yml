@@ -34,10 +34,7 @@ workflows:
           inputs:
             - content: |-
                 set -euo pipefail
-                for package in EnglobeDCore YouTubeKit YouTubeMusicKit StremioKit IPTVKit TwitchKit; do
-                  echo "==> Testing $package"
-                  swift test --package-path "Packages/$package"
-                done
+                bash scripts/test-packages.sh
 
       - script:
           title: Build unsigned tvOS IPA
@@ -45,7 +42,7 @@ workflows:
             - content: |-
                 set -euo pipefail
                 bash scripts/make-ipa.sh
-                (cd build && zip -q EnglobeD-unsigned.zip EnglobeD.ipa)
+                (cd build && zip -q -r EnglobeD-unsigned.zip EnglobeD.ipa EnglobeD.ipa.sha256 EnglobeD-metadata.txt version.txt test-reports)
 
       - deploy-to-bitrise-io:
           inputs:

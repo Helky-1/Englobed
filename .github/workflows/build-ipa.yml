@@ -11,13 +11,6 @@ on:
         description: Build with TrueHD Atmos and DTS:X height channels (may need patent licences)
         type: boolean
         default: false
-      runner:
-        description: Runner image
-        type: choice
-        options:
-          - macos-15
-          - macos-14
-        default: macos-15
 
 permissions:
   contents: write
@@ -28,7 +21,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: xcode-27
     timeout-minutes: 60
     env:
       BUNDLE_ID: ${{ inputs.bundle_id || 'com.englobed.tv' }}
@@ -42,11 +35,21 @@ jobs:
       - name: Select Xcode
         run: |
           ls -d /Applications/Xcode*.app
-          xcode=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -vi beta | sort -V | tail -n 1 || true)
-          [ -n "$xcode" ] || xcode=$(ls -d /Applications/Xcode*.app | grep -vi beta | sort -V | tail -n 1)
+          xcode=$(ls -d /Applications/Xcode_2[7-9]*.app 2>/dev/null | grep -Eiv 'beta|release_candidate' | sort -V | tail -n 1 || true)
+          if [ -z "$xcode" ]; then
+            echo "Xcode 27 or newer stable is required for tvOS 26.6" >&2
+            exit 1
+          fi
           sudo xcode-select -s "$xcode"
           xcodebuild -version
-          xcrun --sdk appletvos --show-sdk-version
+          sdk=$(xcrun --sdk appletvos --show-sdk-version)
+          echo "$sdk"
+          python3 - "$sdk" <<'PY'
+          import sys
+          version = tuple(int(part) for part in sys.argv[1].split("."))
+          if version < (26, 6):
+              raise SystemExit(f"tvOS SDK 26.6 or newer is required, got {sys.argv[1]}")
+          PY
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -58,16 +61,14 @@ jobs:
 
       - name: Unit tests (EnglobeDCore + YouTubeKit + YouTubeMusicKit + StremioKit + IPTVKit + TwitchKit)
         shell: bash
-        run: |
-          status=0
-          for package in EnglobeDCore YouTubeKit YouTubeMusicKit StremioKit IPTVKit TwitchKit; do
-            echo "::group::swift test --package-path Packages/$package"
-            if ! swift test --package-path "Packages/$package"; then
-              status=1
-            fi
-            echo "::endgroup::"
-          done
-          exit "$status"
+        run: bash scripts/test-packages.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: EnglobeD-tvOS-test-reports
+          path: build/test-reports/
+          if-no-files-found: warn
 
       - name: Build unsigned tvOS IPA
         env:
@@ -78,7 +79,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: EnglobeD-tvOS-ipa
-          path: build/EnglobeD.ipa
+          path: |
+            build/EnglobeD.ipa
+            build/EnglobeD.ipa.sha256
+            build/EnglobeD-metadata.txt
+            build/version.txt
           if-no-files-found: error
 
       - name: Attach to the release

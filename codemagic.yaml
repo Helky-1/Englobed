@@ -29,13 +29,15 @@ workflows:
             exit 1
           fi
           echo "TMDB_BEARER_TOKEN available for Info.plist bake"
+      - name: Check localization
+        script: |
+          set -euo pipefail
+          python3 scripts/localization/build.py --check-youtube
+          python3 -m json.tool scripts/localization/tv-strings.json > /dev/null
       - name: Unit tests
         script: |
           set -euo pipefail
-          swift test --package-path Packages/EnglobeDCore
-          swift test --package-path Packages/YouTubeKit
-          swift test --package-path Packages/StremioKit
-          swift test --package-path Packages/IPTVKit
+          bash scripts/test-packages.sh
       - name: Build unsigned IPA
         script: |
           set -euo pipefail
@@ -43,4 +45,8 @@ workflows:
           scripts/make-ipa.sh
     artifacts:
       - build/EnglobeD.ipa
+      - build/EnglobeD.ipa.sha256
+      - build/EnglobeD-metadata.txt
       - build/version.txt
+      - build/test-reports/*.log
+      - build/test-reports/summary.txt

@@ -162,4 +162,38 @@ rm -rf "$staging" "$here/build/$ipa"
 mkdir -p "$staging/Payload"
 cp -R "$app" "$staging/Payload/"
 (cd "$staging" && zip -qry "$here/build/$ipa" Payload)
+(
+  cd "$here/build"
+  shasum -a 256 "$ipa" > "$ipa.sha256"
+)
+{
+  printf 'commit=%s\n' "$(git rev-parse HEAD)"
+  printf 'bundle_id=%s\n' "$BUNDLE_ID"
+  printf 'app_version=%s\n' "$APP_VERSION"
+  printf 'build_number=%s\n' "$BUILD_NUMBER"
+  printf 'height_channels=%s\n' "${HEIGHT_CHANNELS:-off}"
+  printf 'engine=%s\n' "$engine"
+  printf 'scheme=%s\n' "$scheme"
+  printf 'configuration=Release\n'
+  printf 'destination=generic/platform=%s\n' "$platform"
+  printf 'code_signing_allowed_during_build=NO\n'
+  printf 'signature=ad-hoc\n'
+  if [ -f "$here/Package.resolved" ]; then
+    printf 'package_resolved=present\n'
+  else
+    printf 'package_resolved=missing\n'
+  fi
+  printf 'xcode_version=\n'
+  xcodebuild -version 2>&1
+  printf 'swift_version=\n'
+  swift --version 2>&1
+  printf 'sdk_version='
+  xcrun --sdk appletvos --show-sdk-version
+  printf 'xcodegen_version='
+  xcodegen --version 2>&1
+  printf 'app_binary=\n'
+  xcrun lipo -info "$app/$scheme" 2>&1
+} > "$here/build/EnglobeD-metadata.txt"
 echo "built $here/build/$ipa"
+echo "sha256 $here/build/$ipa.sha256"
+echo "metadata $here/build/EnglobeD-metadata.txt"
