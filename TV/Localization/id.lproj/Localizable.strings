@@ -301,6 +301,7 @@
 "Joining…" = "Bergabung…";
 "Keep watching" = "Lanjutkan menonton";
 "Kept on this Apple TV." = "Disimpan di Apple TV ini.";
+"Kept on this Apple TV. Community and custom proxies only; no direct Twitch fallback." = "Tersimpan di Apple TV ini. Pemutaran hanya melalui proxy komunitas dan kustom; tanpa fallback langsung ke Twitch.";
 "Kept on this Apple TV. Each works with the Apple TV's own Match Content setting on." = "Disimpan di Apple TV ini. Masing-masing berfungsi saat pengaturan Sesuaikan Konten di Apple TV aktif.";
 "LIVE" = "LANGSUNG";
 "Language" = "Bahasa";
@@ -314,6 +315,7 @@
 "Legacy Now Playing" = "Now Playing lama";
 "Legacy YouTube navigation" = "Navigasi YouTube lama";
 "Legacy YouTube player" = "Pemutar YouTube lama";
+"Legacy ad preference: %@. It is kept for compatibility and does not enable direct playback." = "Preferensi iklan lama: %@. Disimpan untuk kompatibilitas dan tidak mengaktifkan pemutaran langsung.";
 "Library" = "Pustaka";
 "Light grey" = "Abu-abu muda";
 "List" = "Daftar";
@@ -495,6 +497,7 @@
 "Previews" = "Pratinjau";
 "Previous" = "Sebelumnya";
 "Progressive" = "Progresif";
+"Proxy only" = "Hanya proxy";
 "QR code" = "QR code";
 "Quality" = "Kualitas";
 "Queue" = "Antrean";

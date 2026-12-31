@@ -128,8 +128,8 @@ enum TwitchItemBridge {
         case .notFound:
             return L("Cette chaîne Twitch n’est pas en direct.")
         case .proxyPassthrough, .proxyUnavailable:
-            // Normalement rattrapé par le fallback Usher ; message si Usher échoue aussi.
             return L("Impossible d’ouvrir ce live Twitch pour le moment.")
+                + "\n" + L("Error: %@", error.localizedDescription)
         case .unauthorized, .expired:
             return L("Session Twitch expirée. Reconnecte ton compte.")
         case .notConfigured:

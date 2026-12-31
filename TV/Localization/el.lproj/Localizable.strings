@@ -301,6 +301,7 @@
 "Joining…" = "Σύνδεση…";
 "Keep watching" = "Συνέχεια παρακολούθησης";
 "Kept on this Apple TV." = "Αποθηκεύονται σε αυτό το Apple TV.";
+"Kept on this Apple TV. Community and custom proxies only; no direct Twitch fallback." = "Αποθηκεύεται σε αυτό το Apple TV. Αναπαραγωγή μόνο μέσω κοινοτικών και προσαρμοσμένων proxy· χωρίς άμεση εναλλακτική στο Twitch.";
 "Kept on this Apple TV. Each works with the Apple TV's own Match Content setting on." = "Αποθηκεύεται σε αυτό το Apple TV. Καθένα λειτουργεί με ενεργή τη ρύθμιση Αντιστοίχιση περιεχομένου του Apple TV.";
 "LIVE" = "ΖΩΝΤΑΝΑ";
 "Language" = "Γλώσσα";
@@ -314,6 +315,7 @@
 "Legacy Now Playing" = "Παλιό Now Playing";
 "Legacy YouTube navigation" = "Κλασική πλοήγηση YouTube";
 "Legacy YouTube player" = "Κλασικό πρόγραμμα αναπαραγωγής YouTube";
+"Legacy ad preference: %@. It is kept for compatibility and does not enable direct playback." = "Παλιά προτίμηση διαφημίσεων: %@. Διατηρείται για συμβατότητα και δεν ενεργοποιεί άμεση αναπαραγωγή.";
 "Library" = "Βιβλιοθήκη";
 "Light grey" = "Ανοιχτό γκρι";
 "List" = "Λίστα";
@@ -495,6 +497,7 @@
 "Previews" = "Προεπισκοπήσεις";
 "Previous" = "Προηγούμενο";
 "Progressive" = "Προοδευτική";
+"Proxy only" = "Μόνο μέσω proxy";
 "QR code" = "QR code";
 "Quality" = "Ποιότητα";
 "Queue" = "Ουρά";

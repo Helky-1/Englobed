@@ -282,6 +282,7 @@
 "Joining…" = "Connexion…";
 "Keep watching" = "Continuer à regarder";
 "Kept on this Apple TV." = "Conservé sur cette Apple TV.";
+"Kept on this Apple TV. Community and custom proxies only; no direct Twitch fallback." = "Conservé sur cette Apple TV. Lecture uniquement via les proxys community et personnalisés ; aucun fallback direct vers Twitch.";
 "Kept on this Apple TV. Each works with the Apple TV's own Match Content setting on." = "Enregistré sur cet Apple TV. Chacun fonctionne avec le réglage Adapter le contenu de l’Apple TV activé.";
 "LIVE" = "EN DIRECT";
 "Language" = "Langue";
@@ -295,6 +296,7 @@
 "Legacy Now Playing" = "Ancien « Now Playing »";
 "Legacy YouTube navigation" = "Navigation YouTube classique";
 "Legacy YouTube player" = "Lecteur YouTube classique";
+"Legacy ad preference: %@. It is kept for compatibility and does not enable direct playback." = "Préférence publicitaire héritée : %@. Elle est conservée pour compatibilité et ne permet aucune lecture directe.";
 "Library" = "Bibliothèque";
 "Light grey" = "Gris clair";
 "List" = "Liste";
@@ -471,6 +473,7 @@
 "Press Back to pick another version." = "Appuyez sur Retour pour choisir une autre version.";
 "Prevent accidental exit" = "Éviter de quitter par accident";
 "Previews" = "Aperçus";
+"Proxy only" = "Via proxy uniquement";
 "Queue" = "File d’attente";
 "Queue actions for %@" = "Actions de file pour %@";
 "Quick Connect" = "Connexion rapide";

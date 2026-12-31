@@ -136,10 +136,12 @@
 "Invalid backup file. Your existing data was kept." = "Invalid backup file. Your existing data was kept.";
 "Invalid method" = "Invalid method";
 "Kept on this Apple TV." = "Kept on this Apple TV.";
+"Kept on this Apple TV. Community and custom proxies only; no direct Twitch fallback." = "Kept on this Apple TV. Community and custom proxies only; no direct Twitch fallback.";
 "Legacy Music header" = "Legacy Music header";
 "Legacy Now Playing" = "Legacy Now Playing";
 "Legacy YouTube navigation" = "Legacy YouTube navigation";
 "Legacy YouTube player" = "Legacy YouTube player";
+"Legacy ad preference: %@. It is kept for compatibility and does not enable direct playback." = "Legacy ad preference: %@. It is kept for compatibility and does not enable direct playback.";
 "Library" = "Library";
 "Live" = "Live";
 "Live subtitles" = "Live subtitles";
@@ -229,6 +231,7 @@
 "Previous month" = "Previous month";
 "Next month" = "Next month";
 "Play all" = "Play all";
+"Proxy only" = "Proxy only";
 "Quality" = "Quality";
 "Queue" = "Queue";
 "Queue actions for %@" = "Queue actions for %@";

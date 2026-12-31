@@ -301,6 +301,7 @@
 "Joining…" = "جارٍ الانضمام…";
 "Keep watching" = "متابعة المشاهدة";
 "Kept on this Apple TV." = "محفوظ على جهاز Apple TV هذا.";
+"Kept on this Apple TV. Community and custom proxies only; no direct Twitch fallback." = "محفوظ على Apple TV هذا. التشغيل عبر خوادم وكيلة مجتمعية ومخصصة فقط؛ دون رجوع مباشر إلى Twitch.";
 "Kept on this Apple TV. Each works with the Apple TV's own Match Content setting on." = "محفوظ على جهاز Apple TV هذا. يعمل كل منهما عند تشغيل إعداد مطابقة المحتوى في Apple TV.";
 "LIVE" = "مباشر";
 "Language" = "اللغة";
@@ -314,6 +315,7 @@
 "Legacy Now Playing" = "Now Playing القديم";
 "Legacy YouTube navigation" = "التنقل القديم في YouTube";
 "Legacy YouTube player" = "مشغل YouTube القديم";
+"Legacy ad preference: %@. It is kept for compatibility and does not enable direct playback." = "تفضيل الإعلانات القديم: %@. يتم الاحتفاظ به للتوافق ولا يتيح التشغيل المباشر.";
 "Library" = "المكتبة";
 "Light grey" = "رمادي فاتح";
 "List" = "قائمة";
@@ -495,6 +497,7 @@
 "Previews" = "المعاينات";
 "Previous" = "السابق";
 "Progressive" = "تدريجي";
+"Proxy only" = "عبر وكيل فقط";
 "QR code" = "QR code";
 "Quality" = "الجودة";
 "Queue" = "قائمة الانتظار";

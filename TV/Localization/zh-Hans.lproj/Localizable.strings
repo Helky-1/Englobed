@@ -301,6 +301,7 @@
 "Joining…" = "正在加入…";
 "Keep watching" = "继续观看";
 "Kept on this Apple TV." = "保存在此 Apple TV 上。";
+"Kept on this Apple TV. Community and custom proxies only; no direct Twitch fallback." = "保留在此 Apple TV 上。仅通过社区和自定义代理播放；不直接回退到 Twitch。";
 "Kept on this Apple TV. Each works with the Apple TV's own Match Content setting on." = "保存在这台 Apple TV 上。两项均需开启 Apple TV 自身的“匹配内容”设置才会生效。";
 "LIVE" = "直播";
 "Language" = "语言";
@@ -314,6 +315,7 @@
 "Legacy Now Playing" = "旧版“正在播放”";
 "Legacy YouTube navigation" = "旧版 YouTube 导航";
 "Legacy YouTube player" = "旧版 YouTube 播放器";
+"Legacy ad preference: %@. It is kept for compatibility and does not enable direct playback." = "旧版广告偏好：%@。为兼容性而保留，不会启用直接播放。";
 "Library" = "媒体库";
 "Light grey" = "浅灰";
 "List" = "列表";
@@ -495,6 +497,7 @@
 "Previews" = "预告";
 "Previous" = "上一首";
 "Progressive" = "渐进式";
+"Proxy only" = "仅代理";
 "QR code" = "QR code";
 "Quality" = "画质";
 "Queue" = "播放队列";

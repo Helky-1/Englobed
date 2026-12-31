@@ -2,6 +2,20 @@
 
 Cette fiche est la **source de vérité datée** pour les preuves de validation. Une fonctionnalité présente dans `main` n’est ni automatiquement compilée sur la révision courante, ni recettée sur Apple TV.
 
+## Twitch — résolution proxy-only — état courant — 31 décembre 2026
+
+- **Base et branche :** `main` @ `7d36b42c7b80bef3601e4b9feff0a6786919a2b1`, branche `vibe/twitch-proxy-only-cd0b3f`, changements locaux sans commit ni push.
+- **Arbitrages :** suppression du fallback direct VOD-delay/Usher ; interface proxy-only avec conservation des valeurs stockées `delay` / `mute` / `off` et des API publiques.
+- **Statut :** `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN` ; RP-31 ouvert.
+- **Résolution :** `TwitchStreamResolver` appelle uniquement le master proxy community ou personnalisé. Les erreurs `proxyUnavailable` et `proxyPassthrough` ne sont plus capturées pour une connexion directe. Un master Usher reste refusé. Les templates personnalisés et les proxys community sont inchangés.
+- **Credentials :** `TwitchService` ne récupère plus d’OAuth pour la résolution de playback. Les paramètres publics `oauthToken` / `adProtection` sont conservés pour compatibilité mais ignorés par le resolver proxy-only ; les headers proxy ne contiennent pas d’OAuth.
+- **UI et erreurs :** `SettingsView+Playback` affiche un `fact` non interactif `Proxy only` et la préférence anti-pub comme héritée, sans écriture de préférence. `TwitchItemBridge` ajoute le détail `TwitchError` via la clé existante `Error: %@`. Trois clés UI sont présentes dans les 15 catalogues.
+- **Tests ajoutés :** quatre `@Test` dans `Packages/TwitchKit/Tests/TwitchKitTests/TwitchStreamResolverTests.swift`, tous `NOT_RUN` : succès d’un proxy personnalisé avec les trois modes historiques et `resolveHLSURL`, propagation des deux erreurs pour les trois modes, refus d’un master Usher, absence d’en-têtes OAuth. Les doubles de master évitent tout réseau.
+- **Contrôles exécutés :** `git diff --check` ; zéro appel externe de production aux méthodes réseau/URL des types Usher/GQL/VOD, leurs seules références restantes étant internes à ces types historiques ; zéro référence `optionalOAuthToken` ; diff public des signatures vide et `TwitchProxyConfig.swift` inchangé ; délimiteurs lexicaux équilibrés sur les six fichiers Swift modifiés/créés (pas un parse Swift) ; JSON `tv-strings.json` valide ; exactement trois ajouts par catalogue et parité/unicité des nouvelles clés **3/15 catalogues** ; `python3 -B scripts/localization/build.py --check-youtube` réussi avec **364 clés / 15 catalogues** ; liens relatifs des documents touchés valides ; aucun motif de credential à haute confiance dans les lignes ajoutées.
+- **Non exécuté (`NOT_RUN`) :** compilation et type-check Swift, suite TwitchKit et six suites SPM, builds tvOS, CI, essai des proxys community/personnalisés réels et recette Apple TV. `swift`, `swiftc`, `xcodebuild`, `xcodegen` et `sourcekit-lsp` sont absents. La régénération localisation complète avec le checkout upstream AIOStreams est également `NOT_RUN` : ce checkout est absent ; les nouvelles entrées ont été fusionnées avec `write_merged_strings` du script du dépôt, sans réécriture manuelle des catalogues.
+- **Limites :** les types publics Usher/VOD-delay sont conservés pour compatibilité mais n’ont plus d’appelant de production. Aucune restriction d’URL ou de protocole n’est ajoutée dans ce lot, car elle pourrait casser des proxys personnalisés existants et nécessite un arbitrage séparé. La disponibilité réelle lorsque tous les proxys échouent et le rendu des réglages restent à valider.
+- **Rapport complet :** [Twitch — résolution proxy-only](audits/twitch-proxy-only.md).
+
 ## LOT 4.5-C6-R6-C2 — Corrections P1 après audit V1 — état courant — 31 décembre 2026
 
 - **Base et branche :** `main` @ `e725d78870801021476467b602798702f17c9882`, branche `vibe/lot-4-5-c6-r6-57eaeb`. Précontrôles C2 conformes : même HEAD local/distant, 23 fichiers suivis et 3 non suivis R6 au départ, aucun commit ni push.

@@ -70,19 +70,19 @@ public enum TwitchPlaybackDelivery: String, Sendable, Equatable {
     case usher
 }
 
-/// Stratégie anti-pub quand le proxy community échoue (passthrough / indisponible).
+/// Ancienne préférence conservée pour compatibilité ; la résolution reste proxy-only.
 public enum TwitchAdProtectionMode: String, Sendable, CaseIterable, Equatable {
-    /// Proxy puis VOD-delay (~32 s) ; sinon Usher + mute / overlay.
+    /// Valeur historique `delay`, sans fallback VOD-delay.
     case delay
-    /// Proxy puis Usher en direct + détection / mute (sans retard).
+    /// Valeur historique `mute`, sans fallback direct avec moniteur.
     case mute
-    /// Proxy puis Usher seul — pubs possibles, sans moniteur.
+    /// Valeur historique `off`, sans fallback Usher.
     case off
 
-    /// Tente le CDN `index-dvr` en retard.
+    /// Indicateur historique de la préférence `delay`.
     public var prefersVodDelay: Bool { self == .delay }
 
-    /// Active le moniteur HLS + mute / overlay sur Usher.
+    /// Indicateur historique des préférences `delay` et `mute`.
     public var monitorsAds: Bool { self == .delay || self == .mute }
 }
 

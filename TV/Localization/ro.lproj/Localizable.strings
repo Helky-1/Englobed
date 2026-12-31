@@ -301,6 +301,7 @@
 "Joining…" = "Se alătură…";
 "Keep watching" = "Continuă vizionarea";
 "Kept on this Apple TV." = "Păstrat pe acest Apple TV.";
+"Kept on this Apple TV. Community and custom proxies only; no direct Twitch fallback." = "Păstrat pe acest Apple TV. Redare numai prin proxy-uri comunitare și personalizate; fără fallback direct către Twitch.";
 "Kept on this Apple TV. Each works with the Apple TV's own Match Content setting on." = "Păstrat pe acest Apple TV. Fiecare funcționează cu setarea Potrivire conținut a Apple TV activată.";
 "LIVE" = "LIVE";
 "Language" = "Limbă";
@@ -314,6 +315,7 @@
 "Legacy Now Playing" = "Now Playing vechi";
 "Legacy YouTube navigation" = "Navigare YouTube clasică";
 "Legacy YouTube player" = "Player YouTube clasic";
+"Legacy ad preference: %@. It is kept for compatibility and does not enable direct playback." = "Preferință legacy pentru reclame: %@. Este păstrată pentru compatibilitate și nu permite redarea directă.";
 "Library" = "Bibliotecă";
 "Light grey" = "Gri deschis";
 "List" = "Listă";
@@ -495,6 +497,7 @@
 "Previews" = "Previzualizări";
 "Previous" = "Anteriorul";
 "Progressive" = "Progresiv";
+"Proxy only" = "Numai prin proxy";
 "QR code" = "QR code";
 "Quality" = "Calitate";
 "Queue" = "Coadă";

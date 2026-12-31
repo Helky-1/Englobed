@@ -234,9 +234,24 @@ public struct ProxyPlaylistCandidate: Sendable, Equatable {
 
 public struct TwitchStreamResolver: Sendable {
     private let customTemplate: String?
+    private let masterResolver: @Sendable (String, String?) async throws -> TwitchResolvedMaster
 
     public init(customTemplate: String? = nil) {
         self.customTemplate = customTemplate
+        self.masterResolver = { channel, template in
+            try await TwitchAdFreePlaylistResolver.resolveMaster(
+                for: channel,
+                customTemplate: template
+            )
+        }
+    }
+
+    init(
+        customTemplate: String? = nil,
+        masterResolver: @escaping @Sendable (String, String?) async throws -> TwitchResolvedMaster
+    ) {
+        self.customTemplate = customTemplate
+        self.masterResolver = masterResolver
     }
 
     public func resolveHLSURL(
@@ -251,40 +266,28 @@ public struct TwitchStreamResolver: Sendable {
         ).masterURL
     }
 
-    /// Proxy community d’abord ; si passthrough / indisponible → selon `adProtection`.
+    /// Résolution via proxy community ou personnalisé, sans fallback direct.
     public func resolvePlayback(
         channelLogin: String,
         oauthToken: String? = nil,
         adProtection: TwitchAdProtectionMode = .delay
     ) async throws -> TwitchPlaybackOffer {
+        _ = oauthToken
+        _ = adProtection
         let login = channelLogin.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !login.isEmpty else { throw TwitchError.notFound }
 
-        do {
-            let master = try await TwitchAdFreePlaylistResolver.resolveMaster(
-                for: login,
-                customTemplate: customTemplate
-            )
-            guard TwitchProxyConfig.isAllowedPlaylistMasterURL(master.url) else {
-                throw TwitchError.proxyUnavailable
-            }
-            let qualities = TwitchHLSMasterParser.parse(body: master.playlistBody, masterURL: master.url)
-            return TwitchPlaybackOffer(
-                masterURL: master.url,
-                qualities: qualities,
-                maxVideoHeight: master.maxVideoHeight,
-                delivery: .communityProxy,
-                httpHeaders: TwitchAdFreePlaylistResolver.streamHeaders
-            )
-        } catch TwitchError.proxyPassthrough, TwitchError.proxyUnavailable {
-            if adProtection.prefersVodDelay,
-               let delayed = try? await TwitchLiveVodResolver.resolvePlayback(channelLogin: login) {
-                return delayed
-            }
-            return try await TwitchUsherPlaylist.resolvePlayback(
-                channelLogin: login,
-                oauthToken: oauthToken
-            )
+        let master = try await masterResolver(login, customTemplate)
+        guard TwitchProxyConfig.isAllowedPlaylistMasterURL(master.url) else {
+            throw TwitchError.proxyUnavailable
         }
+        let qualities = TwitchHLSMasterParser.parse(body: master.playlistBody, masterURL: master.url)
+        return TwitchPlaybackOffer(
+            masterURL: master.url,
+            qualities: qualities,
+            maxVideoHeight: master.maxVideoHeight,
+            delivery: .communityProxy,
+            httpHeaders: TwitchAdFreePlaylistResolver.streamHeaders
+        )
     }
 }
