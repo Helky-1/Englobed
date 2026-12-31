@@ -2,21 +2,20 @@ import Foundation
 import IPTVKit
 
 extension IPTVStore {
-    @discardableResult
-    func enqueueBreakerEvent(
+    /// Enregistrement synchrone MainActor : validation d'identité puis application
+    /// atomiques dans la même opération, sans Task breaker ni séquence pending.
+    func recordBreakerEvent(
         _ event: IPTVCircuitBreakerEvent,
         providerId: String,
         owner: IPTVPlaybackLease.Owner?,
         resolutionID: UUID?
-    ) -> Task<Void, Never> {
-        circuitBreaker(for: providerId).enqueue(
-            event,
-            origin: IPTVCircuitBreakerEventOrigin(
-                providerId: providerId,
-                owner: owner,
-                resolutionID: resolutionID
-            )
+    ) {
+        let origin = IPTVCircuitBreakerEventOrigin(
+            providerId: providerId,
+            owner: owner,
+            resolutionID: resolutionID
         )
+        playbackCircuitBreaker(for: providerId).record(event, origin: origin)
     }
 
     func breakerEvent(

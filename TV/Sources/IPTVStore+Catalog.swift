@@ -16,8 +16,9 @@ extension IPTVStore {
     }
 
     /// `true` si le coupe-circuit lecture bloque encore. Lecture locale, pas de réseau.
+    /// Signature `async` conservée pour limiter le périmètre de migration des appelants.
     func playbackBreakerIsOpen(providerId: String) async -> Bool {
-        await circuitBreaker(for: providerId).allowRequest() == false
+        playbackCircuitBreaker(for: providerId).allowRequest() == false
     }
 
     /// Découpe les fournisseurs. `cap >= count` (ou `Int.max`) = un seul lot, comme avant.

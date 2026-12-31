@@ -279,3 +279,10 @@ Une différence de SHA-256 entre deux IPA ne sera pas nécessairement une erreur
 8. **Bundle ID personnalisé :** il peut nécessiter un profil Signulous et un app group différents ; seule la valeur par défaut est couverte par les configurations actuelles.
 9. **Comparabilité des IPA :** les hashs ne seront comparables qu’après analyse du contenu et des toolchains ; une différence seule ne permettra pas de conclure à une régression.
 10. **Validation statique limitée :** l’absence d’`actionlint`, de `shellcheck` et du schema Codemagic laisse une validation syntaxique/outillage complémentaire à faire avant livraison.
+
+## 16. Addendum C3-B.3 — 31 décembre 2026
+
+- **Aucun nouveau build IPA n'a été généré pour C3-B.3.** Les sections 1 à 15 de ce rapport restent la photographie figée de l'audit du SHA `e725d78870801021476467b602798702f17c9882` ; elles ne décrivent pas la branche C3-B.3.
+- **Branche concernée :** `vibe/c3-b3-circuit-breaker-0a7fcd`, créée depuis `main` @ `7d36b42c7b80bef3601e4b9feff0a6786919a2b1`, **non commitée et non poussée à date** (autorisation utilisateur requise). Aucun run Bitrise, GitHub Actions ou Codemagic n'a été déclenché sur cette branche ; aucun SHA-256 d'IPA, aucune version Xcode/Swift/SDK tvOS et aucun manifeste toolchain ne sont donc consignés ici pour C3-B.3.
+- **Contenu de la branche :** remédiation du circuit breaker IPTV (P1-1/P1-2/P1-3/P2 + génération de reset) — modifications Swift dans `Packages/IPTVKit` et `TV/Sources`, tests IPTVKit migrés. Aucun changement de workflow CI, de signature, de provisioning ou de fonctionnement Signulous.
+- **Statuts :** `IMPLEMENTED` + `STATICALLY_REVIEWED` + `NOT_RUN`. La distinction IPA généré / IPA signé / IPA accepté par Signulous / application installée / application testée sur Apple TV reste entièrement à établir pour cette branche. Preuves et protocole de validation : `docs/validation.md` (section C3-B.3) et `docs/audits/C3-B.3_IMPLEMENTATION_REPORT.md`.

@@ -22,53 +22,74 @@ public struct IPTVCircuitBreakerEventOrigin: Equatable, Sendable {
     }
 }
 
-public final class IPTVCircuitBreakerEventValidity: @unchecked Sendable {
-    private let lock = NSLock()
+/// Identité courante des flux playback, confinée au MainActor : aucun verrou.
+///
+/// Chaque identité (owner playback, résolution PlayRequest, résolution Prefetch)
+/// est horodatée avec la génération de reset en vigueur lors de sa mise à jour.
+/// `updateGeneration(_:)` renouvelle la génération dédiée uniquement lorsque les
+/// breakers de lecture sont remplacés : tout résultat calculé avant le reset est
+/// alors rejeté, sans effacer les identités elles-mêmes (une opération valide en
+/// cours les réhorodate à sa propre mise à jour).
+@MainActor
+public final class IPTVCircuitBreakerEventValidity {
+    public private(set) var generationID: UUID
+
     private var latestOwner: IPTVPlaybackLease.Owner?
     private var latestOwnerProviderId: String?
+    private var ownerGenerationID: UUID
     private var latestPlayRequestResolutionID: UUID?
+    private var playRequestGenerationID: UUID
     private var latestPrefetchResolutionID: UUID?
+    private var prefetchGenerationID: UUID
 
-    public init() {}
+    public init(generationID: UUID = UUID()) {
+        self.generationID = generationID
+        ownerGenerationID = generationID
+        playRequestGenerationID = generationID
+        prefetchGenerationID = generationID
+    }
 
     public func updatePlayback(
         owner: IPTVPlaybackLease.Owner?,
         providerId: String?
     ) {
-        lock.withLock {
-            latestOwner = owner
-            latestOwnerProviderId = providerId
-        }
+        latestOwner = owner
+        latestOwnerProviderId = providerId
+        ownerGenerationID = generationID
     }
 
     public func updatePlayRequest(resolutionID: UUID?) {
-        lock.withLock {
-            latestPlayRequestResolutionID = resolutionID
-        }
+        latestPlayRequestResolutionID = resolutionID
+        playRequestGenerationID = generationID
     }
 
     public func updatePrefetch(resolutionID: UUID?) {
-        lock.withLock {
-            latestPrefetchResolutionID = resolutionID
-        }
+        latestPrefetchResolutionID = resolutionID
+        prefetchGenerationID = generationID
     }
 
-    func withValidity<T>(
-        for origin: IPTVCircuitBreakerEventOrigin,
-        _ body: (Bool) -> T
-    ) -> T {
-        lock.withLock {
-            let isCurrent: Bool
-            if let owner = origin.owner {
-                isCurrent = latestOwner == owner
-                    && latestOwnerProviderId == origin.providerId
-                    && (origin.resolutionID.map { $0 == latestPlayRequestResolutionID } ?? true)
-            } else if let resolutionID = origin.resolutionID {
-                isCurrent = latestPrefetchResolutionID == resolutionID
-            } else {
-                isCurrent = false
+    /// Renouvelle la génération dédiée au reset des breakers de lecture.
+    public func updateGeneration(_ newGenerationID: UUID) {
+        generationID = newGenerationID
+    }
+
+    /// Validité d'une origine immédiatement avant mutation. Une identité dont la
+    /// génération est antérieure au reset courant est rejetée.
+    public func isCurrent(_ origin: IPTVCircuitBreakerEventOrigin) -> Bool {
+        if let owner = origin.owner {
+            guard ownerGenerationID == generationID,
+                  latestOwner == owner,
+                  latestOwnerProviderId == origin.providerId
+            else { return false }
+            if let resolutionID = origin.resolutionID {
+                return playRequestGenerationID == generationID
+                    && latestPlayRequestResolutionID == resolutionID
             }
-            return body(isCurrent)
+            return true
+        } else if let resolutionID = origin.resolutionID {
+            return prefetchGenerationID == generationID
+                && latestPrefetchResolutionID == resolutionID
         }
+        return false
     }
 }

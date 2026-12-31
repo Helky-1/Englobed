@@ -216,7 +216,7 @@ extension IPTVStore {
                 resolutionID: resolutionID,
                 owner: owner
             ) {
-                enqueueBreakerEvent(
+                recordBreakerEvent(
                     event,
                     providerId: providerId,
                     owner: owner,
@@ -260,7 +260,7 @@ extension IPTVStore {
                 resolutionID: resolutionID,
                 owner: owner
             ) {
-                enqueueBreakerEvent(
+                recordBreakerEvent(
                     event,
                     providerId: providerId,
                     owner: owner,
