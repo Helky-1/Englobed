@@ -30,7 +30,7 @@ public struct IPTVPlaybackLease: Equatable, Sendable {
     }
 
     public mutating func begin(owner: Owner, providerId: String) -> Begin {
-        if let currentOwner = owner {
+        if let currentOwner = self.owner {
             if currentOwner.rawValue > owner.rawValue { return .superseded }
             if currentOwner == owner {
                 guard self.providerId == providerId else { return .providerMismatch }
