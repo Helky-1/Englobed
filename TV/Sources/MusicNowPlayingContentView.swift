@@ -6,8 +6,6 @@ struct MusicNowPlayingContentView: View {
     let focus: FocusState<MusicNowPlayingFocus?>.Binding
     let openQueue: (() -> Void)?
     let retry: () -> Void
-    let openSpeedChooser: () -> Void
-    let openSleepTimerChooser: () -> Void
 
     @Environment(Preferences.self) private var prefs
 

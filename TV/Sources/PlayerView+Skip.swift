@@ -143,6 +143,8 @@ extension PlayerModel {
             lyrics = found?.adjusted(offset: lyricsOffset).lines ?? []
         } catch is CancellationError {
             return
+        } catch let error as MusicError where error == .cancelled {
+            return
         } catch {
             AppLog.warn("music", "lyrics failed: \(error.localizedDescription)")
         }
