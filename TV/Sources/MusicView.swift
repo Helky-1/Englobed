@@ -6,7 +6,6 @@ import YouTubeMusicKit
 struct MusicView: View {
     @State private var store: MusicStore
     @State private var localData = YouTubeLocalDataCenter.shared
-    @State private var searchText = ""
     @Environment(\.playMusic) private var playMusic
     @Environment(\.openRoute) private var openRoute
     @Environment(\.isShellPlaceActive) private var isActive
@@ -24,95 +23,73 @@ struct MusicView: View {
     }
 
     var body: some View {
-        searchableContent {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: EnglobedDesign.rowSpacing) {
-                    MusicHomeHeaderView(
-                        store: store,
-                        queueFocus: $queueButtonFocused,
-                        onRefresh: { refreshGeneration &+= 1 },
-                        onOpenQueue: openQueue
-                    )
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: EnglobedDesign.rowSpacing) {
+                MusicHomeHeaderView(
+                    store: store,
+                    queueFocus: $queueButtonFocused,
+                    onRefresh: { refreshGeneration &+= 1 },
+                    onOpenQueue: openQueue,
+                    onOpenSearch: { openRoute(.musicSearch) }
+                )
 
-                    switch store.section {
-                    case .home:
-                        homeContent
-                            .prefersDefaultFocus(true, in: scope)
-                    case .explore:
-                        exploreContent
-                            .prefersDefaultFocus(true, in: scope)
-                    case .search:
-                        searchContent
-                    case .favorites:
-                        MusicLibraryView(
-                            onPlaySong: { song, queue in
-                                playMusic(MusicItemBridge.item(for: song), MusicItemBridge.items(for: queue))
-                            },
-                            onCreatePlaylist: { showingPlaylistPicker = true }
-                        )
-                        .prefersDefaultFocus(true, in: scope)
-                    }
-                }
-                .padding(.bottom, EnglobedDesign.space64)
-                .focusSection()
-            }
-            .mediaEdgeToEdge()
-            .background(EnglobedDesign.background)
-            .focusScope(scope)
-            .musicSongMenu(store: store)
-            .onReceive(NotificationCenter.default.publisher(for: MusicQueueNavigation.didClose)) { notification in
-                guard isActive else { return }
-                let origin = MusicQueueNavigation.origin(from: notification)
-                guard origin == nil || origin == .header else { return }
-                queueButtonFocused = true
-            }
-            .task(id: refreshGeneration) {
-                guard refreshGeneration > 0, isActive, !store.isPreview else { return }
-                await store.refresh()
-            }
-            .task(id: "\(store.section.rawValue)|\(isActive)") {
-                guard isActive, !store.isPreview else { return }
-                await YouTubeLocalDataCenter.shared.load()
-                guard !Task.isCancelled, isActive else { return }
                 switch store.section {
-                case .home: await store.loadHome()
-                case .explore: await store.loadExplore()
-                case .search, .favorites: break
+                case .home:
+                    homeContent
+                        .prefersDefaultFocus(true, in: scope)
+                case .explore:
+                    exploreContent
+                        .prefersDefaultFocus(true, in: scope)
+                case .search:
+                    EmptyView()
+                case .favorites:
+                    MusicLibraryView(
+                        onPlaySong: { song, queue in
+                            playMusic(MusicItemBridge.item(for: song), MusicItemBridge.items(for: queue))
+                        },
+                        onCreatePlaylist: { showingPlaylistPicker = true }
+                    )
+                    .prefersDefaultFocus(true, in: scope)
                 }
             }
-            .task(id: "\(store.section.rawValue)|\(store.homeShelves.map(\.id))|\(isActive)") {
-                guard isActive, !store.isPreview, store.section == .home else { return }
-                guard case .loaded = store.homePhase else { return }
-                await prefetchHomeImages()
-            }
-            .task(id: "\(searchText)|\(store.section.rawValue)|\(isActive)") {
-                guard store.section == .search else { return }
-                if isActive {
-                    store.search(searchText)
-                } else {
-                    store.cancelSearch()
-                }
-            }
-            .onChange(of: isActive) { _, active in
-                guard !active else { return }
-                showingPlaylistPicker = false
-            }
-            .onDisappear { store.cancelSearch() }
-            .fullScreenCover(isPresented: $showingPlaylistPicker) {
-                MusicPlaylistPickerView(song: nil)
+            .padding(.bottom, EnglobedDesign.space64)
+            .focusSection()
+        }
+        .mediaEdgeToEdge()
+        .background(EnglobedDesign.background)
+        .focusScope(scope)
+        .musicSongMenu(store: store)
+        .onReceive(NotificationCenter.default.publisher(for: MusicQueueNavigation.didClose)) { notification in
+            guard isActive else { return }
+            let origin = MusicQueueNavigation.origin(from: notification)
+            guard origin == nil || origin == .header else { return }
+            queueButtonFocused = true
+        }
+        .task(id: refreshGeneration) {
+            guard refreshGeneration > 0, isActive, !store.isPreview else { return }
+            await store.refresh()
+        }
+        .task(id: "\(store.section.rawValue)|\(isActive)") {
+            guard isActive, !store.isPreview else { return }
+            await YouTubeLocalDataCenter.shared.load()
+            guard !Task.isCancelled, isActive else { return }
+            switch store.section {
+            case .home: await store.loadHome()
+            case .explore: await store.loadExplore()
+            case .search, .favorites: break
             }
         }
-    }
-
-    @ViewBuilder
-    private func searchableContent<Content: View>(
-        @ViewBuilder _ content: () -> Content
-    ) -> some View {
-        if store.section == .search {
-            content()
-                .searchable(text: $searchText, placement: .automatic, prompt: L("Search YouTube Music"))
-        } else {
-            content()
+        .task(id: "\(store.section.rawValue)|\(store.homeShelves.map(\.id))|\(isActive)") {
+            guard isActive, !store.isPreview, store.section == .home else { return }
+            guard case .loaded = store.homePhase else { return }
+            await prefetchHomeImages()
+        }
+        .onChange(of: isActive) { _, active in
+            guard !active else { return }
+            showingPlaylistPicker = false
+        }
+        .fullScreenCover(isPresented: $showingPlaylistPicker) {
+            MusicPlaylistPickerView(song: nil)
         }
     }
 
@@ -253,73 +230,6 @@ struct MusicView: View {
                     onOpenCollection: { openRoute(.musicCollection(MusicCollectionRef(from: $0))) }
                 )
             }
-        }
-    }
-
-    @ViewBuilder
-    private var searchContent: some View {
-        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
-            SectionPills(
-                items: MusicSearchFilter.allCases.map {
-                    SectionPills.Item(id: $0.rawValue, title: filterTitle($0))
-                },
-                selectedID: store.searchFilter.rawValue,
-                prefersSelectedFocus: true,
-                onSelect: { id in
-                    guard let filter = MusicSearchFilter(rawValue: id) else { return }
-                    store.setFilter(filter)
-                }
-            )
-            .padding(.vertical, EnglobedDesign.space8)
-        }
-        .pagePadding()
-        .focusSection()
-
-        switch store.searchPhase {
-        case .idle:
-            EnglobedMessageStateView(
-                kind: .empty,
-                message: store.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                    ? L("Start typing to search YouTube Music.")
-                    : L("The YouTube Music request was cancelled.")
-            )
-            .pagePadding()
-        case .loading:
-            EnglobedSkeletonView(style: .row)
-                .pagePadding()
-        case .failed(let message):
-            EnglobedMessageStateView(
-                kind: .error,
-                message: message,
-                actionTitle: L("Try again"),
-                onAction: { store.search(store.searchQuery) }
-            )
-            .pagePadding()
-        case .loaded:
-            if let page = store.searchPage, page.isEmpty {
-                EnglobedMessageStateView(kind: .empty, message: L("No result for this search."))
-                    .pagePadding()
-            }
-            if let page = store.searchPage {
-                ForEach(page.shelves) { shelf in
-                    MusicShelfRow(
-                        shelf: shelf,
-                        onPlaySong: { song, queue in playMusic(MusicItemBridge.item(for: song), MusicItemBridge.items(for: queue)) },
-                        onOpenCollection: { openRoute(.musicCollection(MusicCollectionRef(from: $0))) }
-                    )
-                }
-            }
-        }
-    }
-
-    private func filterTitle(_ filter: MusicSearchFilter) -> String {
-        switch filter {
-        case .all: return L("All")
-        case .songs: return L("Songs")
-        case .videos: return L("Videos")
-        case .albums: return L("Albums")
-        case .artists: return L("Artists")
-        case .playlists: return L("Playlists")
         }
     }
 

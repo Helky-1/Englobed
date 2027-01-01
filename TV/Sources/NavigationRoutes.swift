@@ -9,6 +9,8 @@ enum Route: Hashable {
     /// Collection YouTube Music (album, playlist, artiste, mix).
     case musicCollection(MusicCollectionRef)
     case musicQueue
+    case youTubeSearch
+    case musicSearch
 }
 
 /// After an episode ends, the series page focuses the next episode card once.
@@ -95,6 +97,12 @@ extension View {
                     .toolbar(.hidden, for: .navigationBar)
             case .musicQueue:
                 MusicQueueView()
+                    .toolbar(.hidden, for: .navigationBar)
+            case .youTubeSearch:
+                YouTubeSearchView()
+                    .toolbar(.hidden, for: .navigationBar)
+            case .musicSearch:
+                MusicSearchView()
                     .toolbar(.hidden, for: .navigationBar)
             }
         }

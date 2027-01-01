@@ -7,6 +7,7 @@ import YouTubeKit
 struct GuestMainView: View {
     @Environment(Session.self) private var session
     @State private var choice: VersionChoice?
+    @State private var path = NavigationPath()
     @State private var notice: GuestNotice?
     @State private var lastPlayOpenAt: TimeInterval?
     @Namespace private var noticeScope
@@ -28,7 +29,12 @@ struct GuestMainView: View {
                 }
                 .padding(.bottom, EnglobedDesign.space24)
 
-                YouTubeLinkView()
+                NavigationStack(path: $path) {
+                    YouTubeLinkView()
+                        .routes()
+                        .toolbar(.hidden, for: .navigationBar)
+                }
+                .environment(\.openRoute, { route in path.append(route) })
             }
         }
         .playFlow($choice)

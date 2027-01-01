@@ -5,141 +5,93 @@ import YouTubeMusicKit
 struct YouTubeBrowserView: View {
     @State private var store = YouTubeStore()
     @State private var localData = YouTubeLocalDataCenter.shared
-    @State private var searchText = ""
     @State private var detailItem: Item?
     @State private var collectionItem: YouTubeDiscoveryItem?
     @State private var choice: VersionChoice?
+    @Environment(\.openRoute) private var openRoute
     @Environment(\.isShellPlaceActive) private var isActive
     @Environment(\.resetFocus) private var resetFocus
     @Namespace private var scope
 
     var body: some View {
-        searchableContent {
-            VStack(alignment: .leading, spacing: YouTubeLayout.railSpacing) {
-                YouTubeHomeNavigationView(selection: store.section, onSelect: selectSection)
-                if store.section == .search {
-                    YouTubeSearchFiltersView(
-                        selection: store.searchFilter,
-                        onSelect: store.selectSearchFilter
-                    )
-                } else if store.section == .explore {
-                    YouTubeExplorePicker(
-                        selection: store.exploreCategory,
-                        categories: YouTubeExploreCategory.allCases,
-                        onSelect: selectCategory
-                    )
-                }
-                ScrollView {
-                    VStack(alignment: .leading, spacing: YouTubeLayout.railSpacing) {
-                        if store.section == .search {
-                            YouTubeSearchAuxiliaryView(
-                                suggestions: store.suggestions,
-                                history: store.searchQuery.isEmpty ? localData.searchHistory : [],
-                                suggestionsUnavailable: store.suggestionsUnavailable,
-                                onSelect: selectSuggestion,
-                                onClearHistory: clearSearchHistory
-                            )
-                        }
-                        if store.section == .home {
-                            YouTubeRoadmapHomeView(
-                                store: store,
-                                onOpen: open,
-                                onOpenItem: openItem,
-                                onInfo: openInfo,
-                                onExplore: { selectSection(.explore) },
-                                onSearch: { selectSection(.search) },
-                                focusNamespace: scope
-                            )
-                        } else {
-                            YouTubeBrowserContentView(
-                                store: store,
-                                onOpen: open,
-                                onOpenItem: openItem,
-                                focusNamespace: scope
-                            )
-                        }
+        VStack(alignment: .leading, spacing: YouTubeLayout.railSpacing) {
+            YouTubeHomeNavigationView(selection: store.section, onSelect: selectSection)
+            if store.section == .explore {
+                YouTubeExplorePicker(
+                    selection: store.exploreCategory,
+                    categories: YouTubeExploreCategory.allCases,
+                    onSelect: selectCategory
+                )
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: YouTubeLayout.railSpacing) {
+                    if store.section == .home {
+                        YouTubeRoadmapHomeView(
+                            store: store,
+                            onOpen: open,
+                            onOpenItem: openItem,
+                            onInfo: openInfo,
+                            onExplore: { selectSection(.explore) },
+                            onSearch: openSearch,
+                            focusNamespace: scope
+                        )
+                    } else {
+                        YouTubeBrowserContentView(
+                            store: store,
+                            onOpen: open,
+                            onOpenItem: openItem,
+                            focusNamespace: scope
+                        )
                     }
                 }
-                .scrollIndicators(.hidden)
-                .prefersDefaultFocus(store.section != .search, in: scope)
             }
-            .pagePadding()
-            .navigationTitle(L("YouTube"))
-            .focusScope(scope)
-            .task(id: isActive) {
-                guard isActive else { return }
-                await localData.load()
-            }
-            .task(id: "\(store.section.rawValue)-\(isActive)") {
-                guard isActive else { return }
-                await store.loadCurrent()
-            }
-            .task(id: store.exploreCategory) {
-                guard isActive, store.section == .explore else { return }
-                await store.loadExplore()
-            }
-            .task(id: "\(searchText)-\(isActive)") {
-                guard isActive, store.section == .search else {
-                    if !isActive { store.cancelSuggestions() }
-                    return
-                }
-                store.updateSuggestions(for: searchText)
-            }
-            .onChange(of: searchText) { _, newValue in
-                if newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                   store.section == .search {
-                    store.clearSearch()
-                }
-            }
-            .fullScreenCover(item: $detailItem) { item in
-                YouTubeDetailView(item: item)
-            }
-            .fullScreenCover(item: $collectionItem) { item in
-                YouTubeCollectionView(item: item)
-            }
-            .onDisappear { store.cancelSuggestions() }
-            .youTubeItemMenu(
-                play: play,
-                openChannel: openCollection,
-                showInfo: openInfo,
-                removeWatchLater: { videoID in self.removeWatchLater(videoID) }
-            )
-            .playFlow($choice)
+            .scrollIndicators(.hidden)
+            .prefersDefaultFocus(store.section != .search, in: scope)
         }
-    }
-
-    @ViewBuilder
-    private func searchableContent<Content: View>(
-        @ViewBuilder _ content: () -> Content
-    ) -> some View {
-        if store.section == .search {
-            content()
-                .searchable(text: $searchText, placement: .automatic, prompt: L("Search YouTube"))
-                .onSubmit(of: .search, submitSearch)
-        } else {
-            content()
+        .pagePadding()
+        .navigationTitle(L("YouTube"))
+        .focusScope(scope)
+        .task(id: isActive) {
+            guard isActive else { return }
+            await localData.load()
         }
+        .task(id: "\(store.section.rawValue)-\(isActive)") {
+            guard isActive else { return }
+            await store.loadCurrent()
+        }
+        .task(id: store.exploreCategory) {
+            guard isActive, store.section == .explore else { return }
+            await store.loadExplore()
+        }
+        .fullScreenCover(item: $detailItem) { item in
+            YouTubeDetailView(item: item)
+        }
+        .fullScreenCover(item: $collectionItem) { item in
+            YouTubeCollectionView(item: item)
+        }
+        .youTubeItemMenu(
+            play: play,
+            openChannel: openCollection,
+            showInfo: openInfo,
+            removeWatchLater: { videoID in self.removeWatchLater(videoID) }
+        )
+        .playFlow($choice)
     }
 
     private func selectSection(_ section: YouTubeBrowserSection) {
-        store.select(section)
+        if section == .search {
+            openSearch()
+        } else {
+            store.select(section)
+        }
+    }
+
+    private func openSearch() {
+        openRoute(.youTubeSearch)
     }
 
     private func selectCategory(_ category: YouTubeExploreCategory) {
         store.select(category)
-    }
-
-    private func submitSearch() {
-        store.search(searchText)
-    }
-
-    private func selectSuggestion(_ query: String) {
-        searchText = query
-        store.search(query)
-    }
-
-    private func clearSearchHistory() {
-        _ = localData.clearSearchHistory()
     }
 
     private func open(_ item: YouTubeDiscoveryItem) {

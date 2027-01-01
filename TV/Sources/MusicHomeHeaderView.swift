@@ -6,6 +6,7 @@ struct MusicHomeHeaderView: View {
     let queueFocus: FocusState<Bool>.Binding
     let onRefresh: () -> Void
     let onOpenQueue: () -> Void
+    let onOpenSearch: () -> Void
 
     var body: some View {
         HStack(alignment: .center, spacing: EnglobedDesign.space24) {
@@ -36,7 +37,11 @@ struct MusicHomeHeaderView: View {
             prefersSelectedFocus: true,
             onSelect: { id in
                 guard let section = MusicStore.Section(rawValue: id) else { return }
-                store.select(section)
+                if section == .search {
+                    onOpenSearch()
+                } else {
+                    store.select(section)
+                }
             }
         )
         .padding(.vertical, EnglobedDesign.space8)
