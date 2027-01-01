@@ -35,8 +35,9 @@ extension PlayerModel {
         if YouTubeMusicPlaybackPolicy.shouldFetchLyrics(
             isMusicPlayback: request.isMusicPlayback,
             isEnabled: musicLyricsEnabled
-        ) {
-            Task { await loadLyrics() }
+        ), !Task.isCancelled {
+            lyricsTask?.cancel()
+            lyricsTask = Task { [weak self] in await self?.loadLyrics() }
         }
         let sponsorBlockCategories = sponsorBlockModes.enabledCategories
         if request.isYouTubePlayback, !request.isMusicPlayback, !sponsorBlockCategories.isEmpty,
@@ -100,19 +101,30 @@ extension PlayerModel {
     /// Paroles du titre musical via LrcLib (métadonnées de l'item : titre,
     /// artistes, album, durée). Sans paroles, le bouton du chrome reste masqué.
     func loadLyrics() async {
+        guard !Task.isCancelled else { return }
+        let ticket = lyricsGeneration.next()
         lyrics = []
         unadjustedLyrics = nil
         lyricsOffset = 0
         isLoadingLyrics = false
+        lyricsLoadFinished = false
         guard YouTubeMusicPlaybackPolicy.shouldFetchLyrics(
             isMusicPlayback: request.isMusicPlayback,
             isEnabled: musicLyricsEnabled
         ) else {
             lyrics = []
+            lyricsLoadFinished = true
             return
         }
         isLoadingLyrics = true
-        defer { isLoadingLyrics = false }
+        defer {
+            if lyricsGeneration.accepts(ticket, isCancelled: false) {
+                isLoadingLyrics = false
+                if !Task.isCancelled {
+                    lyricsLoadFinished = true
+                }
+            }
+        }
         let item = request.item
         let track = (item.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !track.isEmpty else { return }
@@ -126,7 +138,7 @@ extension PlayerModel {
                 album: album,
                 durationSeconds: duration
             )
-            guard !Task.isCancelled else { return }
+            guard lyricsGeneration.accepts(ticket, isCancelled: Task.isCancelled) else { return }
             unadjustedLyrics = found
             lyrics = found?.adjusted(offset: lyricsOffset).lines ?? []
         } catch is CancellationError {

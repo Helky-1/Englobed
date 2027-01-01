@@ -67,6 +67,7 @@ final class PlayerModel {
     /// le panneau « Paroles » du chrome. Vide hors YouTube Music ou sans paroles.
     var lyrics: [LyricLine] = []
     var isLoadingLyrics = false
+    var lyricsLoadFinished = false
     var lyricsOffset: TimeInterval = 0
     var unadjustedLyrics: MusicLyrics?
     /// Client LrcLib partagé (session HTTP réutilisée).
@@ -329,6 +330,10 @@ final class PlayerModel {
     var didLogChapterFallback = false
     @ObservationIgnored
     var extrasTask: Task<Void, Never>?
+    @ObservationIgnored
+    var lyricsTask: Task<Void, Never>?
+    @ObservationIgnored
+    var lyricsGeneration = YouTubeMusicQueueGeneration()
     @ObservationIgnored
     var adMonitorTask: Task<Void, Never>?
     @ObservationIgnored

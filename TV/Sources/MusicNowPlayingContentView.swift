@@ -68,7 +68,8 @@ struct MusicNowPlayingContentView: View {
     }
 
     private var showsLyrics: Bool {
-        model.isLoadingLyrics || !model.lyrics.isEmpty
+        guard model.musicLyricsEnabled else { return false }
+        return model.isLoadingLyrics || !model.lyrics.isEmpty || model.lyricsLoadFinished
     }
 
     private var displayedFailure: String? {
