@@ -30,7 +30,7 @@ struct SettingsPanel<Content: View>: View {
                 if showsClose {
                     HStack {
                         Spacer(minLength: 0)
-                        Button(L("Fermer"), action: done)
+                        Button(L("Close"), action: done)
                             .font(EnglobedDesign.font(.body, .semibold))
                             .padding(.horizontal, EnglobedDesign.space24)
                             .padding(.vertical, EnglobedDesign.space8)

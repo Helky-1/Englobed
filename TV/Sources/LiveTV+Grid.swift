@@ -137,13 +137,13 @@ func channelAccessibilityLabel(
     isGuideLoading: Bool = false
 ) -> String {
     var parts: [String] = []
-    if let number { parts.append(L("Chaîne %@", number)) }
+    if let number { parts.append(L("Channel %@", number)) }
     if let name, !name.isEmpty { parts.append(name) }
     if let quality, !quality.isEmpty { parts.append(quality) }
     if let programme, !programme.isEmpty { parts.append(programme) }
-    if isGuideLoading { parts.append(L("Chargement du guide")) }
+    if isGuideLoading { parts.append(L("Loading guide")) }
     if let remainingMinutes, remainingMinutes > 0 {
-        parts.append(L("reste %ld minutes", remainingMinutes))
+        parts.append(L("%ld minutes remaining", remainingMinutes))
     }
     return parts.joined(separator: ", ")
 }
@@ -168,9 +168,9 @@ struct EPGRowStatusView: View {
                     .fill(EnglobedDesign.skeletonSurface)
                     .frame(width: 120, height: 23)
             }
-            .englobedLoadingAccessibility(Text(L("Chargement du guide")))
+            .englobedLoadingAccessibility(Text(L("Loading guide")))
         case .unavailable(.noMatch):
-            Text(L("Pas de guide pour cette chaîne"))
+            Text(L("No guide for this channel"))
                 .font(EnglobedDesign.font(.caption1))
                 .foregroundStyle(EnglobedDesign.tertiaryText)
                 .lineLimit(2)
@@ -178,14 +178,14 @@ struct EPGRowStatusView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         case .unavailable(.downloadFailed(let minutes)):
             VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
-                Text(L("Guide indisponible, nouvel essai dans %ld min", minutes))
+                Text(L("Guide unavailable, retrying in %ld min", minutes))
                     .font(EnglobedDesign.font(.caption1))
                     .foregroundStyle(EnglobedDesign.tertiaryText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 if let onRetry {
                     Button(action: onRetry) {
-                        Text(L("Réessayer"))
+                        Text(L("Retry"))
                             .font(EnglobedDesign.font(.caption1, .semibold))
                             .padding(.horizontal, EnglobedDesign.space24)
                             .padding(.vertical, EnglobedDesign.space8)

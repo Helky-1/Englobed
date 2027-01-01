@@ -372,7 +372,7 @@ struct PlayerPanelView: View {
     func stepper(_ value: Double, id: String, step: Double, set: @escaping (Double) -> Void) -> some View {
         HStack(spacing: EnglobedDesign.space16) {
             CircleGlassButton(
-                label: L("Diminuer"),
+                label: L("Decrease"),
                 systemImage: "minus",
                 appearance: .plain,
                 size: 68,
@@ -386,7 +386,7 @@ struct PlayerPanelView: View {
                 .frame(minWidth: 180)
                 .accessibilityLabel(Text(value == 0 ? L("In sync") : MediaFormat.syncOffset(value)))
             CircleGlassButton(
-                label: L("Augmenter"),
+                label: L("Increase"),
                 systemImage: "plus",
                 appearance: .plain,
                 size: 68,

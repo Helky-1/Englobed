@@ -80,7 +80,7 @@ struct PlayerEndsAtLabel: View {
         TimelineView(.everyMinute) { context in
             Group {
                 if let end = PlaybackEndTime.endDate(remainingSeconds: remaining, now: context.date) {
-                    Text(L("Se termine à %@", formatTime(end)))
+                    Text(L("Ends at %@", formatTime(end)))
                         .font(EnglobedDesign.font(.caption1, .medium))
                         .monospacedDigit()
                         .foregroundStyle(EnglobedDesign.secondaryText)

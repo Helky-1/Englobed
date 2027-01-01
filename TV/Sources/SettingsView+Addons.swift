@@ -70,7 +70,7 @@ private struct AddonManageRow: View {
                     )
                     .accessibilityHint(Text(addon.manifest.name))
                 CircleGlassButton(
-                    label: L("Monter"),
+                    label: L("Move up"),
                     systemImage: "chevron.up",
                     appearance: .plain,
                     size: 68,
@@ -78,7 +78,7 @@ private struct AddonManageRow: View {
                     action: moveUp
                 )
                 CircleGlassButton(
-                    label: L("Descendre"),
+                    label: L("Move down"),
                     systemImage: "chevron.down",
                     appearance: .plain,
                     size: 68,
@@ -86,7 +86,7 @@ private struct AddonManageRow: View {
                     action: moveDown
                 )
                 CircleGlassButton(
-                    label: L("Supprimer"),
+                    label: L("Delete"),
                     systemImage: "trash",
                     appearance: .plain,
                     size: 68,
@@ -98,9 +98,9 @@ private struct AddonManageRow: View {
             .padding(.horizontal, EnglobedDesign.space24)
             .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
         }
-        .alert(L("Supprimer cet addon ?"), isPresented: $confirmDelete) {
-            Button(L("Annuler"), role: .cancel) {}
-            Button(L("Supprimer"), role: .destructive, action: confirmRemove)
+        .alert(L("Delete this addon?"), isPresented: $confirmDelete) {
+            Button(L("Cancel"), role: .cancel) {}
+            Button(L("Delete"), role: .destructive, action: confirmRemove)
         } message: {
             Text(
                 L(

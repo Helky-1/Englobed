@@ -34,14 +34,14 @@ extension SettingsView {
     }
 
     @ViewBuilder var iptvSettings: some View {
-        section(L("Fournisseurs"), note: L("Plusieurs fournisseurs Xtream / M3U : chaînes et lecture live depuis Live TV. Un échec n’empêche pas les autres.")) {
+        section(L("Providers"), note: L("Multiple Xtream / M3U providers: channels and live playback from Live TV. One failure does not affect the others.")) {
             fact(
                 L("IPTV"),
                 iptvProviders.isEmpty
-                    ? L("Non configuré")
-                    : L("%ld fournisseur(s)", iptvProviders.count)
+                    ? L("Not configured")
+                    : L("%ld providers", iptvProviders.count)
             )
-            row(L("Ajouter un fournisseur IPTV (QR)"), value: "") {
+            row(L("Add an IPTV provider (QR)"), value: "") {
                 editingIPTVProviderId = nil
                 presentation = .pairingIPTV
             }
@@ -49,15 +49,15 @@ extension SettingsView {
                 iptvProviderRow(provider, index: index, total: iptvProviders.count)
             }
             if !iptvProviders.isEmpty {
-                ListRow(title: L("Tout effacer (IPTV)")) {
+                ListRow(title: L("Clear all (IPTV)")) {
                     IPTVProviderStore.providers = []
                     iptvProviders = []
                     IPTVStore.shared.providersChanged()
                 }
             }
-            row(L("Journal de diagnostic"), value: "") { presentation = .iptvJournal }
+            row(L("Diagnostic log"), value: "") { presentation = .iptvJournal }
         }
-        section(L("Lecture"), note: nil) {
+        section(L("Play"), note: nil) {
             iptvStreamFormatRow()
             iptvUserAgentRow()
             iptvStabilityRow()
@@ -69,15 +69,15 @@ extension SettingsView {
         let raw = prefs.text("iptv.liveStability", LiveStabilityProfile.balanced.rawValue)
         let profile = LiveStabilityProfile(rawValue: raw) ?? .balanced
         row(
-            L("Stabilité du direct"),
+            L("Live stability"),
             value: iptvStabilityLabel(profile),
             help: SettingsHelpModel.copy("iptv.liveStability")
         ) {
             chooser = Chooser(
-                title: L("Stabilité du direct"),
+                title: L("Live stability"),
                 options: [
-                    (L("Rapide"), LiveStabilityProfile.fast.rawValue),
-                    (L("Équilibré"), LiveStabilityProfile.balanced.rawValue),
+                    (L("Fast"), LiveStabilityProfile.fast.rawValue),
+                    (L("Balanced"), LiveStabilityProfile.balanced.rawValue),
                     (L("Stable"), LiveStabilityProfile.stable.rawValue),
                 ],
                 current: profile.rawValue
@@ -89,8 +89,8 @@ extension SettingsView {
 
     private func iptvStabilityLabel(_ profile: LiveStabilityProfile) -> String {
         switch profile {
-        case .fast: return L("Rapide")
-        case .balanced: return L("Équilibré")
+        case .fast: return L("Fast")
+        case .balanced: return L("Balanced")
         case .stable: return L("Stable")
         }
     }
@@ -109,22 +109,22 @@ private struct IPTVProviderSettingsRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
             Menu {
-                Button(provider.isEnabled ? L("Désactiver") : L("Activer")) {
+                Button(provider.isEnabled ? L("Disable") : L("Enable")) {
                     IPTVProviderStore.setEnabled(id: provider.id, enabled: !provider.isEnabled)
                     onChanged()
                 }
-                Button(L("Monter")) {
+                Button(L("Move up")) {
                     IPTVProviderStore.move(id: provider.id, by: -1)
                     onChanged()
                 }
                 .disabled(index == 0)
-                Button(L("Descendre")) {
+                Button(L("Move down")) {
                     IPTVProviderStore.move(id: provider.id, by: 1)
                     onChanged()
                 }
                 .disabled(index >= total - 1)
-                Button(L("Modifier")) { onEdit() }
-                Button(L("Supprimer"), role: .destructive) { confirmDelete = true }
+                Button(L("Edit")) { onEdit() }
+                Button(L("Delete"), role: .destructive) { confirmDelete = true }
             } label: {
                 Focused(content: { focused in
                     HStack(spacing: EnglobedDesign.space16) {
@@ -171,14 +171,14 @@ private struct IPTVProviderSettingsRow: View {
                 .padding(.horizontal, EnglobedDesign.space24)
                 .padding(.bottom, EnglobedDesign.space8)
         }
-        .alert(L("Supprimer ce fournisseur ?"), isPresented: $confirmDelete) {
-            Button(L("Annuler"), role: .cancel) {}
-            Button(L("Supprimer"), role: .destructive) {
+        .alert(L("Delete this provider?"), isPresented: $confirmDelete) {
+            Button(L("Cancel"), role: .cancel) {}
+            Button(L("Delete"), role: .destructive) {
                 IPTVProviderStore.remove(id: provider.id)
                 onChanged()
             }
         } message: {
-            Text(L("Les chaînes de ce fournisseur disparaîtront du catalogue."))
+            Text(L("This provider's channels will disappear from the catalog."))
         }
     }
 }
@@ -190,7 +190,7 @@ private struct IPTVStreamFormatSetting: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: EnglobedDesign.space16) {
-            Text(L("Format du flux"))
+            Text(L("Stream format"))
                 .font(EnglobedDesign.font(.body, .medium))
                 .foregroundStyle(EnglobedDesign.primaryText)
             SectionPills(
@@ -209,7 +209,7 @@ private struct IPTVStreamFormatSetting: View {
                     format = picked
                 }
             )
-            .accessibilityLabel(Text(L("Format du flux")))
+            .accessibilityLabel(Text(L("Stream format")))
         }
         .padding(.horizontal, EnglobedDesign.space24)
         .padding(.vertical, EnglobedDesign.space16)
@@ -245,7 +245,7 @@ private struct IPTVUserAgentSetting: View {
             Text(L("User-Agent IPTV"))
                 .font(EnglobedDesign.font(.body, .medium))
                 .foregroundStyle(EnglobedDesign.primaryText)
-            TextField(L("User-Agent (optionnel)"), text: $agent)
+            TextField(L("User-Agent (optional)"), text: $agent)
                 .font(EnglobedDesign.font(.body))
                 .foregroundStyle(EnglobedDesign.primaryText)
                 .focused($focused)
@@ -267,7 +267,7 @@ private struct IPTVUserAgentSetting: View {
     private func reportHelp(focused: Bool) {
         guard let help = SettingsHelpModel.copy("iptv.userAgent") else { return }
         let shown = agent.trimmingCharacters(in: .whitespacesAndNewlines)
-        helpModel.report(focused: focused, help: help, value: shown.isEmpty ? L("Défaut du lecteur") : shown)
+        helpModel.report(focused: focused, help: help, value: shown.isEmpty ? L("Player default") : shown)
     }
 }
 
@@ -293,10 +293,10 @@ private struct IPTVProviderAccountFacts: View {
         let channels = iptv.channelCount(for: provider.id)
 
         VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
-            Text(L("%ld chaînes", channels))
+            Text(L("%ld channels", channels))
                 .font(EnglobedDesign.font(.caption1))
                 .foregroundStyle(EnglobedDesign.tertiaryText)
-            Text(breakerOpen ? L("Coupe-circuit : bloqué") : L("Coupe-circuit : prêt"))
+            Text(breakerOpen ? L("Circuit breaker: open") : L("Circuit breaker: ready"))
                 .font(EnglobedDesign.font(.caption1))
                 .foregroundStyle(breakerOpen ? EnglobedDesign.accent : EnglobedDesign.tertiaryText)
             if provider.credentials.kind == .xtream {
@@ -354,18 +354,18 @@ struct IPTVJournalPanel: View {
         SettingsPanel(done: done, usesGlass: false, maxWidth: 1200) {
             VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                 HStack {
-                    Text(L("Journal de diagnostic"))
+                    Text(L("Diagnostic log"))
                         .font(EnglobedDesign.font(.headline, .bold))
                         .foregroundStyle(EnglobedDesign.primaryText)
                     Spacer(minLength: 0)
-                    Button(L("Fermer"), action: done)
+                    Button(L("Close"), action: done)
                         .font(EnglobedDesign.font(.body, .semibold))
                         .padding(.horizontal, EnglobedDesign.space24)
                         .padding(.vertical, EnglobedDesign.space8)
                         .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .plain))
                 }
                 DiagnosticLogScroll(
-                    text: text.isEmpty ? L("Aucun journal IPTV pour le moment.") : text
+                    text: text.isEmpty ? L("No IPTV log yet.") : text
                 )
             }
             .frame(maxWidth: 1120, maxHeight: 760)

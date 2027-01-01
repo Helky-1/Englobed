@@ -4,7 +4,7 @@ extension SettingsView {
     @ViewBuilder var interfaceSettings: some View {
         section(nil, note: nil) {
             toggle(
-                L("Mode Allégé"),
+                L("Light mode"),
                 key: "interface.lightMode",
                 fallback: false,
                 help: SettingsHelpModel.copy("interface.lightMode")

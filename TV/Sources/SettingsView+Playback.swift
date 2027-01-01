@@ -35,7 +35,7 @@ extension SettingsView {
             toggle(L("Wait for episodes to air"), key: "markUnaired", fallback: true)
             synced(L("Ask if you are still watching"), key: "stillWatching", fallback: "3",
                    options: [(L("Never"), "0")] + [2, 3, 4, 5, 8].map { (L("After %ld episodes", $0), String($0)) })
-            note(L("Par défaut, la fin d’un épisode ferme le lecteur et rouvre la fiche de la série. L’auto-play et l’offre « suivant » restent optionnels."))
+            note(L("By default, the end of an episode closes the player and reopens the series page. Auto-play and the “next” offer remain optional."))
         }
         section(L("Player controls"), note: L("Kept on this Apple TV.")) {
             row(L("Skip step"), value: L("%ld seconds", prefs.seekStep)) {

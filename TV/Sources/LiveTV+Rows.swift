@@ -227,7 +227,7 @@ struct LiveTVStatusHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
             if catalogRefreshing {
-                Text(L("Mise à jour…"))
+                Text(L("Updating…"))
                     .font(EnglobedDesign.font(.caption2, .semibold))
                     .foregroundStyle(EnglobedDesign.primaryText)
                     .padding(.horizontal, EnglobedDesign.space16)
@@ -235,7 +235,7 @@ struct LiveTVStatusHeader: View {
                     .background(EnglobedDesign.opaqueSurface, in: Capsule())
             }
             if hasProviderErrors {
-                Text(L("Certains fournisseurs IPTV ont échoué ; le reste du catalogue est disponible."))
+                Text(L("Some IPTV providers failed; the rest of the catalog is available."))
                     .font(EnglobedDesign.font(.caption1))
                     .foregroundStyle(EnglobedDesign.tertiaryText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -279,19 +279,19 @@ struct LiveTVEmptyProviderCard: View {
                 .font(EnglobedDesign.icon(34, .medium))
                 .foregroundStyle(EnglobedDesign.tertiaryText)
                 .accessibilityHidden(true)
-            Text(L("Ajoutez votre fournisseur IPTV"))
+            Text(L("Add your IPTV provider"))
                 .font(EnglobedDesign.font(.title3, .semibold))
                 .foregroundStyle(EnglobedDesign.primaryText)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(L("Scannez un QR depuis Réglages → IPTV pour connecter Xtream ou une playlist M3U. Les chaînes apparaîtront ici."))
+            Text(L("Scan a QR code from Settings → IPTV to connect Xtream or an M3U playlist. The channels will appear here."))
                 .font(EnglobedDesign.font(.body))
                 .foregroundStyle(EnglobedDesign.secondaryText)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 720)
                 .fixedSize(horizontal: false, vertical: true)
             Button(action: onAdd) {
-                Text(L("Ajouter un fournisseur"))
+                Text(L("Add a provider"))
                     .font(EnglobedDesign.font(.body, .semibold))
                     .padding(.horizontal, 36)
                     .padding(.vertical, EnglobedDesign.space16)

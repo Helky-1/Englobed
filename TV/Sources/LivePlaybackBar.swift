@@ -77,7 +77,7 @@ private struct LivePlaybackBarLayout: View {
                 HStack(spacing: EnglobedDesign.space8) {
                     Image(systemName: "antenna.radiowaves.left.and.right")
                         .font(EnglobedDesign.icon(30, .bold))
-                    Text(L("EN DIRECT"))
+                    Text(L("LIVE"))
                         .lineLimit(1)
                         .fixedSize()
                 }
@@ -86,7 +86,7 @@ private struct LivePlaybackBarLayout: View {
                 .padding(.horizontal, EnglobedDesign.space16)
                 .padding(.vertical, EnglobedDesign.space8)
                 .background(EnglobedDesign.liveFill, in: Capsule())
-                .accessibilityLabel(Text(L("EN DIRECT")))
+                .accessibilityLabel(Text(L("LIVE")))
                 ChannelLogo(channel: snapshot.logo, targetSize: CGSize(width: 64, height: 36))
                 if let number = snapshot.number, !number.isEmpty {
                     Text(number)
@@ -113,11 +113,11 @@ private struct LivePlaybackBarLayout: View {
                     fillColor: EnglobedDesign.primaryText
                 )
                 .frame(maxWidth: .infinity)
-                Text(L("Reste %ld min", ZapBannerFormat.remainingMinutes(end: end, now: now)))
+                Text(L("%ld min remaining", ZapBannerFormat.remainingMinutes(end: end, now: now)))
                     .font(EnglobedDesign.font(.caption1))
                     .foregroundStyle(EnglobedDesign.secondaryText)
                 if let nextTitle = snapshot.nextTitle, !nextTitle.isEmpty, let nextStart = snapshot.nextStart {
-                    Text(L("À SUIVRE %@ · %@", ZapBannerFormat.clock(nextStart), nextTitle))
+                    Text(L("UP NEXT %@ · %@", ZapBannerFormat.clock(nextStart), nextTitle))
                         .font(EnglobedDesign.font(.caption1))
                         .foregroundStyle(EnglobedDesign.secondaryText)
                         .lineLimit(1)

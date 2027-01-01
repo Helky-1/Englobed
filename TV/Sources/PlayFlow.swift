@@ -256,7 +256,7 @@ struct PlayFlow: ViewModifier {
             return L("Opening YouTube video…")
         }
         if item.isTwitchStream {
-            return L("Ouverture du live Twitch…")
+            return L("Opening Twitch live stream…")
         }
         if item.isChannel || IPTVStore.shared.isChangingChannel {
             return L("Changing channel…")
@@ -302,7 +302,7 @@ struct PlayFlow: ViewModifier {
                 guard playGeneration == token, !Task.isCancelled else { return }
                 present(request)
             } else if playGeneration == token {
-                showPlayError(TwitchItemBridge.lastPlayError ?? L("Ce live Twitch n’a pas pu démarrer."))
+                showPlayError(TwitchItemBridge.lastPlayError ?? L("This Twitch live stream could not start."))
             }
             return
         }

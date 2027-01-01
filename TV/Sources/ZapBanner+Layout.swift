@@ -128,7 +128,7 @@ struct ZapBannerLayout: View {
                     nextLine(title: nextTitle, start: content.nextStart)
                 }
             } else {
-                Text(L("Guide indisponible"))
+                Text(L("Guide unavailable"))
                     .font(EnglobedDesign.font(.title2))
                     .italic()
                     .foregroundStyle(EnglobedDesign.secondaryText)
@@ -152,7 +152,7 @@ struct ZapBannerLayout: View {
                 .font(EnglobedDesign.font(.caption1))
                 .foregroundStyle(EnglobedDesign.secondaryText)
                 .monospacedDigit()
-            Text(L("Reste %ld min", remaining))
+            Text(L("%ld min remaining", remaining))
                 .font(EnglobedDesign.font(.caption1, .bold))
                 .foregroundStyle(EnglobedDesign.primaryText)
                 .monospacedDigit()
@@ -164,7 +164,7 @@ struct ZapBannerLayout: View {
 
     private func nextLine(title: String, start: Date?) -> some View {
         HStack(spacing: EnglobedDesign.space16) {
-            Text(L("À SUIVRE"))
+            Text(L("UP NEXT"))
                 .font(EnglobedDesign.font(.caption2, .bold))
                 .tracking(2.4)
                 .foregroundStyle(EnglobedDesign.accent)
@@ -194,7 +194,7 @@ struct ZapBannerLayout: View {
         } else {
             spoken = nil
         }
-        let nowTitle = content.hasGuide ? content.nowTitle : L("Guide indisponible")
+        let nowTitle = content.hasGuide ? content.nowTitle : L("Guide unavailable")
         return ZapBannerFormat.accessibilityLabel(
             number: content.number,
             name: content.name,

@@ -25,7 +25,7 @@ extension DetailView {
         let addons = session.services.installed
         guard !addons.isEmpty else {
             if full == nil {
-                loadError = session.services.addonsError ?? L("Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez.")
+                loadError = session.services.addonsError ?? L("No addons. Add them on Stremio, then refresh.")
             }
             return
         }

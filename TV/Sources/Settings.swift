@@ -85,13 +85,13 @@ struct SettingsView: View {
         }
         // Un seul `.alert` : un second sur la même vue est souvent ignoré sur tvOS
         // (le bouton « Vider le cache » ne montrait alors aucune confirmation).
-        .alert(L("Effacer et réimporter ?"), isPresented: $confirmLibraryReset) {
-            Button(L("Annuler"), role: .cancel) {}
-            Button(L("Effacer et réimporter"), role: .destructive) {
+        .alert(L("Clear and reimport?"), isPresented: $confirmLibraryReset) {
+            Button(L("Cancel"), role: .cancel) {}
+            Button(L("Clear and reimport"), role: .destructive) {
                 Task { await reimportStremioLibrary() }
             }
         } message: {
-            Text(L("Vide la progression locale sur cette Apple TV, puis recharge la bibliothèque depuis votre compte Stremio."))
+            Text(L("Clears local progress on this Apple TV, then reloads the library from your Stremio account."))
         }
     }
 

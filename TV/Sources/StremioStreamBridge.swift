@@ -29,7 +29,7 @@ extension StreamOption {
         if stream.isTorrentOnly || path == nil {
             source.path = nil
             if stream.isTorrentOnly, var ext = source.extra {
-                ext.description = L("Torrent : non lisible sur Apple TV")
+                ext.description = L("Torrent: not playable on Apple TV")
                 source.extra = ext
             }
         }

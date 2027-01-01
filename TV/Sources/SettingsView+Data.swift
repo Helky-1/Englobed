@@ -4,9 +4,9 @@ import SwiftUI
 extension SettingsView {
     @ViewBuilder var dataSettings: some View {
         youtubeLocalBackupSettings
-        section(L("Cache application"), note: L("Images, catalogues, métadonnées TMDB, IntroDB et EPG. Ne touche pas au compte ni à la bibliothèque.")) {
+        section(L("Clear app cache"), note: L("Images, catalogs, TMDB metadata, IntroDB and EPG. Does not touch the account or library.")) {
             row(
-                L("Vider le cache"),
+                L("Clear cache"),
                 value: clearCachesBusy ? L("…") : clearCachesStatus,
                 help: SettingsHelpModel.copy("app.cache")
             ) {
@@ -14,34 +14,34 @@ extension SettingsView {
                 // Purge directe : pas d’alert (un 2ᵉ `.alert` sur SettingsView était silencieux sur tvOS).
                 Task { await clearAllAppCaches() }
             }
-            note(L("Utile après un bug d’affiche / posters saisons, ou pour forcer un rechargement réseau."))
+            note(L("Useful after an artwork / season poster bug, or to force a network reload."))
         }
-        section(L("Bibliothèque Stremio"), note: L("Cache local de progression et marques « vu » sur cette Apple TV. Le compte cloud n’est pas effacé.")) {
+        section(L("Stremio Library"), note: L("Local cache of progress and “watched” marks on this Apple TV. The cloud account is not erased.")) {
             row(
-                L("Effacer puis réimporter"),
+                L("Clear, then reimport"),
                 value: libraryReimportBusy ? L("…") : libraryReimportStatus
             ) {
                 guard !libraryReimportBusy else { return }
                 confirmLibraryReset = true
             }
-            note(L("Supprime library.json local, vide Continuer / Suivant, puis pull forcé depuis Stremio."))
-            row(L("Voir les logs"), value: librarySessionLogs.isEmpty ? "" : L("%ld lignes", librarySessionLogs.count)) {
+            note(L("Deletes the local library.json, clears Continue / Next, then forces a pull from Stremio."))
+            row(L("View logs"), value: librarySessionLogs.isEmpty ? "" : L("%ld lines", librarySessionLogs.count)) {
                 presentation = .libraryLogs
             }
-            note(L("Journal détaillé : inventaire, chaque série/épisode VU aligné, erreurs meta/bitfield/ancre."))
+            note(L("Detailed log: inventory, each series/episode watched mark aligned, meta/bitfield/anchor errors."))
         }
-        section(L("Accueil Stremio"), note: L("État du dernier chargement des catalogues / rangées de la home.")) {
+        section(L("Stremio Home"), note: L("State of the latest catalog / Home row load.")) {
             let report = home.catalogRowsReport
             let loaded = report.filter { $0.status == .loaded }.count
             let empty = report.filter { $0.status == .empty }.count
             let failed = report.filter { $0.status == .failed }.count
             let summary = report.isEmpty
                 ? ""
-                : L("%ld ok · %ld vides · %ld échecs", loaded, empty, failed)
-            row(L("Rangées de la home"), value: summary) {
+                : L("%ld ok · %ld empty · %ld failed", loaded, empty, failed)
+            row(L("Home rows"), value: summary) {
                 presentation = .homeRowsReport
             }
-            note(L("Pour chaque catalogue : chargé, vide ou échec, avec la raison (HTTP, timeout, JSON…)."))
+            note(L("For each catalog: loaded, empty, or failed, with the reason (HTTP, timeout, JSON…)."))
         }
     }
 
@@ -132,12 +132,12 @@ extension SettingsView {
             ) { message, warn in
                 log(message, warn: warn)
             }
-            libraryReimportStatus = L("%ld titres", board)
+            libraryReimportStatus = L("%ld imported titles", board)
             presentation = .libraryLogs
             NotificationCenter.default.post(name: .watchStateChanged, object: nil)
         } catch {
             log(error.localizedDescription, warn: true)
-            libraryReimportStatus = L("Échec")
+            libraryReimportStatus = L("Failed")
             presentation = .libraryLogs
         }
     }
@@ -152,18 +152,18 @@ struct LibraryReimportLogPanel: View {
         SettingsPanel(done: done, usesGlass: false, maxWidth: 1200) {
             VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                 HStack {
-                    Text(L("Logs bibliothèque"))
+                    Text(L("Library logs"))
                         .font(EnglobedDesign.font(.headline, .bold))
                         .foregroundStyle(EnglobedDesign.primaryText)
                     Spacer(minLength: 0)
-                    Button(L("Fermer"), action: done)
+                    Button(L("Close"), action: done)
                         .font(EnglobedDesign.font(.body, .semibold))
                         .padding(.horizontal, EnglobedDesign.space24)
                         .padding(.vertical, EnglobedDesign.space8)
                         .buttonStyle(RefonteCommandButtonStyle(shape: .capsule, appearance: .plain))
                 }
                 DiagnosticLogScroll(
-                    text: text.isEmpty ? L("Aucun log Library pour le moment.") : text
+                    text: text.isEmpty ? L("No Library log yet.") : text
                 )
             }
             .frame(maxWidth: 1120, maxHeight: 760)
@@ -180,11 +180,11 @@ struct HomeRowsReportPanel: View {
         SettingsPanel(done: done, usesGlass: false, maxWidth: 1200) {
             VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
                 HStack {
-                    Text(L("Rangées de la home"))
+                    Text(L("Home rows"))
                         .font(EnglobedDesign.font(.headline, .bold))
                         .foregroundStyle(EnglobedDesign.primaryText)
                     Spacer(minLength: 0)
-                    Button(L("Fermer"), action: done)
+                    Button(L("Close"), action: done)
                         .font(EnglobedDesign.font(.body, .semibold))
                         .padding(.horizontal, EnglobedDesign.space24)
                         .padding(.vertical, EnglobedDesign.space8)
@@ -192,7 +192,7 @@ struct HomeRowsReportPanel: View {
                 }
                 DiagnosticLogScroll(
                     text: text.isEmpty
-                        ? L("Aucun rapport pour le moment. Ouvrez l’Accueil pour charger les catalogues.")
+                        ? L("No report yet. Open Home to load the catalogs.")
                         : text
                 )
             }

@@ -293,7 +293,7 @@ final class LocalPairingServer {
     nonisolated func handleInvalidToken() {
         if session.recordInvalidToken() {
             Task { @MainActor in
-                self.lastError = L("Trop de tentatives, relancez le pairing")
+                self.lastError = L("Too many attempts, restart pairing")
                 self.stop()
             }
         }

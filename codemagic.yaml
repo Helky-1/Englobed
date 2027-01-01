@@ -33,6 +33,7 @@ workflows:
         script: |
           set -euo pipefail
           python3 scripts/localization/build.py --check-youtube
+          python3 scripts/localization/build.py --check-all
           python3 -m json.tool scripts/localization/tv-strings.json > /dev/null
       - name: Unit tests
         script: |

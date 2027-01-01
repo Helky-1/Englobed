@@ -131,7 +131,7 @@ struct LiveTVView: View {
     private var liveSubtitle: String {
         let categoryName = categories.first { $0.id == group }?.name ?? L("All channels")
         let count = uiWindow.totalCount > 0 ? uiWindow.totalCount : iptv.channelCount
-        return "\(categoryName) · \(L("%ld chaînes", count))"
+        return "\(categoryName) · \(L("%ld channels", count))"
     }
 
     /// Ordre du menu : Récentes (si non vide), Toutes les chaînes, puis les catégories.

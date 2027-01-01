@@ -5,7 +5,7 @@ import TwitchKit
 extension SettingsView {
     @ViewBuilder var accountSettings: some View {
         section(nil, note: nil) {
-            fact(L("Compte"), "Stremio")
+            fact(L("Account"), "Stremio")
             fact(L("Signed in as"), session.userEmail ?? session.userName ?? "")
             fact(L("Addons"), "\(services.installed.count)/\(services.allAddons.count)")
             row(L("Refresh addons"), value: services.addonsLoading ? L("…") : "") {
@@ -22,10 +22,10 @@ extension SettingsView {
                     total: services.managedAddons.count
                 )
             }
-            fact(L("TMDB"), tmdbConfigured ? L("Configuré") : L("Non configuré"))
-            row(L("Configurer TMDB (QR)"), value: "") { presentation = .pairingTMDB }
+            fact(L("TMDB"), tmdbConfigured ? L("Configured") : L("Not configured"))
+            row(L("Configure TMDB (QR)"), value: "") { presentation = .pairingTMDB }
             if TMDBAuth.hasKeychainToken {
-                ListRow(title: L("Effacer le jeton TMDB")) {
+                ListRow(title: L("Clear TMDB token")) {
                     TMDBKeychain.token = nil
                     services.tmdb.clearCache()
                     tmdbConfigured = TMDBAuth.isConfigured
@@ -34,7 +34,7 @@ extension SettingsView {
             if let tmdbError = services.tmdb.lastError, !tmdbError.isEmpty {
                 note(tmdbError)
             }
-            note(L("Métadonnées d’affichage en français uniquement. Les ids Stremio restent la référence pour lecture et sync."))
+            note(L("Display metadata in French only. Stremio ids remain the reference for playback and sync."))
             fact(L("Twitch"), twitchLinked ? (twitchName ?? L("Linked")) : L("Not linked"))
             row(L("Connect Twitch (QR)"), value: "") { presentation = .pairingTwitch }
             if twitchLinked {
@@ -45,7 +45,7 @@ extension SettingsView {
                 }
             }
             note(L("Device code login for Following, Trending, Categories, and live playback from the Twitch page."))
-            ListRow(title: L("Se déconnecter")) { session.signOut() }
+            ListRow(title: L("Sign out")) { session.signOut() }
         }
     }
 }

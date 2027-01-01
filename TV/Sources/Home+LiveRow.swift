@@ -68,12 +68,12 @@ struct ChannelCard: View {
     private var remainingLabel: String? {
         guard let end = programme?.end else { return nil }
         let remaining = ZapProgress.remainingMinutes(end: end, now: Date())
-        return remaining > 0 ? L("reste %ld minutes", remaining) : nil
+        return remaining > 0 ? L("%ld minutes remaining", remaining) : nil
     }
 
     private var channelCardAccessibilityLabel: String {
         var parts: [String] = []
-        if let number = channel.channelNumber { parts.append(L("Chaîne %@", number)) }
+        if let number = channel.channelNumber { parts.append(L("Channel %@", number)) }
         if let name = channel.name, !name.isEmpty { parts.append(name) }
         if let programmeName = programme?.name, !programmeName.isEmpty { parts.append(programmeName) }
         if let remainingLabel { parts.append(remainingLabel) }

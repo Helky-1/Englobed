@@ -9,6 +9,7 @@ with `%ld` takes its plural forms from upstream's ICU plural or from tv-strings.
     scripts/localization/build.py <AIOStreams checkout at web/AIOSTREAMS_REF>
     scripts/localization/build.py --sync-youtube
     scripts/localization/build.py --check-youtube
+    scripts/localization/build.py --check-all
 
 Fails, listing what's missing, when a string has no translation in a language or a translation's
 placeholders don't match its string's. To add a string: use it through L in the app, run this, and
@@ -58,11 +59,16 @@ def specs(text):
 
 def keys_in_sources():
     found = []
-    for name in sorted(os.listdir(SOURCES)):
-        if name.endswith('.swift'):
-            for key in re.findall(r'\bL\("((?:[^"\\]|\\.)*)"', open(os.path.join(SOURCES, name), encoding='utf-8').read()):
-                if key not in found:
-                    found.append(key)
+    for folder, subfolders, files in os.walk(SOURCES):
+        subfolders.sort()
+        for name in sorted(files):
+            if name.endswith('.swift'):
+                path = os.path.join(folder, name)
+                source = open(path, encoding='utf-8').read()
+                for key in re.findall(r'\bL\("((?:[^"\\]|\\.)*)"', source):
+                    key = json.loads('"' + key + '"')
+                    if key not in found:
+                        found.append(key)
     return found
 
 
@@ -300,8 +306,7 @@ def sync_youtube():
         print(f'{folder}: {len(keys)} YouTube keys synchronized')
 
 
-def check_youtube():
-    keys = youtube_keys()
+def check_keys(keys):
     problems = []
     for language, folder in {'en': 'en', **LANGUAGES}.items():
         strings = read_strings(folder)
@@ -318,9 +323,23 @@ def check_youtube():
             problem = placeholder_error(language, key, strings[key])
             if problem:
                 problems.append(problem)
+    return problems
+
+
+def check_youtube():
+    keys = youtube_keys()
+    problems = check_keys(keys)
     if problems:
         sys.exit('\n'.join(sorted(set(problems))))
     print(f'YouTube localization parity OK: {len(keys)} keys, 15 catalogues')
+
+
+def check_all():
+    keys = keys_in_sources()
+    problems = check_keys(keys)
+    if problems:
+        sys.exit('\n'.join(sorted(set(problems))))
+    print(f'Localization parity OK: {len(keys)} keys, 15 catalogues')
 
 
 def main():
@@ -378,5 +397,7 @@ if __name__ == '__main__':
         sync_youtube()
     elif len(sys.argv) == 2 and sys.argv[1] == '--check-youtube':
         check_youtube()
+    elif len(sys.argv) == 2 and sys.argv[1] == '--check-all':
+        check_all()
     else:
         main()

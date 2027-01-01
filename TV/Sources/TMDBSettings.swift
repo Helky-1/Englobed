@@ -61,10 +61,10 @@ struct TMDBPairingPanel: View {
 
     var body: some View {
         VStack(spacing: EnglobedDesign.space24) {
-            Text(L("Jeton TMDB"))
+            Text(L("TMDB token"))
                 .font(EnglobedDesign.font(.title3, .bold))
                 .foregroundStyle(EnglobedDesign.primaryText)
-            Text(L("Scannez ce QR avec votre téléphone (même Wi‑Fi), collez le jeton Bearer TMDB, puis validez. Rien n’est tapé à la télécommande."))
+            Text(L("Scan this QR code with your phone (same Wi‑Fi), paste the TMDB bearer token, then validate. Nothing is entered with the remote."))
                 .font(EnglobedDesign.font(.body))
                 .foregroundStyle(EnglobedDesign.secondaryText)
                 .multilineTextAlignment(.center)

@@ -440,11 +440,11 @@ final class GuideUIKitRowCell: UICollectionViewCell {
     private func emptyMessage(for state: EPGRowState) -> String {
         switch state {
         case .loading:
-            return L("Chargement du guide")
+            return L("Loading guide")
         case .unavailable(.noMatch), .loaded:
-            return L("Pas de guide pour cette chaîne")
+            return L("No guide for this channel")
         case .unavailable(.downloadFailed(let minutes)):
-            return L("Guide indisponible, nouvel essai dans %ld min", minutes)
+            return L("Guide unavailable, retrying in %ld min", minutes)
         }
     }
 

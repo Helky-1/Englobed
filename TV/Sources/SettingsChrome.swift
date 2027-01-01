@@ -129,7 +129,7 @@ struct SettingsHelpPanel: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
-                Text(L("Sélectionnez un réglage pour lire l’aide."))
+                Text(L("Select a setting to read its help."))
                     .font(EnglobedDesign.font(.caption1))
                     .foregroundStyle(EnglobedDesign.tertiaryText)
                     .fixedSize(horizontal: false, vertical: true)

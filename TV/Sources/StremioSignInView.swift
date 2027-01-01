@@ -26,12 +26,12 @@ struct StremioSignInView: View {
             WelcomeBackground()
             VStack(spacing: EnglobedDesign.space24) {
                 BrandLogo(height: 64)
-                Text(L("Connexion Stremio"))
+                Text(L("Stremio connection"))
                     .font(EnglobedDesign.font(.title2, .bold))
                     .foregroundStyle(EnglobedDesign.primaryText)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(L("Scannez ce QR code avec votre téléphone pour lier votre compte Stremio."))
+                Text(L("Scan this QR code with your phone to link your Stremio account."))
                     .font(EnglobedDesign.font(.body))
                     .foregroundStyle(EnglobedDesign.secondaryText)
                     .multilineTextAlignment(.center)
@@ -46,9 +46,9 @@ struct StremioSignInView: View {
                 )
 
                 if expired {
-                    ErrorText(text: L("Ce code a expiré."))
+                    ErrorText(text: L("This code has expired."))
                 } else if code != nil {
-                    Text(L("En attente de validation sur le téléphone…"))
+                    Text(L("Waiting for phone validation…"))
                         .font(EnglobedDesign.font(.caption1))
                         .foregroundStyle(EnglobedDesign.tertiaryText)
                         .multilineTextAlignment(.center)
@@ -59,7 +59,7 @@ struct StremioSignInView: View {
 
                 HStack(spacing: EnglobedDesign.space16) {
                     if expired {
-                        Button(L("Réessayer")) { retryToken &+= 1 }
+                        Button(L("Retry")) { retryToken &+= 1 }
                             .font(EnglobedDesign.font(.body, .semibold))
                             .padding(.horizontal, EnglobedDesign.space24)
                             .padding(.vertical, EnglobedDesign.space8)

@@ -40,7 +40,7 @@ struct VersionRow: Hashable, Identifiable {
         if option.isPlayableOnTV {
             unavailableReason = nil
         } else if option.stream.isTorrentOnly {
-            unavailableReason = L("Torrent : non lisible sur Apple TV")
+            unavailableReason = L("Torrent: not playable on Apple TV")
         } else {
             unavailableReason = L("No playable link")
         }
@@ -49,7 +49,7 @@ struct VersionRow: Hashable, Identifiable {
         if let group = meta.releaseGroup { spoken.append(group) }
         if let filename { spoken.append(filename) }
         if meta.isCached { spoken.append(L("Cached")) }
-        spoken.append(unavailableReason ?? L("lisible"))
+        spoken.append(unavailableReason ?? L("playable"))
         return VersionRow(
             id: option.id,
             option: option,

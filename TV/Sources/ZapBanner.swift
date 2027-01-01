@@ -41,7 +41,7 @@ enum ZapBannerFormat {
     ) -> String {
         var parts: [String] = []
         if let number, !number.isEmpty {
-            parts.append(L("Chaîne %@", number))
+            parts.append(L("Channel %@", number))
         }
         if !name.isEmpty {
             parts.append(name)
@@ -51,16 +51,16 @@ enum ZapBannerFormat {
         }
         if let remainingMinutes {
             if remainingMinutes > 1 {
-                parts.append(L("reste %ld minutes", remainingMinutes))
+                parts.append(L("%ld minutes remaining", remainingMinutes))
             } else {
-                parts.append(L("reste %ld minute", remainingMinutes))
+                parts.append(L("%ld minute remaining", remainingMinutes))
             }
         }
         if let nextTitle, !nextTitle.isEmpty {
             if let nextSpokenTime, !nextSpokenTime.isEmpty {
-                parts.append(L("ensuite %@ à %@", nextTitle, nextSpokenTime))
+                parts.append(L("then %@ at %@", nextTitle, nextSpokenTime))
             } else {
-                parts.append(L("ensuite %@", nextTitle))
+                parts.append(L("then %@", nextTitle))
             }
         }
         if let status, !status.isEmpty {

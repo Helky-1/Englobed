@@ -62,15 +62,15 @@ private struct BrowserChannelEPG: View {
             RoundedRectangle(cornerRadius: EnglobedDesign.badgeRadius)
                 .fill(EnglobedDesign.skeletonSurface)
                 .frame(height: 25)
-                .englobedLoadingAccessibility(Text(L("Chargement du guide")))
+                .englobedLoadingAccessibility(Text(L("Loading guide")))
         case .unavailable(.noMatch):
-            Text(L("Pas de guide pour cette chaîne"))
+            Text(L("No guide for this channel"))
                 .font(EnglobedDesign.font(.caption1))
                 .foregroundStyle(focused ? EnglobedDesign.ink : EnglobedDesign.tertiaryText)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         case .unavailable(.downloadFailed(let minutes)):
-            Text(L("Guide indisponible, nouvel essai dans %ld min", minutes))
+            Text(L("Guide unavailable, retrying in %ld min", minutes))
                 .font(EnglobedDesign.font(.caption1))
                 .foregroundStyle(focused ? EnglobedDesign.ink : EnglobedDesign.tertiaryText)
                 .lineLimit(2)

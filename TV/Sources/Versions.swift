@@ -287,7 +287,7 @@ struct VersionsView: View {
         let installed = session.services.installed
         guard !installed.isEmpty else {
             finished = true
-            noSourceMessage = L("Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez.")
+            noSourceMessage = L("No addons. Add them on Stremio, then refresh.")
             return
         }
 
@@ -298,7 +298,7 @@ struct VersionsView: View {
         }
         guard !applicableAddons.isEmpty else {
             finished = true
-            noSourceMessage = L("Aucun addon compatible avec ce contenu.")
+            noSourceMessage = L("No compatible addon for this content.")
             return
         }
         let service = session.services.streams

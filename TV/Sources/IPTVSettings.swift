@@ -162,12 +162,12 @@ struct IPTVPairingPanel: View {
 
     var body: some View {
         VStack(spacing: EnglobedDesign.space24) {
-            Text(editingProviderId == nil ? L("Ajouter un fournisseur IPTV") : L("Modifier le fournisseur IPTV"))
+            Text(editingProviderId == nil ? L("Add an IPTV provider") : L("Edit IPTV provider"))
                 .font(EnglobedDesign.font(.title3, .bold))
                 .foregroundStyle(EnglobedDesign.primaryText)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(L("Scannez ce QR (même Wi‑Fi), choisissez Xtream ou M3U, saisissez les identifiants. Ils restent dans le trousseau de l’Apple TV."))
+            Text(L("Scan this QR code (same Wi‑Fi), choose Xtream or M3U, and enter the credentials. They remain in the Apple TV keychain."))
                 .font(EnglobedDesign.font(.body))
                 .foregroundStyle(EnglobedDesign.secondaryText)
                 .multilineTextAlignment(.center)

@@ -70,7 +70,7 @@ enum TwitchItemBridge {
     static func makePlayRequest(for item: MediaItem) async -> PlayRequest? {
         lastPlayError = nil
         guard let login = item.twitchLogin else {
-            lastPlayError = L("Ce live Twitch n’a pas pu démarrer.")
+            lastPlayError = L("This Twitch live stream could not start.")
             return nil
         }
         do {
@@ -112,7 +112,7 @@ enum TwitchItemBridge {
             lastPlayError = userFacingMessage(for: error)
             return nil
         } catch {
-            lastPlayError = L("Ce live Twitch n’a pas pu démarrer.")
+            lastPlayError = L("This Twitch live stream could not start.")
             return nil
         }
     }
@@ -126,20 +126,20 @@ enum TwitchItemBridge {
     private static func userFacingMessage(for error: TwitchError) -> String {
         switch error {
         case .notFound:
-            return L("Cette chaîne Twitch n’est pas en direct.")
+            return L("This Twitch channel is not live.")
         case .proxyPassthrough, .proxyUnavailable:
-            return L("Impossible d’ouvrir ce live Twitch pour le moment.")
+            return L("This Twitch live stream cannot be opened right now.")
                 + "\n" + L("Error: %@", error.localizedDescription)
         case .unauthorized, .expired:
-            return L("Session Twitch expirée. Reconnecte ton compte.")
+            return L("Twitch session expired. Reconnect your account.")
         case .notConfigured:
-            return L("Twitch n’est pas configuré sur cette Apple TV.")
+            return L("Twitch is not configured on this Apple TV.")
         case .rateLimited:
-            return L("Trop de requêtes Twitch. Réessaie dans un instant.")
+            return L("Too many Twitch requests. Try again in a moment.")
         case .cancelled:
-            return L("Annulé.")
+            return L("Canceled.")
         case .decoding, .httpStatus, .message:
-            return L("Ce live Twitch n’a pas pu démarrer.")
+            return L("This Twitch live stream could not start.")
         }
     }
 

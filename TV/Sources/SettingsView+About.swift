@@ -8,10 +8,10 @@ extension SettingsView {
                 fact(L("Update"), L("Version %@ is out. Install it the way you installed this copy.", newer))
             }
             fact(L("Player"), AppInfo.player)
-            note(L("EnglobeD — app Apple TV native (Stremio, IPTV, Twitch). Fork AGPL-3.0 d’aiostreams-ios (partie TV). AetherEngine LGPL-3.0, FFmpeg LGPL-2.1+, libdovi et Anime4K (Copyright (c) 2019-2021 bloc97) MIT, police Inter sous SIL Open Font License. Non affilié à Stremio, Twitch, AIOStreams ou AetherEngine."))
+            note(L("EnglobeD — native Apple TV app (Stremio, IPTV, Twitch). AGPL-3.0 fork of aiostreams-ios (TV part). AetherEngine LGPL-3.0, FFmpeg LGPL-2.1+, libdovi and Anime4K (Copyright (c) 2019-2021 bloc97) MIT, Inter font under SIL Open Font License. Not affiliated with Stremio, Twitch, AIOStreams or AetherEngine."))
             note(L("This product uses the TMDB API but is not endorsed or certified by TMDB."))
         }
-        section(L("Diagnostics"), note: L("Compteurs IntroDB (mémoire, session courante).")) {
+        section(L("Diagnostics"), note: L("IntroDB counters (memory, current session).")) {
             IntroDBDiagnosticsRow()
         }
     }

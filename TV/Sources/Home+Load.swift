@@ -31,7 +31,7 @@ extension HomeView {
     func load(_ mode: HomeLoadMode) async {
         guard session.authKey != nil else {
             home.loading = false
-            home.error = L("Connectez-vous à Stremio pour voir vos catalogues.")
+            home.error = L("Sign in to Stremio to see your catalogs.")
             return
         }
         await loadStremio(mode)
@@ -71,7 +71,7 @@ extension HomeView {
         guard !addons.isEmpty else {
             home.setCatalogPlaceholders([], generation: generation)
             home.setCatalogRowsReport([], generation: generation)
-            home.error = session.services.addonsError ?? L("Aucun addon. Ajoutez-en sur Stremio puis rafraîchissez.")
+            home.error = session.services.addonsError ?? L("No addons. Add them on Stremio, then refresh.")
             // tvOS focus : ne jamais blanker les rangées déjà à l’écran pendant un refresh.
             if !hadContent { home.libraries = [] }
             home.loading = false

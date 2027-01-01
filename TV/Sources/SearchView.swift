@@ -128,7 +128,7 @@ struct SearchView: View {
         var errors: [String] = []
         var warnings: [String] = []
         if stremioOutcome.hasNoSource {
-            noSearchSourceMessage = L("Aucun catalogue d'addon ne permet cette recherche.")
+            noSearchSourceMessage = L("No addon catalog supports this search.")
         } else if stremioOutcome.isTotalFailure && !stremioOutcome.displayableFailures.isEmpty {
             errors.append(L("Couldn't load results from your addons. Try again."))
         } else if stremioOutcome.succeededCount > 0 && !stremioOutcome.displayableFailures.isEmpty {
@@ -231,13 +231,13 @@ struct SearchView: View {
     private static func twitchErrorMessage(for error: TwitchError) -> String {
         switch error {
         case .unauthorized, .expired:
-            return L("Session Twitch expirée. Reconnecte ton compte.")
+            return L("Twitch session expired. Reconnect your account.")
         case .rateLimited:
-            return L("Trop de requêtes Twitch. Réessaie dans un instant.")
+            return L("Too many Twitch requests. Try again in a moment.")
         case .notConfigured:
-            return L("Twitch n’est pas configuré sur cette Apple TV.")
+            return L("Twitch is not configured on this Apple TV.")
         case .cancelled:
-            return L("Annulé.")
+            return L("Canceled.")
         case .notFound, .decoding, .httpStatus, .proxyUnavailable, .proxyPassthrough, .message:
             return L("Couldn't load Twitch")
         }

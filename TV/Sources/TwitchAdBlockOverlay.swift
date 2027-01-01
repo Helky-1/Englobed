@@ -53,7 +53,7 @@ struct TwitchAdBlockOverlay: View {
                             .foregroundStyle(EnglobedDesign.primaryText)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(L("Le live reprend automatiquement."))
+                        Text(L("The live stream resumes automatically."))
                             .font(EnglobedDesign.font(.body, .medium))
                             .foregroundStyle(EnglobedDesign.secondaryText)
                             .multilineTextAlignment(.center)
@@ -78,11 +78,11 @@ struct TwitchAdBlockOverlay: View {
     private var adTitle: String {
         switch state.rollType {
         case "preroll":
-            return L("Publicité Twitch (début)…")
+            return L("Twitch ad (start)…")
         case "midroll":
-            return L("Publicité Twitch…")
+            return L("Twitch ad…")
         default:
-            return L("Publicité Twitch…")
+            return L("Twitch ad…")
         }
     }
 }

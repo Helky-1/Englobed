@@ -246,7 +246,7 @@ extension PlayerChrome {
     private var transportControls: some View {
         HStack(spacing: 20) {
             playerCircleControl(
-                label: model.paused ? L("Lecture") : L("Pause"),
+                label: model.paused ? L("Play") : L("Pause"),
                 image: model.paused ? "play.fill" : "pause.fill",
                 focusValue: .play,
                 prominent: true,
@@ -255,7 +255,7 @@ extension PlayerChrome {
             .prefersDefaultFocus(shown && panel == nil && !channelBrowserOpen, in: playerScope)
             if previousChannelID != nil {
                 playerCircleControl(
-                    label: L("Chaîne précédente"),
+                    label: L("Previous channel"),
                     image: "arrow.uturn.backward",
                     focusValue: .previous,
                     action: previousChannel
@@ -352,7 +352,7 @@ extension PlayerChrome {
             .padding(.horizontal, EnglobedDesign.space16)
             .padding(.vertical, EnglobedDesign.space8)
             .background(EnglobedDesign.liveFill, in: Capsule())
-            .accessibilityLabel(Text(L("EN DIRECT")))
+            .accessibilityLabel(Text(L("LIVE")))
     }
 
     func playerCircleControl(

@@ -51,7 +51,7 @@ extension IPTVStore {
             epgSliceCache.clear()
             lastHydratedSliceFingerprint = nil
             epgSliceDirty = false
-            error = L("Configurez un fournisseur IPTV dans Réglages → IPTV.")
+            error = L("Configure an IPTV provider in Settings → IPTV.")
             loadProgress = nil
             loading = false
             return
@@ -185,7 +185,7 @@ extension IPTVStore {
             if channelsById.isEmpty {
                 let joined = providerErrors.values.joined(separator: " · ")
                 error = joined.isEmpty
-                    ? L("Aucun catalogue IPTV disponible.")
+                    ? L("No IPTV catalog available.")
                     : joined
             } else {
                 error = nil
