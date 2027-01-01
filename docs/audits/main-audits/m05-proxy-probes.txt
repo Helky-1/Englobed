@@ -1,0 +1,25 @@
+# Sondes fonctionnelles minimales des 13 proxys communaute - MAIN-05 Phase E
+# Une requete GET par proxy, timeout 5s, SANS suivi de redirection, SANS aucun token.
+# Headers répliquent ceux de l'app (Referer/Origin player.twitch.tv + UA) - aucune credential.
+# Canal: "gotaga" (fixture utilisee dans les tests du depot). Resultat = accessibilite DEPUIS CE SANDBOX uniquement.
+https://eu.luminous.dev/live => curl: (28) Operation timed out after 5002 milliseconds with 0 bytes received
+000|5.002080|
+https://eu2.luminous.dev/live => curl: (28) Operation timed out after 5002 milliseconds with 0 bytes received
+000|5.002359|
+https://eu3.luminous.dev/live => curl: (28) Operation timed out after 5002 milliseconds with 0 bytes received
+000|5.002138|
+https://as.luminous.dev/live => 404|1.297529|
+https://twitch-al.nadeko.net/live => 404|0.642000|
+https://lb-eu.cdn-perfprod.com/live => curl: (28) Operation timed out after 5002 milliseconds with 0 bytes received
+000|5.002292|
+https://lb-eu2.cdn-perfprod.com/live => curl: (28) Operation timed out after 5002 milliseconds with 0 bytes received
+000|5.002231|
+https://lb-eu3.cdn-perfprod.com/live => curl: (28) Operation timed out after 5002 milliseconds with 0 bytes received
+000|5.002038|
+https://lb-eu4.cdn-perfprod.com/live => curl: (28) Operation timed out after 5001 milliseconds with 0 bytes received
+000|5.001951|
+https://lb-eu5.cdn-perfprod.com/live => curl: (28) Operation timed out after 5002 milliseconds with 0 bytes received
+000|5.002912|
+https://lb-na.cdn-perfprod.com/live => 403|0.373393|
+https://lb-as.cdn-perfprod.com/live => 404|0.581683|
+https://lb-sa.cdn-perfprod.com/live => 403|0.360224|

@@ -1,0 +1,13 @@
+https://eu.luminous.dev/live
+https://eu2.luminous.dev/live
+https://eu3.luminous.dev/live
+https://as.luminous.dev/live
+https://twitch-al.nadeko.net/live
+https://lb-eu.cdn-perfprod.com/live
+https://lb-eu2.cdn-perfprod.com/live
+https://lb-eu3.cdn-perfprod.com/live
+https://lb-eu4.cdn-perfprod.com/live
+https://lb-eu5.cdn-perfprod.com/live
+https://lb-na.cdn-perfprod.com/live
+https://lb-as.cdn-perfprod.com/live
+https://lb-sa.cdn-perfprod.com/live
