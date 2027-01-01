@@ -284,6 +284,7 @@ struct PlayFlow: ViewModifier {
                 request.youTubeQueueHistory = choice.youTubeQueueHistory
                 request.rememberYouTubeRecent = choice.rememberYouTubeRecent
                 request.recordYouTubeHistory = choice.recordYouTubeHistory
+                request.musicOriginalQueueIDs = choice.musicOriginalQueueIDs
                 request.radio = choice.radio
                 present(request)
             } else if playGeneration == token, !Task.isCancelled {

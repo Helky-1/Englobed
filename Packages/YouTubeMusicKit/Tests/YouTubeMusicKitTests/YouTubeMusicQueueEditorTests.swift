@@ -156,6 +156,27 @@ import YouTubeKit
     #expect(YouTubeMusicQueueEditor.replaying("missing", historyLimit: 3, in: queue) == nil)
 }
 
+@Test func replayingPreservesOriginalQueueIDsAcrossLocations() {
+    let queue = YouTubeMusicQueueSnapshot(
+        current: makeLocalSong(1, queueEntryID: "current"),
+        upNext: [
+            makeLocalSong(2, queueEntryID: "next-1"),
+            makeLocalSong(3, queueEntryID: "next-2"),
+        ],
+        history: [makeLocalSong(0, queueEntryID: "history")],
+        originalQueueIDs: ["history", "current", "next-1", "next-2"]
+    )
+
+    let fromUpNext = YouTubeMusicQueueEditor.replaying("next-1", historyLimit: 50, in: queue)
+    #expect(fromUpNext?.originalQueueIDs == ["history", "current", "next-1", "next-2"])
+
+    let fromHistory = YouTubeMusicQueueEditor.replaying("history", historyLimit: 50, in: queue)
+    #expect(fromHistory?.originalQueueIDs == ["history", "current", "next-1", "next-2"])
+
+    let fromCurrent = YouTubeMusicQueueEditor.replaying("current", historyLimit: 50, in: queue)
+    #expect(fromCurrent?.originalQueueIDs == ["history", "current", "next-1", "next-2"])
+}
+
 @Test func duplicateVideoIDsAreEditedByQueueEntryIdentity() throws {
     let queue = YouTubeMusicQueueSnapshot(
         current: makeLocalSong(1, queueEntryID: "current"),

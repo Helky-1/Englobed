@@ -6,6 +6,7 @@ struct MusicCollectionView: View {
 
     @State private var store: MusicStore
     @Environment(\.playMusic) private var playMusic
+    @Environment(\.playMusicQueue) private var playMusicQueue
     @Environment(\.openRoute) private var openRoute
     @Environment(\.isShellPlaceActive) private var isActive
 
@@ -80,10 +81,14 @@ struct MusicCollectionView: View {
     private func shuffle() {
         guard let tracks = store.collectionPage?.playbackTracks, !tracks.isEmpty else { return }
         let shuffled = tracks.shuffled()
-        playMusic(
-            MusicItemBridge.item(for: shuffled[0]),
-            MusicItemBridge.items(for: Array(shuffled.dropFirst()))
-        )
+        // LOT 4.7-1 : le mélange est ponctuel et l'ordre original réel est transmis
+        // à la session, qui ne ré-applique donc pas le shuffle persistant.
+        playMusicQueue(MusicQueuePlayback(
+            current: MusicItemBridge.item(for: shuffled[0]),
+            upNext: MusicItemBridge.items(for: Array(shuffled.dropFirst())),
+            history: [],
+            originalQueueIDs: tracks.map(\.queueEntryID)
+        ))
     }
 
     @ViewBuilder

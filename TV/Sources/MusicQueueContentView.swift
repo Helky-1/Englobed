@@ -145,7 +145,8 @@ struct MusicQueueContentView: View {
         playMusicQueue(MusicQueuePlayback(
             current: MusicItemBridge.item(for: current),
             upNext: MusicItemBridge.items(for: updated.upNext),
-            history: MusicItemBridge.items(for: updated.history)
+            history: MusicItemBridge.items(for: updated.history),
+            originalQueueIDs: updated.originalQueueIDs
         ))
     }
 

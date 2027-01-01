@@ -37,6 +37,89 @@ import YouTubeKit
     #expect(restored.originalQueueIDs == nil)
 }
 
+@Test func presetOriginalOrderSurvivesShuffleAndRestoresExactly() {
+    let track1 = makeLocalSong(1, queueEntryID: "track-1")
+    let track2 = makeLocalSong(2, queueEntryID: "track-2")
+    let track3 = makeLocalSong(3, queueEntryID: "track-3")
+    let track4 = makeLocalSong(4, queueEntryID: "track-4")
+    let queue = YouTubeMusicQueueSnapshot(
+        current: track3,
+        upNext: [track1, track4, track2],
+        history: [],
+        originalQueueIDs: ["track-1", "track-2", "track-3", "track-4"]
+    )
+
+    let shuffled = YouTubeMusicQueuePolicy.applyingShuffle(true, to: queue, random: { _ in 0 })
+
+    #expect(shuffled.originalQueueIDs == ["track-1", "track-2", "track-3", "track-4"])
+    #expect(shuffled.current?.queueEntryID == "track-3")
+    #expect(shuffled.history == queue.history)
+    #expect(shuffled.upNext.map(\.queueEntryID) == ["track-4", "track-2", "track-1"])
+    #expect(shuffled.upNext.count == queue.upNext.count)
+    #expect(Set(shuffled.upNext.map(\.queueEntryID)) == Set(["track-1", "track-4", "track-2"]))
+
+    let restored = YouTubeMusicQueuePolicy.applyingShuffle(false, to: shuffled)
+
+    #expect(restored.upNext.map(\.queueEntryID) == ["track-1", "track-2", "track-4"])
+    #expect(restored.current?.queueEntryID == "track-3")
+    #expect(restored.history == queue.history)
+    #expect(restored.originalQueueIDs == nil)
+    #expect(restored.upNext.allSatisfy { song in
+        ["track-1", "track-2", "track-3", "track-4"].contains(song.queueEntryID)
+    })
+}
+
+@Test func presetOriginalOrderKeepsDuplicateOccurrencesDistinctThroughShuffleRestore() {
+    let first = makeLocalSong(1, title: "First", queueEntryID: "dup-1")
+    let second = makeLocalSong(1, title: "Second", queueEntryID: "dup-2")
+    let third = makeLocalSong(2, queueEntryID: "track-3")
+    let queue = YouTubeMusicQueueSnapshot(
+        current: third,
+        upNext: [first, second],
+        history: [],
+        originalQueueIDs: ["dup-1", "dup-2", "track-3"]
+    )
+
+    let shuffled = YouTubeMusicQueuePolicy.applyingShuffle(true, to: queue, random: { _ in 0 })
+
+    #expect(shuffled.originalQueueIDs == ["dup-1", "dup-2", "track-3"])
+    #expect(shuffled.upNext.map(\.queueEntryID) == ["dup-2", "dup-1"])
+
+    let restored = YouTubeMusicQueuePolicy.applyingShuffle(false, to: shuffled)
+
+    #expect(restored.upNext.map(\.queueEntryID) == ["dup-1", "dup-2"])
+    #expect(restored.upNext.map(\.videoID) == [makeLocalID(1), makeLocalID(1)])
+    #expect(restored.upNext.map(\.title) == ["First", "Second"])
+    #expect(restored.current?.queueEntryID == "track-3")
+}
+
+@Test func addingDuringPresetShuffleKeepsOriginalOrderAndAppendsNewOccurrence() throws {
+    let a = makeLocalSong(1, queueEntryID: "a")
+    let b = makeLocalSong(2, queueEntryID: "b")
+    let c = makeLocalSong(3, queueEntryID: "c")
+    let queue = YouTubeMusicQueueSnapshot(
+        current: b,
+        upNext: [a, c],
+        history: [],
+        originalQueueIDs: ["a", "b", "c"]
+    )
+
+    let shuffled = YouTubeMusicQueuePolicy.applyingShuffle(true, to: queue, random: { _ in 0 })
+    #expect(shuffled.upNext.map(\.queueEntryID) == ["c", "a"])
+    #expect(shuffled.originalQueueIDs == ["a", "b", "c"])
+
+    let added = makeLocalSong(4, queueEntryID: "before-regeneration")
+    let updated = YouTubeMusicQueueEditor.adding(added, insertion: .append, to: shuffled)
+    let newOccurrence = try #require(updated.upNext.last)
+    let newID = newOccurrence.queueEntryID
+
+    #expect(newID != added.queueEntryID)
+    #expect(updated.current?.queueEntryID == "b")
+    #expect(updated.upNext.map(\.queueEntryID) == ["c", "a", newID])
+    #expect(updated.originalQueueIDs == ["a", "b", "c", newID])
+    #expect(Set(updated.upNext.map(\.queueEntryID)) == Set(["c", "a", newID]))
+}
+
 @Test func originalOrderReconciliationKeepsHistoryAndAppendsNewOccurrences() {
     let queue = YouTubeMusicQueueSnapshot(
         current: makeLocalSong(2, queueEntryID: "current"),

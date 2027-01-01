@@ -57,6 +57,7 @@ extension MainViewContent {
         )
         version.youTubeQueueHistory = playback.history
         version.recordYouTubeHistory = true
+        version.musicOriginalQueueIDs = playback.originalQueueIDs
         version.radio = playback.radio
         choice = version
     }

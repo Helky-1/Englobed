@@ -19,6 +19,9 @@ struct VersionChoice: Identifiable {
     var youTubeQueueHistory: [Item] = []
     var rememberYouTubeRecent = false
     var recordYouTubeHistory = false
+    /// Ordre original réel de la file Music (LOT 4.7-1) : transmis au `PlayRequest`
+    /// pour que le shuffle persistant ne soit pas appliqué une seconde fois.
+    var musicOriginalQueueIDs: [String]? = nil
     var radio: YouTubeMusicRadioState? = nil
 }
 
