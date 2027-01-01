@@ -131,6 +131,10 @@ import YouTubeKit
         hasActiveSession: false,
         isFullScreenPresented: false
     ))
+    #expect(!YouTubeMusicPlaybackSessionPolicy.shouldShowMiniPlayer(
+        hasActiveSession: false,
+        isFullScreenPresented: true
+    ))
     #expect(YouTubeMusicPlaybackSessionPolicy.shouldRestoreMiniPlayerFocus(
         hasActiveSession: true,
         originWasMiniPlayer: true
@@ -142,6 +146,10 @@ import YouTubeKit
     #expect(!YouTubeMusicPlaybackSessionPolicy.shouldRestoreMiniPlayerFocus(
         hasActiveSession: false,
         originWasMiniPlayer: true
+    ))
+    #expect(!YouTubeMusicPlaybackSessionPolicy.shouldRestoreMiniPlayerFocus(
+        hasActiveSession: false,
+        originWasMiniPlayer: false
     ))
 }
 
