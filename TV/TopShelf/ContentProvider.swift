@@ -15,8 +15,8 @@ final class ContentProvider: TVTopShelfContentProvider {
                     item.setImageURL(image, for: .screenScale2x)
                 }
                 if let progress = entry.progress { item.playbackProgress = progress }
-                if let open = TopShelfStore.openURL(entry.id) { item.displayAction = TVTopShelfAction(url: open) }
-                if let play = TopShelfStore.playURL(entry.id) { item.playAction = TVTopShelfAction(url: play) }
+                if let open = TopShelfStore.openURL(entry.id, type: entry.type) { item.displayAction = TVTopShelfAction(url: open) }
+                if let play = TopShelfStore.playURL(entry.id, type: entry.type) { item.playAction = TVTopShelfAction(url: play) }
                 return item
             }
             guard !items.isEmpty else { return nil }

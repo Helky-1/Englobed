@@ -8,9 +8,38 @@ import Testing
     if case .ok(let target) = DeepLinkParse.parse("englobed://play/abc") {
         #expect(target.shouldPlay)
         #expect(target.id == "abc")
+        #expect(target.type == nil)
     } else {
         Issue.record("expected ok play")
     }
+}
+
+@Test func parsesTypedItemAndPlay() {
+    #expect(
+        DeepLinkParse.parse("englobed://item/tt123?type=movie")
+            == .ok(.itemWithType(id: "tt123", type: "movie"))
+    )
+    #expect(
+        DeepLinkParse.parse("englobed://play/tt123?type=series")
+            == .ok(.playWithType(id: "tt123", type: "series"))
+    )
+    if case .ok(let target) = DeepLinkParse.parse("englobed://play/tt123?type=series") {
+        #expect(target.shouldPlay)
+        #expect(target.type == "series")
+    } else {
+        Issue.record("expected ok typed play")
+    }
+}
+
+@Test func parsesEpisodeAndIDsContainingColons() {
+    #expect(
+        DeepLinkParse.parse("englobed://item/tt123:1:2?type=episode")
+            == .ok(.itemWithType(id: "tt123:1:2", type: "episode"))
+    )
+    #expect(
+        DeepLinkParse.parse("englobed://item/kitsu:123?type=movie")
+            == .ok(.itemWithType(id: "kitsu:123", type: "movie"))
+    )
 }
 
 @Test func rejectsInvalidAndMissing() {

@@ -133,39 +133,31 @@ extension MainViewContent {
         }
 
         let id = target.id
-        // Stremio : l’id Top Shelf est l’id meta / épisode.
-        var item = Item(id: id, name: nil, type: id.contains(":") ? "Episode" : "Movie")
-        item.aiostreams = ItemExtension(sharedId: id)
-        item.locationType = "File"
-        if id.split(separator: ":").count >= 3 {
-            item.type = "Episode"
-            item.seriesId = StremioMeta.seriesID(fromEpisodeID: id)
-        } else if session.services.installed.contains(where: {
-            ($0.manifest.types ?? []).contains(where: { $0.caseInsensitiveCompare("series") == .orderedSame })
-        }) {
-            item.type = "Series"
+        let candidateTypes = target.type.map { [$0] } ?? ["movie", "series"]
+        if session.authKey != nil, session.services.installed.isEmpty {
+            await session.refreshAddons()
+            if Task.isCancelled { return }
         }
-
-        // Vérifie l’existence meta quand possible — message si introuvable.
-        if session.authKey != nil {
-            if session.services.installed.isEmpty {
-                await session.refreshAddons()
-                if Task.isCancelled { return }
-            }
-            let addons = session.services.installed
-            if !addons.isEmpty {
+        let addons = session.services.installed
+        var resolvedItem: Item?
+        for candidateType in candidateTypes {
+            let candidate = deepLinkItem(id: id, type: candidateType, inferEpisode: target.type == nil)
+            if session.authKey != nil, !addons.isEmpty {
                 let meta = try? await session.services.metas.meta(
-                    type: item.stremioType,
-                    id: item.stremioID,
+                    type: candidate.stremioType,
+                    id: candidate.stremioID,
                     addons: addons
                 )
                 if Task.isCancelled { return }
-                guard let meta else {
-                    deepLinkNotice = L("This title couldn't be found.")
-                    return
-                }
-                item = meta.asItem()
+                if let meta { resolvedItem = meta.asItem() }
+            } else {
+                resolvedItem = candidate
             }
+            if resolvedItem != nil { break }
+        }
+        guard let item = resolvedItem else {
+            deepLinkNotice = L("This title couldn't be found.")
+            return
         }
 
         if target.shouldPlay {
@@ -186,6 +178,26 @@ extension MainViewContent {
         place = .home
         mountedPlaces.insert(.home)
         paths[.home] = NavigationPath([Route.item(item)])
+    }
+
+    func deepLinkItem(id: String, type: String, inferEpisode: Bool) -> Item {
+        let itemType: String
+        switch type {
+        case "episode": itemType = "Episode"
+        case "series": itemType = "Series"
+        default: itemType = "Movie"
+        }
+        var item = Item(id: id, name: nil, type: itemType)
+        item.aiostreams = ItemExtension(sharedId: id)
+        item.locationType = "File"
+        let isEpisode = type == "episode" || (
+            inferEpisode && type == "series" && StremioMeta.seriesID(fromEpisodeID: id) != id
+        )
+        if isEpisode {
+            item.type = "Episode"
+            item.seriesId = StremioMeta.seriesID(fromEpisodeID: id)
+        }
+        return item
     }
 
     /// What Back does on a place's first page — voir `ShellMenuBehavior` / commentaire d’en-tête.

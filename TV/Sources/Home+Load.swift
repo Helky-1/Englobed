@@ -353,11 +353,13 @@ extension HomeView {
                     ? [item.seriesName, item.episodeCode].compactMap { $0 }.joined(separator: " · ")
                     : item.name ?? ""
                 let progress = item.userData?.playedPercentage.map { $0 / 100 }
+                let type = item.isEpisode ? "episode" : item.isSeries ? "series" : item.isMovie ? "movie" : nil
                 return TopShelfStore.Entry(
                     id: item.id,
                     title: title,
                     image: ArtURL.seriesArtwork(item, height: 540),
-                    progress: progress.flatMap { $0 > 0 ? $0 : nil }
+                    progress: progress.flatMap { $0 > 0 ? $0 : nil },
+                    type: type
                 )
             }
         }

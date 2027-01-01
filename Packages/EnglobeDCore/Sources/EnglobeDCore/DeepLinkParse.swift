@@ -4,18 +4,28 @@ import Foundation
 public enum DeepLinkTarget: Equatable, Sendable {
     case item(id: String)
     case play(id: String)
+    case itemWithType(id: String, type: String)
+    case playWithType(id: String, type: String)
     /// The associated value is either a bare YouTube ID or a YouTube URL.
     case youtube(value: String)
 
     public var id: String {
         switch self {
-        case .item(let id), .play(let id): return id
+        case .item(let id), .play(let id), .itemWithType(let id, _), .playWithType(let id, _): return id
         case .youtube(let value): return value
+        }
+    }
+
+    public var type: String? {
+        switch self {
+        case .itemWithType(_, let type), .playWithType(_, let type): return type
+        case .item, .play, .youtube: return nil
         }
     }
 
     public var shouldPlay: Bool {
         if case .play = self { return true }
+        if case .playWithType = self { return true }
         return false
     }
 }
@@ -53,6 +63,15 @@ public enum DeepLinkParse: Sendable {
         let rawId = parts.first ?? url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         let id = rawId.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !id.isEmpty else { return .missingContent }
+        let requestedType = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+            .queryItems?.first(where: { $0.name == "type" })?.value?
+            .trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let type = ["movie", "series", "episode"].contains(requestedType ?? "") ? requestedType : nil
+        if let type {
+            return .ok(host == playHost
+                ? .playWithType(id: id, type: type)
+                : .itemWithType(id: id, type: type))
+        }
         return .ok(host == playHost ? .play(id: id) : .item(id: id))
     }
 
