@@ -12,22 +12,6 @@ enum EnglobedTheme {
     /// CSS pixels to points.
     static func px(_ value: CGFloat) -> CGFloat { metrics.px(value) }
 
-    /// The docked rail's width, which pages start beside and the hero's art runs under; nothing
-    /// with the tabs across the top (Navigation: Top bar).
-    /// With the top bar, a margin, so pages line up with its logo rather than meeting the screen's edge.
-    /// Mis en cache — pas de `UserDefaults` dans le `body` ; invalider via `refreshNavigationInsets()`.
-    static var railInset: CGFloat { navigationIsTop ? px(32) : px(80) }
-    /// The tabs' height across the top, which pages start below.
-    static var topBarInset: CGFloat { navigationIsTop ? px(64) : 0 }
-    static var pageTopInset: CGFloat { navigationIsTop ? 0 : px(40) }
-
-    private static var navigationIsTop: Bool = Preferences.string(.tvNavigation) == "top"
-
-    /// Appeler quand `interface.tvNavigation` change (Preferences).
-    static func refreshNavigationInsets() {
-        navigationIsTop = Preferences.string(.tvNavigation) == "top"
-    }
-
     /// The page's colour; the theme's background where the web app's theme set one.
     static var background: Color { custom.background ?? EnglobedDesign.defaultBackground }
     /// Focus ring — blanc systématique (T7), indépendant de l'accent personnalisé.

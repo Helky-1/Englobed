@@ -149,15 +149,6 @@ final class Preferences {
         didSet { Preferences.set(seekPreviews, for: .seekPreviews) }
     }
 
-    /// The TV's navigation: `rail`, the docked rail down the side, or `top`, tabs across the top,
-    /// as the web app's TV navigation setting offers (kept on this Apple TV).
-    var tvNavigation: String = Preferences.string(.tvNavigation) ?? "rail" {
-        didSet {
-            Preferences.set(tvNavigation, for: .tvNavigation)
-            Theme.refreshNavigationInsets()
-        }
-    }
-
     /// Live TV: whether a channel switches the TV to its frame rate, and to its dynamic range, as
     /// films and episodes do with the Apple TV's Match Content on. Off, the TV keeps its mode, and
     /// channels start sooner, without the blank of a mode change.
@@ -205,7 +196,7 @@ final class Preferences {
     var backgroundColor: String? { custom["backgroundColor"].flatMap { $0.isEmpty ? nil : $0 } }
     /// Changes when the theme or the language does, so the app draws itself again in them.
     var themeKey: String {
-        "\(accentColor ?? "")|\(backgroundColor ?? "")|\(AppLanguage.resolve(text("language", "auto")))|\(tvNavigation)"
+        "\(accentColor ?? "")|\(backgroundColor ?? "")|\(AppLanguage.resolve(text("language", "auto")))"
     }
 
     // MARK: Skipping and the next episode, under the web app's keys (lib/settings)

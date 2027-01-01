@@ -15,7 +15,6 @@ enum PrefKey: String, Sendable {
     case showTimeLeft = "controls.timeLeft"
     case showClock = "controls.clock"
     case showOnPauseAndSkip = "controls.showOnPauseAndSkip"
-    case tvNavigation = "interface.tvNavigation"
     case cardPreviews = "interface.cardPreviews"
     case cardTrailers = "interface.cardTrailers"
     case trailerSound = "interface.trailerSound"

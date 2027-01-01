@@ -9,10 +9,6 @@ extension SettingsView {
                 fallback: false,
                 help: SettingsHelpModel.copy("interface.lightMode")
             )
-            row(L("Navigation"), value: prefs.tvNavigation == "top" ? L("Top bar") : L("Rail")) {
-                chooser = Chooser(title: L("Navigation"), options: [(L("Rail"), "rail"), (L("Top bar"), "top")],
-                                  current: prefs.tvNavigation) { prefs.tvNavigation = $0 }
-            }
             row(L("Start page"), value: Place(rawValue: prefs.startPage)?.name ?? Place.home.name) {
                 chooser = Chooser(
                     title: L("Start page"),
