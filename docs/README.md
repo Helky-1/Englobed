@@ -18,6 +18,7 @@ EnglobeD est une application **Apple TV native SwiftUI, tvOS 26.6+**, dont le p�
 | Corrections VoiceOver ciblées, preuves statiques et validations restantes | [LOT 4.8 — accessibilité](audits/lot-4-8-accessibilite.md) — `IMPLEMENTATION_PARTIAL`, les preuves d’exécution restant dans [validation](validation.md) |
 | Nettoyage fonctionnel Stremio ST-014 et fiabilisation du cache IntroDB ST-035 | [Phase 2C lot 2C-3](audits/stremio-phase-2c-lot-cleanup.md) |
 | État par capacité et priorités YouTube / YouTube Music | [Roadmap YouTube](youtube-roadmap-status.md) |
+| Décisions produit Now Playing / mini-lecteur Music et découpage LOT 4.7-2 (1er janv. 2027, finding NP-01 corrigé par le LOT 4.7-2-A-R) | [Roadmap YouTube](youtube-roadmap-status.md) § « LOT 4.7 — 1er janvier 2027 » et [Roadmap technique](EnglobeD_ROADMAP_TECHNIQUE_UX_UI.md) § LOT 4.7 |
 | Contraintes des agents | [Guide agent](../CLAUDE.md) et [règles Cursor](../.cursor/rules/) |
 
 **Règle de lecture :** « mergé » décrit la présence du code dans `main`, pas sa validation. Les mesures réseau sont datées et les fiches de lots sont des archives. Pour savoir si une révision est compilée, testée ou recettée, consulter [validation.md](validation.md).
