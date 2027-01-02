@@ -133,7 +133,10 @@ extension MainViewContent {
         }
 
         // Lien Top Shelf d'un épisode (`type: episode`) : la série d'abord, l'épisode exact ensuite.
-        if target.type == "episode", let episodeTarget = EpisodeDeepLink.target(episodeID: target.id) {
+        if target.type == "episode", let episodeTarget = EpisodeDeepLink.target(
+            episodeID: target.id,
+            seriesID: target.seriesID
+        ) {
             await openEpisodeLink(episodeTarget, shouldPlay: target.shouldPlay)
             return
         }
@@ -194,9 +197,19 @@ extension MainViewContent {
             if Task.isCancelled { return }
         }
         let addons = session.services.installed
-        guard let meta = try? await session.services.metas.meta(
-            type: "series", id: target.seriesID, addons: addons
-        ) else {
+        // Type de meta accepté par l'addon : « series », ou « anime » pour les
+        // addons Kitsu/anime qui déclarent ce type dans leur manifeste.
+        var meta: StremioMeta?
+        for candidateType in ["series", "anime"] {
+            if let found = try? await session.services.metas.meta(
+                type: candidateType, id: target.seriesID, addons: addons
+            ) {
+                meta = found
+                break
+            }
+            if Task.isCancelled { return }
+        }
+        guard let meta else {
             deepLinkNotice = L("This title couldn't be found.")
             return
         }

@@ -22,13 +22,17 @@ enum TopShelfStore {
         /// How far through it is, 0 to 1, where it's been started.
         var progress: Double?
         var type: String?
+        /// Série parente d'un épisode, transmise dans le lien (paramètre `series`).
+        /// Optionnel : les données écrites avant ce champ restent décodables.
+        var seriesID: String?
 
-        init(id: String, title: String, image: URL?, progress: Double?, type: String? = nil) {
+        init(id: String, title: String, image: URL?, progress: Double?, type: String? = nil, seriesID: String? = nil) {
             self.id = id
             self.title = title
             self.image = image
             self.progress = progress
             self.type = type
+            self.seriesID = seriesID
         }
     }
 
@@ -43,22 +47,23 @@ enum TopShelfStore {
     }
 
     /// Opens a title's page in the app.
-    static func openURL(_ id: String, type: String? = nil) -> URL? {
-        contentURL(host: "item", id: id, type: type)
+    static func openURL(_ id: String, type: String? = nil, seriesID: String? = nil) -> URL? {
+        contentURL(host: "item", id: id, type: type, seriesID: seriesID)
     }
     /// Plays a title in the app, as its page's Play does.
-    static func playURL(_ id: String, type: String? = nil) -> URL? {
-        contentURL(host: "play", id: id, type: type)
+    static func playURL(_ id: String, type: String? = nil, seriesID: String? = nil) -> URL? {
+        contentURL(host: "play", id: id, type: type, seriesID: seriesID)
     }
 
-    private static func contentURL(host: String, id: String, type: String?) -> URL? {
+    private static func contentURL(host: String, id: String, type: String?, seriesID: String?) -> URL? {
         var components = URLComponents()
         components.scheme = "englobed"
         components.host = host
         components.path = "/\(id)"
-        if let type {
-            components.queryItems = [URLQueryItem(name: "type", value: type)]
-        }
+        var queryItems: [URLQueryItem] = []
+        if let type { queryItems.append(URLQueryItem(name: "type", value: type)) }
+        if let seriesID { queryItems.append(URLQueryItem(name: "series", value: seriesID)) }
+        if !queryItems.isEmpty { components.queryItems = queryItems }
         return components.url
     }
 }

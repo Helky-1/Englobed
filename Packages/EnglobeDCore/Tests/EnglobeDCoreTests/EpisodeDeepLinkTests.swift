@@ -10,6 +10,31 @@ import Testing
 @Test func splitsSeriesIDsContainingColons() {
     let target = EpisodeDeepLink.target(episodeID: "kitsu:123:4:5")
     #expect(target == EpisodeDeepLink.Target(seriesID: "kitsu:123", episodeID: "kitsu:123:4:5"))
+    let tmdb = EpisodeDeepLink.target(episodeID: "tmdb:42:1:2")
+    #expect(tmdb == EpisodeDeepLink.Target(seriesID: "tmdb:42", episodeID: "tmdb:42:1:2"))
+}
+
+@Test func kitsuThreeSegmentsLastIsEpisode() {
+    // `kitsu:ID:E` : sans paramètre, le dernier segment est l'épisode (pas une saison).
+    let target = EpisodeDeepLink.target(episodeID: "kitsu:123:5")
+    #expect(target == EpisodeDeepLink.Target(seriesID: "kitsu:123", episodeID: "kitsu:123:5"))
+    // Préfixe insensible à la casse.
+    #expect(EpisodeDeepLink.target(episodeID: "Kitsu:123:5")?.seriesID == "Kitsu:123")
+    // 3 segments non Kitsu : règle actuelle (deux derniers segments numériques).
+    #expect(EpisodeDeepLink.target(episodeID: "tt123:1:2")?.seriesID == "tt123")
+    #expect(EpisodeDeepLink.target(episodeID: "tmdb:42:5")?.seriesID == "tmdb")
+}
+
+@Test func explicitSeriesIDWins() {
+    // Le paramètre `series` du lien Top Shelf prime sur la déduction.
+    let target = EpisodeDeepLink.target(episodeID: "kitsu:123:5", seriesID: "kitsu:123")
+    #expect(target == EpisodeDeepLink.Target(seriesID: "kitsu:123", episodeID: "kitsu:123:5"))
+    // Y compris quand la déduction donnerait autre chose.
+    let overridden = EpisodeDeepLink.target(episodeID: "tt123:1:2", seriesID: "tmdb:42")
+    #expect(overridden == EpisodeDeepLink.Target(seriesID: "tmdb:42", episodeID: "tt123:1:2"))
+    // Série explicite vide : retour à la déduction.
+    #expect(EpisodeDeepLink.target(episodeID: "tt123:1:2", seriesID: "")?.seriesID == "tt123")
+    #expect(EpisodeDeepLink.target(episodeID: "tt123:1:2", seriesID: nil)?.seriesID == "tt123")
 }
 
 @Test func rejectsIDsThatAreNotEpisodes() {

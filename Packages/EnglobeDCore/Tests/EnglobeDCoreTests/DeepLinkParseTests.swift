@@ -3,12 +3,19 @@ import Testing
 @testable import EnglobeDCore
 
 @Test func parsesItemAndPlay() {
-    #expect(DeepLinkParse.parse("englobed://item/tt123") == .ok(.item(id: "tt123")))
-    #expect(DeepLinkParse.parse("englobed://play/tt:1:2") == .ok(.play(id: "tt:1:2")))
+    #expect(
+        DeepLinkParse.parse("englobed://item/tt123")
+            == .ok(.content(DeepLinkContent(id: "tt123", shouldPlay: false)))
+    )
+    #expect(
+        DeepLinkParse.parse("englobed://play/tt:1:2")
+            == .ok(.content(DeepLinkContent(id: "tt:1:2", shouldPlay: true)))
+    )
     if case .ok(let target) = DeepLinkParse.parse("englobed://play/abc") {
         #expect(target.shouldPlay)
         #expect(target.id == "abc")
         #expect(target.type == nil)
+        #expect(target.seriesID == nil)
     } else {
         Issue.record("expected ok play")
     }
@@ -17,11 +24,11 @@ import Testing
 @Test func parsesTypedItemAndPlay() {
     #expect(
         DeepLinkParse.parse("englobed://item/tt123?type=movie")
-            == .ok(.itemWithType(id: "tt123", type: "movie"))
+            == .ok(.content(DeepLinkContent(id: "tt123", type: "movie", shouldPlay: false)))
     )
     #expect(
         DeepLinkParse.parse("englobed://play/tt123?type=series")
-            == .ok(.playWithType(id: "tt123", type: "series"))
+            == .ok(.content(DeepLinkContent(id: "tt123", type: "series", shouldPlay: true)))
     )
     if case .ok(let target) = DeepLinkParse.parse("englobed://play/tt123?type=series") {
         #expect(target.shouldPlay)
@@ -34,12 +41,38 @@ import Testing
 @Test func parsesEpisodeAndIDsContainingColons() {
     #expect(
         DeepLinkParse.parse("englobed://item/tt123:1:2?type=episode")
-            == .ok(.itemWithType(id: "tt123:1:2", type: "episode"))
+            == .ok(.content(DeepLinkContent(id: "tt123:1:2", type: "episode", shouldPlay: false)))
     )
     #expect(
         DeepLinkParse.parse("englobed://item/kitsu:123?type=movie")
-            == .ok(.itemWithType(id: "kitsu:123", type: "movie"))
+            == .ok(.content(DeepLinkContent(id: "kitsu:123", type: "movie", shouldPlay: false)))
     )
+}
+
+@Test func parsesSeriesParameter() {
+    #expect(
+        DeepLinkParse.parse("englobed://play/tt123:1:2?type=episode&series=tt123")
+            == .ok(.content(DeepLinkContent(
+                id: "tt123:1:2", type: "episode", seriesID: "tt123", shouldPlay: true
+            )))
+    )
+    #expect(
+        DeepLinkParse.parse("englobed://item/kitsu:123:5?type=episode&series=kitsu:123")
+            == .ok(.content(DeepLinkContent(
+                id: "kitsu:123:5", type: "episode", seriesID: "kitsu:123", shouldPlay: false
+            )))
+    )
+    // Paramètre vide ou absent : seriesID nil, anciens liens inchangés.
+    if case .ok(let target) = DeepLinkParse.parse("englobed://item/tt123:1:2?type=episode&series=") {
+        #expect(target.seriesID == nil)
+    } else {
+        Issue.record("expected ok episode link")
+    }
+    if case .ok(let target) = DeepLinkParse.parse("englobed://item/tt123?type=movie") {
+        #expect(target.seriesID == nil)
+    } else {
+        Issue.record("expected ok movie link")
+    }
 }
 
 @Test func rejectsInvalidAndMissing() {

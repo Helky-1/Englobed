@@ -2,31 +2,49 @@ import Foundation
 
 /// Cible d’un deep link `englobed://…`.
 public enum DeepLinkTarget: Equatable, Sendable {
-    case item(id: String)
-    case play(id: String)
-    case itemWithType(id: String, type: String)
-    case playWithType(id: String, type: String)
+    /// Contenu Stremio visé par le lien (fiche ou lecture).
+    case content(DeepLinkContent)
     /// The associated value is either a bare YouTube ID or a YouTube URL.
     case youtube(value: String)
 
     public var id: String {
         switch self {
-        case .item(let id), .play(let id), .itemWithType(let id, _), .playWithType(let id, _): return id
+        case .content(let content): return content.id
         case .youtube(let value): return value
         }
     }
 
     public var type: String? {
-        switch self {
-        case .itemWithType(_, let type), .playWithType(_, let type): return type
-        case .item, .play, .youtube: return nil
-        }
+        if case .content(let content) = self { return content.type }
+        return nil
+    }
+
+    /// Série parente quand le lien la précise (`series`, épisodes Top Shelf).
+    public var seriesID: String? {
+        if case .content(let content) = self { return content.seriesID }
+        return nil
     }
 
     public var shouldPlay: Bool {
-        if case .play = self { return true }
-        if case .playWithType = self { return true }
+        if case .content(let content) = self { return content.shouldPlay }
         return false
+    }
+}
+
+/// Un contenu Stremio visé par un lien `englobed://item|play/<id>`.
+public struct DeepLinkContent: Equatable, Sendable {
+    public let id: String
+    /// `movie`, `series` ou `episode` quand le lien le précise.
+    public let type: String?
+    /// Série parente quand le lien la précise (paramètre `series`).
+    public let seriesID: String?
+    public let shouldPlay: Bool
+
+    public init(id: String, type: String? = nil, seriesID: String? = nil, shouldPlay: Bool) {
+        self.id = id
+        self.type = type
+        self.seriesID = seriesID
+        self.shouldPlay = shouldPlay
     }
 }
 
@@ -63,16 +81,19 @@ public enum DeepLinkParse: Sendable {
         let rawId = parts.first ?? url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         let id = rawId.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !id.isEmpty else { return .missingContent }
-        let requestedType = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-            .queryItems?.first(where: { $0.name == "type" })?.value?
+        let queryItems = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let requestedType = queryItems.first(where: { $0.name == "type" })?.value?
             .trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let type = ["movie", "series", "episode"].contains(requestedType ?? "") ? requestedType : nil
-        if let type {
-            return .ok(host == playHost
-                ? .playWithType(id: id, type: type)
-                : .itemWithType(id: id, type: type))
-        }
-        return .ok(host == playHost ? .play(id: id) : .item(id: id))
+        let requestedSeries = queryItems.first(where: { $0.name == "series" })?.value?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let seriesID = requestedSeries.flatMap { $0.isEmpty ? nil : $0 }
+        return .ok(.content(DeepLinkContent(
+            id: id,
+            type: type,
+            seriesID: seriesID,
+            shouldPlay: host == playHost
+        )))
     }
 
     public static func parse(_ string: String) -> DeepLinkParseResult {

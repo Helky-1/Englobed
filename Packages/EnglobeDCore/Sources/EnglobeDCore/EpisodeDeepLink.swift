@@ -22,10 +22,22 @@ public enum EpisodeDeepLink: Sendable {
         }
     }
 
-    /// Découpe l'id reçu en (série, épisode) ; nil si ce n'est pas un id d'épisode
-    /// `…:saison:épisode` (les deux derniers segments numériques) — lien à traiter comme avant.
-    public static func target(episodeID id: String) -> Target? {
+    /// Découpe l'id reçu en (série, épisode). Une série explicite (`seriesID`,
+    /// paramètre `series` du lien) gagne toujours. Sans elle : préfixe `kitsu`
+    /// à 3 segments (`kitsu:ID:E`) → le dernier segment est l'épisode ; sinon
+    /// règle actuelle (`…:saison:épisode`, les deux derniers segments numériques).
+    /// Retourne nil si l'id n'a pas une forme d'épisode — lien à traiter comme avant.
+    public static func target(episodeID id: String, seriesID explicitSeriesID: String? = nil) -> Target? {
+        if let explicitSeriesID, !explicitSeriesID.isEmpty {
+            return Target(seriesID: explicitSeriesID, episodeID: id)
+        }
         let parts = id.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
+        if parts.count == 3,
+           parts[0].caseInsensitiveCompare("kitsu") == .orderedSame,
+           !parts[1].isEmpty,
+           Int(parts[2]) != nil {
+            return Target(seriesID: parts.dropLast(1).joined(separator: ":"), episodeID: id)
+        }
         guard parts.count >= 3,
               Int(parts[parts.count - 1]) != nil,
               Int(parts[parts.count - 2]) != nil

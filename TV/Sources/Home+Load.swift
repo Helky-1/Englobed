@@ -359,7 +359,8 @@ extension HomeView {
                     title: title,
                     image: ArtURL.seriesArtwork(item, height: 540),
                     progress: progress.flatMap { $0 > 0 ? $0 : nil },
-                    type: type
+                    type: type,
+                    seriesID: item.seriesId
                 )
             }
         }
