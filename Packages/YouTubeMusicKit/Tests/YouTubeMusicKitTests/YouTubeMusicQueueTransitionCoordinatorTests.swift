@@ -443,13 +443,15 @@ func settingsOnlyChangeDoesNotAdvanceQueueRevision() {
     changedSettings.settings.youtubeMusicRepeat = .all
     var revision = YouTubeMusicQueueRevision(7)
 
-    #expect(revision.applyQueueChange(from: queue, to: changedSettings.musicQueue))
+    let settingsOnlyChangeAccepted = revision.applyQueueChange(from: queue, to: changedSettings.musicQueue)
+    #expect(settingsOnlyChangeAccepted)
     #expect(revision.value == 7)
 
     let moved = YouTubeMusicQueueEditor.moving("B", offset: 1, in: queue)
     #expect(moved == nil)
     let added = YouTubeMusicQueueEditor.adding(fixture.c, insertion: .append, to: queue)
-    #expect(revision.applyQueueChange(from: queue, to: added))
+    let queueChangeAccepted = revision.applyQueueChange(from: queue, to: added)
+    #expect(queueChangeAccepted)
     #expect(revision.value == 8)
 }
 
@@ -460,7 +462,8 @@ func queueRevisionOverflowFailsWithoutWrapping() {
     let added = YouTubeMusicQueueEditor.adding(fixture.c, insertion: .append, to: queue)
     var revision = YouTubeMusicQueueRevision(UInt64.max)
 
-    #expect(!revision.applyQueueChange(from: queue, to: added))
+    let queueChangeAccepted = revision.applyQueueChange(from: queue, to: added)
+    #expect(!queueChangeAccepted)
     #expect(revision.value == UInt64.max)
 }
 
