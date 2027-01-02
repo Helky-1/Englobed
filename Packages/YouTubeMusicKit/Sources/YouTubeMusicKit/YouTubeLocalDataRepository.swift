@@ -37,6 +37,36 @@ public actor YouTubeLocalDataRepository {
         return written
     }
 
+    public func updateMusicQueueForStartup(
+        initial: YouTubeMusicQueueSnapshot,
+        initialRevision: YouTubeMusicQueueRevision,
+        requested: YouTubeMusicQueueSnapshot,
+        latestRevision: YouTubeMusicQueueRevision,
+        historyLimit: Int
+    ) async throws -> YouTubeMusicQueueStartupRepositoryResult {
+        try ensureLoaded()
+        guard var updated = current else { throw YouTubeLocalDataError.corruptSnapshot }
+        let decision = YouTubeMusicQueueStartupPolicy.decide(
+            initial: initial,
+            requested: requested,
+            latest: updated.musicQueue,
+            historyLimit: historyLimit,
+            initialRevision: initialRevision,
+            latestRevision: latestRevision
+        )
+        switch decision {
+        case let .reject(reason):
+            return .rejected(reason)
+        case let .commit(queue):
+            updated.save(musicQueue: queue)
+            let written = try writeValidated(updated)
+            try checkpointStorage?.removeProgressCheckpoint()
+            baseCurrent = written
+            current = written
+            return .saved(written)
+        }
+    }
+
     public func replace(with snapshot: YouTubeLocalSnapshot) async throws -> YouTubeLocalSnapshot {
         try ensureLoaded()
         let normalized = try snapshot.validated()

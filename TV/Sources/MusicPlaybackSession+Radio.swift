@@ -2,6 +2,11 @@ import Foundation
 import YouTubeKit
 import YouTubeMusicKit
 
+@MainActor
+private final class PendingMusicRadioWrite {
+    var task: Task<Void, Never>?
+}
+
 extension MusicPlaybackSession {
     func cancelRadioReload() {
         radioGeneration &+= 1
@@ -31,9 +36,16 @@ extension MusicPlaybackSession {
         radioGeneration &+= 1
         let generation = radioGeneration
         let seedVideoID = radio.seedVideoID
-        radioTask = Task { @MainActor [weak self] in
-            guard let self else { return }
+        let initial = center.musicQueueState
+        let sourceQueueEntryID = MusicItemBridge.queueIdentity(for: player.request.item)
+        let radioState = radio
+        radioTask = Task { @MainActor [weak self, weak player] in
+            guard let self, let player else { return }
             await self.performRadioReload(
+                player: player,
+                initial: initial,
+                sourceQueueEntryID: sourceQueueEntryID,
+                radioState: radioState,
                 seedVideoID: seedVideoID,
                 token: token,
                 generation: generation,
@@ -76,7 +88,29 @@ extension MusicPlaybackSession {
         }
     }
 
+    private func acceptsRadioReload(
+        player: PlayerModel,
+        seedVideoID: YouTubeVideoID,
+        token: String,
+        generation: UInt64
+    ) -> Bool {
+        guard model === player else { return false }
+        return YouTubeMusicRadioPolicy.acceptsReload(
+            currentSeedVideoID: player.request.radio?.seedVideoID,
+            expectedSeedVideoID: seedVideoID,
+            currentContinuation: player.request.radio?.continuation,
+            expectedContinuation: token,
+            currentGeneration: radioGeneration,
+            expectedGeneration: generation,
+            isCancelled: Task.isCancelled
+        )
+    }
+
     private func performRadioReload(
+        player: PlayerModel,
+        initial: YouTubeMusicQueueState,
+        sourceQueueEntryID: String,
+        radioState: YouTubeMusicRadioState,
         seedVideoID: YouTubeVideoID,
         token: String,
         generation: UInt64,
@@ -88,27 +122,36 @@ extension MusicPlaybackSession {
                 radioTask = nil
             }
         }
-        do {
-            let page = try await radioClient.watchQueuePage(continuation: token)
-            guard YouTubeMusicRadioPolicy.acceptsReload(
-                currentSeedVideoID: model?.request.radio?.seedVideoID,
-                expectedSeedVideoID: seedVideoID,
-                currentContinuation: model?.request.radio?.continuation,
-                expectedContinuation: token,
-                currentGeneration: radioGeneration,
-                expectedGeneration: generation,
-                isCancelled: Task.isCancelled
-            ), let player = model, let radio = player.request.radio else { return }
-            let songs = player.request.queue.compactMap(\.musicSong)
-            guard songs.count == player.request.queue.count else { return }
 
-            let merged = YouTubeMusicRadioPolicy.appending(
-                page,
-                to: radio,
-                queue: songs
+        func isCurrentReload() -> Bool {
+            acceptsRadioReload(
+                player: player,
+                seedVideoID: seedVideoID,
+                token: token,
+                generation: generation
             )
-            player.request.radio = merged.state
-            player.request.queue = MusicItemBridge.items(for: merged.queue)
+        }
+
+        func loadLatest() async -> YouTubeMusicQueueState? {
+            await center.load()
+            return center.musicQueueState
+        }
+
+        let write = PendingMusicRadioWrite()
+        let client = radioClient
+
+        func commitReload(_ value: YouTubeMusicRadioReloadCommit) -> Bool {
+            guard isCurrentReload(),
+                  center.isLoaded,
+                  center.musicQueueState == value.latest,
+                  let currentSong = value.queue.current,
+                  player.request.item.musicSong == currentSong else {
+                return false
+            }
+            player.request.radio = value.radioState
+            player.request.queue = MusicItemBridge.items(for: value.queue.upNext)
+            player.request.youTubeQueueHistory = MusicItemBridge.items(for: value.queue.history)
+            player.request.musicOriginalQueueIDs = value.queue.originalQueueIDs
             player.nextEpisode = nextItem
             lastRequest = player.request
             radioFailedToken = nil
@@ -117,35 +160,39 @@ extension MusicPlaybackSession {
                 failureKind = nil
             }
             MusicNowPlaying.updateCommands(engine: player.engine, request: player.request)
-            if let queue = MusicItemBridge.queueSnapshot(
-                current: player.request.item,
-                upNext: player.request.queue,
-                history: player.request.youTubeQueueHistory,
-                originalQueueIDs: player.request.musicOriginalQueueIDs
-            ) {
-                let reconciled = YouTubeMusicQueuePolicy.reconcilingOriginalOrder(queue)
-                player.request.musicOriginalQueueIDs = reconciled.originalQueueIDs
-                lastRequest = player.request
-                let write = center.save(musicQueue: reconciled)
-                await write.value
-            }
-            prefetchNext(after: player.request)
-            if phase == .ended, let next = nextItem {
-                play(next, expecting: player.request.id, session: session, prefs: prefs)
-            }
+            write.task = center.save(musicQueue: value.queue)
+            return true
+        }
+
+        let outcome: YouTubeMusicRadioReloadOutcome
+        do {
+            outcome = try await queueTransitionCoordinator.performRadioReload(
+                initial: initial,
+                intention: YouTubeMusicRadioReloadIntention(
+                    sourceQueueEntryID: sourceQueueEntryID,
+                    state: radioState
+                ),
+                resolve: {
+                    try await client.watchQueuePage(continuation: token)
+                },
+                isCurrent: isCurrentReload,
+                loadLatest: loadLatest,
+                commit: commitReload
+            )
         } catch {
-            guard YouTubeMusicRadioPolicy.acceptsReload(
-                currentSeedVideoID: model?.request.radio?.seedVideoID,
-                expectedSeedVideoID: seedVideoID,
-                currentContinuation: model?.request.radio?.continuation,
-                expectedContinuation: token,
-                currentGeneration: radioGeneration,
-                expectedGeneration: generation,
-                isCancelled: Task.isCancelled
-            ), model != nil else { return }
+            guard isCurrentReload() else { return }
             radioFailedToken = token
             failureMessage = L("Radio update failed. Try again.")
             failureKind = .radio
+            return
+        }
+
+        guard outcome == .committed, let writeTask = write.task else { return }
+        await writeTask.value
+        guard model === player, radioGeneration == generation, !Task.isCancelled else { return }
+        prefetchNext(after: player.request)
+        if phase == .ended, let next = nextItem {
+            play(next, expecting: player.request.id, session: session, prefs: prefs)
         }
     }
 }

@@ -48,8 +48,10 @@ File « up next » via LiveStartupPlan.loadExtras
 | Bibliothèque | Sur la branche LOT 11 : Top titles / Top artists et mixes History / Favorites / artiste dérivés localement, puis favoris, jusqu’à 50 playlists locales et jusqu’à 50 albums / playlists / artistes enregistrés de chaque type ; ajout / retrait local |
 | File d’attente | `current`, `upNext` et `history` ; réordonner, retirer, vider, effacer l’historique et rejouer explicitement |
 | Mini-lecteur | Lecture/pause, ouverture de « En lecture », précédent/suivant lorsqu’une cible réelle existe et accès à la file avec restauration du focus |
-| « En lecture » | Métadonnées, progression, paroles, transport groupé et options dans un menu ; ancien écran derrière « Legacy Now Playing » |
+| « En lecture » | Métadonnées, progression, paroles, transport groupé et options dans un menu ; vitesse et Sleep Timer via Options uniquement. L’ancien ensemble de vues « Legacy Now Playing » a été supprimé intentionnellement en R11 (`2f973254`) |
 | Radio | `next` avec `RDAMVM<videoId>` puis tokens en audio only ; rechargement à 5 titres restants, déduplication de session et file de 100 titres |
+
+**Distinction Legacy :** la suppression R11 concerne l’ancien ensemble de vues Now Playing et sa préférence, pas les branches Music défensives encore présentes dans `PlayerScreen`/`PlayerView`. `MusicNowPlayingStateView` et les composants Media orphelins forment une troisième catégorie, conservée séparément ; l’absence de consommateur de production démontré ne prouve pas leur inutilité définitive.
 
 ## Identité des occurrences et mutations
 
@@ -136,9 +138,9 @@ La recette sur macOS / Apple TV doit couvrir :
 5. Le résultat des mutations asynchrones après la fin réelle de l’écriture, y compris en cas d’échec.
 6. Accueil / Explorer / Recherche réels contre l’API et lecture audio HLS / progressive via AetherEngine ; reprise locale, titres rapides sur quatre lignes, carrousels et absence de rayon factice.
 7. File, radio RDAMVM rechargée à 5 titres restants, plus de 50 titres sans coupure, déduplication, plafond de 100, retry après erreur et absence de gapless simulé ; prefetch off/on et indicateur pendant le chargement.
-8. Paroles LrcLib LRC et texte, recherche manuelle, cache, offset, indicateurs de chargement et absence de fuite des requêtes dans les logs.
+8. Paroles LrcLib LRC et texte, recherche manuelle, cache, offset, indicateurs de chargement, focus et défilement des paroles sur Apple TV, et absence de fuite des requêtes dans les logs.
 9. Clic sur un titre, appui long sur la même ligne sans lecture parasite, Play next / Add to queue / View artist, confirmation seulement après l’écriture, action VoiceOver équivalente et retour du focus après fermeture du menu.
-10. En-tête Music unique et mode legacy, transport « En lecture » et menu Options avec focus restauré, ancien écran via Legacy Now Playing, file depuis l’en-tête / mini-lecteur / « En lecture », arrière-plan, écran éteint, Now Playing, interruptions et next/previous ; smoke tests de navigation, deep links, Picture-in-Picture, Stremio, IPTV, Twitch et AetherEngine après les changements PlayFlow / PlayRequest.
+10. En-tête Music unique et mode legacy, transport « En lecture » et menu Options avec focus restauré, vitesse et Sleep Timer via Options uniquement sans raccourci direct, file depuis l’en-tête / mini-lecteur / « En lecture », arrière-plan, écran éteint, Now Playing, interruptions et next/previous ; smoke tests de navigation, deep links, Picture-in-Picture, Stremio, IPTV, Twitch et AetherEngine après les changements PlayFlow / PlayRequest.
 11. Focus Siri Remote, VoiceOver, Reduce Motion, Reduce Transparency, Mode Allégé, préchargement borné et 15 catalogues.
 12. **LOT 7** : enregistrer puis retirer un album, une playlist et un artiste ; vérifier les trois rails et leurs états vides, l’ouverture d’une collection, la limite de 50 par type, la conservation après redémarrage et après purge du snapshot, sans résurrection d’un retrait. La page artiste enrichie US-7.2 n’est pas recette tant que sa fixture réelle R4 manque.
 13. **LOT 8** : un appui sur Play/Pause, Next ou Previous ne doit agir qu’une fois, à l’écran comme en arrière-plan ; ouvrir Options, modifier chaque réglage, fermer avec Menu et vérifier le focus. Laisser une radio explicite dépasser 50 titres avec autoplay global off, puis simuler une erreur de continuation et utiliser Retry sans boucle.

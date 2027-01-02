@@ -8,13 +8,7 @@ import YouTubeMusicKit
 @Observable
 @MainActor
 final class MusicPlaybackSession {
-    enum Phase: Equatable {
-        case idle
-        case loading
-        case loaded
-        case ended
-        case failed
-    }
+    typealias Phase = YouTubeMusicPlaybackPhase
 
     let center: YouTubeLocalDataCenter
     var operationTask: Task<Void, Never>?
@@ -22,8 +16,10 @@ final class MusicPlaybackSession {
     var currentToken: UInt64 = 0
     var lastRequest: PlayRequest?
     var retryItem: Item?
+    var retryTransitionKind: YouTubeMusicQueueTransitionKind?
     private let sleepTimer = MusicSleepTimerController()
     let nextItemPrefetcher = MusicNextItemPrefetcher()
+    let queueTransitionCoordinator = YouTubeMusicQueueTransitionCoordinator()
     let radioClient: YouTubeMusicClient
     var radioTask: Task<Void, Never>?
     var radioGeneration: UInt64 = 0
@@ -91,18 +87,41 @@ final class MusicPlaybackSession {
 
     func next(session: Session, prefs: Preferences) {
         guard let nextItem, let requestID = model?.request.id else { return }
-        play(nextItem, expecting: requestID, session: session, prefs: prefs)
+        play(nextItem, expecting: requestID, kind: .next, session: session, prefs: prefs)
     }
 
     func previous(session: Session, prefs: Preferences) {
         guard let previousItem, let requestID = model?.request.id else { return }
-        play(previousItem, expecting: requestID, session: session, prefs: prefs)
+        play(previousItem, expecting: requestID, kind: .previous, session: session, prefs: prefs)
     }
 
     func handle(_ notification: Notification, session: Session, prefs: Preferences) {
-        guard let requestID = notification.object as? UUID,
-              let item = YouTubeQueueCommand.item(from: notification) else { return }
-        play(item, expecting: requestID, session: session, prefs: prefs)
+        guard notification.name == YouTubeQueueCommand.musicNotification else { return }
+        guard let item = YouTubeQueueCommand.item(from: notification) else {
+            AppLog.warn("youtube-music", "queue command rejected: invalidTarget")
+            return
+        }
+        let queue = model.flatMap { player in
+            MusicItemBridge.queueSnapshot(
+                current: player.request.item,
+                upNext: player.request.queue,
+                history: player.request.youTubeQueueHistory,
+                originalQueueIDs: player.request.musicOriginalQueueIDs
+            )
+        }
+        let decision = YouTubeMusicQueueCommandPolicy.decide(
+            kind: YouTubeQueueCommand.kind(from: notification),
+            requestID: notification.object as? UUID,
+            activeRequestID: model?.request.id,
+            targetQueueEntryID: item.musicSong?.queueEntryID,
+            queue: queue
+        )
+        switch decision {
+        case let .accept(kind, requestID):
+            play(item, expecting: requestID, kind: kind, session: session, prefs: prefs)
+        case let .reject(reason):
+            AppLog.warn("youtube-music", "queue command rejected: \(reason)")
+        }
     }
 
     func togglePause() {
@@ -227,8 +246,10 @@ final class MusicPlaybackSession {
             guard let model else { return }
             await retryCurrentModel(model)
         case .retryQueuedItem:
-            guard let retryItem, let requestID = model?.request.id else { return }
-            play(retryItem, expecting: requestID, session: session, prefs: prefs)
+            guard let retryItem,
+                  let kind = retryTransitionKind,
+                  let requestID = model?.request.id else { return }
+            play(retryItem, expecting: requestID, kind: kind, session: session, prefs: prefs)
         case .restartLastRequest:
             guard let lastRequest else { return }
             await start(lastRequest, session: session, prefs: prefs)

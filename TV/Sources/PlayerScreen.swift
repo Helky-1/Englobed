@@ -165,12 +165,17 @@ struct PlayerScreen: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: YouTubeQueueCommand.notification)) { notification in
             guard finding == nil,
-                  let requestID = notification.object as? UUID,
-                  let current = model,
-                  current.request.id == requestID,
+                  notification.name == YouTubeQueueCommand.notification,
                   let item = YouTubeQueueCommand.item(from: notification) else {
                 return
             }
+            let decision = legacyYouTubeCommandDecision(
+                for: item,
+                requestID: notification.object as? UUID,
+                hasKindPayload: YouTubeQueueCommand.hasKind(from: notification)
+            )
+            guard case .accept = decision else { return }
+            guard let current = model else { return }
             finding = item
             Task { await playOnYouTube(item, from: current) }
         }

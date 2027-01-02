@@ -133,7 +133,7 @@ struct MainViewContent: View {
                 )
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: YouTubeQueueCommand.notification)) { notification in
+        .onReceive(NotificationCenter.default.publisher(for: YouTubeQueueCommand.musicNotification)) { notification in
             musicPlayback.handle(notification, session: session, prefs: prefs)
         }
         .onReceive(NotificationCenter.default.publisher(for: MusicNowPlayingNavigation.didClose)) { _ in

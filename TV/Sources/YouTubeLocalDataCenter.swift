@@ -17,6 +17,9 @@ final class YouTubeLocalDataCenter {
     private(set) var progress: [String: YouTubeProgress] = [:]
     private(set) var favorites = MusicFavorites()
     private(set) var musicQueue = YouTubeMusicQueueSnapshot.empty
+    private(set) var musicQueueRevision = YouTubeMusicQueueRevision()
+    private var pendingSnapshotWriteCount = 0
+    @ObservationIgnored private(set) var snapshotWriteGeneration: UInt64 = 0
     private(set) var musicPlaylists: [YouTubeMusicPlaylist] = []
     private(set) var savedCollections: [YouTubeMusicSavedCollection] = []
     private(set) var subscriptions: [YouTubeLocalSubscription] = []
@@ -39,23 +42,43 @@ final class YouTubeLocalDataCenter {
         self.repository = repository
     }
 
+    var musicQueueState: YouTubeMusicQueueState {
+        YouTubeMusicQueueState(
+            snapshot: musicQueue,
+            revision: musicQueueRevision,
+            pendingWriteCount: pendingSnapshotWriteCount
+        )
+    }
+
     func load() async {
+        _ = await loadState()
+    }
+
+    func loadState() async -> YouTubeMusicQueueState? {
         let previous = operationTail
-        let task = Task { @MainActor in
+        let task = Task { @MainActor () -> YouTubeMusicQueueState? in
             await previous?.value
-            guard !self.isLoaded else { return }
-            await self.refresh()
+            if !self.isLoaded {
+                await self.refresh()
+            }
+            guard self.isLoaded else { return nil }
+            return self.musicQueueState
         }
-        operationTail = task
-        await task.value
+        operationTail = Task { @MainActor in
+            _ = await task.value
+        }
+        return await task.value
     }
 
     @discardableResult
     func update(
         _ transform: @escaping @Sendable (inout YouTubeLocalSnapshot) -> Void
     ) -> Task<Void, Never> {
+        pendingSnapshotWriteCount += 1
+        snapshotWriteGeneration &+= 1
         let previous = operationTail
         let task = Task { @MainActor in
+            defer { self.pendingSnapshotWriteCount -= 1 }
             await previous?.value
             await self.refreshIfNeeded()
             guard self.isLoaded else { return }
@@ -75,8 +98,11 @@ final class YouTubeLocalDataCenter {
 
     @discardableResult
     func updateProgress(_ entries: [String: YouTubeProgress]) -> Task<Void, Never> {
+        pendingSnapshotWriteCount += 1
+        snapshotWriteGeneration &+= 1
         let previous = operationTail
         let task = Task { @MainActor in
+            defer { self.pendingSnapshotWriteCount -= 1 }
             await previous?.value
             await self.refreshIfNeeded()
             guard self.isLoaded else { return }
@@ -121,6 +147,59 @@ final class YouTubeLocalDataCenter {
         update { snapshot in
             snapshot.save(musicQueue: queue)
         }
+    }
+
+    @discardableResult
+    func commitStartup(
+        _ intention: YouTubeMusicQueueStartupIntention,
+        isCurrent: @escaping @MainActor () -> Bool,
+        publish: @escaping YouTubeMusicQueueStartupPublish
+    ) -> Task<YouTubeMusicQueueStartupSaveResult, Never> {
+        pendingSnapshotWriteCount += 1
+        snapshotWriteGeneration &+= 1
+        let previous = operationTail
+        let task = Task { @MainActor () -> YouTubeMusicQueueStartupSaveResult in
+            defer { self.pendingSnapshotWriteCount -= 1 }
+            await previous?.value
+            guard isCurrent() else { return .cancelled }
+            await self.refreshIfNeeded()
+            guard isCurrent() else { return .cancelled }
+            guard self.isLoaded else { return .loadFailed }
+            do {
+                let result = try await self.repository.updateMusicQueueForStartup(
+                    initial: intention.initial,
+                    initialRevision: intention.initialRevision,
+                    requested: intention.requested,
+                    latestRevision: self.musicQueueRevision,
+                    historyLimit: intention.historyLimit
+                )
+                switch result {
+                case let .rejected(reason):
+                    return isCurrent() ? .rejected(reason) : .cancelled
+                case let .saved(updated):
+                    self.apply(updated)
+                    self.lastOperationFailed = false
+                    NotificationCenter.default.post(name: Self.didChange, object: nil)
+                    let publication = YouTubeMusicQueueStartupPublication(
+                        queue: updated.musicQueue,
+                        revision: self.musicQueueRevision
+                    )
+                    guard isCurrent() else { return .cancelled }
+                    guard publish(publication) else {
+                        return isCurrent() ? .publicationFailed : .cancelled
+                    }
+                    return .published(publication)
+                }
+            } catch {
+                self.lastOperationFailed = true
+                AppLog.warn("youtube-data", "music queue startup write failed")
+                return isCurrent() ? .persistenceFailed : .cancelled
+            }
+        }
+        operationTail = Task { @MainActor in
+            _ = await task.value
+        }
+        return task
     }
 
     @discardableResult
@@ -244,8 +323,11 @@ final class YouTubeLocalDataCenter {
     }
 
     func replaceForTransfer(with snapshot: YouTubeLocalSnapshot) async -> Bool {
+        pendingSnapshotWriteCount += 1
+        snapshotWriteGeneration &+= 1
         let previous = operationTail
         let task = Task { @MainActor () -> Bool in
+            defer { self.pendingSnapshotWriteCount -= 1 }
             await previous?.value
             await self.refreshIfNeeded()
             guard self.isLoaded else { return false }
@@ -291,6 +373,11 @@ final class YouTubeLocalDataCenter {
         recents = snapshot.recents
         progress = snapshot.progress
         favorites = snapshot.favorites
+        let queueRevisionUpdated = musicQueueRevision.applyQueueChange(
+            from: musicQueue,
+            to: snapshot.musicQueue
+        )
+        precondition(queueRevisionUpdated, "Music queue revision overflow")
         musicQueue = snapshot.musicQueue
         musicPlaylists = snapshot.musicPlaylists
         savedCollections = snapshot.savedCollections

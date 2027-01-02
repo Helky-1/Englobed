@@ -55,15 +55,19 @@ enum MusicNowPlaying {
         let next = request.queue.first { $0.playable && $0.locationType != "Virtual" }
         let previous = request.youTubeQueueHistory.first { $0.playable && $0.locationType != "Virtual" }
         engine.setNowPlayingTrackCommands(
-            next: command(for: next, requestID: request.id),
-            previous: command(for: previous, requestID: request.id)
+            next: command(for: next, requestID: request.id, kind: .next),
+            previous: command(for: previous, requestID: request.id, kind: .previous)
         )
     }
 
-    private static func command(for item: Item?, requestID: UUID) -> (@MainActor () -> Void)? {
+    private static func command(
+        for item: Item?,
+        requestID: UUID,
+        kind: YouTubeQueueCommand.Kind
+    ) -> (@MainActor () -> Void)? {
         guard let item else { return nil }
         return {
-            YouTubeQueueCommand.post(item: item, requestID: requestID)
+            YouTubeQueueCommand.postMusic(item: item, requestID: requestID, kind: kind)
         }
     }
 
