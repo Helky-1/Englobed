@@ -5,7 +5,6 @@ import YouTubeMusicKit
 struct MusicSearchView: View {
     @State private var store: MusicStore
     @State private var searchText = ""
-    @FocusState private var searchFocused: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.playMusic) private var playMusic
     @Environment(\.openRoute) private var openRoute
@@ -31,8 +30,7 @@ struct MusicSearchView: View {
         .focusScope(scope)
         .navigationTitle(L("Search YouTube Music"))
         .searchable(text: $searchText, placement: .automatic, prompt: L("Search YouTube Music"))
-        .searchFocused($searchFocused)
-        .defaultFocus($searchFocused, true)
+        .prefersDefaultFocus(true, in: scope)
         .onExitCommand { dismiss() }
         .musicSongMenu(store: store)
         .task(id: isActive) {

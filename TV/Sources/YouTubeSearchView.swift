@@ -9,7 +9,6 @@ struct YouTubeSearchView: View {
     @State private var detailItem: Item?
     @State private var collectionItem: YouTubeDiscoveryItem?
     @State private var choice: VersionChoice?
-    @FocusState private var searchFocused: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isShellPlaceActive) private var isActive
     @Environment(\.resetFocus) private var resetFocus
@@ -50,8 +49,7 @@ struct YouTubeSearchView: View {
         .navigationTitle(L("Search YouTube"))
         .focusScope(scope)
         .searchable(text: $searchText, placement: .automatic, prompt: L("Search YouTube"))
-        .searchFocused($searchFocused)
-        .defaultFocus($searchFocused, true)
+        .prefersDefaultFocus(true, in: scope)
         .onSubmit(of: .search, submitSearch)
         .onExitCommand { dismiss() }
         .task(id: isActive) {
