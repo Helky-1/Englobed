@@ -98,8 +98,9 @@ private struct DayRow: View {
 // MARK: - Activity
 
 /// Contenu « Activité » de l'onglet Vous — sans ScrollView vertical :
-/// celui de YouView défile titre, pilules et contenu ensemble. Le conteneur
-/// est un VStack non paresseux ; les rangées gardent leur LazyHStack.
+/// celui de YouView défile titre, pilules et contenu ensemble. Les journées
+/// sont construites paresseusement (LazyVStack) ; les rangées gardent leur
+/// LazyHStack. Le chargement vit dans le .task de la vue, pas dans les rangées.
 struct ActivityView: View {
     @Environment(Session.self) private var session
     @Environment(\.openRoute) private var openRoute
@@ -107,7 +108,7 @@ struct ActivityView: View {
     @State private var choice: VersionChoice?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedDesign.sectionSpacing) {
+        LazyVStack(alignment: .leading, spacing: EnglobedDesign.sectionSpacing) {
             if model.loadFailed && model.days.isEmpty {
                 EnglobedMessageStateView(
                     kind: .error,
