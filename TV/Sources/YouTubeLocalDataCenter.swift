@@ -28,10 +28,10 @@ final class YouTubeLocalDataCenter {
     private(set) var searchHistory: [String] = []
     private(set) var playbackPreferences = YouTubeLocalPlaybackPreferences()
     private(set) var contentFilters = YouTubeLocalContentFilters.empty
-    /// Révision des données « reprendre » (historique, progression, filtres) :
-    /// incrémentée quand l'une d'elles change, pour que l'accueil recalcule sa
-    /// rangée sur ce compteur plutôt que de comparer des tableaux à chaque rendu.
-    private(set) var resumeRevision = 0
+    /// Vidéos YouTube reprenables de la rangée « Reprendre » de l'accueil,
+    /// recalculées dans `apply()` quand l'historique, la progression ou les
+    /// filtres changent (limite 10, filtres de contenu, barre de progression).
+    private(set) var resumeItems: [Item] = []
     private(set) var isLoaded = false
     private(set) var loadFailed = false
     private(set) var lastOperationFailed = false
@@ -373,11 +373,9 @@ final class YouTubeLocalDataCenter {
     }
 
     private func apply(_ snapshot: YouTubeLocalSnapshot) {
-        if snapshot.history != history
+        let resumeDataChanged = snapshot.history != history
             || snapshot.progress != progress
-            || snapshot.contentFilters != contentFilters {
-            resumeRevision &+= 1
-        }
+            || snapshot.contentFilters != contentFilters
         settings = snapshot.settings
         recents = snapshot.recents
         progress = snapshot.progress
@@ -396,6 +394,10 @@ final class YouTubeLocalDataCenter {
         searchHistory = snapshot.searchHistory
         playbackPreferences = snapshot.playbackPreferences
         contentFilters = snapshot.contentFilters
+        if resumeDataChanged {
+            // Après l'affectation de history, progress et contentFilters.
+            resumeItems = YouTubeResumeItems.items(from: history, filters: contentFilters)
+        }
         schemaVersion = snapshot.schemaVersion
         lastLoadError = nil
         isLoaded = true

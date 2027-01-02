@@ -69,27 +69,15 @@ struct HomeView: View {
     @Bindable var reachability = NetworkReachability.shared
     @State var choice: VersionChoice?
     @State private var localData = YouTubeLocalDataCenter.shared
-    /// Cache des vidéos YouTube reprenables : recalculé par `.task(id:)` sur la
-    /// révision des données locales, pas à chaque rendu.
-    @State private var youTubeResume: [Item]
     @State private var playGeneration: UInt64 = 0
     @State private var playTask: Task<Void, Never>?
     @State private var playItemID: String?
     @Namespace private var homeScope
 
-    init() {
-        // Valeur initiale synchrone : pas d'état « vide » qui clignote quand
-        // seul YouTube a du contenu.
-        _youTubeResume = State(initialValue: YouTubeResumeItems.items(
-            from: YouTubeLocalDataCenter.shared.history,
-            filters: YouTubeLocalDataCenter.shared.contentFilters
-        ))
-    }
-
     private var phase: ContentPhase {
         ScreenContentState.phase(
             isOffline: !reachability.isOnline,
-            hasContent: home.hasContent || !youTubeResume.isEmpty,
+            hasContent: home.hasContent || !localData.resumeItems.isEmpty,
             isLoading: home.loading,
             error: home.error
         )
@@ -99,7 +87,7 @@ struct HomeView: View {
         ContentPresentationResolver.resolve(
             basePhase: phase,
             isOffline: !reachability.isOnline,
-            hasContentForOfflinePresentation: home.hasContent || !youTubeResume.isEmpty
+            hasContentForOfflinePresentation: home.hasContent || !localData.resumeItems.isEmpty
         )
     }
 
@@ -145,7 +133,7 @@ struct HomeView: View {
     var body: some View {
         EnglobedContentStateView(
             phase: presentationPhase,
-            hasCachedContent: home.hasContent || !youTubeResume.isEmpty,
+            hasCachedContent: home.hasContent || !localData.resumeItems.isEmpty,
             emptyMessage: L("Nothing here yet. Add catalogs to your configuration."),
             emptyActionTitle: L("Try again"),
             emptyAction: { Task { await load(.full) } },
@@ -170,7 +158,7 @@ struct HomeView: View {
                         merging: prefs.flag("mergeNextUp", true),
                         resume: home.resume,
                         nextUp: home.nextUp,
-                        youTubeResume: youTubeResume,
+                        youTubeResume: localData.resumeItems,
                         upcoming: home.upcoming,
                         libraries: home.libraries,
                         placeholders: home.catalogPlaceholders,
@@ -189,12 +177,6 @@ struct HomeView: View {
                 return
             }
             await refreshVisibleHome()
-        }
-        .task(id: localData.resumeRevision) {
-            youTubeResume = YouTubeResumeItems.items(
-                from: localData.history,
-                filters: localData.contentFilters
-            )
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { cancelPlay() }
