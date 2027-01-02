@@ -32,6 +32,16 @@ public enum YouTubeProgressPolicy: Sendable {
         return progress.positionMs
     }
 
+    /// Pourcentage de lecture borné entre 0 et 100, depuis une position et une
+    /// durée en ms ; nil si l'une des deux est absente ou invalide.
+    public static func percentage(positionMs: Double, durationMs: Double) -> Double? {
+        guard positionMs.isFinite, durationMs.isFinite,
+              positionMs > 0, durationMs > 0 else {
+            return nil
+        }
+        return min(100, max(0, positionMs / durationMs * 100))
+    }
+
     public static func evictingOldest(
         _ entries: [String: YouTubeProgress],
         limit: Int

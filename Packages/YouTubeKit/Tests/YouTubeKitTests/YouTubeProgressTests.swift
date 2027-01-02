@@ -47,3 +47,17 @@ private func progress(
 
     #expect(decoded == original)
 }
+
+@Test func percentageIsClampedBetweenZeroAndHundred() {
+    #expect(YouTubeProgressPolicy.percentage(positionMs: 30_000, durationMs: 120_000) == 25)
+    #expect(YouTubeProgressPolicy.percentage(positionMs: 60_000, durationMs: 120_000) == 50)
+    // Borné : une position au-delà de la durée ne dépasse pas 100.
+    #expect(YouTubeProgressPolicy.percentage(positionMs: 150_000, durationMs: 120_000) == 100)
+    // Invalide ou absent : nil (pas de barre affichée).
+    #expect(YouTubeProgressPolicy.percentage(positionMs: 0, durationMs: 120_000) == nil)
+    #expect(YouTubeProgressPolicy.percentage(positionMs: -5, durationMs: 120_000) == nil)
+    #expect(YouTubeProgressPolicy.percentage(positionMs: 30_000, durationMs: 0) == nil)
+    #expect(YouTubeProgressPolicy.percentage(positionMs: 30_000, durationMs: -1) == nil)
+    #expect(YouTubeProgressPolicy.percentage(positionMs: .infinity, durationMs: 120_000) == nil)
+    #expect(YouTubeProgressPolicy.percentage(positionMs: 30_000, durationMs: .nan) == nil)
+}

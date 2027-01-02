@@ -34,8 +34,16 @@ enum YouTubeResumeItems {
             var item = YouTubeLocalItemBridge.item(for: entry.metadata)
             var data = item.userData ?? UserData()
             data.playbackPositionTicks = Int64(resumeMs * 10_000)
-            if let ticks = item.runTimeTicks, ticks > 0 {
-                data.playedPercentage = resumeMs * 10_000 / Double(ticks) * 100
+            // Durée de la progression enregistrée d'abord (souvent seule connue),
+            // sinon la durée de la vidéo ; pourcentage borné 0…100.
+            let durationMs = entry.progress?.durationMs
+                ?? item.runTimeTicks.map { Double($0) / 10_000 }
+            if let durationMs,
+               let percentage = YouTubeProgressPolicy.percentage(
+                   positionMs: resumeMs,
+                   durationMs: durationMs
+               ) {
+                data.playedPercentage = percentage
             }
             data.lastPlayedDate = StremioISO8601.string(
                 from: Date(timeIntervalSince1970: entry.lastPlayedAt)
