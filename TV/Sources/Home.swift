@@ -69,15 +69,21 @@ struct HomeView: View {
     @Bindable var reachability = NetworkReachability.shared
     @State var choice: VersionChoice?
     @State private var localData = YouTubeLocalDataCenter.shared
+    /// Cache des vidéos YouTube reprenables : recalculé par `.task(id:)` sur la
+    /// révision des données locales, pas à chaque rendu.
+    @State private var youTubeResume: [Item]
     @State private var playGeneration: UInt64 = 0
     @State private var playTask: Task<Void, Never>?
     @State private var playItemID: String?
     @Namespace private var homeScope
 
-    /// Vidéos YouTube reprenables (historique local) — l'Accueil ne les attend pas :
-    /// la rangée se complète quand les données locales sont chargées.
-    private var youTubeResume: [Item] {
-        YouTubeResumeItems.items(from: localData.history, filters: localData.contentFilters)
+    init() {
+        // Valeur initiale synchrone : pas d'état « vide » qui clignote quand
+        // seul YouTube a du contenu.
+        _youTubeResume = State(initialValue: YouTubeResumeItems.items(
+            from: YouTubeLocalDataCenter.shared.history,
+            filters: YouTubeLocalDataCenter.shared.contentFilters
+        ))
     }
 
     private var phase: ContentPhase {
@@ -183,6 +189,12 @@ struct HomeView: View {
                 return
             }
             await refreshVisibleHome()
+        }
+        .task(id: localData.resumeRevision) {
+            youTubeResume = YouTubeResumeItems.items(
+                from: localData.history,
+                filters: localData.contentFilters
+            )
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { cancelPlay() }

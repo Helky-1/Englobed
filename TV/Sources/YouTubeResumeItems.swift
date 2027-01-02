@@ -16,10 +16,21 @@ enum YouTubeResumeItems {
         from history: [YouTubeLocalHistoryEntry],
         filters: YouTubeLocalContentFilters
     ) -> [Item] {
-        let candidates = history.compactMap { entry -> Item? in
-            guard entry.metadata.origin == .youtube else { return nil }
-            guard entry.metadata.isShort != true else { return nil }
-            guard let resumeMs = YouTubeProgressStore.resumeMs(for: entry.videoID) else { return nil }
+        let current = YouTubeLocalContentFilterPolicy.validated(filters)
+        var result: [Item] = []
+        result.reserveCapacity(limit)
+        for entry in history {
+            // L'historique est trié du plus récent au plus ancien : on s'arrête
+            // dès que assez de cartes visibles sont trouvées.
+            guard result.count < limit else { break }
+            guard entry.metadata.origin == .youtube else { continue }
+            guard entry.metadata.isShort != true else { continue }
+            guard let resumeMs = YouTubeProgressStore.resumeMs(for: entry.videoID) else { continue }
+            guard current.allows(
+                videoID: entry.videoID,
+                channelID: entry.metadata.channelID,
+                isShort: entry.metadata.isShort
+            ) else { continue }
             var item = YouTubeLocalItemBridge.item(for: entry.metadata)
             var data = item.userData ?? UserData()
             data.playbackPositionTicks = Int64(resumeMs * 10_000)
@@ -30,9 +41,9 @@ enum YouTubeResumeItems {
                 from: Date(timeIntervalSince1970: entry.lastPlayedAt)
             )
             item.userData = data
-            return item
+            result.append(item)
         }
-        return Array(YouTubeContentFilterBridge.visible(candidates, filters: filters).prefix(limit))
+        return result
     }
 }
 

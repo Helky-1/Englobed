@@ -28,6 +28,10 @@ final class YouTubeLocalDataCenter {
     private(set) var searchHistory: [String] = []
     private(set) var playbackPreferences = YouTubeLocalPlaybackPreferences()
     private(set) var contentFilters = YouTubeLocalContentFilters.empty
+    /// Révision des données « reprendre » (historique, progression, filtres) :
+    /// incrémentée quand l'une d'elles change, pour que l'accueil recalcule sa
+    /// rangée sur ce compteur plutôt que de comparer des tableaux à chaque rendu.
+    private(set) var resumeRevision = 0
     private(set) var isLoaded = false
     private(set) var loadFailed = false
     private(set) var lastOperationFailed = false
@@ -369,6 +373,11 @@ final class YouTubeLocalDataCenter {
     }
 
     private func apply(_ snapshot: YouTubeLocalSnapshot) {
+        if snapshot.history != history
+            || snapshot.progress != progress
+            || snapshot.contentFilters != contentFilters {
+            resumeRevision &+= 1
+        }
         settings = snapshot.settings
         recents = snapshot.recents
         progress = snapshot.progress
