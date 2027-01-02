@@ -159,8 +159,7 @@ struct ActivityView: View {
                 }
             }
         }
-        .task(id: "activity-load") { if !model.loaded { await model.load(session: session) } }
-        .refreshOnReturn { await model.load(session: session) }
+        .task(id: "activity-load") { await model.load(session: session) }
         .reloadOnWatchChange { await model.load(session: session) }
         .playFlow($choice)
     }

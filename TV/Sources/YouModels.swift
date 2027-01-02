@@ -29,18 +29,22 @@ final class YouFavoritesModel {
     private(set) var loadFailed = false
     var sort: SortKey = .added
     var descending = true
+    /// Un chargement ancien qui finit après un plus récent n'écrase rien.
+    @ObservationIgnored private var loadGeneration = 0
 
     var sortIdentity: String { "\(sort.rawValue)|\(descending)" }
 
     /// Recharge sans vider la liste ; en cas d'échec sans rien de neuf, garde l'ancienne liste.
     func load(session: Session) async {
+        loadGeneration += 1
+        let generation = loadGeneration
         var failed = false
         do {
             _ = try await session.services.library.pull(force: false)
         } catch {
             failed = true
         }
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, generation == loadGeneration else { return }
         var listed = await StremioLibraryBridge.enrichBoard(
             session.services.library.libraryBoard(),
             session: session
@@ -53,7 +57,7 @@ final class YouFavoritesModel {
         case .added, .released, .rating, .runtime:
             if !descending { listed.reverse() }
         }
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, generation == loadGeneration else { return }
         if failed && listed.isEmpty {
             loadFailed = items.isEmpty
             loaded = true
@@ -72,10 +76,14 @@ final class YouActivityModel {
     private(set) var days: [ActivityDayGroup] = []
     private(set) var loaded = false
     private(set) var loadFailed = false
+    /// Un chargement ancien qui finit après un plus récent n'écrase rien.
+    @ObservationIgnored private var loadGeneration = 0
 
     /// Recharge toute la liste (pas de pagination) sans la vider ; en cas d'échec
     /// sans rien de neuf, garde les groupes affichés.
     func load(session: Session) async {
+        loadGeneration += 1
+        let generation = loadGeneration
         var failed = false
         do {
             _ = try await session.services.library.pull(force: false)
@@ -91,7 +99,7 @@ final class YouActivityModel {
                     > ($1.state.lastWatched?.date ?? $1._mtime.date)
             }
         let listed = await StremioLibraryBridge.enrichBoard(rows, session: session)
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, generation == loadGeneration else { return }
         let byId = Dictionary(rows.map { ($0._id, $0) }, uniquingKeysWith: { first, _ in first })
         let entries = listed.compactMap { item -> HistoryEntry? in
             guard let lib = byId[item.id] else { return nil }

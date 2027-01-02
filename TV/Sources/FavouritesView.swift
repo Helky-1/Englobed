@@ -32,7 +32,6 @@ struct FavouritesView: View {
             }
         }
         .task(id: model.sortIdentity) { await model.load(session: session) }
-        .refreshOnReturn { await model.load(session: session) }
         .reloadOnWatchChange { await model.load(session: session) }
     }
 }
