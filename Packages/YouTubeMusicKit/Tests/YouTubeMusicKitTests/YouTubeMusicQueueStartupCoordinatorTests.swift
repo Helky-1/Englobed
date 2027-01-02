@@ -339,7 +339,8 @@ func startupAmbiguousRequestedAdditionDuringMutationIsRejected() async {
         beforeCommit: { context.apply(latest) }
     )
 
-    #expect(outcome == .rejected(.concurrentMutation))
+    #expect(outcome == .commitRejected)
+    #expect(context.intentions.count == 4)
     #expect(context.writes.isEmpty)
     #expect(context.publications.isEmpty)
     #expect(context.latest.snapshot == latest)

@@ -177,9 +177,10 @@ public struct YouTubeMusicQueueTransitionCoordinator: Sendable {
             }
         case .recommendation:
             guard latest.snapshot.current?.queueEntryID != intention.targetQueueEntryID,
-                  !queueIDs.contains(intention.targetQueueEntryID),
-                  !historyIDs.contains(intention.targetQueueEntryID)
+                  !queueIDs.contains(intention.targetQueueEntryID)
             else { return .incompatibleTarget }
+            guard !historyIDs.contains(intention.targetQueueEntryID)
+            else { return .invalidQueue }
         }
         guard let transition = YouTubeQueuePolicy.transition(
             currentID: intention.sourceQueueEntryID,

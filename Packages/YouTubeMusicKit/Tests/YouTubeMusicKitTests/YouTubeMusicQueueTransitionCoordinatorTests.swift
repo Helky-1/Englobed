@@ -524,11 +524,8 @@ func recommendationTargetAddedDuringResolutionRejectsWithoutCommit() async {
         )
     }
     await gate.waitUntilStarted()
-    let added = YouTubeMusicQueueEditor.adding(
-        fixture.e,
-        insertion: .append,
-        to: context.latest.snapshot
-    )
+    var added = context.latest.snapshot
+    added.upNext.append(fixture.e)
     context.apply(added)
     gate.open()
 
