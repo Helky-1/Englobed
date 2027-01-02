@@ -132,6 +132,12 @@ extension MainViewContent {
             return
         }
 
+        // Lien Top Shelf d'un épisode (`type: episode`) : la série d'abord, l'épisode exact ensuite.
+        if target.type == "episode", let episodeTarget = EpisodeDeepLink.target(episodeID: target.id) {
+            await openEpisodeLink(episodeTarget, shouldPlay: target.shouldPlay)
+            return
+        }
+
         let id = target.id
         let candidateTypes = target.type.map { [$0] } ?? ["movie", "series"]
         if session.authKey != nil, session.services.installed.isEmpty {
@@ -178,6 +184,50 @@ extension MainViewContent {
         place = .home
         mountedPlaces.insert(.home)
         paths[.home] = NavigationPath([Route.item(item)])
+    }
+
+    /// Lien épisode : charge la série, retrouve l'épisode dont l'id est l'id reçu.
+    /// « play » lit CET épisode à sa position de reprise ; sinon (ou épisode introuvable) ouvre la série.
+    func openEpisodeLink(_ target: EpisodeDeepLink.Target, shouldPlay: Bool) async {
+        if session.authKey != nil, session.services.installed.isEmpty {
+            await session.refreshAddons()
+            if Task.isCancelled { return }
+        }
+        let addons = session.services.installed
+        guard let meta = try? await session.services.metas.meta(
+            type: "series", id: target.seriesID, addons: addons
+        ) else {
+            deepLinkNotice = L("This title couldn't be found.")
+            return
+        }
+        if Task.isCancelled { return }
+        let library = session.services.library.item(
+            matching: meta.libraryLookupIDs + [target.seriesID, meta.id],
+            nameHint: meta.name
+        )
+        let episodes = StremioLibraryBridge.stampedEpisodes(from: meta, library: library)
+        let index = EpisodeDeepLink.episodeIndex(in: episodes, receivedID: target.episodeID) { item in
+            [item.id, item.stremioID]
+        }
+        if EpisodeDeepLink.action(shouldPlay: shouldPlay, episodeFound: index != nil) == .playEpisode,
+           let index {
+            let now = Date().timeIntervalSince1970
+            let gate = InteractionGate.accepting(lastAcceptedAt: lastPlayOpenAt, now: now)
+            if gate.accepted {
+                lastPlayOpenAt = gate.nextStamp
+                if let next = await playChoice(for: episodes[index], session: session) {
+                    if Task.isCancelled { return }
+                    place = .home
+                    mountedPlaces.insert(.home)
+                    choice = next
+                    return
+                }
+            }
+        }
+        if Task.isCancelled { return }
+        place = .home
+        mountedPlaces.insert(.home)
+        paths[.home] = NavigationPath([Route.item(meta.asItem())])
     }
 
     func deepLinkItem(id: String, type: String, inferEpisode: Bool) -> Item {
