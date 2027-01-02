@@ -97,6 +97,9 @@ private struct DayRow: View {
 
 // MARK: - Activity
 
+/// Contenu « Activité » de l'onglet Vous — sans ScrollView vertical :
+/// celui de YouView défile titre, pilules et contenu ensemble. Le conteneur
+/// est un VStack non paresseux ; les rangées gardent leur LazyHStack.
 struct ActivityView: View {
     @Environment(Session.self) private var session
     @Environment(\.openRoute) private var openRoute
@@ -104,62 +107,58 @@ struct ActivityView: View {
     @State private var choice: VersionChoice?
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: EnglobedDesign.sectionSpacing) {
-                if model.loadFailed && model.days.isEmpty {
-                    EnglobedMessageStateView(
-                        kind: .error,
-                        message: L("Something went wrong."),
-                        actionTitle: L("Try again"),
-                        onAction: { Task { await model.load(session: session) } }
-                    )
-                } else if !model.loaded && model.days.isEmpty {
-                    SkeletonRow(
-                        title: nil,
-                        wide: true,
-                        cardWidth: HomeCompactLayout.wideCardWidth,
-                        usesShelfPadding: true
-                    )
-                    SkeletonRow(
-                        title: nil,
-                        wide: true,
-                        cardWidth: HomeCompactLayout.wideCardWidth,
-                        usesShelfPadding: true
-                    )
-                } else if model.loaded && model.days.isEmpty {
-                    EnglobedMessageStateView(
-                        kind: .empty,
-                        message: L("What you watch shows here."),
-                        actionTitle: L("Try again"),
-                        onAction: { Task { await model.load(session: session) } }
-                    )
-                }
-                ForEach(model.days) { group in
-                    DayRow(
-                        title: group.day.map(dayName) ?? L("Earlier"),
-                        detail: nil,
-                        items: group.items,
-                        rowId: "you.activity.\(group.id)"
-                    ) { item in
-                        Task {
-                            if let next = await playChoice(for: item, session: session) {
-                                choice = next
-                            } else if item.isSeries {
-                                openRoute(.item(item))
-                            } else if item.isEpisode, let seriesId = item.seriesId {
-                                var series = Item(id: seriesId, name: item.seriesName ?? item.name, type: "Series")
-                                series.aiostreams = ItemExtension(sharedId: seriesId)
-                                openRoute(.item(series))
-                            } else {
-                                openRoute(.item(item))
-                            }
+        VStack(alignment: .leading, spacing: EnglobedDesign.sectionSpacing) {
+            if model.loadFailed && model.days.isEmpty {
+                EnglobedMessageStateView(
+                    kind: .error,
+                    message: L("Something went wrong."),
+                    actionTitle: L("Try again"),
+                    onAction: { Task { await model.load(session: session) } }
+                )
+            } else if !model.loaded && model.days.isEmpty {
+                SkeletonRow(
+                    title: nil,
+                    wide: true,
+                    cardWidth: HomeCompactLayout.wideCardWidth,
+                    usesShelfPadding: true
+                )
+                SkeletonRow(
+                    title: nil,
+                    wide: true,
+                    cardWidth: HomeCompactLayout.wideCardWidth,
+                    usesShelfPadding: true
+                )
+            } else if model.loaded && model.days.isEmpty {
+                EnglobedMessageStateView(
+                    kind: .empty,
+                    message: L("What you watch shows here."),
+                    actionTitle: L("Try again"),
+                    onAction: { Task { await model.load(session: session) } }
+                )
+            }
+            ForEach(model.days) { group in
+                DayRow(
+                    title: group.day.map(dayName) ?? L("Earlier"),
+                    detail: nil,
+                    items: group.items,
+                    rowId: "you.activity.\(group.id)"
+                ) { item in
+                    Task {
+                        if let next = await playChoice(for: item, session: session) {
+                            choice = next
+                        } else if item.isSeries {
+                            openRoute(.item(item))
+                        } else if item.isEpisode, let seriesId = item.seriesId {
+                            var series = Item(id: seriesId, name: item.seriesName ?? item.name, type: "Series")
+                            series.aiostreams = ItemExtension(sharedId: seriesId)
+                            openRoute(.item(series))
+                        } else {
+                            openRoute(.item(item))
                         }
                     }
                 }
             }
-            .padding(.bottom, Theme.px(64))
         }
-        .edgeToEdge()
         .task(id: "activity-load") { if !model.loaded { await model.load(session: session) } }
         .refreshOnReturn { await model.load(session: session) }
         .reloadOnWatchChange { await model.load(session: session) }

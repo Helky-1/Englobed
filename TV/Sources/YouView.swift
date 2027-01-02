@@ -4,6 +4,8 @@ import SwiftUI
 
 /// L'onglet « Vous » : le compte signé, puis Favoris / Activité.
 /// Le compte lui-même reste dans Réglages > Compte.
+/// YouView possède l'unique ScrollView vertical : titre, compte, pilules et
+/// contenu défilent ensemble (les sections sont des vues de contenu).
 struct YouView: View {
     enum Section: String, CaseIterable, Identifiable {
         case favourites, activity
@@ -30,31 +32,34 @@ struct YouView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
-            VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
-                RefontePageTitle(text: L("You"))
-                if let name = session.userName ?? session.userEmail, !name.isEmpty {
-                    Text(name)
-                        .font(EnglobedDesign.font(.callout))
-                        .foregroundStyle(Theme.gray400)
-                        .lineLimit(1)
+        ScrollView {
+            VStack(alignment: .leading, spacing: EnglobedDesign.space24) {
+                VStack(alignment: .leading, spacing: EnglobedDesign.space8) {
+                    RefontePageTitle(text: L("You"))
+                    if let name = session.userName ?? session.userEmail, !name.isEmpty {
+                        Text(name)
+                            .font(EnglobedDesign.font(.callout))
+                            .foregroundStyle(Theme.gray400)
+                            .lineLimit(1)
+                    }
                 }
+                SectionPills(
+                    items: Section.allCases.map { SectionPills.Item(id: $0.id, title: $0.title) },
+                    selectedID: section.id,
+                    prefersSelectedFocus: true,
+                    onSelect: { id in
+                        guard let next = Section(rawValue: id) else { return }
+                        section = next
+                        Preferences.set(next.rawValue, for: .youSection)
+                    }
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .focusSection()
+                content
             }
-            SectionPills(
-                items: Section.allCases.map { SectionPills.Item(id: $0.id, title: $0.title) },
-                selectedID: section.id,
-                prefersSelectedFocus: true,
-                onSelect: { id in
-                    guard let next = Section(rawValue: id) else { return }
-                    section = next
-                    Preferences.set(next.rawValue, for: .youSection)
-                }
-            )
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .focusSection()
-            content
+            .padding(.bottom, Theme.px(64))
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .edgeToEdge()
         .pagePadding()
     }
 
