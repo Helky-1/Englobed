@@ -54,47 +54,55 @@ struct SearchResultsGrid: View {
         let catalog = results.filter { !$0.isStremioLive && !$0.isTwitchStream && !$0.isChannel }
 
         ScrollView {
-            if isOffline && !results.isEmpty {
-                EnglobedOfflineBanner(
-                    message: L("You're offline. Check the network and try again."),
-                    actionTitle: L("Try again"),
-                    onAction: onRetry
-                )
-                .padding(.bottom, EnglobedDesign.space24)
-            }
-            if let searchError, !results.isEmpty {
-                MediaErrorView(
-                    message: searchError,
-                    retryTitle: L("Try again"),
-                    onRetry: onRetry
-                )
-                .padding(.bottom, EnglobedDesign.space24)
-            }
-            if let notice = inlineNotice, !results.isEmpty {
-                Text(notice)
-                    .font(EnglobedDesign.font(.caption1))
-                    .foregroundStyle(EnglobedDesign.secondaryText)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.bottom, EnglobedDesign.space24)
-                    .accessibilityElement(children: .contain)
-            }
-            if term.count < 2 && results.isEmpty && !searching {
-                EnglobedMessageStateView(
-                    kind: .empty,
-                    message: L("Start typing to search movies, shows and channels.")
-                )
-            } else {
+            LazyVStack(alignment: .leading, spacing: EnglobedDesign.space24) {
+                if isOffline && !results.isEmpty {
+                    EnglobedOfflineBanner(
+                        message: L("You're offline. Check the network and try again."),
+                        actionTitle: L("Try again"),
+                        onAction: onRetry
+                    )
+                }
+                if let searchError, !results.isEmpty {
+                    MediaErrorView(
+                        message: searchError,
+                        retryTitle: L("Try again"),
+                        onRetry: onRetry
+                    )
+                }
+                if let notice = inlineNotice, !results.isEmpty {
+                    Text(notice)
+                        .font(EnglobedDesign.font(.caption1))
+                        .foregroundStyle(EnglobedDesign.secondaryText)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityElement(children: .contain)
+                }
+                if term.count < 2 && results.isEmpty && !searching {
+                    EnglobedMessageStateView(
+                        kind: .empty,
+                        message: L("Start typing to search movies, shows and channels.")
+                    )
+                }
+                // Emplacements fixes par source : ids stables, ordre d'affichage
+                // indépendant de l'ordre d'arrivée des réponses.
                 if !iptv.isEmpty {
                     SearchIPTVRail(items: iptv, onPlay: onPlayLive)
+                        .id("search.iptv")
                 }
                 if !live.isEmpty {
                     SearchLiveRail(items: live, onPlay: onPlayLive)
+                        .id("search.live")
                 }
                 if !twitch.isEmpty {
                     SearchTwitchRail(items: twitch, onPlay: onPlayLive)
+                        .id("search.twitch")
                 }
-                SearchCatalogSection(items: catalog, combineSearch: combineSearch)
+                if !catalog.isEmpty || searching {
+                    SearchCatalogSection(items: catalog, combineSearch: combineSearch)
+                        .id("search.catalog")
+                }
+                // « Aucun résultat » et erreur plein écran seulement quand les
+                // 3 sources ont répondu (searching = une source manque encore).
                 if searching && results.isEmpty {
                     RefonteSkeletonGrid(cardWidth: gridWidth)
                 } else if !searching && term.count >= 2 && results.isEmpty {
@@ -105,10 +113,27 @@ struct SearchResultsGrid: View {
                         onAction: onRetry
                     )
                 }
+                // Tant qu'une source manque et que des résultats sont affichés :
+                // indicateur discret en bas, non focusable.
+                if searching && !results.isEmpty {
+                    pendingIndicator
+                }
             }
         }
         .edgeToEdge()
         .focusSection()
+    }
+
+    private var pendingIndicator: some View {
+        HStack(spacing: EnglobedDesign.space8) {
+            ProgressView()
+                .scaleEffect(0.7)
+            Text(L("Searching…"))
+                .font(EnglobedDesign.font(.caption1))
+                .foregroundStyle(EnglobedDesign.secondaryText)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
 
