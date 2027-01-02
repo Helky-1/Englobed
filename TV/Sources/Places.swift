@@ -42,7 +42,10 @@ private struct DayRow: View {
     let detail: String?
     let items: [Item]
     var upcoming = false
+    var rowId: String? = nil
     let play: (Item) -> Void
+    @Namespace private var rowScope
+    @State private var restoredId: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(12)) {
@@ -54,7 +57,11 @@ private struct DayRow: View {
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: EnglobedDesign.space24) {
                     ForEach(items) { item in
-                        WideCard(item: item, upcoming: upcoming) { play(item) }
+                        WideCard(item: item, upcoming: upcoming, onFocused: {
+                            guard let rowId else { return }
+                            RailFocusMemory.note(rowId: rowId, itemId: item.id)
+                        }) { play(item) }
+                        .prefersDefaultFocus(rowId != nil && item.id == restoredId, in: rowScope)
                     }
                 }
                 .pagePadding()
@@ -63,7 +70,24 @@ private struct DayRow: View {
             .scrollClipDisabled()
             .edgeToEdge()
         }
+        .focusScope(rowScope)
         .focusSection()
+        .onAppear { hydrateRailFocus() }
+        .onChange(of: items.map(\.id)) { _, _ in hydrateRailFocus() }
+    }
+
+    private func hydrateRailFocus() {
+        guard let rowId else {
+            restoredId = items.first?.id
+            return
+        }
+        let map = Preferences.stringDictionary(.shellRailFocus)
+        let id = ShellStateRestore.railFocus(in: map, rowId: rowId)
+        if let id, items.contains(where: { $0.id == id }) {
+            restoredId = id
+        } else {
+            restoredId = items.first?.id
+        }
     }
 }
 
@@ -84,9 +108,8 @@ struct ActivityView: View {
     @Environment(\.openRoute) private var openRoute
     @State private var entries: [HistoryEntry] = []
     @State private var loaded = false
-    @State private var loading = false
+    @State private var loadFailed = false
     @State private var choice: VersionChoice?
-    @State private var moreTask: Task<Void, Never>?
 
     /// Days in order; within a day, one card a show, its latest episode.
     private var days: [ActivityDayGroup] {
@@ -112,16 +135,41 @@ struct ActivityView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: EnglobedDesign.sectionSpacing) {
-                PageTitle(text: L("Activity"))
-                if loaded && entries.isEmpty {
-                    Text(L("What you watch shows here."))
-                        .font(EnglobedDesign.font(.body))
-                        .foregroundStyle(Theme.gray400)
-                        .focusable()
+                if loadFailed && entries.isEmpty {
+                    EnglobedMessageStateView(
+                        kind: .error,
+                        message: L("Something went wrong."),
+                        actionTitle: L("Try again"),
+                        onAction: { Task { await reload() } }
+                    )
+                } else if !loaded && entries.isEmpty {
+                    SkeletonRow(
+                        title: nil,
+                        wide: true,
+                        cardWidth: HomeCompactLayout.wideCardWidth,
+                        usesShelfPadding: true
+                    )
+                    SkeletonRow(
+                        title: nil,
+                        wide: true,
+                        cardWidth: HomeCompactLayout.wideCardWidth,
+                        usesShelfPadding: true
+                    )
+                } else if loaded && entries.isEmpty {
+                    EnglobedMessageStateView(
+                        kind: .empty,
+                        message: L("What you watch shows here."),
+                        actionTitle: L("Try again"),
+                        onAction: { Task { await reload() } }
+                    )
                 }
-                if !loaded { ProgressView().frame(maxWidth: .infinity) }
                 ForEach(days) { group in
-                    DayRow(title: group.day.map(dayName) ?? L("Earlier"), detail: nil, items: group.items) { item in
+                    DayRow(
+                        title: group.day.map(dayName) ?? L("Earlier"),
+                        detail: nil,
+                        items: group.items,
+                        rowId: "you.activity.\(group.id)"
+                    ) { item in
                         Task {
                             if let next = await playChoice(for: item, session: session) {
                                 choice = next
@@ -136,33 +184,32 @@ struct ActivityView: View {
                             }
                         }
                     }
-                    .onAppear {
-                        guard group.id == days.last?.id else { return }
-                        moreTask?.cancel()
-                        moreTask = Task { await more() }
-                    }
                 }
-                if loading && loaded { ProgressView().frame(maxWidth: .infinity) }
             }
             .padding(.bottom, Theme.px(64))
         }
         .edgeToEdge()
         .task(id: "activity-load") { if !loaded { await more() } }
-        .refreshOnReturn {
-            entries = []
-            loaded = false
-            await more()
-        }
-        .reloadOnWatchChange {
-            entries = []
-            loaded = false
-            await more()
-        }
+        .refreshOnReturn { await reload() }
+        .reloadOnWatchChange { await reload() }
         .playFlow($choice)
     }
 
+    private func reload() async {
+        entries = []
+        loaded = false
+        loadFailed = false
+        await more()
+    }
+
+    /// Recharge toute la liste (pas de pagination : la bibliothèque est déjà complète).
     private func more() async {
-        _ = try? await session.services.library.pull(force: false)
+        var failed = false
+        do {
+            _ = try await session.services.library.pull(force: false)
+        } catch {
+            failed = true
+        }
         let rows = session.services.library.libraryBoard()
             .filter {
                 $0.state.lastWatched != nil || $0.state.timeOffset > 0 || $0.state.isWatched
@@ -188,6 +235,7 @@ struct ActivityView: View {
                 item: item
             )
         }
+        loadFailed = failed && entries.isEmpty
         loaded = true
     }
 }

@@ -82,7 +82,7 @@ extension MainViewContent {
         case .music: MusicView()
         case .live: LiveTVView()
         case .search: SearchView()
-        case .account: SettingsView(start: .account)
+        case .account: YouView()
         case .settings: SettingsView()
         }
     }

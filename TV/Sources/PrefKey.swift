@@ -63,6 +63,7 @@ enum PrefKey: String, Sendable {
     case englobedPrefsConfiguration = "englobed.prefs.configuration"
     case englobedShowPicks = "englobed.showPicks"
     case accountAskWho = "account.askWho"
+    case youSection = "you.section"
     case iptvProvidersMigrated = "iptv.providers.migrated.v1"
 }
 

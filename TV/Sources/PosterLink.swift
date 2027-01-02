@@ -15,6 +15,7 @@ struct PosterLink: View {
     var wideCardWidth: CGFloat? = nil
     var titleLineLimit = 2
     var subtitleLineLimit = 2
+    var onFocused: (() -> Void)? = nil
     @State private var opened = false
     @State private var focused = false
 
@@ -125,6 +126,7 @@ struct PosterLink: View {
                 focused = isFocused
                 if isFocused {
                     cardFocused(item)
+                    onFocused?()
                 } else {
                     withAnimation(previewAnimation) { opened = false }
                 }

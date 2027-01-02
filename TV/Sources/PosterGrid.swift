@@ -11,7 +11,11 @@ struct PosterGrid: View {
     var cardWidth: CGFloat? = nil
     var titleLineLimit = 2
     var subtitleLineLimit = 2
+    /// Mémoire de focus (retour de fiche sur la même carte) ; nil = comportement inchangé.
+    var focusRowId: String? = nil
     var onLast: (() -> Void)? = nil
+    @Namespace private var gridScope
+    @State private var restoredId: String?
 
     private var columnCount: Int {
         wide ? 4 : PosterLink.columnCount(chrome.posterSize)
@@ -36,6 +40,17 @@ struct PosterGrid: View {
     }
 
     var body: some View {
+        if focusRowId != nil {
+            gridContent
+                .focusScope(gridScope)
+                .onAppear { hydrateRailFocus() }
+                .onChange(of: items.map(\.id)) { _, _ in hydrateRailFocus() }
+        } else {
+            gridContent
+        }
+    }
+
+    private var gridContent: some View {
         let indexById = itemIndexById
         let lastId = items.last?.id
         return LazyVGrid(
@@ -50,8 +65,13 @@ struct PosterGrid: View {
                     previews: false,
                     cardWidth: wide ? nil : cardWidth,
                     titleLineLimit: titleLineLimit,
-                    subtitleLineLimit: subtitleLineLimit
+                    subtitleLineLimit: subtitleLineLimit,
+                    onFocused: {
+                        guard let focusRowId else { return }
+                        RailFocusMemory.note(rowId: focusRowId, itemId: item.id)
+                    }
                 )
+                    .prefersDefaultFocus(focusRowId != nil && item.id == restoredId, in: gridScope)
                     .onAppear {
                         PosterPrefetch.near(items: items, around: indexById[item.id] ?? 0, wide: wide)
                         if item.id == lastId { onLast?() }
@@ -63,6 +83,20 @@ struct PosterGrid: View {
             if !active { PosterPrefetch.cancel() }
         }
         .onDisappear { PosterPrefetch.cancel() }
+    }
+
+    private func hydrateRailFocus() {
+        guard let focusRowId else {
+            restoredId = items.first?.id
+            return
+        }
+        let map = Preferences.stringDictionary(.shellRailFocus)
+        let id = ShellStateRestore.railFocus(in: map, rowId: focusRowId)
+        if let id, items.contains(where: { $0.id == id }) {
+            restoredId = id
+        } else {
+            restoredId = items.first?.id
+        }
     }
 }
 

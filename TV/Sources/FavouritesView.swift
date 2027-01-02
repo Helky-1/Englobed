@@ -9,14 +9,23 @@ struct FavouritesView: View {
     @State private var descending = true
     @State private var items: [Item] = []
     @State private var loaded = false
+    @State private var loadFailed = false
 
     private var sortIdentity: String { "\(sort.rawValue)|\(descending)" }
 
     var body: some View {
         ScrollView {
-            RefontePageTitle(text: L("Favourites"))
             SortFilterBar(filter: .constant(nil), sorts: [.added, .name, .released, .rating], sort: $sort, descending: $descending)
-            if loaded && items.isEmpty {
+            if loadFailed && items.isEmpty {
+                EnglobedMessageStateView(
+                    kind: .error,
+                    message: L("Something went wrong."),
+                    actionTitle: L("Try again"),
+                    onAction: { Task { await load() } }
+                )
+            } else if !loaded && items.isEmpty {
+                RefonteSkeletonGrid()
+            } else if loaded && items.isEmpty {
                 EnglobedMessageStateView(
                     kind: .empty,
                     message: L("Titles you favourite show here."),
@@ -24,7 +33,7 @@ struct FavouritesView: View {
                     onAction: { Task { await load() } }
                 )
             } else {
-                PosterGrid(items: items)
+                PosterGrid(items: items, focusRowId: "you.favourites")
             }
         }
         .edgeToEdge()
@@ -34,7 +43,13 @@ struct FavouritesView: View {
     }
 
     private func load() async {
-        _ = try? await session.services.library.pull(force: false)
+        var failed = false
+        do {
+            _ = try await session.services.library.pull(force: false)
+        } catch {
+            failed = true
+        }
+        guard !Task.isCancelled else { return }
         var listed = await StremioLibraryBridge.enrichBoard(
             session.services.library.libraryBoard(),
             session: session
@@ -49,6 +64,8 @@ struct FavouritesView: View {
         }
         guard !Task.isCancelled else { return }
         items = listed
+        // Erreur affichée seulement si rien à montrer (le cache disque reste lisible hors ligne).
+        loadFailed = failed && listed.isEmpty
         loaded = true
     }
 }
