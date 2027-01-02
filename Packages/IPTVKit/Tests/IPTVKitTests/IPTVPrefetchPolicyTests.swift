@@ -18,7 +18,8 @@ private func expectPrefetchStatusIsRecorded(_ code: Int) async throws {
     #expect(event == .failure(statusCode: code, retryAfter: nil, forceOpen: true))
 
     let breaker = IPTVCircuitBreaker(failureThreshold: 3, defaultCooldown: 60)
-    await breaker.record(sequencedEvent: event, sequence: 1)
+    let sequence = breaker.reserveEvent()
+    await breaker.record(sequencedEvent: event, sequence: sequence)
     #expect(await breaker.allowRequest() == false)
 }
 
@@ -46,7 +47,8 @@ private func expectPrefetchStatusIsRecorded(_ code: Int) async throws {
     #expect(event == .failure(statusCode: nil, retryAfter: nil, forceOpen: true))
 
     let breaker = IPTVCircuitBreaker(failureThreshold: 3, defaultCooldown: 60)
-    await breaker.record(sequencedEvent: event, sequence: 1)
+    let sequence = breaker.reserveEvent()
+    await breaker.record(sequencedEvent: event, sequence: sequence)
     #expect(await breaker.allowRequest() == false)
 }
 

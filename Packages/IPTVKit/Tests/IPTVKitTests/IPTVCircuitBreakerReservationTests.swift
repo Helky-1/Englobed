@@ -484,3 +484,196 @@ private func updatePlaybackValidity(
 
     #expect(await breaker.allowRequest() == true)
 }
+
+@Test func concurrentReserveEventProducesUniqueSequences() async {
+    let breaker = IPTVCircuitBreaker()
+    let count = 200
+    let lock = NSLock()
+    var sequences: [UInt64] = []
+
+    DispatchQueue.concurrentPerform(iterations: count) { _ in
+        let sequence = breaker.reserveEvent()
+        lock.lock()
+        sequences.append(sequence)
+        lock.unlock()
+    }
+
+    #expect(sequences.count == count)
+    #expect(Set(sequences).count == count)
+    #expect(sequences.min() == 1)
+    #expect(sequences.max() == UInt64(count))
+}
+
+@Test func abandonAlreadyDrainedSequenceIsNoOp() async {
+    let validity = IPTVCircuitBreakerEventValidity()
+    let owner = IPTVPlaybackLease.Owner(rawValue: 1)
+    updatePlaybackValidity(validity, owner: owner)
+    let breaker = IPTVCircuitBreaker(eventValidity: validity)
+    let origin = reservationOrigin(owner: owner)
+
+    let sequence = breaker.reserveEvent()
+    await breaker.record(sequencedEvent: .success, sequence: sequence, origin: origin)
+    #expect(await breaker.allowRequest() == true)
+
+    await breaker.abandonEvent(sequence: sequence)
+    await breaker.abandonEvent(sequence: sequence)
+    #expect(await breaker.allowRequest() == true)
+
+    let next = breaker.reserveEvent()
+    #expect(next == 2)
+    await breaker.abandonEvent(sequence: next)
+    #expect(await breaker.allowRequest() == true)
+}
+
+@Test func reservedSequencesAreNeverReusedAfterAbandon() async {
+    let validity = IPTVCircuitBreakerEventValidity()
+    let owner = IPTVPlaybackLease.Owner(rawValue: 1)
+    updatePlaybackValidity(validity, owner: owner)
+    let breaker = IPTVCircuitBreaker(eventValidity: validity)
+
+    let first = breaker.reserveEvent()
+    #expect(first == 1)
+    await breaker.abandonEvent(sequence: first)
+    #expect(await breaker.allowRequest() == true)
+
+    let second = breaker.reserveEvent()
+    #expect(second == 2)
+    let third = breaker.reserveEvent()
+    #expect(third == 3)
+    await breaker.abandonEvent(sequence: second)
+    await breaker.abandonEvent(sequence: third)
+    #expect(await breaker.allowRequest() == true)
+
+    let fourth = breaker.reserveEvent()
+    #expect(fourth == 4)
+    await breaker.abandonEvent(sequence: fourth)
+}
+
+@Test func unreservedSequenceSubmissionIsRejectedAndDoesNotBlockDrain() async {
+    let validity = IPTVCircuitBreakerEventValidity()
+    let owner = IPTVPlaybackLease.Owner(rawValue: 1)
+    updatePlaybackValidity(validity, owner: owner)
+    let breaker = IPTVCircuitBreaker(eventValidity: validity)
+    let origin = reservationOrigin(owner: owner)
+
+    await breaker.record(
+        sequencedEvent: reservationBanEvent(403),
+        sequence: 999,
+        origin: origin
+    )
+    #expect(await breaker.allowRequest() == true)
+
+    let sequence = breaker.reserveEvent()
+    #expect(sequence == 1)
+    await breaker.record(sequencedEvent: .success, sequence: sequence, origin: origin)
+    #expect(await breaker.allowRequest() == true)
+}
+
+@Test func arbitraryFutureSequenceSubmissionIsRejectedWithoutCreatingHole() async {
+    let validity = IPTVCircuitBreakerEventValidity()
+    let owner = IPTVPlaybackLease.Owner(rawValue: 1)
+    updatePlaybackValidity(validity, owner: owner)
+    let breaker = IPTVCircuitBreaker(eventValidity: validity)
+    let origin = reservationOrigin(owner: owner)
+
+    await breaker.record(sequencedEvent: .success, sequence: 3, origin: origin)
+    await breaker.record(sequencedEvent: .success, sequence: 1, origin: origin)
+    await breaker.record(sequencedEvent: .success, sequence: 2, origin: origin)
+    #expect(await breaker.allowRequest() == true)
+
+    let first = breaker.reserveEvent()
+    let second = breaker.reserveEvent()
+    #expect(first == 1)
+    #expect(second == 2)
+    await breaker.record(
+        sequencedEvent: reservationBanEvent(403),
+        sequence: second,
+        origin: origin
+    )
+    #expect(await breaker.allowRequest() == false)
+    await breaker.record(sequencedEvent: .success, sequence: first, origin: origin)
+    #expect(await breaker.allowRequest() == false)
+}
+
+@Test func consumedSequenceResubmissionIsRejected() async {
+    let validity = IPTVCircuitBreakerEventValidity()
+    let owner = IPTVPlaybackLease.Owner(rawValue: 1)
+    updatePlaybackValidity(validity, owner: owner)
+    let breaker = IPTVCircuitBreaker(eventValidity: validity)
+    let origin = reservationOrigin(owner: owner)
+
+    let sequence = breaker.reserveEvent()
+    await breaker.record(sequencedEvent: .success, sequence: sequence, origin: origin)
+    #expect(await breaker.allowRequest() == true)
+
+    await breaker.record(
+        sequencedEvent: reservationBanEvent(403),
+        sequence: sequence,
+        origin: origin
+    )
+    #expect(await breaker.allowRequest() == true)
+}
+
+@Test func doubleAbandonIsSafeAndNextReservationProceeds() async {
+    let validity = IPTVCircuitBreakerEventValidity()
+    let owner = IPTVPlaybackLease.Owner(rawValue: 1)
+    updatePlaybackValidity(validity, owner: owner)
+    let breaker = IPTVCircuitBreaker(eventValidity: validity)
+    let origin = reservationOrigin(owner: owner)
+
+    let first = breaker.reserveEvent()
+    await breaker.abandonEvent(sequence: first)
+    await breaker.abandonEvent(sequence: first)
+    #expect(await breaker.allowRequest() == true)
+
+    let second = breaker.reserveEvent()
+    #expect(second == 2)
+    await breaker.record(sequencedEvent: .success, sequence: second, origin: origin)
+    #expect(await breaker.allowRequest() == true)
+}
+
+@Test func outOfOrderDeliveryOfReservedSequencesAppliesInReservationOrder() async {
+    let validity = IPTVCircuitBreakerEventValidity()
+    let owner = IPTVPlaybackLease.Owner(rawValue: 1)
+    updatePlaybackValidity(validity, owner: owner)
+    let breaker = IPTVCircuitBreaker(failureThreshold: 1, eventValidity: validity)
+    let origin = reservationOrigin(owner: owner)
+
+    let failureSequence = breaker.reserveEvent()
+    let successSequence = breaker.reserveEvent()
+
+    await breaker.record(sequencedEvent: .success, sequence: successSequence, origin: origin)
+    #expect(await breaker.allowRequest() == false)
+
+    await breaker.record(
+        sequencedEvent: reservationBanEvent(403),
+        sequence: failureSequence,
+        origin: origin
+    )
+    #expect(await breaker.allowRequest() == true)
+}
+
+@Test func cancelledThenSubmittedSequenceAppliesSkipNotOriginalEvent() async {
+    let clock = ReservationClock(Date(timeIntervalSince1970: 9_000))
+    let validity = IPTVCircuitBreakerEventValidity()
+    let owner = IPTVPlaybackLease.Owner(rawValue: 1)
+    updatePlaybackValidity(validity, owner: owner)
+    let breaker = IPTVCircuitBreaker(now: { clock.now }, eventValidity: validity)
+    let gate = ReservationSubmissionGate()
+    let origin = reservationOrigin(owner: owner)
+
+    let task = breaker.enqueue(
+        reservationBanEvent(403),
+        origin: origin,
+        beforeSubmit: { await gate.beforeSubmit() }
+    )
+    await gate.waitUntilStarted()
+    task.cancel()
+    await gate.resumeSubmission()
+    await task.value
+
+    #expect(await breaker.allowRequest() == true)
+
+    clock.now = clock.now.addingTimeInterval(120)
+    #expect(await breaker.allowRequest() == true)
+}

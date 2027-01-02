@@ -364,12 +364,9 @@ private final class IPTVCircuitBreakerState: @unchecked Sendable {
         sequence: UInt64
     ) {
         guard sequence >= nextSequence else { return }
-        if let current = pending[sequence] {
-            if case .submitted = current { return }
-        } else {
-            lastReservedSequence = max(lastReservedSequence, sequence)
-        }
-        if case .cancelled = pending[sequence] {
+        guard let current = pending[sequence] else { return }
+        if case .submitted = current { return }
+        if case .cancelled = current {
             pending[sequence] = .submitted(
                 IPTVCircuitBreakerSubmission(event: .skip, origin: nil)
             )

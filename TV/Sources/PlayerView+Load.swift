@@ -134,6 +134,12 @@ extension PlayerModel {
             youTubeSubtitleTrackFallbackMessage = nil
         }
         let generation = advanceLoadGeneration()
+        // Toute recovery antérieure appartient à une génération obsolète : libérer la référence
+        // pour que `armStallWatchdog` (garde `recoveryTask == nil`) puisse se réarmer.
+        // Pas de `.cancel()` ici : `beginLoad` peut être appelé depuis la recovery task elle-même
+        // (via `switchLiveURL`) — la tâche courante achève son exécution naturellement, ses gardes
+        // de génération la font sortir si elle était obsolète.
+        recoveryTask = nil
         let loadGate = makePlaybackEventGate(generation: generation, requiresCommit: false)
         observePlayback(generation: generation)
         observeDuration(generation: generation)

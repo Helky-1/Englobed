@@ -19,19 +19,23 @@ private func banEvent(
 
 @Test func successCreatedBeforeFailureIsAppliedFirstDespiteLateExecution() async {
     let breaker = IPTVCircuitBreaker(failureThreshold: 3, defaultCooldown: 60)
-    await breaker.record(sequencedEvent: banEvent(), sequence: 2)
+    let successSequence = breaker.reserveEvent()
+    let failureSequence = breaker.reserveEvent()
+    await breaker.record(sequencedEvent: banEvent(), sequence: failureSequence)
     #expect(await breaker.allowRequest() == false)
 
-    await breaker.record(sequencedEvent: .success, sequence: 1)
+    await breaker.record(sequencedEvent: .success, sequence: successSequence)
     #expect(await breaker.allowRequest() == false)
 }
 
 @Test func failureCreatedBeforeSuccessIsAppliedFirstDespiteLateExecution() async {
     let breaker = IPTVCircuitBreaker(failureThreshold: 3, defaultCooldown: 60)
-    await breaker.record(sequencedEvent: .success, sequence: 2)
+    let failureSequence = breaker.reserveEvent()
+    let successSequence = breaker.reserveEvent()
+    await breaker.record(sequencedEvent: .success, sequence: successSequence)
     #expect(await breaker.allowRequest() == false)
 
-    await breaker.record(sequencedEvent: banEvent(), sequence: 1)
+    await breaker.record(sequencedEvent: banEvent(), sequence: failureSequence)
     #expect(await breaker.allowRequest() == true)
 }
 
@@ -42,32 +46,40 @@ private func banEvent(
         retryAfter: nil,
         forceOpen: false
     )
-    await breaker.record(sequencedEvent: failure, sequence: 2)
+    let firstSequence = breaker.reserveEvent()
+    let secondSequence = breaker.reserveEvent()
+    await breaker.record(sequencedEvent: failure, sequence: secondSequence)
     #expect(await breaker.allowRequest() == false)
 
-    await breaker.record(sequencedEvent: failure, sequence: 1)
+    await breaker.record(sequencedEvent: failure, sequence: firstSequence)
     #expect(await breaker.allowRequest() == false)
 }
 
 @Test func supersededOwnerSkipDoesNotBlockFollowingEvent() async {
     let breaker = IPTVCircuitBreaker(failureThreshold: 3, defaultCooldown: 60)
-    await breaker.record(sequencedEvent: banEvent(), sequence: 2)
-    await breaker.record(sequencedEvent: .skip, sequence: 1)
+    let skipSequence = breaker.reserveEvent()
+    let failureSequence = breaker.reserveEvent()
+    let successSequence = breaker.reserveEvent()
+    await breaker.record(sequencedEvent: banEvent(), sequence: failureSequence)
+    await breaker.record(sequencedEvent: .skip, sequence: skipSequence)
     #expect(await breaker.allowRequest() == false)
 
-    await breaker.record(sequencedEvent: .success, sequence: 3)
+    await breaker.record(sequencedEvent: .success, sequence: successSequence)
     #expect(await breaker.allowRequest() == true)
 }
 
 @Test func providersHaveIndependentEventSequences() async {
     let first = IPTVCircuitBreaker(failureThreshold: 3, defaultCooldown: 60)
     let second = IPTVCircuitBreaker(failureThreshold: 3, defaultCooldown: 60)
-    await first.record(sequencedEvent: banEvent(403), sequence: 1)
-    await second.record(sequencedEvent: .success, sequence: 1)
+    let firstSequence = first.reserveEvent()
+    let secondSequence = second.reserveEvent()
+    await first.record(sequencedEvent: banEvent(403), sequence: firstSequence)
+    await second.record(sequencedEvent: .success, sequence: secondSequence)
     #expect(await first.allowRequest() == false)
     #expect(await second.allowRequest() == true)
 
-    await second.record(sequencedEvent: banEvent(509), sequence: 2)
+    let secondBanSequence = second.reserveEvent()
+    await second.record(sequencedEvent: banEvent(509), sequence: secondBanSequence)
     #expect(await first.allowRequest() == false)
     #expect(await second.allowRequest() == false)
 }
@@ -79,7 +91,8 @@ private func banEvent(
         defaultCooldown: 60,
         now: { clock.now }
     )
-    await breaker.record(sequencedEvent: banEvent(429, retryAfter: 10), sequence: 1)
+    let sequence = breaker.reserveEvent()
+    await breaker.record(sequencedEvent: banEvent(429, retryAfter: 10), sequence: sequence)
     #expect(await breaker.allowRequest() == false)
 
     clock.now = clock.now.addingTimeInterval(10)
