@@ -29,13 +29,6 @@ func parseDate(_ text: String?) -> Date? {
     return isoParser.date(from: trimmed)
 }
 
-/// Groupe Activity par jour — id stable (pas l’offset dans la liste).
-private struct ActivityDayGroup: Identifiable {
-    let id: String
-    let day: Date?
-    let items: [Item]
-}
-
 /// A day's heading and its row of stills.
 private struct DayRow: View {
     let title: String
@@ -46,6 +39,7 @@ private struct DayRow: View {
     let play: (Item) -> Void
     @Namespace private var rowScope
     @State private var restoredId: String?
+    @State private var lastFocusedIndex = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.px(12)) {
@@ -60,6 +54,9 @@ private struct DayRow: View {
                         WideCard(item: item, upcoming: upcoming, onFocused: {
                             guard let rowId else { return }
                             RailFocusMemory.note(rowId: rowId, itemId: item.id)
+                            if let index = items.firstIndex(where: { $0.id == item.id }) {
+                                lastFocusedIndex = index
+                            }
                         }) { play(item) }
                         .prefersDefaultFocus(rowId != nil && item.id == restoredId, in: rowScope)
                     }
@@ -77,72 +74,46 @@ private struct DayRow: View {
     }
 
     private func hydrateRailFocus() {
+        // Écrit les notes en attente avant de relire le focus mémorisé.
+        RailFocusMemory.flush()
         guard let rowId else {
             restoredId = items.first?.id
             return
         }
         let map = Preferences.stringDictionary(.shellRailFocus)
-        let id = ShellStateRestore.railFocus(in: map, rowId: rowId)
-        if let id, items.contains(where: { $0.id == id }) {
-            restoredId = id
+        let remembered = ShellStateRestore.railFocus(in: map, rowId: rowId)
+        if let remembered, let index = items.firstIndex(where: { $0.id == remembered }) {
+            restoredId = items[index].id
+            lastFocusedIndex = index
+        } else if !items.isEmpty {
+            // La carte d'origine a disparu : focus sur sa voisine à la même position,
+            // jamais en haut sans raison.
+            restoredId = items[min(lastFocusedIndex, items.count - 1)].id
         } else {
-            restoredId = items.first?.id
+            restoredId = nil
         }
     }
 }
 
 // MARK: - Activity
 
-struct HistoryEntry: Decodable {
-    var kind: String?
-    var played: Bool?
-    var positionMs: Double?
-    var durationMs: Double?
-    var lastPlayedAt: Double?
-    var sortAt: Double?
-    var item: Item
-}
-
 struct ActivityView: View {
     @Environment(Session.self) private var session
     @Environment(\.openRoute) private var openRoute
-    @State private var entries: [HistoryEntry] = []
-    @State private var loaded = false
-    @State private var loadFailed = false
+    let model: YouActivityModel
     @State private var choice: VersionChoice?
-
-    /// Days in order; within a day, one card a show, its latest episode.
-    private var days: [ActivityDayGroup] {
-        var order: [Date?] = []
-        var byDay: [Date?: [Item]] = [:]
-        var seen: [Date?: Set<String>] = [:]
-        for entry in entries {
-            let when = (entry.lastPlayedAt ?? entry.sortAt).map { Date(timeIntervalSince1970: $0 / 1000) }
-            let day = when.map { Calendar.current.startOfDay(for: $0) }
-            if byDay[day] == nil { order.append(day); byDay[day] = [] }
-            let key = entry.item.isEpisode ? (entry.item.seriesId ?? entry.item.id) : entry.item.id
-            if seen[day, default: []].insert(key).inserted { byDay[day]?.append(entry.item) }
-        }
-        return order.map { day in
-            ActivityDayGroup(
-                id: day.map { String(Int($0.timeIntervalSince1970)) } ?? "earlier",
-                day: day,
-                items: byDay[day] ?? []
-            )
-        }
-    }
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: EnglobedDesign.sectionSpacing) {
-                if loadFailed && entries.isEmpty {
+                if model.loadFailed && model.days.isEmpty {
                     EnglobedMessageStateView(
                         kind: .error,
                         message: L("Something went wrong."),
                         actionTitle: L("Try again"),
-                        onAction: { Task { await reload() } }
+                        onAction: { Task { await model.load(session: session) } }
                     )
-                } else if !loaded && entries.isEmpty {
+                } else if !model.loaded && model.days.isEmpty {
                     SkeletonRow(
                         title: nil,
                         wide: true,
@@ -155,15 +126,15 @@ struct ActivityView: View {
                         cardWidth: HomeCompactLayout.wideCardWidth,
                         usesShelfPadding: true
                     )
-                } else if loaded && entries.isEmpty {
+                } else if model.loaded && model.days.isEmpty {
                     EnglobedMessageStateView(
                         kind: .empty,
                         message: L("What you watch shows here."),
                         actionTitle: L("Try again"),
-                        onAction: { Task { await reload() } }
+                        onAction: { Task { await model.load(session: session) } }
                     )
                 }
-                ForEach(days) { group in
+                ForEach(model.days) { group in
                     DayRow(
                         title: group.day.map(dayName) ?? L("Earlier"),
                         detail: nil,
@@ -189,53 +160,9 @@ struct ActivityView: View {
             .padding(.bottom, Theme.px(64))
         }
         .edgeToEdge()
-        .task(id: "activity-load") { if !loaded { await more() } }
-        .refreshOnReturn { await reload() }
-        .reloadOnWatchChange { await reload() }
+        .task(id: "activity-load") { if !model.loaded { await model.load(session: session) } }
+        .refreshOnReturn { await model.load(session: session) }
+        .reloadOnWatchChange { await model.load(session: session) }
         .playFlow($choice)
-    }
-
-    private func reload() async {
-        entries = []
-        loaded = false
-        loadFailed = false
-        await more()
-    }
-
-    /// Recharge toute la liste (pas de pagination : la bibliothèque est déjà complète).
-    private func more() async {
-        var failed = false
-        do {
-            _ = try await session.services.library.pull(force: false)
-        } catch {
-            failed = true
-        }
-        let rows = session.services.library.libraryBoard()
-            .filter {
-                $0.state.lastWatched != nil || $0.state.timeOffset > 0 || $0.state.isWatched
-            }
-            .sorted {
-                ($0.state.lastWatched?.date ?? $0._mtime.date)
-                    > ($1.state.lastWatched?.date ?? $1._mtime.date)
-            }
-        let listed = await StremioLibraryBridge.enrichBoard(rows, session: session)
-        guard !Task.isCancelled else { return }
-        let byId = Dictionary(rows.map { ($0._id, $0) }, uniquingKeysWith: { first, _ in first })
-        entries = listed.compactMap { item in
-            guard let lib = byId[item.id] else { return nil }
-            let when = lib.state.lastWatched?.date ?? lib._mtime.date
-            let ms = when.timeIntervalSince1970 * 1000
-            return HistoryEntry(
-                kind: "play",
-                played: lib.state.isWatched,
-                positionMs: Double(lib.state.timeOffset),
-                durationMs: Double(lib.state.duration),
-                lastPlayedAt: ms,
-                sortAt: ms,
-                item: item
-            )
-        }
-        loadFailed = failed && entries.isEmpty
-        loaded = true
     }
 }

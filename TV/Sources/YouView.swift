@@ -20,6 +20,9 @@ struct YouView: View {
 
     @Environment(Session.self) private var session
     @State private var section: Section
+    /// Les données des deux sections vivent ici : changer de section ne recharge pas à vide.
+    @State private var favoritesModel = YouFavoritesModel()
+    @State private var activityModel = YouActivityModel()
 
     init() {
         let saved = Preferences.string(.youSection).flatMap(Section.init(rawValue:))
@@ -58,9 +61,9 @@ struct YouView: View {
     @ViewBuilder private var content: some View {
         switch section {
         case .favourites:
-            FavouritesView()
+            FavouritesView(model: favoritesModel)
         case .activity:
-            ActivityView()
+            ActivityView(model: activityModel)
         }
     }
 }

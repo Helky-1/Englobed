@@ -16,6 +16,7 @@ struct PosterGrid: View {
     var onLast: (() -> Void)? = nil
     @Namespace private var gridScope
     @State private var restoredId: String?
+    @State private var lastFocusedIndex = 0
 
     private var columnCount: Int {
         wide ? 4 : PosterLink.columnCount(chrome.posterSize)
@@ -69,6 +70,9 @@ struct PosterGrid: View {
                     onFocused: {
                         guard let focusRowId else { return }
                         RailFocusMemory.note(rowId: focusRowId, itemId: item.id)
+                        if let index = items.firstIndex(where: { $0.id == item.id }) {
+                            lastFocusedIndex = index
+                        }
                     }
                 )
                     .prefersDefaultFocus(focusRowId != nil && item.id == restoredId, in: gridScope)
@@ -86,16 +90,23 @@ struct PosterGrid: View {
     }
 
     private func hydrateRailFocus() {
+        // Écrit les notes en attente avant de relire le focus mémorisé.
+        RailFocusMemory.flush()
         guard let focusRowId else {
             restoredId = items.first?.id
             return
         }
         let map = Preferences.stringDictionary(.shellRailFocus)
-        let id = ShellStateRestore.railFocus(in: map, rowId: focusRowId)
-        if let id, items.contains(where: { $0.id == id }) {
-            restoredId = id
+        let remembered = ShellStateRestore.railFocus(in: map, rowId: focusRowId)
+        if let remembered, let index = items.firstIndex(where: { $0.id == remembered }) {
+            restoredId = items[index].id
+            lastFocusedIndex = index
+        } else if !items.isEmpty {
+            // La carte d'origine a disparu : focus sur sa voisine à la même position,
+            // jamais en haut sans raison.
+            restoredId = items[min(lastFocusedIndex, items.count - 1)].id
         } else {
-            restoredId = items.first?.id
+            restoredId = nil
         }
     }
 }
