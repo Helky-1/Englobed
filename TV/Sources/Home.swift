@@ -2,33 +2,27 @@ import EnglobeDCore
 import StremioKit
 import SwiftUI
 import TVServices
+import YouTubeMusicKit
 
 // The web app's home as a TV shows it: Continue watching, Next up and each catalog.
 
 /// What's partway through, then the next episodes, one card a show, most recently watched or aired first,
-/// as Continue watching and Next up are merged for the home row.
-func mergeRows(_ resume: [Item], _ nextUp: [Item]) -> [Item] {
-    var seen = Set<String>()
-    let kept = (resume + nextUp).filter { item in
-        let keys = [item.id, item.seriesId].compactMap { $0 }
-        guard !keys.contains(where: seen.contains) else { return false }
-        seen.formUnion(keys)
-        return true
-    }
+/// as Continue watching and Next up are merged for the home row. `youTube` ajoute les vidéos
+/// YouTube reprenables (historique local) à la même rangée, triée par date.
+func mergeRows(_ resume: [Item], _ nextUp: [Item], _ youTube: [Item] = []) -> [Item] {
     // The later of when it was last watched and, for a next episode, when it aired (not still to come),
     // as the web app sorts it since Android v0.15.0; a next episode with no watch time stays last.
-    let watched = { (item: Item) -> Date in
-        guard let last = parseDate(item.aiostreams?.showWatchedAt ?? item.userData?.lastPlayedDate) else { return .distantPast }
+    let watched = { (item: Item) -> Date? in
+        guard let last = parseDate(item.aiostreams?.showWatchedAt ?? item.userData?.lastPlayedDate) else { return nil }
         let aired = min(parseDate(item.premiereDate) ?? .distantPast, Date())
         return max(last, aired)
     }
     // Stable, so next episodes without a time stay after what's partway through.
-    return kept.enumerated()
-        .sorted { a, b in
-            let (x, y) = (watched(a.element), watched(b.element))
-            return x != y ? x > y : a.offset < b.offset
-        }
-        .map(\.element)
+    return ContinueWatchingMerge.merged(
+        [resume, nextUp, youTube],
+        keys: { item in [item.id, item.seriesId].compactMap { $0 } },
+        date: watched
+    )
 }
 
 /// Full catalog pull vs library-only (Continue / Next up / badges) after a return or watch.
@@ -74,15 +68,22 @@ struct HomeView: View {
     @Environment(\.cardChrome) private var chrome
     @Bindable var reachability = NetworkReachability.shared
     @State var choice: VersionChoice?
+    @State private var localData = YouTubeLocalDataCenter.shared
     @State private var playGeneration: UInt64 = 0
     @State private var playTask: Task<Void, Never>?
     @State private var playItemID: String?
     @Namespace private var homeScope
 
+    /// Vidéos YouTube reprenables (historique local) — l'Accueil ne les attend pas :
+    /// la rangée se complète quand les données locales sont chargées.
+    private var youTubeResume: [Item] {
+        YouTubeResumeItems.items(from: localData.history, filters: localData.contentFilters)
+    }
+
     private var phase: ContentPhase {
         ScreenContentState.phase(
             isOffline: !reachability.isOnline,
-            hasContent: home.hasContent,
+            hasContent: home.hasContent || !youTubeResume.isEmpty,
             isLoading: home.loading,
             error: home.error
         )
@@ -92,11 +93,16 @@ struct HomeView: View {
         ContentPresentationResolver.resolve(
             basePhase: phase,
             isOffline: !reachability.isOnline,
-            hasContentForOfflinePresentation: home.hasContent
+            hasContentForOfflinePresentation: home.hasContent || !youTubeResume.isEmpty
         )
     }
 
     func play(_ item: Item) {
+        if item.isYouTubeVideo {
+            // Lecteur direct à la position de reprise, sans fiche ni choix de version.
+            choice = YouTubePlayChoice.make(for: item, startMs: item.resumeMs)
+            return
+        }
         if playTask != nil, playItemID == item.id { return }
         playGeneration &+= 1
         let generation = playGeneration
@@ -133,7 +139,7 @@ struct HomeView: View {
     var body: some View {
         EnglobedContentStateView(
             phase: presentationPhase,
-            hasCachedContent: home.hasContent,
+            hasCachedContent: home.hasContent || !youTubeResume.isEmpty,
             emptyMessage: L("Nothing here yet. Add catalogs to your configuration."),
             emptyActionTitle: L("Try again"),
             emptyAction: { Task { await load(.full) } },
@@ -158,6 +164,7 @@ struct HomeView: View {
                         merging: prefs.flag("mergeNextUp", true),
                         resume: home.resume,
                         nextUp: home.nextUp,
+                        youTubeResume: youTubeResume,
                         upcoming: home.upcoming,
                         libraries: home.libraries,
                         placeholders: home.catalogPlaceholders,

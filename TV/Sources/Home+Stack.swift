@@ -8,6 +8,7 @@ struct HomeRowsStack: View {
     let merging: Bool
     let resume: [Item]
     let nextUp: [Item]
+    let youTubeResume: [Item]
     let upcoming: [Item]
     let libraries: [HomeRow]
     let placeholders: [HomeCatalogPlaceholder]
@@ -35,9 +36,18 @@ struct HomeRowsStack: View {
         }
     }
 
+    /// « Reprendre » unifié : Stremio (resume, nextUp selon le réglage) + YouTube,
+    /// du plus récent au plus ancien. Sans YouTube, l'ordre historique est préservé.
+    private var mergedResume: [Item] {
+        if youTubeResume.isEmpty {
+            return merging ? mergeRows(resume, nextUp) : resume
+        }
+        return merging ? mergeRows(resume, nextUp, youTubeResume) : mergeRows(resume, [], youTubeResume)
+    }
+
     var body: some View {
         LazyVStack(alignment: .leading, spacing: HomeCompactLayout.rowSpacing) {
-            let continuing = merging ? mergeRows(resume, nextUp) : resume
+            let continuing = mergedResume
             // Pas de bouton « Activity » ici — le rail / Continuer à regarder suffit.
             if !continuing.isEmpty {
                 WideRow(

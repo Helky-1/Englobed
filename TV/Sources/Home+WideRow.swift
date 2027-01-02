@@ -111,6 +111,12 @@ struct WideCard: View {
     }
 
     private var subtitle: String {
+        if item.isYouTubeVideo {
+            var parts: [String] = []
+            if let channel = item.channelName, !channel.isEmpty { parts.append(channel) }
+            parts.append(L("YouTube"))
+            return parts.joined(separator: " · ")
+        }
         let until = airs.map(untilLabel) ?? item.timeLeft
         return [wideCardDetail, until].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
@@ -123,8 +129,17 @@ struct WideCard: View {
     }
 
     var body: some View {
+        // Une vidéo YouTube n'a jamais le menu Stremio (bibliothèque, favoris) : le sien.
+        if item.isYouTubeVideo {
+            cardContent.youTubeResumeMenu(item: item, play: action)
+        } else {
+            cardContent.itemMenu(item)
+        }
+    }
+
+    private var cardContent: some View {
         let progressValue = progress
-        MediaCard(
+        return MediaCard(
             title: item.isEpisode ? (item.seriesName ?? "") : (item.name ?? ""),
             subtitle: subtitle,
             systemImage: "play.rectangle",
@@ -150,7 +165,6 @@ struct WideCard: View {
             },
             action: action
         )
-        .itemMenu(item)
         .blur(radius: hidden ? 12 : 0, opaque: true)
         .animation(EnglobedDesign.animation(reduceMotion: reduceMotion), value: hidden)
     }
